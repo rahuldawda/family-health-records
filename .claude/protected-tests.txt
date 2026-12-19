@@ -93,3 +93,8 @@ packages/core/test/STORY-067.join-invite.test.ts
 packages/core/test/STORY-078.lock-reason.test.ts
 packages/core/test/STORY-085.backend-api.test.ts
 apps/web/test/STORY-085.google-redirect.test.ts
+# Slice 2 web a11y, keyboard and CSP tests (web-qa, 19 Dec 2026)
+e2e/web/STORY-091-a11y-matrix.spec.ts
+e2e/web/STORY-091-keyboard.spec.ts
+e2e/web/STORY-091-csp.spec.ts
+apps/web/test/STORY-091.headers-csp.test.ts
