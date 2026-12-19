@@ -1,0 +1,77 @@
+{
+  "fixture_id": "fx34-scanned-thyroid-2016-pdf",
+  "synthetic": true,
+  "description": "Image-only PDF, thyroid profile dated 2016 for Test Patient A (age 35). A search for \"thyroid\" must find it via OCR.",
+  "layout_tags": [
+    "scanned",
+    "no-text-layer",
+    "skewed",
+    "old-report",
+    "single-column-table",
+    "thyroid-search"
+  ],
+  "source_type": "scanned_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2016-05-12",
+    "lab_name": "SAMPLE PATH LABS",
+    "doctor": "DR. EXAMPLE REFERRER",
+    "patient_name": "TEST PATIENT A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "T3_TOTAL",
+      "raw_name": "TOTAL T3",
+      "value_text": "1.1",
+      "value": 1.1,
+      "unit": "NG/ML",
+      "ref_range_text": "0.8 - 2.0",
+      "ref_low": 0.8,
+      "ref_high": 2,
+      "flag": null,
+      "page": 1,
+      "panel": "THYROID PROFILE"
+    },
+    {
+      "marker_code": "T4_TOTAL",
+      "raw_name": "TOTAL T4",
+      "value_text": "7.9",
+      "value": 7.9,
+      "unit": "UG/DL",
+      "ref_range_text": "5.1 - 14.1",
+      "ref_low": 5.1,
+      "ref_high": 14.1,
+      "flag": null,
+      "page": 1,
+      "panel": "THYROID PROFILE"
+    },
+    {
+      "marker_code": "TSH",
+      "raw_name": "TSH",
+      "value_text": "3.4",
+      "value": 3.4,
+      "unit": "UIU/ML",
+      "ref_range_text": "0.27 - 4.20",
+      "ref_low": 0.27,
+      "ref_high": 4.2,
+      "flag": null,
+      "page": 1,
+      "panel": "THYROID PROFILE"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "T3_TOTAL",
+      "T4_TOTAL"
+    ]
+  ]
+}

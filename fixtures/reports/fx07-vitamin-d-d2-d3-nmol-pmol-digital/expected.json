@@ -1,0 +1,89 @@
+{
+  "fixture_id": "fx07-vitamin-d-d2-d3-nmol-pmol-digital",
+  "synthetic": true,
+  "description": "Vitamin D total, D2 and D3 on one page in nmol/L; vitamin B12 in pmol/L. D2 and D3 carry no reference range.",
+  "layout_tags": [
+    "look-alikes",
+    "mixed-units",
+    "single-column-table",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-07-21",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "VITD_25OH",
+      "raw_name": "25-OH Vitamin D Total",
+      "value_text": "46",
+      "value": 46,
+      "unit": "nmol/L",
+      "ref_range_text": "75 - 250",
+      "ref_low": 75,
+      "ref_high": 250,
+      "flag": "L",
+      "page": 1,
+      "panel": "Vitamins (SI units)"
+    },
+    {
+      "marker_code": "VITD2_25OH",
+      "raw_name": "25-OH Vitamin D2",
+      "value_text": "5",
+      "value": 5,
+      "unit": "nmol/L",
+      "ref_range_text": "",
+      "ref_low": null,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Vitamins (SI units)"
+    },
+    {
+      "marker_code": "VITD3_25OH",
+      "raw_name": "25-OH Vitamin D3",
+      "value_text": "41",
+      "value": 41,
+      "unit": "nmol/L",
+      "ref_range_text": "",
+      "ref_low": null,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Vitamins (SI units)"
+    },
+    {
+      "marker_code": "VITB12",
+      "raw_name": "Vitamin B12",
+      "value_text": "181",
+      "value": 181,
+      "unit": "pmol/L",
+      "ref_range_text": "156 - 672",
+      "ref_low": 156,
+      "ref_high": 672,
+      "flag": null,
+      "page": 1,
+      "panel": "Vitamins (SI units)"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "VITD_25OH",
+      "VITD2_25OH",
+      "VITD3_25OH"
+    ]
+  ]
+}

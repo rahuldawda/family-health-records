@@ -1,0 +1,19 @@
+{
+  "name": "fixtures-generator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deterministic generator for synthetic lab-report fixtures (no real patient data).",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "generate": "node generate.mjs",
+    "validate": "node validate.mjs",
+    "check:determinism": "node check-determinism.mjs",
+    "readme": "node readme.mjs"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "pdf-lib": "1.17.1",
+    "pngjs": "7.0.0"
+  }
+}

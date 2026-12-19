@@ -1,0 +1,76 @@
+# Owner decisions
+
+Open questions first, newest at the top. The owner answers inline under "Answer".
+
+## Open
+### OD-022: App name and Android package id (raised 19 Dec 2026)
+Context: the package id is fixed forever once the first APK is signed and registered in the Android Developer Console. It is not needed until slice 10 (release).
+Options: any name; package id in reverse-domain form, e.g. `in.<yourname>.familyhealth`.
+Recommendation: pick it before slice 10; a neutral working id is used for development builds until then.
+Cost of waiting: none until the first release.
+Meanwhile: development builds use a placeholder id that is never published.
+Answer:
+
+## Decided (19 Dec 2026)
+| Decision | Choice |
+| --- | --- |
+| Audience | About 15 family members, then friends' families; invite-only |
+| Region | India: DPDP Act, mg/dL by default, ABHA later |
+| Platforms | Android APK and web app now; iOS from the same code later |
+| Distribution | Private signed APK on GitHub Releases; no store accounts yet; store rules still followed |
+| Tech stack | TypeScript monorepo: Expo (React Native), React + Vite, shared core |
+| Backend | Supabase free tier with a keep-alive job (Cloudflare Workers + D1 considered, not chosen) |
+| Document storage | Cloudflare R2 first, then Backblaze B2 from about 9 GB on R2; strictly $0 a month |
+| Card on file | Allowed, with billing alerts |
+| Backups | Nightly encrypted database dump to B2, 7 days kept; documents: 30-day trash only |
+| Encryption | Provider encryption + RLS in the MVP; on-device document encryption in v1.1 |
+| Visibility | Every group member sees every profile; access per profile, not per document |
+| Roles | Simple, group-wide matrix in docs/PRD.md: owner all; caregiver any profile; member own profile; viewer read-only |
+| Groups | One group per person in the MVP; data model ready for more |
+| Leaving | Allowed with the owner's approval; leaver takes own profile and documents |
+| PDF optimisation | Automatic; blank, graph and summary pages removed; only the optimised copy kept |
+| Verification | Confidence-based; uncertain values and AI suggestions wait for review |
+| Deleted documents | 30-day trash; confirmed values stay, labelled "source deleted" |
+| Handwriting | Stored and labelled; opt-in cloud reading later |
+| Offline | Own records viewable offline; others' not cached |
+| Doctor Mode | No lock; one person at a time |
+| Languages | English at launch; Hindi in v1.1 |
+| On-device AI | Gemini Nano in the MVP on supported Android phones |
+| Sign-in | Google only in the MVP |
+| Web framework | React + Vite (Next.js considered, not chosen) |
+| Approval gate | Team stops for owner approval after the discovery documents |
+| App name | Working name until the owner picks one |
+
+## Entry template
+### OD-xxx: <title> (raised <date>)
+Context: <two sentences>
+Options: A) ... B) ...
+Recommendation: <option and why>
+Cost of waiting: <what is blocked>
+Meanwhile: <what the team does>
+Answer:
+
+## Decided after discovery (19 Dec 2026, owner: "go with whatever you recommend")
+Details, reasons and alternatives are in docs/DISCOVERY_SUMMARY.md (D1-D21).
+| ID | Decision | Choice |
+| --- | --- | --- |
+| OD-001 (D1) | Restore test | Monthly CI round trip with a throwaway key, pass/fail output only; owner restores a real dump by hand every quarter. No decryption key for stored dumps in CI |
+| OD-002 (D2) | Missed-schedule watchdog | Free Cloudflare Worker cron: pings Supabase, checks heartbeats via `ops-status`, opens a GitHub issue and re-enables disabled workflows (one fine-grained token) |
+| OD-003 (D3) | Document loss protection | Owner exports the family's data to an offline drive every quarter. Adds an owner-only "export everything I can see" to REQ-035 (approved scope addition; it does not widen who sees what) |
+| OD-004 (D4) | Doctor Mode exit | Doctor Mode opens from the unlocked app; no lock and nothing editable while shown; leaving (button, system Back, home/recents) needs the app lock; closes to the lock screen after 10 minutes untouched. Web: no app lock, Back returns to the app, idle 10 min signs out the tab |
+| OD-005 (D5) | Page text and pending values on Supabase | Stored, for family-wide search (REQ-012) and review on another device |
+| OD-006 (D6) | Values to charts without review | Only confident values from digital PDFs (`auto_accepted`, drawn as unverified until confirmed); accuracy floors proposed after the first golden run and only ever raised |
+| OD-007 (D7) | Offline scope | Own profile cached; emergency card only for profiles the user manages; the web caches nothing (REQ-030 is Android only) |
+| OD-008 (D8) | Distribution | Limited distribution account (free, 50 devices); revisit before friends' families join |
+| OD-009 (D9) | Children, managed adults, friends' families | No accounts under 18; child profiles by a caregiver with parent attestation and owner approval; managed adults need their recorded consent; relatives only until an Indian privacy lawyer reviews |
+| OD-010 (D10) | Owner leaving or deleting | Owner must transfer ownership first (small new action, approved) |
+| OD-011 (D11) | Member restoring others' uploads on own profile | No: matrix as written |
+| OD-012 (D12) | Deletion timing | Live data purged by day 23, backups gone by day 30. Confirmation: shown at request time with the completion date (app and web); a final email only if a free sender is verified in slice 9 (team lead's call, as the summary left it open) |
+| OD-013 (D13) | Optimisation failure | Store the original unmodified, labelled "Not optimised"; removal preview optional, counts always shown |
+| OD-015 (D15) | Labels in filters | Fixed system list (document type, lab, doctor); no free-text labels in the MVP |
+| OD-016 (D16) | Medicines | Suggested from printed prescriptions for confirmation, plus manual entry; handwriting never read |
+| OD-017 (D17) | Maestro and API 36 | If Maestro cannot drive API 36, run Maestro on API 34 while building against API 36 |
+| OD-018 (D18) | Test infrastructure | Local Supabase in CI; a second free Supabase project as staging; owner provides one Gemini Nano phone and one test Google account |
+| OD-019 (D19) | Google sign-in E2E | Stand-in provider in CI plus a manual check by the owner each release |
+| OD-020 (D20) | Screenshots | FLAG_SECURE on record screens; the visit summary is the way to share |
+| OD-021 (D21) | Activity log retention | 12 months |

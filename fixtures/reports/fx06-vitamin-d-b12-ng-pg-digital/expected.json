@@ -1,0 +1,56 @@
+{
+  "fixture_id": "fx06-vitamin-d-b12-ng-pg-digital",
+  "synthetic": true,
+  "description": "Vitamin D in ng/mL and vitamin B12 in pg/mL.",
+  "layout_tags": [
+    "mixed-units",
+    "single-column-table",
+    "digital-text-layer",
+    "flags-HL"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-06-09",
+    "lab_name": "Fictional Health Centre",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "VITD_25OH",
+      "raw_name": "Vitamin D, 25-Hydroxy (Total)",
+      "value_text": "18.4",
+      "value": 18.4,
+      "unit": "ng/mL",
+      "ref_range_text": "30.0 - 100.0",
+      "ref_low": 30,
+      "ref_high": 100,
+      "flag": "L",
+      "page": 1,
+      "panel": "Vitamins"
+    },
+    {
+      "marker_code": "VITB12",
+      "raw_name": "Vitamin B12 (Cyanocobalamin)",
+      "value_text": "245",
+      "value": 245,
+      "unit": "pg/mL",
+      "ref_range_text": "211 - 911",
+      "ref_low": 211,
+      "ref_high": 911,
+      "flag": null,
+      "page": 1,
+      "panel": "Vitamins"
+    }
+  ]
+}

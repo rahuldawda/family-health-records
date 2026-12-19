@@ -1,0 +1,29 @@
+{
+  "fixture_id": "fx31-consultation-note-digital",
+  "synthetic": true,
+  "description": "Typed consultation note with complaints, observations and advice. Blood pressure and weight appear as text but are not dictionary markers.",
+  "layout_tags": [
+    "no-values",
+    "text-document",
+    "digital-text-layer",
+    "consultation"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "consultation_note",
+    "date": "2026-06-02",
+    "lab_name": "Example Family Clinic",
+    "doctor": "Dr. Example Physician",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}

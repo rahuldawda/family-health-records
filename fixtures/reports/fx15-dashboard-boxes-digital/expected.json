@@ -1,0 +1,147 @@
+{
+  "fixture_id": "fx15-dashboard-boxes-digital",
+  "synthetic": true,
+  "description": "Dashboard-style \"Health Snapshot\" page: nine values in boxes, each with unit and reference. Looks like a summary; must be kept.",
+  "layout_tags": [
+    "summary-with-values",
+    "dashboard-boxes",
+    "digital-text-layer",
+    "flags-HL"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-11-08",
+    "lab_name": "Fictional Health Centre",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "summary_with_values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "HGB",
+      "raw_name": "Hemoglobin",
+      "value_text": "13.2",
+      "value": 13.2,
+      "unit": "g/dL",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "flag": null,
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "WBC",
+      "raw_name": "WBC Count",
+      "value_text": "11.8",
+      "value": 11.8,
+      "unit": "10^3/µL",
+      "ref_range_text": "4.0 - 10.0",
+      "ref_low": 4,
+      "ref_high": 10,
+      "flag": "H",
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "PLT",
+      "raw_name": "Platelets",
+      "value_text": "142",
+      "value": 142,
+      "unit": "10^3/µL",
+      "ref_range_text": "150 - 410",
+      "ref_low": 150,
+      "ref_high": 410,
+      "flag": "L",
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "GLU_FASTING",
+      "raw_name": "Glucose Fasting",
+      "value_text": "112",
+      "value": 112,
+      "unit": "mg/dL",
+      "ref_range_text": "70 - 100",
+      "ref_low": 70,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "HBA1C",
+      "raw_name": "HbA1c",
+      "value_text": "6.4",
+      "value": 6.4,
+      "unit": "%",
+      "ref_range_text": "4.0 - 5.6",
+      "ref_low": 4,
+      "ref_high": 5.6,
+      "flag": "H",
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "Total Cholesterol",
+      "value_text": "212",
+      "value": 212,
+      "unit": "mg/dL",
+      "ref_range_text": "< 200",
+      "ref_low": null,
+      "ref_high": 200,
+      "flag": "H",
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "CREAT",
+      "raw_name": "Creatinine",
+      "value_text": "1.0",
+      "value": 1,
+      "unit": "mg/dL",
+      "ref_range_text": "0.7 - 1.3",
+      "ref_low": 0.7,
+      "ref_high": 1.3,
+      "flag": null,
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "TSH",
+      "raw_name": "TSH",
+      "value_text": "2.4",
+      "value": 2.4,
+      "unit": "µIU/mL",
+      "ref_range_text": "0.27 - 4.20",
+      "ref_low": 0.27,
+      "ref_high": 4.2,
+      "flag": null,
+      "page": 1,
+      "panel": "Health Snapshot"
+    },
+    {
+      "marker_code": "VITD_25OH",
+      "raw_name": "Vitamin D",
+      "value_text": "18.4",
+      "value": 18.4,
+      "unit": "ng/mL",
+      "ref_range_text": "30 - 100",
+      "ref_low": 30,
+      "ref_high": 100,
+      "flag": "L",
+      "page": 1,
+      "panel": "Health Snapshot"
+    }
+  ]
+}

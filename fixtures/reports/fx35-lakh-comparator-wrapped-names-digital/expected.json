@@ -1,0 +1,96 @@
+{
+  "fixture_id": "fx35-lakh-comparator-wrapped-names-digital",
+  "synthetic": true,
+  "description": "Indian lakh-style numbers (1,20,000 per cumm), a comparator value, and marker names wrapped over two lines.",
+  "layout_tags": [
+    "lakh-numbers",
+    "wrapped-names",
+    "inequality-values",
+    "single-column-table",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-09-02",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "PLT",
+      "raw_name": "Platelet Count",
+      "value_text": "1,20,000",
+      "value": 120000,
+      "unit": "/cumm",
+      "ref_range_text": "1,50,000 - 4,50,000",
+      "ref_low": 150000,
+      "ref_high": 450000,
+      "flag": "L",
+      "page": 1,
+      "panel": "Selected Tests"
+    },
+    {
+      "marker_code": "WBC",
+      "raw_name": "Total Leucocyte Count",
+      "value_text": "8,400",
+      "value": 8400,
+      "unit": "/cumm",
+      "ref_range_text": "4,000 - 10,000",
+      "ref_low": 4000,
+      "ref_high": 10000,
+      "flag": null,
+      "page": 1,
+      "panel": "Selected Tests"
+    },
+    {
+      "marker_code": "GLU_PP",
+      "raw_name": "Glucose, Post Prandial (2 hours after meal)",
+      "value_text": "132",
+      "value": 132,
+      "unit": "mg/dL",
+      "ref_range_text": "< 140",
+      "ref_low": null,
+      "ref_high": 140,
+      "flag": null,
+      "page": 1,
+      "panel": "Selected Tests"
+    },
+    {
+      "marker_code": "BILI_DIRECT",
+      "raw_name": "Bilirubin Direct",
+      "value_text": "<0.2",
+      "value": 0.2,
+      "unit": "mg/dL",
+      "ref_range_text": "0.0 - 0.3",
+      "ref_low": 0,
+      "ref_high": 0.3,
+      "flag": null,
+      "page": 1,
+      "panel": "Selected Tests"
+    },
+    {
+      "marker_code": "VITD_25OH",
+      "raw_name": "25-Hydroxy Vitamin D (Total, serum)",
+      "value_text": "24.0",
+      "value": 24,
+      "unit": "ng/mL",
+      "ref_range_text": "30 - 100",
+      "ref_low": 30,
+      "ref_high": 100,
+      "flag": "L",
+      "page": 1,
+      "panel": "Selected Tests"
+    }
+  ]
+}

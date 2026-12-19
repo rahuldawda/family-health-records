@@ -1,0 +1,35 @@
+{
+  "fixture_id": "fx32-discharge-summary-digital",
+  "synthetic": true,
+  "description": "Two-page discharge summary. Mentions a haemoglobin figure in prose only; no result table, no values expected.",
+  "layout_tags": [
+    "no-values",
+    "text-document",
+    "digital-text-layer",
+    "discharge-summary",
+    "multi-page"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "discharge_summary",
+    "date": "2025-08-14",
+    "lab_name": "Fictional Health Centre",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    },
+    {
+      "page": 2,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}

@@ -1,0 +1,6837 @@
+{
+  "schema_version": "0.1.0",
+  "dictionary_version": "v0",
+  "generated": "2026-12-19",
+  "description": "Marker dictionary v0 for Family Health Records. Reference ranges are deliberately absent: they come from the report itself and the app never interprets results. See DICTIONARY_NOTES.md for schema, provenance and disagreements.",
+  "conventions": {
+    "canonical_unit_policy": "mg/dL default for chemistry where conventional in India (REQ cross-cutting \"mg/dL default\"). factor_to_canonical: canonical_value = reported_value x factor. Entries with null factor use \"formula\".",
+    "matching_order": [
+      "normalise text (case, NFKC, mu/micro symbol, strip punctuation and trailing dots)",
+      "exact synonym/abbreviation match",
+      "misspelling match",
+      "fuzzy match only as a suggestion (never auto-accept)",
+      "apply context_rules and negative_patterns; any forbid rule failing => reject",
+      "panel header, specimen and unit boost or demote confidence",
+      "ambiguous => review"
+    ],
+    "ocr_confusions": [
+      [
+        "l",
+        "1",
+        "I"
+      ],
+      [
+        "0",
+        "O"
+      ],
+      [
+        "5",
+        "S"
+      ],
+      [
+        "rn",
+        "m"
+      ],
+      [
+        "i",
+        "l"
+      ],
+      [
+        "µ",
+        "u",
+        "μ"
+      ],
+      [
+        "8",
+        "B"
+      ]
+    ],
+    "ocr_confusions_src": [
+      "AUTHORED"
+    ],
+    "context_rule_types": {
+      "require_any_token": "label must contain at least one token (whole word, case-insensitive)",
+      "forbid_any_token": "label containing any token is rejected for this marker",
+      "boost_by_panel_header": "raise confidence when the nearest panel header contains one of these",
+      "disambiguate_by_unit": "unit narrows the candidate marker",
+      "method_select_loinc": "method words choose among LOINC codes without changing the marker",
+      "ambiguous_label": "mandatory review flag",
+      "default_for_bare_label": "weak default with review",
+      "note": "human-readable guidance for the parser author"
+    },
+    "tiers": {
+      "core": "the 40 markers in scope for MVP charts",
+      "lookalike": "extra entries that exist only to keep look-alikes apart; may later graduate to core"
+    },
+    "value_types": {
+      "numeric": "decimal number",
+      "ordinal": "graded text such as Nil/Trace/1+",
+      "text": "free text or range such as \"2-4 /HPF\""
+    }
+  },
+  "sources": {
+    "LOINC_TX": {
+      "url": "https://tx.fhir.org/r4/CodeSystem/$lookup?system=http://loinc.org&code={CODE}",
+      "title": "HL7 terminology server (tx.fhir.org), LOINC v2.83: code lookup returning display and LONG_COMMON_NAME. loinc.org itself returned HTTP 403 to the fetch tool, so codes were verified here, not on loinc.org.",
+      "accessed": "2026-12-19"
+    },
+    "LOINC_HOME": {
+      "url": "https://loinc.org/",
+      "title": "LOINC (Regenstrief). Canonical home of the code system; per-code pages https://loinc.org/{CODE}/ are the reference a human should spot-check.",
+      "accessed": "2026-12-19"
+    },
+    "LABCORP": {
+      "url": "https://www.labcorp.com/resource/si-unit-conversion-table",
+      "title": "Labcorp SI Unit Conversion Table (conventional to SI factors, rounded to 3 significant digits)",
+      "accessed": "2026-12-19"
+    },
+    "CT_PROTOCOL": {
+      "url": "https://cdn.clinicaltrials.gov/large-docs/79/NCT03781479/SAP_001.pdf",
+      "title": "Clinical-trial SAP table listing cholesterol 0.02586 mg/dL to mmol/L (found by web search; table text seen in search snippet only)",
+      "accessed": "2026-12-19"
+    },
+    "PMC_SI": {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10911431/",
+      "title": "PMC article with SI conversion table: TG 0.0113, creatinine 88.4, glucose 0.0555 (seen in search snippet only)",
+      "accessed": "2026-12-19"
+    },
+    "MAYO_SI": {
+      "url": "https://mayocliniclabs.com/order-tests/si-unit-conversion.html",
+      "title": "Mayo Clinic Laboratories SI unit conversion: free T4 ng/dL x 12.87 = pmol/L, free T3 pg/mL x 1.54 = pmol/L (page returned 403 to fetch tool; values seen in search snippet only)",
+      "accessed": "2026-12-19"
+    },
+    "CDC_VITD": {
+      "url": "https://wwwn.cdc.gov/nchs/nhanes/vitamind/analyticalnote.aspx",
+      "title": "CDC NHANES Vitamin D analytical note: 1 nmol/L = 0.40066 ng/mL (1 ng/mL = 2.4959 nmol/L) for total 25(OH)D and 25(OH)D3; 25(OH)D2: 1 nmol/L = 0.41266 ng/mL (1 ng/mL = 2.4233 nmol/L). (Seen in search summary of the page.)",
+      "accessed": "2026-12-19"
+    },
+    "ACUTE_UREA": {
+      "url": "https://acutecaretesting.org/en/articles/urea-and-the-clinical-value-of-measuring-blood-urea-concentration",
+      "title": "Acutecaretesting.org (Radiometer): urea vs BUN; urea mg/dL = BUN x 2.14 (60/28); BUN mg/dL = urea mmol/L x 2.8 (seen in search summary)",
+      "accessed": "2026-12-19"
+    },
+    "NGSP_IFCC": {
+      "url": "https://ngsp.org/ifcc.asp",
+      "title": "NGSP: IFCC-NGSP master equation NGSP(%) = 0.09148 x IFCC(mmol/mol) + 2.152",
+      "accessed": "2026-12-19"
+    },
+    "WIKI_ALT": {
+      "url": "https://en.wikipedia.org/wiki/Alanine_transaminase",
+      "title": "Wikipedia: ALT formerly SGPT / GPT",
+      "accessed": "2026-12-19"
+    },
+    "WIKI_AST": {
+      "url": "https://en.wikipedia.org/wiki/Aspartate_transaminase",
+      "title": "Wikipedia: AST also GOT, SGOT, AspAT, ASAT",
+      "accessed": "2026-12-19"
+    },
+    "WIKI_PCV": {
+      "url": "https://en.wikipedia.org/wiki/Packed_cell_volume",
+      "title": "Wikipedia: hematocrit also called packed cell volume (PCV)",
+      "accessed": "2026-12-19"
+    },
+    "WIKI_REF": {
+      "url": "https://en.wikipedia.org/wiki/Reference_ranges_for_blood_tests",
+      "title": "Wikipedia: paired conventional/SI limits (used only to cross-check B12 ng/L vs pmol/L ratio ~1.36, total T3 ng/dL vs nmol/L, total T4). NOT used for any reference range in this dictionary.",
+      "accessed": "2026-12-19"
+    },
+    "UNIT_IDENTITY": {
+      "url": "https://www.bipm.org/en/measurement-units",
+      "title": "BIPM SI: unit prefixes/identities (1 g/dL = 10 g/L; 1 mEq/L = 1 mmol/L for monovalent ions; 1 /uL = 10^6 /L; 1 U/L = 1 IU/L). Pure unit identities, no analyte-specific factor. Page not fetched in this session: general SI reference only; the identities are arithmetic.",
+      "accessed": "2026-12-19"
+    },
+    "AUTHORED": {
+      "url": "internal:specialist-authored",
+      "title": "Written by the clinical-data-specialist from general knowledge of Indian lab-report layouts. NOT yet validated against real reports. Validate in slice 1 with private-fixtures and golden tests.",
+      "accessed": "2026-12-19"
+    }
+  },
+  "entries": [
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum",
+        "plasma"
+      ],
+      "misspellings": [
+        "Cholestrol",
+        "Choleserol",
+        "Cholesteral",
+        "Cholestrol Total",
+        "Cholesterol Totai",
+        "Choiesterol"
+      ],
+      "abbreviations": [
+        "TC",
+        "T.Chol",
+        "CHOL",
+        "TCHOL"
+      ],
+      "context_rules": [
+        {
+          "id": "chol-no-fraction",
+          "type": "forbid_any_token",
+          "tokens": [
+            "HDL",
+            "LDL",
+            "VLDL",
+            "non-HDL",
+            "non HDL",
+            "ratio",
+            "LDL/HDL",
+            "Chol/HDL"
+          ],
+          "description": "A cholesterol label containing a lipoprotein fraction token or the word ratio is NOT total cholesterol."
+        },
+        {
+          "id": "chol-bare-ok-in-lipid",
+          "type": "require_any_token",
+          "tokens": [
+            "Cholesterol",
+            "CHOL",
+            "TC"
+          ],
+          "description": "Bare \"Cholesterol\" maps to total only when no fraction token is present and (preferably) under a Lipid Profile header."
+        },
+        {
+          "id": "chol-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Lipid Profile",
+            "Lipid Panel",
+            "Lipid Package"
+          ],
+          "description": "Boost confidence when under a lipid header."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\b(h|l|vl)dl\\b",
+        "(?i)non[- ]?hdl",
+        "(?i)ratio",
+        "(?i)chol(esterol)?\\s*/\\s*hdl",
+        "(?i)risk"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "CT_PROTOCOL",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "CHOL_TOTAL",
+      "name": "Total cholesterol",
+      "panels": [
+        "Lipid profile"
+      ],
+      "loinc": [
+        {
+          "code": "2093-3",
+          "long_name": "Cholesterol [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 38.67,
+          "derivation": "mg/dL = mmol/L / 0.02586 = mmol/L x 38.67. 0.02586 is mg/dL->mmol/L (cholesterol M=386.65 g/mol: 1 mg/dL = 10 mg/L / 386.65 = 0.02586 mmol/L). Labcorp rounds the forward factor to 0.0259 (gives 38.61).",
+          "src": [
+            "CT_PROTOCOL",
+            "LABCORP"
+          ],
+          "precision_note": "rounded forward factor 0.0259 gives 38.61; 0.4% difference"
+        },
+        {
+          "unit": "mg/100ml",
+          "factor_to_canonical": 1,
+          "derivation": "1 dL = 100 mL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Total Cholesterol",
+        "Cholesterol Total",
+        "Cholesterol, Total",
+        "S. Cholesterol",
+        "Serum Cholesterol",
+        "Cholesterol",
+        "T. Cholesterol",
+        "Cholesterol-Total"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum",
+        "plasma"
+      ],
+      "misspellings": [
+        "Triglycides",
+        "Trigliceride",
+        "Triglicerides",
+        "Triglycerldes",
+        "Trigylcerides",
+        "Triglyceri des",
+        "Triglycerids"
+      ],
+      "abbreviations": [
+        "TG",
+        "TGL",
+        "TRIG",
+        "TGs"
+      ],
+      "context_rules": [
+        {
+          "id": "tg-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "ratio",
+            "TG/HDL",
+            "TG:HDL"
+          ],
+          "description": "TG/HDL ratio is not triglycerides."
+        },
+        {
+          "id": "tg-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Lipid Profile",
+            "Lipid Panel"
+          ],
+          "description": "Boost under lipid header."
+        },
+        {
+          "id": "tg-vs-tgl-ambiguity",
+          "type": "note",
+          "description": "\"TGL\" is also used for triglyceride on some reports; accept only under a lipid header or with a mg/dL unit and a plausible 20-2000 magnitude (plausibility is a confidence signal, never an interpretation)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)tg\\s*/\\s*hdl",
+        "(?i)triglyceride.*ratio",
+        "(?i)\\bTGF\\b",
+        "(?i)\\bTGA\\b"
+      ],
+      "unverified": [
+        "TGL abbreviation frequency on Indian reports"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "PMC_SI",
+        "AUTHORED"
+      ],
+      "code": "TG",
+      "name": "Triglycerides",
+      "panels": [
+        "Lipid profile"
+      ],
+      "loinc": [
+        {
+          "code": "2571-8",
+          "long_name": "Triglyceride [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 88.5,
+          "derivation": "mg/dL = mmol/L / 0.0113 = x 88.5. Labcorp and PMC table give forward factor 0.0113 (TG M~885.4 g/mol). Some references use 0.01129 (x 88.57); not verified here.",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ],
+          "precision_note": "forward factor is 3 significant digits; up to 0.1% error"
+        }
+      ],
+      "synonyms": [
+        "Triglycerides",
+        "Triglyceride",
+        "Serum Triglycerides",
+        "S. Triglycerides",
+        "Triglycerides, Serum",
+        "Triacylglycerol",
+        "Total Triglycerides",
+        "Triglyceride Level"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum",
+        "plasma"
+      ],
+      "misspellings": [
+        "HDL Cholestrol",
+        "HDL Choiesterol",
+        "HOL",
+        "H D L",
+        "HDI Cholesterol"
+      ],
+      "abbreviations": [
+        "HDL",
+        "HDL-C",
+        "HDLC",
+        "HDL-Chol"
+      ],
+      "context_rules": [
+        {
+          "id": "hdl-token",
+          "type": "require_any_token",
+          "tokens": [
+            "HDL"
+          ],
+          "description": "Label must contain the HDL token (word boundary, so it does not match LDL)."
+        },
+        {
+          "id": "hdl-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "ratio",
+            "non-HDL",
+            "non HDL",
+            "LDL/HDL",
+            "Chol/HDL",
+            "TC/HDL"
+          ],
+          "description": "Ratios and non-HDL are different markers."
+        },
+        {
+          "id": "hdl-no-vldl-ldl",
+          "type": "forbid_any_token",
+          "tokens": [
+            "VLDL",
+            "LDL"
+          ],
+          "description": "A label with LDL or VLDL is not HDL (note HDL itself contains DL: use word-boundary match, OCR \"HDL\" vs \"LDL\" first-letter swaps must go to review, never auto-correct)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\b(l|vl)dl\\b",
+        "(?i)non[- ]?hdl",
+        "(?i)ratio",
+        "(?i)/\\s*hdl"
+      ],
+      "unverified": [
+        "\"Good Cholesterol\" printed as label (seen on patient-friendly reports; not verified)"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "CT_PROTOCOL",
+        "AUTHORED"
+      ],
+      "code": "HDL_C",
+      "name": "HDL cholesterol",
+      "panels": [
+        "Lipid profile"
+      ],
+      "loinc": [
+        {
+          "code": "2085-9",
+          "long_name": "Cholesterol in HDL [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 38.67,
+          "derivation": "mg/dL = mmol/L / 0.02586 = mmol/L x 38.67. 0.02586 is mg/dL->mmol/L (cholesterol M=386.65 g/mol: 1 mg/dL = 10 mg/L / 386.65 = 0.02586 mmol/L). Labcorp rounds the forward factor to 0.0259 (gives 38.61).",
+          "src": [
+            "CT_PROTOCOL",
+            "LABCORP"
+          ],
+          "precision_note": "rounded forward factor 0.0259 gives 38.61; 0.4% difference"
+        }
+      ],
+      "synonyms": [
+        "HDL Cholesterol",
+        "HDL-Cholesterol",
+        "Cholesterol HDL",
+        "Cholesterol - HDL",
+        "HDL Chol",
+        "Cholesterol, HDL",
+        "HDL Cholesterol - Direct",
+        "Direct HDL",
+        "Good Cholesterol"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum",
+        "plasma"
+      ],
+      "misspellings": [
+        "LDL Cholestrol",
+        "LDL Choiesterol",
+        "LDI Cholesterol",
+        "L D L",
+        "LDL Cholestrol Direct"
+      ],
+      "abbreviations": [
+        "LDL",
+        "LDL-C",
+        "LDLC",
+        "LDL-Chol",
+        "LDL Calc"
+      ],
+      "context_rules": [
+        {
+          "id": "ldl-token",
+          "type": "require_any_token",
+          "tokens": [
+            "LDL"
+          ],
+          "description": "Label must contain LDL as a whole word."
+        },
+        {
+          "id": "ldl-no-vldl",
+          "type": "forbid_any_token",
+          "tokens": [
+            "VLDL",
+            "V.L.D.L",
+            "Very Low"
+          ],
+          "description": "VLDL is a different marker."
+        },
+        {
+          "id": "ldl-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "ratio",
+            "LDL/HDL",
+            "LDL:HDL"
+          ],
+          "description": "Ratio is not LDL."
+        },
+        {
+          "id": "ldl-method",
+          "type": "method_select_loinc",
+          "description": "If the label contains \"direct\" use 18262-6; \"calculated\"/\"Friedewald\" use 13457-7; else 2089-1. Method does not change the marker code; charts merge all three."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bvldl\\b",
+        "(?i)ratio",
+        "(?i)ldl\\s*/\\s*hdl",
+        "(?i)\\bnon[- ]?hdl"
+      ],
+      "unverified": [
+        "\"Bad Cholesterol\" printed as a label"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "CT_PROTOCOL",
+        "AUTHORED"
+      ],
+      "code": "LDL_C",
+      "name": "LDL cholesterol",
+      "panels": [
+        "Lipid profile"
+      ],
+      "loinc": [
+        {
+          "code": "2089-1",
+          "long_name": "Cholesterol in LDL [Mass/volume] in Serum or Plasma",
+          "note": "Generic; use when method is not printed.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "13457-7",
+          "long_name": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by calculation",
+          "note": "Calculated (e.g. Friedewald) LDL.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "18262-6",
+          "long_name": "Cholesterol in LDL [Mass/volume] in Serum or Plasma by Direct assay",
+          "note": "Direct LDL.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 38.67,
+          "derivation": "mg/dL = mmol/L / 0.02586 = mmol/L x 38.67. 0.02586 is mg/dL->mmol/L (cholesterol M=386.65 g/mol: 1 mg/dL = 10 mg/L / 386.65 = 0.02586 mmol/L). Labcorp rounds the forward factor to 0.0259 (gives 38.61).",
+          "src": [
+            "CT_PROTOCOL",
+            "LABCORP"
+          ],
+          "precision_note": "rounded forward factor 0.0259 gives 38.61; 0.4% difference"
+        }
+      ],
+      "synonyms": [
+        "LDL Cholesterol",
+        "LDL-Cholesterol",
+        "Cholesterol LDL",
+        "Cholesterol - LDL",
+        "LDL Chol",
+        "LDL Cholesterol - Direct",
+        "LDL Cholesterol (Calculated)",
+        "LDL Cholesterol, Calculated",
+        "Direct LDL",
+        "Calculated LDL",
+        "Bad Cholesterol"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum",
+        "plasma"
+      ],
+      "misspellings": [
+        "VLDL Cholestrol",
+        "VLDI",
+        "V LDL",
+        "VLDL Choiesterol"
+      ],
+      "abbreviations": [
+        "VLDL",
+        "VLDL-C",
+        "VLDLC"
+      ],
+      "context_rules": [
+        {
+          "id": "vldl-token",
+          "type": "require_any_token",
+          "tokens": [
+            "VLDL",
+            "Very Low Density"
+          ],
+          "description": "Must contain VLDL or Very Low Density."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)ratio"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "VLDL_C",
+      "name": "VLDL cholesterol",
+      "panels": [
+        "Lipid profile"
+      ],
+      "loinc": [
+        {
+          "code": "2091-7",
+          "long_name": "Cholesterol in VLDL [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "13458-5",
+          "long_name": "Cholesterol in VLDL [Mass/volume] in Serum or Plasma by calculation",
+          "note": "Calculated (TG/5) VLDL, the usual Indian-report form.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 38.67,
+          "derivation": "mg/dL = mmol/L / 0.02586 = mmol/L x 38.67. 0.02586 is mg/dL->mmol/L (cholesterol M=386.65 g/mol: 1 mg/dL = 10 mg/L / 386.65 = 0.02586 mmol/L). Labcorp rounds the forward factor to 0.0259 (gives 38.61).",
+          "src": [
+            "CT_PROTOCOL",
+            "LABCORP"
+          ],
+          "precision_note": "rounded forward factor 0.0259 gives 38.61; 0.4% difference"
+        }
+      ],
+      "synonyms": [
+        "VLDL Cholesterol",
+        "VLDL-Cholesterol",
+        "Cholesterol VLDL",
+        "VLDL Chol",
+        "VLDL Cholesterol (Calculated)",
+        "Very Low Density Lipoprotein",
+        "Very Low Density Lipoprotein Cholesterol"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum",
+        "plasma"
+      ],
+      "misspellings": [
+        "Non-HDL Cholestrol",
+        "Nan-HDL"
+      ],
+      "abbreviations": [
+        "Non-HDL",
+        "Non HDL-C"
+      ],
+      "context_rules": [
+        {
+          "id": "nonhdl-token",
+          "type": "require_any_token",
+          "tokens": [
+            "non-HDL",
+            "non HDL",
+            "nonHDL"
+          ],
+          "description": "Must contain non-HDL; must never be merged into HDL_C."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)ratio"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "NON_HDL_C",
+      "name": "Non-HDL cholesterol",
+      "panels": [
+        "Lipid profile"
+      ],
+      "loinc": [
+        {
+          "code": "43396-1",
+          "long_name": "Cholesterol non HDL [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 38.67,
+          "derivation": "mg/dL = mmol/L / 0.02586 = mmol/L x 38.67. 0.02586 is mg/dL->mmol/L (cholesterol M=386.65 g/mol: 1 mg/dL = 10 mg/L / 386.65 = 0.02586 mmol/L). Labcorp rounds the forward factor to 0.0259 (gives 38.61).",
+          "src": [
+            "CT_PROTOCOL",
+            "LABCORP"
+          ],
+          "precision_note": "rounded forward factor 0.0259 gives 38.61; 0.4% difference"
+        }
+      ],
+      "synonyms": [
+        "Non-HDL Cholesterol",
+        "Non HDL Cholesterol",
+        "Non-HDL Chol",
+        "Cholesterol non HDL",
+        "NonHDL"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum",
+        "plasma"
+      ],
+      "misspellings": [
+        "Chol/HDL Ratlo"
+      ],
+      "abbreviations": [
+        "TC/HDL",
+        "CHOL/HDL"
+      ],
+      "context_rules": [
+        {
+          "id": "ratio-token",
+          "type": "require_any_token",
+          "tokens": [
+            "ratio",
+            "/"
+          ],
+          "description": "Present to catch ratios so they do not become CHOL_TOTAL or HDL_C. Related ratios (LDL/HDL, TG/HDL) are stored as unmapped, not interpreted."
+        }
+      ],
+      "negative_patterns": [],
+      "unverified": [
+        "\"Cardiac Risk Ratio\" label: seen on some reports, not verified"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "CHOL_HDL_RATIO",
+      "name": "Total cholesterol / HDL ratio",
+      "panels": [
+        "Lipid profile"
+      ],
+      "loinc": [
+        {
+          "code": "9830-1",
+          "long_name": "Cholesterol.total/Cholesterol in HDL [Mass Ratio] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ratio (unitless)",
+      "accepted_units": [
+        {
+          "unit": "ratio",
+          "factor_to_canonical": 1,
+          "derivation": "unitless",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "",
+          "factor_to_canonical": 1,
+          "derivation": "unitless",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Total Cholesterol / HDL Cholesterol Ratio",
+        "Chol/HDL Ratio",
+        "TC/HDL Ratio",
+        "CHOL/HDL RATIO",
+        "Cholesterol/HDL Ratio",
+        "Cardiac Risk Ratio"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Hemoglobln",
+        "Haemoglobln",
+        "Hemogiobin",
+        "Haemoglobi n",
+        "Heamoglobin",
+        "Hemoglobine"
+      ],
+      "abbreviations": [
+        "Hb",
+        "HGB",
+        "Hgb"
+      ],
+      "context_rules": [
+        {
+          "id": "hgb-no-a1c",
+          "type": "forbid_any_token",
+          "tokens": [
+            "A1c",
+            "A1C",
+            "Glyco",
+            "Glycated",
+            "Glycosylated",
+            "HbA1c",
+            "HbF",
+            "HbA2",
+            "Electrophoresis",
+            "MCH",
+            "MCHC"
+          ],
+          "description": "Hb with a glyco/variant token is not hemoglobin. MCH/MCHC contain Hb in the label (\"Mean Corpuscular Hemoglobin\") and must be rejected."
+        },
+        {
+          "id": "hgb-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "CBC",
+            "Complete Blood Count",
+            "Haemogram",
+            "Hemogram"
+          ],
+          "description": "Boost under a CBC header."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bMCH",
+        "(?i)mean corp",
+        "(?i)a1c",
+        "(?i)glyc",
+        "(?i)hb\\s?f\\b",
+        "(?i)hb\\s?a2"
+      ],
+      "unverified": [
+        "\"gm%\" and \"g%\" usage frequency"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "HGB",
+      "name": "Hemoglobin",
+      "panels": [
+        "CBC",
+        "Complete Blood Count",
+        "Haemogram"
+      ],
+      "loinc": [
+        {
+          "code": "718-7",
+          "long_name": "Hemoglobin [Mass/volume] in Blood",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "g/dL",
+      "accepted_units": [
+        {
+          "unit": "g/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm/dL",
+          "factor_to_canonical": 1,
+          "derivation": "gm = g",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm%",
+          "factor_to_canonical": 1,
+          "derivation": "g% = g/100 mL = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g%",
+          "factor_to_canonical": 1,
+          "derivation": "g/100 mL = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g/L",
+          "factor_to_canonical": 0.1,
+          "derivation": "1 g/L = 0.1 g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Hemoglobin",
+        "Haemoglobin",
+        "Hemoglobin (Hb)",
+        "Haemoglobin (Hb)",
+        "Hb",
+        "Total Hemoglobin",
+        "Hemoglobin Concentration"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "RBC Cournt",
+        "Red Blood Ceil Count",
+        "Erythrocytes Count"
+      ],
+      "abbreviations": [
+        "RBC",
+        "TRBC",
+        "R.B.C"
+      ],
+      "context_rules": [
+        {
+          "id": "rbc-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "Urinary",
+            "Pus",
+            "Epithelial",
+            "HPF"
+          ],
+          "description": "RBC under a urine microscopy section is a urine finding (not mapped in v0)."
+        },
+        {
+          "id": "rbc-no-indices",
+          "type": "forbid_any_token",
+          "tokens": [
+            "RDW",
+            "MCV",
+            "MCH",
+            "MCHC",
+            "distribution"
+          ],
+          "description": "Red-cell indices are different markers."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bRDW",
+        "(?i)rbc\\s*morphology",
+        "(?i)rbcs?\\s*/\\s*hpf"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "RBC",
+      "name": "Red blood cell count",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "789-8",
+          "long_name": "Erythrocytes [#/volume] in Blood by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "million/uL",
+      "accepted_units": [
+        {
+          "unit": "million/uL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical (= 10^12/L)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "million/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "1 cumm = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mill/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^6/uL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^6/uL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^12/L",
+          "factor_to_canonical": 1,
+          "derivation": "10^12/L = 10^6/uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^12/L",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mill/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "1 mm3 = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "RBC Count",
+        "Red Blood Cell Count",
+        "Total RBC Count",
+        "Total RBC",
+        "Red Cell Count",
+        "Erythrocyte Count",
+        "RBC",
+        "R.B.C. Count"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Total Leucocyte Cournt",
+        "Total Leukocyte Cound",
+        "Leucocytes Count",
+        "Total Leucoctye Count",
+        "TLC Count"
+      ],
+      "abbreviations": [
+        "TLC",
+        "WBC",
+        "TWBC",
+        "T.L.C."
+      ],
+      "context_rules": [
+        {
+          "id": "wbc-no-differential",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Neutrophil",
+            "Lymphocyte",
+            "Monocyte",
+            "Eosinophil",
+            "Basophil",
+            "Differential"
+          ],
+          "description": "Differential rows are separate markers."
+        },
+        {
+          "id": "wbc-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "Pus Cells",
+            "HPF"
+          ],
+          "description": "Urine \"WBC/HPF\" is URINE_PUS_CELLS, not blood WBC."
+        },
+        {
+          "id": "wbc-unit-magnitude",
+          "type": "disambiguate_by_unit",
+          "units": [
+            "/uL",
+            "10^3/uL"
+          ],
+          "description": "Value 4-11 with 10^3/uL or 10^9/L unit is x1000; value in thousands with /cumm unit is invalid and goes to review."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)pus\\s*cell",
+        "(?i)/\\s*hpf",
+        "(?i)wbc\\s*casts?"
+      ],
+      "unverified": [
+        "\"TLC\" is standard Indian usage; not backed by a citable source"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "WBC",
+      "name": "White blood cell count (total leukocyte count)",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "6690-2",
+          "long_name": "Leukocytes [#/volume] in Blood by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "/uL",
+      "accepted_units": [
+        {
+          "unit": "/uL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "1 cumm = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "1 mm3 = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/uL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "10^3 per uL = 1000 per uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "thou/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "10^9/L = 10^3/uL = 1000/uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "K/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "K = thousand",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Total Leucocyte Count",
+        "Total Leukocyte Count",
+        "Total WBC Count",
+        "WBC Count",
+        "White Blood Cell Count",
+        "Total White Cell Count",
+        "Leukocyte Count",
+        "Leucocyte Count",
+        "TLC",
+        "WBC"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Platelet Cournt",
+        "Platelets Count",
+        "Platelet Coutn",
+        "Platlet Count",
+        "Plateiet Count"
+      ],
+      "abbreviations": [
+        "PLT",
+        "PLC",
+        "Plt"
+      ],
+      "context_rules": [
+        {
+          "id": "plt-no-indices",
+          "type": "forbid_any_token",
+          "tokens": [
+            "MPV",
+            "PDW",
+            "PCT",
+            "Mean Platelet",
+            "Platelet Distribution",
+            "Plateletcrit",
+            "P-LCR",
+            "Large Cell"
+          ],
+          "description": "MPV/PDW/PCT (plateletcrit) are different markers; \"PCT\" must never map to hematocrit or platelets."
+        },
+        {
+          "id": "plt-lakh",
+          "type": "disambiguate_by_unit",
+          "units": [
+            "lakhs/cumm"
+          ],
+          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bMPV\\b",
+        "(?i)\\bPDW\\b",
+        "(?i)\\bPCT\\b",
+        "(?i)platelets?\\s*(on\\s*)?(smear|morphology)",
+        "(?i)adequate"
+      ],
+      "unverified": [
+        "Frequency of \"lakhs/cumm\" unit; used on many Indian reports per author experience, no citable source"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "PLT",
+      "name": "Platelet count",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "777-3",
+          "long_name": "Platelets [#/volume] in Blood by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "/uL",
+      "accepted_units": [
+        {
+          "unit": "/uL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "1 cumm = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "1 mm3 = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/uL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "10^3 per uL = 1000 per uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "thou/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "10^9/L = 10^3/uL = 1000/uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "K/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "K = thousand",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "lakhs/cumm",
+          "factor_to_canonical": 100000,
+          "derivation": "1 lakh = 100,000",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "lakh/cumm",
+          "factor_to_canonical": 100000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "lacs/cumm",
+          "factor_to_canonical": 100000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "lakhs/uL",
+          "factor_to_canonical": 100000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "lakh/mm3",
+          "factor_to_canonical": 100000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Platelet Count",
+        "Platelets",
+        "Total Platelet Count",
+        "PLT Count",
+        "Platelet",
+        "Thrombocyte Count"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Hematocnt",
+        "Haemotocrit",
+        "Hematocrlt",
+        "Packed Cell Volurne",
+        "Heamatocrit"
+      ],
+      "abbreviations": [
+        "HCT",
+        "PCV",
+        "Hct"
+      ],
+      "context_rules": [
+        {
+          "id": "hct-no-pct",
+          "type": "forbid_any_token",
+          "tokens": [
+            "PCT",
+            "Plateletcrit",
+            "Procalcitonin"
+          ],
+          "description": "PCT is plateletcrit or procalcitonin, never hematocrit."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bPCT\\b",
+        "(?i)procalcitonin"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "WIKI_PCV",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "HCT",
+      "name": "Hematocrit (packed cell volume)",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "4544-3",
+          "long_name": "Hematocrit [Volume Fraction] of Blood by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "20570-8",
+          "long_name": "Hematocrit [Volume Fraction] of Blood by calculation",
+          "note": "Calculated (MCV x RBC) hematocrit.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "%",
+      "accepted_units": [
+        {
+          "unit": "%",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "L/L",
+          "factor_to_canonical": 100,
+          "derivation": "fraction x 100 = percent (0.42 L/L = 42%)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "fraction",
+          "factor_to_canonical": 100,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Hematocrit",
+        "Haematocrit",
+        "Hematocrit (HCT)",
+        "Packed Cell Volume",
+        "PCV",
+        "Packed Cell Volume (PCV)",
+        "HCT",
+        "Haematocrit Value (PCV)",
+        "Hct (Calculated)"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Mean Corpuscular Volurne",
+        "MCV (Calculated)",
+        "Mean Corpuscuiar Volume",
+        "MVC"
+      ],
+      "abbreviations": [
+        "MCV"
+      ],
+      "context_rules": [
+        {
+          "id": "mcv-no-mch",
+          "type": "forbid_any_token",
+          "tokens": [
+            "MCH",
+            "MCHC",
+            "Hemoglobin Concentration",
+            "MPV"
+          ],
+          "description": "MCH, MCHC and MPV are different; only exact MCV token or \"Volume\" with Corpuscular matches."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bMCHC?\\b",
+        "(?i)\\bMPV\\b"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "MCV",
+      "name": "Mean corpuscular volume",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "787-2",
+          "long_name": "MCV [Entitic mean volume] in Red Blood Cells by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "fL",
+      "accepted_units": [
+        {
+          "unit": "fL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "fl",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "um3",
+          "factor_to_canonical": 1,
+          "derivation": "1 um3 = 1 fL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cu.microns",
+          "factor_to_canonical": 1,
+          "derivation": "cubic micron = um3",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cu micron",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Mean Corpuscular Volume",
+        "MCV",
+        "Mean Cell Volume"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Neutrophlls",
+        "Neutrophiis",
+        "Nutrophils",
+        "Polymorphs %",
+        "Netrophils"
+      ],
+      "abbreviations": [
+        "NEUT%",
+        "Neut %",
+        "N%",
+        "DLC-N",
+        "PMN"
+      ],
+      "context_rules": [
+        {
+          "id": "neut-pct-vs-abs",
+          "type": "disambiguate_by_unit",
+          "units": [
+            "%"
+          ],
+          "description": "Unit % under Differential Leucocyte Count => NEUT_PCT. Unit /uL, /cumm, 10^3/uL or label containing \"absolute\"/\"count\" without % => NEUT_ABS (not core)."
+        },
+        {
+          "id": "neut-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Differential Leucocyte Count",
+            "DLC",
+            "Differential Count"
+          ],
+          "description": "Under DLC header, bare \"Neutrophils\" with % maps here."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)absolute",
+        "(?i)\\bANC\\b",
+        "(?i)neutrophil\\s*(to|/)\\s*lymph",
+        "(?i)NLR"
+      ],
+      "unverified": [
+        "\"Polymorphs\" and \"DLC-N\" as Indian labels (author knowledge)"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "NEUT_PCT",
+      "name": "Neutrophils (percent of leukocytes)",
+      "panels": [
+        "CBC differential"
+      ],
+      "loinc": [
+        {
+          "code": "770-8",
+          "long_name": "Neutrophils/Leukocytes in Blood by Automated count",
+          "note": "Percent. Manual count variants exist; not listed.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "%",
+      "accepted_units": [
+        {
+          "unit": "%",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "percent",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Neutrophils",
+        "Neutrophils %",
+        "Neutrophil Percentage",
+        "Polymorphs",
+        "Polymorphs %",
+        "Segmented Neutrophils",
+        "Neutrophils (Percent)",
+        "Polymorphonuclear Leucocytes",
+        "Neutrophils Differential Count"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Lymphocytes %",
+        "Lymphocyies",
+        "Lymphocytles",
+        "Lymphocytos"
+      ],
+      "abbreviations": [
+        "LYM%",
+        "Lymph %",
+        "L%",
+        "DLC-L"
+      ],
+      "context_rules": [
+        {
+          "id": "lymph-pct-vs-abs",
+          "type": "disambiguate_by_unit",
+          "units": [
+            "%"
+          ],
+          "description": "% => LYMPH_PCT; absolute units => LYMPH_ABS."
+        },
+        {
+          "id": "lymph-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Differential Leucocyte Count",
+            "DLC"
+          ],
+          "description": "Boost under DLC."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)absolute",
+        "(?i)\\bALC\\b",
+        "(?i)lymphocyte\\s*(to|/)\\s*",
+        "(?i)NLR"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "LYMPH_PCT",
+      "name": "Lymphocytes (percent of leukocytes)",
+      "panels": [
+        "CBC differential"
+      ],
+      "loinc": [
+        {
+          "code": "736-9",
+          "long_name": "Lymphocytes/Leukocytes in Blood by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "%",
+      "accepted_units": [
+        {
+          "unit": "%",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "percent",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Lymphocytes",
+        "Lymphocytes %",
+        "Lymphocyte Percentage",
+        "Lymphocytes (Percent)",
+        "Lymphocytes Differential Count"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Absolute Neutrophll Count"
+      ],
+      "abbreviations": [
+        "ANC",
+        "NEUT#"
+      ],
+      "context_rules": [
+        {
+          "id": "neutabs",
+          "type": "require_any_token",
+          "tokens": [
+            "absolute",
+            "ANC",
+            "#",
+            "abs"
+          ],
+          "description": "Needs absolute cue or an absolute unit."
+        }
+      ],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "NEUT_ABS",
+      "name": "Neutrophils (absolute count)",
+      "panels": [
+        "CBC differential"
+      ],
+      "loinc": [
+        {
+          "code": "751-8",
+          "long_name": "Neutrophils [#/volume] in Blood by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "/uL",
+      "accepted_units": [
+        {
+          "unit": "/uL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "1 cumm = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "1 mm3 = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/uL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "10^3 per uL = 1000 per uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "thou/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "10^9/L = 10^3/uL = 1000/uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "K/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "K = thousand",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Absolute Neutrophil Count",
+        "Neutrophils Absolute",
+        "Abs Neutrophils",
+        "ANC",
+        "Neutrophils (Absolute)"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Absolute Lymphocyte Cournt"
+      ],
+      "abbreviations": [
+        "ALC",
+        "LYM#"
+      ],
+      "context_rules": [
+        {
+          "id": "lymphabs",
+          "type": "require_any_token",
+          "tokens": [
+            "absolute",
+            "ALC",
+            "#",
+            "abs"
+          ],
+          "description": "Needs absolute cue or an absolute unit."
+        }
+      ],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "LYMPH_ABS",
+      "name": "Lymphocytes (absolute count)",
+      "panels": [
+        "CBC differential"
+      ],
+      "loinc": [
+        {
+          "code": "731-0",
+          "long_name": "Lymphocytes [#/volume] in Blood by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "/uL",
+      "accepted_units": [
+        {
+          "unit": "/uL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "1 cumm = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/cumm",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "1 mm3 = 1 uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/uL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/mm3",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "10^3 per uL = 1000 per uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^3/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "thou/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "x10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "10^9/L = 10^3/uL = 1000/uL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "10^9/L",
+          "factor_to_canonical": 1000,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "K/uL",
+          "factor_to_canonical": 1000,
+          "derivation": "K = thousand",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Absolute Lymphocyte Count",
+        "Lymphocytes Absolute",
+        "Abs Lymphocytes",
+        "ALC",
+        "Lymphocytes (Absolute)"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Mean Corpuscular Hemoglobln"
+      ],
+      "abbreviations": [
+        "MCH"
+      ],
+      "context_rules": [
+        {
+          "id": "mch-not-mchc",
+          "type": "forbid_any_token",
+          "tokens": [
+            "MCHC",
+            "Concentration",
+            "g/dL"
+          ],
+          "description": "MCHC has a g/dL unit and \"Concentration\"; separate marker."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)mchc"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "MCH",
+      "name": "Mean corpuscular hemoglobin",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "785-6",
+          "long_name": "MCH [Entitic mass] by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "pg",
+      "accepted_units": [
+        {
+          "unit": "pg",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Mean Corpuscular Hemoglobin",
+        "Mean Corpuscular Haemoglobin",
+        "MCH",
+        "Mean Cell Hemoglobin"
+      ],
+      "note": "Look-alike guard only: keeps \"Mean Corpuscular Hemoglobin\" away from HGB."
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "MCHC (Calculated)"
+      ],
+      "abbreviations": [
+        "MCHC"
+      ],
+      "context_rules": [],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "MCHC",
+      "name": "Mean corpuscular hemoglobin concentration",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "786-4",
+          "long_name": "MCHC [Entitic Mass/volume] in Red Blood Cells by Automated count",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "g/dL",
+      "accepted_units": [
+        {
+          "unit": "g/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm/dL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "%",
+          "factor_to_canonical": 1,
+          "derivation": "g/100 mL = g/dL; some reports print %",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g/L",
+          "factor_to_canonical": 0.1,
+          "derivation": "1 g/L = 0.1 g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Mean Corpuscular Hemoglobin Concentration",
+        "MCHC",
+        "Mean Cell Hemoglobin Concentration"
+      ],
+      "note": "Look-alike guard only."
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Bilirubln Total",
+        "Bilirubin Totai",
+        "Biliruben Total",
+        "Billirubin Total",
+        "Bilirubin Tota1"
+      ],
+      "abbreviations": [
+        "T.Bil",
+        "TBIL",
+        "T. BIL",
+        "Bil T"
+      ],
+      "context_rules": [
+        {
+          "id": "bilt-no-direct",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Direct",
+            "Conjugated",
+            "Indirect",
+            "Unconjugated",
+            "Urine"
+          ],
+          "description": "Direct/indirect/urine bilirubin are different markers."
+        },
+        {
+          "id": "bilt-total",
+          "type": "require_any_token",
+          "tokens": [
+            "Total",
+            "T.",
+            "Bilirubin"
+          ],
+          "description": "Bare \"Bilirubin\" under LFT header (no direct/indirect token) maps to total."
+        },
+        {
+          "id": "bilt-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Liver Function Test",
+            "LFT",
+            "Liver Profile"
+          ],
+          "description": "Boost under LFT header."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)direct",
+        "(?i)conjugated",
+        "(?i)indirect",
+        "(?i)urine\\s*bilirubin",
+        "(?i)bilirubin\\s*\\(urine\\)"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "BILI_TOTAL",
+      "name": "Bilirubin, total",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "1975-2",
+          "long_name": "Bilirubin.total [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "umol/L",
+          "factor_to_canonical": 0.05848,
+          "derivation": "mg/dL = umol/L / 17.1 = x 0.05848 (Labcorp bilirubin factor 17.1 umol/L per mg/dL)",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "µmol/L",
+          "factor_to_canonical": 0.05848,
+          "derivation": "same",
+          "src": [
+            "LABCORP"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Bilirubin Total",
+        "Bilirubin, Total",
+        "Total Bilirubin",
+        "S. Bilirubin (Total)",
+        "Serum Bilirubin Total",
+        "Bilirubin-Total",
+        "T. Bilirubin",
+        "Bilirubin (Total)"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Bilirubin Dlrect",
+        "Bilirubin Dircet",
+        "Biliruben Direct"
+      ],
+      "abbreviations": [
+        "D.Bil",
+        "DBIL",
+        "D. BIL",
+        "Bil D"
+      ],
+      "context_rules": [
+        {
+          "id": "bild-token",
+          "type": "require_any_token",
+          "tokens": [
+            "Direct",
+            "Conjugated",
+            "D.Bil",
+            "DBIL"
+          ],
+          "description": "Must contain direct/conjugated cue."
+        },
+        {
+          "id": "bild-no-indirect",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Indirect",
+            "Unconjugated"
+          ],
+          "description": "\"Indirect\" contains the substring \"direct\": match as whole word only, otherwise indirect bilirubin is mis-mapped."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bin[- ]?direct",
+        "(?i)unconjugated"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "BILI_DIRECT",
+      "name": "Bilirubin, direct (conjugated)",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "1968-7",
+          "long_name": "Bilirubin.direct [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "umol/L",
+          "factor_to_canonical": 0.05848,
+          "derivation": "mg/dL = umol/L / 17.1 = x 0.05848 (Labcorp bilirubin factor 17.1 umol/L per mg/dL)",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "µmol/L",
+          "factor_to_canonical": 0.05848,
+          "derivation": "same",
+          "src": [
+            "LABCORP"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Bilirubin Direct",
+        "Bilirubin, Direct",
+        "Direct Bilirubin",
+        "Conjugated Bilirubin",
+        "Bilirubin (Direct)",
+        "Bilirubin-Direct",
+        "D. Bilirubin",
+        "Bilirubin Conjugated"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Bilirubin Indirct",
+        "Indirect Biliruben"
+      ],
+      "abbreviations": [
+        "I.Bil",
+        "IBIL"
+      ],
+      "context_rules": [
+        {
+          "id": "bili-ind",
+          "type": "require_any_token",
+          "tokens": [
+            "Indirect",
+            "Unconjugated"
+          ],
+          "description": "Whole-word indirect/unconjugated."
+        }
+      ],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "BILI_INDIRECT",
+      "name": "Bilirubin, indirect (unconjugated)",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "1971-1",
+          "long_name": "Bilirubin.indirect [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "umol/L",
+          "factor_to_canonical": 0.05848,
+          "derivation": "mg/dL = umol/L / 17.1 = x 0.05848 (Labcorp bilirubin factor 17.1 umol/L per mg/dL)",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "µmol/L",
+          "factor_to_canonical": 0.05848,
+          "derivation": "same",
+          "src": [
+            "LABCORP"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Bilirubin Indirect",
+        "Indirect Bilirubin",
+        "Unconjugated Bilirubin",
+        "Bilirubin (Indirect)",
+        "Bilirubin, Indirect"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "SG0T",
+        "SGOl",
+        "Aspartate Aminotransferse",
+        "Aspartate Aminotranferase",
+        "AST (SG0T)"
+      ],
+      "abbreviations": [
+        "SGOT",
+        "AST",
+        "GOT",
+        "ASAT"
+      ],
+      "context_rules": [
+        {
+          "id": "ast-no-alt",
+          "type": "forbid_any_token",
+          "tokens": [
+            "ALT",
+            "SGPT"
+          ],
+          "description": "A label with both tokens (e.g. \"SGOT/SGPT ratio\") is a ratio, not AST."
+        },
+        {
+          "id": "ast-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "ratio",
+            "AST/ALT"
+          ],
+          "description": "AST:ALT ratio is not AST."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bALT\\b",
+        "(?i)sgpt",
+        "(?i)ratio",
+        "(?i)ast\\s*/\\s*alt",
+        "(?i)sgot\\s*/\\s*sgpt"
+      ],
+      "unverified": [
+        "\"S.G.O.T.\" punctuated form (author knowledge)"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "WIKI_AST",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "AST",
+      "name": "Aspartate aminotransferase (SGOT)",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "1920-8",
+          "long_name": "Aspartate aminotransferase [Enzymatic activity/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "U/L",
+      "accepted_units": [
+        {
+          "unit": "U/L",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 IU = 1 U (1 umol/min)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "u/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ukat/L",
+          "factor_to_canonical": 60,
+          "derivation": "U/L = ukat/L x 60 (1 U = 1 umol/min = 1/60 ukat; derived from definitions, no analyte factor needed)",
+          "src": [
+            "UNIT_IDENTITY"
+          ],
+          "precision_note": "derived from unit definitions, not from a published table; rare on Indian reports"
+        }
+      ],
+      "synonyms": [
+        "SGOT",
+        "SGOT (AST)",
+        "AST (SGOT)",
+        "AST",
+        "Aspartate Aminotransferase",
+        "Aspartate Transaminase",
+        "S.G.O.T.",
+        "SGOT/AST",
+        "GOT",
+        "Serum Glutamic Oxaloacetic Transaminase",
+        "AST/SGOT",
+        "Aspartate Amino Transferase"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "SGPl",
+        "SGPT.",
+        "Alanine Aminotransferse",
+        "Alanine Aminotranferase",
+        "ALT (SGPl)",
+        "Alanin Aminotransferase"
+      ],
+      "abbreviations": [
+        "SGPT",
+        "ALT",
+        "GPT",
+        "ALAT"
+      ],
+      "context_rules": [
+        {
+          "id": "alt-no-ast",
+          "type": "forbid_any_token",
+          "tokens": [
+            "AST",
+            "SGOT"
+          ],
+          "description": "Combined labels are ratios or headers, not ALT."
+        },
+        {
+          "id": "alt-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "ratio",
+            "AST/ALT"
+          ],
+          "description": "Ratio is not ALT."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bAST\\b",
+        "(?i)sgot",
+        "(?i)ratio",
+        "(?i)alt\\s*/\\s*ast"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "WIKI_ALT",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "ALT",
+      "name": "Alanine aminotransferase (SGPT)",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "1742-6",
+          "long_name": "Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "U/L",
+      "accepted_units": [
+        {
+          "unit": "U/L",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 IU = 1 U (1 umol/min)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "u/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ukat/L",
+          "factor_to_canonical": 60,
+          "derivation": "U/L = ukat/L x 60 (1 U = 1 umol/min = 1/60 ukat; derived from definitions, no analyte factor needed)",
+          "src": [
+            "UNIT_IDENTITY"
+          ],
+          "precision_note": "derived from unit definitions, not from a published table; rare on Indian reports"
+        }
+      ],
+      "synonyms": [
+        "SGPT",
+        "SGPT (ALT)",
+        "ALT (SGPT)",
+        "ALT",
+        "Alanine Aminotransferase",
+        "Alanine Transaminase",
+        "S.G.P.T.",
+        "SGPT/ALT",
+        "GPT",
+        "Serum Glutamic Pyruvic Transaminase",
+        "ALT/SGPT",
+        "Alanine Amino Transferase"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Alkaline Phosphatse",
+        "Alkaline Phospatase",
+        "Alkaline Phosphate",
+        "Alkalin Phosphatase",
+        "Alkaline Phosphotase"
+      ],
+      "abbreviations": [
+        "ALP",
+        "ALKP",
+        "ALK PHOS"
+      ],
+      "context_rules": [
+        {
+          "id": "alp-no-acid",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Acid",
+            "Prostatic",
+            "ACP"
+          ],
+          "description": "Acid phosphatase is a different test."
+        },
+        {
+          "id": "alp-no-isoenzyme",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Isoenzyme",
+            "Bone specific",
+            "Placental"
+          ],
+          "description": "Isoenzyme results are not total ALP."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)acid\\s*phosph",
+        "(?i)bone[- ]specific"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "ALP",
+      "name": "Alkaline phosphatase",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "6768-6",
+          "long_name": "Alkaline phosphatase [Enzymatic activity/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "U/L",
+      "accepted_units": [
+        {
+          "unit": "U/L",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 IU = 1 U (1 umol/min)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "u/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ukat/L",
+          "factor_to_canonical": 60,
+          "derivation": "U/L = ukat/L x 60 (1 U = 1 umol/min = 1/60 ukat; derived from definitions, no analyte factor needed)",
+          "src": [
+            "UNIT_IDENTITY"
+          ],
+          "precision_note": "derived from unit definitions, not from a published table; rare on Indian reports"
+        }
+      ],
+      "synonyms": [
+        "Alkaline Phosphatase",
+        "Alkaline Phosphatase (ALP)",
+        "ALP",
+        "Alk Phos",
+        "Alkaline Phosphate",
+        "Serum Alkaline Phosphatase",
+        "S. Alkaline Phosphatase",
+        "ALKP"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Total Protien",
+        "Totai Protein",
+        "Total Protem",
+        "Protien Total"
+      ],
+      "abbreviations": [
+        "TP",
+        "T.Pro",
+        "T. Protein"
+      ],
+      "context_rules": [
+        {
+          "id": "tp-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "Urinary",
+            "24 hr",
+            "24 Hour",
+            "Spot"
+          ],
+          "description": "Urine protein is URINE_PROTEIN."
+        },
+        {
+          "id": "tp-no-albumin",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Albumin",
+            "Globulin",
+            "A/G"
+          ],
+          "description": "Albumin, globulin, A/G ratio are separate rows."
+        },
+        {
+          "id": "tp-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Liver Function Test",
+            "LFT",
+            "Serum Proteins"
+          ],
+          "description": "Boost under LFT."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)albumin",
+        "(?i)globulin",
+        "(?i)c[- ]?reactive"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "PROTEIN_TOTAL",
+      "name": "Protein, total (serum)",
+      "panels": [
+        "Liver function test",
+        "Kidney function test"
+      ],
+      "loinc": [
+        {
+          "code": "2885-2",
+          "long_name": "Protein [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "g/dL",
+      "accepted_units": [
+        {
+          "unit": "g/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm/dL",
+          "factor_to_canonical": 1,
+          "derivation": "gm = g",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm%",
+          "factor_to_canonical": 1,
+          "derivation": "g% = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g%",
+          "factor_to_canonical": 1,
+          "derivation": "g/100 mL = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g/L",
+          "factor_to_canonical": 0.1,
+          "derivation": "g/dL = g/L / 10 (Labcorp factor: g/dL x 10 = g/L)",
+          "src": [
+            "LABCORP"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Total Protein",
+        "Protein, Total",
+        "Protein Total",
+        "Serum Protein",
+        "Serum Total Protein",
+        "Proteins Total",
+        "T. Protein",
+        "Total Proteins"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Albumln",
+        "Albumine",
+        "Aibumin",
+        "Albumen"
+      ],
+      "abbreviations": [
+        "ALB"
+      ],
+      "context_rules": [
+        {
+          "id": "alb-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Globulin",
+            "A/G",
+            "A:G",
+            "ratio",
+            "Creatinine"
+          ],
+          "description": "A/G ratio, globulin and urine albumin/creatinine ratio are different."
+        },
+        {
+          "id": "alb-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "Microalbumin",
+            "Micro albumin"
+          ],
+          "description": "Urine albumin is not serum albumin (not in v0)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)a\\s*/\\s*g",
+        "(?i)globulin",
+        "(?i)micro\\s*albumin",
+        "(?i)urine"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "ALBUMIN",
+      "name": "Albumin (serum)",
+      "panels": [
+        "Liver function test",
+        "Kidney function test"
+      ],
+      "loinc": [
+        {
+          "code": "1751-7",
+          "long_name": "Albumin [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "g/dL",
+      "accepted_units": [
+        {
+          "unit": "g/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm/dL",
+          "factor_to_canonical": 1,
+          "derivation": "gm = g",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm%",
+          "factor_to_canonical": 1,
+          "derivation": "g% = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g%",
+          "factor_to_canonical": 1,
+          "derivation": "g/100 mL = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g/L",
+          "factor_to_canonical": 0.1,
+          "derivation": "g/dL = g/L / 10 (Labcorp factor: g/dL x 10 = g/L)",
+          "src": [
+            "LABCORP"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Albumin",
+        "Serum Albumin",
+        "S. Albumin",
+        "Albumin, Serum",
+        "Albumin Serum"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Globulln"
+      ],
+      "abbreviations": [
+        "GLOB"
+      ],
+      "context_rules": [
+        {
+          "id": "glob-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "A/G",
+            "ratio"
+          ],
+          "description": "A/G ratio is separate."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)a\\s*/\\s*g"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "GLOBULIN",
+      "name": "Globulin (calculated)",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "10834-0",
+          "long_name": "Globulin [Mass/volume] in Serum by calculation",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "g/dL",
+      "accepted_units": [
+        {
+          "unit": "g/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm/dL",
+          "factor_to_canonical": 1,
+          "derivation": "gm = g",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "gm%",
+          "factor_to_canonical": 1,
+          "derivation": "g% = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g%",
+          "factor_to_canonical": 1,
+          "derivation": "g/100 mL = g/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "g/L",
+          "factor_to_canonical": 0.1,
+          "derivation": "g/dL = g/L / 10 (Labcorp factor: g/dL x 10 = g/L)",
+          "src": [
+            "LABCORP"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Globulin",
+        "Serum Globulin",
+        "Globulins",
+        "Globulin (Calculated)"
+      ],
+      "note": "Look-alike guard only."
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "A/G Ratlo"
+      ],
+      "abbreviations": [
+        "A/G"
+      ],
+      "context_rules": [
+        {
+          "id": "ag-token",
+          "type": "require_any_token",
+          "tokens": [
+            "A/G",
+            "A:G",
+            "Albumin/Globulin",
+            "ratio"
+          ],
+          "description": "Ratio cue."
+        }
+      ],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "AG_RATIO",
+      "name": "Albumin/globulin ratio",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "1759-0",
+          "long_name": "Albumin/Globulin [Mass Ratio] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ratio (unitless)",
+      "accepted_units": [
+        {
+          "unit": "ratio",
+          "factor_to_canonical": 1,
+          "derivation": "unitless",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "",
+          "factor_to_canonical": 1,
+          "derivation": "unitless",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "A/G Ratio",
+        "Albumin/Globulin Ratio",
+        "Albumin Globulin Ratio",
+        "A:G Ratio",
+        "A G Ratio",
+        "Albumin : Globulin Ratio"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Gamma Glutamyl Transferse",
+        "Gama GT",
+        "Gamma GI"
+      ],
+      "abbreviations": [
+        "GGT",
+        "GGTP",
+        "GGT-P"
+      ],
+      "context_rules": [],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "GGT",
+      "name": "Gamma-glutamyl transferase",
+      "panels": [
+        "Liver function test"
+      ],
+      "loinc": [
+        {
+          "code": "2324-2",
+          "long_name": "Gamma glutamyl transferase [Enzymatic activity/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "U/L",
+      "accepted_units": [
+        {
+          "unit": "U/L",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 IU = 1 U (1 umol/min)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "u/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "IU/l",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ukat/L",
+          "factor_to_canonical": 60,
+          "derivation": "U/L = ukat/L x 60 (1 U = 1 umol/min = 1/60 ukat; derived from definitions, no analyte factor needed)",
+          "src": [
+            "UNIT_IDENTITY"
+          ],
+          "precision_note": "derived from unit definitions, not from a published table; rare on Indian reports"
+        }
+      ],
+      "synonyms": [
+        "GGT",
+        "Gamma GT",
+        "Gamma Glutamyl Transferase",
+        "Gamma-Glutamyl Transpeptidase",
+        "GGTP",
+        "Gamma Glutamyl Transpeptidase",
+        "SGGT"
+      ],
+      "note": "Look-alike guard so it is not merged with AST/ALT/ALP."
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Creatinlne",
+        "Creatinin",
+        "Creatinine Serurn",
+        "Creatnine",
+        "Creatine",
+        "Cretinine"
+      ],
+      "abbreviations": [
+        "CREAT",
+        "Cr",
+        "S.Cr",
+        "SCr",
+        "S. Creat"
+      ],
+      "context_rules": [
+        {
+          "id": "creat-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "24 hr",
+            "24 Hour",
+            "Spot",
+            "Albumin/Creatinine",
+            "ACR",
+            "UACR"
+          ],
+          "description": "Urine creatinine and albumin/creatinine ratio are different."
+        },
+        {
+          "id": "creat-no-clearance",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Clearance",
+            "eGFR",
+            "GFR",
+            "BUN/Creatinine",
+            "Urea/Creatinine",
+            "Ratio"
+          ],
+          "description": "Clearance, eGFR and ratios are not creatinine."
+        },
+        {
+          "id": "creat-not-creatine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Creatine Kinase",
+            "CPK",
+            "CK-MB",
+            "Creatine Phosphokinase"
+          ],
+          "description": "Creatine kinase is a different test."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)clearance",
+        "(?i)e?gfr",
+        "(?i)ratio",
+        "(?i)creatine\\s*(kinase|phospho)",
+        "(?i)\\bCPK\\b",
+        "(?i)\\bCK[- ]?MB\\b"
+      ],
+      "unverified": [
+        "Whether labs print mmol/L creatinine (very rare); factor kept for safety"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "PMC_SI",
+        "AUTHORED"
+      ],
+      "code": "CREAT",
+      "name": "Creatinine (serum)",
+      "panels": [
+        "Kidney function test",
+        "Renal profile"
+      ],
+      "loinc": [
+        {
+          "code": "2160-0",
+          "long_name": "Creatinine [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "umol/L",
+          "factor_to_canonical": 0.011312,
+          "derivation": "mg/dL = umol/L / 88.4 = x 0.011312 (Labcorp and PMC table: 88.4 umol/L per mg/dL)",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ]
+        },
+        {
+          "unit": "µmol/L",
+          "factor_to_canonical": 0.011312,
+          "derivation": "same",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 11.312,
+          "derivation": "mg/dL = mmol/L x 1000 / 88.4 = x 11.312",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Creatinine",
+        "Serum Creatinine",
+        "S. Creatinine",
+        "Creatinine, Serum",
+        "Creatinine Serum",
+        "S.Creatinine",
+        "Creatinine - Serum",
+        "Creatinine (Serum)"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Urae",
+        "Ureea",
+        "Blood Urca",
+        "Urea."
+      ],
+      "abbreviations": [
+        "Urea"
+      ],
+      "context_rules": [
+        {
+          "id": "urea-no-bun",
+          "type": "forbid_any_token",
+          "tokens": [
+            "BUN",
+            "Nitrogen",
+            "Blood Urea Nitrogen",
+            "Urea Nitrogen"
+          ],
+          "description": "BUN is mass of nitrogen only (about 0.467 x urea): different number, different marker (BUN). Never merge."
+        },
+        {
+          "id": "urea-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "24 hr",
+            "Urea Clearance"
+          ],
+          "description": "Urine urea is not blood urea."
+        },
+        {
+          "id": "urea-no-ratio",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Ratio",
+            "Creatinine"
+          ],
+          "description": "Urea/creatinine ratio is not urea."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bBUN\\b",
+        "(?i)urea\\s*nitrogen",
+        "(?i)nitrogen",
+        "(?i)urine\\s*urea",
+        "(?i)urea\\s*/\\s*creat",
+        "(?i)ureaplasma"
+      ],
+      "unverified": [
+        "Assumption that Indian reports mostly print Urea (mg/dL) with \"BUN\" as a separate row; confirm with real reports"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "ACUTE_UREA",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "UREA",
+      "name": "Urea (blood urea)",
+      "panels": [
+        "Kidney function test",
+        "Renal profile"
+      ],
+      "loinc": [
+        {
+          "code": "3091-6",
+          "long_name": "Urea [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "22664-7",
+          "long_name": "Urea [Moles/volume] in Serum or Plasma",
+          "note": "Use when the report prints mmol/L.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 6,
+          "derivation": "urea mg/dL = BUN mg/dL x 2.14 (60/28) and BUN mg/dL = urea mmol/L x 2.8, so urea mg/dL = mmol/L x 2.8 x 2.14 = 5.99, i.e. x 6.0 (molar mass of urea 60.06 g/mol gives 6.006; molar mass not independently verified)",
+          "src": [
+            "ACUTE_UREA",
+            "LABCORP"
+          ],
+          "precision_note": "about 0.1% rounding"
+        }
+      ],
+      "synonyms": [
+        "Urea",
+        "Blood Urea",
+        "Serum Urea",
+        "Urea, Serum",
+        "S. Urea",
+        "Blood Urea (Urea)",
+        "Urea - Serum",
+        "Urea Serum"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Blood Urea Nitrogn",
+        "BUN.",
+        "Blood Urea Nltrogen"
+      ],
+      "abbreviations": [
+        "BUN",
+        "SUN"
+      ],
+      "context_rules": [
+        {
+          "id": "bun-token",
+          "type": "require_any_token",
+          "tokens": [
+            "BUN",
+            "Nitrogen"
+          ],
+          "description": "Must contain BUN or nitrogen."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)bun\\s*/\\s*creat",
+        "(?i)ratio"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "ACUTE_UREA",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "BUN",
+      "name": "Blood urea nitrogen",
+      "panels": [
+        "Kidney function test"
+      ],
+      "loinc": [
+        {
+          "code": "3094-0",
+          "long_name": "Urea nitrogen [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L (urea)",
+          "factor_to_canonical": 2.8,
+          "derivation": "BUN mg/dL = urea mmol/L x 2.8 (2 N atoms x 14 g/mol = 28 mg per mmol, /10 for dL)",
+          "src": [
+            "ACUTE_UREA"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 2.8,
+          "derivation": "same; BUN labelled in mmol/L means urea mmol/L",
+          "src": [
+            "ACUTE_UREA"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Blood Urea Nitrogen",
+        "BUN",
+        "Urea Nitrogen",
+        "Urea Nitrogen, Blood",
+        "Serum Urea Nitrogen",
+        "Blood Urea Nitrogen (BUN)",
+        "Urea N"
+      ],
+      "note": "Conversion between UREA and BUN is a unit-level fact (x 2.14) but the app keeps them as separate markers; it never merges them on a chart."
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Uric Acld",
+        "Urlc Acid",
+        "Uric Aicd",
+        "Uric Acid."
+      ],
+      "abbreviations": [
+        "UA",
+        "S.UA"
+      ],
+      "context_rules": [
+        {
+          "id": "ua-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "24 hr",
+            "Crystals",
+            "Urates",
+            "Amorphous"
+          ],
+          "description": "Urine uric acid and urate crystals (urine microscopy) are not serum uric acid."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)crystals?",
+        "(?i)amorphous",
+        "(?i)\\burates\\b"
+      ],
+      "unverified": [
+        "Factor 16.81 / 59.48 (molar-mass based) not sourced; Labcorp rounded value used"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "URIC_ACID",
+      "name": "Uric acid (serum)",
+      "panels": [
+        "Kidney function test",
+        "Renal profile"
+      ],
+      "loinc": [
+        {
+          "code": "3084-1",
+          "long_name": "Urate [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 16.95,
+          "derivation": "mg/dL = mmol/L / 0.059 = x 16.95 (Labcorp 0.059 mmol/L per mg/dL, rounded to 2 significant digits). The unrounded value from molar mass 168.11 g/mol would be x 16.81; not verified from a source. Disagreement recorded.",
+          "src": [
+            "LABCORP"
+          ],
+          "precision_note": "Labcorp factor has only 2 significant digits: up to 0.8% error vs 16.81"
+        },
+        {
+          "unit": "umol/L",
+          "factor_to_canonical": 0.016949,
+          "derivation": "mg/dL = umol/L / 59.0 = x 0.016949 from Labcorp 0.059 mmol/L; 59.48 (unverified) would give 0.016812",
+          "src": [
+            "LABCORP"
+          ],
+          "precision_note": "same rounding caveat"
+        },
+        {
+          "unit": "µmol/L",
+          "factor_to_canonical": 0.016949,
+          "derivation": "same",
+          "src": [
+            "LABCORP"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Uric Acid",
+        "Serum Uric Acid",
+        "S. Uric Acid",
+        "Uric Acid, Serum",
+        "Uric Acid Serum",
+        "Urate",
+        "Serum Urate",
+        "Uric Acid - Serum"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "T S H",
+        "Thyrold Stimulating Hormone",
+        "Thyroid Stimulatng Hormone",
+        "TSH.",
+        "Thyroid Stimulating Hormone (T5H)",
+        "T5H"
+      ],
+      "abbreviations": [
+        "TSH",
+        "u-TSH",
+        "sTSH",
+        "hsTSH"
+      ],
+      "context_rules": [
+        {
+          "id": "tsh-no-antibody",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Receptor",
+            "Antibody",
+            "TRAb",
+            "TSI",
+            "Anti"
+          ],
+          "description": "TSH receptor antibody is a different test."
+        },
+        {
+          "id": "tsh-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Thyroid Profile",
+            "Thyroid Function Test",
+            "TFT"
+          ],
+          "description": "Boost under thyroid header."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)receptor",
+        "(?i)antibod",
+        "(?i)\\bTRAb\\b",
+        "(?i)anti[- ]?tsh"
+      ],
+      "unverified": [
+        "\"mIU/mL\" magnitude/frequency (flag to review always)"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "TSH",
+      "name": "Thyroid stimulating hormone",
+      "panels": [
+        "Thyroid profile"
+      ],
+      "loinc": [
+        {
+          "code": "3016-3",
+          "long_name": "Thyrotropin [Units/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "11580-8",
+          "long_name": "Thyrotropin [Units/volume] in Serum or Plasma by Detection limit <= 0.005 mIU/L",
+          "note": "Highly sensitive TSH assay (third generation); same marker.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "uIU/mL",
+      "accepted_units": [
+        {
+          "unit": "uIU/mL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "µIU/mL",
+          "factor_to_canonical": 1,
+          "derivation": "same (mu symbol)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "μIU/mL",
+          "factor_to_canonical": 1,
+          "derivation": "same (Greek mu U+03BC)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mIU/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 uIU/mL = 1 mIU/L (Labcorp factor 1)",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "mU/L",
+          "factor_to_canonical": 1,
+          "derivation": "same as mIU/L",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "uU/mL",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mIU/mL",
+          "factor_to_canonical": 1000,
+          "derivation": "1 mIU/mL = 1000 uIU/mL (rare, flag for review)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "TSH",
+        "Thyroid Stimulating Hormone",
+        "Thyroid Stimulating Hormone (TSH)",
+        "TSH (Ultrasensitive)",
+        "TSH Ultrasensitive",
+        "Ultrasensitive TSH",
+        "TSH - Ultra Sensitive",
+        "Thyrotropin",
+        "S. TSH",
+        "TSH 3rd Generation",
+        "Thyroid Stimulating Hormone - Ultrasensitive",
+        "hTSH"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Triiodothyronlne",
+        "Triodothyronine",
+        "Tri-iodothyronine",
+        "Triiodothyronine Totai",
+        "T3 Totai"
+      ],
+      "abbreviations": [
+        "T3",
+        "TT3",
+        "T3-T"
+      ],
+      "context_rules": [
+        {
+          "id": "t3-no-free",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Free",
+            "FT3",
+            "F.T3",
+            "Free T3",
+            "fT3",
+            "Uptake",
+            "T3U",
+            "Reverse",
+            "rT3",
+            "Resin"
+          ],
+          "description": "Free T3, T3 uptake and reverse T3 are different markers. Bare \"T3\" or \"Triiodothyronine\" with no \"Free\" cue maps to total only under a thyroid header; otherwise review."
+        },
+        {
+          "id": "t3-unit-hint",
+          "type": "disambiguate_by_unit",
+          "units": [
+            "ng/dL",
+            "ng/mL",
+            "nmol/L"
+          ],
+          "description": "Total T3 is ng/dL (~60-200) or ng/mL (~0.6-2); free T3 is pg/mL (~2-4) or pmol/L. A pg/mL unit points to free T3."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)free",
+        "(?i)\\bF\\.?T3\\b",
+        "(?i)uptake",
+        "(?i)\\bT3U\\b",
+        "(?i)reverse",
+        "(?i)\\brT3\\b",
+        "(?i)resin"
+      ],
+      "unverified": [
+        "Unit-based hint ranges are not interpretations: they only separate FT3 from TT3 when the label is ambiguous; confirm with real data"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "WIKI_REF",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "T3_TOTAL",
+      "name": "Total triiodothyronine (T3)",
+      "panels": [
+        "Thyroid profile"
+      ],
+      "loinc": [
+        {
+          "code": "3053-6",
+          "long_name": "Triiodothyronine (T3) [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ng/dL",
+      "accepted_units": [
+        {
+          "unit": "ng/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "nmol/L",
+          "factor_to_canonical": 64.94,
+          "derivation": "ng/dL = nmol/L / 0.0154 = x 64.94 (Labcorp T3 factor 0.0154 nmol/L per ng/dL; unrounded 0.01536 gives x 65.1)",
+          "src": [
+            "LABCORP",
+            "WIKI_REF"
+          ],
+          "precision_note": "forward factor rounded: up to 0.25% error"
+        },
+        {
+          "unit": "ng/mL",
+          "factor_to_canonical": 100,
+          "derivation": "1 ng/mL = 100 ng/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ng/ml",
+          "factor_to_canonical": 100,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ug/L",
+          "factor_to_canonical": 100,
+          "derivation": "1 ug/L = 1 ng/mL = 100 ng/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "pg/mL",
+          "factor_to_canonical": 0.1,
+          "derivation": "1 pg/mL = 0.1 ng/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Total T3",
+        "T3 Total",
+        "T3, Total",
+        "Triiodothyronine",
+        "Triiodothyronine (T3)",
+        "Triiodothyronine Total",
+        "Triiodothyronine (T3), Total",
+        "T3 (Total)",
+        "Total Triiodothyronine",
+        "T3"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Thyroxlne",
+        "Thyroxin",
+        "Thyroxine Totai",
+        "Thyroxine (T4) Totai",
+        "Thyroxene"
+      ],
+      "abbreviations": [
+        "T4",
+        "TT4",
+        "T4-T"
+      ],
+      "context_rules": [
+        {
+          "id": "t4-no-free",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Free",
+            "FT4",
+            "F.T4",
+            "fT4",
+            "Free T4",
+            "Binding",
+            "TBG",
+            "Index",
+            "FTI"
+          ],
+          "description": "Free T4, T4 binding and free thyroxine index are different markers."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)free",
+        "(?i)\\bF\\.?T4\\b",
+        "(?i)binding",
+        "(?i)\\bTBG\\b",
+        "(?i)index",
+        "(?i)\\bFTI\\b"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "WIKI_REF",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "T4_TOTAL",
+      "name": "Total thyroxine (T4)",
+      "panels": [
+        "Thyroid profile"
+      ],
+      "loinc": [
+        {
+          "code": "3026-2",
+          "long_name": "Thyroxine (T4) [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ug/dL",
+      "accepted_units": [
+        {
+          "unit": "ug/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "µg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "same (mu)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "μg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "same (Greek mu)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mcg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "mcg = ug",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "nmol/L",
+          "factor_to_canonical": 0.0775,
+          "derivation": "ug/dL = nmol/L / 12.9 = x 0.0775 (Labcorp T4 factor 12.9 nmol/L per ug/dL; Wikipedia pairs 60-140 nmol/L with 4.5-11 ug/dL-class values)",
+          "src": [
+            "LABCORP",
+            "WIKI_REF"
+          ],
+          "precision_note": "factor rounded to 3 digits: 0.3% error vs 12.87"
+        },
+        {
+          "unit": "ng/mL",
+          "factor_to_canonical": 0.1,
+          "derivation": "1 ng/mL = 0.1 ug/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ug/L",
+          "factor_to_canonical": 0.1,
+          "derivation": "1 ug/L = 1 ng/mL = 0.1 ug/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Total T4",
+        "T4 Total",
+        "T4, Total",
+        "Thyroxine",
+        "Thyroxine (T4)",
+        "Thyroxine Total",
+        "Thyroxine (T4), Total",
+        "T4 (Total)",
+        "Total Thyroxine",
+        "T4"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Free Triiodothyronlne",
+        "Fee T3",
+        "Frae T3",
+        "Free T 3",
+        "FT 3"
+      ],
+      "abbreviations": [
+        "FT3",
+        "fT3",
+        "F.T3",
+        "FT-3"
+      ],
+      "context_rules": [
+        {
+          "id": "ft3-free",
+          "type": "require_any_token",
+          "tokens": [
+            "Free",
+            "FT3",
+            "F.T3",
+            "fT3"
+          ],
+          "description": "Free cue mandatory. If the unit is pg/mL or pmol/L and there is no cue, review rather than guess."
+        },
+        {
+          "id": "ft3-no-ft4",
+          "type": "forbid_any_token",
+          "tokens": [
+            "FT4",
+            "T4"
+          ],
+          "description": "T4 labels are not FT3."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bF\\.?T4\\b",
+        "(?i)free\\s*t4",
+        "(?i)thyroxine",
+        "(?i)uptake"
+      ],
+      "unverified": [
+        "Free T3 not in Labcorp table; factor from Mayo/other table via search snippets only"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "MAYO_SI",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "FT3",
+      "name": "Free triiodothyronine (free T3)",
+      "panels": [
+        "Thyroid profile"
+      ],
+      "loinc": [
+        {
+          "code": "3051-0",
+          "long_name": "Triiodothyronine (T3) Free [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "pg/mL",
+      "accepted_units": [
+        {
+          "unit": "pg/mL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "pmol/L",
+          "factor_to_canonical": 0.651,
+          "derivation": "pg/mL = pmol/L / 1.54 (Mayo) or / 1.5362 (another table) = x 0.651 / x 0.6510",
+          "src": [
+            "MAYO_SI"
+          ],
+          "precision_note": "Mayo 1.54 vs 1.5362: 0.25% apart; factor not found on Labcorp; both secondary snippets"
+        },
+        {
+          "unit": "pg/dL",
+          "factor_to_canonical": 0.01,
+          "derivation": "1 pg/dL = 0.01 pg/mL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ng/dL",
+          "factor_to_canonical": 10,
+          "derivation": "1 ng/dL = 10 pg/mL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ng/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 ng/L = 1 pg/mL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Free T3",
+        "T3 Free",
+        "T3, Free",
+        "Free Triiodothyronine",
+        "Triiodothyronine Free",
+        "Triiodothyronine (T3), Free",
+        "FT3",
+        "Free T3 (FT3)",
+        "Free Tri-iodothyronine",
+        "F.T3"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Free Thyroxlne",
+        "Fee T4",
+        "Frae T4",
+        "Free T 4",
+        "FT 4"
+      ],
+      "abbreviations": [
+        "FT4",
+        "fT4",
+        "F.T4",
+        "FT-4"
+      ],
+      "context_rules": [
+        {
+          "id": "ft4-free",
+          "type": "require_any_token",
+          "tokens": [
+            "Free",
+            "FT4",
+            "F.T4",
+            "fT4"
+          ],
+          "description": "Free cue mandatory."
+        },
+        {
+          "id": "ft4-no-ft3",
+          "type": "forbid_any_token",
+          "tokens": [
+            "FT3",
+            "T3",
+            "Triiodo"
+          ],
+          "description": "T3 labels are not FT4."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bF\\.?T3\\b",
+        "(?i)free\\s*t3",
+        "(?i)triiodo",
+        "(?i)binding",
+        "(?i)index"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "MAYO_SI",
+        "LABCORP",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "FT4",
+      "name": "Free thyroxine (free T4)",
+      "panels": [
+        "Thyroid profile"
+      ],
+      "loinc": [
+        {
+          "code": "3024-7",
+          "long_name": "Thyroxine (T4) free [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ng/dL",
+      "accepted_units": [
+        {
+          "unit": "ng/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "pmol/L",
+          "factor_to_canonical": 0.0777,
+          "derivation": "ng/dL = pmol/L / 12.87 (Mayo) = x 0.0777; Labcorp rounds to 12.9 (x 0.0775)",
+          "src": [
+            "MAYO_SI",
+            "LABCORP"
+          ],
+          "precision_note": "Mayo 12.87 vs Labcorp 12.9: 0.2% apart"
+        },
+        {
+          "unit": "pg/mL",
+          "factor_to_canonical": 0.1,
+          "derivation": "1 pg/mL = 0.1 ng/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ng/L",
+          "factor_to_canonical": 0.1,
+          "derivation": "1 ng/L = 1 pg/mL = 0.1 ng/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ng/mL",
+          "factor_to_canonical": 100,
+          "derivation": "1 ng/mL = 100 ng/dL (rare)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Free T4",
+        "T4 Free",
+        "T4, Free",
+        "Free Thyroxine",
+        "Thyroxine Free",
+        "Thyroxine (T4), Free",
+        "FT4",
+        "Free T4 (FT4)",
+        "Free Thyroxine (FT4)",
+        "F.T4"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "plasma",
+        "serum"
+      ],
+      "misspellings": [
+        "Fastlng Glucose",
+        "Glucose Fastlng",
+        "Fasting Blood Sugr",
+        "Fasting Glucoes",
+        "Glucoes Fasting",
+        "Fasting Bloo d Sugar"
+      ],
+      "abbreviations": [
+        "FBS",
+        "FBG",
+        "FPG",
+        "F.B.S",
+        "BSF",
+        "GLU-F",
+        "Glu F"
+      ],
+      "context_rules": [
+        {
+          "id": "glu-f-cue",
+          "type": "require_any_token",
+          "tokens": [
+            "Fasting",
+            "FBS",
+            "FBG",
+            "FPG",
+            "BSF",
+            "GLU-F"
+          ],
+          "description": "Fasting cue needed. Bare \"Glucose\" or \"Blood Sugar\" with no timing cue under a diabetes header is mapped to GLU_RANDOM and routed to review (never silently fasting)."
+        },
+        {
+          "id": "glu-f-no-pp",
+          "type": "forbid_any_token",
+          "tokens": [
+            "PP",
+            "Post",
+            "Postprandial",
+            "Post Prandial",
+            "2 Hr",
+            "2 Hour",
+            "After Meal",
+            "Random",
+            "RBS"
+          ],
+          "description": "Post-meal and random are different markers."
+        },
+        {
+          "id": "glu-f-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine"
+          ],
+          "description": "Urine glucose is URINE_GLUCOSE."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)\\bhba1c\\b",
+        "(?i)a1c",
+        "(?i)glycated|glycosylated|glycohemoglobin",
+        "(?i)estimated average",
+        "(?i)\\beAG\\b",
+        "(?i)tolerance|\\bGTT\\b|\\bOGTT\\b",
+        "(?i)post[- ]?prandial",
+        "(?i)\\bPP\\b",
+        "(?i)random"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "PMC_SI",
+        "AUTHORED"
+      ],
+      "code": "GLU_FASTING",
+      "name": "Glucose, fasting",
+      "panels": [
+        "Blood sugar",
+        "Diabetes screen"
+      ],
+      "loinc": [
+        {
+          "code": "1558-6",
+          "long_name": "Fasting glucose [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 18.018,
+          "derivation": "mg/dL = mmol/L / 0.0555 = x 18.02 (Labcorp, PMC table; unrounded 0.05551 gives 18.015)",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ],
+          "precision_note": "0.02% rounding"
+        },
+        {
+          "unit": "mg%",
+          "factor_to_canonical": 1,
+          "derivation": "mg/100 mL = mg/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mg/100ml",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Glucose Fasting",
+        "Glucose, Fasting",
+        "Fasting Glucose",
+        "Fasting Blood Sugar",
+        "Blood Sugar Fasting",
+        "Blood Sugar (Fasting)",
+        "Plasma Glucose Fasting",
+        "Plasma Glucose (Fasting)",
+        "Glucose - Fasting",
+        "Fasting Plasma Glucose",
+        "Fasting Blood Glucose",
+        "Blood Glucose Fasting",
+        "F. Blood Sugar"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "plasma",
+        "serum"
+      ],
+      "misspellings": [
+        "Post Prandlal Glucose",
+        "Post Prandail",
+        "Postprandial Glucoes",
+        "Post Pradial",
+        "Post Prandial Sugar",
+        "Glucose Post Prandlal"
+      ],
+      "abbreviations": [
+        "PPBS",
+        "PP",
+        "PPBG",
+        "PP2",
+        "PPG",
+        "GLU-PP",
+        "2hr PP"
+      ],
+      "context_rules": [
+        {
+          "id": "glu-pp-cue",
+          "type": "require_any_token",
+          "tokens": [
+            "PP",
+            "PPBS",
+            "Post Prandial",
+            "Postprandial",
+            "Post Meal",
+            "After Meal",
+            "2 Hr",
+            "2 Hour",
+            "Post Lunch",
+            "Post Breakfast"
+          ],
+          "description": "Post-meal cue required."
+        },
+        {
+          "id": "glu-pp-no-ogtt",
+          "type": "forbid_any_token",
+          "tokens": [
+            "75 g",
+            "75g",
+            "OGTT",
+            "GTT",
+            "Tolerance",
+            "Glucose Load",
+            "Challenge"
+          ],
+          "description": "OGTT/GTT 2-hour value after a glucose load is a different test (not in v0; map to unmapped, do not merge into PP)."
+        },
+        {
+          "id": "glu-pp-no-fasting",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Fasting",
+            "FBS"
+          ],
+          "description": "Fasting is separate."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)\\bhba1c\\b",
+        "(?i)a1c",
+        "(?i)glycated|glycosylated|glycohemoglobin",
+        "(?i)estimated average",
+        "(?i)\\beAG\\b",
+        "(?i)tolerance|\\bGTT\\b|\\bOGTT\\b",
+        "(?i)fasting",
+        "(?i)random",
+        "(?i)75\\s*g"
+      ],
+      "unverified": [
+        "LOINC 1521-4 is defined as \"2 hours post meal\"; labelling \"PP\" with other timings (1 hr) would be a different LOINC; confirm with real reports"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "GLU_PP",
+      "name": "Glucose, post-prandial (2 hours after meal)",
+      "panels": [
+        "Blood sugar",
+        "Diabetes screen"
+      ],
+      "loinc": [
+        {
+          "code": "1521-4",
+          "long_name": "Glucose [Mass/volume] in Serum or Plasma --2 hours post meal",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 18.018,
+          "derivation": "mg/dL = mmol/L / 0.0555 = x 18.02 (Labcorp, PMC table; unrounded 0.05551 gives 18.015)",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ],
+          "precision_note": "0.02% rounding"
+        },
+        {
+          "unit": "mg%",
+          "factor_to_canonical": 1,
+          "derivation": "mg/100 mL = mg/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mg/100ml",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Glucose Post Prandial",
+        "Glucose, Post Prandial",
+        "Postprandial Glucose",
+        "Post Prandial Blood Sugar",
+        "Blood Sugar PP",
+        "Blood Sugar (Post Prandial)",
+        "Glucose PP",
+        "Glucose 2 Hrs Post Meal",
+        "Glucose, 2 hr Post Meal",
+        "Plasma Glucose Post Prandial",
+        "Blood Sugar Post Lunch",
+        "2 Hour Post Prandial Glucose",
+        "Post Meal Glucose",
+        "PPBS"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "plasma",
+        "serum",
+        "whole blood"
+      ],
+      "misspellings": [
+        "Random Blood Sugr",
+        "Glucoes",
+        "Glucose Randorn",
+        "Blood Sugr"
+      ],
+      "abbreviations": [
+        "RBS",
+        "RBG",
+        "RPG",
+        "BS-R"
+      ],
+      "context_rules": [
+        {
+          "id": "glu-bare-default",
+          "type": "default_for_bare_label",
+          "description": "Bare \"Glucose\"/\"Blood Sugar\"/\"Sugar\" without timing cue maps here with reduced confidence; it must not be charted together with fasting values until the user confirms (review)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)\\bhba1c\\b",
+        "(?i)a1c",
+        "(?i)glycated|glycosylated|glycohemoglobin",
+        "(?i)estimated average",
+        "(?i)\\beAG\\b",
+        "(?i)tolerance|\\bGTT\\b|\\bOGTT\\b"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "GLU_RANDOM",
+      "name": "Glucose, random",
+      "panels": [
+        "Blood sugar"
+      ],
+      "loinc": [
+        {
+          "code": "2345-7",
+          "long_name": "Glucose [Mass/volume] in Serum or Plasma",
+          "note": "Generic/random serum or plasma glucose; also used by labs when timing is unspecified.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "2339-0",
+          "long_name": "Glucose [Mass/volume] in Blood",
+          "note": "Whole-blood or capillary glucose.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 18.018,
+          "derivation": "mg/dL = mmol/L / 0.0555 = x 18.02 (Labcorp, PMC table; unrounded 0.05551 gives 18.015)",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ],
+          "precision_note": "0.02% rounding"
+        },
+        {
+          "unit": "mg%",
+          "factor_to_canonical": 1,
+          "derivation": "mg/100 mL = mg/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mg/100ml",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Glucose Random",
+        "Random Blood Sugar",
+        "Glucose, Random",
+        "Blood Sugar Random",
+        "Random Plasma Glucose",
+        "Random Blood Glucose",
+        "Glucose",
+        "Blood Sugar",
+        "Blood Glucose",
+        "Plasma Glucose",
+        "Serum Glucose",
+        "Sugar"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "HbAlc",
+        "HbA1e",
+        "Hb Alc",
+        "Glycosylated Hemoglobln",
+        "Glycosylated Haemoglobine",
+        "Glycosylated Heamoglobin",
+        "HbA 1c",
+        "HbAIc"
+      ],
+      "abbreviations": [
+        "HbA1c",
+        "A1C",
+        "GHb",
+        "HbA1C",
+        "Hb A1C"
+      ],
+      "context_rules": [
+        {
+          "id": "a1c-no-eag",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Estimated Average Glucose",
+            "eAG",
+            "Mean Glucose",
+            "Average Glucose"
+          ],
+          "description": "eAG is a mg/dL derived value printed beside HbA1c; it maps to EAG, not HBA1C and not glucose."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)estimated\\s*average",
+        "(?i)\\beAG\\b",
+        "(?i)mean\\s*(plasma\\s*)?glucose",
+        "(?i)\\bHb\\s*F\\b",
+        "(?i)\\bHb\\s*A2\\b"
+      ],
+      "unverified": [
+        "OCR confusions l/1/I in \"A1c\" (HbAlc) are authored guesses"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "NGSP_IFCC",
+        "AUTHORED"
+      ],
+      "code": "HBA1C",
+      "name": "Glycated hemoglobin (HbA1c)",
+      "panels": [
+        "Diabetes screen",
+        "Glycosylated hemoglobin"
+      ],
+      "loinc": [
+        {
+          "code": "4548-4",
+          "long_name": "Hemoglobin A1c/Hemoglobin.total in Blood",
+          "note": "NGSP % - the usual Indian-report form.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "17856-6",
+          "long_name": "Hemoglobin A1c/Hemoglobin.total in Blood by HPLC",
+          "note": "Same marker, HPLC method.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "41995-2",
+          "long_name": "Hemoglobin A1c [Mass/volume] in Blood",
+          "note": "NOT the same measure (mass/volume): list only for completeness, do not use for % values.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "%",
+      "accepted_units": [
+        {
+          "unit": "%",
+          "factor_to_canonical": 1,
+          "derivation": "canonical (NGSP / DCCT)",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/mol",
+          "factor_to_canonical": null,
+          "formula": "percent = 0.09148 x mmol/mol + 2.152",
+          "derivation": "NGSP page: NGSP = 0.09148 x IFCC + 2.152 (affine, not a single multiplicative factor). Inverse IFCC = 10.932 x NGSP - 23.52 is a rearrangement, not printed on the page.",
+          "src": [
+            "NGSP_IFCC"
+          ]
+        }
+      ],
+      "synonyms": [
+        "HbA1c",
+        "Hb A1c",
+        "HbA1C",
+        "Glycosylated Hemoglobin",
+        "Glycosylated Haemoglobin",
+        "Glycated Hemoglobin",
+        "Glycated Haemoglobin",
+        "Glycohemoglobin",
+        "Hemoglobin A1c",
+        "Haemoglobin A1c",
+        "Glyco Hb",
+        "HbA1c (Glycosylated Hemoglobin)",
+        "Glycosylated Hemoglobin (HbA1c)",
+        "A1c",
+        "Glycohaemoglobin",
+        "Glycated Hb"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "Estimated Averge Glucose"
+      ],
+      "abbreviations": [
+        "eAG",
+        "EAG"
+      ],
+      "context_rules": [
+        {
+          "id": "eag-cue",
+          "type": "require_any_token",
+          "tokens": [
+            "Estimated",
+            "eAG",
+            "Mean",
+            "Average"
+          ],
+          "description": "Cue required."
+        }
+      ],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "EAG",
+      "name": "Estimated average glucose (from HbA1c)",
+      "panels": [
+        "Diabetes screen"
+      ],
+      "loinc": [
+        {
+          "code": "27353-2",
+          "long_name": "Glucose mean value [Mass/volume] in Blood Estimated from glycated hemoglobin",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mg/dL",
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 18.018,
+          "derivation": "mg/dL = mmol/L / 0.0555 = x 18.02 (Labcorp, PMC table; unrounded 0.05551 gives 18.015)",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ],
+          "precision_note": "0.02% rounding"
+        },
+        {
+          "unit": "mg%",
+          "factor_to_canonical": 1,
+          "derivation": "mg/100 mL = mg/dL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mg/100ml",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Estimated Average Glucose",
+        "eAG",
+        "Estimated Average Glucose (eAG)",
+        "Mean Blood Glucose",
+        "Average Blood Glucose",
+        "Mean Plasma Glucose"
+      ],
+      "note": "Look-alike guard: keeps eAG out of glucose charts."
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Vitamln D",
+        "Vitamin D 25 Hydroxy",
+        "Vltamin D",
+        "Vitamin O",
+        "Vitamin D3 25 Hydroxyl",
+        "25 Hydroxy Vitamln D",
+        "Vit D3"
+      ],
+      "abbreviations": [
+        "25-OH D",
+        "25(OH)D",
+        "25OHD",
+        "Vit D",
+        "VIT D",
+        "Vit.D"
+      ],
+      "context_rules": [
+        {
+          "id": "vitd-no-d2-d3-sub",
+          "type": "forbid_any_token",
+          "tokens": [
+            "D2",
+            "Ergocalciferol",
+            "D3 only",
+            "1,25",
+            "Dihydroxy",
+            "Calcitriol",
+            "24,25"
+          ],
+          "description": "D2-only results map to VITD2_25OH; 1,25-dihydroxy (calcitriol) is a different hormone-form test and must never map here."
+        },
+        {
+          "id": "vitd-d3-ambiguity",
+          "type": "ambiguous_label",
+          "description": "AMBIGUOUS ON INDIAN REPORTS: labels like \"Vitamin D3\", \"25 OH Vitamin D3\" and \"Vitamin D (25-Hydroxy)\" are very often the TOTAL 25-OH assay but read as D3 only. Rule: map bare or \"25-OH\" forms to VITD_25OH; map to VITD3_25OH only if the report itself prints a D2 row alongside or the words \"D3 only/Cholecalciferol level\"; otherwise map to VITD_25OH with a review flag. Needs owner/clinical confirmation (decision D1 in the notes)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)1\\s*,\\s*25",
+        "(?i)dihydroxy",
+        "(?i)calcitriol",
+        "(?i)ergocalciferol|\\bD2\\b",
+        "(?i)24\\s*,\\s*25",
+        "(?i)binding protein"
+      ],
+      "unverified": [
+        "Indian labels \"Vitamin D3\" meaning total: author knowledge, ambiguity flagged"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "CDC_VITD",
+        "AUTHORED"
+      ],
+      "code": "VITD_25OH",
+      "name": "Vitamin D, 25-hydroxy (total)",
+      "panels": [
+        "Vitamin profile"
+      ],
+      "loinc": [
+        {
+          "code": "62292-8",
+          "long_name": "25-Hydroxyvitamin D3+25-Hydroxyvitamin D2 [Mass/volume] in Serum or Plasma",
+          "note": "Total of D2 and D3. This is the correct LOINC for total 25-OH vitamin D.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "35365-6",
+          "long_name": "Vitamin D+Metabolites [Mass/volume] in Serum or Plasma",
+          "note": "Used by some labs for total 25-OH D; non-specific name.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "1989-3",
+          "long_name": "25-hydroxyvitamin D3 [Mass/volume] in Serum or Plasma",
+          "note": "LOINC defines this as D3 only. Recorded because labs may still use it for the total assay: disagreement between lab practice and LOINC definition; do not use for total unless nothing else.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ng/mL",
+      "accepted_units": [
+        {
+          "unit": "ng/mL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "nmol/L",
+          "factor_to_canonical": 0.40066,
+          "derivation": "ng/mL = nmol/L x 0.40066 (CDC NHANES: 1 nmol/L = 0.40066 ng/mL for total 25(OH)D)",
+          "src": [
+            "CDC_VITD"
+          ]
+        },
+        {
+          "unit": "ng/ml",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ug/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 ug/L = 1 ng/mL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "µg/L",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Vitamin D Total",
+        "25-Hydroxy Vitamin D",
+        "25 Hydroxy Vitamin D",
+        "25-OH Vitamin D",
+        "25(OH) Vitamin D",
+        "Vitamin D, 25-Hydroxy",
+        "Vitamin D 25 Hydroxy",
+        "25 OH Vitamin D (Total)",
+        "Vitamin D (25-OH)",
+        "Total 25-OH Vitamin D",
+        "Vitamin D3 25 Hydroxy (Total)",
+        "25-Hydroxycholecalciferol",
+        "Vitamin D",
+        "25(OH)D",
+        "25-OH D Total",
+        "Calcidiol",
+        "Vitamin D, Total"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Vitamln D2",
+        "Vitamin 02"
+      ],
+      "abbreviations": [
+        "25-OH D2",
+        "25(OH)D2",
+        "D2"
+      ],
+      "context_rules": [
+        {
+          "id": "d2-token",
+          "type": "require_any_token",
+          "tokens": [
+            "D2",
+            "Ergocalciferol"
+          ],
+          "description": "Needs D2 cue; never merge into total or D3 (CDC: do not add D2 and D3 in ng/mL)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)\\bD3\\b",
+        "(?i)total"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "CDC_VITD",
+        "AUTHORED"
+      ],
+      "code": "VITD2_25OH",
+      "name": "Vitamin D2, 25-hydroxy (ergocalciferol metabolite)",
+      "panels": [
+        "Vitamin profile"
+      ],
+      "loinc": [
+        {
+          "code": "49054-0",
+          "long_name": "25-hydroxyvitamin D2 [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ng/mL",
+      "accepted_units": [
+        {
+          "unit": "ng/mL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "nmol/L",
+          "factor_to_canonical": 0.41266,
+          "derivation": "ng/mL = nmol/L x 0.41266 (CDC NHANES 25(OH)D2 factor)",
+          "src": [
+            "CDC_VITD"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Vitamin D2",
+        "25-Hydroxy Vitamin D2",
+        "25 OH Vitamin D2",
+        "25(OH)D2",
+        "Ergocalciferol 25-Hydroxy",
+        "25-Hydroxyergocalciferol",
+        "Vitamin D2, 25-Hydroxy"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Vitamln D3",
+        "Vitamin 03",
+        "Vitamln D 3"
+      ],
+      "abbreviations": [
+        "25-OH D3",
+        "25(OH)D3",
+        "D3"
+      ],
+      "context_rules": [
+        {
+          "id": "d3-token",
+          "type": "require_any_token",
+          "tokens": [
+            "D3",
+            "Cholecalciferol"
+          ],
+          "description": "Needs D3 cue AND evidence that D2 is reported separately; see VITD_25OH ambiguity rule."
+        },
+        {
+          "id": "d3-no-calcitriol",
+          "type": "forbid_any_token",
+          "tokens": [
+            "1,25",
+            "Dihydroxy",
+            "Calcitriol"
+          ],
+          "description": "1,25-dihydroxy D3 is a different test."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)1\\s*,\\s*25",
+        "(?i)dihydroxy",
+        "(?i)calcitriol",
+        "(?i)\\bD2\\b"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "CDC_VITD",
+        "AUTHORED"
+      ],
+      "code": "VITD3_25OH",
+      "name": "Vitamin D3, 25-hydroxy (cholecalciferol metabolite)",
+      "panels": [
+        "Vitamin profile"
+      ],
+      "loinc": [
+        {
+          "code": "1989-3",
+          "long_name": "25-hydroxyvitamin D3 [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ng/mL",
+      "accepted_units": [
+        {
+          "unit": "ng/mL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "nmol/L",
+          "factor_to_canonical": 0.40066,
+          "derivation": "ng/mL = nmol/L x 0.40066 (CDC NHANES 25(OH)D3 factor)",
+          "src": [
+            "CDC_VITD"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Vitamin D3",
+        "25-Hydroxy Vitamin D3",
+        "25 OH Vitamin D3",
+        "25(OH)D3",
+        "25-Hydroxycholecalciferol D3",
+        "Vitamin D3, 25-Hydroxy",
+        "Calcidiol D3"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Vitamln B12",
+        "Vitamin B 1 2",
+        "Vitamin B-l2",
+        "Viatmin B12",
+        "Vitamin B12 Levei",
+        "Cyanocobalamln",
+        "Vitamin 812",
+        "Vitamin B-I2"
+      ],
+      "abbreviations": [
+        "B12",
+        "VIT B12",
+        "Vit.B12",
+        "Cbl"
+      ],
+      "context_rules": [
+        {
+          "id": "b12-no-binding",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Binding",
+            "Holo",
+            "Transcobalamin",
+            "Methylmalonic",
+            "MMA",
+            "Intrinsic",
+            "Antibod"
+          ],
+          "description": "Holotranscobalamin, MMA, intrinsic-factor antibodies are different tests."
+        },
+        {
+          "id": "b12-no-folate",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Folate",
+            "Folic"
+          ],
+          "description": "Folate is a separate marker (not in v0)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)folate|folic",
+        "(?i)methylmalonic|\\bMMA\\b",
+        "(?i)holo",
+        "(?i)intrinsic",
+        "(?i)vitamin\\s*b\\s*1\\b(?!\\d)",
+        "(?i)vitamin\\s*b\\s*6"
+      ],
+      "unverified": [
+        "\"Vitamin B1\" (thiamine) is excluded by the b1(?!\\d) negative pattern: untested"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "WIKI_REF",
+        "UNIT_IDENTITY",
+        "AUTHORED"
+      ],
+      "code": "VITB12",
+      "name": "Vitamin B12 (cobalamin)",
+      "panels": [
+        "Vitamin profile"
+      ],
+      "loinc": [
+        {
+          "code": "2132-9",
+          "long_name": "Cobalamin (Vitamin B12) [Mass/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "pg/mL",
+      "accepted_units": [
+        {
+          "unit": "pg/mL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "ng/L",
+          "factor_to_canonical": 1,
+          "derivation": "1 ng/L = 1 pg/mL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "pmol/L",
+          "factor_to_canonical": 1.355,
+          "derivation": "pg/mL = pmol/L / 0.738 = x 1.355 (Labcorp: 738 pmol/L per ng/mL, i.e. 0.738 pmol/L per pg/mL; Wikipedia pairs 130-950 ng/L with 100-700 pmol/L, ratio ~1.36)",
+          "src": [
+            "LABCORP",
+            "WIKI_REF"
+          ],
+          "precision_note": "Labcorp factor has 3 significant digits"
+        },
+        {
+          "unit": "ng/mL",
+          "factor_to_canonical": 1000,
+          "derivation": "1 ng/mL = 1000 pg/mL",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Vitamin B12",
+        "Vitamin B-12",
+        "Vitamin B 12",
+        "Vit B12",
+        "Vit. B12",
+        "Cobalamin",
+        "Cyanocobalamin",
+        "Serum Vitamin B12",
+        "Vitamin B12 Level",
+        "Vitamin B12 (Cyanocobalamin)",
+        "B12",
+        "Vitamin B12, Serum"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Sodlum",
+        "Sodiurn",
+        "Soduim",
+        "Sodium Serurn"
+      ],
+      "abbreviations": [
+        "Na",
+        "Na+",
+        "S.Na"
+      ],
+      "context_rules": [
+        {
+          "id": "na-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "24 hr",
+            "Spot"
+          ],
+          "description": "Urine sodium is a different marker."
+        },
+        {
+          "id": "na-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Electrolytes",
+            "Serum Electrolytes"
+          ],
+          "description": "Boost under electrolyte header."
+        },
+        {
+          "id": "na-short-token",
+          "type": "note",
+          "description": "\"Na\" is two letters: require a panel header or \"Sodium\" word or mmol/mEq unit, else ignore (could be a name fragment)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)\\bNa\\s*Cl\\b",
+        "(?i)nacl\\s*(0\\.9|solution)",
+        "(?i)sodium\\s*bicarb"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "NA",
+      "name": "Sodium (serum)",
+      "panels": [
+        "Electrolytes",
+        "Kidney function test"
+      ],
+      "loinc": [
+        {
+          "code": "2951-2",
+          "long_name": "Sodium [Moles/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mmol/L",
+      "accepted_units": [
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mEq/L",
+          "factor_to_canonical": 1,
+          "derivation": "monovalent ions: 1 mEq/L = 1 mmol/L (Labcorp factor 1)",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "meq/L",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mEq/Ltr",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/Ltr",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Sodium",
+        "Serum Sodium",
+        "S. Sodium",
+        "Sodium, Serum",
+        "Sodium (Na+)",
+        "Sodium Na+",
+        "Na+",
+        "Serum Sodium (Na)"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Potasium",
+        "Potassiurn",
+        "Potassim",
+        "Potasium (K+)",
+        "Potassiun"
+      ],
+      "abbreviations": [
+        "K",
+        "K+",
+        "S.K"
+      ],
+      "context_rules": [
+        {
+          "id": "k-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "24 hr",
+            "Spot"
+          ],
+          "description": "Urine potassium is different."
+        },
+        {
+          "id": "k-single-letter",
+          "type": "note",
+          "description": "Single-letter \"K\" must never match on its own; require \"Potassium\" or a panel header plus mmol/L or mEq/L unit."
+        },
+        {
+          "id": "k-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Electrolytes",
+            "Serum Electrolytes"
+          ],
+          "description": "Boost under electrolyte header."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)\\bKappa\\b",
+        "(?i)\\bK\\s*/\\s*uL\\b",
+        "(?i)\\bKg\\b"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "K",
+      "name": "Potassium (serum)",
+      "panels": [
+        "Electrolytes",
+        "Kidney function test"
+      ],
+      "loinc": [
+        {
+          "code": "2823-3",
+          "long_name": "Potassium [Moles/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mmol/L",
+      "accepted_units": [
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mEq/L",
+          "factor_to_canonical": 1,
+          "derivation": "monovalent ions: 1 mEq/L = 1 mmol/L (Labcorp factor 1)",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "meq/L",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mEq/Ltr",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/Ltr",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Potassium",
+        "Serum Potassium",
+        "S. Potassium",
+        "Potassium, Serum",
+        "Potassium (K+)",
+        "Potassium K+",
+        "K+"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "serum"
+      ],
+      "misspellings": [
+        "Chioride",
+        "Chlorlde",
+        "Chloidre",
+        "Chloride Serurn"
+      ],
+      "abbreviations": [
+        "Cl",
+        "Cl-",
+        "S.Cl"
+      ],
+      "context_rules": [
+        {
+          "id": "cl-no-urine",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Urine",
+            "24 hr",
+            "Spot"
+          ],
+          "description": "Urine chloride is different."
+        },
+        {
+          "id": "cl-short-token",
+          "type": "note",
+          "description": "\"Cl\" requires \"Chloride\" or electrolyte header; reject if near \"Clearance\", \"Clinical\", \"CL\" in other contexts."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)urine",
+        "(?i)clearance",
+        "(?i)\\bclinical\\b",
+        "(?i)chlorine"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "AUTHORED"
+      ],
+      "code": "CL",
+      "name": "Chloride (serum)",
+      "panels": [
+        "Electrolytes"
+      ],
+      "loinc": [
+        {
+          "code": "2075-0",
+          "long_name": "Chloride [Moles/volume] in Serum or Plasma",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mmol/L",
+      "accepted_units": [
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mEq/L",
+          "factor_to_canonical": 1,
+          "derivation": "monovalent ions: 1 mEq/L = 1 mmol/L (Labcorp factor 1)",
+          "src": [
+            "LABCORP"
+          ]
+        },
+        {
+          "unit": "meq/L",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mEq/Ltr",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/Ltr",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Chloride",
+        "Serum Chloride",
+        "S. Chloride",
+        "Chloride, Serum",
+        "Chloride (Cl-)",
+        "Chloride Cl-",
+        "Cl-"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "numeric",
+      "specimen": [
+        "urine"
+      ],
+      "misspellings": [
+        "PH",
+        "p H",
+        "Ph",
+        "pl-l",
+        "pH."
+      ],
+      "abbreviations": [
+        "pH"
+      ],
+      "context_rules": [
+        {
+          "id": "uph-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Urine Routine",
+            "Urine Analysis",
+            "Urinalysis",
+            "Urine Examination",
+            "Complete Urine Examination",
+            "CUE",
+            "Physical Examination",
+            "Chemical Examination",
+            "Urine R/M"
+          ],
+          "description": "REQUIRED context: bare \"pH\" or \"Reaction\" is only urine pH under a urine panel header or specimen. Under blood gas (\"pH, arterial\") it is a different test and not in v0."
+        },
+        {
+          "id": "uph-no-blood",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Arterial",
+            "Venous",
+            "Blood Gas",
+            "ABG"
+          ],
+          "description": "Blood pH is a different marker."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)arterial",
+        "(?i)blood\\s*gas",
+        "(?i)\\bABG\\b"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "URINE_PH",
+      "name": "Urine pH",
+      "panels": [
+        "Urine routine",
+        "Urine analysis",
+        "Complete urine examination"
+      ],
+      "loinc": [
+        {
+          "code": "5803-2",
+          "long_name": "pH of Urine by Test strip",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "pH (unitless)",
+      "accepted_units": [
+        {
+          "unit": "",
+          "factor_to_canonical": 1,
+          "derivation": "unitless",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "pH",
+          "factor_to_canonical": 1,
+          "derivation": "unitless",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "pH",
+        "Urine pH",
+        "Reaction",
+        "Reaction (pH)",
+        "pH (Urine)",
+        "Urine Reaction",
+        "Reaction/pH"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "ordinal",
+      "specimen": [
+        "urine"
+      ],
+      "misspellings": [
+        "Protien",
+        "Protein.",
+        "Prolein",
+        "Albumln",
+        "Proteln"
+      ],
+      "abbreviations": [
+        "U. Protein",
+        "Prot",
+        "PRO",
+        "Alb"
+      ],
+      "context_rules": [
+        {
+          "id": "uprot-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Urine Routine",
+            "Urine Analysis",
+            "Urinalysis",
+            "Urine Examination",
+            "Complete Urine Examination",
+            "Chemical Examination",
+            "CUE"
+          ],
+          "description": "REQUIRED context: bare \"Protein\" or \"Albumin\" under a urine chemical-examination header is URINE_PROTEIN. In a serum/LFT panel, \"Protein\" is PROTEIN_TOTAL and \"Albumin\" is ALBUMIN."
+        },
+        {
+          "id": "uprot-no-micro",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Microalbumin",
+            "24 hr",
+            "24 Hour",
+            "Creatinine",
+            "ACR",
+            "PCR"
+          ],
+          "description": "Microalbumin, 24 h protein and ratios are quantitative different tests (not in v0)."
+        },
+        {
+          "id": "uprot-unit",
+          "type": "disambiguate_by_unit",
+          "units": [
+            "mg/dL"
+          ],
+          "description": "A numeric value with mg/dL under a urine header is quantitative urine protein (same code, numeric form)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)microalbumin",
+        "(?i)24\\s*h",
+        "(?i)creatinine",
+        "(?i)\\bACR\\b|\\bPCR\\b",
+        "(?i)bence",
+        "(?i)total\\s*protein"
+      ],
+      "unverified": [
+        "Whether Indian reports print \"Albumin\" for the dipstick protein row: seen in practice per author knowledge; confirm with real reports"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "URINE_PROTEIN",
+      "name": "Urine protein (dipstick)",
+      "panels": [
+        "Urine routine"
+      ],
+      "loinc": [
+        {
+          "code": "20454-5",
+          "long_name": "Protein [Presence] in Urine by Test strip",
+          "note": "Ordinal Nil/Trace/1+..; use when only presence/grade printed.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "5804-0",
+          "long_name": "Protein [Mass/volume] in Urine by Test strip",
+          "note": "Use when the strip result is reported as mg/dL.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "2888-6",
+          "long_name": "Protein [Mass/volume] in Urine",
+          "note": "Quantitative (non-strip) urine protein; not the same as the strip grade.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ordinal (Nil/Trace/1+/2+/3+/4+) or mg/dL",
+      "ordinal_values": [
+        "Nil",
+        "Absent",
+        "Negative",
+        "Trace",
+        "+",
+        "++",
+        "+++",
+        "++++",
+        "1+",
+        "2+",
+        "3+",
+        "4+",
+        "Present",
+        "Positive",
+        "NAD"
+      ],
+      "ordinal_normalisation": {
+        "Nil": "Negative",
+        "Absent": "Negative",
+        "Negative": "Negative",
+        "NAD": "Negative",
+        "+": "1+",
+        "++": "2+",
+        "+++": "3+",
+        "++++": "4+",
+        "Present": "Positive",
+        "Positive": "Positive",
+        "Trace": "Trace"
+      },
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical when numeric",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Urine Protein",
+        "Protein",
+        "Protein (Urine)",
+        "Albumin (Urine)",
+        "Urine Albumin",
+        "Albumin",
+        "Protein, Urine",
+        "Proteins",
+        "Urinary Protein"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "ordinal",
+      "specimen": [
+        "urine"
+      ],
+      "misspellings": [
+        "Glucoes",
+        "Gluclse",
+        "Sugar.",
+        "Glucose.",
+        "Suger"
+      ],
+      "abbreviations": [
+        "U. Glucose",
+        "GLU",
+        "Glu",
+        "U.Sugar"
+      ],
+      "context_rules": [
+        {
+          "id": "ugl-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Urine Routine",
+            "Urine Analysis",
+            "Urinalysis",
+            "Urine Examination",
+            "Complete Urine Examination",
+            "Chemical Examination",
+            "CUE"
+          ],
+          "description": "REQUIRED context: bare \"Glucose\"/\"Sugar\" under a urine chemical-examination header is URINE_GLUCOSE; under blood sugar/diabetes panels it is GLU_*. Header and specimen decide, never the label alone."
+        },
+        {
+          "id": "ugl-no-ketone",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Ketone",
+            "Ketones",
+            "Acetone"
+          ],
+          "description": "Ketones are a different marker (not in v0)."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)ketone",
+        "(?i)serum",
+        "(?i)plasma",
+        "(?i)fasting",
+        "(?i)post\\s*prandial"
+      ],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "LABCORP",
+        "PMC_SI",
+        "AUTHORED"
+      ],
+      "code": "URINE_GLUCOSE",
+      "name": "Urine glucose (dipstick)",
+      "panels": [
+        "Urine routine"
+      ],
+      "loinc": [
+        {
+          "code": "25428-4",
+          "long_name": "Glucose [Presence] in Urine by Test strip",
+          "note": "Ordinal Nil/Trace/1+..",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "5792-7",
+          "long_name": "Glucose [Mass/volume] in Urine by Test strip",
+          "note": "Strip result as mg/dL.",
+          "src": [
+            "LOINC_TX"
+          ]
+        },
+        {
+          "code": "2350-7",
+          "long_name": "Glucose [Mass/volume] in Urine",
+          "note": "Quantitative non-strip.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "ordinal (Nil/Trace/1+/2+/3+/4+) or mg/dL",
+      "ordinal_values": [
+        "Nil",
+        "Absent",
+        "Negative",
+        "Trace",
+        "+",
+        "++",
+        "+++",
+        "++++",
+        "1+",
+        "2+",
+        "3+",
+        "4+",
+        "Present",
+        "Positive",
+        "NAD"
+      ],
+      "ordinal_normalisation": {
+        "Nil": "Negative",
+        "Absent": "Negative",
+        "Negative": "Negative",
+        "NAD": "Negative",
+        "+": "1+",
+        "++": "2+",
+        "+++": "3+",
+        "++++": "4+",
+        "Present": "Positive",
+        "Positive": "Positive",
+        "Trace": "Trace"
+      },
+      "accepted_units": [
+        {
+          "unit": "mg/dL",
+          "factor_to_canonical": 1,
+          "derivation": "canonical when numeric",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mmol/L",
+          "factor_to_canonical": 18.018,
+          "derivation": "mg/dL = mmol/L x 18.02 (same glucose factor)",
+          "src": [
+            "LABCORP",
+            "PMC_SI"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Urine Glucose",
+        "Glucose (Urine)",
+        "Glucose",
+        "Sugar",
+        "Urine Sugar",
+        "Sugar (Urine)",
+        "Glucose, Urine",
+        "Urinary Glucose",
+        "Reducing Sugar",
+        "Sugar - Urine"
+      ]
+    },
+    {
+      "tier": "core",
+      "value_type": "text",
+      "specimen": [
+        "urine"
+      ],
+      "misspellings": [
+        "Pus Ceils",
+        "Puss Cells",
+        "Pus Celis",
+        "Pus Cels",
+        "Pus Cells.",
+        "Pus Cell s"
+      ],
+      "abbreviations": [
+        "PC",
+        "WBC/HPF",
+        "Pus/HPF",
+        "WBC"
+      ],
+      "context_rules": [
+        {
+          "id": "upus-hdr",
+          "type": "boost_by_panel_header",
+          "headers": [
+            "Microscopic Examination",
+            "Urine Routine",
+            "Urine Analysis",
+            "Urinalysis",
+            "Urine Examination",
+            "Complete Urine Examination",
+            "Microscopy",
+            "CUE",
+            "Urine R/M"
+          ],
+          "description": "REQUIRED context: \"WBC\", \"Leucocytes\" or \"Pus Cells\" counts map here ONLY under a urine microscopy/routine header or when the unit is /HPF. In a CBC, \"WBC\"/\"Leucocytes\" is WBC (blood)."
+        },
+        {
+          "id": "upus-no-esterase",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Esterase",
+            "LE",
+            "Leucocyte Esterase",
+            "Leukocyte Esterase"
+          ],
+          "description": "Dipstick leukocyte esterase is a different (presence) test; do not merge with microscopy counts."
+        },
+        {
+          "id": "upus-no-casts",
+          "type": "forbid_any_token",
+          "tokens": [
+            "Casts",
+            "WBC Casts"
+          ],
+          "description": "Casts are different findings."
+        }
+      ],
+      "negative_patterns": [
+        "(?i)esterase",
+        "(?i)\\bcasts?\\b",
+        "(?i)total\\s*(leuc|leuk)",
+        "(?i)\\bTLC\\b"
+      ],
+      "unverified": [
+        "Frequency of the label \"Pus Cells\" vs \"WBC\" on Indian urine reports: author knowledge"
+      ],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "URINE_PUS_CELLS",
+      "name": "Urine pus cells (leukocytes per HPF)",
+      "panels": [
+        "Urine routine",
+        "Microscopic examination"
+      ],
+      "loinc": [
+        {
+          "code": "5821-4",
+          "long_name": "Leukocytes [#/area] in Urine sediment by Microscopy high power field",
+          "note": "Pus cells reported as count or range per HPF.",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "/HPF (value may be a range like \"2-4\", \"Occasional\", \"Nil\")",
+      "range_parsing": "Store raw text; also store low/high numeric bounds when \"a-b\", \"a to b\", or single number; \"Occasional\", \"Few\", \"Nil\", \"Absent\" are text values.",
+      "accepted_units": [
+        {
+          "unit": "/HPF",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/hpf",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "HPF",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "cells/HPF",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "/hpf.",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "Pus Cells",
+        "Pus Cells (WBC)",
+        "Pus Cell",
+        "Urine Pus Cells",
+        "WBC (Urine)",
+        "Leukocytes (Urine)",
+        "Leucocytes",
+        "Pus Cells/HPF",
+        "Pus cells (Leucocytes)",
+        "WBCs",
+        "Urine WBC",
+        "Pus Cell Count",
+        "Leukocytes"
+      ]
+    },
+    {
+      "tier": "lookalike",
+      "value_type": "numeric",
+      "specimen": [
+        "whole blood"
+      ],
+      "misspellings": [
+        "ESR.",
+        "Erythrocyte Sedimentaion Rate"
+      ],
+      "abbreviations": [
+        "ESR"
+      ],
+      "context_rules": [],
+      "negative_patterns": [],
+      "unverified": [],
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "code": "ESR",
+      "name": "Erythrocyte sedimentation rate",
+      "panels": [
+        "CBC"
+      ],
+      "loinc": [
+        {
+          "code": "4537-7",
+          "long_name": "Erythrocyte [Sedimentation Rate] in Blood by Westergren method",
+          "src": [
+            "LOINC_TX"
+          ]
+        }
+      ],
+      "canonical_unit": "mm/hr",
+      "accepted_units": [
+        {
+          "unit": "mm/hr",
+          "factor_to_canonical": 1,
+          "derivation": "canonical",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mm/h",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mm/1st hr",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        },
+        {
+          "unit": "mm in 1st hour",
+          "factor_to_canonical": 1,
+          "derivation": "same",
+          "src": [
+            "UNIT_IDENTITY"
+          ]
+        }
+      ],
+      "synonyms": [
+        "ESR",
+        "Erythrocyte Sedimentation Rate",
+        "E.S.R.",
+        "ESR (Westergren)",
+        "Sedimentation Rate",
+        "ESR - Westergren"
+      ],
+      "note": "Look-alike guard only: keeps ESR (commonly beside Hb/PCV in a CBC) from merging with other rows."
+    }
+  ]
+}

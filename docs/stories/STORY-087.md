@@ -1,0 +1,30 @@
+# STORY-087: Download all my data
+
+- **Role:** a member who wants a copy of their records before leaving.
+- **Goal:** download everything about me in one archive, from the app or the web.
+- **Reason:** REQ-035 "download all my data"; DPDP rights (compliance-reviewer owns the legal wording).
+- **Linked:** REQ-035, OD-003
+- **Size:** one PR (export built on the device from data the user can read; archive format; UI on mobile and web).
+
+## Acceptance criteria
+1. **Given** account M, **when** M asks for "Download my data", **then** an archive is produced containing: M's account details, membership and role, M's own profile, every document on P_M as its stored file, every lab value, medicine, policy and emergency card of P_M as JSON with a README explaining fields, and activity log entries where M is the actor. *(integration: `packages/core/test/STORY-087.export-contents.test.ts`)*
+2. **Given** the archive, **then** it contains no rows or files from other profiles, except metadata of documents M uploaded for others (type, date, profile name) without their files - working assumption, to confirm with compliance-reviewer. *(integration: same file)*
+3. **Given** an export on Android, **then** the archive is saved through the system file picker chosen by the user, not to a shared folder by default. *(UI-mobile: `e2e/mobile/STORY-087-export.yaml`)*
+4. **Given** an export on web, **then** the archive downloads in the browser. *(UI-web: `e2e/web/STORY-087-export.spec.ts`)*
+5. **Given** the archive is built, **then** it is built on the device from signed links and data the user can already read; no server stores the archive. *(integration: same core test file)*
+6. **Given** a large export (synthetic fixture with 200 documents), **then** progress is shown and the export completes without running out of memory (files streamed into the archive one at a time). *(integration: same core test file)*
+
+7. **Given** the owner (OD-003, decided 19 Dec 2026), **when** they choose "Export everything I can see", **then** the archive holds every person in the family with their reports, values, medicines, policies and emergency cards, plus the family's activity log - exactly what the owner can already read, nothing more. *(integration: `packages/core/test/STORY-087.owner-export.test.ts`)*
+8. **Given** a caregiver, member or viewer, **then** "Export everything I can see" is not offered and the export routine refuses it. *(UI-mobile: `apps/mobile/test/STORY-087.owner-export-menu.test.tsx`; UI-web: `apps/web/test/STORY-087.owner-export-menu.test.tsx`)*
+9. **Given** the owner export, **then** it is built on the device like criterion 5 and streams files like criterion 6. *(integration: owner-export test file)*
+
+## Edge cases
+- Empty: no documents: archive with account and profile only.
+- Error: one file fails to download: the archive lists it as missing; the user may retry.
+- Offline: export needs a connection.
+- Permissions: any role can export their own data.
+- Older user (Calm Mode): in settings, with one button and a plain explanation.
+- Doctor: not applicable.
+
+## Out of scope
+- Whole-family export for anyone but the owner. Scheduling or reminding the quarterly owner export (OD-003 makes it an owner habit, not an app feature).

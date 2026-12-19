@@ -1,0 +1,105 @@
+{
+  "fixture_id": "fx05-thyroid-free-vs-total-pmol-digital",
+  "synthetic": true,
+  "description": "Thyroid panel with free and total T3 and T4 on one page, in SI units (pmol/L, nmol/L).",
+  "layout_tags": [
+    "look-alikes",
+    "mixed-units",
+    "single-column-table",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-04-18",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "T3_TOTAL",
+      "raw_name": "Total T3",
+      "value_text": "2.0",
+      "value": 2,
+      "unit": "nmol/L",
+      "ref_range_text": "1.2 - 3.1",
+      "ref_low": 1.2,
+      "ref_high": 3.1,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Profile"
+    },
+    {
+      "marker_code": "T4_TOTAL",
+      "raw_name": "Total T4",
+      "value_text": "108",
+      "value": 108,
+      "unit": "nmol/L",
+      "ref_range_text": "66 - 181",
+      "ref_low": 66,
+      "ref_high": 181,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Profile"
+    },
+    {
+      "marker_code": "FT3",
+      "raw_name": "Free T3",
+      "value_text": "4.8",
+      "value": 4.8,
+      "unit": "pmol/L",
+      "ref_range_text": "3.1 - 6.8",
+      "ref_low": 3.1,
+      "ref_high": 6.8,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Profile"
+    },
+    {
+      "marker_code": "FT4",
+      "raw_name": "Free T4",
+      "value_text": "14.2",
+      "value": 14.2,
+      "unit": "pmol/L",
+      "ref_range_text": "12.0 - 22.0",
+      "ref_low": 12,
+      "ref_high": 22,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Profile"
+    },
+    {
+      "marker_code": "TSH",
+      "raw_name": "TSH (Ultrasensitive)",
+      "value_text": "6.2",
+      "value": 6.2,
+      "unit": "mIU/L",
+      "ref_range_text": "0.27 - 4.20",
+      "ref_low": 0.27,
+      "ref_high": 4.2,
+      "flag": "H",
+      "page": 1,
+      "panel": "Thyroid Profile"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "T3_TOTAL",
+      "FT3"
+    ],
+    [
+      "T4_TOTAL",
+      "FT4"
+    ]
+  ]
+}

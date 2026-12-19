@@ -1,0 +1,29 @@
+{
+  "fixture_id": "fx28-vaccination-record-digital",
+  "synthetic": true,
+  "description": "Vaccination record table (vaccine name, dose, date given). No lab values expected.",
+  "layout_tags": [
+    "no-values",
+    "text-document",
+    "digital-text-layer",
+    "vaccination"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "vaccination",
+    "date": "2026-04-05",
+    "lab_name": "Example Family Clinic",
+    "doctor": "Dr. Example Physician",
+    "patient_name": "Test Patient B",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}

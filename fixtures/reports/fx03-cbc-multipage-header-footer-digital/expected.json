@@ -1,0 +1,197 @@
+{
+  "fixture_id": "fx03-cbc-multipage-header-footer-digital",
+  "synthetic": true,
+  "description": "Three pages: CBC, continued differential count and liver panel with repeated header and footer, then a disclaimer page.",
+  "layout_tags": [
+    "multi-page",
+    "header-footer-repeat",
+    "continued-table",
+    "disclaimer-page",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2025-11-05",
+    "lab_name": "Fictional Health Centre",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true
+    },
+    {
+      "page": 3,
+      "kind": "disclaimer",
+      "must_keep": false
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "HGB",
+      "raw_name": "Hemoglobin",
+      "value_text": "13.2",
+      "value": 13.2,
+      "unit": "g/dL",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "flag": null,
+      "page": 1,
+      "panel": "Complete Blood Count"
+    },
+    {
+      "marker_code": "RBC",
+      "raw_name": "RBC Count",
+      "value_text": "4.6",
+      "value": 4.6,
+      "unit": "million/µL",
+      "ref_range_text": "4.5 - 5.5",
+      "ref_low": 4.5,
+      "ref_high": 5.5,
+      "flag": null,
+      "page": 1,
+      "panel": "Complete Blood Count"
+    },
+    {
+      "marker_code": "WBC",
+      "raw_name": "Total WBC Count",
+      "value_text": "11.8",
+      "value": 11.8,
+      "unit": "10^3/µL",
+      "ref_range_text": "4.0 - 10.0",
+      "ref_low": 4,
+      "ref_high": 10,
+      "flag": "H",
+      "page": 1,
+      "panel": "Complete Blood Count"
+    },
+    {
+      "marker_code": "PLT",
+      "raw_name": "Platelet Count",
+      "value_text": "142",
+      "value": 142,
+      "unit": "10^3/µL",
+      "ref_range_text": "150 - 410",
+      "ref_low": 150,
+      "ref_high": 410,
+      "flag": "L",
+      "page": 1,
+      "panel": "Complete Blood Count"
+    },
+    {
+      "marker_code": "HCT",
+      "raw_name": "Hematocrit (PCV)",
+      "value_text": "40.1",
+      "value": 40.1,
+      "unit": "%",
+      "ref_range_text": "40.0 - 50.0",
+      "ref_low": 40,
+      "ref_high": 50,
+      "flag": null,
+      "page": 1,
+      "panel": "Complete Blood Count"
+    },
+    {
+      "marker_code": "MCV",
+      "raw_name": "MCV",
+      "value_text": "87.2",
+      "value": 87.2,
+      "unit": "fL",
+      "ref_range_text": "83.0 - 101.0",
+      "ref_low": 83,
+      "ref_high": 101,
+      "flag": null,
+      "page": 1,
+      "panel": "Complete Blood Count"
+    },
+    {
+      "marker_code": "NEUT_PCT",
+      "raw_name": "Neutrophils",
+      "value_text": "68",
+      "value": 68,
+      "unit": "%",
+      "ref_range_text": "40 - 80",
+      "ref_low": 40,
+      "ref_high": 80,
+      "flag": null,
+      "page": 2,
+      "panel": "Complete Blood Count (continued) - Differential Count"
+    },
+    {
+      "marker_code": "LYMPH_PCT",
+      "raw_name": "Lymphocytes",
+      "value_text": "24",
+      "value": 24,
+      "unit": "%",
+      "ref_range_text": "20 - 40",
+      "ref_low": 20,
+      "ref_high": 40,
+      "flag": null,
+      "page": 2,
+      "panel": "Complete Blood Count (continued) - Differential Count"
+    },
+    {
+      "marker_code": "BILI_TOTAL",
+      "raw_name": "Bilirubin Total",
+      "value_text": "0.8",
+      "value": 0.8,
+      "unit": "mg/dL",
+      "ref_range_text": "0.3 - 1.2",
+      "ref_low": 0.3,
+      "ref_high": 1.2,
+      "flag": null,
+      "page": 2,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "BILI_DIRECT",
+      "raw_name": "Bilirubin Direct",
+      "value_text": "0.2",
+      "value": 0.2,
+      "unit": "mg/dL",
+      "ref_range_text": "0.0 - 0.3",
+      "ref_low": 0,
+      "ref_high": 0.3,
+      "flag": null,
+      "page": 2,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "AST",
+      "raw_name": "AST (SGOT)",
+      "value_text": "48",
+      "value": 48,
+      "unit": "U/L",
+      "ref_range_text": "< 40",
+      "ref_low": null,
+      "ref_high": 40,
+      "flag": "H",
+      "page": 2,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "ALT",
+      "raw_name": "ALT (SGPT)",
+      "value_text": "62",
+      "value": 62,
+      "unit": "U/L",
+      "ref_range_text": "< 41",
+      "ref_low": null,
+      "ref_high": 41,
+      "flag": "H",
+      "page": 2,
+      "panel": "Liver Function Test"
+    }
+  ]
+}

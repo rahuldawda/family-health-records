@@ -1,0 +1,90 @@
+{
+  "fixture_id": "fx26-trend-2026-lipid-mmol-digital",
+  "synthetic": true,
+  "description": "Lipid profile from 2026 for Test Patient A (age 45), in mmol/L. Same person as fx25; unit conversion needed for the trend.",
+  "layout_tags": [
+    "trend-pair",
+    "mixed-units",
+    "single-column-table",
+    "digital-text-layer",
+    "look-alikes"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-06-20",
+    "lab_name": "Fictional Health Centre",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "Total Cholesterol",
+      "value_text": "5.3",
+      "value": 5.3,
+      "unit": "mmol/L",
+      "ref_range_text": "< 5.2",
+      "ref_low": null,
+      "ref_high": 5.2,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "TG",
+      "raw_name": "Triglyceride",
+      "value_text": "1.6",
+      "value": 1.6,
+      "unit": "mmol/L",
+      "ref_range_text": "< 1.7",
+      "ref_low": null,
+      "ref_high": 1.7,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "HDL_C",
+      "raw_name": "HDL Cholesterol",
+      "value_text": "1.2",
+      "value": 1.2,
+      "unit": "mmol/L",
+      "ref_range_text": "> 1.0",
+      "ref_low": 1,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "LDL_C",
+      "raw_name": "LDL Cholesterol",
+      "value_text": "3.4",
+      "value": 3.4,
+      "unit": "mmol/L",
+      "ref_range_text": "< 3.4",
+      "ref_low": null,
+      "ref_high": 3.4,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "CHOL_TOTAL",
+      "HDL_C",
+      "LDL_C"
+    ]
+  ]
+}

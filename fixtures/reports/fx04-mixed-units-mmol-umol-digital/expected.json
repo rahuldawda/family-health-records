@@ -1,0 +1,128 @@
+{
+  "fixture_id": "fx04-mixed-units-mmol-umol-digital",
+  "synthetic": true,
+  "description": "SI units: lipids in mmol/L, glucose in mmol/L, creatinine in umol/L, urea in mmol/L.",
+  "layout_tags": [
+    "mixed-units",
+    "single-column-table",
+    "digital-text-layer",
+    "look-alikes"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-05-02",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "Cholesterol, Total",
+      "value_text": "5.5",
+      "value": 5.5,
+      "unit": "mmol/L",
+      "ref_range_text": "< 5.2",
+      "ref_low": null,
+      "ref_high": 5.2,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipids"
+    },
+    {
+      "marker_code": "TG",
+      "raw_name": "TG",
+      "value_text": "1.9",
+      "value": 1.9,
+      "unit": "mmol/L",
+      "ref_range_text": "< 1.7",
+      "ref_low": null,
+      "ref_high": 1.7,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipids"
+    },
+    {
+      "marker_code": "HDL_C",
+      "raw_name": "Cholesterol, HDL",
+      "value_text": "1.1",
+      "value": 1.1,
+      "unit": "mmol/L",
+      "ref_range_text": "> 1.0",
+      "ref_low": 1,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipids"
+    },
+    {
+      "marker_code": "LDL_C",
+      "raw_name": "Cholesterol, LDL",
+      "value_text": "3.6",
+      "value": 3.6,
+      "unit": "mmol/L",
+      "ref_range_text": "< 3.4",
+      "ref_low": null,
+      "ref_high": 3.4,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipids"
+    },
+    {
+      "marker_code": "GLU_FASTING",
+      "raw_name": "Glucose, Fasting",
+      "value_text": "5.9",
+      "value": 5.9,
+      "unit": "mmol/L",
+      "ref_range_text": "3.9 - 5.5",
+      "ref_low": 3.9,
+      "ref_high": 5.5,
+      "flag": "H",
+      "page": 1,
+      "panel": "Glucose and Renal"
+    },
+    {
+      "marker_code": "CREAT",
+      "raw_name": "Creatinine",
+      "value_text": "88",
+      "value": 88,
+      "unit": "µmol/L",
+      "ref_range_text": "62 - 106",
+      "ref_low": 62,
+      "ref_high": 106,
+      "flag": null,
+      "page": 1,
+      "panel": "Glucose and Renal"
+    },
+    {
+      "marker_code": "UREA",
+      "raw_name": "Urea",
+      "value_text": "6.4",
+      "value": 6.4,
+      "unit": "mmol/L",
+      "ref_range_text": "2.8 - 7.2",
+      "ref_low": 2.8,
+      "ref_high": 7.2,
+      "flag": null,
+      "page": 1,
+      "panel": "Glucose and Renal"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "CHOL_TOTAL",
+      "HDL_C",
+      "LDL_C"
+    ]
+  ]
+}

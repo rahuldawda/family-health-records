@@ -1,0 +1,29 @@
+{
+  "fixture_id": "fx30-insurance-policy-digital",
+  "synthetic": true,
+  "description": "Health insurance policy schedule: policy number, sum insured, period, members. No lab values.",
+  "layout_tags": [
+    "no-values",
+    "text-document",
+    "digital-text-layer",
+    "insurance"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "insurance_policy",
+    "date": "2026-04-01",
+    "lab_name": "Example Insurance Company",
+    "doctor": "N/A",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}

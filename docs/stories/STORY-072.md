@@ -1,0 +1,25 @@
+# STORY-072: Choose Calm Mode at setup and switch it in settings
+
+- **Role:** a 70-year-old parent, or the caregiver setting up the phone for them.
+- **Goal:** pick Calm Mode during setup and change it later in settings.
+- **Reason:** "Chosen at setup, switchable in settings" (REQ-027).
+- **Linked:** REQ-027
+- **Size:** one PR (setup step, settings toggle, per-account preference).
+
+## Acceptance criteria
+1. **Given** first launch after joining, **when** setup runs, **then** one step asks "How would you like the app to look?" with two large choices, "Calm (simple, large)" and "Standard", each with a picture; no default is pre-selected and the user cannot continue without choosing. *(UI-mobile: `e2e/mobile/STORY-072-calm-mode-setup.yaml`; UI-web: `e2e/web/STORY-072-calm-mode-setup.spec.ts`)*
+2. **Given** a choice, **then** it is saved on the account (server-side preference) and applied immediately. *(integration: `packages/core/test/STORY-072.ui-mode-preference.test.ts`)*
+3. **Given** settings, **when** the user switches the mode, **then** the app changes layout without restart or sign-out, and switching back restores the previous layout. *(UI-mobile: `apps/mobile/test/STORY-072.calm-mode-toggle.test.tsx`; UI-web: `apps/web/test/STORY-072.calm-mode-toggle.test.tsx`)*
+4. **Given** the same account on another device, **then** the saved mode is used there too. *(integration: same core test file)*
+5. **Given** Calm Mode, **then** the settings entry to switch back is reachable in at most two taps from Home and labelled in words. *(UI-mobile: same component test)*
+
+## Edge cases
+- Empty: not applicable.
+- Error: preference save fails: the chosen mode still applies locally and retries later.
+- Offline: switching works offline and syncs later.
+- Permissions: every role can choose; the owner cannot force it on others.
+- Older user: whole story.
+- Doctor: Doctor Mode is separate from Calm Mode and is reached from either.
+
+## Out of scope
+- Calm Mode for the caregiver managing another person's phone remotely.

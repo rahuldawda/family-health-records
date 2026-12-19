@@ -1,0 +1,120 @@
+{
+  "fixture_id": "fx11-glucose-lookalikes-urine-glucose-digital",
+  "synthetic": true,
+  "description": "Fasting, post-prandial and random glucose, HbA1c, and a urine glucose row (1+) named just \"Glucose\".",
+  "layout_tags": [
+    "look-alikes",
+    "single-column-table",
+    "ordinal-values",
+    "digital-text-layer",
+    "flags-HL"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-08-11",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "GLU_FASTING",
+      "raw_name": "Glucose - Fasting",
+      "value_text": "112",
+      "value": 112,
+      "unit": "mg/dL",
+      "ref_range_text": "70 - 100",
+      "ref_low": 70,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 1,
+      "panel": "Blood Sugar"
+    },
+    {
+      "marker_code": "GLU_PP",
+      "raw_name": "Glucose - Post Prandial (2 hr)",
+      "value_text": "168",
+      "value": 168,
+      "unit": "mg/dL",
+      "ref_range_text": "< 140",
+      "ref_low": null,
+      "ref_high": 140,
+      "flag": "H",
+      "page": 1,
+      "panel": "Blood Sugar"
+    },
+    {
+      "marker_code": "GLU_RANDOM",
+      "raw_name": "Glucose - Random",
+      "value_text": "135",
+      "value": 135,
+      "unit": "mg/dL",
+      "ref_range_text": "70 - 140",
+      "ref_low": 70,
+      "ref_high": 140,
+      "flag": null,
+      "page": 1,
+      "panel": "Blood Sugar"
+    },
+    {
+      "marker_code": "HBA1C",
+      "raw_name": "Glycosylated Hemoglobin (HbA1c)",
+      "value_text": "6.4",
+      "value": 6.4,
+      "unit": "%",
+      "ref_range_text": "4.0 - 5.6",
+      "ref_low": 4,
+      "ref_high": 5.6,
+      "flag": "H",
+      "page": 1,
+      "panel": "Blood Sugar"
+    },
+    {
+      "marker_code": "URINE_GLUCOSE",
+      "raw_name": "Glucose",
+      "value_text": "1+",
+      "value": null,
+      "unit": "",
+      "ref_range_text": "Nil",
+      "ref_low": null,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Urine Examination"
+    },
+    {
+      "marker_code": "URINE_PH",
+      "raw_name": "pH",
+      "value_text": "6.0",
+      "value": 6,
+      "unit": "",
+      "ref_range_text": "5.0 - 8.0",
+      "ref_low": 5,
+      "ref_high": 8,
+      "flag": null,
+      "page": 1,
+      "panel": "Urine Examination"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "GLU_FASTING",
+      "GLU_PP",
+      "GLU_RANDOM"
+    ],
+    [
+      "GLU_FASTING",
+      "URINE_GLUCOSE"
+    ]
+  ]
+}

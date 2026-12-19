@@ -1,0 +1,104 @@
+{
+  "fixture_id": "fx25-trend-2014-lipid-digital",
+  "synthetic": true,
+  "description": "Lipid profile from 2014 for Test Patient A (age 33), in mg/dL. Trend partner of fx26 (2026, mmol/L).",
+  "layout_tags": [
+    "trend-pair",
+    "old-layout",
+    "single-column-table",
+    "digital-text-layer",
+    "look-alikes"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2014-06-17",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "Total Cholesterol",
+      "value_text": "238",
+      "value": 238,
+      "unit": "mg/dL",
+      "ref_range_text": "< 200",
+      "ref_low": null,
+      "ref_high": 200,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "TG",
+      "raw_name": "Triglycerides",
+      "value_text": "190",
+      "value": 190,
+      "unit": "mg/dL",
+      "ref_range_text": "< 150",
+      "ref_low": null,
+      "ref_high": 150,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "HDL_C",
+      "raw_name": "HDL Cholesterol",
+      "value_text": "38",
+      "value": 38,
+      "unit": "mg/dL",
+      "ref_range_text": "> 40",
+      "ref_low": 40,
+      "ref_high": null,
+      "flag": "L",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "LDL_C",
+      "raw_name": "LDL Cholesterol",
+      "value_text": "162",
+      "value": 162,
+      "unit": "mg/dL",
+      "ref_range_text": "< 100",
+      "ref_low": null,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "VLDL_C",
+      "raw_name": "VLDL Cholesterol",
+      "value_text": "38",
+      "value": 38,
+      "unit": "mg/dL",
+      "ref_range_text": "< 30",
+      "ref_low": null,
+      "ref_high": 30,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "CHOL_TOTAL",
+      "HDL_C",
+      "LDL_C",
+      "VLDL_C"
+    ]
+  ]
+}
