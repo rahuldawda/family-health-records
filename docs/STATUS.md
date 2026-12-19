@@ -27,6 +27,9 @@ Reviews: qa-lead, security-engineer (approve with follow-ups), design-manager, w
 flow comment; no assertion weakened). The 16 KB check covers both the zip and every native library's ELF segments.
 
 Known issues and follow-ups (next ops PR unless noted):
+- **Flaky test, [issue #3](https://github.com/rahuldawda/family-health-records/issues/3):** the Android pseudo-locale flow failed
+  once in four runs, with Maestro reporting "Unknown error" right after the system-locale restart. A readiness fix
+  is in (bc9da96) but not yet proven. Tracked for 10 runs; one more failure quarantines the flow (qa-lead approval).
 - Security review M1, M5, M6: the usage keys and the backup key as specified could read documents or delete
   dumps. Part 2 of DISCOVERY_SUMMARY holds those three keys until list-only and write-only keys replace them.
 - Security M4 (restore-test parity checks), L2 (DB password on the command line), L3 (watchdog silent when
