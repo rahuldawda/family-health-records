@@ -31,4 +31,17 @@ finish everything that isn't blocked, then put the question, the options and you
 recommendation at the top of your final report for the team lead.
 
 ## Commands
-(The team lead fills this in once the skeleton exists: install, dev, test, test:changed, lint, e2e.)
+Node 26 (`.nvmrc`) and pnpm 12.30.1 (`npm i -g pnpm@12.30.1`; Node 26 has no corepack). Run from the
+repo root. CI runs the same commands (docs/CI.md).
+- Install: `pnpm install --frozen-lockfile`
+- Lint (ESLint, incl. the no-literal-strings i18n rule): `pnpm lint`; i18n keys: `node packages/i18n/src/check-keys.ts`
+- Type check: `pnpm typecheck`
+- Unit tests (no network, no Docker): `pnpm test`; only what changed since `origin/main`: `pnpm test:changed`
+- Golden tests: `pnpm test:golden`
+- Web: `pnpm --filter @fhr/web dev`; e2e (builds, then Chromium, Firefox, WebKit): `pnpm e2e:web`
+- Database (needs Docker): `supabase start --workdir backend`, then `pnpm db:test` (pgTAP);
+  Edge Function and ops integration tests: `pnpm test:int` (needs `supabase functions serve`, see
+  backend/supabase/README.md)
+- Android (needs JDK 17 and the Android SDK, see apps/mobile/README.md): `pnpm --filter @fhr/mobile exec expo run:android`;
+  Maestro smoke on a running emulator: `pnpm e2e:mobile`
+- Ops scripts run with plain Node: `node ops/<script>.ts` (see docs/CI.md, "Scheduled operations")

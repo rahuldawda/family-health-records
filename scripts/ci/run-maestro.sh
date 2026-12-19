@@ -16,11 +16,24 @@ adb shell getprop ro.build.version.sdk | tr -d '\r' | sed 's/^/emulator API leve
 adb install -r "${APK_PATH}"
 bash scripts/ci/timing.sh mark "adb install"
 
-reset_locale() {
-  # Omitting --locales clears the per-app locale. UNVERIFIED on API 36; the AVD is thrown away anyway.
-  adb shell cmd locale set-app-locales "${APP_ID}" || true
+# The pseudo-locale is set as the emulator's SYSTEM locale, not per app: the protected flow starts
+# with launchApp clearState, and clearing app data also clears a per-app locale (CI run 50491455295:
+# the app showed English). A system locale survives the data clear. google_apis images allow adb root.
+set_system_locale() {
+  adb root > /dev/null
+  adb wait-for-device
+  adb shell setprop persist.sys.locale "$1"
+  adb shell setprop ctl.restart zygote
+  adb wait-for-device
+  # sys.boot_completed stays 1 across a zygote restart, so wait for the package manager instead.
+  sleep 15
+  for _ in $(seq 1 60); do adb shell pm path "${APP_ID}" > /dev/null 2>&1 && break; sleep 2; done
+  sleep 5
+  echo "system locale: $(adb shell getprop persist.sys.locale | tr -d '\r')"
 }
-trap reset_locale EXIT
+reset_locale() {
+  set_system_locale en-US || true
+}
 
 run_flow() {
   local name="$1"
@@ -32,11 +45,11 @@ run_flow() {
   bash scripts/ci/timing.sh mark "flow ${name}"
 }
 
-# The device locale must be English for the first flow.
-reset_locale
+# The device locale is English (en-US) on a fresh AVD for the first flow.
 run_flow "STORY-095-api36-smoke"
 
-adb shell cmd locale set-app-locales "${APP_ID}" --locales en-XA
+set_system_locale en-XA
+bash scripts/ci/timing.sh mark "system locale en-XA (zygote restart)"
 run_flow "STORY-093-pseudo-locale"
 
 # Design evidence, not a test: screenshots of the synthetic home screen for the design review

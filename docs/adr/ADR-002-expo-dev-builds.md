@@ -49,3 +49,16 @@ The budget is $0. The public repository must hold no signing keys.
 
 ## Sources
 Listed inline; all read 19 Dec 2026.
+
+## Slice 1 results (19 Dec 2026, PR #2)
+- **compileSdk 37, targetSdk 36.** Gradle's `checkReleaseAarMetadata` failed with compileSdk 36:
+  eight Expo SDK 58 libraries (for example `expo.modules.asset:58.0.21`) require compiling against
+  API 37 (CI run 50489937774). compileSdk only selects the API headers; the store and runtime
+  target stays 36, which STORY-095 and the APK check enforce (qa-lead approved the test change).
+- **iOS prebuild on Linux works.** `expo prebuild --platform ios --no-install --clean` runs on
+  ubuntu-latest in a temporary copy (`apps/mobile/scripts/check-ios-prebuild.ts`, in the
+  `lint-types` job; CI run 50491120059: "Finished prebuild", ok). Item 8 stands; no macOS needed.
+- **Permissions.** The release APK may request only `android.permission.INTERNET`
+  (docs/compliance/DATA_INVENTORY.md); everything the template or libraries add is blocked in
+  `app.config.ts` and the APK is checked with `aapt2` in CI.
+- **Hindi is not offered** as an app language until its catalogue exists (v1.1).
