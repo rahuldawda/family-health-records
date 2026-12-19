@@ -15,7 +15,7 @@ below, linked in the release checklist issue. Numbers marked "proposed after the
 
 | # | Gate | Pass condition | Checker | Evidence |
 | --- | --- | --- | --- | --- |
-| G1 | All CI green on the tagged commit | Every required check green on the exact tag commit, no skipped required jobs, no tests newly skipped/quarantined since the last release without an issue | qa-lead | CI run URL; list of quarantined tests with issues |
+| G1 | All CI green on the tagged commit | Every required check green on the exact tag commit, no skipped required jobs, no tests newly skipped/quarantined since the last release without an issue. A quarantine never applies to a release: while issue #3 is open, `STORY-093-pseudo-locale` must report `QUARANTINED (issue #3): PASS` in the `android` job summary of the release-candidate commit (owner or devops-release checks it) | qa-lead | CI run URL; list of quarantined tests with issues |
 | G2 | Acceptance tests intact | No protected test (`.claude/protected-tests.txt`) changed since last release without a qa-lead-approved reason; every STORY in scope has a passing named test | qa-lead | Diff of protected paths; traceability table (`docs/stories/TRACEABILITY.md`) with test links |
 | G3 | pgTAP role matrix complete | Every cell of the PRD matrix, allowed and denied, passes; RLS-enabled-on-all-tables test passes. NO WAIVER | qa-lead + security-engineer | pgTAP output with plan count; matrix-to-test mapping |
 | G4 | No open high or critical security findings | security-engineer's findings list has zero open high/critical; medium findings have an owner and date. NO WAIVER for high/critical | security-engineer | Findings list in `docs/security/`; dependency audit and secret-scan results for the tag |

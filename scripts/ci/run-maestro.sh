@@ -94,9 +94,29 @@ run_flow() {
 # A fresh AVD starts in English (en-US).
 run_flow "STORY-095-api36-smoke"
 
-set_system_locale en-XA
-bash scripts/ci/timing.sh mark "system locale en-XA (zygote restart)"
-run_flow "STORY-093-pseudo-locale"
+# QUARANTINED (issue #3, qa-lead approved): the mid-run zygote restart that switches the system locale
+# is flaky (runs 50501125931 and 50503191241), so the pseudo-locale flow still runs on every PR but does
+# not block the `android` check. Its result goes to the job summary. Web en-XA coverage stays blocking
+# (web-e2e). The fix (a second emulator boot with -change-locale, no restart) un-quarantines it after
+# 10 clean runs.
+# Run once, never retried (TEST_STRATEGY §14). HARNESS = the emulator was not ready or Maestro failed
+# before any assertion; FLOW = the app ran and an assertion failed, a real regression signal (a visible
+# warning; open an issue for each one). The quarantine expires when the issue #3 fix lands, and no later
+# than the start of slice 2. Releases still need a green run (RELEASE_GATES).
+quarantine_result="FAIL (HARNESS)"
+if set_system_locale en-XA; then
+  bash scripts/ci/timing.sh mark "system locale en-XA (zygote restart)"
+  if run_flow "STORY-093-pseudo-locale"; then
+    quarantine_result="PASS"
+  elif grep -q "Assertion" "${MAESTRO_OUT}/STORY-093-pseudo-locale.xml" 2> /dev/null; then
+    quarantine_result="FAIL (FLOW)"
+    echo "::warning title=Pseudo-locale assertion failed::STORY-093 on Android failed an assertion (not the harness). Open an issue (see issue #3)."
+  fi
+fi
+echo "QUARANTINED (issue #3): ${quarantine_result}"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  printf '\n**QUARANTINED (issue #3):** STORY-093 pseudo-locale en-XA on Android: %s\n' "${quarantine_result}" >> "${GITHUB_STEP_SUMMARY}"
+fi
 
 # Design evidence, not a test: screenshots of the synthetic home screen for the design review
 # (light, dark, 200% font, en-XA). They hold no data. Failures here never fail the job.

@@ -299,6 +299,18 @@ plus path filters. No option here needs a paid service. Escalate if the free run
   the monthly review. Quarantine over 14 days blocks the next release unless the owner accepts the risk.
 - Acceptance tests are never silently quarantined; qa-lead and the team lead decide.
 - Every run uploads traces, screenshots and Maestro output, with synthetic data only.
+- **Current quarantine (19 Dec 2026, qa-lead and team lead,
+  [issue #3](https://github.com/rahuldawda/family-health-records/issues/3)):** `e2e/mobile/STORY-093-pseudo-locale.yaml`
+  on Android. The CI harness switches the emulator's system locale with a mid-run zygote restart, and that restart
+  failed twice in five runs; the flow itself is not at fault. The flow file is unchanged and keeps its protection.
+  `scripts/ci/run-maestro.sh` runs it once on every PR, never retried, without blocking the `android` check, and
+  reports `QUARANTINED (issue #3): PASS`, `FAIL (HARNESS)` or `FAIL (FLOW)` in the job summary. A FLOW failure is a
+  visible warning and gets its own issue. **Coverage while quarantined:** Android has no blocking en-XA test.
+  `e2e/web/STORY-093-home-smoke.spec.ts` blocks in three browsers, and the i18n unit and lint checks block.
+  STORY-095-api36-smoke and the APK checks stay blocking. **Expiry:** when the issue #3 fix (a second emulator boot
+  with the locale set at boot, no mid-run restart) has 10 consecutive clean full CI runs, approved by the qa-lead
+  from the run links; no later than the start of slice 2, when it returns to the qa-lead for a decision.
+  Releases are not covered by the quarantine (RELEASE_GATES G1).
 
 ## 15. Protecting acceptance tests
 1. qa-lead writes failing acceptance tests per story from its criteria, before any code.
