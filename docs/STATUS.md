@@ -2,6 +2,45 @@
 
 Slice: 1 (walking skeleton), done 19 Dec 2026. Next: slice 2 (Google sign-in, invite-only sign-up, app lock, consent).
 
+## Overnight plan (19 to 20 Dec 2026; the owner is away; for whichever session continues)
+Work in this order. Use one branch and one PR each, and merge each PR when all 8 required checks are green (0 approvals).
+Never push to `main`. Don't wait for the owner: decide routine things, and put real owner questions in the morning
+batch below.
+1. **PR #2, slice 1** (`feat/slice-1-skeleton`). Merge once all 8 checks are green. The Android pseudo-locale flow is
+   quarantined and doesn't block (issue #3).
+2. **Deploy PR** (`feat/deploy-backend`, pushed and built on this branch). Rebase it onto `main` after #2 merges, open
+   the PR and merge it when green. The deploy run itself waits for the owner's approval in environment
+   `production`, so leave it pending and move on.
+3. **CI-speed PR**, in this order:
+   1. Measure warm runs (Gradle, AVD, pnpm and Turborepo caches) once `main` has run, and record cold versus warm
+      in ADR-008 and docs/CI.md.
+   2. Keep superseded runs cancelled on PRs only; never on `main`.
+   3. Affected-only jobs on PRs. A `changes` job uses Turborepo's graph to pick the jobs. Everything runs when the
+      lockfile, root config, `.github/`, `.claude/protected-tests.txt` or the test harnesses change. Docs-only PRs
+      run only `lint-types` and `security`. Every required check always reports; a job that isn't needed passes
+      with a visible "not affected" note.
+   4. The full suite runs on every push to `main` and nightly; a failure opens an issue.
+   5. Only if warm Android is over 20 minutes: shard Maestro (no debug builds).
+
+   Needs a fresh devops review, qa-lead approval, and two test PRs (web-only, and a `packages/core` change) that
+   show which jobs ran in each.
+4. **Slice 2.** Start with the issue #3 fix: the pseudo-locale flow on a second cold emulator boot, with the locale
+   set at boot (`-prop persist.sys.locale=en-XA` is the candidate; the emulator docs list no `-change-locale`, so
+   prove it in CI first). Un-quarantine it after 10 clean runs, with qa-lead approval. Then Google sign-in with
+   the stand-in OIDC provider in CI (OD-019), invite-only sign-up, app lock and consent screens. Follow the
+   docs/team/TEAM_LEAD.md loop: qa-lead tests first, protect them, delegate, review, merge.
+
+**Hard stops** (stop that line of work, write it up below for the morning, and carry on with another unblocked
+item): CI broken for reasons outside our control; a high or critical security finding; anything that needs a
+secret, an account or a setting change; a cloud environment that can't push, open PRs or merge. That includes no
+`gh` sign-in in the cloud (this laptop's `gh` login does not travel), and no network access to npm, Maven or Expo.
+Don't try workarounds for missing access.
+
+**Morning batch for the owner** (one list, each with options and a recommendation; add to it overnight):
+- Approve the first `deploy-backend` run once the deploy PR has merged (Actions → deploy-backend → Review
+  deployments). If a step fails on a token permission, the exact permission is named here.
+- The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
+
 | Slice | State | PRs | Evidence |
 | --- | --- | --- | --- |
 | 0 Discovery | merged | [#1](https://github.com/rahuldawda/family-health-records/pull/1) | docs/DISCOVERY_SUMMARY.md; fixtures validated (36 fixtures, 188 values); 82 stories trace 36 of 36 MVP REQs |
