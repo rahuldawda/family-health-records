@@ -306,7 +306,11 @@ jobs:
         run: |
           set -euo pipefail
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-${ANDROID_API_LEVEL}" "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
+          sdk="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          # Newer platforms carry a minor version in the package name (e.g. android-37.0): take the listed one.
+          compile_pkg="$("${sdk}" --list 2>/dev/null | grep -oE "platforms;android-${ANDROID_COMPILE_SDK}(\.[0-9]+)?\b" | sort -u | head -1 || true)"
+          echo "compile platform package: ${compile_pkg:-not listed, Gradle installs it}"
+          "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
           echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
       - name: Allow KVM for the emulator
         run: |
