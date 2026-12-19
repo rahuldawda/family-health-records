@@ -7,7 +7,9 @@ const ISSUERS = new Set(['https://accounts.google.com', 'accounts.google.com']);
 const KEY_CACHE_MS = 60 * 60 * 1000;
 const REFETCH_MIN_MS = 60 * 1000;
 
-interface Jwk { kid?: string; kty?: string; alg?: string; n?: string; e?: string }
+interface Jwk { kid?: string; kty?: string; alg?: string; use?: string; n?: string; e?: string }
+const FAILURE_CACHE_MS = 30 * 1000;
+const failedAt = new Map<string, number>();
 const keySets = new Map<string, { keys: Jwk[]; fetchedAt: number }>();
 
 const enc = new TextEncoder();
@@ -46,9 +48,19 @@ async function findKey(jwksUrl: string, kid: string, now: number): Promise<Jwk |
   if (hit) return hit;
   // unknown kid or stale cache: refetch, but not more than once a minute, so a stream of bad tokens cannot hammer the key host
   if (entry && now - entry.fetchedAt < REFETCH_MIN_MS) return null;
-  const res = await fetch(jwksUrl, { headers: { accept: 'application/json' } });
-  if (!res.ok) throw new Error('jwks_unavailable');
-  const body = (await res.json()) as { keys?: Jwk[] };
+  // a failed fetch is remembered for 30 s, so an outage of the key host is not hammered by every request (callers answer 503)
+  const lastFailure = failedAt.get(jwksUrl);
+  if (lastFailure !== undefined && now - lastFailure < FAILURE_CACHE_MS) throw new Error('jwks_unavailable');
+  let body: { keys?: Jwk[] };
+  try {
+    const res = await fetch(jwksUrl, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error('bad_status');
+    body = (await res.json()) as { keys?: Jwk[] };
+  } catch {
+    failedAt.set(jwksUrl, now);
+    throw new Error('jwks_unavailable');
+  }
+  failedAt.delete(jwksUrl);
   entry = { keys: Array.isArray(body.keys) ? body.keys : [], fetchedAt: now };
   keySets.set(jwksUrl, entry);
   return entry.keys.find((k) => k.kid === kid) ?? null;
@@ -74,6 +86,7 @@ export async function verifyGoogleIdToken(
 
   const jwk = await findKey(o.jwksUrl, header.kid, nowMs);
   if (!jwk || jwk.kty !== 'RSA' || !jwk.n || !jwk.e) return { ok: false };
+  if (!((!jwk.alg || jwk.alg === 'RS256') && (!jwk.use || jwk.use === 'sig'))) return { ok: false };
   try {
     const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
     if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlToBytes(parts[2]!), enc.encode(`${parts[0]}.${parts[1]}`)))) return { ok: false };

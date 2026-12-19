@@ -14,7 +14,9 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   empty `search_path`; `anon` can execute only `public.ping()`. `consent_text_versions` is empty on purpose: the release step that
   publishes the consent texts (`docs/compliance/consent-texts/`) fills it, and until then `redeem_invite` answers `consent_missing`.
   **`consent_text_versions` is empty on hosted until the final texts are published; joins answer `consent_missing` until then.**
-  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-1977e04a` and `family-7e1ef741`.
+  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-bdd19ab8` and `family-2f7d3c75`.
+- Rate-limit keys are HMACs made with the function secret `RATE_LIMIT_HMAC_KEY` (at least 32 characters; a random value in the local and CI
+  env file, generated and set by the owner on hosted, `docs/OWNER_SETUP.md` section 1). Without it `invite-preview` and `prepare-invite` answer 503.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
@@ -32,9 +34,11 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
 
 ## First family: `scripts/bootstrap-owner.ts`
 ```
-SUPABASE_DB_URL=<admin connection> WEB_ORIGIN=https://<web origin> \
+SUPABASE_DB_URL=<admin connection> WEB_ORIGIN=https://<web origin> [SUPABASE_DB_CA_FILE=<ca.pem>] \
   node backend/supabase/scripts/bootstrap-owner.ts --family-name "<family>" --display-name "<founder's name>"
 ```
+For any database that is not on this machine the script refuses to run unless TLS is verified (`sslmode=verify-full` in the URL, or
+`SUPABASE_DB_CA_FILE` naming the CA certificate) and unless `WEB_ORIGIN` is set to an `https` origin; there is no default for a real database.
 It creates one group, one profile with no login and one single-use, 7-day owner invite, and prints one line: the invite link.
 
 **WARNING: the printed link is the ownership of that family.** Whoever opens it first and signs in with Google becomes the owner.

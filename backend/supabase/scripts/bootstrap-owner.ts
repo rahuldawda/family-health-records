@@ -2,13 +2,14 @@
 // 7-day OWNER invite that claims that profile. Only the SHA-256 of the token is stored. Nobody is the owner until the founder opens
 // the printed link and joins like everyone else (preview, consent, Google, claim, hook, redeem), so the founder also consents.
 //
-//   SUPABASE_DB_URL=<admin connection> WEB_ORIGIN=<web app origin> node backend/supabase/scripts/bootstrap-owner.ts \
+//   SUPABASE_DB_URL=<admin connection> WEB_ORIGIN=<web app origin> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/supabase/scripts/bootstrap-owner.ts \
 //     --family-name <name> --display-name <name>
 //
 // Prints exactly one line on stdout, the invite link. That link IS the ownership of the family: treat it like a password
 // (see the warning in backend/supabase/README.md). Never prints the database URL, on success or on failure. A second run makes a
 // separate family.
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 
@@ -34,22 +35,59 @@ const familyName = clean(values['family-name']);
 const displayName = clean(values['display-name']);
 if (!familyName || !displayName) die(USAGE, 2);
 
-const dbUrl = process.env.SUPABASE_DB_URL;
-if (!dbUrl) die('SUPABASE_DB_URL is not set', 2);
+const dbUrl: string = process.env.SUPABASE_DB_URL ?? die('SUPABASE_DB_URL is not set', 2);
+
+// A database on this machine may be reached without TLS. Any other host must be reached over verified TLS, or the admin password and the
+// ownership link would cross the network in the clear or to an impostor: sslmode=verify-full in the URL, or SUPABASE_DB_CA_FILE naming the
+// CA certificate to check the server against. The URL is parsed here and its sslmode is never handed to the driver, which would override ours.
+let target: URL;
+try {
+  target = new URL(dbUrl);
+  if (target.protocol !== 'postgres:' && target.protocol !== 'postgresql:') throw new Error('scheme');
+} catch {
+  die('SUPABASE_DB_URL is not a postgres URL', 2);
+  throw new Error('unreachable');
+}
+const host = target.hostname.replace(/^\[|\]$/g, '');
+const isLocal = host === 'localhost' || host === '::1' || /^127\./.test(host);
+const caFile = process.env.SUPABASE_DB_CA_FILE;
+const verifiedByUrl = target.searchParams.get('sslmode') === 'verify-full';
+if (!isLocal && !caFile && !verifiedByUrl) {
+  die('refusing a non-local database without verified TLS: use sslmode=verify-full in SUPABASE_DB_URL or set SUPABASE_DB_CA_FILE', 2);
+}
+let ssl: { rejectUnauthorized: true; ca?: string } | undefined;
+if (!isLocal) {
+  try {
+    ssl = caFile ? { rejectUnauthorized: true, ca: readFileSync(caFile, 'utf8') } : { rejectUnauthorized: true };
+  } catch {
+    die('SUPABASE_DB_CA_FILE could not be read', 2);
+  }
+}
+
+// WEB_ORIGIN is part of the link that carries ownership: no silent default for a real database, and https only there.
 let origin: string;
 try {
-  const u = new URL(process.env.WEB_ORIGIN ?? 'http://127.0.0.1:4173');
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('scheme');
+  const raw = process.env.WEB_ORIGIN;
+  if (!raw && !isLocal) throw new Error('missing');
+  const u = new URL(raw ?? 'http://127.0.0.1:4173');
+  if (u.protocol !== 'https:' && !(isLocal && u.protocol === 'http:')) throw new Error('scheme');
   origin = u.origin;
 } catch {
-  die('WEB_ORIGIN is not a valid http(s) origin', 2);
+  die(isLocal ? 'WEB_ORIGIN is not a valid http(s) origin' : 'WEB_ORIGIN must be set to the https origin of the web app for a non-local database', 2);
   throw new Error('unreachable');
 }
 
 const token = randomBytes(32).toString('base64url'); // 256 bits, 43 characters
 const tokenHash = createHash('sha256').update(token, 'utf8').digest();
 
-const client = new pg.Client({ connectionString: dbUrl });
+const client = new pg.Client({
+  host: target.hostname.replace(/^\[|\]$/g, ''),
+  port: target.port ? Number(target.port) : 5432,
+  user: decodeURIComponent(target.username),
+  password: decodeURIComponent(target.password),
+  database: decodeURIComponent(target.pathname.replace(/^\//, '')) || undefined,
+  ssl,
+});
 try {
   await client.connect();
   await client.query('begin');

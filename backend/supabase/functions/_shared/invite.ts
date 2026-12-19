@@ -25,10 +25,11 @@ export async function tokenHashArg(token: string): Promise<string> {
   return `\\x${hex(await crypto.subtle.digest('SHA-256', enc.encode(token)))}`;
 }
 
-/** HMAC-SHA256 keyed with the service role key (never stored, never sent anywhere): the stored rate-limit key identifies nobody. */
+/** HMAC-SHA256 keyed with RATE_LIMIT_HMAC_KEY (never stored, never sent anywhere): the stored rate-limit key identifies nobody. */
 async function rateKey(kind: string, value: string): Promise<string> {
-  const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!secret) throw new Error('missing_runtime_env');
+  // a dedicated function secret (RATE_LIMIT_HMAC_KEY), not the service role key; without it the functions fail closed (503)
+  const secret = Deno.env.get('RATE_LIMIT_HMAC_KEY');
+  if (!secret || secret.length < 32) throw new Error('rate_limit_key_missing');
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return `\\x${hex(await crypto.subtle.sign('HMAC', key, enc.encode(`${kind}\u0000${value}`)))}`;
 }
@@ -64,3 +65,7 @@ export async function readJson(req: Request): Promise<Record<string, unknown> | 
 /** The fixed code a database function raised (P0001 with the code as the message), or null for anything else. */
 export const dbCode = (error: { code: string; message: string } | null): string | null =>
   error?.code === 'P0001' && typeof error.message === 'string' ? error.message : null;
+
+/** What a thrown error means to the caller: a missing rate-limit key or an unreachable key host is 503, anything else 500. Never echoes the error. */
+export const failFromError = (e: unknown): Response =>
+  e instanceof Error && (e.message === 'rate_limit_key_missing' || e.message === 'jwks_unavailable') ? fail(503, 'service_unavailable') : fail(500, 'server_error');

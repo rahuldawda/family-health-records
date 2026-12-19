@@ -4,7 +4,7 @@
 // invite state, so a caller without a real Google identity learns nothing about an invite. The claim stores the token's `sub`.
 // Contract: docs/testing/SLICE2_ACCEPTANCE.md section 5. No token, nonce or address is logged.
 import { GOOGLE_JWKS_URL, verifyGoogleIdToken } from '../_shared/id-token.ts';
-import { clientAddress, dbCode, fail, isTokenShape, preflight, readJson, reply, tokenHashArg, withinLimit } from '../_shared/invite.ts';
+import { clientAddress, failFromError, dbCode, fail, isTokenShape, preflight, readJson, reply, tokenHashArg, withinLimit } from '../_shared/invite.ts';
 import { isAllowedJwksOverride } from '../_shared/oidc-override.ts';
 import { rpc } from '../_shared/rest.ts';
 
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
       return code && code in STATUS ? fail(STATUS[code]!, code) : fail(500, 'server_error');
     }
     return reply(200, { ok: true });
-  } catch {
-    return fail(500, 'server_error');
+  } catch (e) {
+    return failFromError(e);
   }
 });
