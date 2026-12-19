@@ -51,43 +51,90 @@ secret, an account or a setting change; a cloud environment that can't push, ope
 `gh` sign-in in the cloud (this laptop's `gh` login does not travel), and no network access to npm, Maven or Expo.
 Don't try workarounds for missing access.
 
-**Morning batch for the owner** (one list, each with options and a recommendation; add to it overnight):
-- **Urgent: lock the `production` environment** (docs/OWNER_SETUP.md section 0). The first deploy ran without
-  approval (see above). Steps: Settings → Environments → `production`; tick Required reviewers and add yourself;
-  under Deployment branches and tags choose Selected branches and tags and add `main`; untick "Allow
-  administrators to bypass configured protection rules". It worked with the existing token, so no permission
-  needs adding. When you next renew that token, use the narrower permission list in OWNER_SETUP.
-- Dependabot opened #5 (npm minor and patch) and #6 (npm major). Not reviewed yet; they go through CI and review
-  like any other PR. #6 may need ADR-001 checks (pinned versions).
-- **CI budget: warm `android` is 22.4 min, over the 20-minute target** (ADR-008; PR #9, run 50524982072). The Gradle,
-  pnpm and AVD caches all hit, but the Gradle build still takes 12.6 min, mostly native compilation. The emulator
-  and Maestro take about 9 min, and the issue #3 fix adds an estimated 2.5 to 5 min until measured. Options:
-  A) affected-only jobs, so `android` builds and tests only when mobile code, shared packages or CI change, and
-  passes "not affected" otherwise (being built now; planned anyway);
-  B) on PRs, build only the x86_64 ABI the emulator runs; arm64-v8a and its 16 KB check run on `main` and nightly,
-  so arm64 problems show up after merge, not before;
-  C) accept about 22 to 27 min for PRs that touch mobile.
-  Recommendation: A now, then B if PRs that touch mobile are still over 20 min. B's saving isn't measured yet.
-- **An agent is waiting for you:** the devops agent building the CI-speed change stopped at a permission prompt
-  for a shell command after you logged off. Answer it, or tell the team lead to restart that work.
-- For information, slice 2 decisions the team lead made overnight (details in the slice 2 test PR):
-  - Q1: the slice 1 screen becomes the signed-in Home, and the slice 1 smoke tests sign in first.
-  - Q3: the first owner is created by an owner-run script that makes the family and an owner invite. The founder
-    then joins through the normal consent flow (compliance agrees).
-  - Q5: consent is withdrawn by "Withdraw consent and delete my account" in Settings, through one server
-    function.
-  - Q6: the Doctor Mode lock rules as the qa-lead read them.
-  - A sign-in that never joins a family is purged after 24 h (THREAT_MODEL S5, REQ-034) (the existing `remove-orphan-auth-users` job).
-- For later, not blocking: the Google OAuth client IDs for the manual real-Google check each release (OD-019,
-  RELEASE_GATES G17), and counsel review of the DPDP reading in docs/compliance/. The official DPDP sources
-  couldn't be reached from the cloud session, so that reading is unverified.
-- The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
+**Morning batch for the owner** (one list, most urgent first; each has options and a recommendation):
+1. **Lock the `production` environment** (docs/OWNER_SETUP.md section 0). The first deploy ran without approval
+   (see above). Settings → Environments → `production`: tick Required reviewers and add yourself; under
+   Deployment branches and tags choose Selected branches and tags and add `main`; untick "Allow administrators to
+   bypass configured protection rules". When you next renew the deploy token, use the narrower permission list in
+   OWNER_SETUP.
+2. **Slice 2 (PR #11) is ready except for the Android screenshots, the final CI run, and these steps.** Merging it
+   is the one batched slice 2 deploy (migrations and Edge Functions). It does not change hosted Auth settings, and no
+   one can join until steps a) to c) are done and the texts are final.
+   a) **Look at the Android screenshots** in the CI run's `maestro-output-and-screens` artefact, against the list
+      in `docs/design/reviews/slice-2-build.md`. The design-manager approves pending these, and this cloud session
+      can't download artefacts. Option: allow the artefact host for this environment, so the team can check them
+      itself next time.
+   b) **Set `RATE_LIMIT_HMAC_KEY`** as a Supabase function secret (`openssl rand -hex 32`; OWNER_SETUP section 1).
+      Without it, the invite functions answer 503 (fail closed).
+   c) **Hosted Auth settings (release gate G26, no waiver):** sign-ups allowed; Email, Phone and Anonymous off;
+      the Before User Created hook on and pointing at `public.hook_before_user_created`; Google the only provider,
+      with "Skip nonce checks" and "Allow users without an email" off; manual linking off. Keep a dated note with
+      screenshots (no keys) for the security engineer.
+   d) **Google OAuth (OD-019, G17):** create the web and Android client IDs. The web app uses Google's OIDC
+      redirect (`response_type=id_token`, no Google script), so its redirect URI must be registered. This is
+      unverified against Google's current docs, and your manual real-Google check each release is the only proof.
+3. **Consent texts: 5 decisions, then counsel.** Drafts are in `docs/compliance/consent-texts/` (not published on
+   hosted; joins answer `consent_missing` until they are):
+   - your grievance contact name and email;
+   - the Cloudflare R2 bucket region;
+   - the Backblaze bucket region;
+   - how long consent proof is kept after an account is deleted;
+   - how people are told about policy changes.
+
+   Counsel should also review the DPDP reading in `docs/compliance/` (official sources were blocked from the cloud
+   session) and the points compliance listed: is "everyone sees everything, or leave" valid; is a parent's own
+   statement enough; who is the data fiduciary; and is storage outside India allowed.
+   Release gate G25 also blocks release until in-app deletion and data download (STORY-087 and STORY-088, slice 3)
+   exist, because the texts promise them.
+4. **Doctor Mode when the app lock is off** (touches OD-004). Security recommends that leaving Doctor Mode always
+   asks for the phone's screen lock, even with the app lock off. Recommendation: yes. The test currently pins
+   "leaving is immediate"; changing it is a small slice 7 change.
+5. **Android minimum version.** Fingerprint unlock on Android 7 to 8.1 needs `USE_FINGERPRINT`, which stays
+   blocked, so those phones fall back to PIN or pattern (safe). Options: keep that, or raise minSdk to 28
+   (Android 9), which drops older phones. Recommendation: keep the fallback unless a family member's phone is
+   below Android 9.
+6. **For confirmation:** the release APK now allows `USE_BIOMETRIC` as well as `INTERNET` (app lock; compliance
+   approved; DATA_INVENTORY updated).
+7. **CI budget: warm `android` is 22.4 min, over the 20-minute target** (ADR-008; PR #9, run 50524982072). Options:
+   A) affected-only jobs, so `android` builds and tests only when mobile code, shared packages or CI change
+   (planned);
+   B) on PRs, build only the x86_64 ABI the emulator runs, and arm64-v8a with its 16 KB check on `main` and nightly;
+   C) accept about 22 to 27 min for PRs that touch mobile.
+   Recommendation: A, then B if still over. Slice 2's Maestro flows add time; measured on PR #11.
+8. **An agent is waiting for you:** the devops agent building the CI-speed change stopped at a permission prompt
+   after you logged off. Answer it, or tell the team lead to restart that work.
+9. **Network access for this environment, optional:** `dl.google.com` (to check the Credential Manager library
+   versions; they come from a community package and memory, and CI compiles them) and the Actions artefact host
+   (item 2a). Both are blocked by this cloud environment's allowlist.
+10. **Commit trailers:** several agent commits say "Claude Sonnet 5.5" because those agents run on Sonnet. That is
+    accurate. The earlier question about the qa-lead's slice 1 commit is the same.
+
+For information, decisions the team lead made overnight. Details are in PR #11 and the slice 2 acceptance contract:
+- **Q1:** the slice 1 screen becomes the signed-in Home.
+- **Q3:** the first owner is created by a script, then joins through consent.
+- **Q4:** distinct invite codes only after a verified Google token.
+- **Q5:** consent is withdrawn by "Withdraw consent and delete my account", through one server function.
+- **Q6:** the Doctor Mode lock rules as the qa-lead read them.
+- **Sessions:** a refused refresh wipes the session.
+- **Orphans:** an orphan is a sign-in with no account, purged after 24 h.
+- **Invite claims:** bound to the Google account ID.
+- **App lock with no screen lock:** "Sign in again with Google", which never unlocks.
+- **Mobile Google sign-in:** our own Kotlin Credential Manager module (the free library has no nonce option).
+- **Web session:** stays in localStorage, with the strict CSP (ADR-006).
+- **Dependabot PRs #5 and #6:** closed (they broke the Android build and TypeScript linting; ADR-001 pins).
+- **Release-only placeholder checks:** they run only with `FHR_RELEASE_GATES=1`. No workflow sets it yet; the
+  release workflow (slice 10) must, or those gates never run.
+
+The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
 
 | Slice | State | PRs | Evidence |
 | --- | --- | --- | --- |
 | 0 Discovery | merged | [#1](https://github.com/rahuldawda/family-health-records/pull/1) | docs/DISCOVERY_SUMMARY.md; fixtures validated (36 fixtures, 188 values); 82 stories trace 36 of 36 MVP REQs |
 | 1 Walking skeleton | merged | [#2](https://github.com/rahuldawda/family-health-records/pull/2) | All 8 required checks green on the merged head `32da7a2`: [run 50510006509](https://github.com/rahuldawda/family-health-records/actions/runs/50510006509) (`android` re-run once after a Gradle plugin download failure; code unchanged). First all-green: [run 50493311206](https://github.com/rahuldawda/family-health-records/actions/runs/50493311206). On `main` after the merge (`911fa39`): [run 50513097732](https://github.com/rahuldawda/family-health-records/actions/runs/50513097732), 8 of 8 green |
 | Deploy backend (STORY-097) | merged, deployed | [#8](https://github.com/rahuldawda/family-health-records/pull/8) (replaces [#4](https://github.com/rahuldawda/family-health-records/pull/4)) | 8 of 8 green: [run 50514203729](https://github.com/rahuldawda/family-health-records/actions/runs/50514203729). Unit 244 (ops 173, i18n 49, mobile 18, core 2, web 2). Security (blocked, then approve with follow-ups) and devops (approve). The qa-lead changed the protected deploy test: `cancel-in-progress` false, plus a main-only test. Deploy [run 50517225631](https://github.com/rahuldawda/family-health-records/actions/runs/50517225631): smoke `ok` |
+| Docs: README and STATUS | merged | [#9](https://github.com/rahuldawda/family-health-records/pull/9) | 8 of 8 green: [run 50524982072](https://github.com/rahuldawda/family-health-records/actions/runs/50524982072) (the first warm-cache run: `android` 22.4 min). README rewritten; `check-repo-hygiene` now fails on a stale README |
+| Issue #3 fix (CI) | merged | [#10](https://github.com/rahuldawda/family-health-records/pull/10) | 8 of 8 green: [run 50529198207](https://github.com/rahuldawda/family-health-records/actions/runs/50529198207). The pseudo-locale flow now uses setprop plus a full `adb reboot` (the emulator rejects `-prop`); first clean run `QUARANTINED (issue #3): PASS`. Un-quarantine after 10 clean runs |
+| 2 Sign-in, invites, lock, consent | in review | [#11](https://github.com/rahuldawda/family-health-records/pull/11) | See the PR. pgTAP 225; integration 100 of 110 locally (the 10 are sandbox TLS, and all pass in CI); `web-e2e` 150 passed, with 3 release-only skips; unit 293 |
 
 Slice 1 test counts (CI run 50493311206): unit 201 (ops 130, i18n 49, mobile 18, core 2, web 2); pgTAP 29
 in 2 files; Edge Function and ops integration 32 (5 files, local Supabase); web e2e 63 (21 tests in each of
