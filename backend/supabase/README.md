@@ -13,6 +13,8 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `public.withdraw_my_consent` and the service-role-only helpers the invite functions call. Every SECURITY DEFINER function sets an
   empty `search_path`; `anon` can execute only `public.ping()`. `consent_text_versions` is empty on purpose: the release step that
   publishes the consent texts (`docs/compliance/consent-texts/`) fills it, and until then `redeem_invite` answers `consent_missing`.
+  **`consent_text_versions` is empty on hosted until the final texts are published; joins answer `consent_missing` until then.**
+  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-1977e04a` and `family-7e1ef741`.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
