@@ -347,7 +347,8 @@ revoke all on function public.rate_limit_hit(bytea, integer, integer, timestampt
 grant execute on function public.rate_limit_hit(bytea, integer, integer, timestamptz) to service_role;
 
 -- remove-orphan-auth-users: an orphan is an auth user with no accounts row, created more than 24 hours ago (ADR-003,
--- THREAT_MODEL S5). Removes the user (Auth's own tables cascade) and their claim. Returns how many users went.
+-- THREAT_MODEL S5). Removes the user (Auth's own tables cascade) and their claim, but only a claim older than 24 hours, so a fresh join
+-- by the same email is never cut off (security review L10). Returns how many users went.
 create function public.remove_orphan_auth_users(p_now timestamptz default now())
 returns integer
 language plpgsql
@@ -364,7 +365,8 @@ begin
      where u.created_at < p_now - interval '24 hours'
        and not exists (select 1 from public.accounts a where a.id = u.id)
   ), gone_claims as (
-    delete from public.invite_claims c using orphans o where o.email is not null and c.email = o.email returning 1
+    delete from public.invite_claims c using orphans o
+     where o.email is not null and c.email = o.email and c.created_at < p_now - interval '24 hours' returning 1
   ), gone_users as (
     delete from auth.users u using orphans o where u.id = o.id returning 1
   )
