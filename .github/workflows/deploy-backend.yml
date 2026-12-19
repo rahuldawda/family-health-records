@@ -1,0 +1,70 @@
+# Deploys the database migrations and the Edge Functions to the hosted Supabase project (STORY-097:
+# the keep-alive needs ping() and the ops functions there). Runs in environment `production`, so the
+# owner approves each run. Only the newest run waits for approval; older pending ones are cancelled.
+# Secrets: SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD (environment `production`, docs/OWNER_SETUP.md).
+name: deploy-backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/supabase/**'
+      - '.github/workflows/deploy-backend.yml'
+
+permissions: {}
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: deploy
+    # Skipped (no environment touched) until the owner sets the project ref variable.
+    if: vars.SUPABASE_PROJECT_REF != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.7.0
+      # The variable may hold the bare ref or, by mistake, the project URL; both work.
+      - name: Read the project ref
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          ref="$(node --input-type=module -e "import { projectRefFrom } from './ops/deploy-smoke.ts'; const r = projectRefFrom(process.env.SUPABASE_PROJECT_REF ?? ''); if (!r) process.exit(1); console.log(r);")"
+          echo "PROJECT_REF=${ref}" >> "$GITHUB_ENV"
+          echo "SUPABASE_URL=https://${ref}.supabase.co" >> "$GITHUB_ENV"
+      - name: Link the project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase link --project-ref "${PROJECT_REF}" --workdir backend --yes
+      - name: Apply migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: supabase db push --remote --workdir backend --yes
+      # verify_jwt = false for the ops functions comes from backend/supabase/config.toml; they check
+      # their own header secret. --use-api bundles on the server, so no Docker is needed.
+      - name: Deploy Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy --workdir backend --use-api --yes
+      # ping() answers 1 and every ops function answers 401 without its secret (deployed and gated).
+      - name: Smoke check
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: node ops/deploy-smoke.ts

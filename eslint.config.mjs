@@ -45,9 +45,12 @@ export default tseslint.config(
     rules: { 'no-console': 'off' },
   },
   {
-    // Test doubles may use `any` for mocked shapes.
+    // Test doubles may use `any` for mocked shapes, and mocks keep the real signature's parameters.
     files: ['**/test/**/*.{ts,tsx}', '**/*.{test,spec}.{ts,tsx}', 'e2e/**/*.ts'],
-    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { args: 'none', varsIgnorePattern: '^_' }],
+    },
   },
   {
     // CommonJS config files (Metro needs metro.config.cjs).
