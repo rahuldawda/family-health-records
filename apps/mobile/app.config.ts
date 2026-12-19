@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
+import withE2eNetwork from './plugins/with-e2e-network.ts';
 
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
@@ -68,4 +69,5 @@ const config: ExpoConfig = {
   ],
 };
 
-export default config;
+// Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withE2eNetwork(config) : config;

@@ -5,5 +5,5 @@
     "jsx": "react-native",
     "types": ["node"]
   },
-  "include": ["app.config.ts", "src", "app", "modules"]
+  "include": ["app.config.ts", "src", "app", "modules", "plugins"]
 }
