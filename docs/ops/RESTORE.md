@@ -19,7 +19,7 @@ protected only by the 30-day trash (owner decision). Your quarterly "download al
 (OD-003) is their only other copy.
 
 ## What you need (set up once)
-1. **Your private backup key file** from DISCOVERY_SUMMARY Part 2 step 4.6, on one of your
+1. **Your private backup key file** from docs/OWNER_SETUP.md step 4.6, on one of your
    offline drives. If you protected it with a passphrase, you also need the passphrase from your
    password manager.
 2. **age**, the tool that opens the copies: download it from the official releases page,
@@ -91,7 +91,7 @@ Do this only with the team lead, after something has gone wrong with the live da
 6. **Replay deletions.** From slice 9, accounts deleted after the copy was taken must be deleted
    again before anyone uses the app (security requirement SR-70). The team lead runs that step.
 7. **Rotate secrets:** change the database password, `JOB_SECRET`, and any key that might have
-   been involved, then update them in GitHub and Supabase (DISCOVERY_SUMMARY Part 2 lists where
+   been involved, then update them in GitHub and Supabase (docs/OWNER_SETUP.md lists where
    each lives).
 8. **Restart the jobs** you disabled in step 1, then do Part A step 5 (clean up) and record the
    restore in docs/STATUS.md (date and outcome only).

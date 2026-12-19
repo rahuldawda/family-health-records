@@ -210,7 +210,7 @@ Pinned today (19 Dec 2026, GitHub releases API, annotated tags dereferenced): `a
   with it.
 
 ### Variables and secrets (exact names)
-Names follow docs/DISCOVERY_SUMMARY.md Part 2. The owner adds them; agents never do.
+Names follow docs/OWNER_SETUP.md. The owner adds them; agents never do.
 
 Repository variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `B2_S3_ENDPOINT`, `B2_REGION`,
 `B2_DOCS_BUCKET`, `B2_BACKUP_BUCKET`, `BACKUP_AGE_RECIPIENTS` (age **public** key), `R2_ACCOUNT_ID`, `R2_BUCKET`.

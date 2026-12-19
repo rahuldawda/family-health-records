@@ -49,7 +49,7 @@ per PR.
 | `production` | the APK release signing secrets, the Cloudflare token, the Supabase access token and the database password | the owner approves each run |
 
 `main.yml` signs its release-variant APK with a CI-only key, never the release key. Only
-`release.yml` uses the release key. Exact names are in docs/DISCOVERY_SUMMARY.md, part 2.
+`release.yml` uses the release key. Exact names are in docs/OWNER_SETUP.md.
 
 ## Consequences
 - The emulator job's runtime is the main risk to the budget. Slice 1 measures it.

@@ -90,7 +90,7 @@ The owner decision is a nightly encrypted dump to B2, 7 days kept, and documents
    ADR-003), `expire-uploads`, `process-deletions` (REQ-035, within 30 days) and
    `remove-orphan-auth-users`, each with a job secret.
 8. **Secrets.** The canonical list of environments and secret names is in
-   docs/DISCOVERY_SUMMARY.md, part 2. Scheduled jobs use the GitHub environment `ops`, limited to
+   docs/OWNER_SETUP.md. Scheduled jobs use the GitHub environment `ops`, limited to
    `main` and with no reviewers. They reach the database only through `SUPABASE_DB_POOLER_URL`
    (for the backup) or through Edge Functions that check `JOB_SECRET`.
 
@@ -115,7 +115,7 @@ The owner decision is a nightly encrypted dump to B2, 7 days kept, and documents
   `aws s3 cp -` could finish an empty object and replace the newest good dump.
 - **Security follow-ups before the owner creates the storage keys** (security review M1, M5, M6):
   the "read-only" usage keys could download documents, and a console "Read and Write" backup key
-  could delete dumps. Part 2 of docs/DISCOVERY_SUMMARY.md now holds those three keys; the
+  could delete dumps. docs/OWNER_SETUP.md now holds those three keys; the
   narrowed design (list-only B2 keys made with the B2 CLI, a different R2 measure, no header read
   of stored dumps) is the next ops PR.
 - Scheduled jobs skip, with no environment touched, until the repository variable `SUPABASE_URL`

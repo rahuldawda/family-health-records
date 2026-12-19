@@ -33,8 +33,9 @@ Known issues and follow-ups (next ops PR unless noted):
   Supabase is down), L6 (`allowBackup` check in the APK), L7 (check the `ops` branch rule).
 - STORY-098 AC6 "every table non-empty" must become a per-table list before the first legitimately empty table
   (qa-lead, slice 2). STORY-098 AC8-9 (deletion replay) wait for slice 9.
-- No deploy of migrations or Edge Functions to the hosted project yet: until then the keep-alive's `ping()`
-  does not exist there. Planned with the first production deploy workflow.
+- No deploy of migrations or Edge Functions to the hosted project yet, so the keep-alive has nothing to call
+  there, and a free project pauses after about a week idle. **Next PR:** a deploy workflow (environment
+  `production`, owner approves each run); `SUPABASE_URL` is set after it.
 - Noto Sans is not bundled yet (system font); needed before Hindi in v1.1. Focus ring gap (tokens.md) comes
   with the first buttons in slice 2.
 - Web tests: viewport projects, keyboard-only and 200% zoom runs, a CSP header test (web-qa).
@@ -42,7 +43,7 @@ Known issues and follow-ups (next ops PR unless noted):
   assertions, 48 dp target checks, a TalkBack checklist, negative-control runs, a path filter for the
   `android` job, and the AVD cache key tied to the system image revision.
 
-Owner actions (none blocks slice 2 code): add the 8 required checks to the `protect-main` ruleset; fix the
-repository variables (`SUPABASE_PROJECT_REF` holds the URL; it should hold only the ref, and `SUPABASE_URL` the
-URL); hold the three storage keys above. Quarterly restore checks: none yet (no backups until the secrets exist).
+Owner actions (none blocks slice 2 code), all in docs/OWNER_SETUP.md with a checklist: add the 8 required checks
+to `protect-main`; fix `SUPABASE_PROJECT_REF` (it holds the URL, not the ref); add `JOB_SECRET` and
+`WATCHDOG_SECRET`; hold the three storage keys above; set `SUPABASE_URL` only after the deploy step. Quarterly restore checks: none yet (no backups until the secrets exist).
 Open owner decisions: OD-022 (app name and package id, needed by slice 10).
