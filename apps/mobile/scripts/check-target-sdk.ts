@@ -90,6 +90,71 @@ export function checkE2eNetworkConfig(tree: string | null): { ok: boolean; error
   return { ok: errors.length === 0, errors };
 }
 
+export const E2E_NSC_NAME = 'fhr_e2e_network_security_config';
+
+export interface ResEntry { id: string; name: string; paths: string[] }
+
+/**
+ * Tolerant parse of `aapt2 dump resources <apk>`. Expected shape (build-tools 36, UNVERIFIED against the real binary, hence the tolerance):
+ *   resource 0x7f150000 xml/fhr_e2e_network_security_config
+ *     () (file) res/xml/fhr_e2e_network_security_config.xml type=XML
+ * A release build may shorten file paths (res/xx.xml) and collapse names, so callers resolve by id first.
+ */
+export function parseResourceDump(dump: string): ResEntry[] {
+  const out: ResEntry[] = [];
+  let cur: ResEntry | null = null;
+  for (const line of dump.split(/\r?\n/)) {
+    const h = /\bresource\s+(0x[0-9a-fA-F]{8})\s+(\S+)/.exec(line);
+    if (h) { cur = { id: h[1]!.toLowerCase(), name: h[2]!, paths: [] }; out.push(cur); continue; }
+    const f = /\(file\)\s+(\S+)/.exec(line);
+    if (f && cur) cur.paths.push(f[1]!);
+  }
+  return out;
+}
+
+/** The resource the manifest's networkSecurityConfig points at: an id (@0x7f..) or a name (@xml/..), whichever aapt2 printed. */
+export function manifestNscRef(manifestTree: string): { id: string | null; name: string | null; line: string | null } {
+  const line = manifestTree.split(/\r?\n/).find((l) => /networkSecurityConfig/.test(l)) ?? null;
+  if (!line) return { id: null, name: null, line };
+  const id = /=\s*@(0x[0-9a-fA-F]+)/.exec(line)?.[1]?.toLowerCase() ?? null;
+  const name = /=\s*@(?:\w+:)?(xml\/[\w$.]+)/.exec(line)?.[1] ?? null;
+  return { id, name, line };
+}
+
+/**
+ * Finds the XML file(s) the manifest's networkSecurityConfig really names, and checks the reference is the test resource.
+ * By id when the dump has it; otherwise by name; never by assuming the source path (release builds shorten paths).
+ */
+export function resolveNscFiles(manifestTree: string, dump: string): { paths: string[]; errors: string[] } {
+  const ref = manifestNscRef(manifestTree);
+  const entries = parseResourceDump(dump);
+  const errors: string[] = [];
+  const byName = entries.filter((e) => e.name === `xml/${E2E_NSC_NAME}`);
+  let hit = ref.id ? entries.find((e) => e.id === ref.id) : undefined;
+  if (!hit && ref.name) hit = entries.find((e) => e.name === ref.name);
+  if (!hit) return { paths: [], errors: ['the manifest networkSecurityConfig reference was not found in the resource table'] };
+  // Names may be collapsed in a shrunk build. If the test resource is visible by name it must be the one the manifest points at.
+  if (byName.length > 0 && !byName.some((e) => e.id === hit!.id)) errors.push(`the manifest networkSecurityConfig points at ${hit.id} (${hit.name}), not at xml/${E2E_NSC_NAME}`);
+  if (hit.paths.length === 0) errors.push(`resource ${hit.id} (${hit.name}) has no file path in the resource dump`);
+  return { paths: hit.paths, errors };
+}
+
+/** Names and paths only, for a failure message: the manifest reference line and every xml resource with its files. Nothing app-specific or secret. */
+export function nscDiagnostics(manifestTree: string, dump: string): string[] {
+  const out: string[] = [];
+  const ref = manifestNscRef(manifestTree);
+  if (ref.line) out.push(`manifest: ${ref.line.trim()}`);
+  const lines = dump.split(/\r?\n/);
+  let show = false;
+  for (const l of lines) {
+    if (/\bresource\s+0x[0-9a-fA-F]{8}\s+/.test(l)) show = /\bxml\//.test(l) || (!!ref.id && l.includes(ref.id));
+    if (show && /\bresource\s|\(file\)/.test(l)) out.push(`dump: ${l.trim()}`);
+    if (out.length > 60) { out.push('dump: ...'); break; }
+  }
+  if (out.length === (ref.line ? 1 : 0)) out.push(`dump: no xml/ resources found in ${lines.length} lines; first lines: ${lines.slice(0, 5).map((x) => x.trim()).join(' | ')}`);
+  return out;
+}
+
 function main(argv: string[]): number {
   const args = argv.slice(2);
   const invIdx = args.indexOf('--inventory');
@@ -119,8 +184,18 @@ function main(argv: string[]): number {
   const clear = x.error || x.status !== 0
     ? { ok: false, errors: [`aapt2 dump xmltree failed: ${x.error?.message ?? (x.stderr.trim() || `exit ${x.status}`)}`] }
     : checkNoCleartext(x.stdout, { allowE2eConfig: e2e });
-  const nsc = e2e ? tree(E2E_NSC_FILE) : null;
-  const nscRes = nsc ? checkE2eNetworkConfig(nsc.error || nsc.status !== 0 ? null : nsc.stdout) : { ok: true, errors: [] as string[] };
+  let nscRes: { ok: boolean; errors: string[] } = { ok: true, errors: [] };
+  if (e2e && !x.error && x.status === 0) {
+    // Resolve the file the manifest really references (release builds shorten and obfuscate paths), then check its content.
+    const d = spawnSync('aapt2', ['dump', 'resources', apk], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    const dump = d.error || d.status !== 0 ? '' : d.stdout;
+    const found = resolveNscFiles(x.stdout, dump);
+    const paths = found.paths.length > 0 ? found.paths : [E2E_NSC_FILE]; // last resort: the source path
+    const results = paths.map((pth) => { const t = tree(pth); return checkE2eNetworkConfig(t.error || t.status !== 0 ? null : t.stdout); });
+    const errs = [...found.errors.filter((e) => found.paths.length > 0 || !/not found in the resource table/.test(e) || results.every((r) => !r.ok)), ...results.flatMap((r) => r.errors)];
+    const failed = errs.length > 0 || results.some((r) => !r.ok);
+    nscRes = { ok: !failed, errors: failed ? [...errs, ...nscDiagnostics(x.stdout, dump)] : [] };
+  }
   const errors = [...res.errors, ...clear.errors, ...nscRes.errors];
   console.log(errors.length === 0 ? 'ok' : errors.join('\n'));
   return errors.length === 0 ? 0 : 1;
