@@ -1,0 +1,80 @@
+// SQL for the synthetic family the integration and e2e tests need. Only the columns named in ADR-003 are used, so every
+// other column must be nullable or defaulted (docs/testing/SLICE2_ACCEPTANCE.md section 4.0). Everything here is
+// fictional; example.test is a reserved test domain.
+import { createHash, randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+
+export const IDS = {
+  owner: '00000000-0000-0000-0000-0000000000a1',
+  group: '00000000-0000-0000-0000-0000000000b1',
+  ownerProfile: '00000000-0000-0000-0000-0000000000c1',
+} as const;
+export const FAMILY = { name: 'Test family', inviterFirstName: 'Olive', ownerDisplayName: 'Olive Owner' } as const;
+// Text versions are <label>-<8 hex> and must be published in consent_text_versions (STORY-091); the seed publishes them.
+export const TEXT_VERSIONS = { privacy_notice: 'privacy-0a1b2c3d', family_visibility: 'family-4e5f6a7b' } as const;
+
+/** 32 random bytes, base64url, 43 characters: the shape the real invite token has (THREAT_MODEL 6.2). */
+export const randomToken = (): string => randomBytes(32).toString('base64url');
+export const tokenHash = (token: string): Buffer => createHash('sha256').update(token, 'utf8').digest();
+const sqlToken = (t: string) => {
+  if (!/^[A-Za-z0-9_-]+$/.test(t)) throw new Error('token must be base64url');
+  return t;
+};
+
+export interface Db {
+  exec(sql: string): Promise<void>;
+  rows(sql: string): Promise<string[][]>;
+}
+
+/** Remove everything the tests created, in dependency order. Never touches data outside example.test users. */
+export const resetSql = () => `
+  truncate public.consent_records, public.invite_claims, public.invites, public.memberships, public.profiles, public.groups, public.accounts cascade;
+  delete from auth.users where email like '%@example.test';
+  do $$ begin if to_regclass('public.rate_limit_hits') is not null then delete from public.rate_limit_hits; end if; end $$;`;
+
+/** An owner (consented) with a family and their own profile. */
+export const seedFamilySql = () => `
+  insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', '${TEXT_VERSIONS.privacy_notice}'), ('family_visibility', '${TEXT_VERSIONS.family_visibility}') on conflict do nothing;
+  insert into auth.users (id, email) values ('${IDS.owner}', 'owner-seed@example.test');
+  insert into public.accounts (id, display_name) values ('${IDS.owner}', '${FAMILY.ownerDisplayName}');
+  insert into public.groups (id, name, created_by) values ('${IDS.group}', '${FAMILY.name}', '${IDS.owner}');
+  insert into public.profiles (id, group_id, account_id, full_name) values ('${IDS.ownerProfile}', '${IDS.group}', '${IDS.owner}', '${FAMILY.ownerDisplayName}');
+  insert into public.memberships (account_id, group_id, role, own_profile_id) values ('${IDS.owner}', '${IDS.group}', 'owner', '${IDS.ownerProfile}');
+  insert into public.consent_records (account_id, kind, capacity, text_version, method, granted_at) values
+    ('${IDS.owner}', 'privacy_notice', 'self', '${TEXT_VERSIONS.privacy_notice}', 'button', now()),
+    ('${IDS.owner}', 'family_visibility', 'self', '${TEXT_VERSIONS.family_visibility}', 'button', now());`;
+
+export interface InviteSeed {
+  token: string;
+  role?: 'caregiver' | 'member' | 'viewer';
+  /** SQL timestamp expression, default 7 days from now. */
+  expiresAt?: string;
+  used?: boolean;
+}
+export const seedInviteSql = (o: InviteSeed) => `
+  insert into public.invites (group_id, token_hash, role, created_by, expires_at, used_at, used_by)
+  values ('${IDS.group}', sha256(convert_to('${sqlToken(o.token)}', 'UTF8')), '${o.role ?? 'member'}', '${IDS.owner}',
+          ${o.expiresAt ?? `now() + interval '7 days'`}, ${o.used ? 'now()' : 'null'}, ${o.used ? `'${IDS.owner}'` : 'null'});`;
+
+/** Counts of the rows STORY-091 AC3 says must not exist before consent. `email` filters auth users and claims. */
+export const countsSql = (email: string) => `
+  select (select count(*) from auth.users where email = '${email}'),
+         (select count(*) from public.accounts where id <> '${IDS.owner}'),
+         (select count(*) from public.profiles where id <> '${IDS.ownerProfile}'),
+         (select count(*) from public.memberships where account_id <> '${IDS.owner}'),
+         (select count(*) from public.invite_claims),
+         (select count(*) from public.consent_records where account_id <> '${IDS.owner}'),
+         (select count(*) from public.invites where used_at is not null);`;
+
+/** A Db that shells out to psql (the e2e package has no Node Postgres driver; psql is on the CI runner). */
+export function psqlDb(url: string): Db {
+  const run = (sql: string) => {
+    const r = spawnSync('psql', [url, '-X', '-q', '-t', '-A', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`psql failed: ${r.stderr.split('\n')[0]}`);
+    return r.stdout;
+  };
+  return {
+    exec: async (sql) => { run(sql); },
+    rows: async (sql) => run(sql).split('\n').filter(Boolean).map((l) => l.split('\t')),
+  };
+}

@@ -1,0 +1,83 @@
+# STORY-091 AC2 and AC3 on Android: the invite preview, then four consent screens, all BEFORE Google sign-in; each needs an explicit
+# action; "Not now" and "No, do not join" close the flow and store nothing (the harness checks the database after the flow with
+# scripts/ci/assert-no-rows.sh <email>, SLICE2_ACCEPTANCE.md section 7; Maestro cannot query a database).
+# Env: INVITE_LINK = the invite link the harness seeded (https://<origin>/join#t=<token>), passed with -e INVITE_LINK=...
+appId: dev.fhr.app
+name: STORY-091 consent before sign-in
+tags:
+  - pr-smoke
+---
+- launchApp:
+    clearState: true
+- openLink: ${INVITE_LINK}
+- assertVisible:
+    id: invite-preview
+- tapOn:
+    id: invite-join
+# CN-1
+- assertVisible:
+    id: consent-step
+    text: ".*Step 1 of 4.*"
+- assertNotVisible:
+    id: signin-google
+# "Not now" closes the flow
+- tapOn:
+    id: consent-not-now
+- assertVisible:
+    id: signin-google
+# second try: CN-1 -> CN-2
+- openLink: ${INVITE_LINK}
+- tapOn:
+    id: invite-join
+- tapOn:
+    id: consent-next
+- assertVisible:
+    id: consent-step
+    text: ".*Step 2 of 4.*"
+# the family-visibility statement is shown, the box is unticked and "I agree" does not work yet
+- assertVisible: ".*([Ee]veryone in your (family|group)).*"
+- assertVisible:
+    id: consent-agree
+    enabled: false
+- assertVisible:
+    id: consent-understood
+    checked: false
+- tapOn:
+    id: consent-understood
+- assertVisible:
+    id: consent-agree
+    enabled: true
+# "No, do not join" closes the flow
+- tapOn:
+    id: consent-decline
+- assertVisible:
+    id: signin-google
+# the positive path: the whole flow reaches Home, and the harness then asserts exactly two consent rows for the new member
+# (scripts/ci/assert-consent-rows.sh <email> 2). Env: IDENTITY_JOIN is the stand-in identity the harness set (sister).
+- openLink: ${INVITE_LINK}
+- tapOn:
+    id: invite-join
+- assertVisible: ".*18 or over.*"
+- assertVisible:
+    id: consent-policy-link
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-back
+- tapOn:
+    id: consent-next
+- assertVisible:
+    id: consent-understood
+    checked: false
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-agree
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-acknowledge
+- assertVisible:
+    id: home-title

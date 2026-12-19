@@ -41,7 +41,7 @@ below, linked in the release checklist issue. Numbers marked "proposed after the
 | G24 | Owner approval | The owner has read the release checklist and publishes the Release | Owner | The published Release |
 
 ## Process
-1. Tag pushed; CI runs everything on the tag commit.
+1. Tag pushed; CI runs everything on the tag commit. The release workflow sets `FHR_RELEASE_GATES=1`, which switches on the placeholder gates in `ops/test/STORY-091.release-texts.test.ts` (no `[OPEN` or "owner to fill in" in the catalogue, the shipped consent texts or the public pages; the privacy text names the storage regions). PR CI leaves it unset and shows those tests as skipped, so a PR never waits on owner data. A release run where they are skipped does not pass G9.
 2. qa-lead opens a release checklist issue listing G1-G24 with checkers; each checker adds evidence.
 3. compliance-reviewer (G9, G18, G22) and security-engineer (G3, G4, G8, G10, G16) sign last.
 4. devops-release drafts the GitHub Release with the APK, `SHA256SUMS` and SBOM; the owner publishes.

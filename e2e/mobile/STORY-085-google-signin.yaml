@@ -1,0 +1,57 @@
+# STORY-085 AC1, AC2, AC3 and STORY-086 AC1 on Android, against local Supabase with the stand-in provider (OD-019).
+# The owner checks real Google sign-in by hand each release; this flow proves only our code path.
+# Harness (SLICE2_ACCEPTANCE.md section 7): the stand-in provider runs on the host (CI starts it); a member "sister" exists (joined
+# through the real flow); the APK is the E2E build (EXPO_PUBLIC_E2E_STANDIN=1), which asks the stand-in at 10.0.2.2 for the ID token
+# instead of Google, and which handles the debug link fhr-e2e://identity?name=<cancel|stranger|sister> by telling the stand-in who
+# the next sign-in is (POST /__identity). That link and build flag exist in the E2E build only.
+appId: dev.fhr.app
+name: STORY-085 Google sign-in (stand-in)
+tags:
+  - pr-smoke
+---
+- launchApp:
+    clearState: true
+# AC1: one Continue with Google button and no other sign-in method
+- assertVisible:
+    id: signin-google
+    text: "Continue with Google"
+- assertNotVisible: ".*([Pp]assword|Apple|Facebook|[Pp]asskey).*"
+# the in-app privacy policy opens with no session (compliance review)
+- tapOn:
+    id: signin-privacy-link
+- assertVisible:
+    id: privacy-policy-title
+- pressKey: back
+- assertVisible:
+    id: signin-google
+# AC3: the Google prompt is cancelled -> back on the sign-in screen, no error dialog
+- openLink: "fhr-e2e://identity?name=cancel"
+- tapOn:
+    id: signin-google
+- assertVisible:
+    id: signin-google
+- assertNotVisible: ".*([Ee]rror|did not work).*"
+- assertNotVisible:
+    id: home-title
+# STORY-086 AC1: a stranger (no invite, no account) sees the invite-only screen
+- openLink: "fhr-e2e://identity?name=stranger"
+- tapOn:
+    id: signin-google
+- assertVisible:
+    id: invite-only-title
+    text: "This app is invite-only"
+- assertVisible: "Ask your family for an invite link"
+- assertNotVisible:
+    id: home-title
+- tapOn: "Back"
+# AC2: a member signs in and the app opens Home
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- assertVisible:
+    id: home-title
+    text: "Family Health Records"
+# the session survives a cold start (stored in the Keystore-backed store, STORY-085 AC6)
+- launchApp
+- assertVisible:
+    id: home-title

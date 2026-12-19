@@ -1,0 +1,66 @@
+# STORY-078 AC2, AC3, AC4, AC7 on Android: cold start with app lock on shows the lock screen first and no records; cancelling the
+# system prompt keeps the app locked; unlocking with the device credential returns to where the user was; turning the lock off asks
+# first. The unit tests (packages/core STORY-078.lock-timer.test.ts) prove the 5-minute rule with a fake clock; the real 5 minutes
+# are in STORY-078-lock-after-5-min.yaml (nightly).
+# Harness: the emulator has a screen lock, PIN 1234 (adb shell locksettings set-pin 1234), set before the flow; member "sister" exists
+# and the stand-in identity is "sister". UNVERIFIED (docs.maestro.dev not reachable): that Maestro can type into the system
+# credential prompt. If it cannot, the harness types the PIN with adb input and this flow stops at the prompt; tell qa-lead.
+appId: dev.fhr.app
+name: STORY-078 app lock
+tags:
+  - pr-smoke
+---
+- launchApp:
+    clearState: true
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- assertVisible:
+    id: home-title
+# turn app lock on in settings
+- tapOn:
+    id: settings-open
+- tapOn:
+    id: lock-toggle
+- assertVisible:
+    id: lock-toggle
+    checked: true
+# AC2: a cold start (process killed) shows the lock screen first, with no records behind it
+- launchApp
+- assertVisible:
+    id: lock-screen
+- assertNotVisible:
+    id: home-title
+# AC4: cancel the prompt -> still locked, nothing visible
+- tapOn:
+    id: lock-unlock
+- pressKey: back
+- assertVisible:
+    id: lock-screen
+- assertNotVisible:
+    id: home-title
+# AC3: authenticate with the device PIN -> back to where the user was
+- tapOn:
+    id: lock-unlock
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    id: home-title
+- assertNotVisible:
+    id: lock-screen
+# AC7: turning the lock off asks for authentication first; cancelling leaves it on
+- tapOn:
+    id: settings-open
+- tapOn:
+    id: lock-toggle
+- pressKey: back
+- assertVisible:
+    id: lock-toggle
+    checked: true
+- tapOn:
+    id: lock-toggle
+- inputText: "1234"
+- pressKey: Enter
+- assertVisible:
+    id: lock-toggle
+    checked: false

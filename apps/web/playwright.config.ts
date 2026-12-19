@@ -6,6 +6,8 @@ const isCI = Boolean(process.env.CI);
 export default defineConfig({
   testDir: '../../e2e/web',
   forbidOnly: isCI,
+  // The slice 2 specs (STORY-085, 067, 091) share one local database and reset it per test, so projects and files run one at a time.
+  workers: 1,
   // A hang fails the job instead of eating the 20-minute PR budget.
   globalTimeout: 10 * 60_000,
   // TEST_STRATEGY section 14: retries are 0 on PRs; at most one on main/nightly (set FHR_RETRIES=1 there).
