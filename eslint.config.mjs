@@ -20,6 +20,7 @@ export default tseslint.config(
       'apps/mobile/ios/**',
       'fixtures/**',
       'private-fixtures/**',
+      '**/*.sql',
       '.claude/**',
     ],
   },
@@ -41,5 +42,10 @@ export default tseslint.config(
     // Scripts, tests and CLIs may print.
     files: ['**/test/**', '**/*.test.*', '**/*.spec.*', 'ops/**', '**/scripts/**', 'e2e/**', '**/*.config.*'],
     rules: { 'no-console': 'off' },
+  },
+  {
+    // QA's protected ops tests use loose mock types.
+    files: ['ops/test/**'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 );
