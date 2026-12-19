@@ -164,6 +164,48 @@ update must keep a full SHA and a version comment.
 `main.yml` (signed APK artifact, preview deploy) and `release.yml` (slice 10). The hosted-pooler run of
 `backup.yml` waits for the owner's secrets ("End-to-end proof" below).
 
+## Deploy: `deploy-backend.yml` (STORY-097)
+
+Puts the database migrations and the Edge Functions on the hosted Supabase project. Owner setup:
+docs/OWNER_SETUP.md, sections 0 and 3.
+
+**Triggers.** A `push` to `main` that changes `backend/supabase/**` or the workflow file, and `workflow_dispatch`.
+The job has `if: github.ref == 'refs/heads/main' && vars.SUPABASE_PROJECT_REF != ''`, so a manual run from any
+other branch is skipped and never reaches production. It is also skipped until the owner sets the variable.
+
+**Approval.** The job runs in environment `production`. The owner is the required reviewer, deployment branches are
+limited to `main`, and administrator bypass is off. The owner checks that the run's branch reads `main` before
+approving.
+
+**Secrets and variables (exact names).**
+- Secrets in environment `production`: `SUPABASE_ACCESS_TOKEN` (scoped token), `SUPABASE_DB_PASSWORD`.
+- Repository variables: `SUPABASE_PROJECT_REF` (bare ref or project URL; both work), `SUPABASE_PUBLISHABLE_KEY`.
+- `SUPABASE_DB_PASSWORD` is passed only to `db push`. CLI 3.7.0 `link` ignores the database password (it warns if
+  one is given), so the Link step does not get it.
+- Job-level `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` switch the CLI's usage reporting off. Both names
+  are read in the CLI 3.7.0 source (`shared/config/cli-settings.layer.ts`).
+
+**Steps, in order.** Checkout, Node (from `.nvmrc`), Supabase CLI 3.7.0, read the project ref, `supabase link`,
+`supabase db push --remote`, `supabase functions deploy --use-api` (no Docker needed), smoke check.
+
+**Concurrency.** Group `deploy-backend`, `cancel-in-progress: false`. A running deploy is never cancelled, because
+stopping `db push` half way could leave the database changed with no functions to match. A newer waiting run
+replaces an older waiting one, so the owner only approves the latest. Not verified yet: whether a run that is waiting
+for the owner's approval counts as waiting or as running here. If it counts as running, newer runs queue behind it
+instead, which is safe but slower: approve or reject the older run first.
+
+**Smoke check** (`node ops/deploy-smoke.ts`). It calls `ping()` and checks that every ops function answers 401
+without its secret (deployed and gated). It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
+`functions`, `network`. It sends no secret and prints no response body.
+
+**Timeout.** `timeout-minutes: 15` can still cut a step off. After a timeout, read the run log to see which step
+stopped, then re-run the workflow. What a re-run does after a partial `db push` has not been tested yet.
+
+**Residual risks.**
+- The environment holds the database password, which gives full access to the database. The token's scope does not
+  limit that.
+- The owner is the only reviewer. There is no second pair of eyes, so the branch check before approving matters.
+
 ## Scheduled operations (ADR-005)
 
 These run from `main` in environment `ops` and use the secrets listed below; `ci.yml` (above) uses none.

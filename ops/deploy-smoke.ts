@@ -1,0 +1,76 @@
+// After a deploy (deploy-backend.yml): the hosted project answers ping() and every ops Edge Function is
+// deployed AND gated, i.e. it answers 401 to a request without a secret. Sends no secret anywhere.
+// Only node: built-ins. STORY-097.
+//   node ops/deploy-smoke.ts        env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
+
+export type DeploySmokeResult = { ok: true } | { ok: false; code: 'config' | 'ping' | 'functions' | 'network' };
+
+const FUNCTIONS = [
+  'ops-heartbeat',
+  'ops-status',
+  'ops-usage',
+  'purge-trash',
+  'expire-uploads',
+  'process-deletions',
+  'remove-orphan-auth-users',
+] as const;
+
+/** The 20-character project ref from a bare ref or from https://<ref>.supabase.co; null otherwise. */
+export function projectRefFrom(value: string): string | null {
+  const v = value.trim();
+  const bare = /^[a-z]{20}$/.exec(v);
+  if (bare) return v;
+  const url = /^https:\/\/([a-z]{20})\.supabase\.co\/?$/.exec(v);
+  return url ? url[1]! : null;
+}
+
+export async function runDeploySmoke(o: {
+  baseUrl: string;
+  publishableKey: string;
+  fetch: typeof globalThis.fetch;
+}): Promise<DeploySmokeResult> {
+  if (!o.baseUrl || !o.publishableKey) return { ok: false, code: 'config' };
+  try {
+    const ping = await o.fetch(`${o.baseUrl}/rest/v1/rpc/ping`, {
+      method: 'POST',
+      headers: { apikey: o.publishableKey, 'content-type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (ping.status < 200 || ping.status > 299) return { ok: false, code: 'ping' };
+    let body: unknown;
+    try {
+      body = await ping.json();
+    } catch {
+      return { ok: false, code: 'ping' };
+    }
+    if (body !== 1) return { ok: false, code: 'ping' };
+
+    for (const name of FUNCTIONS) {
+      const get = name === 'ops-status';
+      const res = await o.fetch(`${o.baseUrl}/functions/v1/${name}`, {
+        method: get ? 'GET' : 'POST',
+        headers: get ? {} : { 'content-type': 'application/json' },
+        ...(get ? {} : { body: '{}' }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      // 401 = deployed and refusing a request without its secret. 404 = not deployed; 2xx = not gated.
+      if (res.status !== 401) return { ok: false, code: 'functions' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, code: 'network' };
+  }
+}
+
+async function main(): Promise<number> {
+  const r = await runDeploySmoke({
+    baseUrl: (process.env.SUPABASE_URL ?? '').replace(/\/+$/, ''),
+    publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '',
+    fetch: globalThis.fetch,
+  });
+  process.stdout.write(r.ok ? 'ok\n' : `error:${r.code}\n`);
+  return r.ok ? 0 : 1;
+}
+
+if (import.meta.main) process.exitCode = await main();

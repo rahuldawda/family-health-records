@@ -38,6 +38,14 @@ Done: the public repository, ruleset `protect-main`, push protection, and the en
 `lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`. Save. From then on, nothing
 merges into `main` unless all eight are green.
 
+**Now:** lock the `production` environment, so only you can approve a deploy and only from `main`. Settings →
+Environments → `production`:
+1. Tick **Required reviewers** and add yourself.
+2. Under **Deployment branches and tags**, choose **Selected branches and tags**, then add `main`.
+3. Untick **Allow administrators to bypass configured protection rules**.
+
+Before you approve a deploy run, check that its branch reads `main`. If it reads anything else, reject it.
+
 ## 1. Supabase Edge Function secrets
 These secrets are for the small server programs in Supabase. Where: supabase.com → your project → **Edge Functions →
 Secrets → Add new secret** (*unverified label*). Type the name exactly as shown and paste the value.
@@ -97,10 +105,23 @@ gh secret set JOB_SECRET --env ops --repo rahuldawda/family-health-records
 | `ops` | `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY` | key id and key | A key for `db-backups` that can only list and write (no read, no delete). The console may offer only "Read and Write", which can also delete backups, so the team lead will give you a checked command-line command | **Wait** |
 | `ops` | `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY` | key id and key | Replaced by list-only keys; the team lead gives you the commands | **Wait** |
 | `ops` | `R2_USAGE_ACCESS_KEY_ID`, `R2_USAGE_SECRET_ACCESS_KEY` | key id and key | An R2 read token could download every document. The usage job will measure R2 another way | **Wait** |
-| `production` | `SUPABASE_DB_PASSWORD` | the database password you chose | Your password manager (you set it when you created the Supabase project) | With the deploy step |
-| `production` | `SUPABASE_ACCESS_TOKEN` | `sbp_…` | supabase.com → your account (top right) → **Access Tokens** → Generate new token | With the deploy step |
+| `production` | `SUPABASE_DB_PASSWORD` | the database password you chose | Your password manager (you set it when you created the Supabase project). Only the migrations step uses it. It is the database's own password, so it gives full access to the database, whatever the token's scope. The token's scope does not limit that step | Now (the deploy workflow uses it) |
+| `production` | `SUPABASE_ACCESS_TOKEN` | `sbp_…` | supabase.com → your account (top right) → **Access Tokens** → generate a **scoped** token, not the full-access legacy kind. Scope it to this project only. The CLI 3.7.0 help for `supabase link`, `supabase db push` and `supabase functions deploy` lists what each command might need. This workflow needs only `project_admin_read`, `database_pooling_config_read`, `edge_functions_read` and `edge_functions_write`. The help also lists `database_write` and `projects_read`, but those are only for runs with no database password or in an interactive terminal, so do not add them: `database_write` would let the token alone change the database. The dashboard labels may differ from these CLI names, so match them by meaning (for example, "Edge Functions Read and write"). Do not add API key or API key secret permissions: the link step reads keys only if it can, and copes without them, and the secret key bypasses row-level security. Use the expiry date Supabase shows when you generate the token, and set your renewal reminder from that date ("Renewing the deploy token", below) | Now (the deploy workflow uses it) |
 | `preview` and `production` | `CLOUDFLARE_API_TOKEN` | about 40 characters | Cloudflare → My Profile → **API Tokens** → Create Token → Custom → permission Account · Cloudflare Pages · Edit, this account only. Add the same token to both environments | Slice 10 |
 | `production` | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | | The release key (section 6, later) | Slice 10 |
+
+### Deploying, and renewing the deploy token
+- **Deploying:** the deploy workflow (`deploy-backend.yml`) runs when database or function changes merge into
+  `main`, or when you start it by hand (Actions → deploy-backend → Run workflow). Each run waits for your approval:
+  open the run, then click **Review deployments → production → Approve and deploy**. Normally only the newest waiting run is kept; if an older run is still waiting for you, approve or reject it first. A run that is already running is never cancelled. A run started from any branch other than `main` is skipped.
+  If a step fails with a permission error, the team lead tells you the exact permission the token needs.
+- **Renewing the token:** put a reminder in your calendar a week before it expires.
+  1. Generate a new scoped token with the same permissions.
+  2. Replace the `production` secret `SUPABASE_ACCESS_TOKEN`:
+     `gh secret set SUPABASE_ACCESS_TOKEN --env production --repo rahuldawda/family-health-records`.
+  3. Delete the old token in Supabase.
+
+  An expired token makes the deploy fail at its first step. Nothing else stops working.
 
 ## 4. Supabase Auth: Google sign-in (slice 2)
 First, in Google: console.cloud.google.com → new project → Google Auth Platform:
@@ -156,6 +177,8 @@ Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*
 - [x] `SUPABASE_URL` variable (the jobs skip with a warning until the deploy step)
 - [ ] Backup: B2 bucket `db-backups`, the narrow backup key (**wait**), the age key pair, `BACKUP_AGE_RECIPIENTS`, `SUPABASE_DB_POOLER_URL`, `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BACKUP_BUCKET`
 - [ ] Usage keys for R2 and B2 (**wait**)
+- [ ] Lock the `production` environment: you are the required reviewer, deployment branch `main` only, administrator bypass off (section 0) (**now**)
+- [ ] Deploy secrets in `production`: the scoped `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (**now**); then approve the first deploy run
 - [ ] Google OAuth client and the Supabase Google provider (slice 2)
 - [ ] R2 bucket and token, B2 `documents-overflow` and its key (slice 4)
 - [ ] Watchdog Worker (with its deploy steps)
