@@ -301,8 +301,11 @@ plus path filters. No option here needs a paid service. Escalate if the free run
 - Every run uploads traces, screenshots and Maestro output, with synthetic data only.
 - **Current quarantine (19 Dec 2026, qa-lead and team lead,
   [issue #3](https://github.com/rahuldawda/family-health-records/issues/3)):** `e2e/mobile/STORY-093-pseudo-locale.yaml`
-  on Android. The CI harness switches the emulator's system locale with a mid-run zygote restart, and that restart
-  failed twice in five runs; the flow itself is not at fault. The flow file is unchanged and keeps its protection.
+  on Android. The old CI harness switched the emulator's system locale with a mid-run zygote restart, and that restart
+  failed in 3 of about 7 runs; the flow itself is not at fault. The harness now runs the flow on a second emulator boot
+  where it sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed`
+  (no zygote restart); that method is under test in CI. `-prop persist.sys.locale=en-XA` was tried and is verified rejected:
+  "WARNING | unexpected '-prop' value ('persist.sys.locale=en-XA'), only 'qemu.*' properties are supported" (CI run 50527547723). The flow file is unchanged and keeps its protection.
   `scripts/ci/run-maestro.sh` runs it once on every PR, never retried, without blocking the `android` check, and
   reports `QUARANTINED (issue #3): PASS`, `FAIL (HARNESS)` or `FAIL (FLOW)` in the job summary. A FLOW failure is a
   visible warning and gets its own issue. **Coverage while quarantined:** Android has no blocking en-XA test.

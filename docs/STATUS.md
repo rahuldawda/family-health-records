@@ -23,8 +23,7 @@ batch below.
    Needs a fresh devops review, qa-lead approval, and two test PRs (web-only, and a `packages/core` change) that
    show which jobs ran in each.
 4. **Slice 2.** Start with the issue #3 fix: the pseudo-locale flow on a second cold emulator boot, with the locale
-   set at boot (`-prop persist.sys.locale=en-XA` is the candidate; the emulator docs list no `-change-locale`, so
-   prove it in CI first). Un-quarantine it after 10 clean runs, with qa-lead approval. Then Google sign-in with
+   set by a full `adb reboot` after `setprop persist.sys.locale en-XA` (no zygote restart; `-prop` is verified rejected: "only 'qemu.*' properties are supported", CI run 50527547723; the emulator docs list no `-change-locale`). Un-quarantine it after 10 clean runs, with qa-lead approval. Then Google sign-in with
    the stand-in OIDC provider in CI (OD-019), invite-only sign-up, app lock and consent screens. Follow the
    docs/team/TEAM_LEAD.md loop: qa-lead tests first, protect them, delegate, review, merge.
 
@@ -60,6 +59,28 @@ Don't try workarounds for missing access.
   needs adding. When you next renew that token, use the narrower permission list in OWNER_SETUP.
 - Dependabot opened #5 (npm minor and patch) and #6 (npm major). Not reviewed yet; they go through CI and review
   like any other PR. #6 may need ADR-001 checks (pinned versions).
+- **CI budget: warm `android` is 22.4 min, over the 20-minute target** (ADR-008; PR #9, run 50524982072). The Gradle,
+  pnpm and AVD caches all hit, but the Gradle build still takes 12.6 min, mostly native compilation. The emulator
+  and Maestro take about 9 min, and the issue #3 fix adds an estimated 2.5 to 5 min until measured. Options:
+  A) affected-only jobs, so `android` builds and tests only when mobile code, shared packages or CI change, and
+  passes "not affected" otherwise (being built now; planned anyway);
+  B) on PRs, build only the x86_64 ABI the emulator runs; arm64-v8a and its 16 KB check run on `main` and nightly,
+  so arm64 problems show up after merge, not before;
+  C) accept about 22 to 27 min for PRs that touch mobile.
+  Recommendation: A now, then B if PRs that touch mobile are still over 20 min. B's saving isn't measured yet.
+- **An agent is waiting for you:** the devops agent building the CI-speed change stopped at a permission prompt
+  for a shell command after you logged off. Answer it, or tell the team lead to restart that work.
+- For information, slice 2 decisions the team lead made overnight (details in the slice 2 test PR):
+  - Q1: the slice 1 screen becomes the signed-in Home, and the slice 1 smoke tests sign in first.
+  - Q3: the first owner is created by an owner-run script that makes the family and an owner invite. The founder
+    then joins through the normal consent flow (compliance agrees).
+  - Q5: consent is withdrawn by "Withdraw consent and delete my account" in Settings, through one server
+    function.
+  - Q6: the Doctor Mode lock rules as the qa-lead read them.
+  - A sign-in that never joins a family is purged after 24 h (THREAT_MODEL S5, REQ-034) (the existing `remove-orphan-auth-users` job).
+- For later, not blocking: the Google OAuth client IDs for the manual real-Google check each release (OD-019,
+  RELEASE_GATES G17), and counsel review of the DPDP reading in docs/compliance/. The official DPDP sources
+  couldn't be reached from the cloud session, so that reading is unverified.
 - The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
 
 | Slice | State | PRs | Evidence |
@@ -91,7 +112,7 @@ flow comment; no assertion weakened). The 16 KB check covers both the zip and ev
 
 Known issues and follow-ups (next ops PR unless noted):
 - **Quarantined test, [issue #3](https://github.com/rahuldawda/family-health-records/issues/3):** the CI harness for the Android
-  pseudo-locale flow failed twice in five runs at the mid-run locale restart (runs 50501125931 and 50503191241).
+  pseudo-locale flow failed at the mid-run locale restart (runs 50501125931 and 50503191241; 3 of about 7 runs overall). The harness now boots a second time, sets the locale and does a full reboot.
   With the qa-lead's approval, the flow still runs on every PR but no longer blocks; the job summary reports PASS,
   FAIL (HARNESS) or FAIL (FLOW). Web en-XA tests still block. It expires when the fix (locale set at emulator boot,
   no restart) has 10 clean runs, and no later than the start of slice 2. Releases still need it green
