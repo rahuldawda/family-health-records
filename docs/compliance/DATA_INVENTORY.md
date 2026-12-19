@@ -76,6 +76,23 @@ One timeline (OD-012, decided 19 Dec 2026):
 
 Record screens use FLAG_SECURE so they are blocked from screenshots and recents thumbnails; the visit summary is the way to share (OD-020, decided 19 Dec 2026). No advertising ID, no analytics, no location, no contacts, no SMS, no microphone, no cloud AI, no third-party crash reporter, no Google Drive or Health Connect access. Any proposal adding one of these needs a new row here first.
 
+## Android permissions
+
+Authoritative allowlist for the CI APK check (STORY-095 AC3, parsed by `apps/mobile/scripts/check-target-sdk.ts`). Rule: a permission moves into this list only in the PR that needs it, reviewed by the compliance-reviewer. Every entry has a reason, its Play data-safety relevance and the date checked. Checked 19 Dec 2026. Slice 1 is a one-screen app that talks to Supabase over HTTPS.
+
+- `android.permission.INTERNET`: HTTPS calls to Supabase (and later R2/B2 signed links). Data safety: not a declarable permission; the data sent is declared in the Data safety form by data type, not by this permission. Normal permission, no runtime prompt. Checked 19 Dec 2026.
+
+## Android permissions planned for later slices (NOT allowed yet)
+
+Nothing below is on the allowlist. The CI check does not read this section, and an APK that requests any of these fails until its PR moves it up and the compliance-reviewer approves.
+
+- `ACCESS_NETWORK_STATE`: not allowed in slice 1, because nothing in the one-screen app reads connectivity. Expo or React Native libraries may merge it into the manifest; if the merged manifest shows it, the PR either removes it with a manifest `tools:node="remove"` entry or adds it to the allowlist with the feature that reads it (offline queue, REQ-003 and REQ-030). It reads only whether a network is up, no data about the user; normal permission, no runtime prompt, no Data safety item. Whether the Expo template merges it was not verified this session.
+- `CAMERA`: NOT needed for REQ-001 scanning with the ML Kit document scanner. Google's page states "No camera permission is required" and "No camera permission is needed from your app" (https://developers.google.com/ml-kit/vision/doc-scanner, read 19 Dec 2026; the Android integration page, https://developers.google.com/ml-kit/vision/doc-scanner/android, says nothing about permissions). Add it only if the project builds its own camera view, and then with the in-app disclosure screen (CONSENT.md 1.5, STORE_CHECKLIST B8). Runtime permission; Play treats camera as sensitive for health apps.
+- `USE_BIOMETRIC`: app lock, REQ-029. Normal permission, no runtime prompt. We get only pass or fail from the OS; no biometric data leaves the device (DATA_INVENTORY row 20), so no Data safety collection entry. Library choice may also merge `USE_FINGERPRINT` (deprecated); not allowed unless a minSdk below 28 needs it. Not re-verified against the Android docs this session.
+- `POST_NOTIFICATIONS`: no requirement in docs/PRD.md currently needs notifications (searched 19 Dec 2026). Do not add without a new REQ.
+
+Never allowed (the check fails these even if listed): `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`. Use the system photo picker and the Storage Access Framework (STORE_CHECKLIST B6, B7).
+
 ## 6. Open issues needing the owner or counsel
 
 1. Relatives only until a lawyer reviews (OD-009, decided). Who is the data fiduciary: the owner personally operating the service for family and friends, or does the "personal or domestic purpose" exclusion in s.3(c)(i) of the Act (verified wording: "personal data processed by an individual for any personal or domestic purpose") cover family use? The exclusion is likely to fail for friends' families or if the owner determines the means for them. Compliance assumption: treat the owner as a data fiduciary. OPEN, counsel.
