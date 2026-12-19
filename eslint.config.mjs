@@ -1,9 +1,9 @@
 // Root ESLint flat config. Not type-aware on purpose (fast); `pnpm typecheck` covers types.
-// Package-specific rules (the i18n no-literal-strings rule, React hooks) are added below as
-// those packages land.
 import js from '@eslint/js';
 import globals from 'globals';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
+import fhr from './packages/i18n/src/eslint/index.ts';
 
 export default tseslint.config(
   {
@@ -18,6 +18,7 @@ export default tseslint.config(
       '**/test-results/**',
       'apps/mobile/android/**',
       'apps/mobile/ios/**',
+      '**/*.sql',
       'fixtures/**',
       'private-fixtures/**',
       '.claude/**',
@@ -47,5 +48,18 @@ export default tseslint.config(
     // Test doubles may use `any` for mocked shapes.
     files: ['**/test/**/*.{ts,tsx}', '**/*.{test,spec}.{ts,tsx}', 'e2e/**/*.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
+    // React hooks rules for app and UI code.
+    files: ['apps/**/*.{ts,tsx,js,jsx}', 'packages/ui/**/*.{ts,tsx,js,jsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: reactHooks.configs.recommended.rules,
+  },
+  {
+    // ADR-007 / STORY-093: every user-facing string goes through the i18n catalogue. Tests are exempt.
+    files: ['apps/**/*.{tsx,jsx}', 'packages/ui/**/*.{tsx,jsx}'],
+    ignores: ['**/test/**', '**/*.test.*', '**/*.spec.*'],
+    plugins: { fhr },
+    rules: { 'fhr/no-literal-strings': 'error' },
   },
 );
