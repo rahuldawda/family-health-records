@@ -179,6 +179,7 @@ Order in each of those jobs: `supabase start`, `scripts/ci/export-stack-env.sh` 
 - **Env values:** `GOOGLE_WEB_CLIENT_ID=fhr-standin-client` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=ci-dummy-not-a-secret` are set at
   the top of `ci.yml` (workflow level, because `config.toml` reads both with `env()` in every job that runs `supabase start`, `db`
   included). They are dummy values for a local stack that disappears with the runner; they are not GitHub secrets and the owner adds nothing.
+- **Rate-limit key:** `serve-functions.sh` writes a random `RATE_LIMIT_HMAC_KEY` (`openssl rand -hex 32`, 64 characters, masked, never printed) to the Edge Functions env file, so `functions`, `web-e2e` and `android` all get one (the functions answer 503 without it).
 - **Logs:** `functions serve` writes to `$RUNNER_TEMP/functions-serve.log`, named by `FUNCTIONS_LOG_FILE`, for the STORY-067 AC13 test.
   The "Serve log on failure" step prints the last 60 lines of it (synthetic data only).
 
