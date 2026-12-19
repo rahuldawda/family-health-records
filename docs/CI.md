@@ -128,7 +128,7 @@ and lower the `android` `timeout-minutes` from 25 to 20.
 Measured on PR #2, all with a **cold Gradle cache** (the Gradle cache is written on `main` only, so a PR branch stays
 cold until `main` has run): 15.8, 17.2, 15.7 and 20.8 min per run. The Gradle release build alone took 11.6 to
 16.4 min, and once passed a 15-minute step limit (run 50495542435). Cold runs can pass the 20-minute budget. AVD creation took 1.7 min once and is cached since (restore
-about 0.5 min); boot, the locale switch and both flows took about 1.5 to 3 min before the second boot existed; the second full boot adds an estimated 2 to 4 min (not measured: read the job summary timings of the first runs).
+about 0.5 min); boot, the locale switch and both flows took about 1.5 to 3 min before the second boot existed; the second full boot adds an estimated 2.5 to 5 min (an estimate until the job summary timing table measures it). The AVD cache is saved only on a miss, before either boot, so a `-prop` value written into userdata cannot leak into the cache.
 **Warm-cache time is not measured yet**: the first PR after slice 1 merges measures it. If a warm PR run is over
 20 minutes, the team lead takes it to the owner with options. Levers, in order:
 1. Warm caches (Gradle on `main`, AVD snapshot): built in; the size of the saving is what the first warm run shows.

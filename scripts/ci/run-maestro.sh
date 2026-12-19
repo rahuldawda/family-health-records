@@ -55,15 +55,22 @@ relaunch() {
 
 if [ "${MODE}" = "english" ]; then
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
-  run_flow "STORY-095-api36-smoke"
+  run_flow "STORY-095-api36-smoke" # blocking: a failure exits the script here
   # Design evidence, not a test: screenshots of the synthetic home screen for the design review
-  # (light, dark, 200% font). They hold no data. Failures here never fail the job.
-  {
-    relaunch; shoot "en-light"
-    adb shell cmd uimode night yes; relaunch; shoot "en-dark"
-    adb shell settings put system font_scale 2.0; relaunch; shoot "en-dark-font-200"
-    adb shell cmd uimode night no; relaunch; shoot "en-light-font-200"
-  } || true
+  # (light, dark, 200% font). They hold no data. Failures here never fail the job. They are taken only
+  # if the device really is in English, so no file is ever labelled English when it is not.
+  en_locale="$(current_locale)"
+  if [ "${en_locale}" = "en-rUS" ] \
+    || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
+    {
+      relaunch; shoot "en-light"
+      adb shell cmd uimode night yes; relaunch; shoot "en-dark"
+      adb shell settings put system font_scale 2.0; relaunch; shoot "en-dark-font-200"
+      adb shell cmd uimode night no; relaunch; shoot "en-light-font-200"
+    } || true
+  else
+    echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
+  fi
   bash scripts/ci/timing.sh mark "design screenshots"
   exit 0
 fi
@@ -81,7 +88,8 @@ echo "system locale at boot: persist.sys.locale=$(adb shell getprop persist.sys.
 if [ "${got}" != "${want}" ]; then
   # Most likely cause: the emulator ignored -prop for this property (only qemu_prop-labelled names are
   # accepted) or booted from a snapshot. Fail as HARNESS with the evidence; never switch mid-run.
-  echo "::warning title=Pseudo-locale not applied at boot::expected ${want}, got ${got:-nothing}; see the emulator log above."
+  quarantine_result="FAIL (HARNESS): locale not applied at boot (got ${got:-nothing reported}; -prop possibly ignored)"
+  echo "::warning title=Pseudo-locale not applied at boot::expected ${want}, got ${got:-nothing reported}; -prop possibly ignored."
 else
   adb shell input keyevent 82 > /dev/null 2>&1 || true # dismiss a keyguard if one shows
   sleep 10 # settle time for Maestro's on-device driver (run 50501125931 died in 3 s without it)

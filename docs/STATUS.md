@@ -23,8 +23,8 @@ batch below.
    Needs a fresh devops review, qa-lead approval, and two test PRs (web-only, and a `packages/core` change) that
    show which jobs ran in each.
 4. **Slice 2.** Start with the issue #3 fix: the pseudo-locale flow on a second cold emulator boot, with the locale
-   set at boot (`-prop persist.sys.locale=en-XA` is the candidate; the emulator docs list no `-change-locale`, so
-   prove it in CI first). Un-quarantine it after 10 clean runs, with qa-lead approval. Then Google sign-in with
+   set at boot (`-prop persist.sys.locale=en-XA` is now the method under test; the emulator docs list no `-change-locale`, and
+   whether `persist.sys.locale` is an accepted `-prop` name is unverified, so prove it in CI first). Un-quarantine it after 10 clean runs, with qa-lead approval. Then Google sign-in with
    the stand-in OIDC provider in CI (OD-019), invite-only sign-up, app lock and consent screens. Follow the
    docs/team/TEAM_LEAD.md loop: qa-lead tests first, protect them, delegate, review, merge.
 
@@ -91,7 +91,7 @@ flow comment; no assertion weakened). The 16 KB check covers both the zip and ev
 
 Known issues and follow-ups (next ops PR unless noted):
 - **Quarantined test, [issue #3](https://github.com/rahuldawda/family-health-records/issues/3):** the CI harness for the Android
-  pseudo-locale flow failed twice in five runs at the mid-run locale restart (runs 50501125931 and 50503191241).
+  pseudo-locale flow failed at the mid-run locale restart (runs 50501125931 and 50503191241; 3 of about 7 runs overall). The harness now boots a second time with the locale set at boot.
   With the qa-lead's approval, the flow still runs on every PR but no longer blocks; the job summary reports PASS,
   FAIL (HARNESS) or FAIL (FLOW). Web en-XA tests still block. It expires when the fix (locale set at emulator boot,
   no restart) has 10 clean runs, and no later than the start of slice 2. Releases still need it green

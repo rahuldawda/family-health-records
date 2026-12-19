@@ -424,7 +424,7 @@ jobs:
       - name: Boot the emulator with the en-XA system locale and run the pseudo-locale flow (quarantined)
         id: pseudo-locale
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 6
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ env.ANDROID_API_LEVEL }}
