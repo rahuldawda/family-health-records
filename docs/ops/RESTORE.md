@@ -19,7 +19,7 @@ protected only by the 30-day trash (owner decision). Your quarterly "download al
 (OD-003) is their only other copy.
 
 ## What you need (set up once)
-1. **Your private backup key file** from docs/OWNER_SETUP.md step 4.6, on one of your
+1. **Your private backup key file** from docs/OWNER_SETUP.md section 6, on one of your
    offline drives. If you protected it with a passphrase, you also need the passphrase from your
    password manager.
 2. **age**, the tool that opens the copies: download it from the official releases page,
