@@ -70,8 +70,20 @@ export function AppRoot() {
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
   const leaveInvite = useCallback(() => { setInviteToken(null); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
 
-  const handleUrl = useCallback((url: string) => {
-    // The literal flag lets Metro drop this branch, and the stand-in code with it, from every build that is not the E2E build.
+  // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
+  // first screen is set; handling it earlier let boot overwrite the invite screen with sign-in.
+  const bootedRef = useRef(false);
+  const pendingUrl = useRef<{ url: string; kind: 'initial' | 'event' } | null>(null);
+
+  const handleUrl = useCallback((url: string, kind: 'initial' | 'event') => {
+    // The literal flag lets Metro drop these branches, and the stand-in code with them, from every build that is not the E2E build.
+    if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const line = (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).describeLink(kind, url, inviteOrigins);
+      // eslint-disable-next-line no-console
+      console.log(line);
+    }
+    if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       void (require('./google-standin.ts') as typeof import('./google-standin.ts')).handleStandinLink(url);
@@ -100,12 +112,16 @@ export function AppRoot() {
       setLock(createAppLock({ now: () => Date.now(), enabled: on }));
       setIn(hasSession);
       setScreen(hasSession ? 'home' : 'signin');
+      bootedRef.current = true;
       try {
         const url = await Linking.getInitialURL();
-        if (url && live) handleUrl(url);
+        if (url && live) handleUrl(url, 'initial');
       } catch { /* no initial link */ }
+      const early = pendingUrl.current;
+      pendingUrl.current = null;
+      if (early && live) handleUrl(early.url, early.kind);
     })();
-    const sub = Linking.addEventListener('url', (e) => handleUrl(e.url));
+    const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => (SECURE_SCREENS.has(s) ? 'signin' : s)); }
     });
