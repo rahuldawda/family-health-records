@@ -1,7 +1,7 @@
 # Marker dictionary v0: notes
 
-File: `docs/clinical/dictionary-v0.json`. Written 2026-12-19 by the clinical-data-specialist. It holds 40 core
-markers and 16 look-alike guard entries (56 total). It moves to `packages/core/src/markers/` in slice 1.
+File: `packages/core/src/markers/dictionary-v0.json` (moved from `docs/clinical/` in slice 1). Written 2026-12-19 by the clinical-data-specialist. It holds 40 core
+markers and 16 look-alike guard entries (56 total).
 
 The dictionary has **no reference ranges**. They come from the report itself. The app never interprets results.
 "Plausibility" hints in a few context rules only separate look-alikes (for example free T3 from total T3);

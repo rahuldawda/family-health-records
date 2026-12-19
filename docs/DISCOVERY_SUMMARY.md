@@ -10,7 +10,7 @@
 | Security | [THREAT_MODEL.md](security/THREAT_MODEL.md) (STRIDE, 29 numbered security requirements); [ADR-encryption-readiness](adr/ADR-encryption-readiness.md) (backup security, the v1.1 design) |
 | Quality | [TEST_STRATEGY.md](testing/TEST_STRATEGY.md); [RELEASE_GATES.md](testing/RELEASE_GATES.md) |
 | Compliance | [STORE_CHECKLIST](compliance/STORE_CHECKLIST.md), [DATA_INVENTORY](compliance/DATA_INVENTORY.md), [CONSENT](compliance/CONSENT.md). These are guidance, not legal advice |
-| Clinical | [dictionary-v0.json](clinical/dictionary-v0.json): 40 core markers plus 16 look-alikes, LOINC-coded, every fact cited, no reference ranges. 36 synthetic fixtures with expected values ([README](../fixtures/reports/README.md)); generation is deterministic and validated |
+| Clinical | [dictionary-v0.json](../packages/core/src/markers/dictionary-v0.json): 40 core markers plus 16 look-alikes, LOINC-coded, every fact cited, no reference ranges. 36 synthetic fixtures with expected values ([README](../fixtures/reports/README.md)); generation is deterministic and validated |
 | Design | [tokens.md](design/tokens.md) (contrast-checked), [NAVIGATION.md](design/NAVIGATION.md), 12 mobile and 12 web specs. **Design manager approved all 14 reviews** after one round of fixes (11 blocking findings fixed); 3 wording items between mobile and web remain non-blocking ([reviews](design/reviews/)) |
 
 How we checked: a reviewer that wrote none of the documents compared them all. It found 21 inconsistencies (4 high); all were fixed or turned into the decisions below. I re-ran the fixture validator and the determinism check, parsed the dictionary, spot-checked LOINC codes and recomputed token contrast myself.

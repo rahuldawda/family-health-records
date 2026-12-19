@@ -281,7 +281,7 @@ Every value has page index and page-normalised box (0..1, origin top-left) for t
 
 ### 6.5 Dictionary, units, conversion, context rules (REQ-009)
 
-Content comes from `docs/clinical/dictionary-v0.json` (clinical-data-specialist), compiled into `packages/core/src/markers/`. The pipeline uses it as follows:
+Content comes from `packages/core/src/markers/dictionary-v0.json` (clinical-data-specialist), compiled into `packages/core/src/markers/`. The pipeline uses it as follows:
 
 1. Normalise (case, punctuation, Unicode, common OCR confusions).
 2. Exact synonym, then misspelling list, then bounded fuzzy match. Short names ("TG", "T3", "T4", "Hb") are exact-only.
