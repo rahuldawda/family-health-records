@@ -1,0 +1,13 @@
+# Cloudflare Worker for the watchdog (ADR-005 item 3). Deployment is an owner step: see README.md.
+# No account id and no secret belongs in this file.
+name = "fhr-watchdog"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+# Once a day, 05:30 UTC, after the nightly backup (02:05) and keep-alive (03:17) have had time to report.
+crons = ["30 5 * * *"]
+
+[vars]
+# Set the values in the Cloudflare dashboard (Worker settings, Variables), not here:
+# SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, GITHUB_REPO

@@ -1,0 +1,79 @@
+# Nightly encrypted database dump (STORY-098 AC1-4, ADR-005 item 4, ADR-encryption-readiness B1-B4).
+# pg_dump through the session pooler is piped into age with PUBLIC recipient keys only, then uploaded to the B2
+# bucket db-backups. No key that can decrypt a stored dump is in this workflow or anywhere in GitHub (OD-001).
+name: backup
+
+on:
+  schedule:
+    - cron: '5 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+env:
+  # Major version of the Supabase database (Settings, Infrastructure); pg_dump must not be older than the server.
+  PG_MAJOR: '17'
+
+jobs:
+  backup:
+    if: vars.SUPABASE_URL != '' && vars.B2_S3_ENDPOINT != '' && vars.BACKUP_AGE_RECIPIENTS != ''
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ops
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install age (pinned release, SHA-256 checked)
+        env:
+          AGE_VERSION: v1.4.0
+          # SHA-256 of age-v1.4.0-linux-amd64.tar.gz as published by GitHub for that release asset
+          # (gh api repos/FiloSottile/age/releases/tags/v1.4.0, field "digest"), read 19 Dec 2026.
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          set -euo pipefail
+          archive="age-${AGE_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/${archive}"
+          echo "${AGE_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" age/age age/age-keygen
+          sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
+      - name: Install PostgreSQL client ${{ env.PG_MAJOR }} from the PGDG repository
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          # Fail closed unless the downloaded key is the PostgreSQL apt repository signing key.
+          gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | grep -q '^fpr:::::::::B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8:'
+          printf 'Types: deb\nURIs: https://apt.postgresql.org/pub/repos/apt\nSuites: %s-pgdg\nComponents: main\nSigned-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc\n' "$(. /etc/os-release && echo "$VERSION_CODENAME")" | sudo tee /etc/apt/sources.list.d/pgdg.sources > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
+          echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
+      # Prints "ok" or an error code only. The dump never touches the disk in clear and is never printed.
+      - name: Dump, encrypt, upload
+        env:
+          SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL }}
+          BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS }}
+          B2_BACKUP_KEY_ID: ${{ secrets.B2_BACKUP_KEY_ID }}
+          B2_BACKUP_APPLICATION_KEY: ${{ secrets.B2_BACKUP_APPLICATION_KEY }}
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          B2_REGION: ${{ vars.B2_REGION }}
+          B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET }}
+        run: bash ops/backup.sh
+      # Reached only when every step above succeeded.
+      - name: Heartbeat
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: node ops/heartbeat.ts backup

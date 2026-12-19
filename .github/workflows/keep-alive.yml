@@ -1,0 +1,40 @@
+# Daily keep-alive (STORY-097, ADR-005 item 1): a real request that reaches the database, then a heartbeat.
+# Skipped, and the ops environment left untouched, until the owner sets the repository variable SUPABASE_URL.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  keep-alive:
+    if: vars.SUPABASE_URL != ''
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ops
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Pings rpc/ping with the publishable key, then records the keep-alive heartbeat. Prints "ok" or "error:<code>".
+      - name: Keep-alive and heartbeat
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: node ops/keepalive.ts

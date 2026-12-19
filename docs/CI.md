@@ -163,3 +163,144 @@ update must keep a full SHA and a version comment.
 restore-test evidence: written by other tasks. The one-off manual `pg_dump` through the session pooler that
 SLICE1_ACCEPTANCE section 10 asks devops-release to run needs the test Supabase project and is not done; record
 the result here when it is.
+
+## Scheduled operations (ADR-005)
+
+Owner: devops-release. This page covers the scheduled ops workflows (slice 1). The per-PR pipeline
+(`ci.yml`) is written by another agent and documented in its own section when it lands (ADR-008).
+Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-readiness Part B.
+
+### Scheduled workflows (all in GitHub environment `ops`)
+
+| Workflow | Cron (UTC) | What it does | Heartbeat | Story |
+| --- | --- | --- | --- | --- |
+| `keep-alive.yml` | `17 3 * * *` | `node ops/keepalive.ts`: POST `rpc/ping` with the publishable key, then the keep-alive heartbeat | `keep-alive` | STORY-097 |
+| `backup.yml` | `5 2 * * *` | `bash ops/backup.sh`: `pg_dump` (custom format, session pooler) piped into `age` (public recipients only), upload to B2 `db-backups` as `db-YYYY-MM-DD.dump.age` | `backup` | STORY-098 AC1-4 |
+| `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and starts with the age header, never decrypted), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
+| `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) and `ops/bucket-private.ts` (unsigned GET on each bucket) | `usage` | STORY-099 |
+| `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4) | `purge` | STORY-082 |
+
+Rules every one of them follows (checked by `ops/test/*workflow*.test.ts`): triggers are `schedule` and
+`workflow_dispatch` only; top-level `permissions: {}` and least privilege per job; `environment: ops`; a
+job-level `if: vars.SUPABASE_URL != ''` (plus the bucket variables a job needs), so until the owner sets those
+variables the job is skipped and the `ops` environment is not touched; every action pinned to a full commit SHA
+with the release in a comment; no artifact upload; no secret echoed; no shell tracing; the last step is the
+heartbeat and runs only if every earlier step succeeded. Actions logs of a public repository are public, so the
+scripts print status words only (`ok`, `PASS`, `FAIL`, `error:<code>`).
+
+Pinned today (19 Dec 2026, GitHub releases API, annotated tags dereferenced): `actions/checkout` v7.0.1
+`3d3c42e5aac5ba805825da76410c181273ba90b1`, `actions/setup-node` v7.2.0
+`8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`. Scripts import only `node:` built-ins, so the jobs need no
+`pnpm install`; Node comes from `.nvmrc` (26).
+
+#### Tools installed in the backup and restore jobs
+- **age v1.4.0**, the linux-amd64 release archive, checked against SHA-256
+  `63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd`. Source of the checksum: the `digest`
+  field GitHub publishes for that release asset (`gh api repos/FiloSottile/age/releases/tags/v1.4.0`, read
+  19 Dec 2026). The project also publishes `.proof` files (B1); verifying those is not done in CI. No `curl | sh`.
+- **PostgreSQL client**, major version from the single env var `PG_MAJOR` (default 17) at the top of
+  `backup.yml` and `restore-test.yml`, from the PGDG apt repository
+  (https://wiki.postgresql.org/wiki/Apt, read 19 Dec 2026). The job fails unless the downloaded repository key has
+  the expected fingerprint. **Open:** the fingerprint `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8` is the PostgreSQL
+  apt signing key as I recall it; the wiki page names only the short id `ACCC4CF8`. Confirm it on the first run
+  (a mismatch stops the job, it does not weaken anything). **`PG_MAJOR` must equal the Supabase project's major
+  version** (Project Settings, Infrastructure); the restore job's `postgres:17` service image must be changed
+  with it.
+
+### Variables and secrets (exact names)
+Names follow docs/DISCOVERY_SUMMARY.md Part 2. The owner adds them; agents never do.
+
+Repository variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `B2_S3_ENDPOINT`, `B2_REGION`,
+`B2_DOCS_BUCKET`, `B2_BACKUP_BUCKET`, `BACKUP_AGE_RECIPIENTS` (age **public** key), `R2_ACCOUNT_ID`, `R2_BUCKET`.
+Optional: `R2_PUBLIC_BASE_URL` (the r2.dev or custom-domain URL, if the owner ever enables one, so the privacy
+check probes it too).
+
+Secrets in environment `ops` (branch `main` only): `JOB_SECRET`, `SUPABASE_DB_POOLER_URL`,
+`B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY`, `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY`,
+`R2_USAGE_ACCESS_KEY_ID`, `R2_USAGE_SECRET_ACCESS_KEY`.
+
+| Workflow | Secrets it can see |
+| --- | --- |
+| keep-alive, purge | `JOB_SECRET` |
+| backup | `SUPABASE_DB_POOLER_URL`, `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY`, `JOB_SECRET` |
+| restore-test | `SUPABASE_DB_POOLER_URL`, `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY`, `JOB_SECRET` |
+| usage | the four usage keys, `JOB_SECRET`, `github.token` (`issues: write`) |
+
+Never present: a key that can decrypt a stored dump (OD-001), a document key, a service-role key.
+
+Cloudflare Worker (separate): `WATCHDOG_SECRET`, `GITHUB_WATCHDOG_TOKEN`, variables `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY`, `GITHUB_REPO`. See `ops/watchdog/README.md`.
+
+#### S3 endpoints
+- B2: `B2_S3_ENDPOINT` from the owner (`https://s3.<region>.backblazeb2.com`); the region is taken from it unless
+  `B2_REGION` is set.
+- R2: `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto` (Cloudflare R2 docs, S3 API compatibility,
+  https://developers.cloudflare.com/r2/api/s3/api/; **not re-read in this session, re-check before the first
+  run**).
+- B2 hidden versions count toward storage, so `usage.ts` lists with `list-object-versions`. R2 has no versioning
+  and is listed with `list-objects-v2`.
+- The AWS CLI is told `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` and `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`
+  because recent CLI releases add CRC checksums that some S3-compatible stores reject. **Unverified against B2
+  today**; if the first real upload is refused, look here first.
+
+### How a missed run is noticed (ADR-005 item 3, OD-002)
+GitHub disables scheduled workflows in a public repository after 60 days without repository activity
+(https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows). Detection does
+not depend on GitHub:
+
+1. Every job ends with a heartbeat to the Edge Function `ops-heartbeat`; the row holds only job name and time.
+2. A Cloudflare Worker (`ops/watchdog/`, daily 05:30 UTC, no new service, free plan) pings Supabase (a second
+   keep-alive) and asks `ops-status` which jobs are late (36 h; 35 days for the restore test). For each late job it
+   opens one GitHub issue `Late job: <job>` (the owner gets GitHub's normal email) and, if GitHub disabled that
+   workflow for inactivity, calls the enable endpoint.
+3. A failed run is itself visible: the job fails before the heartbeat, GitHub emails the owner, and the watchdog
+   raises the issue a day later.
+
+No new ADR was needed: ADR-005 already records this design. No new paid service or account is involved; the one
+owner action is deploying the Worker (README in `ops/watchdog/`).
+
+### Ops scripts
+`ops/*.ts` run with `node ops/<file>.ts` (type stripping, `node:` built-ins only). Tests: `pnpm --filter @fhr/ops
+test` (plain) and `pnpm --filter @fhr/ops test:int` (needs `supabase start` and `supabase functions serve`, env
+`JOB_SECRET`, `WATCHDOG_SECRET`, `SUPABASE_PUBLISHABLE_KEY`).
+
+`ops/backup.sh` deviates from the literal contract wording in one way, on purpose: the encrypted stream is
+checked for the age header and then written to the temp folder **as ciphertext**; the upload runs only after
+`pg_dump` and `age` both exited 0. Streaming straight into `aws` would upload a valid-looking empty encrypted file
+when `pg_dump` fails, replacing that day's good dump. Plaintext still never touches the disk.
+
+`ops/restore-test.sh` ignores `pg_restore`'s exit status: restoring a Supabase dump into a plain Postgres always
+reports ignorable errors (extensions and event triggers that Supabase owns). The proof is the two checks after it:
+no table in `public` is empty (and at least one exists), and the newest applied migration in
+`supabase_migrations.schema_migrations` equals the newest file in `backend/supabase/migrations`. Consequence for
+later slices: every `public` table needs at least one row in production, or the monthly restore test reports FAIL.
+
+### End-to-end proof against real tools
+The unit tests use fake `pg_dump`, `age` and `aws`. `ops/test/run-local-pipeline.sh` runs the real ones:
+
+1. a MinIO container (S3 stand-in for B2) and a second throwaway Postgres start on localhost;
+2. `ops/backup.sh` dumps the local Supabase database (through the session-mode pooler when
+   `SUPABASE_DB_POOLER_URL` is set), encrypts to a throwaway age key, uploads;
+3. the stored object is checked (age header, `check-stored-dump.ts`, `retention-check.ts`, decrypt with the
+   throwaway key and `pg_restore --list`);
+4. `ops/restore-test.sh` restores a fresh dump into the second Postgres and must print `PASS`.
+
+CI step for the `db` job (owned by whoever writes `ci.yml`), after `supabase start` and the migrations, with the
+PostgreSQL client of the same major version as the local database and `age` installed as in `backup.yml`:
+
+```yaml
+      - name: Backup and restore pipeline against real tools
+        env:
+          # session-mode pooler of the local stack, if enabled (see below); otherwise leave unset
+          SUPABASE_DB_POOLER_URL: postgresql://postgres.<project_id>:postgres@127.0.0.1:54329/postgres
+        run: bash ops/test/run-local-pipeline.sh
+```
+
+The local stack's pooler is off by default. To exercise the session pooler the `db` job's `config.toml` needs
+`[db.pooler] enabled = true`, `pool_mode = "session"` (port 54329; the user name is `postgres.<project_id>`).
+These keys are from my recollection of the Supabase CLI config reference and were not re-checked; the backend
+engineer owns `config.toml`. Without them the script runs over the direct connection and says so. The slice-1
+spike against the **hosted** pooler is a manual run by the owner after the secrets exist: run the `backup` and
+`restore-test` workflows once with `workflow_dispatch` and record the result here.
+
+Result of the spike: **not run yet** (no hosted project, no Docker on the machine that wrote this).
