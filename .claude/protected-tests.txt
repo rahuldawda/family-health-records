@@ -33,3 +33,6 @@ ops/test/helpers/workflow.ts
 packages/i18n/test/STORY-093.catalogue-keys.test.ts
 packages/i18n/test/STORY-093.formatting.test.ts
 packages/i18n/test/STORY-093.no-literal-strings.test.ts
+
+# Deploy workflow (approved by the team lead 19 Dec 2026)
+ops/test/STORY-097.deploy-workflow.test.ts
