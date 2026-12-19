@@ -17,11 +17,14 @@ Evidence:
   - Tab order on SI-1 and CN-2 matches the spec.
 - Mobile: reviewed from code only. There is no emulator in this session.
 
-## Verdict: CHANGES NEEDED (1 blocking, 13 non-blocking)
+## Verdict: APPROVE PENDING MOBILE SCREENSHOTS (third pass, `dc58861`; 0 blocking, 3 non-blocking left)
 
-Update after writing: B4 landed in `502556f` ("I have an invite link"), so finding 1 is resolved.
-The verdict becomes APPROVE once finding 2 lands and the mobile screenshots listed at the end match this code.
-That fix then needs only a diff check, not a full review.
+Third pass, 19 Dec 2026: a diff check of `54f64b9..dc58861` (apps, packages/i18n, e2e), plus a web re-measure at
+`dc58861`. Both blockers and findings 3 to 13 are resolved; the table is at the end of this file. Approval becomes final
+once the mobile screenshots listed at the end show the same screens this code draws. If a screenshot shows a
+difference, that one screen gets a short review; nothing else is re-opened.
+
+Second pass (kept below as written): CHANGES NEEDED, 2 blocking. B4 landed in `502556f`.
 
 ## Walkthrough: a 70-year-old joining (Android, from code)
 1. She taps the invite link in WhatsApp. SI-2 "You are invited" shows Ravi, the family name and the count, with "Join". Pass.
@@ -162,3 +165,34 @@ Phone 360 x 640 dp, light theme, at font scale 1.0 unless marked. Marked [2.0] m
 14. Not a screenshot: android-qa's TalkBack checklist for CN-2 (checkbox announced "not checked" then "checked", reason
     line read as it changes), the Settings lock row (announced once, as a switch with its state), the Your privacy rows
     (no symbol names read), and the SI-3 title (no "exclamation mark").
+
+## Third pass, 19 Dec 2026: diff check of `54f64b9..dc58861`
+
+| Finding | Fix in `dc58861` | State |
+|---|---|---|
+| 1 (B4) Invite button promised a QR code | "I have an invite link" (`502556f`) | Resolved |
+| 2 System Back during consent | `AppRoot.tsx` hands Back to `ConsentFlowScreen` through `backRef`: CN-1 does "Not now", CN-2 to CN-4 go one step back. The protected Maestro flow presses Back on CN-2, expects "Step 1 of 4", and checks the box comes back unticked | Resolved |
+| 3 Lock screen with no screen lock | No hint; "Open phone settings" is the filled button; "Try again" and "Sign in again with Google" are outlined; the line "Removes the saved copy from this phone" sits under them. The phone is checked when the lock screen opens, and only a definite "none" counts as no screen lock (`screenLockState`), so an unknown answer never unlocks | Resolved |
+| 4 Symbols read aloud, ✖ for delete | `Button` takes a separate `icon`, hidden from TalkBack, and the spoken label is the words. ✖ and `iconLabel` are removed | Resolved (R2 before release) |
+| 5 Error mark inside the text | `ErrorIcon` is now a separate element beside the words in `Title` and `Banner` | Resolved |
+| 6 Policy link before "Continue" | Now after "Not now" | Resolved |
+| 7 Settings title and Back position | `Title` "Settings"; Back at the top on Settings, Your privacy, the policy and Use an invite | Resolved |
+| 8 Lock row read twice, hard-coded size | `testID` and the switch role are on the row; the inner `Switch` is hidden from TalkBack; `typeCalm.body` | Resolved |
+| 9 "Checking your invite..." on Your privacy | `common.loading` "Loading..." on both apps. The remaining `signin.invite.loading` uses are the invite preview, which is correct | Resolved |
+| 10 Web tick box too small | `font-size: inherit`: measured 27 px at 100% text and 54 px at 200% | Resolved |
+| 11 Web Back without an arrow | `.btn-back::before` arrow, hidden from screen readers; seen on Your privacy | Resolved |
+| 12 Web retry said "Join" | "Try again" when the consent is saved | Resolved |
+| 13 Android buttons scroll at 200% | Unchanged by design; decided from the 2.0 screenshots | Pending screenshots |
+| G25 | The STORY-091 release-texts test now checks `deleteAccount.body` and `deleteAccount.told` too | Resolved in the test |
+
+### Left open (non-blocking)
+- R1. Android CN-4 while the join is running (`AppRoot.tsx`, `backRef`): system Back still steps the flow back while
+  `joinBusy` is true, so a failed join can come back on CN-3 without its error banner. Make Back do nothing while busy.
+- R2. Release item: the marks are still text symbols (ℹ, !, ✓, ←), and "Delete my account" now has no mark. Before
+  release, replace them with Material Symbols (`info` or `policy`, `error`, `check`, `arrow_back`, `delete`) at the token
+  sizes, as `tokens.md` requires.
+- R3. `docs/testing/RELEASE_GATES.md` G25 still lists only the three consent keys in words. Add `deleteAccount.body` and
+  `deleteAccount.told`, so the written gate matches the test (qa-lead).
+
+Copy that must wait for compliance is unchanged from the second pass: the 8 placeholders, the G25 promise keys, and the
+Gemini Nano sentence.
