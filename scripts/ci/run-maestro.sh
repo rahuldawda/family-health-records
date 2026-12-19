@@ -51,6 +51,11 @@ dump_diagnostics() { # $1: flow name
     adb logcat -d -s AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
     echo "--- foreground activity"
     adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
+    echo "--- screen contents (uiautomator): resource-id and text of each node, at most 60"
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
+      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".*/id=\2 text=\1/' | grep -E '^id=' | grep -v -E '^id= text=$' \
+      | grep -v -E 'eyJ|Bearer' | head -n 60
     echo "::endgroup::"
   } || true
 }

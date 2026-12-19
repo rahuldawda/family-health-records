@@ -89,9 +89,13 @@ export function AppRoot() {
     void (async () => {
       // A failure to read the stored state must never leave the app on a blank boot screen. The lock preference already fails closed
       // (lockPreference.load); an unreadable session is treated as signed out, which shows the sign-in screen.
-      const on = await lockPreference.load();
+      // A missing preference means the lock is off (the default); only a read error means locked (lockPreference.load fails closed).
+      // Neither read may wait forever: after 5 s the boot goes on, with the lock on and no session, so the sign-in screen still shows.
+      const on = await Promise.race([lockPreference.load(), new Promise<boolean>((r) => setTimeout(() => r(true), 5000))]);
       let hasSession = false;
-      try { hasSession = !!(await supabase.auth.getSession()).data.session; } catch { /* unreadable session: signed out */ }
+      try {
+        hasSession = !!(await Promise.race([supabase.auth.getSession().then((x) => x.data.session), new Promise<null>((r) => setTimeout(() => r(null), 5000))]));
+      } catch { /* unreadable session: signed out */ }
       if (!live) return;
       setLock(createAppLock({ now: () => Date.now(), enabled: on }));
       setIn(hasSession);
