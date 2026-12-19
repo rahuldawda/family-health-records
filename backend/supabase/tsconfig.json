@@ -1,6 +1,7 @@
 {
-  // Node-side test code only. The Edge Function sources are Deno (npm: imports) and are not checked here.
+  // Node-side code only: the tests, the admin script and the one pure shared module Node can load. The Edge Function sources are Deno
+  // (Deno.env, Deno.serve) and are not checked here.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["functions/tests", "*.ts"]
+  "include": ["functions/tests", "functions/_shared/oidc-override.ts", "scripts/*.ts", "*.ts"]
 }
