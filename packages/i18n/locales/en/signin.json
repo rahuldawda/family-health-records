@@ -7,7 +7,7 @@
       "body3": "We use your Google account only to sign you in. We see your name and email. We do not see your emails, photos, contacts or anything else in Google.",
       "cta": "Continue with Google",
       "privacy": "Read how your data is used",
-      "useInvite": "I have an invite link or QR code"
+      "useInvite": "I have an invite link"
     },
     "status": {
       "offline": "You need internet to sign in",
@@ -46,7 +46,7 @@
       "title": "This app is invite-only",
       "body": "Ask your family for an invite link",
       "saved": "We did not save anything about you.",
-      "haveLink": "Have a link? Open the link in the message your family sent you, or choose \"I have an invite link or QR code\" on the first screen."
+      "haveLink": "Have a link? Open the link in the message your family sent you, or choose \"I have an invite link\" on the first screen."
     },
     "use": {
       "title": "Use an invite"
