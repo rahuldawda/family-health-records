@@ -16,11 +16,11 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       {p.preview ? (
         <Body testID="invite-preview">{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })} {t('signin.invite.people', { count: p.preview.memberCount })}</Body>
       ) : p.loading ? (
-        <Body testID="invite-preview">{t('signin.invite.loading')}</Body>
+        <Body testID="invite-preview-pending">{t('signin.invite.loading')}</Body>
       ) : p.failed ? (
-        <Banner error testID="invite-preview">{t('signin.invite.previewFailed')}</Banner>
+        <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
       ) : (
-        <Body testID="invite-preview">{t('signin.invite.unknownBody')}</Body>
+        <Body testID="invite-preview-pending">{t('signin.invite.unknownBody')}</Body>
       )}
       {p.error ? <Banner error>{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Banner> : null}
       {p.failed ? (

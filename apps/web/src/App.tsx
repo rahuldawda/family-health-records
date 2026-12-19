@@ -60,7 +60,8 @@ export function App({ s }: { s: Services }) {
     },
   }), [s]);
 
-  const signedIn = useCallback(() => { setAuth('in'); navigate('/', true); }, []);
+  // Signed-in Home is its own history entry (push), so after sign-out Back lands on the sign-in screen at "/" and never leaves the app.
+  const signedIn = useCallback(() => { setAuth('in'); navigate('/'); }, []);
 
   const runJoin = useCallback(async (token: string, consent: ConsentResult, google: GooglePort) => {
     setJoinBusy(true); setJoinError(null);

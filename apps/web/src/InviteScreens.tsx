@@ -9,7 +9,8 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
   return (
     <main className="page page-calm">
       <PageTitle>{t('signin.invite.title')}</PageTitle>
-      <div data-testid="invite-preview">
+      {/* The id exists only once the preview has loaded, so a test or a reader never takes "Checking your invite..." for it. */}
+      <div data-testid={p.preview ? 'invite-preview' : 'invite-preview-pending'}>
         {p.preview ? (
           <>
             <p>{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })}</p>
