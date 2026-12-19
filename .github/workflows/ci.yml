@@ -339,6 +339,13 @@ jobs:
       - run: bash scripts/ci/timing.sh mark "gradle build"
       - name: 16 KB page-size alignment (ADR-002 item 4)
         run: zipalign -c -P 16 -v 4 "${APK_PATH}"
+      # zipalign proves the zip layout; this proves every native library's LOAD segments are 16 KB
+      # aligned (a 4 KB-linked .so passes zipalign but fails on a 16 KB device). The self-test first shows
+      # the check rejects a 4 KB library and accepts a 16 KB one.
+      - name: 16 KB ELF segment alignment
+        run: |
+          bash scripts/ci/check-elf-alignment.sh --self-test
+          bash scripts/ci/check-elf-alignment.sh "${APK_PATH}"
       - name: Target SDK and permissions check
         run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
       # Emulator-only: sign with a key generated here and thrown away with the runner. The real

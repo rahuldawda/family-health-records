@@ -14,7 +14,6 @@ export function HomeScreen() {
     <ScrollView
       style={{ backgroundColor: c.surface }}
       contentContainerStyle={[
-        styles.content,
         { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
@@ -35,7 +34,6 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
 // Same rhythm as the web screen: title to tagline space[4], tagline to card space[5].
 const styles = StyleSheet.create({
-  content: {},
   title: {
     fontSize: type.headline.size,
     lineHeight: type.headline.lineHeight,

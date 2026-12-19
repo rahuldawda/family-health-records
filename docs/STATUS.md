@@ -1,9 +1,46 @@
 # Status
 
-Slice: 0 (discovery), approved by the owner on 19 Dec 2026 (all recommendations accepted). Next: publish discovery to GitHub as the first PR, then slice 1.
+Slice: 1 (walking skeleton), done 19 Dec 2026. Next: slice 2 (Google sign-in, invite-only sign-up, app lock, consent).
 
 | Slice | State | PRs | Evidence |
 | --- | --- | --- | --- |
-| 0 Discovery | approved, not yet on GitHub | none yet (no remote; nothing committed) | docs/DISCOVERY_SUMMARY.md. Fixtures: `node fixtures/generator/validate.mjs` → VALIDATION OK (36 fixtures, 188 values, 40/40 core markers); `node fixtures/generator/check-determinism.mjs` → DETERMINISTIC. Dictionary parses: 40 core, 56 total. Traceability: 36 of 36 MVP REQs have stories (82 stories). |
+| 0 Discovery | merged | [#1](https://github.com/rahuldawda/family-health-records/pull/1) | docs/DISCOVERY_SUMMARY.md; fixtures validated (36 fixtures, 188 values); 82 stories trace 36 of 36 MVP REQs |
+| 1 Walking skeleton | merged | [#2](https://github.com/rahuldawda/family-health-records/pull/2) | All 8 required checks green: [CI run 50493311206](https://github.com/rahuldawda/family-health-records/actions/runs/50493311206) (and the final run on the PR's last commit) |
 
-Known issues: none in code (no code yet). Open owner decisions: OD-022 (app name and package id, needed by slice 10).
+Slice 1 test counts (CI run 50493311206): unit 201 (ops 130, i18n 49, mobile 18, core 2, web 2); pgTAP 29
+in 2 files; Edge Function and ops integration 32 (5 files, local Supabase); web e2e 63 (21 tests in each of
+Chromium, Firefox, WebKit, with axe at 360/768/1280 px, en-US/en-IN/en-XA); Maestro 2 flows on an API 36
+emulator; golden 0 (harness only; the first golden tests come with the parser in slice 5); plus a real
+backup and restore run (pg_dump through the local session pooler, age, S3 stand-in, restore: `ok`, `PASS`).
+CI wall clock: about 17 min, the `android` job with cold caches; every other job is under 3 min (docs/CI.md).
+
+Spikes settled (ADR-001, 002, 005, 007, 008): Maestro drives API 36 (no API 34 fallback); KVM works on the free
+runner; Hermes has `Intl.PluralRules` for English (no polyfill); iOS prebuild runs on Linux; `pg_dump` works
+through a session pooler locally (the hosted Mumbai pooler waits for the owner's secrets); TypeScript is 6.0.3
+(typescript-eslint does not accept 7); Expo SDK 58 needs compileSdk 37 while the target stays API 36.
+
+Reviews: qa-lead, security-engineer (approve with follow-ups), design-manager, web-qa, android-qa, devops-release
+(fresh reviewer): all approve after two rounds of fixes. Acceptance tests: 30 files, protected
+(`.claude/protected-tests.txt`); 7 edited with the qa-lead's approval (type casts, the compileSdk floor, one
+flow comment; no assertion weakened). The 16 KB check covers both the zip and every native library's ELF segments.
+
+Known issues and follow-ups (next ops PR unless noted):
+- Security review M1, M5, M6: the usage keys and the backup key as specified could read documents or delete
+  dumps. Part 2 of DISCOVERY_SUMMARY holds those three keys until list-only and write-only keys replace them.
+- Security M4 (restore-test parity checks), L2 (DB password on the command line), L3 (watchdog silent when
+  Supabase is down), L6 (`allowBackup` check in the APK), L7 (check the `ops` branch rule).
+- STORY-098 AC6 "every table non-empty" must become a per-table list before the first legitimately empty table
+  (qa-lead, slice 2). STORY-098 AC8-9 (deletion replay) wait for slice 9.
+- No deploy of migrations or Edge Functions to the hosted project yet: until then the keep-alive's `ping()`
+  does not exist there. Planned with the first production deploy workflow.
+- Noto Sans is not bundled yet (system font); needed before Hindi in v1.1. Focus ring gap (tokens.md) comes
+  with the first buttons in slice 2.
+- Web tests: viewport projects, keyboard-only and 200% zoom runs, a CSP header test (web-qa).
+- Android tests (android-qa, slice 2): a 360 dp / font scale 1.3 profile and a large-phone profile with
+  assertions, 48 dp target checks, a TalkBack checklist, negative-control runs, a path filter for the
+  `android` job, and the AVD cache key tied to the system image revision.
+
+Owner actions (none blocks slice 2 code): add the 8 required checks to the `protect-main` ruleset; fix the
+repository variables (`SUPABASE_PROJECT_REF` holds the URL; it should hold only the ref, and `SUPABASE_URL` the
+URL); hold the three storage keys above. Quarterly restore checks: none yet (no backups until the secrets exist).
+Open owner decisions: OD-022 (app name and package id, needed by slice 10).

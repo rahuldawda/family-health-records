@@ -13,8 +13,9 @@ apply();
 dark.addEventListener('change', apply);
 
 const i18n = createI18n({ locale: navigator.language, isDev: import.meta.env.DEV });
-// WCAG 3.1.1: the page language follows the language actually shown.
-document.documentElement.lang = i18n.locale;
+// WCAG 3.1.1: the page language is the language actually shown (the one i18next resolved), not the
+// browser's: a hi-IN browser sees English until the Hindi catalogue ships, so the page stays "en".
+document.documentElement.lang = i18n.instance.resolvedLanguage ?? 'en';
 
 // Render synchronously so the screen is in the DOM before the load event (no empty first paint).
 flushSync(() => {

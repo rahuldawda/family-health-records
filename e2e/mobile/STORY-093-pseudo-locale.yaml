@@ -1,6 +1,6 @@
-# STORY-093 (ADR-007 item 4): with the per-app locale en-XA the home screen shows accented, longer text and no plain English.
-# CI sets the locale BEFORE this flow:  adb shell cmd locale set-app-locales dev.fhr.app --locales en-XA
-# (and resets it afterwards). App id is a placeholder until OD-022 is decided.
+# STORY-093 (ADR-007 item 4): with the device's system locale en-XA the home screen shows accented, longer text and no plain English.
+# CI sets the emulator's SYSTEM locale to en-XA before this flow (scripts/ci/run-maestro.sh: adb root, setprop persist.sys.locale, zygote restart) and resets it afterwards. A per-app locale does not survive launchApp clearState.
+# App id is a placeholder until OD-022 is decided.
 appId: dev.fhr.app
 name: STORY-093 pseudo-locale en-XA
 tags:

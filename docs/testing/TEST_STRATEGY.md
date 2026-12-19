@@ -80,6 +80,7 @@ Matrix to generate (4 roles x actions x target profile):
   flight mode (REQ-019, REQ-030), app lock after 5 minutes in background (REQ-029), cache wiped on
   sign-out, permission denial, update check against a mock release endpoint (REQ-036).
 - Seed from synthetic fixtures only.
+- The pseudo-locale Maestro flow runs with en-XA as the emulator's system locale, set and reset by `scripts/ci/run-maestro.sh`; it proves that the app follows the system locale. Per-app locale switching (Android `LocaleManager`) is a separate behaviour and gets its own flow when Hindi ships in v1.1 (not before).
 - (UNVERIFIED) Maestro on a local API 36 emulator. Maestro's install page says supported levels are
   29, 30, 31, 33, 34 and "API 35 and 36 support is arriving in Q2 2026"
   (https://docs.maestro.dev/getting-started/installing-maestro , accessed 19 Dec 2026; that page may be stale);
