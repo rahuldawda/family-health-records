@@ -16,7 +16,10 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 export function createBackend(o: BackendOptions) {
-  const base = o.url.replace(/\/+$/, '');
+  // Strip trailing slashes without a regex (CodeQL js/polynomial-redos on /\/+$/).
+  let end = o.url.length;
+  while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
+  const base = o.url.slice(0, end);
   const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const nowSeconds = o.nowSeconds ?? (() => Math.floor(Date.now() / 1000));
 
