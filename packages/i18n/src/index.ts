@@ -1,0 +1,71 @@
+import i18next from 'i18next';
+import common from '../locales/en/common.json' with { type: 'json' };
+import home from '../locales/en/home.json' with { type: 'json' };
+import { pseudoLocalize } from './pseudo.ts';
+
+export { pseudoLocalize };
+
+export const PSEUDO_LOCALE = 'en-XA';
+export const bundledResources = { en: { translation: { ...common, ...home } } };
+
+export interface I18nOptions {
+  locale: string;
+  isDev?: boolean;
+  /** Replaces the bundled catalogue. Shape: { en: {...nested...}, hi: {...} } (the "translation" namespace). */
+  resources?: Record<string, object>;
+}
+
+export interface I18n {
+  locale: string;
+  /** The underlying i18next instance, for react-i18next's I18nextProvider. */
+  instance: typeof i18next;
+  t(key: string, opts?: Record<string, unknown>): string;
+  formatDate(d: Date | string): string;
+  formatNumber(n: number, o?: Intl.NumberFormatOptions): string;
+}
+
+const FORMAT_LOCALE = 'en-IN';
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function resolveLanguage(locale: string): string {
+  const base = locale.split('-')[0]?.toLowerCase() ?? 'en';
+  return base === 'hi' ? 'hi' : 'en';
+}
+
+export function createI18n(o: I18nOptions): I18n {
+  const isDev = o.isDev ?? false;
+  const pseudo = o.locale.toLowerCase() === PSEUDO_LOCALE.toLowerCase();
+  const lng = pseudo ? 'en' : resolveLanguage(o.locale);
+  const resources = o.resources
+    ? Object.fromEntries(Object.entries(o.resources).map(([l, tr]) => [l, { translation: tr }]))
+    : bundledResources;
+  const instance = i18next.createInstance();
+  instance.use({ type: 'postProcessor', name: 'fhrPseudo', process: (value: string) => pseudoLocalize(value) });
+  void instance.init({
+    lng,
+    // In development a key missing in the locale shows its name even if English has it.
+    fallbackLng: isDev ? false : 'en',
+    resources,
+    initAsync: false,
+    interpolation: { escapeValue: false },
+    returnEmptyString: false,
+    parseMissingKeyHandler: (key: string) => key,
+    postProcess: pseudo ? ['fhrPseudo'] : false,
+  });
+  return {
+    locale: o.locale,
+    instance,
+    t: (key, opts) => {
+      const out = instance.t(key, opts ?? {}) as unknown as string;
+      return out && out.length > 0 ? out : key;
+    },
+    formatDate: (d) => {
+      const m = typeof d === 'string' ? DATE_ONLY.exec(d) : null;
+      const date = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : typeof d === 'string' ? new Date(d) : d;
+      return new Intl.DateTimeFormat(FORMAT_LOCALE, {
+        day: 'numeric', month: 'short', year: 'numeric', ...(m ? { timeZone: 'UTC' } : {}),
+      }).format(date);
+    },
+    formatNumber: (n, opts) => new Intl.NumberFormat(FORMAT_LOCALE, opts).format(n),
+  };
+}
