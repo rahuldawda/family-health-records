@@ -1,0 +1,3 @@
+# Approved acceptance tests: one repo-relative path per line.
+# The Edit/Write tools and common shell write commands are blocked on these files, and only the
+# team lead can change this list. CI and code review remain the real gate.
