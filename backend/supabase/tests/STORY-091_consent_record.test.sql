@@ -28,6 +28,10 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a2', 'sister@example.test'),
   ('00000000-0000-0000-0000-0000000000a3', 'brother@example.test'),
   ('00000000-0000-0000-0000-0000000000a9', 'other@example.test');
+-- Test helper (rolled back with the test): fills invite_claims.google_sub as 'sub-<local part of the email>' when a seed does not set it,
+-- so claim seeds stay short. Real claims get the subject from the verified ID token (prepare-invite).
+create function pg_temp.zz_fill_sub() returns trigger language plpgsql as $$ begin new.google_sub := coalesce(new.google_sub, 'sub-' || split_part(new.email, '@', 1)); return new; end $$;
+create trigger zz_fill_sub before insert on public.invite_claims for each row execute function pg_temp.zz_fill_sub();
 insert into public.consent_text_versions (kind, text_version) values
   ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b'),
   ('privacy_notice', 'privacy-5a5a5a5a'), ('family_visibility', 'family-9f9f9f9f') on conflict do nothing;
@@ -47,6 +51,8 @@ insert into public.consent_records (account_id, kind, capacity, text_version, me
   ('00000000-0000-0000-0000-0000000000a1', 'family_visibility', 'self', 'family-4e5f6a7b', 'button', '2026-12-01 09:00:00+00'),
   ('00000000-0000-0000-0000-0000000000a9', 'privacy_notice', 'self', 'privacy-0a1b2c3d', 'button', '2026-12-01 09:00:00+00'),
   ('00000000-0000-0000-0000-0000000000a9', 'family_visibility', 'self', 'family-4e5f6a7b', 'button', '2026-12-01 09:00:00+00');
+insert into auth.identities (provider_id, user_id, identity_data, provider)
+  select 'sub-' || split_part(email, '@', 1), id, '{}'::jsonb, 'google' from auth.users where email like '%@example.test';
 insert into public.invites (id, group_id, token_hash, role, created_by, expires_at) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000b1', sha256(convert_to('tok-sister', 'UTF8')), 'member', '00000000-0000-0000-0000-0000000000a1', '2026-12-26 10:00:00+00'),
   ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000b1', sha256(convert_to('tok-brother', 'UTF8')), 'member', '00000000-0000-0000-0000-0000000000a1', '2026-12-26 10:00:00+00');

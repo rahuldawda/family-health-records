@@ -3,7 +3,7 @@
 -- consent records and marks the invite used. Contract: docs/testing/SLICE2_ACCEPTANCE.md section 4.
 -- AC12 (activity_log `join`) is deferred to slice 3 with the activity log; see the acceptance doc.
 begin;
-select plan(53);
+select plan(58);
 
 select has_function('public', 'redeem_invite', array['bytea', 'uuid', 'text', 'text', 'text', 'timestamp with time zone'], 'STORY-067 public.redeem_invite exists');
 select is(has_function_privilege('anon', 'public.redeem_invite(bytea,uuid,text,text,text,timestamptz)', 'EXECUTE'), false, 'STORY-067 anon cannot execute redeem_invite');
@@ -11,6 +11,10 @@ select is(has_function_privilege('authenticated', 'public.redeem_invite(bytea,uu
 select is(has_function_privilege('service_role', 'public.redeem_invite(bytea,uuid,text,text,text,timestamptz)', 'EXECUTE'), true, 'STORY-067 service_role can execute redeem_invite');
 
 -- ---------- seed: an owner with a family, two invitees with live claims
+-- Test helper (rolled back with the test): fills invite_claims.google_sub as 'sub-<local part of the email>' when a seed does not set it,
+-- so claim seeds stay short. Real claims get the subject from the verified ID token (prepare-invite).
+create function pg_temp.zz_fill_sub() returns trigger language plpgsql as $$ begin new.google_sub := coalesce(new.google_sub, 'sub-' || split_part(new.email, '@', 1)); return new; end $$;
+create trigger zz_fill_sub before insert on public.invite_claims for each row execute function pg_temp.zz_fill_sub();
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'owner@example.test'),
   ('00000000-0000-0000-0000-0000000000a2', 'sister@example.test'),
@@ -19,7 +23,11 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a5', 'cousin@example.test'),
   ('00000000-0000-0000-0000-0000000000a6', 'nobody@example.test'),
   ('00000000-0000-0000-0000-0000000000a7', 'dave@example.test'),
-  ('00000000-0000-0000-0000-0000000000a8', 'erin@example.test');
+  ('00000000-0000-0000-0000-0000000000a8', 'erin@example.test'),
+  ('00000000-0000-0000-0000-0000000000a9', 'mallory@example.test'),
+  ('00000000-0000-0000-0000-0000000000aa', 'dan@example.test');
+insert into auth.identities (provider_id, user_id, identity_data, provider)
+  select 'sub-' || split_part(email, '@', 1), id, '{}'::jsonb, 'google' from auth.users where email like '%@example.test';
 insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b'), ('privacy_notice', 'privacy-ffffffff') on conflict do nothing;
 insert into public.accounts (id, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'Olive Owner');
 insert into public.groups (id, name, created_by) values ('00000000-0000-0000-0000-0000000000b1', 'Test family', '00000000-0000-0000-0000-0000000000a1');
@@ -154,6 +162,27 @@ select throws_ok($$select public.redeem_invite(sha256(convert_to('tok-version', 
 select throws_ok($$select public.redeem_invite(sha256(convert_to('tok-version', 'UTF8')), '00000000-0000-0000-0000-0000000000a7', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'telepathy', '2026-12-19 12:05:00+00')$$, 'P0001', 'consent_missing', 'STORY-091 a method outside the allowed list is refused');
 reset role;
 select is((select count(*)::int from public.accounts where id = '00000000-0000-0000-0000-0000000000a7'), 0, 'STORY-091 the refused versions created no account');
+
+-- ---------- E the claim is bound to the Google subject: redeem checks auth.identities (provider google), never user_metadata (SR-04)
+insert into public.invites (id, group_id, token_hash, role, created_by, expires_at) values ('00000000-0000-0000-0000-0000000000e4', '00000000-0000-0000-0000-0000000000b1', sha256(convert_to('tok-sub', 'UTF8')), 'member', '00000000-0000-0000-0000-0000000000a1', '2026-12-26 10:00:00+00');
+insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) values
+  ('mallory@example.test', '00000000-0000-0000-0000-0000000000e4', '2026-12-19 12:10:00+00', 'Mallory', 'sub-mallory'),
+  ('dan@example.test', '00000000-0000-0000-0000-0000000000e4', '2026-12-19 12:10:00+00', 'Dan', 'sub-dan');
+-- mallory's real Google identity has another subject, but her editable user_metadata claims the right one
+update auth.identities set provider_id = 'sub-attacker' where user_id = '00000000-0000-0000-0000-0000000000a9';
+update auth.users set raw_user_meta_data = '{"provider_id":"sub-mallory","sub":"sub-mallory"}'::jsonb where id = '00000000-0000-0000-0000-0000000000a9';
+-- dan's identity has the right subject but belongs to another provider
+update auth.identities set provider = 'apple' where user_id = '00000000-0000-0000-0000-0000000000aa';
+set local role service_role;
+select throws_ok($$select public.redeem_invite(sha256(convert_to('tok-sub', 'UTF8')), '00000000-0000-0000-0000-0000000000a9', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'button', '2026-12-19 12:05:00+00')$$, 'P0001', 'claim_mismatch', 'STORY-086 E a user whose Google identity has another subject cannot redeem the claim, even with a matching user_metadata');
+select throws_ok($$select public.redeem_invite(sha256(convert_to('tok-sub', 'UTF8')), '00000000-0000-0000-0000-0000000000aa', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'button', '2026-12-19 12:05:00+00')$$, 'P0001', 'claim_mismatch', 'STORY-086 E an identity of another provider with the same subject does not count');
+reset role;
+select is((select count(*)::int from public.accounts where id in ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-0000000000aa')), 0, 'STORY-086 E the refused subjects created no account');
+select is((select used_at from public.invites where id = '00000000-0000-0000-0000-0000000000e4'), null, 'STORY-086 E the invite stays unused after the refusals');
+update auth.identities set provider_id = 'sub-mallory' where user_id = '00000000-0000-0000-0000-0000000000a9';
+set local role service_role;
+select lives_ok($$select public.redeem_invite(sha256(convert_to('tok-sub', 'UTF8')), '00000000-0000-0000-0000-0000000000a9', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'button', '2026-12-19 12:05:00+00')$$, 'STORY-086 E with the matching Google identity (control) the same claim redeems');
+reset role;
 
 select * from finish();
 rollback;

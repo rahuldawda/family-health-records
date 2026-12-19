@@ -3,17 +3,22 @@
 -- app.has_live_claim(email, now) is exact at the 10-minute boundary. Run with `supabase test db`.
 -- Seed columns used: only those named in SLICE2_ACCEPTANCE.md 4.0; every other column must be nullable or defaulted.
 begin;
-select plan(60);
+select plan(65);
 
 -- ---------- schema the tests rely on
 select has_table('public', 'accounts', 'STORY-086 accounts exists');
 select has_table('public', 'memberships', 'STORY-086 memberships exists');
 select has_table('public', 'invite_claims', 'STORY-086 invite_claims exists');
 select has_table('public', 'invites', 'STORY-086 invites exists');
+select has_column('public', 'invite_claims', 'google_sub', 'STORY-086 E invite_claims.google_sub (the verified Google subject the claim is bound to)');
 select has_function('app', 'has_live_claim', array['text', 'timestamp with time zone'], 'STORY-086 app.has_live_claim(email, now) exists');
 select has_function('public', 'hook_before_user_created', array['jsonb'], 'STORY-086 the Before User Created hook function exists in public');
 
 -- ---------- seed (as the test superuser)
+-- Test helper (rolled back with the test): fills invite_claims.google_sub as 'sub-<local part of the email>' when a seed does not set it,
+-- so claim seeds stay short. Real claims get the subject from the verified ID token (prepare-invite).
+create function pg_temp.zz_fill_sub() returns trigger language plpgsql as $$ begin new.google_sub := coalesce(new.google_sub, 'sub-' || split_part(new.email, '@', 1)); return new; end $$;
+create trigger zz_fill_sub before insert on public.invite_claims for each row execute function pg_temp.zz_fill_sub();
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'owner@example.test'),
   ('00000000-0000-0000-0000-0000000000a2', 'sister@example.test');
@@ -101,11 +106,14 @@ insert into public.invite_claims (email, invite_id, expires_at) values
   ('hookok@example.test', '00000000-0000-0000-0000-0000000000d1', now() + interval '10 minutes'),
   ('usedlive@example.test', '00000000-0000-0000-0000-0000000000d2', now() + interval '10 minutes'),
   ('oldlive@example.test', '00000000-0000-0000-0000-0000000000d3', now() + interval '10 minutes');
-select ok(not (public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"}},"metadata":{}}'::jsonb) ? 'error'), 'STORY-086 the hook allows a claimed email (no error key)');
+select ok(not (public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-hookok"}},"metadata":{}}'::jsonb) ? 'error'), 'STORY-086 the hook allows a claimed email (no error key)');
 select is(public.hook_before_user_created('{"user":{"email":"stranger@example.test"},"metadata":{}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 the hook rejects a stranger with http_code 403');
 select ok(public.hook_before_user_created('{"user":{"email":"stranger@example.test"},"metadata":{}}'::jsonb) #>> '{error,message}' like '%invite_only%', 'STORY-086 AC1 the rejection message contains invite_only');
 select is(public.hook_before_user_created('{"metadata":{}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 an event with no user is rejected, not an exception');
 select is(public.hook_before_user_created('{"user":{"app_metadata":{}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 a user with no email is rejected');
+select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-someone-else"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 E the same email with a different Google subject is rejected (the claim is bound to the sub; hook field user.user_metadata.provider_id)');
+select ok(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-someone-else"}}}'::jsonb) #>> '{error,message}' like '%invite_only%', 'STORY-086 E the subject mismatch says invite_only');
+select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 E an event with no provider_id is rejected');
 select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"apple"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 H1 a claimed email arriving through provider apple is rejected (hook field user.app_metadata.provider, confirmed on GoTrue v2.199.0)');
 select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test"}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 H1 a claimed email with no provider in the event is rejected');
 select is(public.hook_before_user_created(null) #>> '{error,http_code}', '403', 'STORY-086 AC7 a null event is rejected (fail closed), not an exception');
@@ -130,6 +138,9 @@ select is(has_table_privilege('authenticated', 'public.invites', 'SELECT'), fals
 select is(has_any_column_privilege('authenticated', 'public.memberships', 'UPDATE'), false, 'STORY-086 L2 authenticated has no UPDATE on any memberships column');
 select is(has_any_column_privilege('authenticated', 'public.accounts', 'UPDATE, INSERT'), false, 'STORY-086 L2 authenticated has no UPDATE or INSERT on any accounts column');
 select is(has_any_column_privilege('authenticated', 'public.invite_claims', 'SELECT, UPDATE, INSERT'), false, 'STORY-086 L2 authenticated has no privilege on any invite_claims column');
+
+update public.invite_claims set google_sub = null where email = 'hookok@example.test';
+select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-hookok"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 E a claim with no google_sub allows nobody (fail closed)');
 
 select * from finish();
 rollback;

@@ -196,6 +196,26 @@ describe('STORY-067 accept an invite: claim, sign-in, redeem', () => {
     expect(await db.rows(`select count(*) from public.memberships where account_id = '${session.user.id}'`)).toEqual([['0']]);
   });
 
+  it('STORY-086 E prepare-invite writes the verified token subject into the claim (google_sub)', async () => {
+    const token = await newInvite(db);
+    const raw = randomToken();
+    expect((await prepare(token, await idToken('sister', raw), raw)).status).toBe(200);
+    expect(await db.rows(`select google_sub from public.invite_claims`)).toEqual([[IDENTITIES.sister!.sub]]);
+  });
+
+  it('STORY-086 E / SR-04 redeem-invite compares the claim with auth.identities, never with user_metadata: a user who edits user_metadata still cannot redeem a claim for another subject (403 claim_mismatch)', async () => {
+    const token = await newInvite(db);
+    const session = await signedIn('sister', token);
+    await db.exec(`update public.invite_claims set google_sub = 'standin-sub-someone-else'`);
+    const edit = await fetch(`${SUPABASE_URL}/auth/v1/user`, { method: 'PUT', headers: { 'content-type': 'application/json', apikey: PUBLISHABLE_KEY, authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ data: { provider_id: 'standin-sub-someone-else', sub: 'standin-sub-someone-else' } }) });
+    expect(edit.status, 'users can edit their own user_metadata; the test needs that edit to succeed').toBe(200);
+    const r = await redeem(session.access_token, token);
+    expect(r.status).toBe(403);
+    expect(await err(r)).toBe('claim_mismatch');
+    expect(await db.rows(`select count(*) from public.memberships where account_id = '${session.user.id}'`)).toEqual([['0']]);
+    expect(await db.rows(`select count(*) from public.invites where used_at is not null`)).toEqual([['0']]);
+  });
+
   it('STORY-067 AC2 / F6 (nonce) the hash copied from the token payload is refused: the app must send the RAW nonce, the token carries its hash', async () => {
     const token = await newInvite(db);
     const raw = randomToken();

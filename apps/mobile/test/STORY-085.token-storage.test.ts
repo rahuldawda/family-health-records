@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { getConfig } from '@expo/config';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createSecureTokenStorage } from '../src/token-storage.ts';
 import { createAuthOptions } from '../src/supabase-auth-options.ts';
 
@@ -103,5 +103,29 @@ describe('STORY-085 AC6 token storage on Android', () => {
   it('STORY-085 AC6 / SR-12 the Android backup is off, so tokens in the secure store are not copied to a Google backup', () => {
     const { exp } = getConfig(resolve(import.meta.dirname, '..'), { skipSDKVersionRequirement: true });
     expect(exp.android?.allowBackup).toBe(false);
+  });
+});
+
+// M9 wiring: the real mobile client module must build the Supabase client with the secure-storage auth options, not just offer them.
+describe('STORY-085 M9 the mobile Supabase client is wired to the secure store', () => {
+  it('STORY-085 M9 apps/mobile/src/supabase.ts calls createClient with auth equal to createAuthOptions(SecureStore)', async () => {
+    const createClient = vi.fn(() => ({ auth: {} }));
+    const secure = fakeSecureStore();
+    vi.resetModules();
+    vi.doMock('@supabase/supabase-js', () => ({ createClient }));
+    vi.doMock('expo-secure-store', () => ({ setItemAsync: secure.setItemAsync, getItemAsync: secure.getItemAsync, deleteItemAsync: secure.deleteItemAsync }));
+    process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://127.0.0.1:54321';
+    process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
+    await import('../src/supabase.ts');
+    expect(createClient).toHaveBeenCalledTimes(1);
+    const [url, key, options] = createClient.mock.calls[0] as unknown as [string, string, { auth: ReturnType<typeof createAuthOptions> }];
+    expect(url).toBe('http://127.0.0.1:54321');
+    expect(key).toBe('sb_publishable_test');
+    const expected = createAuthOptions(secure);
+    expect({ ...options.auth, storage: undefined }).toEqual({ ...expected, storage: undefined });
+    // and its storage is the secure one: a write lands in the (mocked) SecureStore module
+    await options.auth.storage.setItem('sb-local-auth-token', 'v');
+    expect(secure.m.size).toBeGreaterThan(0);
+    expect(await options.auth.storage.getItem('sb-local-auth-token')).toBe('v');
   });
 });

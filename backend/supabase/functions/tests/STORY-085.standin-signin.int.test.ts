@@ -13,8 +13,8 @@ beforeEach(async () => { await freshFamily(db); });
 /** Give an email a live claim the way prepare-invite would, so the hook is not what we are testing. */
 async function liveClaim(email: string): Promise<void> {
   const token = await newInvite(db);
-  await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name)
-                 select '${email}', id, now() + interval '5 minutes', 'Test Person' from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
+  await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub)
+                 select '${email}', id, now() + interval '5 minutes', 'Test Person', 'standin-sub-' || split_part('${email}', '@', 1) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
 }
 
 describe('STORY-085 Supabase Auth accepts the stand-in provider and rejects bad ID tokens (OD-019)', () => {
@@ -58,6 +58,16 @@ describe('STORY-085 Supabase Auth accepts the stand-in provider and rejects bad 
     expect((await counts(db, IDENTITIES.sister!.email))[0]).toBe(0);
     const ok = await signIn(id, raw);
     expect(ok.status, await ok.clone().text()).toBe(200);
+  });
+
+  it('STORY-085 / F6 a token that carries a nonce, sent to Auth with NO nonce, is refused and creates no user (spike: 400 "Passed nonce and nonce in id_token should either both exist or not")', async () => {
+    await liveClaim(IDENTITIES.sister!.email);
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=id_token`, {
+      method: 'POST', headers: { 'content-type': 'application/json', apikey: PUBLISHABLE_KEY },
+      body: JSON.stringify({ provider: 'google', id_token: await idToken('sister', randomToken()) }),
+    });
+    expect(res.status, await res.clone().text()).toBe(400);
+    expect((await counts(db, IDENTITIES.sister!.email))[0]).toBe(0);
   });
 
   it('STORY-085 M2 a member of one family reads nothing of a second family through the API', async () => {

@@ -28,7 +28,7 @@ async function expectNothingCreated(email: string) {
 }
 async function liveClaimFor(email: string) {
   const token = await newInvite(db);
-  await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name) select '${email}', id, now() + interval '5 minutes', 'Sita' from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
+  await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) select '${email}', id, now() + interval '5 minutes', 'Sita', 'standin-sub-' || split_part('${email}', '@', 1) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
 }
 
 describe('STORY-086 sign-up by invitation only', () => {
@@ -49,7 +49,7 @@ describe('STORY-086 sign-up by invitation only', () => {
     ['an expired invite', { expiresAt: `now() + interval '1 second'` }],
   ])('STORY-086 AC4 a claim seeded directly whose invite is %s is refused at the live hook', async (_n, seed) => {
     const token = await newInvite(db, seed);
-    await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name) select '${who('sister')}', id, now() + interval '5 minutes', 'Sita' from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
+    await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) select '${who('sister')}', id, now() + interval '5 minutes', 'Sita', 'standin-sub-' || split_part('${who('sister')}', '@', 1) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
     if ('expiresAt' in seed) await db.exec(`select pg_sleep(1.5)`);
     const nonce = randomToken();
     await expectInviteOnly(await signIn(await idToken('sister', nonce), nonce));
@@ -98,11 +98,22 @@ describe('STORY-086 sign-up by invitation only', () => {
     expect(s.status, await s.clone().text()).toBe(200);
   });
 
+  it('STORY-086 E the same email with a different Google subject is rejected by the hook (403 invite_only) and creates no user', async () => {
+    const token = await newInvite(db);
+    const nonce = randomToken();
+    expect((await prepare(token, await idToken('sister', nonce), nonce)).status).toBe(200);
+    const nonce2 = randomToken();
+    await expectInviteOnly(await signIn(await idToken('sister', nonce2, { sub: 'standin-sub-another-person' }), nonce2));
+    expect((await counts(db, who('sister')))[0]).toBe(0);
+    const ok = await signIn(await idToken('sister', nonce), nonce);
+    expect(ok.status, 'the real subject still works (control)').toBe(200);
+  });
+
   it('STORY-086 AC3 a claim with 20 seconds left allows sign-up; one that expired 1 second ago does not', async () => {
     for (const [offset, allowed] of [['+ interval \'20 seconds\'', true], ['- interval \'1 second\'', false]] as const) {
       await freshFamily(db);
       const token = await newInvite(db);
-      await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name) select '${who('sister')}', id, now() ${offset}, 'Sita' from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
+      await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) select '${who('sister')}', id, now() ${offset}, 'Sita', 'standin-sub-' || split_part('${who('sister')}', '@', 1) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
       const nonce = randomToken();
       const res = await signIn(await idToken('sister', nonce), nonce);
       if (allowed) expect(res.status, await res.clone().text()).toBe(200);
@@ -155,7 +166,7 @@ describe('STORY-086 sign-up by invitation only', () => {
 
   it('STORY-086 AC7 if the hook errors, sign-up fails closed: no user is created, even with a live claim', async () => {
     const token = await newInvite(db);
-    await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name) select '${who('sister')}', id, now() + interval '5 minutes', 'Sita' from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
+    await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) select '${who('sister')}', id, now() + interval '5 minutes', 'Sita', 'standin-sub-' || split_part('${who('sister')}', '@', 1) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
     const def = ((await db.client.query(`select pg_get_functiondef('public.hook_before_user_created(jsonb)'::regprocedure) as def`)).rows[0] as { def: string }).def;
     try {
       await db.exec(`create or replace function public.hook_before_user_created(event jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$ begin raise exception 'simulated hook failure'; end $$`);

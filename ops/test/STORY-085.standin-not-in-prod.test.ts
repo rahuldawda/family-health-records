@@ -88,16 +88,29 @@ describe('STORY-085 the stand-in provider and its trust shim are CI-only (OD-019
     }
   });
 
-  it('STORY-085 addendum 1 ci-only scripts exist and each refuses to run unless CI=true and GITHUB_ACTIONS=true', () => {
+  it('STORY-085 addendum 1 ci-only/: guard.sh checks CI and GITHUB_ACTIONS and exits 78, every other .sh sources it first, every non-.sh file is used only from a ci-only .sh', () => {
     const dir = join(root, 'backend/supabase/scripts/ci-only');
     expect(existsSync(dir), 'backend/supabase/scripts/ci-only/ is needed for the DNS and TLS shim').toBe(true);
     const files = readdirSync(dir).filter((f) => !f.startsWith('.'));
-    expect(files.length).toBeGreaterThan(0);
-    for (const f of files) {
-      const t = readFileSync(join(dir, f), 'utf8');
-      expect(t, f).toMatch(/GITHUB_ACTIONS/);
-      expect(t, f).toMatch(/\bCI\b/);
-      expect(t, f).toMatch(/exit\s+[1-9]|throw\b|process\.exit\([1-9]/);
+    expect(files).toContain('guard.sh');
+    const guard = readFileSync(join(dir, 'guard.sh'), 'utf8');
+    expect(guard).toMatch(/\bCI\b/);
+    expect(guard).toMatch(/GITHUB_ACTIONS/);
+    expect(guard).toMatch(/exit\s+78\b/);
+    const shells = files.filter((f) => f.endsWith('.sh') && f !== 'guard.sh');
+    for (const f of shells) {
+      const lines = readFileSync(join(dir, f), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+      // the first command must source guard.sh; only `set` lines and the assignment that locates this directory may come before it
+      const firstCommand = lines.find((l) => !/^set\s+[-+]/.test(l) && !/^[A-Za-z_]+=\$\(cd "\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)" && pwd\)$/.test(l)) ?? '';
+      expect(firstCommand, `${f}: the first command must source guard.sh`).toMatch(/^(\.|source)\s+.*guard\.sh/);
+    }
+    const others = files.filter((f) => !f.endsWith('.sh'));
+    const shellText = shells.map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+    for (const f of others) {
+      expect(shellText, `${f} must be started by a ci-only .sh script, because it can run inside a container with no CI variables`).toContain(f);
+      for (const other of tracked.filter((t) => !t.startsWith('backend/supabase/scripts/ci-only/') && !isTestOrDoc(t) && t !== '.github/workflows/ci.yml')) {
+        expect(read(other), `${other} must not reference ci-only/${f}`).not.toContain(f);
+      }
     }
   });
 
