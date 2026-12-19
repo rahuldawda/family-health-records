@@ -56,7 +56,7 @@ Nothing about your records is saved in this browser. When you close the page it 
 Backup
 
 ## consent.where.backup.body
-Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. Files are not backed up. Deleted files stay in the bin for 30 days.
+Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. Files are not backed up. Deleted files stay in the Trash for 30 days.
 
 ## consent.where.noAi.title
 No cloud AI
@@ -152,7 +152,7 @@ How long we keep it
 If you ask us to delete your account, your data, backup copies included, is gone within 30 days of your request. You can change your mind for 7 days.
 
 ## policy.keep.p2
-Deleted reports stay in the bin for 30 days.
+Deleted reports stay in the Trash for 30 days.
 
 ## policy.keep.p3
 If you sign in with Google but do not finish joining, we keep your name and email from Google for up to 24 hours and then remove them. No account, profile or record is stored before you agree and join.
