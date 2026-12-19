@@ -42,6 +42,21 @@ export function checkApk(o: { badging: string; allowedPermissions: string[] }): 
   return { ok: errors.length === 0, errors };
 }
 
+/**
+ * Release builds must allow no cleartext traffic at all. `manifestTree` is the output of `aapt2 dump xmltree <apk> --file AndroidManifest.xml`.
+ * Fails on usesCleartextTraffic=true, and on ANY networkSecurityConfig (the release build declares none; the test build's 10.0.2.2 entry
+ * lives in one, so its presence in a release APK means test configuration leaked in, and a library-supplied one needs a review first).
+ */
+export function checkNoCleartext(manifestTree: string): { ok: boolean; errors: string[] } {
+  const errors: string[] = [];
+  const attr = (name: string) => manifestTree.split(/\r?\n/).find((l) => new RegExp(`android:${name}\\b|res/android:${name}\\b`).test(l));
+  const cleartext = attr('usesCleartextTraffic');
+  if (cleartext && /=\s*(true|\(type 0x12\)0xffffffff)\s*$/.test(cleartext.trim())) errors.push('the manifest sets usesCleartextTraffic=true; release builds allow no cleartext traffic');
+  if (attr('networkSecurityConfig')) errors.push('the manifest declares a networkSecurityConfig; release builds declare none (test-build cleartext rules must not ship)');
+  if (/cleartextTrafficPermitted/.test(manifestTree)) errors.push('cleartextTrafficPermitted appears in the manifest');
+  return { ok: errors.length === 0, errors };
+}
+
 function main(argv: string[]): number {
   const args = argv.slice(2);
   const invIdx = args.indexOf('--inventory');
@@ -65,8 +80,13 @@ function main(argv: string[]): number {
     return 1;
   }
   const res = checkApk({ badging: r.stdout, allowedPermissions: allowed });
-  console.log(res.ok ? 'ok' : res.errors.join('\n'));
-  return res.ok ? 0 : 1;
+  const x = spawnSync('aapt2', ['dump', 'xmltree', apk, '--file', 'AndroidManifest.xml'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const clear = x.error || x.status !== 0
+    ? { ok: false, errors: [`aapt2 dump xmltree failed: ${x.error?.message ?? (x.stderr.trim() || `exit ${x.status}`)}`] }
+    : checkNoCleartext(x.stdout);
+  const errors = [...res.errors, ...clear.errors];
+  console.log(errors.length === 0 ? 'ok' : errors.join('\n'));
+  return errors.length === 0 ? 0 : 1;
 }
 
 if (import.meta.main) process.exit(main(process.argv));
