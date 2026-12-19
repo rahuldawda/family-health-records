@@ -403,12 +403,13 @@ jobs:
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh
       - run: bash scripts/ci/timing.sh mark "emulator shutdown"
-      # Maestro debug output holds screenshots and logs of the synthetic home screen only. Nothing else is uploaded.
-      - name: Upload Maestro output on failure
-        if: failure()
+      # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
+      # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
+      - name: Upload Maestro output and screenshots
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: maestro-output
+          name: maestro-output-and-screens
           path: ${{ env.MAESTRO_OUT }}
           if-no-files-found: ignore
           retention-days: 7
