@@ -1,0 +1,399 @@
+# Pull request and main CI (ADR-008, docs/CI.md). Eight jobs, names fixed because they are the
+# required status checks in the repository ruleset: lint-types, unit, db, functions, golden,
+# web-e2e, android, security. Every job always runs and reports a status (no path filters).
+# No job uses a secret: none exists for CI, and pull_request runs from forks get none anyway.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # One place to change the emulator API level (OD-017: fall back to 34 only if Maestro cannot drive 36).
+  ANDROID_API_LEVEL: "36"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+  JAVA_VERSION: "17"
+  MAESTRO_VERSION: "2.14.0"
+  # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
+  MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+  SUPABASE_CLI_VERSION: "3.7.0"
+  CI: "true"
+  TURBO_TELEMETRY_DISABLED: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:
+  lint-types:
+    name: lint-types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - name: Lint (ESLint, including fhr/no-literal-strings)
+        run: pnpm lint
+      - run: bash scripts/ci/timing.sh mark "lint"
+      - name: Type check (all packages, test files included)
+        run: pnpm typecheck
+      - run: bash scripts/ci/timing.sh mark "typecheck"
+      - name: i18n key check
+        run: node packages/i18n/src/check-keys.ts
+      - name: iOS prebuild smoke check (ADR-002 item 8)
+        run: pnpm --filter @fhr/mobile run check:ios-prebuild
+      - run: bash scripts/ci/timing.sh mark "i18n keys and iOS prebuild"
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - name: Unit tests (plain *.test.ts, no network, no Docker)
+        run: pnpm test
+      - run: bash scripts/ci/timing.sh mark "unit tests"
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      # Starts the local stack and applies backend/supabase/migrations. Services pgTAP does not need
+      # are excluded to save image pulls. The auth and storage services stay: they create the
+      # `auth` and `storage` schemas that migrations may reference.
+      - name: Start local Supabase and apply migrations
+        run: supabase start --workdir backend -x studio,mailpit,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta
+      - run: bash scripts/ci/timing.sh mark "supabase start"
+      - name: pgTAP (supabase test db)
+        run: pnpm db:test
+      - run: bash scripts/ci/timing.sh mark "pgTAP"
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  functions:
+    name: functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - name: Start local Supabase
+        run: supabase start --workdir backend
+      - run: bash scripts/ci/timing.sh mark "supabase start"
+      # The two secrets exist only for this run: random, masked, and written to a file outside the repo.
+      - name: Generate throwaway job secrets
+        run: |
+          set -euo pipefail
+          job_secret="$(openssl rand -hex 32)"
+          watchdog_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::${job_secret}"
+          echo "::add-mask::${watchdog_secret}"
+          umask 077
+          printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" > "${RUNNER_TEMP}/functions.env"
+          printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" >> "${GITHUB_ENV}"
+      - name: Serve Edge Functions in the background
+        run: |
+          set -euo pipefail
+          nohup supabase functions serve --workdir backend --env-file "${RUNNER_TEMP}/functions.env" > "${RUNNER_TEMP}/functions-serve.log" 2>&1 &
+          echo "functions serve started (pid $!)"
+      - name: Wait until the functions answer
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:54321/functions/v1/ops-status || true)"
+            case "${code}" in 000|502|503|504) ;; *) echo "functions answered with HTTP ${code} after ${i} tries"; exit 0 ;; esac
+            sleep 2
+          done
+          echo "::error::Edge Functions did not answer within 120 s. Last lines of the serve log follow."
+          tail -n 40 "${RUNNER_TEMP}/functions-serve.log" || true
+          exit 1
+      - run: bash scripts/ci/timing.sh mark "functions serve ready"
+      - name: Export local stack settings
+        run: |
+          set -euo pipefail
+          supabase status --workdir backend -o env > "${RUNNER_TEMP}/stack.env"
+          set -a; . "${RUNNER_TEMP}/stack.env"; set +a
+          publishable="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
+          if [ -z "${API_URL:-}" ] || [ -z "${publishable}" ] || [ -z "${DB_URL:-}" ]; then
+            echo "::error::supabase status -o env did not print API_URL, a publishable (or anon) key and DB_URL"
+            exit 1
+          fi
+          {
+            echo "SUPABASE_URL=${API_URL}"
+            echo "SUPABASE_PUBLISHABLE_KEY=${publishable}"
+            echo "SUPABASE_DB_URL=${DB_URL}"
+          } >> "${GITHUB_ENV}"
+      - name: Contract tests, backend
+        run: pnpm --filter @fhr/backend test:int
+      - name: Contract tests, ops
+        run: pnpm --filter @fhr/ops test:int
+      - run: bash scripts/ci/timing.sh mark "integration tests"
+      - name: Serve log on failure
+        if: failure()
+        run: tail -n 60 "${RUNNER_TEMP}/functions-serve.log" || true
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  golden:
+    name: golden
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - name: Extraction golden tests
+        run: pnpm test:golden
+      - run: bash scripts/ci/timing.sh mark "golden tests"
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  web-e2e:
+    name: web-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - name: Build the web app
+        run: pnpm --filter @fhr/web build
+      - run: bash scripts/ci/timing.sh mark "web build"
+      # Browser downloads are cached by lockfile hash (Playwright version changes the lockfile).
+      # System libraries are not cached, so --with-deps always runs; it is fast when browsers exist.
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Playwright browsers
+        run: pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
+      - run: bash scripts/ci/timing.sh mark "playwright install"
+      - name: Playwright (Chromium, Firefox, WebKit) and axe
+        run: pnpm e2e:web
+      - run: bash scripts/ci/timing.sh mark "playwright tests"
+      # Reports hold screenshots and traces of the synthetic home screen only.
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    # The budget is 20 minutes. The slice 1 spike may need more on a cold cache, so this allows 25
+    # and the job summary shows where the time went. Lower it to 20 once measured (docs/CI.md).
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      MAESTRO_OUT: ${{ github.workspace }}/maestro-out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Android SDK platform and build tools
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-${ANDROID_API_LEVEL}" "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
+          echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
+      - name: Allow KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - run: bash scripts/ci/timing.sh mark "setup, SDK, KVM"
+      - name: Expo prebuild (Android)
+        run: pnpm --filter @fhr/mobile run prebuild:android
+      - run: bash scripts/ci/timing.sh mark "prebuild"
+      - name: Gradle release build
+        run: pnpm --filter @fhr/mobile run build:apk
+      - name: Locate the APK
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find apps/mobile/android/app/build/outputs/apk -name '*.apk' -type f)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one APK under apps/mobile/android/app/build/outputs/apk, found ${#apks[@]}"
+            printf '%s\n' "${apks[@]}"
+            exit 1
+          fi
+          echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
+      - run: bash scripts/ci/timing.sh mark "gradle build"
+      - name: 16 KB page-size alignment (ADR-002 item 4)
+        run: zipalign -c -P 16 -v 4 "${APK_PATH}"
+      - name: Target SDK and permissions check
+        run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
+      # Emulator-only: sign with a key generated here and thrown away with the runner. The real
+      # signing key never reaches a pull_request job (ADR-008).
+      - name: Sign for the emulator when the build is unsigned
+        run: |
+          set -euo pipefail
+          if apksigner verify "${APK_PATH}" > /dev/null 2>&1; then
+            echo "APK already signed"
+            exit 0
+          fi
+          ks="${RUNNER_TEMP}/ci-only.keystore"
+          keytool -genkeypair -keystore "${ks}" -storepass ci-only-pass -keypass ci-only-pass -alias ci -keyalg RSA -keysize 2048 -validity 2 -dname "CN=ci-only" > /dev/null
+          apksigner sign --ks "${ks}" --ks-pass pass:ci-only-pass --key-pass pass:ci-only-pass "${APK_PATH}"
+          apksigner verify "${APK_PATH}"
+          rm -f "${ks}"
+      - name: Install Maestro (pinned version, checksum verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_ZIP_SHA256}  ${RUNNER_TEMP}/maestro.zip" | sha256sum -c -
+          unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
+          echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "${GITHUB_PATH}"
+      - run: bash scripts/ci/timing.sh mark "APK checks and Maestro install"
+      - name: Restore the AVD snapshot cache
+        id: avd-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
+      - name: Create the AVD and a snapshot (cache miss only)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "AVD snapshot generated for the cache"
+      - run: bash scripts/ci/timing.sh mark "AVD create or restore"
+      - name: Boot the emulator and run the Maestro flows
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          disable-animations: true
+          script: bash scripts/ci/run-maestro.sh
+      - run: bash scripts/ci/timing.sh mark "emulator shutdown"
+      # Maestro debug output holds screenshots and logs of the synthetic home screen only. Nothing else is uploaded.
+      - name: Upload Maestro output on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-output
+          path: ${{ env.MAESTRO_OUT }}
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # CodeQL uploads its results; this job only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - name: Repository hygiene (protected tests present, no private-fixtures, env or key files)
+        run: node scripts/ci/check-repo-hygiene.mjs
+      - name: Secret-pattern scan over the tracked tree
+        run: node scripts/ci/secret-scan.mjs
+      - uses: ./.github/actions/setup
+      - run: bash scripts/ci/timing.sh mark "hygiene, secret scan, install"
+      - name: Dependency audit (production, high and above)
+        run: pnpm audit --audit-level high --prod
+      - name: Licence allowlist
+        run: node scripts/ci/check-licenses.mjs
+      - run: bash scripts/ci/timing.sh mark "audit and licences"
+      # Fork and Dependabot pull requests get a read-only token, so CodeQL cannot upload there. The
+      # owner's own branches and main are always analysed, and Dependabot bumps are analysed once merged.
+      - name: CodeQL init
+        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - name: CodeQL analyze
+        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:javascript-typescript
+      - run: bash scripts/ci/timing.sh mark "CodeQL"
+      - if: always()
+        run: bash scripts/ci/timing.sh summary
