@@ -22,6 +22,8 @@ const BLOCKED_PERMISSIONS = [
   'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.WAKE_LOCK',
   'android.permission.FOREGROUND_SERVICE',
+  // expo-screen-capture 58.0.6 merges this (API 34+, screenshot detection) for a listener the app does not use; FLAG_SECURE needs no permission.
+  'android.permission.DETECT_SCREEN_CAPTURE',
 ];
 
 // en-XA is the pseudo-locale for STORY-093; per-app locale selection needs it listed here.
