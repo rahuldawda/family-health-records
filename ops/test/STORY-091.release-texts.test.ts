@@ -89,6 +89,18 @@ describe('STORY-091 shipped consent text versions', () => {
   });
 });
 
+/** Promises in the shipped consent texts that need a feature: download (STORY-087) and deletion (STORY-088). Pure, so it can be self-tested. */
+export const PROMISE_KEYS = ['consent.family.withdraw', 'policy.choices.c1', 'policy.choices.c3'] as const;
+export function unmetPromises(cat: Record<string, string>, done: ReadonlySet<string>): string[] {
+  const unmet: string[] = [];
+  const text = PROMISE_KEYS.map((k) => cat[k] ?? '').join('\n');
+  if (/download|save a copy|copy of (your|everything)/i.test(text) && !done.has('STORY-087')) unmet.push('STORY-087 (data download) is promised by the shipped texts but not marked done');
+  if (/delet|remove (your|my)/i.test(text) && !done.has('STORY-088')) unmet.push('STORY-088 (account deletion) is promised by the shipped texts but not marked done');
+  return unmet;
+}
+/** Marker in docs/STATUS.md: a line `- STORY-087: done ...` (optionally with the PR link or test evidence after it). */
+export const doneStories = (status: string): Set<string> => new Set([...status.matchAll(/^- (STORY-\d+): done\b/gm)].map((m) => m[1]!));
+
 describe('STORY-091 release gate: no placeholder in any text the user can read (only with FHR_RELEASE_GATES=1)', () => {
   skippedOutsideRelease('STORY-091 [release only: set FHR_RELEASE_GATES=1] placeholder gates are skipped here so PR CI does not wait on owner data', () => {});
 
@@ -102,5 +114,22 @@ describe('STORY-091 release gate: no placeholder in any text the user can read (
     const cat = Object.values(catalogue()).join('\n');
     expect(cat, 'the privacy text must say where the storage companies are').toMatch(/region|India|Mumbai/i);
     expect(cat).not.toMatch(/outside India:\s*\[/i);
+  });
+});
+
+describe('STORY-091 release gate: the consent texts do not promise what is not built (only with FHR_RELEASE_GATES=1)', () => {
+  it('STORY-091 self-test: the promise check needs STORY-087 for a download promise and STORY-088 for a deletion promise, and reads the STATUS.md marker', () => {
+    const cat = { 'consent.family.withdraw': 'You can delete your account in the app.', 'policy.choices.c1': 'You can download everything we keep about you.', 'policy.choices.c3': 'Withdraw consent.' };
+    expect(unmetPromises(cat, new Set())).toHaveLength(2);
+    expect(unmetPromises(cat, new Set(['STORY-087']))).toHaveLength(1);
+    expect(unmetPromises(cat, new Set(['STORY-087', 'STORY-088']))).toEqual([]);
+    expect(unmetPromises({ 'policy.choices.c1': 'Ask the owner.' }, new Set())).toEqual([]);
+    expect(unmetPromises({}, new Set())).toEqual([]);
+    expect(doneStories('# Status\n- STORY-087: done (PR #12)\n- STORY-088: in progress\n  - STORY-089: done\n')).toEqual(new Set(['STORY-087']));
+  });
+
+  releaseOnly('STORY-091 [release only] STORY-087 and STORY-088 are marked done in docs/STATUS.md (line "- STORY-0xx: done"), or the shipped texts no longer promise download or deletion', () => {
+    const status = readFileSync(join(root, 'docs/STATUS.md'), 'utf8');
+    expect(unmetPromises(catalogue(), doneStories(status))).toEqual([]);
   });
 });
