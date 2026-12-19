@@ -215,6 +215,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@fhr/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@fhr/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -288,6 +291,9 @@ importers:
       '@types/react':
         specifier: 19.3.0
         version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
       react-dom:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
@@ -300,6 +306,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fhr/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@fhr/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

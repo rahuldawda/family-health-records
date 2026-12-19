@@ -1,0 +1,55 @@
+import { useTranslation } from 'react-i18next';
+import { PageTitle } from './Heading.tsx';
+
+export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
+
+/** SI-2 You are invited. The preview shows only family name, inviter first name and the count; "Join" starts consent, not Google. */
+export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <main className="page">
+      <PageTitle>{t('signin.invite.title')}</PageTitle>
+      <div data-testid="invite-preview">
+        {p.preview ? (
+          <>
+            <p>{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })}</p>
+            <p>{t('signin.invite.people', { count: p.preview.memberCount })}</p>
+          </>
+        ) : p.loading ? (
+          <p role="status">{t('signin.invite.loading')}</p>
+        ) : p.failed ? (
+          <p role="alert" className="error-text">{t('signin.invite.previewFailed')}</p>
+        ) : (
+          <p>{t('signin.invite.unknownBody')}</p>
+        )}
+      </div>
+      {p.error ? <p role="alert" className="banner banner-error">{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</p> : null}
+      {p.failed ? (
+        <button type="button" className="btn btn-primary" onClick={p.onRetry}>{t('common.tryAgain')}</button>
+      ) : (
+        <>
+          <button type="button" className="btn btn-primary" data-testid="invite-join" aria-disabled={!p.preview} onClick={() => { if (p.preview) p.onJoin(); }}>{t('signin.invite.cta')}</button>
+          <p className="note">{t('signin.invite.next')}</p>
+          <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
+        </>
+      )}
+    </main>
+  );
+}
+
+export type ProblemKind = 'unknown' | 'expired' | 'used' | 'member';
+
+/** SI-3. One screen, variants; unknown, used and expired links from the preview all show the same "unknown" words. */
+export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBack: () => void }) {
+  const { t } = useTranslation();
+  const title = kind === 'expired' ? t('signin.problem.expired') : kind === 'used' ? t('signin.problem.used') : kind === 'member' ? t('signin.problem.member') : t('signin.problem.unknown');
+  return (
+    <main className="page">
+      <div data-testid="invite-problem">
+        <PageTitle className="page-title page-title-error">{title}</PageTitle>
+        {kind === 'member' ? null : <p>{t('signin.problem.ask')}</p>}
+      </div>
+      <button type="button" className="btn btn-primary" onClick={onBack}>{t('common.back')}</button>
+    </main>
+  );
+}

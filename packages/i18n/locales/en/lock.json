@@ -1,0 +1,12 @@
+{
+  "lock": {
+    "title": "Locked",
+    "hint": "Use your fingerprint, face or phone PIN.",
+    "unlock": "Unlock",
+    "setting": "Lock the app",
+    "on": "On",
+    "off": "Off",
+    "needsScreenLock": "Your phone needs a screen lock first",
+    "openSettings": "Open phone settings"
+  }
+}

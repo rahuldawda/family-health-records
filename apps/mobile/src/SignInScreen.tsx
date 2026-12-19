@@ -1,0 +1,29 @@
+import { useTranslation } from 'react-i18next';
+import { Banner, Body, Button, Screen, Title } from './kit.tsx';
+
+export type SignInStatus = 'idle' | 'busy' | 'offline' | 'cancelled' | 'failed';
+export interface SignInScreenProps {
+  onContinueWithGoogle: () => void;
+  onUseInvite: () => void;
+  onOpenPrivacy: () => void;
+  status?: SignInStatus;
+}
+
+/** SI-1. One filled button; no other sign-in method. A cancelled prompt looks exactly like idle (STORY-085 AC3). */
+export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy, status = 'idle' }: SignInScreenProps) {
+  const { t } = useTranslation();
+  const busy = status === 'busy';
+  return (
+    <Screen>
+      <Title>{t('signin.welcome.title')}</Title>
+      <Body>{t('signin.welcome.body1')}</Body>
+      <Body>{t('signin.welcome.body2')}</Body>
+      <Body>{t('signin.welcome.body3')}</Body>
+      {status === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
+      {status === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
+      <Button kind="primary" testID="signin-google" disabled={busy} onPress={onContinueWithGoogle} label={busy ? t('signin.status.loading') : t('signin.welcome.cta')} />
+      <Button kind="outlined" testID="signin-use-invite" onPress={onUseInvite} label={t('signin.welcome.useInvite')} />
+      <Button kind="text" testID="signin-privacy-link" onPress={onOpenPrivacy} label={t('signin.welcome.privacy')} />
+    </Screen>
+  );
+}

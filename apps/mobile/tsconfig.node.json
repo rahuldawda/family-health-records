@@ -2,6 +2,6 @@
   // Node-side code (CI scripts and their tests) is checked apart from the app: Expo's global types
   // make process.env.NODE_ENV required, which is wrong for plain Node scripts.
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": { "types": ["node"], "lib": ["ES2023", "DOM"], "jsx": "react-jsx" },
   "include": ["scripts", "test"]
 }
