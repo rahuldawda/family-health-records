@@ -33,3 +33,6 @@ blob-report/
 *backup-identity*
 *.dump
 *.dump.age
+
+# Subagents' isolated git worktrees
+.claude/worktrees/

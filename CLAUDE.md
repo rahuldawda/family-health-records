@@ -23,7 +23,8 @@ About 15 family members in India, invite-only. Infrastructure budget: strictly $
   relying on one, and cite URL and date in the PR or ADR. If you can't verify it, say so.
 - Done means: acceptance criteria met; the story ID (STORY-xxx) is in the test names; QA's
   acceptance tests pass unchanged; CI is green; the PR pastes the commands you ran and their
-  real output. Small PRs, conventional commits, no direct pushes to `main`.
+  real output; README.md is updated when setup, layout or commands change. Small PRs,
+  conventional commits, no direct pushes to `main`.
 
 ## If you are a subagent
 You can't ask the owner questions and you don't delegate further. If something blocks you,
