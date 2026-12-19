@@ -16,12 +16,15 @@ afterAll(async () => { await db?.close(); });
 beforeEach(async () => { await freshFamily(db); });
 
 const run = () => fetch(`${SUPABASE_URL}/functions/v1/remove-orphan-auth-users`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-job-secret': jobSecret }, body: '{}' });
-async function orphan(email: string, ageHours: number, withClaim = true) {
+// A claim lives 10 minutes, so its age is expires_at + 10 min back from now: 'fresh' was made seconds ago (expires in about 10 minutes),
+// 'old' was made about 25 hours ago (expired about 24 h 50 min ago). There is no created_at column in the contract.
+async function orphan(email: string, ageHours: number, claim: 'none' | 'fresh' | 'old' = 'fresh') {
   const id = crypto.randomUUID();
   await db.exec(`insert into auth.users (id, email, created_at) values ('${id}', '${email}', now() - interval '${ageHours} hours')`);
-  if (withClaim) {
+  if (claim !== 'none') {
     const token = await newInvite(db);
-    await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) select '${email}', id, now() + interval '5 minutes', 'Orphan', 'standin-sub-' || split_part('${email}', '@', 1) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
+    const expires = claim === 'fresh' ? `now() + interval '5 minutes'` : `now() - interval '25 hours'`;
+    await db.exec(`insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) select '${email}', id, ${expires}, 'Orphan', 'standin-sub-' || split_part('${email}', '@', 1) from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`);
   }
   return id;
 }
@@ -29,13 +32,21 @@ const exists = async (id: string) => (await db.rows(`select count(*) from auth.u
 const claims = async (email: string) => (await db.rows(`select count(*) from public.invite_claims where email = '${email}'`))[0]![0];
 
 describe('STORY-091 orphan auth users are purged after 24 hours', () => {
-  it('STORY-091 an auth user with no membership, older than 24 hours, is removed together with their claim', async () => {
-    const id = await orphan('old-orphan@example.test', 25);
+  it('STORY-091 an orphan older than 24 hours is removed together with its claims that are older than 24 hours', async () => {
+    const id = await orphan('old-orphan@example.test', 25, 'old');
     const res = await run();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ processed: 1 });
     expect(await exists(id)).toBe(false);
     expect(await claims('old-orphan@example.test')).toBe('0');
+  });
+
+  it('STORY-091 L10 a claim younger than 24 hours survives the purge even when its auth user is an old orphan (the person may be retrying the join)', async () => {
+    const id = await orphan('retrying@example.test', 25, 'fresh');
+    const res = await run();
+    expect(await res.json()).toEqual({ processed: 1 });
+    expect(await exists(id)).toBe(false);
+    expect(await claims('retrying@example.test')).toBe('1');
   });
 
   it('STORY-091 an orphan younger than 24 hours is kept, with their claim, so a join in progress is never cut off', async () => {
@@ -66,7 +77,7 @@ describe('STORY-091 orphan auth users are purged after 24 hours', () => {
 
   it('STORY-091 in one run only the old orphans go: old orphan removed, young orphan and member kept, and the count is exact', async () => {
     const oldA = await orphan('old-a@example.test', 30);
-    const oldB = await orphan('old-b@example.test', 100, false);
+    const oldB = await orphan('old-b@example.test', 100, 'none');
     const young = await orphan('young@example.test', 1);
     await db.exec(`update auth.users set created_at = now() - interval '48 hours' where id = '${IDS.owner}'`);
     const removedMember = crypto.randomUUID();
