@@ -85,3 +85,11 @@ packages/core/test/STORY-085.oidc-override.test.ts
 apps/mobile/test/STORY-085.google-adapter.test.ts
 apps/web/test/STORY-085.google-adapter.test.ts
 ops/test/STORY-091.release-texts.test.ts
+# Slice 2 tests added by implementers, reviewed and recommended by the qa-lead 19 Dec 2026
+apps/mobile/test/STORY-078.device-auth.test.ts
+apps/mobile/test/STORY-078.secure-screens.test.ts
+apps/mobile/test/STORY-085.e2e-network.test.ts
+packages/core/test/STORY-067.join-invite.test.ts
+packages/core/test/STORY-078.lock-reason.test.ts
+packages/core/test/STORY-085.backend-api.test.ts
+apps/web/test/STORY-085.google-redirect.test.ts
