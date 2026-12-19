@@ -26,4 +26,9 @@ describe('STORY-078 device authentication', () => {
     const bad = la({ success: true }); bad.getEnrolledLevelAsync.mockRejectedValue(new Error('x'));
     expect(await createDeviceAuth(bad, p).deviceHasScreenLock()).toBe(false);
   });
+  it('STORY-078 AC6 with no screen lock authenticate() is unavailable and shows no prompt', async () => {
+    const a = la({ success: true }, 0);
+    expect(await createDeviceAuth(a, p).authenticate()).toBe('unavailable');
+    expect(a.authenticateAsync).not.toHaveBeenCalled();
+  });
 });

@@ -1,6 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 
-// The release APK must request android.permission.INTERNET only (docs/compliance/DATA_INVENTORY.md,
+// The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
 // scripts/check-target-sdk.ts verifies the built APK. Add to this list when a library adds another.
 const BLOCKED_PERMISSIONS = [
@@ -17,7 +17,6 @@ const BLOCKED_PERMISSIONS = [
   'android.permission.RECORD_AUDIO',
   'android.permission.CAMERA',
   'android.permission.USE_FINGERPRINT',
-  'android.permission.USE_BIOMETRIC',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.WAKE_LOCK',
@@ -42,7 +41,8 @@ const config: ExpoConfig = {
     // never sign it with the release key; the real id replaces it before slice 10.
     package: 'dev.fhr.app',
     allowBackup: false,
-    permissions: ['android.permission.INTERNET'],
+    // INTERNET, plus USE_BIOMETRIC for the app lock (docs/compliance/DATA_INVENTORY.md, "Android permissions"; USE_FINGERPRINT stays blocked).
+    permissions: ['android.permission.INTERNET', 'android.permission.USE_BIOMETRIC'],
     blockedPermissions: BLOCKED_PERMISSIONS,
   },
   ios: {

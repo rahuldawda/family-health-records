@@ -5,7 +5,7 @@
 //    (BiometricManager.Authenticators BIOMETRIC_STRONG | DEVICE_CREDENTIAL);
 //  - getEnrolledLevelAsync() returns SecurityLevel 0 NONE, 1 SECRET (screen lock set), 2 BIOMETRIC_WEAK, 3 BIOMETRIC_STRONG.
 // Results map to the four outcomes core's decideLockToggle takes.
-// PERMISSION: the library's manifest declares USE_BIOMETRIC and USE_FINGERPRINT; app.config.ts blocks both today. See the report.
+// PERMISSION: USE_BIOMETRIC is allowed (DATA_INVENTORY.md, Android permissions); USE_FINGERPRINT stays blocked in app.config.ts.
 
 export type AuthOutcome = 'success' | 'cancelled' | 'failed' | 'unavailable';
 
@@ -29,6 +29,8 @@ export function createDeviceAuth(la: LocalAuthLike, prompt: { message: string; c
       try { return (await la.getEnrolledLevelAsync()) >= SECRET; } catch { return false; }
     },
     async authenticate(): Promise<AuthOutcome> {
+      // No screen lock on the phone: report it, never skip the lock silently and never open a prompt that cannot be answered.
+      if (!(await this.deviceHasScreenLock())) return 'unavailable';
       try {
         const r = await la.authenticateAsync({
           promptMessage: prompt.message,

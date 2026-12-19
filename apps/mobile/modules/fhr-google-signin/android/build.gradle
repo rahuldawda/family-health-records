@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.fhr.googlesignin'
+version = '0.0.0'
+
+android {
+  namespace "dev.fhr.googlesignin"
+  defaultConfig {
+    versionCode 1
+    versionName '0.0.0'
+  }
+}
+
+// Exact versions, no ranges. UNVERIFIED as "latest stable": maven.google.com redirects to dl.google.com, which this build session could not
+// reach. googleid 1.1.1 and the GetGoogleIdOption.Builder().setNonce(...) call are taken from the published npm package
+// react-native-credentials-manager 0.9.1 (android/build.gradle and CredentialHandler.kt). CI's android job proves they resolve and compile.
+dependencies {
+  implementation "androidx.credentials:credentials:1.5.0"
+  implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
+  implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+}
