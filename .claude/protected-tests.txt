@@ -1,3 +1,35 @@
 # Approved acceptance tests: one repo-relative path per line.
 # The Edit/Write tools and common shell write commands are blocked on these files, and only the
 # team lead can change this list. CI and code review remain the real gate.
+
+# Slice 1 (walking skeleton), approved by the team lead 19 Dec 2026. Contract: docs/testing/SLICE1_ACCEPTANCE.md
+apps/mobile/test/STORY-095.check-target-sdk.test.ts
+apps/mobile/test/STORY-095.target-sdk.test.ts
+backend/supabase/functions/tests/STORY-082.purge-stubs.int.test.ts
+backend/supabase/functions/tests/STORY-097.ops-heartbeat.int.test.ts
+backend/supabase/functions/tests/STORY-099.ops-usage.int.test.ts
+backend/supabase/tests/STORY-058_rls_all_tables.test.sql
+backend/supabase/tests/STORY-097_job_heartbeats.test.sql
+docs/testing/SLICE1_ACCEPTANCE.md
+e2e/mobile/STORY-093-pseudo-locale.yaml
+e2e/mobile/STORY-095-api36-smoke.yaml
+e2e/web/STORY-093-home-smoke.spec.ts
+ops/test/STORY-082.purge-workflow.test.ts
+ops/test/STORY-097.keepalive-workflow.test.ts
+ops/test/STORY-097.keepalive.int.test.ts
+ops/test/STORY-097.keepalive.test.ts
+ops/test/STORY-097.ops-status.int.test.ts
+ops/test/STORY-097.watchdog.test.ts
+ops/test/STORY-098.backup-script.test.ts
+ops/test/STORY-098.backup-workflow.test.ts
+ops/test/STORY-098.restore-test.test.ts
+ops/test/STORY-098.restore-workflow.test.ts
+ops/test/STORY-098.retention-check.test.ts
+ops/test/STORY-099.bucket-private.test.ts
+ops/test/STORY-099.storage-alert.test.ts
+ops/test/STORY-099.usage-workflow.test.ts
+ops/test/helpers/fakes.ts
+ops/test/helpers/workflow.ts
+packages/i18n/test/STORY-093.catalogue-keys.test.ts
+packages/i18n/test/STORY-093.formatting.test.ts
+packages/i18n/test/STORY-093.no-literal-strings.test.ts
