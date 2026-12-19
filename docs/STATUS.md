@@ -60,6 +60,28 @@ Don't try workarounds for missing access.
   needs adding. When you next renew that token, use the narrower permission list in OWNER_SETUP.
 - Dependabot opened #5 (npm minor and patch) and #6 (npm major). Not reviewed yet; they go through CI and review
   like any other PR. #6 may need ADR-001 checks (pinned versions).
+- **CI budget: warm `android` is 22.4 min, over the 20-minute target** (ADR-008; PR #9, run 50524982072). The Gradle,
+  pnpm and AVD caches all hit, but the Gradle build still takes 12.6 min, mostly native compilation. The emulator
+  and Maestro take about 9 min, and the issue #3 fix adds an estimated 2.5 to 5 min until measured. Options:
+  A) affected-only jobs, so `android` builds and tests only when mobile code, shared packages or CI change, and
+  passes "not affected" otherwise (being built now; planned anyway);
+  B) on PRs, build only the x86_64 ABI the emulator runs; arm64-v8a and its 16 KB check run on `main` and nightly,
+  so arm64 problems show up after merge, not before;
+  C) accept about 22 to 27 min for PRs that touch mobile.
+  Recommendation: A now, then B if PRs that touch mobile are still over 20 min. B's saving isn't measured yet.
+- **An agent is waiting for you:** the devops agent building the CI-speed change stopped at a permission prompt
+  for a shell command after you logged off. Answer it, or tell the team lead to restart that work.
+- For information, slice 2 decisions the team lead made overnight (details in the slice 2 test PR):
+  - Q1: the slice 1 screen becomes the signed-in Home, and the slice 1 smoke tests sign in first.
+  - Q3: the first owner is created by an owner-run script that makes the family and an owner invite. The founder
+    then joins through the normal consent flow (compliance agrees).
+  - Q5: consent is withdrawn by "Withdraw consent and delete my account" in Settings, through one server
+    function.
+  - Q6: the Doctor Mode lock rules as the qa-lead read them.
+  - A sign-in that never joins a family is purged after 7 days (the existing `remove-orphan-auth-users` job).
+- For later, not blocking: the Google OAuth client IDs for the manual real-Google check each release (OD-019,
+  RELEASE_GATES G17), and counsel review of the DPDP reading in docs/compliance/. The official DPDP sources
+  couldn't be reached from the cloud session, so that reading is unverified.
 - The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
 
 | Slice | State | PRs | Evidence |
