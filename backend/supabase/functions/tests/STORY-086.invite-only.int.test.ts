@@ -22,8 +22,9 @@ async function expectInviteOnly(res: Response) {
 const auth = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(`${SUPABASE_URL}/auth/v1${path}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: PUBLISHABLE_KEY, ...headers }, body: JSON.stringify(body) });
 /** A refused attempt leaves no trace: no auth user for that email, no anonymous user, nothing new in our tables. */
-async function expectNothingCreated(email: string) {
-  expect(await counts(db, email)).toEqual([...NOTHING_NEW]);
+async function expectNothingCreated(email: string, claimsSeeded = 0) {
+  // index 4 is invite_claims: a test that seeds a live claim by hand starts with that many, and the refused attempt must not add or consume any
+  expect(await counts(db, email)).toEqual(NOTHING_NEW.map((n, i) => (i === 4 ? claimsSeeded : n)));
   expect(await db.rows(`select count(*) from auth.users where is_anonymous or email = '${email}' or phone is not null`)).toEqual([['0']]);
 }
 async function liveClaimFor(email: string) {
@@ -65,7 +66,7 @@ describe('STORY-086 sign-up by invitation only', () => {
       ['anonymous signup', await auth('/signup', {})],
     ];
     for (const [name, res] of attempts) expect(res.status, `${name}: ${await res.clone().text()}`).toBeGreaterThanOrEqual(400);
-    await expectNothingCreated(who('sister'));
+    await expectNothingCreated(who('sister'), 1);
   });
 
   it('STORY-086 H1 a Google ID token sent as provider "apple" is refused, and the OAuth redirect for github is not offered', async () => {
@@ -75,7 +76,7 @@ describe('STORY-086 sign-up by invitation only', () => {
     expect(apple.status).toBeGreaterThanOrEqual(400);
     const gh = await fetch(`${SUPABASE_URL}/auth/v1/authorize?provider=github`, { redirect: 'manual', headers: { apikey: PUBLISHABLE_KEY } });
     expect(gh.status, 'a redirect to GitHub would mean the provider is on').toBeGreaterThanOrEqual(400);
-    await expectNothingCreated(who('sister'));
+    await expectNothingCreated(who('sister'), 1);
   });
 
   it('STORY-086 H1 a Google ID token with no email claim is refused and creates no user', async () => {
@@ -83,7 +84,7 @@ describe('STORY-086 sign-up by invitation only', () => {
     const nonce = randomToken();
     const res = await signIn(await idToken('sister', nonce, { omitEmail: true }), nonce);
     expect(res.status).toBeGreaterThanOrEqual(400);
-    await expectNothingCreated(who('sister'));
+    await expectNothingCreated(who('sister'), 1);
   });
 
   it('STORY-086 AC2 a claim for email A does not let email B sign up', async () => {

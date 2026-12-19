@@ -100,9 +100,9 @@ describe('STORY-067 accept an invite: claim, sign-in, redeem', () => {
     const session = await signedIn('sister', token);
     const res = await fetch(`${process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'}/functions/v1/redeem-invite`, {
       method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
-      body: JSON.stringify({ token, role: 'owner', group_id: '00000000-0000-0000-0000-0000000000ff', consent: { privacy_notice: { text_version: 'p' }, family_visibility: { text_version: 'f' } }, method: 'button' }),
+      body: JSON.stringify({ token, role: 'owner', group_id: '00000000-0000-0000-0000-0000000000ff', consent: { privacy_notice: { text_version: TEXT_VERSIONS.privacy_notice }, family_visibility: { text_version: TEXT_VERSIONS.family_visibility } }, method: 'button' }),
     });
-    expect(res.status).toBe(200);
+    expect(res.status, await res.clone().text()).toBe(200);
     expect(await db.rows(`select role from public.memberships where account_id = '${session.user.id}'`)).toEqual([['viewer']]);
   });
 

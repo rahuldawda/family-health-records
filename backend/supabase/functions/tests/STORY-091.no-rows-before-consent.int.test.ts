@@ -2,7 +2,7 @@
 // profile, membership, claim or consent row. "Not now" is a client-only action (packages/core STORY-091.consent-flow.test.ts);
 // what the server must guarantee is that the pre-consent calls write none of those rows and that redeem refuses missing consent.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { NOTHING_NEW, counts, freshFamily, idToken, newInvite, openDb, prepare, preview, randomToken, redeem, requireEnv, signIn } from './helpers/flow.ts';
+import { NOTHING_NEW, counts, fn, freshFamily, idToken, newInvite, openDb, prepare, preview, randomToken, redeem, requireEnv, signIn } from './helpers/flow.ts';
 
 let db: Awaited<ReturnType<typeof openDb>>;
 beforeAll(async () => { requireEnv(); db = await openDb(); });
@@ -35,11 +35,15 @@ describe('STORY-091 no rows before consent', () => {
     const id = await idToken('sister', nonce);
     expect((await prepare(token, id, nonce)).status).toBe(200);
     const session = (await (await signIn(id, nonce)).json()) as { access_token: string };
-    for (const consent of [undefined, {}, { privacy_notice: { text_version: 'p' } }, { family_visibility: { text_version: 'f' } }, { privacy_notice: { text_version: '' }, family_visibility: { text_version: 'f' } }]) {
+    for (const consent of [null, {}, { privacy_notice: { text_version: 'p' } }, { family_visibility: { text_version: 'f' } }, { privacy_notice: { text_version: '' }, family_visibility: { text_version: 'f' } }]) {
       const r = await redeem(session.access_token, token, consent);
       expect(r.status, JSON.stringify(consent)).toBe(400);
       expect(await r.json()).toEqual({ error: 'consent_missing' });
     }
+    // a request with no consent field at all (the helper's default only applies when the argument is omitted, never to null)
+    const missing = await fn('redeem-invite', { token, method: 'button' }, { authorization: `Bearer ${session.access_token}` });
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toEqual({ error: 'consent_missing' });
     const [c] = await counts(db, 'sister@example.test').then((x) => [x]);
     expect(c!.slice(1, 4)).toEqual([0, 0, 0]); // accounts, profiles, memberships
     expect(c![5]).toBe(0); // consent records

@@ -1,7 +1,8 @@
 // STORY-091 AC2, AC3 in the browser: after the invite preview, four consent screens come BEFORE Google sign-in; each needs an
 // explicit action; "Not now" and "No, do not join" close the flow and nothing is stored. The database is checked at each step.
 // Contract: SLICE2_ACCEPTANCE.md section 7 (test ids consent-*). Copy is compliance-reviewer's (docs/compliance/CONSENT.md C2..C6);
-// this spec asserts structure and the claims in STORY-091, not the exact sentences.
+// this spec asserts structure and the claims in STORY-091, not the exact sentences. Numbering: the design's CN-1..CN-4 are CONSENT.md's C2, C3, C4, C6
+// (CN-1 = C2 what we keep, CN-2 = C3 family visibility, CN-3 = C4 where data lives, CN-4 = C6 please read).
 import { expect, test } from '@playwright/test';
 import { NOTHING_NEW, counts, freshFamily, newInvite } from '../support/flow.ts';
 import { IDENTITIES } from '../support/standin-oidc.ts';
@@ -49,9 +50,9 @@ test.describe('STORY-091 consent screens before sign-in (web)', () => {
     await expect(page.getByTestId('consent-body')).toContainText(/18 or over|18 or older|aged 18/i);
   });
 
-  test('STORY-091 compliance CN-2 lists the data kept and why, and says there are no ads and no sale of data', async ({ page }) => {
+  test('STORY-091 compliance CN-1 (CONSENT.md C2) lists the data kept and why, and says there are no ads and no sale of data', async ({ page }) => {
     await toConsent(page);
-    await page.getByTestId('consent-next').click();
+    await expect(page.getByTestId('consent-step')).toContainText('Step 1 of 4');
     const text = await page.getByTestId('consent-body').innerText();
     expect(text).toMatch(/name/i);
     expect(text).toMatch(/email/i);
