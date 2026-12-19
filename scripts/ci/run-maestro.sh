@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Runs inside android-emulator-runner once the emulator has booted (the `android` CI job).
 # Usage: run-maestro.sh english | pseudo. Needs on the environment: APK_PATH, MAESTRO_OUT.
-# Maestro and adb are on PATH.
+# Maestro and adb are on PATH. The slice 2 flows (english boot) also need: STANDIN_URL (the stand-in as the runner sees it),
+# SUPABASE_DB_URL, INVITE_ORIGIN, psql, and the local backend, stand-in and E2E APK that the `android` job starts (docs/CI.md).
+# The backend and the stand-in stay up for the pseudo boot too: its flow signs in as member "sister", who the english boot created.
+# RUN_NIGHTLY=1 adds the 5-minute lock flow.
 # Two emulator boots (issue #3: the mid-run zygote restart and its home-made readiness probe were flaky):
 #   english: the AVD snapshot boot, English system locale: STORY-095 smoke, then design screenshots.
 #   pseudo:  a second boot (snapshot load is fine; the workflow passes -no-snapshot-save so the en-XA
@@ -31,19 +34,33 @@ current_locale() { # the locale the framework applied, as "en-rXA"
 }
 
 restore_state() {
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
 }
 trap restore_state EXIT
 
-run_flow() {
-  local name="$1"
-  timeout 120 maestro test \
+run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
+  local name="$1"; shift
+  timeout "${FLOW_TIMEOUT:-120}" maestro test \
     --format junit \
     --output "${MAESTRO_OUT}/${name}.xml" \
     --debug-output "${MAESTRO_OUT}/${name}-debug" \
+    "$@" \
     "${FLOW_DIR}/${name}.yaml"
   bash scripts/ci/timing.sh mark "flow ${name}"
+}
+
+# Harness for the slice 2 flows (SLICE2_ACCEPTANCE.md section 7). The database is shared, so the order matters: the smoke flow signs in
+# as "sister" (STORY-095), then STORY-091 first (it ends with nothing stored), then STORY-067 (resets the data and creates member
+# "sister" through the real join), then the flows that need "sister" to exist.
+set_identity() { curl -fsS -X POST "${STANDIN_URL}/__identity" -d "{\"name\":\"$1\"}" > /dev/null; }
+seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints nothing else on stdout
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in INVITE_LINK | USED_INVITE_LINK) export "$k=$v" ;; esac
+  done < <(node scripts/ci/maestro-seed.ts seed)
+  [ -n "${INVITE_LINK:-}" ] && [ -n "${USED_INVITE_LINK:-}" ]
 }
 
 shoot() {
@@ -57,7 +74,29 @@ relaunch() {
 
 if [ "${MODE}" = "english" ]; then
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
+  # The smoke flow signs in first (Q1 = A), as member "sister": seed the family and the invites, so that she can join.
+  seed_invites
+  set_identity sister
   run_flow "STORY-095-api36-smoke" # blocking: a failure exits the script here
+  # Slice 2 flows, all blocking, in the English boot.
+  export FLOW_TIMEOUT=240
+  seed_invites
+  set_identity sister
+  run_flow "STORY-091-consent" -e "INVITE_LINK=${INVITE_LINK}"
+  bash scripts/ci/assert-no-rows.sh sister@example.test
+  bash scripts/ci/timing.sh mark "assert-no-rows after STORY-091"
+  seed_invites
+  set_identity sister
+  run_flow "STORY-067-accept-invite" -e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}"
+  run_flow "STORY-085-google-signin"
+  # The lock flows need a device credential: PIN 1234, removed again here and by restore_state.
+  adb shell locksettings set-pin 1234
+  run_flow "STORY-078-app-lock"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    FLOW_TIMEOUT=420 run_flow "STORY-078-lock-after-5-min"
+  fi
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  export FLOW_TIMEOUT=120
   # Design evidence, not a test: screenshots of the synthetic home screen for the design review
   # (light, dark, 200% font). They hold no data. Failures here never fail the job. They are taken only
   # if the device really is in English, so no file is ever labelled English when it is not.

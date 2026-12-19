@@ -43,6 +43,9 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.7.0
+      # Fails the deploy if any function code carries a CI-only test switch (security review M5).
+      - name: Release artefact check on the function code
+        run: node scripts/ci/check-no-standin-in-artefacts.ts backend/supabase/functions --skip-dir=tests
       # The variable may hold the bare ref or, by mistake, the project URL; both work.
       - name: Read the project ref
         env:

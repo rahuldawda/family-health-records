@@ -26,6 +26,10 @@ env:
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
   SUPABASE_CLI_VERSION: "3.7.0"
+  # Local Supabase Auth (backend/supabase/config.toml reads both with env()). CI-only dummy values, not secrets: the local
+  # stack is thrown away with the runner. The client id is the audience the stand-in provider puts in its tokens (OD-019).
+  GOOGLE_WEB_CLIENT_ID: "fhr-standin-client"
+  SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: "ci-dummy-not-a-secret"
   CI: "true"
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
@@ -164,6 +168,40 @@ jobs:
       - name: Start local Supabase
         run: supabase start --workdir backend
       - run: bash scripts/ci/timing.sh mark "supabase start"
+      - name: Export local stack settings
+        run: bash scripts/ci/export-stack-env.sh
+      # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
+      # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
+      # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
+      - name: Start the CI-only stand-in OIDC provider
+        env:
+          STANDIN_ISSUER: https://accounts.google.com
+          STANDIN_HOST: "0.0.0.0"
+        run: |
+          set -euo pipefail
+          nohup node e2e/support/standin-oidc.ts > "${RUNNER_TEMP}/standin-oidc.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:54990/.well-known/openid-configuration; then
+              echo "STANDIN_URL=http://127.0.0.1:54990" >> "${GITHUB_ENV}"
+              echo "stand-in up after ${i} tries"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::the stand-in provider did not start"; cat "${RUNNER_TEMP}/standin-oidc.log" || true; exit 1
+      # CI-only shim (owned by backend-engineer): a throwaway CA under $RUNNER_TEMP that is valid for accounts.google.com only, trusted by
+      # the local Auth container, plus a container that answers that name. Runs after supabase start and before functions serve. Auth
+      # restarts, so wait for it. The Edge Functions reach the stand-in's key set directly (a private address; the function refuses
+      # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
+      - name: Trust the stand-in in the local Auth container (CI-only shim)
+        run: |
+          set -euo pipefail
+          bash backend/supabase/scripts/ci-only/trust-standin.sh
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
+      - name: Wait for Auth to be healthy after its restart
+        run: bash scripts/ci/wait-for-auth.sh
+      - run: bash scripts/ci/timing.sh mark "stand-in and trust shim"
       # The two secrets exist only for this run: random, masked, and written to a file outside the repo.
       - name: Generate throwaway job secrets
         run: |
@@ -176,37 +214,13 @@ jobs:
           printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" > "${RUNNER_TEMP}/functions.env"
           printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
+        env:
+          FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
         run: |
           set -euo pipefail
-          nohup supabase functions serve --workdir backend --env-file "${RUNNER_TEMP}/functions.env" > "${RUNNER_TEMP}/functions-serve.log" 2>&1 &
-          echo "functions serve started (pid $!)"
-      - name: Wait until the functions answer
-        run: |
-          set -euo pipefail
-          for i in $(seq 1 60); do
-            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:54321/functions/v1/ops-status || true)"
-            case "${code}" in 000|502|503|504) ;; *) echo "functions answered with HTTP ${code} after ${i} tries"; exit 0 ;; esac
-            sleep 2
-          done
-          echo "::error::Edge Functions did not answer within 120 s. Last lines of the serve log follow."
-          tail -n 40 "${RUNNER_TEMP}/functions-serve.log" || true
-          exit 1
+          echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
+          FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-functions.sh
       - run: bash scripts/ci/timing.sh mark "functions serve ready"
-      - name: Export local stack settings
-        run: |
-          set -euo pipefail
-          supabase status --workdir backend -o env > "${RUNNER_TEMP}/stack.env"
-          set -a; . "${RUNNER_TEMP}/stack.env"; set +a
-          publishable="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
-          if [ -z "${API_URL:-}" ] || [ -z "${publishable}" ] || [ -z "${DB_URL:-}" ]; then
-            echo "::error::supabase status -o env did not print API_URL, a publishable (or anon) key and DB_URL"
-            exit 1
-          fi
-          {
-            echo "SUPABASE_URL=${API_URL}"
-            echo "SUPABASE_PUBLISHABLE_KEY=${publishable}"
-            echo "SUPABASE_DB_URL=${DB_URL}"
-          } >> "${GITHUB_ENV}"
       - name: Contract tests, backend
         run: pnpm --filter @fhr/backend test:int
       - name: Contract tests, ops
@@ -214,7 +228,7 @@ jobs:
       - run: bash scripts/ci/timing.sh mark "integration tests"
       - name: Serve log on failure
         if: failure()
-        run: tail -n 60 "${RUNNER_TEMP}/functions-serve.log" || true
+        run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
       - if: always()
         run: bash scripts/ci/timing.sh summary
 
@@ -240,7 +254,7 @@ jobs:
   web-e2e:
     name: web-e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -250,8 +264,64 @@ jobs:
       - run: bash scripts/ci/timing.sh mark "job start"
       - uses: ./.github/actions/setup
       - run: bash scripts/ci/timing.sh mark "setup and install"
-      - name: Build the web app
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      # The slice 2 specs sign in for real against the local stack: Supabase Auth, the invite Edge Functions, the database, and
+      # the stand-in standing in for Google. Services the specs never touch are excluded to save image pulls.
+      - name: Start local Supabase
+        run: supabase start --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
+      - name: Export local stack settings
+        run: bash scripts/ci/export-stack-env.sh
+      # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
+      # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
+      # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
+      - name: Start the CI-only stand-in OIDC provider
+        env:
+          STANDIN_ISSUER: https://accounts.google.com
+          STANDIN_HOST: "0.0.0.0"
+        run: |
+          set -euo pipefail
+          nohup node e2e/support/standin-oidc.ts > "${RUNNER_TEMP}/standin-oidc.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:54990/.well-known/openid-configuration; then
+              echo "STANDIN_URL=http://127.0.0.1:54990" >> "${GITHUB_ENV}"
+              echo "stand-in up after ${i} tries"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::the stand-in provider did not start"; cat "${RUNNER_TEMP}/standin-oidc.log" || true; exit 1
+      # CI-only shim (owned by backend-engineer): a throwaway CA under $RUNNER_TEMP that is valid for accounts.google.com only, trusted by
+      # the local Auth container, plus a container that answers that name. Runs after supabase start and before functions serve. Auth
+      # restarts, so wait for it. The Edge Functions reach the stand-in's key set directly (a private address; the function refuses
+      # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
+      - name: Trust the stand-in in the local Auth container (CI-only shim)
+        run: |
+          set -euo pipefail
+          bash backend/supabase/scripts/ci-only/trust-standin.sh
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
+      - name: Wait for Auth to be healthy after its restart
+        run: bash scripts/ci/wait-for-auth.sh
+      - name: Serve Edge Functions in the background
+        env:
+          FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+        run: |
+          set -euo pipefail
+          echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
+          FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-functions.sh
+      - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
+      # The E2E build flag (VITE_E2E_STANDIN) makes the Google step call window.__FHR_E2E_GOOGLE__, which the specs define.
+      # This build is for the specs only and is never deployed; the production build is checked in the security job.
+      - name: Build the web app (E2E build)
+        env:
+          VITE_E2E_STANDIN: "1"
+          VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
         run: pnpm --filter @fhr/web build
+      - name: Positive control, the E2E web build holds the test switch the release check looks for
+        run: node scripts/ci/check-release-artefacts.mjs --expect-found --web apps/web/dist
       - run: bash scripts/ci/timing.sh mark "web build"
       # Browser downloads are cached by lockfile hash (Playwright version changes the lockfile).
       # System libraries are not cached, so --with-deps always runs; it is fast when browsers exist.
@@ -263,9 +333,13 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
       - run: bash scripts/ci/timing.sh mark "playwright install"
+      # workers: 1 in the config: every spec shares the one local database and resets it.
       - name: Playwright (Chromium, Firefox, WebKit) and axe
         run: pnpm e2e:web
       - run: bash scripts/ci/timing.sh mark "playwright tests"
+      - name: Serve log on failure
+        if: failure()
+        run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
       # Reports hold screenshots and traces of the synthetic home screen only.
       - name: Upload Playwright report on failure
         if: failure()
@@ -319,6 +393,62 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
       - run: bash scripts/ci/timing.sh mark "setup, SDK, KVM"
+      # Slice 2 Maestro flows sign in against the local backend and the stand-in, which the emulator reaches at 10.0.2.2. The E2E build
+      # flags are build-time only; this APK is for the emulator, never a release. Its secret-free job rules are in docs/CI.md.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Start local Supabase
+        run: supabase start --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
+      - name: Export local stack settings
+        run: bash scripts/ci/export-stack-env.sh
+      # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
+      # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
+      # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
+      - name: Start the CI-only stand-in OIDC provider
+        env:
+          STANDIN_ISSUER: https://accounts.google.com
+          STANDIN_HOST: "0.0.0.0"
+        run: |
+          set -euo pipefail
+          nohup node e2e/support/standin-oidc.ts > "${RUNNER_TEMP}/standin-oidc.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:54990/.well-known/openid-configuration; then
+              echo "STANDIN_URL=http://127.0.0.1:54990" >> "${GITHUB_ENV}"
+              echo "stand-in up after ${i} tries"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::the stand-in provider did not start"; cat "${RUNNER_TEMP}/standin-oidc.log" || true; exit 1
+      # CI-only shim (owned by backend-engineer): a throwaway CA under $RUNNER_TEMP that is valid for accounts.google.com only, trusted by
+      # the local Auth container, plus a container that answers that name. Runs after supabase start and before functions serve. Auth
+      # restarts, so wait for it. The Edge Functions reach the stand-in's key set directly (a private address; the function refuses
+      # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
+      - name: Trust the stand-in in the local Auth container (CI-only shim)
+        run: |
+          set -euo pipefail
+          bash backend/supabase/scripts/ci-only/trust-standin.sh
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
+      - name: Wait for Auth to be healthy after its restart
+        run: bash scripts/ci/wait-for-auth.sh
+      - name: Serve Edge Functions in the background
+        env:
+          FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+        run: |
+          set -euo pipefail
+          echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
+          FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-functions.sh
+      - name: E2E build flags (emulator address of the local backend)
+        run: |
+          set -euo pipefail
+          {
+            echo "EXPO_PUBLIC_E2E_STANDIN=1"
+            echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
+            echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
+          } >> "${GITHUB_ENV}"
+      - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
       - name: Expo prebuild (Android)
         run: pnpm --filter @fhr/mobile run prebuild:android
       - run: bash scripts/ci/timing.sh mark "prebuild"
@@ -348,6 +478,8 @@ jobs:
         run: |
           bash scripts/ci/check-elf-alignment.sh --self-test
           bash scripts/ci/check-elf-alignment.sh "${APK_PATH}"
+      - name: Positive control, the E2E APK holds the test switch the release check looks for
+        run: node scripts/ci/check-release-artefacts.mjs --expect-found --apk "${APK_PATH}"
       - name: Target SDK and permissions check
         run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
       # Emulator-only: sign with a key generated here and thrown away with the runner. The real
@@ -404,8 +536,11 @@ jobs:
             ~/.android/adb*
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
       - run: bash scripts/ci/timing.sh mark "AVD create or restore"
-      - name: Boot the emulator and run the English flow
-        timeout-minutes: 10
+      - name: Boot the emulator and run the English flows (smoke and slice 2)
+        timeout-minutes: 15
+        env:
+          # The emulator reaches the host as 10.0.2.2; the harness (run-maestro.sh) talks to the stand-in and the database on the host.
+          INVITE_ORIGIN: http://10.0.2.2:4173
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ env.ANDROID_API_LEVEL }}
@@ -443,6 +578,9 @@ jobs:
       - run: bash scripts/ci/timing.sh mark "emulator shutdown (pseudo-locale boot)"
       # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
       # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
+      - name: Serve log on failure
+        if: failure()
+        run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
       - name: Upload Maestro output and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -477,6 +615,20 @@ jobs:
       - name: Licence allowlist
         run: node scripts/ci/check-licenses.mjs
       - run: bash scripts/ci/timing.sh mark "audit and licences"
+      # Release artefact check (security review M5): the production builds carry none of the CI-only test switches. The web build
+      # and the Android JS bundle are built here without any E2E flag; the Gradle APK of the android job is an E2E build, so the
+      # release APK itself is checked by the release workflow with the same script (docs/CI.md).
+      - name: Production web build (no E2E flag)
+        run: pnpm --filter @fhr/web build
+      - name: Production Android JS bundle and resolved Expo config (no E2E flag)
+        run: |
+          set -euo pipefail
+          pnpm --filter @fhr/mobile exec expo export --platform android --output-dir "${RUNNER_TEMP}/mobile-export"
+          mkdir -p "${RUNNER_TEMP}/expo-config"
+          pnpm --filter @fhr/mobile exec expo config --type public --json > "${RUNNER_TEMP}/expo-config/app.json"
+      - name: Release artefact check
+        run: node scripts/ci/check-release-artefacts.mjs --web apps/web/dist --dir "${RUNNER_TEMP}/mobile-export" --dir "${RUNNER_TEMP}/expo-config"
+      - run: bash scripts/ci/timing.sh mark "release artefact check"
       # Fork and Dependabot pull requests get a read-only token, so CodeQL cannot upload there. The
       # owner's own branches and main are always analysed, and Dependabot bumps are analysed once merged.
       - name: CodeQL init

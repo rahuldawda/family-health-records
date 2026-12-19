@@ -48,8 +48,8 @@ Gradle and AVD caches.
 | `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
-| `web-e2e` | build `@fhr/web`, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
-| `android` | JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flow STORY-095-api36-smoke on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 22.4 min (PR #9, run 50524982072: Gradle, pnpm and AVD caches hit; the Gradle build still 12.6 min, mostly native compilation; emulator and Maestro about 9 min). Both are before the second boot added for issue #3. The long pole; see "Budget risk" |
+| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
+| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 22.4 min (PR #9, run 50524982072: Gradle, pnpm and AVD caches hit; the Gradle build still 12.6 min, mostly native compilation; emulator and Maestro about 9 min). Both are before the second boot added for issue #3. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
@@ -147,6 +147,92 @@ The job limit (30 min) and the Gradle step limit (20 min) are safety nets, not t
 - `build:apk` is assumed to leave one APK under `apps/mobile/android/app/build/outputs/apk` (the job fails with
   a clear message otherwise) and to need no secrets. If it produces an unsigned APK, the job signs it with a key
   generated in the job and deleted after; the release key is never used in `ci.yml`.
+
+## Slice 2: local backend, the CI-only Google stand-in, and the release artefact check
+
+Contract: `docs/testing/SLICE2_ACCEPTANCE.md` section 7 and the guard test `ops/test/STORY-085.standin-not-in-prod.test.ts`.
+
+### What starts in which job
+| Job | Local Supabase | Stand-in | Trust shim | Edge Functions served | Build flag |
+|---|---|---|---|---|---|
+| `functions` | full `supabase start` | yes | yes | yes, log in `FUNCTIONS_LOG_FILE` | none |
+| `web-e2e` | `supabase start -x studio,mailpit,imgproxy,realtime,postgres-meta` | yes | yes | yes | `VITE_E2E_STANDIN=1` on the web build, plus `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| `android` | same exclusions as `web-e2e` | yes | yes | yes | `EXPO_PUBLIC_E2E_STANDIN=1`, `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` on prebuild and Gradle |
+| `db`, `security`, others | `db` only, as before | no | no | no | none |
+
+The pseudo-locale boot (second emulator step, quarantined, unchanged from PR #10) signs in as member "sister", created by STORY-067 in the English boot, so the local backend, the stand-in and the Edge Functions keep running between the two boots, and the E2E APK is reinstalled by the script on that boot.
+
+Order in each of those jobs: `supabase start`, `scripts/ci/export-stack-env.sh` (writes `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
+`SUPABASE_DB_URL` to `GITHUB_ENV`), the stand-in, `backend/supabase/scripts/ci-only/trust-standin.sh`,
+`scripts/ci/wait-for-auth.sh` (polls `/auth/v1/health` until Auth answers after the shim restarted it), then
+`scripts/ci/serve-functions.sh`.
+
+- **Stand-in:** `STANDIN_ISSUER=https://accounts.google.com STANDIN_HOST=0.0.0.0 node e2e/support/standin-oidc.ts`, port 54990
+  (the default). It binds `0.0.0.0` because the shim's container reaches it through the Docker gateway and the emulator through
+  `10.0.2.2`. The runner is a throwaway VM with no other service on it. `STANDIN_URL=http://127.0.0.1:54990` is for the host-side tests.
+- **Shim:** owned by backend-engineer (`backend/supabase/scripts/ci-only/`). It refuses to run unless `CI=true` and
+  `GITHUB_ACTIONS=true` (exit 78). Its CA is valid for `accounts.google.com` only, lives in `mktemp -d "$RUNNER_TEMP/standin-pki.XXXXXX"`,
+  and its private key is deleted straight after signing the leaf.
+- **JWKS override:** `FHR_TEST_OIDC_JWKS_URL=http://<Docker network gateway>:54990/jwks.json`, computed after the shim runs and written
+  to the Edge Functions env file only. The function refuses any host that is not loopback, private or `host.docker.internal`.
+  The issuer is never overridden.
+- **Env values:** `GOOGLE_WEB_CLIENT_ID=fhr-standin-client` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=ci-dummy-not-a-secret` are set at
+  the top of `ci.yml` (workflow level, because `config.toml` reads both with `env()` in every job that runs `supabase start`, `db`
+  included). They are dummy values for a local stack that disappears with the runner; they are not GitHub secrets and the owner adds nothing.
+- **Logs:** `functions serve` writes to `$RUNNER_TEMP/functions-serve.log`, named by `FUNCTIONS_LOG_FILE`, for the STORY-067 AC13 test.
+  The "Serve log on failure" step prints the last 60 lines of it (synthetic data only).
+
+### Rules from the guard test, and how they hold
+- Every job that touches the stand-in or the shim (`functions`, `web-e2e`, `android`) has no `environment:`, no `secrets.` and
+  `permissions: {contents: read}`. The test reads the parsed job, so do not add a `security-events` or other write permission to them.
+- No `upload-artifact` step uploads the PKI, a key, a certificate or a CA. The two uploads that exist are the Playwright report
+  and the Maestro output; neither path is near `$RUNNER_TEMP/standin-pki.*`.
+- The PKI is under `$RUNNER_TEMP` (done by the shim). `deploy-backend.yml` and the bootstrap script never mention `ci-only/`.
+- `config.toml` is never pushed from CI (`supabase config push` appears in no workflow).
+
+### Release artefact check (security review M5)
+`node scripts/ci/check-release-artefacts.mjs [--web dir] [--dir dir] [--apk file] [--expect-found]` fails if a build holds any of
+`__FHR_E2E_GOOGLE__`, `/__identity`, `10.0.2.2:54990`, `fhr-e2e` (the debug scheme, which also catches `fhr-e2e://identity`),
+`VITE_E2E_STANDIN` or `EXPO_PUBLIC_E2E_STANDIN`. It searches raw bytes as UTF-8 and UTF-16LE, so the Hermes bundle and the binary
+`AndroidManifest.xml` inside an APK are covered without a decoder. It prints file names and marker names, never content. The scan is
+`scripts/ci/check-no-standin-in-artefacts.ts <folder>...` (the path and exit codes 0, 1, 2 are fixed by the guard test); the `.mjs`
+wrapper adds APK unpacking (`unzip`) and the positive control.
+
+| Where | What is checked |
+|---|---|
+| `security` job, every PR and `main` | production `apps/web/dist` (no E2E flag), the `expo export --platform android` bundle, and `expo config --type public --json` (the scheme list). This is the release JS bundle and the release manifest's scheme, built the way a release is built |
+| `web-e2e`, `android` | positive control with `--expect-found`: the E2E web build and the E2E APK must contain a switch. It proves the scan works on those artefacts and that the flag took effect. If the flag is renamed, this fails and the markers are updated together |
+| the release workflow (slice 10, not written yet) | must run `check-release-artefacts.mjs --web <dist> --apk <release APK>` on the real artefacts before it drafts the release or deploys |
+
+The Gradle APK in the `android` job is an E2E build, so it cannot be the release APK. A second Gradle build only to check a manifest
+would add 10 to 15 minutes, which is why the PR check uses the Metro bundle and the resolved config instead.
+
+### Android job time: proposal (not implemented, for the team lead)
+Slice 2 adds to the `android` job: `supabase start` with the images pulled, the stand-in, the shim (one extra image, `node:22-alpine`),
+`functions serve`, four more Maestro flows in the English boot (STORY-091, 067, 085, 078, plus the seeding and the sign-in the smoke flow now does) and the second, quarantined pseudo-locale boot (issue #3) that reuses the same backend and stand-in, and the English-boot step limit goes from 10 to 15
+minutes (the pseudo boot step keeps its 6). The job already measured 15.7 to 20.8 min cold before this. My estimate is +3 to +6 min (UNMEASURED: no runner was available
+to me; the first PR run gives the real number in the job's Timings table). If the cold run goes over 20 minutes, options in order of
+preference:
+1. **Slice 2 flows only when mobile is affected, otherwise nightly.** The step keeps the name `android` and always runs the slice 1
+   smoke; the slice 2 flows and the backend start run only when `apps/mobile`, `packages/*`, `e2e/mobile`, `backend/supabase` or the
+   lockfile changed in the PR (a `git diff --name-only origin/main...` check in the first step, written to `GITHUB_ENV`), and always in
+   a new `nightly.yml` (cron) together with `STORY-078-lock-after-5-min` (`RUN_NIGHTLY=1`). The check stays one required status with a stable
+   name; the cost is that a backend-only PR is not exercised against the app by Maestro until the nightly run.
+2. **Start the backend while Gradle builds.** `supabase start`, the stand-in and the shim are independent of the Gradle build except for the
+   publishable key baked into the APK. The key of a local CLI stack is fixed per CLI version in practice (UNVERIFIED), so the build could
+   start in parallel with the backend. Saves 2 to 3 min, adds YAML complexity.
+3. ADR-008's fallbacks (shard Maestro, run the emulator on `main` only) as already listed under "Budget risk".
+
+### Open points for other agents (found while wiring)
+- **Cleartext HTTP on Android:** the E2E APK talks to `http://10.0.2.2:54321` and `http://10.0.2.2:54990`. A release build with
+  target SDK 36 refuses cleartext traffic unless the E2E build allows it (for example `usesCleartextTraffic` through
+  `expo-build-properties`, only when `EXPO_PUBLIC_E2E_STANDIN=1`). That is app config, not CI; the release check above fails if a
+  release carries `10.0.2.2:54990`, but it cannot see a cleartext flag.
+- **Invite link origin in Maestro:** `INVITE_ORIGIN` is `http://10.0.2.2:4173` in `ci.yml`, a guess (UNVERIFIED) at an origin the mobile
+  invite parser accepts. The android engineer must confirm the allowed origin for the E2E build.
+- **`psql` on the runner:** `scripts/ci/maestro-seed.ts` uses the `psql` that GitHub's ubuntu image ships, as `e2e/support/seed.ts`
+  already assumes for `web-e2e`. If it is missing, add the apt install used in the `db` job.
+- **Deploy workflows:** `deploy-backend.yml` runs `check-no-standin-in-artefacts.ts backend/supabase/functions --skip-dir=tests` before it links the project, so a deploy fails if function code carries a test switch. The guard test ignores that literal name (qa-lead, 477717f). A future web deploy or release workflow must do the same on its artefacts.
 
 ## How to re-run
 - One failed job: on the run page, "Re-run failed jobs" (or `gh run rerun <run-id> --failed`). A flaky pass must be
