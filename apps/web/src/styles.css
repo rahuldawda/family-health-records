@@ -120,3 +120,9 @@ dd { margin-inline-start: 0; }
 .btn-back { width: auto; margin-top: 0; }
 .btn-back::before { content: '\2190\00a0' / ''; }
 .row-info::before { content: '\2139\00a0\00a0' / ''; }
+
+/* Long words (and the en-XA padding) wrap instead of widening the page (WCAG 1.4.10 reflow). */
+body { overflow-wrap: anywhere; }
+.page > *, .home > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
+.btn { white-space: normal; }
+.field { box-sizing: border-box; }

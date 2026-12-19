@@ -45,6 +45,12 @@ export function formatDate(d: Date | string): string {
   }).format(date);
 }
 
+function pseudoResources<T>(node: T): T {
+  if (typeof node === 'string') return pseudoLocalize(node) as unknown as T;
+  if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, pseudoResources(v)])) as T;
+  return node;
+}
+
 export function createI18n(o: I18nOptions): I18n {
   const isDev = o.isDev ?? false;
   const pseudo = o.locale.toLowerCase() === PSEUDO_LOCALE.toLowerCase();
@@ -52,18 +58,18 @@ export function createI18n(o: I18nOptions): I18n {
   const resources = o.resources
     ? Object.fromEntries(Object.entries(o.resources).map(([l, tr]) => [l, { translation: tr }]))
     : bundledResources;
+  // en-XA transforms the message TEMPLATES before i18next fills in {{values}}, so names, dates and counts stay as they are (they are data).
+  const shown = pseudo ? pseudoResources(resources) : resources;
   const instance = i18next.createInstance();
-  instance.use({ type: 'postProcessor', name: 'fhrPseudo', process: (value: string) => pseudoLocalize(value) });
   void instance.init({
     lng,
     // In development a key missing in the locale shows its name even if English has it.
     fallbackLng: isDev ? false : 'en',
-    resources,
+    resources: shown,
     initAsync: false,
     interpolation: { escapeValue: false },
     returnEmptyString: false,
     parseMissingKeyHandler: (key: string) => key,
-    postProcess: pseudo ? ['fhrPseudo'] : false,
   });
   return {
     locale: o.locale,
