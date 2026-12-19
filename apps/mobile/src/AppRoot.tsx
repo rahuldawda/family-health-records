@@ -160,12 +160,12 @@ export function AppRoot() {
       if (policyOpen) { setPolicyOpen(false); return true; }
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
-      if (screen === 'consent') { consentBack.current?.(); return true; }
+      if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
       if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy]);
 
   async function doSignIn() {
     setStatus('busy');
