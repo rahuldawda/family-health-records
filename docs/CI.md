@@ -230,8 +230,7 @@ preference:
   invite parser accepts. The android engineer must confirm the allowed origin for the E2E build.
 - **`psql` on the runner:** `scripts/ci/maestro-seed.ts` uses the `psql` that GitHub's ubuntu image ships, as `e2e/support/seed.ts`
   already assumes for `web-e2e`. If it is missing, add the apt install used in the `db` job.
-- **Guard test conflict:** see the team lead's report; `deploy-backend.yml` cannot carry the string `check-no-standin-in-artefacts`
-  without failing the first guard test (the word "standin" outside the allowed files).
+- **Deploy workflows:** `deploy-backend.yml` runs `check-no-standin-in-artefacts.ts backend/supabase/functions --skip-dir=tests` before it links the project, so a deploy fails if function code carries a test switch. The guard test ignores that literal name (qa-lead, 477717f). A future web deploy or release workflow must do the same on its artefacts.
 
 ## How to re-run
 - One failed job: on the run page, "Re-run failed jobs" (or `gh run rerun <run-id> --failed`). A flaky pass must be
