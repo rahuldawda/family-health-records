@@ -1,7 +1,7 @@
 // Keyboard-only run (web-qa, chromium): the sign-in button and the whole consent flow are done with Tab, Space and Enter, never the mouse.
 // Not asserted: focus order of every control, only that each step can be reached and operated and that focus is visibly somewhere.
 import { expect, test, type Page } from '@playwright/test';
-import { NOTHING_NEW, counts, freshFamily, newInvite } from '../support/flow.ts';
+import { NOTHING_NEW, counts, freshFamily, joinThroughFlow, newInvite } from '../support/flow.ts';
 import { IDENTITIES } from '../support/standin-oidc.ts';
 import { db, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
 
@@ -22,6 +22,7 @@ async function tabTo(page: Page, testId: string) {
 
 test.describe('STORY-091 keyboard-only (web)', () => {
   test('STORY-085 AC2 the sign-in button is reachable with Tab and Enter signs in', async ({ page }) => {
+    await joinThroughFlow(db(), 'sister'); // a member who already joined; the consent tests below start from an unjoined invite
     await installStandIn(page);
     await page.goto('/');
     await expect(page.getByTestId('signin-google')).toBeVisible();
