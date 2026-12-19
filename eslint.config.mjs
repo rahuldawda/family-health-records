@@ -38,8 +38,14 @@ export default tseslint.config(
     },
   },
   {
-    // Scripts, tests and CLIs may print.
-    files: ['**/test/**', '**/*.test.*', '**/*.spec.*', 'ops/**', '**/scripts/**', 'e2e/**', '**/*.config.*'],
+    // Scripts, tests and CLIs may print. Globs name code extensions so ESLint never tries to
+    // parse the .sql, .yaml or .json files that sit in the same folders.
+    files: ['{**/test,**/scripts,ops,e2e}/**/*.{ts,tsx,js,mjs,cjs}', '**/*.{test,spec,config}.{ts,tsx,js,mjs,cjs}'],
     rules: { 'no-console': 'off' },
+  },
+  {
+    // Test doubles may use `any` for mocked shapes.
+    files: ['**/test/**/*.{ts,tsx}', '**/*.{test,spec}.{ts,tsx}', 'e2e/**/*.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 );
