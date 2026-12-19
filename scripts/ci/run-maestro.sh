@@ -29,6 +29,30 @@ echo "screen: $(adb shell wm size | tr -d '\r' | sed 's/.*: //'), density $(adb 
 adb install -r "${APK_PATH}"
 bash scripts/ci/timing.sh mark "adb install (${MODE})"
 
+# The invite flows open http://10.0.2.2:4173/join#t=... with openLink. Android 12 and later send an unverified http link to the browser
+# (Chrome's first-run screen showed up in run 50541204803's failure) unless the user has selected the app for that host, so select it here.
+# This runs once per boot, right after the install, so the pseudo boot (which reinstalls) gets it too. Nothing in the output is secret.
+# UNVERIFIED: that a bare IP host is accepted. Fallbacks, in order: the verified state with set-app-links, then disabling Chrome for the run
+# (an emulator, so harmless; it only removes the browser that would catch the link).
+select_app_links() {
+  adb shell pm set-app-links-user-selection --user 0 --package "${APP_ID}" true 10.0.2.2 2>&1 | tr -d '\r' || true
+  echo "--- pm get-app-links ${APP_ID}"
+  local links
+  links="$(adb shell pm get-app-links "${APP_ID}" 2>&1 | tr -d '\r' || true)"
+  echo "${links}"
+  if ! grep -q "10.0.2.2" <<< "${links}"; then
+    echo "10.0.2.2 is not listed for ${APP_ID}: trying pm set-app-links (verified state)"
+    adb shell pm set-app-links --package "${APP_ID}" 2 10.0.2.2 2>&1 | tr -d '\r' || true
+    links="$(adb shell pm get-app-links "${APP_ID}" 2>&1 | tr -d '\r' || true)"
+    echo "${links}"
+    if ! grep -q "10.0.2.2" <<< "${links}"; then
+      echo "still not listed: disabling Chrome for this emulator run so the invite link cannot open in the browser"
+      adb shell pm disable-user --user 0 com.android.chrome 2>&1 | tr -d '\r' || true
+    fi
+  fi
+}
+select_app_links
+
 current_locale() { # the locale the framework applied, as "en-rXA"
   adb shell am get-config 2> /dev/null | tr -d '\r' | grep -m1 -oE '(^|[-: ])[a-z]{2}-r[A-Z]{2}($|-)' | grep -oE '[a-z]{2}-r[A-Z]{2}' || true
 }
