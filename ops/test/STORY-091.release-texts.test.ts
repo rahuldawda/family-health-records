@@ -91,11 +91,14 @@ describe('STORY-091 shipped consent text versions', () => {
 
 /** Promises in the shipped consent texts that need a feature: download (STORY-087) and deletion (STORY-088). Pure, so it can be self-tested. */
 export const PROMISE_KEYS = ['consent.family.withdraw', 'policy.choices.c1', 'policy.choices.c3'] as const;
+/** Keys that exist only to describe account deletion ("change your mind for 7 days", "the app shows you the date"): present means promised. */
+export const DELETION_KEYS = ['deleteAccount.body', 'deleteAccount.told'] as const;
 export function unmetPromises(cat: Record<string, string>, done: ReadonlySet<string>): string[] {
   const unmet: string[] = [];
   const text = PROMISE_KEYS.map((k) => cat[k] ?? '').join('\n');
   if (/download|save a copy|copy of (your|everything)/i.test(text) && !done.has('STORY-087')) unmet.push('STORY-087 (data download) is promised by the shipped texts but not marked done');
-  if (/delet|remove (your|my)/i.test(text) && !done.has('STORY-088')) unmet.push('STORY-088 (account deletion) is promised by the shipped texts but not marked done');
+  const deletionDescribed = DELETION_KEYS.some((k) => (cat[k] ?? '').trim() !== '');
+  if ((/delet|remove (your|my)/i.test(text) || deletionDescribed) && !done.has('STORY-088')) unmet.push('STORY-088 (account deletion) is promised by the shipped texts but not marked done');
   return unmet;
 }
 /** Marker in docs/STATUS.md: a line `- STORY-087: done ...` (optionally with the PR link or test evidence after it). */
@@ -125,6 +128,11 @@ describe('STORY-091 release gate: the consent texts do not promise what is not b
     expect(unmetPromises(cat, new Set(['STORY-087', 'STORY-088']))).toEqual([]);
     expect(unmetPromises({ 'policy.choices.c1': 'Ask the owner.' }, new Set())).toEqual([]);
     expect(unmetPromises({}, new Set())).toEqual([]);
+    // the deletion texts themselves (7-day change of mind, the date shown at request time) are promises of STORY-088 even without the choices keys
+    expect(unmetPromises({ 'deleteAccount.body': 'You can change your mind for 7 days.' }, new Set())).toHaveLength(1);
+    expect(unmetPromises({ 'deleteAccount.told': 'The app shows you the date.' }, new Set())).toHaveLength(1);
+    expect(unmetPromises({ 'deleteAccount.body': 'You can change your mind for 7 days.' }, new Set(['STORY-088']))).toEqual([]);
+    expect(unmetPromises({ 'deleteAccount.body': '  ' }, new Set())).toEqual([]);
     expect(doneStories('# Status\n- STORY-087: done (PR #12)\n- STORY-088: in progress\n  - STORY-089: done\n')).toEqual(new Set(['STORY-087']));
   });
 

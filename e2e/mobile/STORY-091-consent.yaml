@@ -47,6 +47,21 @@ tags:
 - assertVisible:
     id: consent-agree
     enabled: true
+# (the box is ticked here) system Back on CN-2 goes one step back to CN-1 (it must not exit the app), and the box is unticked again when coming forward
+- pressKey: back
+- assertVisible:
+    id: consent-step
+    text: ".*Step 1 of 4.*"
+- tapOn:
+    id: consent-next
+- assertVisible:
+    id: consent-step
+    text: ".*Step 2 of 4.*"
+- assertVisible:
+    id: consent-understood
+    checked: false
+- tapOn:
+    id: consent-understood
 # "No, do not join" closes the flow
 - tapOn:
     id: consent-decline
