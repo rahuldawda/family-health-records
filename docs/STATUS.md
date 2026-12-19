@@ -12,8 +12,8 @@ in 2 files; Edge Function and ops integration 32 (5 files, local Supabase); web 
 Chromium, Firefox, WebKit, with axe at 360/768/1280 px, en-US/en-IN/en-XA); Maestro 2 flows on an API 36
 emulator; 16 KB ELF alignment of 48 native libraries (with a self-test that a 4 KB library fails); golden 0 (harness only; the first golden tests come with the parser in slice 5); plus a real
 backup and restore run (pg_dump through the local session pooler, age, S3 stand-in, restore: `ok`, `PASS`).
-CI wall clock: the `android` job, 15.7 to 17.2 min with a cold Gradle cache (every PR run so far was cold; one
-cold Gradle build took over 15 min); every other job is under 3 min. **The 20-minute budget is not proven yet:**
+CI wall clock: the `android` job, 15.7 to 20.8 min with a cold Gradle cache (every PR run so far was cold; the
+Gradle build alone varies from 11.6 to 16.4 min); every other job is under 3 min. **The 20-minute budget is not proven yet:**
 warm-cache time is measured on the first PR after this merge; over 20 min goes to the owner with options (ADR-008).
 
 Spikes settled (ADR-001, 002, 005, 007, 008): Maestro drives API 36 (no API 34 fallback); KVM works on the free

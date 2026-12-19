@@ -62,9 +62,9 @@ per PR.
   level stays one variable (`ANDROID_API_LEVEL`) in case that changes.
 - **Measured `android` job, cold Gradle cache (every slice 1 PR run was cold: the Gradle cache is
   written on `main` only):** 15.8 min (run 50491455295), 17.2 min (50493311206, with the locale
-  switch and screenshots), 15.7 min (50497236795, AVD restored from cache). The Gradle release build
-  alone took 11.6 to 13 min, and once more than 15 min (run 50495542435 hit a 15-minute step limit).
-  So a cold PR run is about 16 to 17 min and can approach or pass 20.
+  switch and screenshots), 15.7 min (50497236795, AVD restored from cache), 20.8 min (50498945611).
+  The Gradle release build alone took 11.6 to 16.4 min, so runner speed varies a lot. **A cold PR run is
+  15.7 to 20.8 min: it can pass the 20-minute budget.**
 - **Warm-cache time: not measured yet.** It needs `main` to run once and write the Gradle cache; the
   first PR after slice 1 merges measures it and the result is recorded here and in docs/CI.md. If a
   warm PR run is over 20 min, it goes to the owner with options (ADR-008 rules above: build only when
