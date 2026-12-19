@@ -122,7 +122,8 @@ Known issues and follow-ups (next ops PR unless noted):
 - Security M4 (restore-test parity checks), L2 (DB password on the command line), L3 (watchdog silent when
   Supabase is down), L6 (`allowBackup` check in the APK), L7 (check the `ops` branch rule).
 - STORY-098 AC6 "every table non-empty" must become a per-table list before the first legitimately empty table
-  (qa-lead, slice 2). STORY-098 AC8-9 (deletion replay) wait for slice 9.
+  (qa-lead, slice 3). Until then `scripts/ci/restore-fixture.sql` gives every slice 2 table one synthetic row in the `db` job, and every
+  new table needs a row added there. STORY-098 AC8-9 (deletion replay) wait for slice 9.
 - The migration and ops functions are deployed (#8), so the keep-alive now really runs `ping()` and records a
   heartbeat every day.
 - Deploy follow-up (security F2): add a test that a `db push` cut off between two migration files recovers on a

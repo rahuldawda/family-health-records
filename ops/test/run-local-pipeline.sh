@@ -74,6 +74,8 @@ psql "$local_db" -X -q -v ON_ERROR_STOP=1 -c "insert into public.job_heartbeats 
   select j, now() from unnest(array['keep-alive','backup','restore-test','usage','purge']) as j
   on conflict (job) do update set last_run_at = excluded.last_run_at" > /dev/null \
   || printf 'note: could not seed public.job_heartbeats (table missing?)\n' >&2
+# Slice 2 added nine tables; one synthetic row each, in foreign-key order (CI-only fixture, never applied to a real project).
+psql "$local_db" -X -q -v ON_ERROR_STOP=1 -f "$repo_root/scripts/ci/restore-fixture.sql" > /dev/null
 
 step "backup: pg_dump through the ${via}, age, upload"
 age-keygen -o "$work/backup-key.txt" > /dev/null 2>&1
