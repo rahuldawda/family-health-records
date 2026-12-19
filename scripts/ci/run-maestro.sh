@@ -27,35 +27,43 @@ bash scripts/ci/timing.sh mark "adb install"
 original_locale="$(adb shell getprop persist.sys.locale | tr -d '\r')"
 original_locale="${original_locale:-en-US}"
 
-wait_until_ready() {
-  # sys.boot_completed stays 1 across a zygote restart, so wait for the launcher to hold focus.
+system_server_pid() { adb shell pidof system_server 2> /dev/null | tr -d '\r' || true; }
+
+wait_until_ready() { # $1: the system_server pid from before the restart
+  # sys.boot_completed stays 1 across a zygote restart and the old launcher focus can linger, so wait
+  # for a NEW system_server first, then for the launcher to hold focus.
+  local old="$1" pid=""
   for _ in $(seq 1 90); do
-    if adb shell dumpsys window 2> /dev/null | grep -E 'mCurrentFocus=.*[Ll]auncher' > /dev/null; then
+    pid="$(system_server_pid)"
+    if [ -n "$pid" ] && [ "$pid" != "$old" ] && adb shell dumpsys window 2> /dev/null | grep -E 'mCurrentFocus=.*[Ll]auncher' > /dev/null; then
       adb shell input keyevent 82 > /dev/null 2>&1 || true # dismiss a keyguard if one shows
       return 0
     fi
     sleep 2
   done
-  echo "emulator not ready after the restart (no launcher focus in 180 s)"
+  echo "emulator not ready after the restart (no new system_server with launcher focus in 180 s)"
   return 1
 }
 
-set_system_locale() { # $1: a locale tag, or "" to unset
+current_locale() { # the locale the framework applied, as "en-rXA"
+  adb shell am get-config 2> /dev/null | tr -d '\r' | grep -m1 -oE '(^|[-: ])[a-z]{2}-r[A-Z]{2}($|-)' | grep -oE '[a-z]{2}-r[A-Z]{2}' || true
+}
+
+set_system_locale() { # $1: a locale tag such as en-XA or en-US
+  local want="$1" got="" attempt
   adb root > /dev/null
   adb wait-for-device
-  adb shell setprop persist.sys.locale "$1"
-  adb shell setprop ctl.restart zygote
-  sleep 5
-  wait_until_ready
-  # Check the locale the framework applied, not only the property.
-  local want="${1:-en-US}" got
-  # `am get-config` prints the configuration as dash-separated qualifiers, e.g. "...-en-rXA-ldltr-...".
-  got="$(adb shell am get-config 2> /dev/null | tr -d '\r' | grep -m1 -oE '(^|[-: ])[a-z]{2}-r[A-Z]{2}($|-)' | grep -oE '[a-z]{2}-r[A-Z]{2}' || true)"
-  echo "system locale: property=$(adb shell getprop persist.sys.locale | tr -d '\r') configuration=${got:-not reported}"
-  if [ -n "$got" ] && [ "$got" != "${want%%-*}-r${want##*-}" ]; then
-    echo "the locale ${want} did not take effect"
-    return 1
-  fi
+  for attempt in 1 2; do
+    local before; before="$(system_server_pid)"
+    adb shell setprop persist.sys.locale "$want"
+    adb shell setprop ctl.restart zygote
+    wait_until_ready "$before"
+    got="$(current_locale)"
+    echo "system locale (attempt ${attempt}): property=$(adb shell getprop persist.sys.locale | tr -d '\r') configuration=${got:-not reported}"
+    [ "$got" = "${want%%-*}-r${want##*-}" ] && return 0
+  done
+  echo "the locale ${want} did not take effect"
+  return 1
 }
 
 restore_state() {
@@ -95,12 +103,17 @@ relaunch() {
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
 }
 mkdir -p "${MAESTRO_OUT}/screens"
-{
-  shoot "en-XA-light"
-  set_system_locale "${original_locale}"
-  relaunch; shoot "en-light"
-  adb shell cmd uimode night yes; relaunch; shoot "en-dark"
-  adb shell settings put system font_scale 2.0; relaunch; shoot "en-dark-font-200"
-  adb shell cmd uimode night no; relaunch; shoot "en-light-font-200"
-} || true
+shoot "en-XA-light"
+# The English shots are taken only if the device really is back in English; otherwise they are skipped,
+# so no file is ever labelled English when it is not.
+if set_system_locale "${original_locale}"; then
+  {
+    relaunch; shoot "en-light"
+    adb shell cmd uimode night yes; relaunch; shoot "en-dark"
+    adb shell settings put system font_scale 2.0; relaunch; shoot "en-dark-font-200"
+    adb shell cmd uimode night no; relaunch; shoot "en-light-font-200"
+  } || true
+else
+  echo "English screenshots skipped: the locale reset did not take effect"
+fi
 bash scripts/ci/timing.sh mark "design screenshots"
