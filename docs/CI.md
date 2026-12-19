@@ -49,7 +49,7 @@ Gradle and AVD caches.
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
 | `web-e2e` | build `@fhr/web`, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
-| `android` | JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke then STORY-093-pseudo-locale (with en-XA as the emulator's system locale: a per-app locale does not survive the flow's clearState), then design screenshots. Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | about 15.8 min cold (Gradle 11.6, AVD creation 1.7, boot and flows 1.3). The long pole; see "Budget risk" |
+| `android` | JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke then STORY-093-pseudo-locale (with en-XA as the emulator's system locale: a per-app locale does not survive the flow's clearState), then design screenshots. Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | 15.7 to 17.2 min with a cold Gradle cache (Gradle 11.6 to 13 min, once over 15); warm-cache time not measured yet (needs `main` to run first). The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs`, `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
@@ -125,17 +125,19 @@ the Maestro script) and each flow's time. After the first three runs, replace th
 and lower the `android` `timeout-minutes` from 25 to 20.
 
 ## Budget risk (the `android` job)
-Cannot be settled without a run. Cold, the sum of setup (about 2 min), prebuild (1-2), Gradle release build with
-React Native native code (6-10, more if it compiles four ABIs), AVD creation (3-4), boot (1-3) and two flows
-(2-4) can pass 20 minutes. Levers, in the order I would pull them:
-1. Warm caches (Gradle on `main`, AVD snapshot): saves 5-8 minutes. This is built in.
-2. Build only the ABIs the PR needs: `x86_64` for the emulator plus `arm64-v8a` for the 16 KB check, instead of all four
-   (a `reactNativeArchitectures` Gradle property in `build:apk`; android-developer's script).
-3. Splitting `android` into two jobs would change the required check names, so it is not done here. The fallbacks
-   are ADR-008's and TEST_STRATEGY section 12's: shard Maestro across two emulator jobs, or run the emulator on
-   `main` only and label PRs "emulator pending". Both need the team lead.
-Slice 1 spikes this job answers: KVM on the standard runner (the `ls -l /dev/kvm` line and the boot row), and Maestro
-on API 36 (the flows).
+Measured on PR #2, all with a **cold Gradle cache** (the Gradle cache is written on `main` only, so a PR branch stays
+cold until `main` has run): 15.8, 17.2 and 15.7 min per run. The Gradle release build alone took 11.6 to 13 min,
+and once passed a 15-minute step limit (run 50495542435). AVD creation took 1.7 min once and is cached since (restore
+about 0.5 min); boot, the locale switch and both flows take about 1.5 to 3 min.
+**Warm-cache time is not measured yet**: the first PR after slice 1 merges measures it. If a warm PR run is over
+20 minutes, the team lead takes it to the owner with options. Levers, in order:
+1. Warm caches (Gradle on `main`, AVD snapshot): built in; the size of the saving is what the first warm run shows.
+2. Two ABIs only (`x86_64` for the emulator, `arm64-v8a` for phones and the 16 KB check): done in `build:apk`.
+3. Build only when `apps/mobile`, `modules/`, `packages/*` or the lockfile change, and otherwise reuse the last
+   `main` APK (TEST_STRATEGY section 12).
+4. ADR-008's fallbacks: shard Maestro, or run the emulator on `main` only. Splitting the job would rename the
+   required check, so either stays inside the `android` check.
+The job limit (30 min) and the Gradle step limit (20 min) are safety nets, not the budget.
 
 ## Facts used by the Android jobs that I could not verify offline
 - `supabase start -x ...` service names in the `db` job and the `PUBLISHABLE_KEY` / `ANON_KEY` / `API_URL` / `DB_URL`

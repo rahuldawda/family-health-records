@@ -5,14 +5,16 @@ Slice: 1 (walking skeleton), done 19 Dec 2026. Next: slice 2 (Google sign-in, in
 | Slice | State | PRs | Evidence |
 | --- | --- | --- | --- |
 | 0 Discovery | merged | [#1](https://github.com/rahuldawda/family-health-records/pull/1) | docs/DISCOVERY_SUMMARY.md; fixtures validated (36 fixtures, 188 values); 82 stories trace 36 of 36 MVP REQs |
-| 1 Walking skeleton | merged | [#2](https://github.com/rahuldawda/family-health-records/pull/2) | All 8 required checks green: [CI run 50493311206](https://github.com/rahuldawda/family-health-records/actions/runs/50493311206) (and the final run on the PR's last commit) |
+| 1 Walking skeleton | merged | [#2](https://github.com/rahuldawda/family-health-records/pull/2) | All 8 required checks green on the merged commit: see the PR's last CI run (first all-green: [run 50493311206](https://github.com/rahuldawda/family-health-records/actions/runs/50493311206)) |
 
 Slice 1 test counts (CI run 50493311206): unit 201 (ops 130, i18n 49, mobile 18, core 2, web 2); pgTAP 29
 in 2 files; Edge Function and ops integration 32 (5 files, local Supabase); web e2e 63 (21 tests in each of
 Chromium, Firefox, WebKit, with axe at 360/768/1280 px, en-US/en-IN/en-XA); Maestro 2 flows on an API 36
-emulator; golden 0 (harness only; the first golden tests come with the parser in slice 5); plus a real
+emulator; 16 KB ELF alignment of 48 native libraries (with a self-test that a 4 KB library fails); golden 0 (harness only; the first golden tests come with the parser in slice 5); plus a real
 backup and restore run (pg_dump through the local session pooler, age, S3 stand-in, restore: `ok`, `PASS`).
-CI wall clock: about 17 min, the `android` job with cold caches; every other job is under 3 min (docs/CI.md).
+CI wall clock: the `android` job, 15.7 to 17.2 min with a cold Gradle cache (every PR run so far was cold; one
+cold Gradle build took over 15 min); every other job is under 3 min. **The 20-minute budget is not proven yet:**
+warm-cache time is measured on the first PR after this merge; over 20 min goes to the owner with options (ADR-008).
 
 Spikes settled (ADR-001, 002, 005, 007, 008): Maestro drives API 36 (no API 34 fallback); KVM works on the free
 runner; Hermes has `Intl.PluralRules` for English (no polyfill); iOS prebuild runs on Linux; `pg_dump` works

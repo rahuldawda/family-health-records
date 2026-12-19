@@ -60,10 +60,16 @@ per PR.
   `google_apis` x86_64 emulator boots and runs Maestro (CI run 50491455295).
 - **Maestro 2.14.0 drives API 36.** The OD-017 fallback to API 34 is not needed; the emulator API
   level stays one variable (`ANDROID_API_LEVEL`) in case that changes.
-- **Measured `android` job, cold caches (run 50491455295): about 15.8 min**: Gradle release build
-  11.6 min (two ABIs, x86_64 and arm64-v8a), AVD creation 1.7 min (cached afterwards), boot plus
-  two flows 1.3 min. Under the 20-minute budget even cold. Gradle's cache is written on `main` and
-  read by PRs, so PR runs get faster once `main` has run.
+- **Measured `android` job, cold Gradle cache (every slice 1 PR run was cold: the Gradle cache is
+  written on `main` only):** 15.8 min (run 50491455295), 17.2 min (50493311206, with the locale
+  switch and screenshots), 15.7 min (50497236795, AVD restored from cache). The Gradle release build
+  alone took 11.6 to 13 min, and once more than 15 min (run 50495542435 hit a 15-minute step limit).
+  So a cold PR run is about 16 to 17 min and can approach or pass 20.
+- **Warm-cache time: not measured yet.** It needs `main` to run once and write the Gradle cache; the
+  first PR after slice 1 merges measures it and the result is recorded here and in docs/CI.md. If a
+  warm PR run is over 20 min, it goes to the owner with options (ADR-008 rules above: build only when
+  mobile paths change and reuse the last `main` APK otherwise; emulator on `main` only; or raise the
+  budget). The job limit (30 min) and the Gradle step limit (20 min) are safety nets, not the budget.
 - **Other jobs, measured:** lint-types about 0.5 min, unit 0.4, golden 0.4, security 1 to 1.3,
   db 2.3 (with the real backup and restore run), functions 1.8 to 2.9, web-e2e 1 to 1.7 (63 tests,
   three browsers, one job). The PR wall clock is the `android` job.

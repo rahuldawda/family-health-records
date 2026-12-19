@@ -22,7 +22,10 @@ bash scripts/ci/timing.sh mark "adb install"
 # The protected flow starts with launchApp clearState, and clearing app data also clears a per-app
 # locale (CI run 50491455295: the app showed English). A system property survives the data clear.
 # Needs adb root, which google_apis images allow and google_apis_playstore images do not.
+# A fresh AVD leaves the property empty; setting it back to empty does not revert the locale, so
+# restore to en-US in that case.
 original_locale="$(adb shell getprop persist.sys.locale | tr -d '\r')"
+original_locale="${original_locale:-en-US}"
 
 wait_until_ready() {
   # sys.boot_completed stays 1 across a zygote restart, so wait for the launcher to hold focus.
