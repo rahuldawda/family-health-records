@@ -1,0 +1,103 @@
+{
+  "fixture_id": "fx23-same-day-lipid-digital",
+  "synthetic": true,
+  "description": "First of two reports for Test Patient A on 2026-03-14 (see fx24). Lipid profile with TGL and short names.",
+  "layout_tags": [
+    "same-day-pair",
+    "abbreviations",
+    "single-column-table",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "T. Cholesterol",
+      "value_text": "212",
+      "value": 212,
+      "unit": "mg/dL",
+      "ref_range_text": "< 200",
+      "ref_low": null,
+      "ref_high": 200,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "TG",
+      "raw_name": "TGL",
+      "value_text": "168",
+      "value": 168,
+      "unit": "mg/dL",
+      "ref_range_text": "< 150",
+      "ref_low": null,
+      "ref_high": 150,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "HDL_C",
+      "raw_name": "HDL-C",
+      "value_text": "42",
+      "value": 42,
+      "unit": "mg/dL",
+      "ref_range_text": "> 40",
+      "ref_low": 40,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "LDL_C",
+      "raw_name": "LDL-C",
+      "value_text": "136",
+      "value": 136,
+      "unit": "mg/dL",
+      "ref_range_text": "< 100",
+      "ref_low": null,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "VLDL_C",
+      "raw_name": "VLDL",
+      "value_text": "33.6",
+      "value": 33.6,
+      "unit": "mg/dL",
+      "ref_range_text": "< 30",
+      "ref_low": null,
+      "ref_high": 30,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "CHOL_TOTAL",
+      "HDL_C",
+      "LDL_C",
+      "VLDL_C"
+    ]
+  ]
+}

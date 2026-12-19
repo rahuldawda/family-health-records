@@ -1,0 +1,136 @@
+{
+  "fixture_id": "fx19-scanned-skewed-image-png",
+  "synthetic": true,
+  "description": "Flatbed-scan style PNG of a CBC page: rotated 3.2 degrees, blurred, noisy, with speckles. Upper case only because the renderer has an upper-case font.",
+  "layout_tags": [
+    "scanned",
+    "skewed",
+    "noisy",
+    "blurred",
+    "single-column-table",
+    "image-png"
+  ],
+  "source_type": "image",
+  "document": {
+    "type": "lab_report",
+    "date": "2025-10-20",
+    "lab_name": "SAMPLE PATH LABS",
+    "doctor": "DR. EXAMPLE REFERRER",
+    "patient_name": "TEST PATIENT A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "HGB",
+      "raw_name": "HEMOGLOBIN",
+      "value_text": "13.2",
+      "value": 13.2,
+      "unit": "G/DL",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "RBC",
+      "raw_name": "RBC COUNT",
+      "value_text": "4.6",
+      "value": 4.6,
+      "unit": "MILLION/UL",
+      "ref_range_text": "4.5 - 5.5",
+      "ref_low": 4.5,
+      "ref_high": 5.5,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "WBC",
+      "raw_name": "TOTAL WBC COUNT",
+      "value_text": "11.8",
+      "value": 11.8,
+      "unit": "10^3/UL",
+      "ref_range_text": "4.0 - 10.0",
+      "ref_low": 4,
+      "ref_high": 10,
+      "flag": "H",
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "PLT",
+      "raw_name": "PLATELET COUNT",
+      "value_text": "142",
+      "value": 142,
+      "unit": "10^3/UL",
+      "ref_range_text": "150 - 410",
+      "ref_low": 150,
+      "ref_high": 410,
+      "flag": "L",
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "HCT",
+      "raw_name": "HEMATOCRIT (PCV)",
+      "value_text": "40.1",
+      "value": 40.1,
+      "unit": "%",
+      "ref_range_text": "40.0 - 50.0",
+      "ref_low": 40,
+      "ref_high": 50,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "MCV",
+      "raw_name": "MCV",
+      "value_text": "87.2",
+      "value": 87.2,
+      "unit": "FL",
+      "ref_range_text": "83.0 - 101.0",
+      "ref_low": 83,
+      "ref_high": 101,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "NEUT_PCT",
+      "raw_name": "NEUTROPHILS",
+      "value_text": "68",
+      "value": 68,
+      "unit": "%",
+      "ref_range_text": "40 - 80",
+      "ref_low": 40,
+      "ref_high": 80,
+      "flag": null,
+      "page": 1,
+      "panel": "DIFFERENTIAL COUNT"
+    },
+    {
+      "marker_code": "LYMPH_PCT",
+      "raw_name": "LYMPHOCYTES",
+      "value_text": "24",
+      "value": 24,
+      "unit": "%",
+      "ref_range_text": "20 - 40",
+      "ref_low": 20,
+      "ref_high": 40,
+      "flag": null,
+      "page": 1,
+      "panel": "DIFFERENTIAL COUNT"
+    }
+  ]
+}

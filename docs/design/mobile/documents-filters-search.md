@@ -1,0 +1,73 @@
+# Flow: Reports list, search, filters, report details, report page
+
+Owner: mobile-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
+Names: `docs/design/NAVIGATION.md` ("Reports" is the tab; the word "documents" is not used in the UI). Tokens: `docs/design/tokens.md`. Key prefix `m.reports.*`.
+
+Purpose: find any report fast, by words or filters, see the timeline by year, open a report and its source pages.
+
+Stories: STORY-021 (search text), STORY-022 (typo-tolerant, marker synonyms), STORY-023 (filters combine), STORY-024 (removable chips), STORY-025 (timeline by year, newest first), STORY-015 (see on report), STORY-081 (Trash), STORY-083 and STORY-084 (source deleted), STORY-055 (insurance is a filter on type), STORY-007 (removed page count), STORY-059/060 (role rights).
+
+## Screens
+
+| ID | Title | One main action |
+|---|---|---|
+| DF-1 | Reports | Add a report (extended button; roles that may add) |
+| DF-2 | Filter (sheet) | Show <n> reports |
+| DF-3 | Report | Check values (people who may confirm and values wait); otherwise Open file |
+| DF-4 | Report page | Back |
+
+### DF-1 Reports (tab; both modes)
+Regions, top to bottom:
+1. Top bar title "Reports"; person button "Showing: Asha (you)" (the list is a timeline per person, REQ-014; "Everyone" is a choice in the person sheet and in the Filter sheet).
+2. Search field, 56 dp, label "Search reports" always visible above (not placeholder only), clear button "Clear". Calm: the field is 64 dp with `type.calm.body`.
+3. "Filter" button (outlined, icon filter_list, words "Filter" and a count "Filter (3)") at the right of the search field row.
+4. Chip row of active filters, wrapping (not a single scrolling line, so nothing is hidden), each chip 48 dp high: "<Filter>: <value>" and a remove control. The chip is announced "Type: Lab report, remove filter, button". Calm: chip text plus the word "Remove" (not only an x icon). Last chip "Clear all" (text button) when two or more.
+5. The list: year headers ("2026", "2025", ... then "Undated" last) sticky, newest first inside each year; groups by year (STORY-025). A row (72 dp or more): type icon plus the type word, date ("14 Jun 2026"), lab or hospital, person name when "Everyone" is shown, status words where relevant: "2 to check" (chip), "Handwritten" (label chip), "<n> out of range" with the High/Low icon plus word. No colour-only cues.
+6. Extended button "Add a report" bottom right (icon add); not shown for Viewers.
+The Reports tab always shows the full timeline for the person (REQ-014): every year back to the oldest report, year groups newest first, "Undated" last. It loads in pages: the newest year first, then "Show older reports" (a 64 dp button at the end of the loaded years, also loaded automatically when the last year header is reached by scrolling, so there is a button alternative to scrolling) and a year jumper "Go to year" (a button above the list that opens a list of years that have reports, 56 dp rows) so a person can reach 2016 in two taps. The count line "Showing 2026 to 2022. 31 older reports" is text, not only a scroll position. "Latest 10" applies only to the suggestions panel shown under the search field while it is focused and empty (STORY-021: a short list of recent reports, not the whole timeline). Undated reports are excluded by year and date filters.
+Keys `m.reports.title|search.label|filter|chips.clearAll|group.undated|row.toCheck`.
+
+Search scope (OD-005, decided 19 Dec 2026): every person in the family, using the page text stored on the server; a result row names the person. Search behaviour: runs on type; results replace the list and keep the filter chips; each result shows the type, date and person (STORY-021 AC-1) and a one-line match preview ("...thyroid profile..."). Typo tolerance (STORY-022): "triglycides" finds triglyceride results; a line under the field "Also looked for: Triglycerides" shows the test names the app matched (transparent expansion; HDL, LDL and total cholesterol are never merged: a search for "cholesterol" shows each as its own matched name). Search words are never saved, logged or shown in a history (STORY-021 AC-7). No results: "No reports found for 'xyz'" and the button "Clear search".
+
+### DF-2 Filter (bottom sheet, full height at 200% font)
+Sections, each a heading plus options (52 dp rows): "Person" (everyone in the family, multi), "Year" and "Dates" (year list, or "From" and "To" date fields typed or picked), "Type" (the nine types, multi; Insurance policy is here so policies are "filterable like other documents"), "Test" (typeahead over test names with synonyms; HDL, LDL are separate entries), "Doctor", "Lab or hospital" (typeahead over names that exist in the data), switch "Out of range only" (words On/Off). There is no separate "Label" section and no free-text labels: the fixed list is document type, lab and doctor (OD-015, decided 19 Dec 2026).
+Rules: within one filter values are OR (Lab report or Prescription); across filters AND (STORY-023). Date range includes both end dates. Main button at the bottom "Show 24 reports" (count updates live; with zero: "Show reports" disabled with the reason line "No reports match. Change a filter."). Text button "Clear all" at the top. Applying closes the sheet and shows chips. Offline: works on the saved copy of own reports and says "Searching your own records offline".
+Calm: the sheet offers only Person, Year and Type as large radio lists plus "Out of range only"; the rest sits under "More filters". Keys `m.reports.filter.*`.
+
+### DF-3 Report (level 2; title "<Type>, <date>", e.g. "Lab report, 14 Jun 2026")
+Regions:
+1. Header: person, type chip ("Change type" for editors), date, lab, doctor (suggestions confirmed at save; editable by those who may edit through a text button "Edit details").
+2. Page strip: thumbnails of pages with page numbers in words ("Page 1 of 3"), tap opens DF-4. Line "2 pages were removed when this was saved (blank or graph pages)" when `removed_page_count` is above 0.
+3. "Values in this report": the read-only list defined in `value-review.md`. If values wait: banner "3 values to check" with the button "Check them" (editors) or text without button (others). Out-of-range values come first, each with the status triple and "Report range 150 to 199 mg/dL".
+4. "Open file" outlined button (issues a 5-minute link; opening is the logged "viewed" event; the footnote under it: "Opening a report is saved in Activity", STORY-070).
+5. "Move to Trash" outlined button (error style text and icon delete) for those allowed. Behaviour (DISCOVERY_SUMMARY D11): the report disappears at once with snackbar "Moved to Trash. Undo" when the person doing it can restore it (they uploaded it, or they are the owner). When they cannot restore it (a Member trashing another person's upload on their own person), a plain dialog first says "Move to Trash? Only <uploader> or the owner can bring it back." with "Move to Trash" and "Cancel".
+6. Disclaimer footer.
+Main action: for people who may confirm and a report with values to check: "Check values" is filled; otherwise the screen is read-only with the "Open file" button as the filled one. (One filled button only.)
+Source deleted: when a report is in Trash the page shows "In Trash. Deleted permanently in 22 days." and its confirmed values elsewhere are labelled "Source deleted".
+
+### DF-4 Report page (level 3; also reached from "See on report" anywhere)
+Shows one page image full width (zoomable; buttons "Bigger", "Smaller", "Previous page", "Next page"; no swipe-only). The source row is highlighted with a 4 dp frame in `color.primary` and a label chip "Row for LDL cholesterol" beside it (icon + words, not colour only). Top bar "Page 2 of 3" and "Back" (one tap returns to where the user came from). Download failure: "We could not open this page. Try again." Offline: from the saved copy if saved, else "Needs a connection". Value links whose source was deleted do not open this screen: the row shows "Source deleted" (STORY-084 AC-2). In Doctor Mode this same screen is read-only with no other controls (`doctor-mode.md` DM-3).
+Page numbers are those of the saved (optimised) copy (STORY-015 AC-5).
+
+## States (all six)
+
+| State | Behaviour |
+|---|---|
+| Empty | DF-1 no reports at all: "No reports yet" and for adders the main button "Add a report"; Viewers: "Ask your family to add one". No filter match: "No reports match these filters" with "Clear all filters". No search match: see above. Person with no reports: "No reports yet for Asha. Add a report for Asha" |
+| Loading | List rows as placeholders with the word "Loading reports..."; filter and search stay usable; cached rows show first |
+| Error | Search or filter fails: banner "We could not search. Try again." typed text and chips are kept. Report fails: `common.loadFailed` with Try again. Page fails: as above |
+| Offline | Banner. Own person's saved reports are listed, searched and filtered with the notice "Searching your own records offline"; other people show "Available when online" and are not listed; Open file and pages work only if saved; Trash and Edit need a connection |
+| Locked | Lock screen CM-6; the recents thumbnail is blank; deep links to a report wait behind the unlock |
+| No permission | Everyone sees every person's reports and pages. Owner: all actions. Caregiver: all persons. Member: Edit details, Check values and Move to Trash on own person only. Viewer: none of those controls; no Add button. Hidden, not greyed. Restore (Trash) per matrix: owner anything, others own uploads, with "Only <uploader> or the owner can restore this" |
+
+## Calm Mode variant
+The Reports tab shows a large search field at the top (64 dp), the person button, then result cards (96 dp minimum, `type.calm.*`) with type and date as the headline and the status words below; chips are large and say "Remove"; Filter opens the short sheet above; "See on report" is a large text button not just a tap on a number; delete is reached only from the report (level 2). Trash is in Settings, not a tab. Add a report is the bottom outlined 64 dp button because Show Doctor is the filled one.
+
+## Accessibility
+Search field has a visible label and is announced "Search reports, edit box". Year headers are headings (TalkBack heading navigation). Each row is one focus stop with the label "<type>, <date>, <lab>, <person>, <n> out of range". Chips: 48 dp, announced as in STORY-024 AC-4. The filter sheet traps focus, announces its title, first focus is the heading. Result count change is announced ("24 reports"). 200% font: rows grow, never truncate; chips wrap. Page image: text alternative "Page 2 of 3 of a lab report from 14 Jun 2026; the highlighted row is LDL cholesterol". Row highlight is a frame plus the label.
+
+## Decisions
+- OD-005 (decided 19 Dec 2026): page text and pending values are stored on Supabase, so search covers every person in the family and review works on another device.
+- OD-011 (decided 19 Dec 2026): a Member cannot restore another person's upload on their own person (matrix as written). Move to Trash therefore shows one short confirm when the actor cannot restore it themselves, and uses undo otherwise.
+- OD-015 (decided 19 Dec 2026): fixed filter list (type, lab, doctor), no free-text labels. "Handwritten" stays a chip on rows, not a filter.
+- OD-021 (decided 19 Dec 2026): Activity keeps 12 months; "Opening a report is saved in Activity" footnote stays.

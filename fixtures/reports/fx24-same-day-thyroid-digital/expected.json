@@ -1,0 +1,105 @@
+{
+  "fixture_id": "fx24-same-day-thyroid-digital",
+  "synthetic": true,
+  "description": "Second of two reports for Test Patient A on 2026-03-14 (see fx23), issued by the same lab with a different report ID.",
+  "layout_tags": [
+    "same-day-pair",
+    "single-column-table",
+    "digital-text-layer",
+    "look-alikes"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "T3_TOTAL",
+      "raw_name": "T3, Total",
+      "value_text": "1.3",
+      "value": 1.3,
+      "unit": "ng/mL",
+      "ref_range_text": "0.8 - 2.0",
+      "ref_low": 0.8,
+      "ref_high": 2,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Function Test"
+    },
+    {
+      "marker_code": "T4_TOTAL",
+      "raw_name": "T4, Total",
+      "value_text": "8.4",
+      "value": 8.4,
+      "unit": "µg/dL",
+      "ref_range_text": "5.1 - 14.1",
+      "ref_low": 5.1,
+      "ref_high": 14.1,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Function Test"
+    },
+    {
+      "marker_code": "FT3",
+      "raw_name": "T3, Free",
+      "value_text": "3.1",
+      "value": 3.1,
+      "unit": "pg/mL",
+      "ref_range_text": "2.0 - 4.4",
+      "ref_low": 2,
+      "ref_high": 4.4,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Function Test"
+    },
+    {
+      "marker_code": "FT4",
+      "raw_name": "T4, Free",
+      "value_text": "1.1",
+      "value": 1.1,
+      "unit": "ng/dL",
+      "ref_range_text": "0.93 - 1.70",
+      "ref_low": 0.93,
+      "ref_high": 1.7,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Function Test"
+    },
+    {
+      "marker_code": "TSH",
+      "raw_name": "TSH",
+      "value_text": "3.1",
+      "value": 3.1,
+      "unit": "µIU/mL",
+      "ref_range_text": "0.27 - 4.20",
+      "ref_low": 0.27,
+      "ref_high": 4.2,
+      "flag": null,
+      "page": 1,
+      "panel": "Thyroid Function Test"
+    }
+  ],
+  "must_not_merge": [
+    [
+      "T3_TOTAL",
+      "FT3"
+    ],
+    [
+      "T4_TOTAL",
+      "FT4"
+    ]
+  ]
+}

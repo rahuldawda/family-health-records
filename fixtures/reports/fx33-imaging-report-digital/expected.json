@@ -1,0 +1,29 @@
+{
+  "fixture_id": "fx33-imaging-report-digital",
+  "synthetic": true,
+  "description": "Chest X-ray style imaging report, text only (findings and impression). No lab values.",
+  "layout_tags": [
+    "no-values",
+    "text-document",
+    "digital-text-layer",
+    "imaging"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "imaging_report",
+    "date": "2026-02-03",
+    "lab_name": "Example Imaging Centre",
+    "doctor": "Dr. Example Radiologist",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}

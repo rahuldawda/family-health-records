@@ -1,0 +1,244 @@
+# Navigation, screen names and glossary (mobile and web)
+
+Owner: mobile-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
+The web-designer follows the names, tab order, icon names and glossary in this file verbatim. A change
+is proposed to the mobile-designer, not forked. Tokens: `docs/design/tokens.md`. Flow specs: `docs/design/mobile/<flow>.md`.
+
+Icon names are Material Symbols names from my own knowledge; I did not open the icon catalogue.
+UNVERIFIED: react-developer / android-developer confirm each name exists at build time
+(https://fonts.google.com/icons). Every icon shown in the app has a visible word beside it or under it.
+
+## 1. Rules for the whole app
+
+1. Three levels deep at most in Calm Mode: level 1 = a tab; level 2 = a screen opened from a tab; level 3 = one screen opened from level 2. Sheets, dialogs and snackbars are not levels. Doctor Mode is a separate mode (section 5), at most 2 taps from its first screen.
+2. One main action per screen: one filled button (`color.primary`). Everything else is outlined or a text button.
+3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good), and "Move to Trash" when the person doing it cannot undo it themselves (see `documents-filters-search.md`; OD-011, decided 19 Dec 2026).
+4. Status = icon + colour + word, beside the report's own range (tokens section 3). Unverified values are visibly distinct (hollow marker, word "Unverified"). Source-deleted values carry the words "Source deleted".
+5. Every value links to its source page ("See on report"), except when the source is deleted.
+6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8.
+7. Disclaimer footer "Not a medical device; consult a doctor." sits on every screen that shows lab values, and on the visit summary, emergency card and Doctor Mode (STORY-090; placement from `CONSENT.md` C6). Key `disclaimer.footer`.
+8. No advice and no interpretation text anywhere ("better", "worse", "improving", "normal for your age" never appear).
+9. Touch targets at least 48 dp (Calm 64 dp for primary buttons, tabs 72 dp), at least 8 dp apart.
+10. The web app uses the same names. Differences: web has no camera scan, no app lock, no offline mode (OD-007, decided 19 Dec 2026: the web caches nothing), top navigation instead of a bottom bar above 768 px, and the entry button is "Show Doctor" on both platforms (REQ-027); "Doctor Mode" is the name of the screen it opens on both. STORY-029 AC-2 wording must change to match (requirements-analyst).
+
+## 2. Glossary (one word per thing, used everywhere)
+
+| Use this | Not this | Meaning and where |
+|---|---|---|
+| person | profile | A human whose records are kept. "Showing: Asha". The word "profile" never appears in the UI. Code and database keep `profile`. |
+| family | group | The invite-only set of people who share the app. "Your family". Never "group" in the UI. |
+| report | document, file, paper, record | One saved item: a lab report, prescription, bill, scan and so on. Tab name "Reports". Its kind is the "type" (chip). Exception: the compliance consent copy says "papers" (see decision D1). |
+| type | document type, category | Lab report, Prescription, Scan or imaging report, Discharge summary, Consultation note, Vaccination, Bill, Insurance policy, Other. |
+| test | marker, biomarker, analyte | One measured thing, e.g. "LDL cholesterol". Filter label "Test". |
+| value | result, reading | One number read from a report (e.g. 142 mg/dL). "Values to check" is the review queue name (as in STORY-013 and STORY-014). |
+| range | normal range, reference | Always "report range" or "Range on report": the range printed on that report, never ours. |
+| High, Low, In range, No range on report | abnormal, critical, normal | The four status words (`status.high`, `status.low`, `status.inRange`, `status.noRange`). |
+| Unverified | unconfirmed, auto | A value no person has confirmed yet (`status.unverified`). |
+| Source deleted | orphaned | The report was deleted but the confirmed value stays (`status.sourceDeleted`). |
+| See on report | open source, view original | Opens the report page where the value was read. |
+| Add a report | upload, import | The verb for putting a report in. Technical words "upload" and "import" are not used on screen, except "Import many" for bulk (see `upload-and-share.md`). |
+| Trash | bin, recycle, deleted items | Deleted reports wait 30 days. "Move to Trash". "Deleted permanently in N days." |
+| Show Doctor (the button, both platforms), Doctor Mode (the screen) | Doctor view, Share with doctor | One tap on "Show Doctor" hands the phone to the doctor. The screen it opens is titled "Doctor Mode". |
+| Emergency card | ICE card, medical ID | Blood group, allergies, conditions, medicines, contact. |
+| Visit summary | doctor sheet, printout | One A4 page. Button "Print visit summary". |
+| Calm Mode, Standard | simple mode, elder mode | The two looks. Choice text: "Calm (simple, large)" and "Standard". |
+| Owner, Caregiver, Member, Viewer | admin, editor, guest | The four roles, always capitalised in lists; one-line meaning shown where chosen (section 7). |
+| invite | invitation link, join code | Link and QR the owner makes. "Works once. Expires on <date>." |
+| sign in / sign out | log in / log out | "Continue with Google" is the only sign-in button. |
+| Offline, "Needs a connection", "Available when online" | no network, disconnected | Fixed phrases, section 8. |
+| Activity | audit log, history | The list of who added, opened or deleted what. |
+| Family setup | admin, management | The screens for people, roles, invites and leave requests (standard mode only). |
+
+Dates, numbers and ranges follow tokens section 9 (e.g. "19 Dec 2026", "150 to 199 mg/dL", "Up 12 since 14 Jun 2026").
+
+## 3. Screen registry (exact screen titles)
+
+ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step outside the app, T = tab root).
+"Spec" lists the file that defines the screen. Titles are the text in the top bar.
+
+| ID | Title (en) | Mode | Level | Spec |
+|---|---|---|---|---|
+| SI-1 | Welcome | both | 0 | sign-in-and-invites |
+| SI-2 | You are invited | both | 0 | sign-in-and-invites |
+| SI-3 | Invite problem (one screen, variants) | both | 0 | sign-in-and-invites |
+| SI-4 | This app is invite-only | both | 0 | sign-in-and-invites |
+| SI-10 | Use an invite (scan or paste) | both | 0 | sign-in-and-invites |
+| SI-5 | Sign in again | both | 0 | sign-in-and-invites |
+| SI-6 | You are no longer in this family | both | 0 | sign-in-and-invites |
+| SI-7 | Invite someone | standard | 2 | sign-in-and-invites |
+| SI-8 | Invite ready | standard | 3 | sign-in-and-invites |
+| SI-9 | Open invites | standard | 3 | sign-in-and-invites |
+| CN-1 | What we keep | both | 0 | consent |
+| CN-2 | Your family can see this | both | 0 | consent |
+| CN-3 | Where your data lives | both | 0 | consent |
+| CN-4 | Please read | both | 0 | consent |
+| CN-5 | Your privacy | both | 2 | consent |
+| CN-6 | Download my data | both | 3 | consent |
+| CN-7 | Delete your account | both | 3 | consent |
+| FS-1 | About you | both | 0 | family-setup |
+| FS-2 | Family | standard | 2 | family-setup |
+| FS-3 | Add a person | standard | 3 | family-setup |
+| FS-4 | You are adding a child | standard | 3 | family-setup |
+| FS-5 | Person page (title = the person's name) | standard | 2 | family-setup |
+| FS-6 | Record agreement | standard | 3 | family-setup |
+| FS-7 | People and roles | standard | 3 | family-setup |
+| FS-8 | Leave requests | standard | 3 | family-setup |
+| FS-9 | Leave the family | both | 3 | family-setup |
+| FS-10 | Transfer ownership (Owner only) | standard | 3 | family-setup |
+| CM-1 | How would you like the app to look? | both | 0 / 3 | calm-mode |
+| CM-2 | Lock the app? | both | 0 | calm-mode |
+| CM-3 | Home | both | T | calm-mode |
+| CM-4 | Whose reports? (sheet) | both | sheet | calm-mode |
+| CM-5 | Settings | both | 2 | calm-mode |
+| CM-6 | Locked | both | 0 | calm-mode |
+| UP-1 | Add a report (sheet) | both | sheet | upload-and-share |
+| UP-2 | Who is this for? | both | 2 | upload-and-share |
+| UP-3 | Camera access | both | 2 | upload-and-share |
+| UP-4 | Scan (Google's ML Kit Document Scanner screens; ours is only the entry) | Android | 2 | upload-and-share |
+| UP-11 | Not optimised (label and explanation) | both | 2 | upload-and-share |
+| UP-5 | Your pages | both | 2 | upload-and-share |
+| UP-6 | Getting ready | both | 2 | upload-and-share |
+| UP-7 | Check before saving | both | 2 | upload-and-share |
+| UP-8 | Import many | standard | 2 | upload-and-share |
+| UP-9 | Saved | both | 2 | upload-and-share |
+| UP-10 | Shared to the app | both | 2 | upload-and-share |
+| VR-1 | Values to check | both | 2 | value-review |
+| VR-2 | Check this value | both | 3 | value-review |
+| VR-3 | Change this value | both | sheet | value-review |
+| VR-4 | Unreadable row | both | 3 | value-review |
+| DF-1 | Reports | both | T | documents-filters-search |
+| DF-2 | Filter (sheet) | both | sheet | documents-filters-search |
+| DF-3 | Report (title = the report's type and date) | both | 2 | documents-filters-search |
+| DF-4 | Report page | both | 3 | documents-filters-search |
+| TR-1 | Trends | both | T | trends |
+| TR-2 | Trend (title = the test name) | both | 2 | trends |
+| TR-3 | Point details (sheet) | both | sheet | trends |
+| TR-4 | Add a test (sheet) | both | sheet | trends |
+| DM-1 | Doctor Mode: Latest results | both | D1 | doctor-mode |
+| DM-2 | Doctor Mode: trend (title = the test name) | both | D2 | doctor-mode |
+| DM-3 | Doctor Mode: Report page | both | D3 | doctor-mode |
+| EC-1 | Emergency card: whose? | both | 2 | emergency-card |
+| EC-2 | Emergency card (title = the person's name) | both | 2 or 3 | emergency-card |
+| EC-3 | Edit emergency card | standard | 3 | emergency-card |
+| EC-4 | About the emergency card | standard | 3 | emergency-card |
+| VS-1 | Visit summary | both | 2 | visit-summary |
+
+Trash, Medicines, Insurance, Activity, the remaining Settings rows and "Export everything I can see" (Owner only, OD-003) have placement-level specs in `docs/design/mobile/secondary-screens.md` (IDs SC-1 to SC-6); full specs follow in the slice named there. Placement for each is fixed in sections 4 and 5.
+
+## 4. Standard mode (default look)
+
+Bottom navigation bar (Android), 4 destinations, fixed order, each icon with a visible label (`type.label`):
+
+| Order | Label | Icon | Root screen |
+|---|---|---|---|
+| 1 | Home | home | CM-3 Home |
+| 2 | Reports | description | DF-1 Reports |
+| 3 | Trends | show_chart | TR-1 Trends |
+| 4 | More | more_horiz | CM-5 Settings and the family list (see below) |
+
+The first three tabs and their order match Calm Mode, so a person switching looks does not get lost.
+Add a report: an extended floating action button "Add a report" (icon add) on Home and Reports, for roles who may add.
+
+Person selection: a button at the top of Home, Reports and Trends reads "Showing: <name>" (own person first,
+marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is kept per device until changed.
+
+"More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Trash
+(delete), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
+
+Home (standard) region order: person button; Show Doctor button (right after the person button in focus order, and in Calm too: person button, Show Doctor, content, tabs; approved by design-manager); out-of-range and key values summary; "Values to check" card
+(only if the user may confirm); Emergency card button; Visit summary row; Medicines card; Add a report FAB.
+
+Web (>= 768 px): the same four destinations as a left rail with labels; below 768 px a bottom bar. Top bar shows the
+person button and an account menu (Settings, Sign out). Names and order are identical.
+
+## 5. Calm Mode
+
+Exactly three tabs (REQ-027), bottom bar, tab height 72 dp, icon 32 dp + `type.calm.label`:
+
+| Order | Label | Icon | Root screen |
+|---|---|---|---|
+| 1 | Home | home | CM-3 Home |
+| 2 | Reports | description | DF-1 Reports |
+| 3 | Trends | show_chart | TR-1 Trends |
+
+Above the tab bar on all three tabs: one full-width "Show Doctor" button (icon stethoscope, 72 dp, filled), always visible without
+scrolling. Top bar: title, and one icon button "Settings" (icon settings, with the word under it) at the right, so
+"How the app looks" is Home, Settings, How the app looks: two taps (STORY-072 AC-5).
+
+Depth map (every route is at most three levels):
+
+```
+L1  Home | Reports | Trends                     (tabs; Show Doctor on all)
+L2  Home -> Emergency card (EC-1/EC-2)           Reports -> Report (DF-3)        Trends -> Trend (TR-2)
+    Home -> Values to check (VR-1)               Home -> Visit summary (VS-1)    Home/any -> Add a report flow (UP-2..UP-9)
+    Home -> Settings (CM-5)
+L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4)
+    Values to check -> Check this value (VR-2)   Settings -> How the app looks / Your privacy / Delete / Leave
+```
+
+Not in Calm Mode (by the stories): Family setup (people, roles, invites, leave requests), bulk import, add a person, edit emergency card,
+Activity. Trash is a row in Calm Settings (STORY-081), not a tab. A person who needs them switches to Standard (Settings, How the app looks: two taps). "Leave the family",
+"Download my data" and "Delete your account" are reachable from Calm Settings (STORY-068, STORY-087, STORY-088).
+
+## 6. Doctor Mode
+
+Entered with one tap from "Show Doctor" (both platforms; Home in standard, every tab in Calm). Opens for the person
+currently shown. Screens DM-1 (first), DM-2 and DM-3, each at most 2 taps from DM-1. No tab bar, no menu, no person switcher, no settings.
+Only chrome: a "Back to my app" button (icon arrow_back, with the words) at the top left and the disclaimer footer. Leaving asks for the app lock and Doctor Mode closes to the lock screen after 10 minutes untouched (OD-004, decided 19 Dec 2026). Type tokens `type.doctor.*`.
+System Back, the Back gesture and the edge swipe all behave exactly like the on-screen buttons: on DM-2 and DM-3 one level up; on DM-1 the same app-lock exit as "Back to my app". Going to the recents or Home screen also locks the app when it is next opened (the app lock rule); web: the browser Back button acts as "Back to my app". Nothing is editable; no add, delete, confirm, share or review control exists.
+
+## 7. Roles: what each role sees (all four roles see every person; matrix from the PRD)
+
+| Control | Owner | Caregiver | Member | Viewer |
+|---|---|---|---|---|
+| Add a report, edit, confirm values, Move to Trash | any person | any person | own person | not shown |
+| Restore from Trash | anything | own uploads | own uploads | not shown |
+| Invite, remove, approve leaving, change roles | yes | not shown | not shown | not shown |
+| Add a person (managed) | yes | yes | not shown | not shown |
+| Edit person details | any | any | own person | not shown |
+| Show Doctor, Emergency card, Visit summary, Trends, search, filters, See on report | yes | yes | yes | yes |
+
+Role names with one-line meaning (used on invite and role screens): Owner: "Sees and manages everything." Caregiver: "Sees everything and adds reports for anyone." Member:
+"Sees everything; adds and changes their own." Viewer: "Can only look." (from `CONSENT.md` C3.)
+Rule: a control the person may not use is not shown (not greyed), except in pickers, where a person they may not act for is listed
+disabled with a reason line ("Only the owner or a caregiver can add reports for Asha").
+
+## 8. Shell-level states and shared strings
+
+| Key | English | Where |
+|---|---|---|
+| common.back | Back | every level-2/3 screen |
+| common.tryAgain | Try again | error states |
+| common.offlineBanner | Offline. Showing what is saved on this phone. | Banner under the top bar (icon cloud_off + words), all screens, when no connection |
+| common.needsConnection | Needs a connection | Any control that cannot work offline |
+| common.availableOnline | Available when online | Other people's data offline |
+| common.loadFailed | We could not load this. | Error body, with "Try again" |
+| common.undo | Undo | Snackbar |
+| common.notRecorded | Not recorded | Empty emergency-card fields |
+| common.noneRecorded | None recorded | Empty visit-summary sections |
+| status.high / low / inRange / noRange / unverified / sourceDeleted | High / Low / In range / No range on report / Unverified / Source deleted | everywhere a value shows |
+| disclaimer.footer | Not a medical device; consult a doctor. | footer |
+| update.banner | Update available: version <x> | Top of Home, dismissible, one button "Download" (STORY-089); Calm: large button |
+| lock.title | Locked | CM-6 |
+
+Offline banner shows words, never only an icon. Update banner appears at most once a day and only for a newer version. Locked: the lock screen
+(CM-6) covers everything and the window is marked secure (no content in the recents thumbnail). Removed from the family: SI-6, local data wiped.
+
+## 9. Entry points from outside the app
+
+- Invite link or scanned QR: opens SI-2 (invite preview), then consent CN-1 to CN-4, then Google sign-in, then join. A person who opened the app from the launcher reaches the same path through SI-10.
+- Share from WhatsApp, Gmail, Files: opens UP-10, then UP-2.
+- Update banner: opens the release download in the browser.
+- Deep links never open health content while the app is locked: the lock screen shows first, then the intended screen.
+
+## 10. Wording for the web to adopt (mobile names win; design-manager re-review mismatches)
+
+| Item | Mobile name (final) | Web should change to |
+|---|---|---|
+| Optimisation failed, on UP-7 before saving | "It will be saved as it was. We could not make this file smaller." and the chip "Not optimised" afterwards | Replace "Saved as it was; we could not make it smaller." with the mobile sentence; chip name unchanged |
+| Last consent screen CN-4 button | "I understand", with the line below it "Next you sign in with Google." | Replace "I understand, continue with Google" with "I understand" plus the same line (the button still opens Google) |
+| Reports list paging | Button "Show older reports"; list-opening button "Go to year"; count line "Showing 2026 to 2022. 31 older reports" (pages of 50 reports) | Replace "Show more reports" with "Show older reports", "Jump to year" with "Go to year", and the "Showing 50 of 212 reports" line with the year-range count line (still in words) |
+| Entry button | "Show Doctor"; screen "Doctor Mode" | no change |
+| Owner-only additions | "Transfer ownership" (FS-10), "Export everything I can see" (SC-6) | add both under Family and Your privacy, same words |
+
+OD-022 (app name and Android package id) is still open; the working name is used in all copy.

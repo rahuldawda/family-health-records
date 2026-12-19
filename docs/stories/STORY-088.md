@@ -1,0 +1,32 @@
+# STORY-088: Delete my account in the app and on the web; completed within 30 days and confirmed
+
+- **Role:** any member who wants to leave for good.
+- **Goal:** ask for account deletion from the app or the website and be told when it is done.
+- **Reason:** REQ-035 "Deletion completes within 30 days and is confirmed"; store rules require in-app and web deletion; threat model SR-70.
+- **Linked:** REQ-035, REQ-030, REQ-032, XC-backup-restore, SR-70
+- **Size:** one PR (`deletion_requests`, request screens on mobile and a web page, scheduled `process-deletions` job; contract and pgTAP).
+
+Timeline (OD-012, decided 19 Dec 2026): the account's live data is purged within 23 days of the request. B2 lifecycle on `db-backups` hides a dump 5 days after upload and deletes it 1 day after hiding, and rules run once a day, so every dump is gone at most 7 days after upload. Everything, backups included, is gone within 30 days of the request. Confirmation is shown at request time with the completion date, in the app and on the web; a final email is sent only if a free sender is verified in slice 9 (team lead's call).
+
+## Acceptance criteria
+1. **Given** a signed-in user in the app, **when** they choose "Delete my account", **then** an explicit confirm step explains what will be deleted and what stays, offers "Download my data" first (STORY-087), and on confirm creates a `deletion_requests` row with `requested_at`. *(UI-mobile: `e2e/mobile/STORY-088-delete-account.yaml`)*
+2. **Given** the web app, **then** the same request can be made from a page reachable without installing the app (signed in with Google). *(UI-web: `e2e/web/STORY-088-delete-account.spec.ts`)*
+3. **Given** a request, **then** the user is signed out on all devices and the offline cache is wiped (STORY-080). *(contract: `backend/supabase/functions/tests/STORY-088.delete-account.test.ts`)*
+4. **Given** `process-deletions` runs, **then** it deletes the auth user, the `accounts` row, the membership, the own profile and every document on it (rows and storage objects in R2 or B2), including documents in Trash. *(contract: same file; pgTAP: `backend/supabase/tests/STORY-088_delete_account.test.sql`)*
+5. **Given** a request at time t, **then** step 4 is complete by t + 23 days at the latest (injected clock: a request at t is processed when the job runs at t + 23 days - 1 minute; no request is left past t + 23 days). *(contract: same file)*
+6. **Given** the purge of an account, **then** `process-deletions` writes a tombstone object to `db-backups` under `tombstones/` holding only the account UUID and the time (no name, email or health data), used by the restore replay (SR-70, STORY-098). Tombstones in B2 vs an owner-kept list: OPEN (threat model 6.12). *(contract: same file)*
+7. **Given** documents the user uploaded for other profiles, **then** they stay with those profiles; `uploaded_by` becomes null through the foreign key `on delete set null` and the app shows "former member" as uploader. *(pgTAP: same file)*
+8. **Given** the activity log, **then** this user's past entries keep everything except `actor_account_id`, which becomes null (`on delete set null`), shown as "former member" (STORY-070). *(pgTAP: same file)*
+9. **Given** a request at time t, **then** the confirmation screen (app and web) shows "Your account will be fully deleted by <t + 30 days>", and the request row keeps only `requested_at`, `completed_at` and a non-identifying id once done (OD-012). *(UI-mobile: `e2e/mobile/STORY-088-delete-account.yaml`; UI-web: `e2e/web/STORY-088-delete-account.spec.ts`; contract: same file)*
+10. **Given** the owner requests deletion while other members remain, **then** the request is refused with "Make someone else the owner first" until ownership is transferred (STORY-062; OD-010, decided 19 Dec 2026). *(contract: same file)*
+
+## Edge cases
+- Empty: user with no reports: account and person deleted.
+- Error: a storage delete fails: the job retries; the request is not marked complete until every object is gone.
+- Offline: the request needs a connection; the app says so.
+- Permissions: users can only request deletion of their own account.
+- Older user (Calm Mode): in settings; plain words; one explicit confirm (one of the few confirm steps allowed by NAVIGATION.md).
+- Doctor: not applicable.
+
+## Out of scope
+- Undoing a deletion after it completes. Deleting a managed profile (Q8). Whether Trash applies to account deletion (threat model: OPEN with compliance; this story skips Trash).

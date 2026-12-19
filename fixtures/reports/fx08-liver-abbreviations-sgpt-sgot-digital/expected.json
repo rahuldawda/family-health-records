@@ -1,0 +1,121 @@
+{
+  "fixture_id": "fx08-liver-abbreviations-sgpt-sgot-digital",
+  "synthetic": true,
+  "description": "Liver function using SGPT, SGOT and \"S.\" prefix abbreviations.",
+  "layout_tags": [
+    "abbreviations",
+    "single-column-table",
+    "digital-text-layer",
+    "flags-HL"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-02-27",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "BILI_TOTAL",
+      "raw_name": "S. Bilirubin (Total)",
+      "value_text": "0.8",
+      "value": 0.8,
+      "unit": "mg/dL",
+      "ref_range_text": "0.3 - 1.2",
+      "ref_low": 0.3,
+      "ref_high": 1.2,
+      "flag": null,
+      "page": 1,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "BILI_DIRECT",
+      "raw_name": "S. Bilirubin (Direct)",
+      "value_text": "0.2",
+      "value": 0.2,
+      "unit": "mg/dL",
+      "ref_range_text": "0.0 - 0.3",
+      "ref_low": 0,
+      "ref_high": 0.3,
+      "flag": null,
+      "page": 1,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "AST",
+      "raw_name": "SGOT",
+      "value_text": "48",
+      "value": 48,
+      "unit": "U/L",
+      "ref_range_text": "< 40",
+      "ref_low": null,
+      "ref_high": 40,
+      "flag": "H",
+      "page": 1,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "ALT",
+      "raw_name": "SGPT",
+      "value_text": "62",
+      "value": 62,
+      "unit": "U/L",
+      "ref_range_text": "< 41",
+      "ref_low": null,
+      "ref_high": 41,
+      "flag": "H",
+      "page": 1,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "ALP",
+      "raw_name": "Alk. Phos.",
+      "value_text": "98",
+      "value": 98,
+      "unit": "U/L",
+      "ref_range_text": "44 - 147",
+      "ref_low": 44,
+      "ref_high": 147,
+      "flag": null,
+      "page": 1,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "PROTEIN_TOTAL",
+      "raw_name": "S. Protein, Total",
+      "value_text": "7.1",
+      "value": 7.1,
+      "unit": "g/dL",
+      "ref_range_text": "6.0 - 8.3",
+      "ref_low": 6,
+      "ref_high": 8.3,
+      "flag": null,
+      "page": 1,
+      "panel": "Liver Function Test"
+    },
+    {
+      "marker_code": "ALBUMIN",
+      "raw_name": "S. Albumin",
+      "value_text": "4.2",
+      "value": 4.2,
+      "unit": "g/dL",
+      "ref_range_text": "3.5 - 5.2",
+      "ref_low": 3.5,
+      "ref_high": 5.2,
+      "flag": null,
+      "page": 1,
+      "panel": "Liver Function Test"
+    }
+  ]
+}

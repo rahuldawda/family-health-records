@@ -1,0 +1,206 @@
+{
+  "fixture_id": "fx21-scanned-pdf-no-text-layer",
+  "synthetic": true,
+  "description": "Image-only PDF (no text layer), two pages, slightly skewed. Same content as fx22 (digital) except upper-casing.",
+  "layout_tags": [
+    "scanned",
+    "no-text-layer",
+    "multi-page",
+    "skewed",
+    "single-column-table",
+    "pair-with-fx22"
+  ],
+  "source_type": "scanned_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-02-10",
+    "lab_name": "EXAMPLE DIAGNOSTICS LAB",
+    "doctor": "DR. EXAMPLE REFERRER",
+    "patient_name": "TEST PATIENT A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "HGB",
+      "raw_name": "HEMOGLOBIN",
+      "value_text": "13.2",
+      "value": 13.2,
+      "unit": "G/DL",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "RBC",
+      "raw_name": "RBC COUNT",
+      "value_text": "4.6",
+      "value": 4.6,
+      "unit": "MILLION/UL",
+      "ref_range_text": "4.5 - 5.5",
+      "ref_low": 4.5,
+      "ref_high": 5.5,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "WBC",
+      "raw_name": "TOTAL WBC COUNT",
+      "value_text": "11.8",
+      "value": 11.8,
+      "unit": "10^3/UL",
+      "ref_range_text": "4.0 - 10.0",
+      "ref_low": 4,
+      "ref_high": 10,
+      "flag": "H",
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "PLT",
+      "raw_name": "PLATELET COUNT",
+      "value_text": "142",
+      "value": 142,
+      "unit": "10^3/UL",
+      "ref_range_text": "150 - 410",
+      "ref_low": 150,
+      "ref_high": 410,
+      "flag": "L",
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "HCT",
+      "raw_name": "HEMATOCRIT (PCV)",
+      "value_text": "40.1",
+      "value": 40.1,
+      "unit": "%",
+      "ref_range_text": "40.0 - 50.0",
+      "ref_low": 40,
+      "ref_high": 50,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "MCV",
+      "raw_name": "MCV",
+      "value_text": "87.2",
+      "value": 87.2,
+      "unit": "FL",
+      "ref_range_text": "83.0 - 101.0",
+      "ref_low": 83,
+      "ref_high": 101,
+      "flag": null,
+      "page": 1,
+      "panel": "COMPLETE BLOOD COUNT"
+    },
+    {
+      "marker_code": "NEUT_PCT",
+      "raw_name": "NEUTROPHILS",
+      "value_text": "68",
+      "value": 68,
+      "unit": "%",
+      "ref_range_text": "40 - 80",
+      "ref_low": 40,
+      "ref_high": 80,
+      "flag": null,
+      "page": 1,
+      "panel": "DIFFERENTIAL COUNT"
+    },
+    {
+      "marker_code": "LYMPH_PCT",
+      "raw_name": "LYMPHOCYTES",
+      "value_text": "24",
+      "value": 24,
+      "unit": "%",
+      "ref_range_text": "20 - 40",
+      "ref_low": 20,
+      "ref_high": 40,
+      "flag": null,
+      "page": 1,
+      "panel": "DIFFERENTIAL COUNT"
+    },
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "TOTAL CHOLESTEROL",
+      "value_text": "212",
+      "value": 212,
+      "unit": "MG/DL",
+      "ref_range_text": "< 200",
+      "ref_low": null,
+      "ref_high": 200,
+      "flag": "H",
+      "page": 2,
+      "panel": "LIPID PROFILE"
+    },
+    {
+      "marker_code": "TG",
+      "raw_name": "TRIGLYCERIDES",
+      "value_text": "168",
+      "value": 168,
+      "unit": "MG/DL",
+      "ref_range_text": "< 150",
+      "ref_low": null,
+      "ref_high": 150,
+      "flag": "H",
+      "page": 2,
+      "panel": "LIPID PROFILE"
+    },
+    {
+      "marker_code": "HDL_C",
+      "raw_name": "HDL CHOLESTEROL",
+      "value_text": "42",
+      "value": 42,
+      "unit": "MG/DL",
+      "ref_range_text": "> 40",
+      "ref_low": 40,
+      "ref_high": null,
+      "flag": null,
+      "page": 2,
+      "panel": "LIPID PROFILE"
+    },
+    {
+      "marker_code": "LDL_C",
+      "raw_name": "LDL CHOLESTEROL",
+      "value_text": "136",
+      "value": 136,
+      "unit": "MG/DL",
+      "ref_range_text": "< 100",
+      "ref_low": null,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 2,
+      "panel": "LIPID PROFILE"
+    },
+    {
+      "marker_code": "VLDL_C",
+      "raw_name": "VLDL CHOLESTEROL",
+      "value_text": "33.6",
+      "value": 33.6,
+      "unit": "MG/DL",
+      "ref_range_text": "< 30",
+      "ref_low": null,
+      "ref_high": 30,
+      "flag": "H",
+      "page": 2,
+      "panel": "LIPID PROFILE"
+    }
+  ]
+}

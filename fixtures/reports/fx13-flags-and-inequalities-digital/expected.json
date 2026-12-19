@@ -1,0 +1,135 @@
+{
+  "fixture_id": "fx13-flags-and-inequalities-digital",
+  "synthetic": true,
+  "description": "H and L flags, \"*\" markers, and values printed as <0.1, <3.0 and >2000.",
+  "layout_tags": [
+    "flags-HL",
+    "flag-star",
+    "inequality-values",
+    "single-column-table",
+    "digital-text-layer"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-10-15",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "HGB",
+      "raw_name": "Hemoglobin",
+      "value_text": "11.2",
+      "value": 11.2,
+      "unit": "g/dL",
+      "ref_range_text": "13.0 - 17.0",
+      "ref_low": 13,
+      "ref_high": 17,
+      "flag": "L",
+      "page": 1,
+      "panel": "Mixed Panel"
+    },
+    {
+      "marker_code": "WBC",
+      "raw_name": "Total WBC Count",
+      "value_text": "12.4",
+      "value": 12.4,
+      "unit": "10^3/µL",
+      "ref_range_text": "4.0 - 10.0",
+      "ref_low": 4,
+      "ref_high": 10,
+      "flag": "H",
+      "page": 1,
+      "panel": "Mixed Panel"
+    },
+    {
+      "marker_code": "PLT",
+      "raw_name": "Platelet Count",
+      "value_text": "480",
+      "value": 480,
+      "unit": "10^3/µL",
+      "ref_range_text": "150 - 410",
+      "ref_low": 150,
+      "ref_high": 410,
+      "flag": "H",
+      "page": 1,
+      "panel": "Mixed Panel"
+    },
+    {
+      "marker_code": "CREAT",
+      "raw_name": "Creatinine",
+      "value_text": "0.6",
+      "value": 0.6,
+      "unit": "mg/dL",
+      "ref_range_text": "0.7 - 1.3",
+      "ref_low": 0.7,
+      "ref_high": 1.3,
+      "flag": "L",
+      "page": 1,
+      "panel": "Mixed Panel"
+    },
+    {
+      "marker_code": "BILI_DIRECT",
+      "raw_name": "Bilirubin Direct",
+      "value_text": "<0.1",
+      "value": 0.1,
+      "unit": "mg/dL",
+      "ref_range_text": "0.0 - 0.3",
+      "ref_low": 0,
+      "ref_high": 0.3,
+      "flag": null,
+      "page": 1,
+      "panel": "Mixed Panel"
+    },
+    {
+      "marker_code": "VITD_25OH",
+      "raw_name": "Vitamin D, 25-OH",
+      "value_text": "<3.0",
+      "value": 3,
+      "unit": "ng/mL",
+      "ref_range_text": "30 - 100",
+      "ref_low": 30,
+      "ref_high": 100,
+      "flag": "L",
+      "page": 1,
+      "panel": "Mixed Panel"
+    },
+    {
+      "marker_code": "VITB12",
+      "raw_name": "Vitamin B12",
+      "value_text": ">2000",
+      "value": 2000,
+      "unit": "pg/mL",
+      "ref_range_text": "211 - 911",
+      "ref_low": 211,
+      "ref_high": 911,
+      "flag": "H",
+      "page": 1,
+      "panel": "Mixed Panel"
+    },
+    {
+      "marker_code": "MCV",
+      "raw_name": "MCV",
+      "value_text": "87.2",
+      "value": 87.2,
+      "unit": "fL",
+      "ref_range_text": "83.0 - 101.0",
+      "ref_low": 83,
+      "ref_high": 101,
+      "flag": null,
+      "page": 1,
+      "panel": "Mixed Panel"
+    }
+  ]
+}

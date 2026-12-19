@@ -1,0 +1,30 @@
+{
+  "fixture_id": "fx27-prescription-handwritten-jpeg",
+  "synthetic": true,
+  "description": "Handwritten-style prescription photo with jittered strokes on lined paper. Stored and labelled only; no values or medicine names are expected from it.",
+  "layout_tags": [
+    "handwritten",
+    "prescription",
+    "no-values",
+    "phone-photo",
+    "image-jpeg"
+  ],
+  "source_type": "image",
+  "document": {
+    "type": "prescription",
+    "date": "2026-03-14",
+    "lab_name": "EXAMPLE FAMILY CLINIC",
+    "doctor": "DR. EXAMPLE PHYSICIAN",
+    "patient_name": "TEST PATIENT A",
+    "handwritten": true
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}

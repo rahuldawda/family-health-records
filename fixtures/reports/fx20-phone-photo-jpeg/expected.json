@@ -1,0 +1,123 @@
+{
+  "fixture_id": "fx20-phone-photo-jpeg",
+  "synthetic": true,
+  "description": "Phone-photo style JPEG of a liver panel: page rotated -2.6 degrees, shrunk on a dark table, uneven lighting, warm tint, slight blur.",
+  "layout_tags": [
+    "phone-photo",
+    "skewed",
+    "uneven-lighting",
+    "background-visible",
+    "single-column-table",
+    "image-jpeg"
+  ],
+  "source_type": "image",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-01-09",
+    "lab_name": "FICTIONAL HEALTH CENTRE",
+    "doctor": "DR. EXAMPLE REFERRER",
+    "patient_name": "TEST PATIENT A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "BILI_TOTAL",
+      "raw_name": "BILIRUBIN TOTAL",
+      "value_text": "0.8",
+      "value": 0.8,
+      "unit": "MG/DL",
+      "ref_range_text": "0.3 - 1.2",
+      "ref_low": 0.3,
+      "ref_high": 1.2,
+      "flag": null,
+      "page": 1,
+      "panel": "LIVER FUNCTION TEST"
+    },
+    {
+      "marker_code": "BILI_DIRECT",
+      "raw_name": "BILIRUBIN DIRECT",
+      "value_text": "0.2",
+      "value": 0.2,
+      "unit": "MG/DL",
+      "ref_range_text": "0.0 - 0.3",
+      "ref_low": 0,
+      "ref_high": 0.3,
+      "flag": null,
+      "page": 1,
+      "panel": "LIVER FUNCTION TEST"
+    },
+    {
+      "marker_code": "AST",
+      "raw_name": "AST (SGOT)",
+      "value_text": "48",
+      "value": 48,
+      "unit": "U/L",
+      "ref_range_text": "< 40",
+      "ref_low": null,
+      "ref_high": 40,
+      "flag": "H",
+      "page": 1,
+      "panel": "LIVER FUNCTION TEST"
+    },
+    {
+      "marker_code": "ALT",
+      "raw_name": "ALT (SGPT)",
+      "value_text": "62",
+      "value": 62,
+      "unit": "U/L",
+      "ref_range_text": "< 41",
+      "ref_low": null,
+      "ref_high": 41,
+      "flag": "H",
+      "page": 1,
+      "panel": "LIVER FUNCTION TEST"
+    },
+    {
+      "marker_code": "ALP",
+      "raw_name": "ALKALINE PHOSPHATASE",
+      "value_text": "98",
+      "value": 98,
+      "unit": "U/L",
+      "ref_range_text": "44 - 147",
+      "ref_low": 44,
+      "ref_high": 147,
+      "flag": null,
+      "page": 1,
+      "panel": "LIVER FUNCTION TEST"
+    },
+    {
+      "marker_code": "PROTEIN_TOTAL",
+      "raw_name": "TOTAL PROTEIN",
+      "value_text": "7.1",
+      "value": 7.1,
+      "unit": "G/DL",
+      "ref_range_text": "6.0 - 8.3",
+      "ref_low": 6,
+      "ref_high": 8.3,
+      "flag": null,
+      "page": 1,
+      "panel": "LIVER FUNCTION TEST"
+    },
+    {
+      "marker_code": "ALBUMIN",
+      "raw_name": "ALBUMIN",
+      "value_text": "4.2",
+      "value": 4.2,
+      "unit": "G/DL",
+      "ref_range_text": "3.5 - 5.2",
+      "ref_low": 3.5,
+      "ref_high": 5.2,
+      "flag": null,
+      "page": 1,
+      "panel": "LIVER FUNCTION TEST"
+    }
+  ]
+}

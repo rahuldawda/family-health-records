@@ -1,0 +1,122 @@
+# Web flow: Calm Mode, Home, settings and shell (also holds the web-wide rules)
+
+Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
+Starting point: `docs/design/mobile/calm-mode.md` (CM-1 to CM-6, same copy and keys `m.calm.*`). Names: `docs/design/NAVIGATION.md` (sections 4 to 8). Tokens: `docs/design/tokens.md`. Web-only strings: prefix `w.calm.*` and `w.common.*`.
+Stories: STORY-072 (AC-1 and AC-3 have web tests), STORY-073, STORY-074, STORY-028 (AC-6: 200% zoom, no horizontal scroll, axe clean), STORY-029 AC-2, STORY-013, STORY-068, STORY-087, STORY-088.
+
+## Web-wide rules (every other web spec refers here)
+
+### W-1 Widths and breakpoints
+Three named widths, measured in CSS px of the viewport. Layout is chosen by width only, never by device type.
+
+| Name | Range | Navigation | Page |
+|---|---|---|---|
+| 360 | 360 to 767 | Bottom bar (Standard 4 destinations, Calm 3), top bar with person button and account menu | One column, side padding `space.4` |
+| 768 | 768 to 1279 | Left rail with labels (NAVIGATION section 4: "same four destinations as a left rail with labels"), rail 14rem wide | One column of up to 48rem, or two columns where a spec says so; side padding `space.5` |
+| 1280 | 1280 and up | Left rail 14rem | Page container `max-width: 80rem`, gutters `space.8` (64 px, tokens section 6), content may use two columns, text lines never longer than `38rem` (about 60 characters, tokens 5.2) |
+
+Below 360: not supported by tokens (minimum 360); content still reflows to 320 px (WCAG reflow) without loss, but no layout is designed for it.
+Zoom: rem units for type and widths, so 200% browser zoom of a 1280 window is a 640 px viewport and uses the 360 layout. Required result at 200%: no horizontal scroll (except the chart, see `trends.md`, and the tables that scroll inside a labelled region), no clipped text, no overlap, every function still works (WCAG 1.4.4, 1.4.10). The root font size is never set in px.
+
+### W-2 Shell (landmarks)
+`header` (banner): app name, person button "Showing: Asha (you)" (opens CM-4), account menu button "Account" (Settings, Sign out). `nav` (aria-label "Main"): the destinations. `main`: the screen. `footer`: `disclaimer.footer` on every screen that shows lab values, the emergency card, Doctor Mode and the visit summary (NAVIGATION rule 7). A skip link "Skip to main content" is the first Tab stop (visible on focus). One `h1` per screen = the screen title from NAVIGATION section 3; `document.title` = "<screen title> - <app name>". On a route change focus moves to the `h1` (tabindex -1) so keyboard and screen-reader users start at the top of the new screen.
+
+### W-3 Focus, keyboard, dialogs
+- Tab order follows DOM order; DOM order equals reading order equals the mobile order. Columns are made with CSS grid; `order` and `position` are never used to reorder content.
+- Visible focus on every interactive element: tokens section 6 (3 px `color.primary`, 2 px offset, 1 px surface gap). It is not clipped by `overflow: hidden`; sticky headers use `scroll-padding-top` equal to the header height (2.4.11).
+- No keyboard trap. No single-key shortcuts (WCAG 2.1.4): the web adds none.
+- Dialogs (native `dialog` with `showModal()` or equivalent): focus moves into the dialog (first control is never a destructive one), Tab and Shift+Tab stay inside, Escape closes (same as "Cancel", nothing changes), focus returns to the opener. The page behind is inert. `color.scrim` behind; one shadow `elevation.dialog` (tokens 6).
+- Menus and sheets from mobile become: popover (person picker, account menu) at 768 and up, full-width dialog at 360.
+- Hover is never the only way to reach something. Any content shown on hover or focus is dismissible with Escape, stays while the pointer is over it, and stays until dismissed (WCAG 1.4.13).
+- Pointer targets: 48 px on every width (tokens 6; web uses the same minimum below 768 and keeps it above, so one set of components). Inline links inside sentences are exempt (WCAG 2.5.8 exception). Proposal: tokens add `size.target.pointer` = 40 for rows inside tables at 768 and up (T-4).
+
+### W-4 Motion and time
+Tokens section 7 apply. `@media (prefers-reduced-motion: reduce)`: every duration 0 ms, no fade longer than 100 ms; progress is words and numbers. Snackbar "Undo" (8 s on mobile): on web the auto-dismiss timer pauses while the pointer or focus is on the snackbar and while the tab is in the background; the message is also in a live region (`role="status"`); and the timer is 15 s, as for TalkBack on mobile (an 8 s limit is hard for keyboard users; WCAG 2.2.1). Reason: pending ADR check by react-developer; the number 15 follows the mobile spec's TalkBack figure.
+
+### W-5 The six web states (how they differ from mobile)
+- Offline: the web app stores no health data (ADR-006 item 8: no IndexedDB, Cache Storage or localStorage for records; in-memory only). What is on screen stays until the user leaves or reloads. Banner under the top bar, icon `cloud_off` plus words (`w.common.offlineBanner`): "Offline. This page needs a connection." Any control that needs the server is disabled with the reason line "Needs a connection" (`common.needsConnection`). A reload while offline shows the browser's own error page; the web app has no service worker in the MVP (proposal; react-developer to confirm in the ADR). The phrases "Available when online" and "Showing what is saved on this phone" are not used on web: nothing is saved here.
+- Locked: the web has no app lock in the MVP (mobile calm-mode.md D3, STORY-078 Q13: recommendation "lock on Android only"). Applies instead: the Google session; when it cannot be renewed the person sees SI-5 "Sign in again". "Sign out" ends the session at once, and the browser keeps nothing of the records because none was stored. Doctor Mode on web has its own rule (`doctor-mode.md`).
+- No permission: same matrix as mobile (NAVIGATION section 7): a control the person may not use is not rendered (not greyed), except in pickers, which list the person disabled with a reason line.
+- Loading: words ("Loading reports...") in the place of the content; static under reduced motion; no spinner-only state. Each region loads on its own so one failure does not blank the page.
+- Error: `common.loadFailed` with "Try again" in the failed region only.
+- Empty: the same empty texts as mobile.
+
+### W-5b Third-party scripts
+The Google sign-in script loads only on SI-1 and SI-2, and on the public pages only after the person presses "Continue with Google". No other third-party request is made by any page (no fonts, analytics or maps). Reason: opening a page must not tell a third party about the visit.
+
+### W-6 Words
+Same glossary as NAVIGATION section 2. Where mobile says "this phone" the web says "this browser" or says nothing. The button is "Show Doctor" on web as on Android (REQ-027; design-manager ruling); the screen it opens is titled "Doctor Mode" on both. Web has no camera scan, no app lock, no offline copy, no share-to-app, no update banner (STORY-089 is the Android APK; the web updates when the page loads).
+
+## Shell layout
+
+### Standard mode
+
+| Width | Shell |
+|---|---|
+| 360 | Top bar: app name, "Showing: Asha (you)" (hidden when the family has one person), "Account". Bottom bar: Home, Reports, Trends, More (icons `home`, `description`, `show_chart`, `more_horiz`, each with its word, 56 px high; the "More" tab opens a page listing Family, Activity, Trash, Settings, Help and about, 56 px rows, per NAVIGATION). "Add a report" is an extended button fixed bottom right above the bar on Home and Reports, for roles who may add; at 200% zoom it stays reachable and never covers the last content line (content has bottom padding equal to the button height + `space.4`) |
+| 768 | Left rail (labels beside icons): Home, Reports, Trends, More (More expands in place to Family, Activity, Trash, Settings, Help and about, as a disclosure button with `aria-expanded`). Top bar holds the person button and "Account". "Add a report" is a filled button at the right of the page heading row, not floating |
+| 1280 | As 768; the page container is 80rem and Home uses two columns (below) |
+
+### Calm Mode (three tabs only, REQ-027)
+
+| Width | Shell |
+|---|---|
+| 360 | As mobile: a filled "Show Doctor" button, 72 px, full width, pinned above a bottom bar with three tabs (Home, Reports, Trends; 72 px high, icon 32 px, `type.calm.label`). Top bar: title and "Settings" (icon `settings`, word under it) |
+| 768 | Left rail with the three tabs (72 px rows), the filled "Show Doctor" button (72 px high) at the top of the rail above the tabs, so it is always in view without scrolling. "Settings" in the top bar as on mobile |
+| 1280 | As 768; content column up to 56rem (`type.calm.*` makes lines longer in characters, so the 38rem text limit is relaxed to 44rem for body text). No fourth tab, no drawer, no hover-only controls |
+
+At 200% zoom (viewport about 640 px at a 1280 window) Calm uses the 360 layout. The mobile open item D4 (chrome plus Show Doctor button at 200% font can reach about 300 px of a 640 px tall viewport) applies even more on a laptop at 200% zoom (about 360 px tall viewport): proposal: below 480 px viewport height the "Show Doctor" button is not pinned; it sits at the top of the Home, Reports and Trends content instead (still first in Tab order after the person button). To test in a browser at 200% on a 1366 x 768 laptop.
+
+## Screens
+
+### CM-1 How would you like the app to look?
+Two choice cards, same copy, same "Selected" word plus tick. Real radio group (two radios in one `fieldset` with legend = the title); the whole card is the label so the target is the card. Cards: 360 stacked, 768 and 1280 side by side (each at least 12rem tall). Pictures are drawn UI shapes with empty `alt=""` (the words beside them carry the meaning). Main "Continue" disabled-looking with `aria-disabled` and the reason line "Choose one to continue". From Settings: current choice selected, button "Save". Applied at once, no reload (STORY-072 AC-3); stored on the account.
+
+### CM-2 Lock the app?
+Not shown on web. Setup order on web: CN-1 to CN-4, FS-1, CM-1, Home. Settings has no "Lock the app" row. The Android-only step is skipped silently, with no placeholder text.
+
+### CM-3 Home (both modes)
+Region order as mobile (person button; Show Doctor button; "Out of range"; "Latest results"; "Values to check" card; "Emergency card" button; Standard: "Visit summary" row, "Medicines" card; "Add a report"; disclaimer footer). Calm shows sections 3 and 4 plus the buttons; no "Visit summary" row: a text link "Print visit summary" at the end.
+
+| Width | Layout |
+|---|---|
+| 360 | One column of cards. Cards: test name, value (36 px, Calm 44 px), unit, status triple (icon, colour, word), "Report range 150 to 199 mg/dL", date, change line "Up 12 since 14 Jun 2026", "See on report" text button |
+| 768 | Cards in a 2-column grid (`repeat(auto-fill, minmax(20rem, 1fr))`), still in the mobile order, left to right then down. Show Doctor button inline above the grid (Standard) or in the rail (Calm) |
+| 1280 | Two columns: left (about 2/3) holds regions 1 to 4 (person, Show Doctor, "Out of range", "Latest results") with cards in a 2-column grid; right (about 1/3, sticky under the header) holds regions 5 to 7 ("Values to check", "Emergency card", "Visit summary", "Medicines"). DOM order = the mobile order, so Tab order and screen-reader order are identical; the right column is simply the second half of the same list |
+
+Card = one link to the trend (TR-2), as mobile; "See on report" is a separate 48 px text button inside the card, so a card holds two Tab stops (name link, then See on report). The card has `aria-label` text built from "<test> <value> <unit>, <status word>, report range <low> to <high>, <date>" (STORY-074 AC-3).
+
+### CM-4 Whose reports?
+Popover at 768 and up, full-width dialog at 360. List of people (initials circle, a real text, plus full name and age), rows 72 px (Calm) or 56 px. Own person first, "(you)". The choice is stored in the account, not in browser storage (nothing else is kept in the browser). Selecting closes the popover and returns focus to the person button. No offline variant (a person is never "Available when online" on web: everyone is online-only).
+
+### CM-5 Settings
+Rows (72 px, icon plus words), same order as mobile except: no "Lock the app", no sub-line about removing the saved copy on "Sign out". Rows: How the app looks, Your privacy, Download my data, Leave the family, Delete my account, About and disclaimer, Trash (Calm Settings includes Trash, as mobile), Sign out. At 768 and up the list is one 38rem column on the left of the page; at 1280 the right side shows nothing (no preview panel: it would be a feature). "Sign out" has no confirmation (same rule as mobile); afterwards SI-1 shows "You signed out." (`w.calm.signedOut`).
+
+### CM-6 Locked
+Does not exist on web (see W-5).
+
+### Banners
+Offline banner (W-5). Update banner: none on web. Removed or signed out: SI-5 and SI-6 web copy (see `sign-in-and-invites.md`).
+
+## Keyboard flow and focus order (Home)
+Skip link, header (person button, Account), nav (rail or bottom bar), then main in DOM order: h1 "Home", Show Doctor button, each card (name link, See on report), "Values to check" button, "Emergency card" button, "Visit summary" link, "Add a report", footer. In Calm at 360 the pinned Show Doctor button and bottom bar come last in the DOM but are visually fixed; that is a known mismatch between order and position, accepted by mobile as well; approved by design-manager (calm-mode review 2, for both platforms): render the pinned button first in the DOM (right after the person button), because it is the one main action and a keyboard user should reach it in two Tab presses. Same on mobile web when the button is pinned.
+
+Escape closes popovers and dialogs. Arrow keys move inside the radio groups and the account menu (menu pattern: Enter or Down arrow opens, Up and Down move, Escape closes and returns focus). No other shortcuts.
+
+## States (Home and shell)
+
+| State | Behaviour |
+|---|---|
+| Empty | Home with no values: "No results yet" and, for those who may add, "Add a report". Reports empty: "No reports yet" (Viewers: "Ask your family to add one") |
+| Loading | Sections show "Loading..." in place; Show Doctor button, navigation and account menu are usable at once. There is no cached copy to draw first (nothing is stored), so the first load shows the words for a moment; keep regions independent |
+| Error | "Try again" in the failed section only, message `common.loadFailed`. Session failure: SI-5 |
+| Offline | W-5. Show Doctor, Emergency card, Visit summary, Add a report all show "Needs a connection" and are disabled with the reason (unlike Android, where the own person opens from the saved copy) |
+| Locked | Not applicable (W-5) |
+| No permission | As mobile: Viewer has no "Add a report", no "Values to check"; Member on another person has no Add, no Values to check, no Edit. Show Doctor, Emergency card, Trends shown to every role |
+
+## Zoom, motion
+200% zoom: described in W-1. Cards do not use fixed heights. The Calm sizes are in rem. Reduced motion: switching Calm and Standard is an instant swap. Dark theme follows `prefers-color-scheme` with a setting to force either (tokens section 2); `color-scheme` meta set so form controls match. Forced-colors mode: borders and icons use system colours; status still has icon and word, including `status.noRange` ("No range on report") with the icon, colour and chart marker the tokens define for it.
+
+## Open points
+- Calm Mode on web: yes. App lock on web: no (OD-004, decided; the web uses the 10 minute idle sign-out in Doctor Mode only).
+- Pinned Show Doctor button below 480 px viewport height: needs a browser test at 200% zoom.

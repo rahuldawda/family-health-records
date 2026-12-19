@@ -1,0 +1,29 @@
+{
+  "fixture_id": "fx29-bill-digital",
+  "synthetic": true,
+  "description": "Hospital-style bill with line items and totals in rupees. Numbers here are charges, not results.",
+  "layout_tags": [
+    "no-values",
+    "text-document",
+    "digital-text-layer",
+    "bill"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "bill",
+    "date": "2026-05-19",
+    "lab_name": "Fictional Health Centre",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}

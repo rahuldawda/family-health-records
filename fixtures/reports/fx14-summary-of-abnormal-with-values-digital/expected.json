@@ -1,0 +1,139 @@
+{
+  "fixture_id": "fx14-summary-of-abnormal-with-values-digital",
+  "synthetic": true,
+  "description": "Page 2 is titled \"Summary of abnormal results\" but holds three values that appear nowhere else. It must be kept.",
+  "layout_tags": [
+    "summary-with-values",
+    "multi-page",
+    "digital-text-layer",
+    "flags-HL"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-30",
+    "lab_name": "Sample Path Labs",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    },
+    {
+      "page": 2,
+      "kind": "summary_with_values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "CHOL_TOTAL",
+      "raw_name": "Total Cholesterol",
+      "value_text": "212",
+      "value": 212,
+      "unit": "mg/dL",
+      "ref_range_text": "< 200",
+      "ref_low": null,
+      "ref_high": 200,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "TG",
+      "raw_name": "Triglycerides",
+      "value_text": "168",
+      "value": 168,
+      "unit": "mg/dL",
+      "ref_range_text": "< 150",
+      "ref_low": null,
+      "ref_high": 150,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "HDL_C",
+      "raw_name": "HDL Cholesterol",
+      "value_text": "42",
+      "value": 42,
+      "unit": "mg/dL",
+      "ref_range_text": "> 40",
+      "ref_low": 40,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "LDL_C",
+      "raw_name": "LDL Cholesterol",
+      "value_text": "136",
+      "value": 136,
+      "unit": "mg/dL",
+      "ref_range_text": "< 100",
+      "ref_low": null,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "VLDL_C",
+      "raw_name": "VLDL Cholesterol",
+      "value_text": "33.6",
+      "value": 33.6,
+      "unit": "mg/dL",
+      "ref_range_text": "< 30",
+      "ref_low": null,
+      "ref_high": 30,
+      "flag": "H",
+      "page": 1,
+      "panel": "Lipid Profile"
+    },
+    {
+      "marker_code": "HBA1C",
+      "raw_name": "HbA1c",
+      "value_text": "6.4",
+      "value": 6.4,
+      "unit": "%",
+      "ref_range_text": "4.0 - 5.6",
+      "ref_low": 4,
+      "ref_high": 5.6,
+      "flag": "H",
+      "page": 2,
+      "panel": "Abnormal Results"
+    },
+    {
+      "marker_code": "GLU_FASTING",
+      "raw_name": "Glucose Fasting",
+      "value_text": "112",
+      "value": 112,
+      "unit": "mg/dL",
+      "ref_range_text": "70 - 100",
+      "ref_low": 70,
+      "ref_high": 100,
+      "flag": "H",
+      "page": 2,
+      "panel": "Abnormal Results"
+    },
+    {
+      "marker_code": "VITD_25OH",
+      "raw_name": "Vitamin D (25-OH)",
+      "value_text": "18.4",
+      "value": 18.4,
+      "unit": "ng/mL",
+      "ref_range_text": "30 - 100",
+      "ref_low": 30,
+      "ref_high": 100,
+      "flag": "L",
+      "page": 2,
+      "panel": "Abnormal Results"
+    }
+  ]
+}

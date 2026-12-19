@@ -1,0 +1,82 @@
+{
+  "fixture_id": "fx12-urine-ordinal-values-digital",
+  "synthetic": true,
+  "description": "Urine routine with ordinal values (Nil, Trace), a count range (2-4) and rows for tests outside dictionary v0 (colour, specific gravity) that carry no expected value.",
+  "layout_tags": [
+    "ordinal-values",
+    "single-column-table",
+    "digital-text-layer",
+    "non-dictionary-rows"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-09-30",
+    "lab_name": "Fictional Health Centre",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [
+    {
+      "marker_code": "URINE_PH",
+      "raw_name": "pH",
+      "value_text": "6.0",
+      "value": 6,
+      "unit": "",
+      "ref_range_text": "5.0 - 8.0",
+      "ref_low": 5,
+      "ref_high": 8,
+      "flag": null,
+      "page": 1,
+      "panel": "Chemical Examination"
+    },
+    {
+      "marker_code": "URINE_PROTEIN",
+      "raw_name": "Protein",
+      "value_text": "Trace",
+      "value": null,
+      "unit": "",
+      "ref_range_text": "Nil",
+      "ref_low": null,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Chemical Examination"
+    },
+    {
+      "marker_code": "URINE_GLUCOSE",
+      "raw_name": "Glucose",
+      "value_text": "Nil",
+      "value": null,
+      "unit": "",
+      "ref_range_text": "Nil",
+      "ref_low": null,
+      "ref_high": null,
+      "flag": null,
+      "page": 1,
+      "panel": "Chemical Examination"
+    },
+    {
+      "marker_code": "URINE_PUS_CELLS",
+      "raw_name": "Pus Cells",
+      "value_text": "2-4",
+      "value": null,
+      "unit": "/HPF",
+      "ref_range_text": "0-5",
+      "ref_low": 0,
+      "ref_high": 5,
+      "flag": null,
+      "page": 1,
+      "panel": "Microscopic Examination"
+    }
+  ]
+}

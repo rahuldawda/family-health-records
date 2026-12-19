@@ -1,0 +1,56 @@
+# ADR-008: CI layout
+
+Status: Accepted (owner approved discovery, 19 Dec 2026) · Date: 19 Dec 2026 · Owner: team lead · Reviewers: devops-release, qa-lead, security-engineer
+
+## Context
+GitHub Actions, public repository, free standard runners. Facts checked on 19 Dec 2026:
+- Standard GitHub-hosted runners are free for public repositories
+  (https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+- `ubuntu-latest` is Ubuntu 24.04 with 4 vCPU and 16 GB RAM for public repositories, and its
+  docs say Linux runners support hardware acceleration for Android SDK tools
+  (https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+- android-emulator-runner v2.38.0 needs a KVM udev-rule step first
+  (https://github.com/ReactiveCircus/android-emulator-runner).
+- Whether Maestro officially supports this setup was not verified.
+
+The test levels come from docs/testing/TEST_STRATEGY.md (qa-lead). The budget is under 20 minutes
+per PR.
+
+## Decision
+### Workflows
+| File | Trigger | Jobs |
+| --- | --- | --- |
+| `ci.yml` | pull request, push to `main` | `lint-types`, `unit`, `db` (local Supabase, migrations, pgTAP), `functions` (Edge Function contract tests), `golden` (extraction golden tests, reports precision and recall), `web-e2e` (Playwright: Chromium, Firefox, WebKit; sharded; axe), `android` (prebuild, Gradle build, 16 KB check, emulator API 36, Maestro), `security` (dependency audit, CodeQL, secret-pattern scan, licence check) |
+| `main.yml` | push to `main` | release-variant APK signed with a CI-only key, as an artifact; web preview deploy to Cloudflare Pages |
+| `release.yml` | tag `v*.*.*` | signed APK and its SHA-256, SBOM, draft GitHub Release (the owner publishes it); production web deploy; production migrations. The last two need approval of the `production` environment |
+| `keep-alive.yml`, `backup.yml`, `restore-test.yml`, `usage.yml`, `purge.yml` | schedules (ADR-005) | as in ADR-005 |
+
+### Rules
+- Every third-party action is pinned to a commit SHA, with the version in a comment.
+  `permissions: {}` sits at the top of each workflow, and each job grants only what it needs.
+- No secrets reach `pull_request` jobs, so forks never see them. Signing and deploys run only
+  on `push` and tags.
+- Caches: the pnpm store, Turborepo, Gradle and an AVD snapshot.
+- PRs use Turborepo's "affected" filter. A full run happens on `main` and nightly.
+- The `android` job is the long pole. It runs in parallel with the rest and uses one emulator
+  at API 36. If it can't meet 20 minutes, Maestro shards across two emulator jobs and the
+  qa-lead names the smoke subset that blocks PRs; the full suite then runs on `main`.
+- Required status checks, which the owner names in the ruleset: `lint-types`, `unit`, `db`,
+  `functions`, `golden`, `web-e2e`, `android`, `security`. Each job always reports a status,
+  even when the path filter skips its work, so required checks never hang.
+- Dependabot (free) runs weekly grouped updates for npm and GitHub Actions.
+- `docs/CI.md` (devops-release, slice 1) documents every job, its time and how to re-run it.
+
+### Environments
+| Environment | Holds | Approval |
+| --- | --- | --- |
+| `ops` | the database pooler URL, the B2 backup key, the read-only usage keys and `JOB_SECRET` (ADR-005) | none, but limited to the `main` branch |
+| `preview` | a Cloudflare token with Pages edit rights only | none, limited to `main` |
+| `production` | the APK release signing secrets, the Cloudflare token, the Supabase access token and the database password | the owner approves each run |
+
+`main.yml` signs its release-variant APK with a CI-only key, never the release key. Only
+`release.yml` uses the release key. Exact names are in docs/DISCOVERY_SUMMARY.md, part 2.
+
+## Consequences
+- The emulator job's runtime is the main risk to the budget. Slice 1 measures it.
+- Approving releases and production migrations is a per-run click for the owner.
