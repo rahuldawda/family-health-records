@@ -78,7 +78,7 @@ jobs:
   db:
     name: db
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -95,11 +95,44 @@ jobs:
       # are excluded to save image pulls. The auth and storage services stay: they create the
       # `auth` and `storage` schemas that migrations may reference.
       - name: Start local Supabase and apply migrations
-        run: supabase start --workdir backend -x studio,mailpit,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta
+        run: supabase start --workdir backend -x studio,mailpit,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta
       - run: bash scripts/ci/timing.sh mark "supabase start"
       - name: pgTAP (supabase test db)
         run: pnpm db:test
       - run: bash scripts/ci/timing.sh mark "pgTAP"
+      - name: Install age (pinned release, SHA-256 checked)
+        env:
+          AGE_VERSION: v1.4.0
+          # SHA-256 of age-v1.4.0-linux-amd64.tar.gz as published by GitHub for that release asset
+          # (gh api repos/FiloSottile/age/releases/tags/v1.4.0, field "digest"), read 19 Dec 2026.
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          set -euo pipefail
+          archive="age-${AGE_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/${archive}"
+          echo "${AGE_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" age/age age/age-keygen
+          sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
+      - name: Install PostgreSQL client 17 from the PGDG repository
+        env:
+          PG_MAJOR: "17"
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          # Fail closed unless the downloaded key is the PostgreSQL apt repository signing key.
+          gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | grep -q '^fpr:::::::::B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8:'
+          printf 'Types: deb\nURIs: https://apt.postgresql.org/pub/repos/apt\nSuites: %s-pgdg\nComponents: main\nSigned-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc\n' "$(. /etc/os-release && echo "$VERSION_CODENAME")" | sudo tee /etc/apt/sources.list.d/pgdg.sources > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
+          echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
+      - run: bash scripts/ci/timing.sh mark "age and Postgres client"
+      # Slice-1 spike: real pg_dump through the local pooler in session mode, real age, S3 stand-in, real restore.
+      - name: Backup and restore pipeline against real tools (STORY-098)
+        env:
+          SUPABASE_DB_POOLER_URL: postgresql://postgres.family-health-records:postgres@127.0.0.1:54329/postgres
+        run: bash ops/test/run-local-pipeline.sh
+      - run: bash scripts/ci/timing.sh mark "backup and restore pipeline"
       - if: always()
         run: bash scripts/ci/timing.sh summary
 
