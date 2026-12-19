@@ -6,7 +6,7 @@ export interface LockScreenProps {
   /** no_screen_lock: the phone has none now (never unlock); failed: the check did not work. */
   problem?: 'no_screen_lock' | 'failed' | null;
   onOpenSystemSettings?: () => void;
-  /** Wipes the session and the offline copy, then runs the normal Google sign-in. */
+  /** Ends the session, then runs the normal Google sign-in. TODO(ADR-006 item 6): also wipe the offline cache once it exists (slice 5+); today there is no offline copy. */
   onSignInAgain?: () => void;
 }
 

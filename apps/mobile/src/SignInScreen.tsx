@@ -7,10 +7,12 @@ export interface SignInScreenProps {
   onUseInvite: () => void;
   onOpenPrivacy: () => void;
   status?: SignInStatus;
+  /** The app lock was turned off by "Sign in again": say so plainly and how to turn it on. */
+  notice?: boolean;
 }
 
 /** SI-1. One filled button; no other sign-in method. A cancelled prompt looks exactly like idle (STORY-085 AC3). */
-export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy, status = 'idle' }: SignInScreenProps) {
+export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy, status = 'idle', notice = false }: SignInScreenProps) {
   const { t } = useTranslation();
   const busy = status === 'busy';
   return (
@@ -19,6 +21,7 @@ export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy,
       <Body>{t('signin.welcome.body1')}</Body>
       <Body>{t('signin.welcome.body2')}</Body>
       <Body>{t('signin.welcome.body3')}</Body>
+      {notice ? <Banner>{t('lock.turnedOff')}</Banner> : null}
       {status === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
       {status === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
       <Button kind="primary" testID="signin-google" disabled={busy} onPress={onContinueWithGoogle} label={busy ? t('signin.status.loading') : t('signin.welcome.cta')} />

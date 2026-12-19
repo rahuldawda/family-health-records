@@ -22,15 +22,29 @@ export interface LocalAuthLike {
 
 const SECRET = 1; // SecurityLevel.SECRET: a PIN, pattern or password is set
 
+export type ScreenLockState = 'none' | 'present' | 'unknown';
+
 export function createDeviceAuth(la: LocalAuthLike, prompt: { message: string; cancelLabel?: string }) {
+  // 'none' only when the level query SUCCEEDS and returns 0. A throw is 'unknown', never "no lock": 'unavailable' lets the lock screen
+  // offer "Sign in again with Google", so it must not be reachable by an error (N2).
+  const screenLockState = async (): Promise<ScreenLockState> => {
+    try {
+      const level = await la.getEnrolledLevelAsync();
+      return level >= SECRET ? 'present' : level === 0 ? 'none' : 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  };
   return {
-    /** True when the phone has any screen lock (PIN, pattern, password or an enrolled biometric). */
+    screenLockState,
+    /** True only when the level query succeeded and a screen lock (PIN, pattern, password or biometric) is set. */
     async deviceHasScreenLock(): Promise<boolean> {
-      try { return (await la.getEnrolledLevelAsync()) >= SECRET; } catch { return false; }
+      return (await screenLockState()) === 'present';
     },
     async authenticate(): Promise<AuthOutcome> {
-      // No screen lock on the phone: report it, never skip the lock silently and never open a prompt that cannot be answered.
-      if (!(await this.deviceHasScreenLock())) return 'unavailable';
+      const before = await screenLockState();
+      if (before === 'none') return 'unavailable'; // no prompt that cannot be answered, and the lock is never skipped silently
+      if (before === 'unknown') return 'failed'; // stay locked
       try {
         const r = await la.authenticateAsync({
           promptMessage: prompt.message,
@@ -42,7 +56,9 @@ export function createDeviceAuth(la: LocalAuthLike, prompt: { message: string; c
         if (r.success) return 'success';
         switch (r.error) {
           case 'user_cancel': case 'app_cancel': case 'system_cancel': case 'user_fallback': return 'cancelled';
-          case 'not_available': case 'not_enrolled': case 'passcode_not_set': return 'unavailable';
+          case 'not_available': case 'not_enrolled': case 'passcode_not_set':
+            // The prompt's word is not trusted on its own: unavailable only if the phone now reports no screen lock at all.
+            return (await screenLockState()) === 'none' ? 'unavailable' : 'failed';
           default: return 'failed'; // lockout, timeout, authentication_failed, unknown...: stay locked
         }
       } catch {

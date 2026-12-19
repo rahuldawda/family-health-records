@@ -10,9 +10,11 @@ import { allowedInviteOrigins } from './invite-origins.ts';
 import { createSecureWindow } from './secure-window.ts';
 import { supabase } from './supabase.ts';
 
-export const E2E = process.env.EXPO_PUBLIC_E2E_STANDIN === '1';
-export const WEB_ORIGIN = process.env.EXPO_PUBLIC_WEB_ORIGIN;
 export const inviteOrigins = allowedInviteOrigins({ webOrigin: process.env.EXPO_PUBLIC_WEB_ORIGIN, e2e: process.env.EXPO_PUBLIC_E2E_STANDIN });
+
+// The delete-account page is opened only on the validated https web origin (never the raw env value, never the E2E http origin).
+const webHttps = inviteOrigins.find((o) => o.startsWith('https://'));
+export const DELETE_PAGE_URL = webHttps ? `${webHttps}/delete-account` : null;
 
 export const backend = createBackend({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',

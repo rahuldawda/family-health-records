@@ -21,7 +21,7 @@ import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { SettingsLoading } from './kit.tsx';
-import { E2E, WEB_ORIGIN, backend, deviceAuth, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, backend, deviceAuth, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
 
 type Preview = { kind: 'ok'; preview: InvitePreview } | { kind: 'failed' } | { kind: 'unusable' };
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
@@ -57,6 +57,7 @@ export function AppRoot() {
   const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
+  const [lockOffNotice, setLockOffNotice] = useState(false);
 
   const device = useMemo(() => deviceAuth({ message: t('lock.hint'), cancelLabel: t('common.notNow') }), [t]);
   const preview: Preview | null = previewResult && previewResult.token === inviteToken ? previewResult.value : null;
@@ -69,7 +70,12 @@ export function AppRoot() {
   const leaveInvite = useCallback(() => { setInviteToken(null); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
 
   const handleUrl = useCallback((url: string) => {
-    if (E2E && url.startsWith('fhr-e2e://')) { void import('./google-standin.ts').then((m) => m.handleStandinLink(url)); return; }
+    // The literal flag lets Metro drop this branch, and the stand-in code with it, from every build that is not the E2E build.
+    if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      void (require('./google-standin.ts') as typeof import('./google-standin.ts')).handleStandinLink(url);
+      return;
+    }
     const parsed = parseInviteLink(url, { allowedOrigins: inviteOrigins });
     if (!parsed) return;
     if (signedInRef.current) { setProblem('member'); setScreen('problem'); return; }
@@ -153,7 +159,7 @@ export function AppRoot() {
   async function doSignIn() {
     setStatus('busy');
     const r = await signInWithGoogle({ google, auth: authPort });
-    if (r.status === 'signed_in') { setStatus('idle'); setIn(true); setScreen('home'); }
+    if (r.status === 'signed_in') { setStatus('idle'); setLockOffNotice(false); setIn(true); setScreen('home'); }
     else if (r.status === 'invite_only') { setStatus('idle'); setScreen('inviteOnly'); }
     else setStatus(r.status === 'cancelled' ? 'idle' : r.status);
   }
@@ -192,7 +198,7 @@ export function AppRoot() {
     await supabase.auth.signOut({ scope: 'local' });
     lock?.setEnabled(false);
     await lockPreference.save(false);
-    setLockProblem(null); setIn(false); setScreen('signin'); bump();
+    setLockProblem(null); setLockOffNotice(true); setIn(false); setScreen('signin'); bump();
     void doSignIn();
   }
 
@@ -212,7 +218,7 @@ export function AppRoot() {
   if (locked) {
     body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
   } else if (screen === 'signin') {
-    body = <SignInScreen status={status} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
+    body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'inviteOnly') {
     body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
   } else if (screen === 'useInvite') {
@@ -244,7 +250,7 @@ export function AppRoot() {
     body = consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
         agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
-        onDeleteAccount={() => { if (WEB_ORIGIN) void NativeLinking.openURL(`${WEB_ORIGIN}/delete-account`); }}
+        onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }}
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
@@ -253,7 +259,7 @@ export function AppRoot() {
 
   return (
     <>
-      {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (WEB_ORIGIN) void NativeLinking.openURL(`${WEB_ORIGIN}/delete-account`); }} /> : null}
+      {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }} /> : null}
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
       <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>{body}</View>
     </>
