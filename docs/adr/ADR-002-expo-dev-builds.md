@@ -29,7 +29,8 @@ The budget is $0. The public repository must hold no signing keys.
 5. **New Architecture.** It is mandatory from SDK 55 (https://docs.expo.dev/guides/new-architecture/,
    read 19 Dec 2026). Every native module is written for it.
 6. **Application id.** The package name is chosen once the owner picks the app name (OD-022, open until slice 10).
-   Until then it is a placeholder that is never published. The final package name must be
+   Until then it is the development placeholder `dev.fhr.app` (slice 1): never registered in the
+   Android Developer Console and never signed with the release key. The final package name must be
    registered with the Android Developer Console (ADR-009).
 7. **Build variants.** `development` (dev client, local Supabase), `preview` (test
    Supabase project, if the owner creates one; otherwise local), and `production`. Each

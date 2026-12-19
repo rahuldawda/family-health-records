@@ -36,7 +36,9 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   android: {
-    package: 'dev.fhr.app', // placeholder until OD-022
+    // DEVELOPMENT PLACEHOLDER (OD-022 open). Never register it in the Android Developer Console and
+    // never sign it with the release key; the real id replaces it before slice 10.
+    package: 'dev.fhr.app',
     allowBackup: false,
     permissions: ['android.permission.INTERNET'],
     blockedPermissions: BLOCKED_PERMISSIONS,
