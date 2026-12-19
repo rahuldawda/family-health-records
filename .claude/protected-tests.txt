@@ -98,3 +98,6 @@ e2e/web/STORY-091-a11y-matrix.spec.ts
 e2e/web/STORY-091-keyboard.spec.ts
 e2e/web/STORY-091-csp.spec.ts
 apps/web/test/STORY-091.headers-csp.test.ts
+apps/mobile/test/STORY-078.secure-native.test.ts
+apps/mobile/test/STORY-078.device-auth-unavailable.test.ts
+apps/mobile/test/STORY-085.e2e-network-resolve.test.ts
