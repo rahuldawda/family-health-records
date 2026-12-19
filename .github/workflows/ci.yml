@@ -283,9 +283,9 @@ jobs:
   android:
     name: android
     runs-on: ubuntu-latest
-    # The budget is 20 minutes. The slice 1 spike may need more on a cold cache, so this allows 25
-    # and the job summary shows where the time went. Lower it to 20 once measured (docs/CI.md).
-    timeout-minutes: 25
+    # The PR budget is 20 minutes (measured 15.8 to 17.2 min cold, docs/CI.md). The limit is a safety
+    # net above that for a cold Gradle cache; the job summary shows where the time went.
+    timeout-minutes: 30
     permissions:
       contents: read
     env:
@@ -323,8 +323,10 @@ jobs:
         run: pnpm --filter @fhr/mobile run prebuild:android
       - run: bash scripts/ci/timing.sh mark "prebuild"
       # x86_64 for the emulator, arm64-v8a for phones and the 16 KB check; the other two ABIs are skipped in CI.
+      # A safety net, not the budget: a cold build took 11.6 to 15+ min on PR runs (the Gradle cache is
+      # written on main only, so a PR branch is cold until main has run).
       - name: Gradle release build
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: pnpm --filter @fhr/mobile run build:apk
       - name: Locate the APK
         run: |
