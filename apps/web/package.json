@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fhr/core": "workspace:*",
     "@fhr/i18n": "workspace:*",
     "@fhr/ui": "workspace:*",
     "react": "19.3.0",

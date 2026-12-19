@@ -1,0 +1,65 @@
+{
+  "policy": {
+    "title": "Privacy policy",
+    "updated": "Last updated: [OPEN: date, set when the text is published]",
+    "version": "Policy version {{version}}",
+    "contents": "On this page",
+    "short": {
+      "title": "In short",
+      "s1": "We keep your name and email from Google, the details you add and the medical reports you add.",
+      "s2": "Everyone in your family can see every person's details, reports and test results.",
+      "s3": "We do not sell your data. We do not show ads.",
+      "s4": "We do not use your data to train anything. Your reports are never sent to an AI company."
+    },
+    "what": { "title": "What we keep about you" },
+    "family": { "title": "Who in your family can see it" },
+    "where": { "title": "Where your data lives" },
+    "keep": {
+      "title": "How long we keep it",
+      "p1": "If you ask us to delete your account, your data, backup copies included, is gone within 30 days of your request. You can change your mind for 7 days.",
+      "p2": "Deleted reports stay in the bin for 30 days.",
+      "p3": "If you sign in with Google but do not finish joining, we remove that sign-in after 24 hours. No account, profile or record is stored before you agree and join."
+    },
+    "helpers": {
+      "title": "Who helps us run it",
+      "body": "We use Supabase (database and sign-in), Cloudflare (file storage and this website), Backblaze (later, file storage) and GitHub (our code and automatic tests)."
+    },
+    "choices": {
+      "title": "Your choices",
+      "c1": "See or download everything we keep about you.",
+      "c2": "Correct anything wrong: edit it in the app.",
+      "c3": "Withdraw consent or delete your account: one tap, the same effort as joining.",
+      "delete": "Delete my account",
+      "complain": "Complain: write to [OPEN: grievance contact, owner to supply]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India."
+    },
+    "children": {
+      "title": "Children",
+      "body": "There are no accounts for people under 18. A child has a profile only, managed by a parent or legal guardian who is an adult in the family."
+    },
+    "device": { "title": "Not a medical device" },
+    "changes": {
+      "title": "Changes to this policy",
+      "body": "[OPEN: how we tell you about changes; compliance to decide]"
+    }
+  },
+  "public": {
+    "navLabel": "About this app",
+    "privacyLink": "Privacy policy",
+    "deleteLink": "Delete your account",
+    "skip": "Skip to main content",
+    "home": "Family Health Records"
+  },
+  "deleteAccount": {
+    "title": "Delete your account",
+    "body": "This will remove your name, your records and your files from this app. Your data, backup copies included, is gone within 30 days of your request.",
+    "b1": "Reports you added for other people stay with them.",
+    "b2": "Your own reports are removed.",
+    "b3": "Your data, backup copies included, is gone within 30 days of your request.",
+    "b4": "Your family will see that you have left.",
+    "told": "How you are told it is done: [OPEN: pending owner]",
+    "keptTitle": "What we keep after deletion",
+    "kept": "A record of your request keeps only the request date, the completion date and a number that does not identify you.",
+    "askTitle": "How to ask",
+    "ask": "To ask for deletion, write to [OPEN: grievance contact, owner to supply]. We reply in 7 days."
+  }
+}

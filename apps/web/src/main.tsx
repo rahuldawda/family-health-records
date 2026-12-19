@@ -2,8 +2,13 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
+import { createSessionManager } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
-import { HomeScreen } from './HomeScreen.tsx';
+import { App } from './App.tsx';
+import { createBackend } from './backend-api.ts';
+import { createGoogleFactory } from './google-port.ts';
+import { takeGoogleReturn } from './google-redirect.ts';
+import { createSessionStore } from './session-store.ts';
 import { applyTokens } from './tokens-css.ts';
 import './styles.css';
 
@@ -11,6 +16,36 @@ const dark = window.matchMedia('(prefers-color-scheme: dark)');
 const apply = () => applyTokens(document.documentElement, dark.matches ? 'dark' : 'light');
 apply();
 dark.addEventListener('change', apply);
+
+// The invite token and any Google return value are read from the address, then removed from it BEFORE anything else runs (before
+// the first render and before any request), so they cannot reach history, a screenshot or a Referer.
+const INVITE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+function takeInviteToken(): string | null {
+  if (location.pathname !== '/join') return null;
+  const t = new URLSearchParams(location.hash.slice(1)).get('t');
+  history.replaceState(null, '', '/join');
+  return t && INVITE_TOKEN.test(t) ? t : null;
+}
+const initialInviteToken = takeInviteToken();
+const googleReturn = takeGoogleReturn(location.hash, sessionStorage);
+if (googleReturn) history.replaceState(null, '', location.pathname);
+
+const backend = createBackend({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' });
+const store = createSessionStore(localStorage);
+const manager = createSessionManager({
+  store,
+  refresh: (rt) => backend.refresh(rt),
+  // The server ends a session with the access token; the refresh token is what stops working afterwards.
+  revoke: async () => { const cur = await store.load(); if (cur) await backend.logout(cur.accessToken); },
+  now: () => Date.now(),
+  wipeCache: async () => { /* the web keeps no health data in the browser (ADR-006 item 8) */ },
+});
+const google = createGoogleFactory({
+  clientId: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ?? '',
+  redirectUri: `${location.origin}/`,
+  store: sessionStorage,
+  navigate: (url) => location.assign(url),
+});
 
 const i18n = createI18n({ locale: navigator.language, isDev: import.meta.env.DEV });
 // WCAG 3.1.1: the page language is the language actually shown (the one i18next resolved), not the
@@ -22,7 +57,7 @@ flushSync(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <I18nextProvider i18n={i18n.instance}>
-        <HomeScreen />
+        <App s={{ backend, manager, google, initialInviteToken, googleReturn, origin: location.origin }} />
       </I18nextProvider>
     </StrictMode>,
   );

@@ -1,12 +1,16 @@
 import i18next from 'i18next';
 import common from '../locales/en/common.json' with { type: 'json' };
 import home from '../locales/en/home.json' with { type: 'json' };
+import signin from '../locales/en/signin.json' with { type: 'json' };
+import consent from '../locales/en/consent.json' with { type: 'json' };
+import lock from '../locales/en/lock.json' with { type: 'json' };
+import policy from '../locales/en/policy.json' with { type: 'json' };
 import { pseudoLocalize } from './pseudo.ts';
 
 export { pseudoLocalize };
 
 export const PSEUDO_LOCALE = 'en-XA';
-export const bundledResources = { en: { translation: { ...common, ...home } } };
+export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy } } };
 
 export interface I18nOptions {
   locale: string;
@@ -30,6 +34,15 @@ const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 function resolveLanguage(locale: string): string {
   const base = locale.split('-')[0]?.toLowerCase() ?? 'en';
   return base === 'hi' ? 'hi' : 'en';
+}
+
+/** Dates as "19 Dec 2026" (date-only strings are not shifted by the time zone). */
+export function formatDate(d: Date | string): string {
+  const m = typeof d === 'string' ? DATE_ONLY.exec(d) : null;
+  const date = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : typeof d === 'string' ? new Date(d) : d;
+  return new Intl.DateTimeFormat(FORMAT_LOCALE, {
+    day: 'numeric', month: 'short', year: 'numeric', ...(m ? { timeZone: 'UTC' } : {}),
+  }).format(date);
 }
 
 export function createI18n(o: I18nOptions): I18n {
@@ -59,13 +72,7 @@ export function createI18n(o: I18nOptions): I18n {
       const out = instance.t(key, opts ?? {}) as unknown as string;
       return out && out.length > 0 ? out : key;
     },
-    formatDate: (d) => {
-      const m = typeof d === 'string' ? DATE_ONLY.exec(d) : null;
-      const date = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : typeof d === 'string' ? new Date(d) : d;
-      return new Intl.DateTimeFormat(FORMAT_LOCALE, {
-        day: 'numeric', month: 'short', year: 'numeric', ...(m ? { timeZone: 'UTC' } : {}),
-      }).format(date);
-    },
+    formatDate,
     formatNumber: (n, opts) => new Intl.NumberFormat(FORMAT_LOCALE, opts).format(n),
   };
 }

@@ -1,0 +1,116 @@
+import { useEffect, useReducer, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
+import { roleKeys, space, radius, typeCalm } from '@fhr/ui';
+import { Banner, Body, Button, Heading, Screen, Title, useColors } from './kit.tsx';
+
+export interface ConsentFlowScreenProps {
+  textVersions: ConsentTextVersions;
+  memberCount: number;
+  busy?: boolean;
+  error?: 'offline' | 'failed' | null;
+  onClosed: () => void;
+  onAcknowledged: (result: ConsentResult) => void;
+  onOpenPolicy: () => void;
+}
+
+/** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
+export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const [flow] = useState(() => createConsentFlow({ textVersions: p.textVersions }));
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  const act = (fn: () => void) => { fn(); bump(); };
+  const raw = flow.step();
+  const step = raw === 'done' ? 'please_read' : raw;
+  useEffect(() => { if (flow.step() === 'closed') p.onClosed(); });
+  if (step === 'closed') return null;
+  const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
+  const ticked = flow.understood();
+
+  return (
+    <Screen>
+      <Body testID="consent-step" muted>{t('consent.step', { n })}</Body>
+      <View testID="consent-body" accessible>
+        {step === 'what_we_keep' ? (
+          <>
+            <Title>{t('consent.what.title')}</Title>
+            <Body>{t('consent.what.b1')}</Body><Body>{t('consent.what.b2')}</Body><Body>{t('consent.what.b3')}</Body><Body>{t('consent.what.b4')}</Body>
+            <Body>{t('consent.what.why')}</Body>
+            <Body>{t('consent.what.promise')}</Body>
+          </>
+        ) : null}
+        {step === 'family_visibility' ? (
+          <>
+            <Title>{t('consent.family.title')}</Title>
+            <Body>{t('consent.family.body')}</Body>
+            <Body>{t('consent.family.count', { count: p.memberCount })}</Body>
+            {roleKeys.map((r) => <Body key={r.name}>{t('common.labelValue', { label: t(r.name), value: t(r.meaning) })}</Body>)}
+            <Body>{t('consent.family.leave')}</Body>
+          </>
+        ) : null}
+        {step === 'where_data_lives' ? (
+          <>
+            <Title>{t('consent.where.title')}</Title>
+            <Heading>{t('consent.where.files.title')}</Heading><Body>{t('consent.where.files.body')}</Body>
+            <Heading>{t('consent.where.db.title')}</Heading><Body>{t('consent.where.db.body')}</Body>
+            <Heading>{t('consent.where.phone.title')}</Heading><Body>{t('consent.where.phone.body')}</Body>
+            <Heading>{t('consent.where.backup.title')}</Heading><Body>{t('consent.where.backup.body')}</Body>
+            <Heading>{t('consent.where.noAi.title')}</Heading><Body>{t('consent.where.noAi.body')}</Body>
+            <Body>{t('consent.where.regions')}</Body>
+          </>
+        ) : null}
+        {step === 'please_read' ? (
+          <>
+            <Title>{t('consent.read.title')}</Title>
+            <Body>{t('consent.read.body')}</Body>
+            <Body>{t('consent.read.bold')}</Body>
+          </>
+        ) : null}
+      </View>
+
+      {step === 'what_we_keep' ? (
+        <>
+          <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />
+          <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
+          <Button kind="text" testID="consent-not-now" onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />
+        </>
+      ) : null}
+      {step === 'family_visibility' ? (
+        <>
+          <Pressable
+            testID="consent-understood" accessibilityRole="checkbox" accessibilityState={{ checked: ticked }} accessibilityLabel={t('consent.family.understood')}
+            onPress={() => act(() => flow.setUnderstood(!ticked))}
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 64, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
+          >
+            <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent' }} />
+            <Text style={{ flex: 1, fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, color: c.onSurface }}>{t('consent.family.understood')}</Text>
+          </Pressable>
+          <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
+          {ticked ? null : <Body testID="consent-reason" muted>{t('consent.family.reason')}</Body>}
+          <Button kind="outlined" testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />
+          <Button kind="text" testID="consent-back" onPress={() => act(() => { flow.back(); })} label={t('common.back')} />
+        </>
+      ) : null}
+      {step === 'where_data_lives' ? (
+        <>
+          <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
+          <Button kind="text" testID="consent-back" onPress={() => act(() => { flow.back(); })} label={t('common.back')} />
+        </>
+      ) : null}
+      {step === 'please_read' ? (
+        <>
+          {p.error === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
+          {p.error === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
+          <Button
+            kind="primary" testID="consent-acknowledge" disabled={p.busy ?? false} label={p.busy ? t('signin.status.loading') : t('consent.read.cta')}
+            onPress={() => { flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}
+          />
+          <Body muted>{t('consent.read.next')}</Body>
+          {raw === 'done' ? null : <Button kind="text" testID="consent-back" onPress={() => act(() => { flow.back(); })} label={t('common.back')} />}
+        </>
+      ) : null}
+    </Screen>
+  );
+}
