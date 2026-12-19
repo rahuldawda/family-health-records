@@ -152,7 +152,7 @@ export function App({ s }: { s: Services }) {
     }
     return (
       <InviteScreen
-        preview={preview.kind === 'ok' ? preview.preview : null} loading={preview.kind === 'loading'} failed={preview.kind === 'failed'} error={joinError}
+        preview={preview.kind === 'ok' ? preview.preview : null} loading={preview.kind === 'loading'} failed={preview.kind === 'failed'} error={joinError} resume={!!savedConsent}
         onJoin={() => { if (savedConsent && inviteToken) void runJoin(inviteToken, savedConsent, s.google.forIntent({ kind: 'join', inviteToken, consent: savedConsent })); else setConsentOpen(true); }} onNotNow={leaveInvite} onRetry={() => setPreviewTry((n) => n + 1)}
       />
     );
@@ -196,7 +196,7 @@ function PrivacySettingsPage({ s }: { s: Services }) {
   return (
     <main className="page">
       <PageTitle>{t('privacy.title')}</PageTitle>
-      {rec === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => { setRec(null); setAgain((n) => n + 1); }}>{t('common.tryAgain')}</button> : <p role="status">{t('signin.invite.loading')}</p>}
+      {rec === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => { setRec(null); setAgain((n) => n + 1); }}>{t('common.tryAgain')}</button> : <p role="status">{t('common.loading')}</p>}
     </main>
   );
 }

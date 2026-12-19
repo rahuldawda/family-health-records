@@ -1,15 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { BackButton, Button } from './kit.tsx';
+import { BackButton, Button, Title } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
 
-/** Settings (SC-5): Lock the app, Your privacy, and a labelled Back. */
-export function SettingsScreen(p: LockSettingsProps & { onBack: () => void; onOpenPrivacy: () => void }) {
+/** Settings (SC-5): a title, Back at the top like every other screen, Lock the app and Your privacy. */
+export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & { onBack: () => void; onOpenPrivacy: () => void }) {
   const { t } = useTranslation();
   const { onBack, onOpenPrivacy, ...lock } = p;
   return (
-    <LockSettings {...lock}>
-      <Button kind="outlined" testID="settings-privacy" onPress={onOpenPrivacy} label={t('common.iconLabel', { icon: t('common.iconInfo'), label: t('settings.yourPrivacy') })} />
-      <BackButton testID="settings-back" onPress={onBack} />
+    <LockSettings {...lock} top={<><BackButton testID="settings-back" onPress={onBack} /><Title>{t('settings.title')}</Title></>}>
+      <Button kind="outlined" testID="settings-privacy" onPress={onOpenPrivacy} icon={t('common.iconInfo')} label={t('settings.yourPrivacy')} />
     </LockSettings>
   );
 }

@@ -13,19 +13,23 @@ export interface LockScreenProps {
 /** CM-6 Locked: nothing from the app, no health text. Cancelling the system prompt returns here. */
 export function LockScreen({ onUnlock, problem = null, onOpenSystemSettings, onSignInAgain }: LockScreenProps) {
   const { t } = useTranslation();
+  const noLock = problem === 'no_screen_lock';
   return (
     <Screen>
       <Title testID="lock-screen">{t('lock.title')}</Title>
-      <Body>{t('lock.hint')}</Body>
-      {problem === 'no_screen_lock' ? <Banner error testID="lock-problem">{t('lock.noLockNow')}</Banner> : null}
+      {noLock ? null : <Body>{t('lock.hint')}</Body>}
+      {noLock ? <Banner error testID="lock-problem">{t('lock.noLockNow')}</Banner> : null}
       {problem === 'failed' ? <Banner error testID="lock-problem">{t('lock.failed')}</Banner> : null}
-      <Button kind="primary" testID="lock-unlock" onPress={onUnlock} label={t('lock.unlock')} />
-      {problem === 'no_screen_lock' ? (
+      {noLock ? (
         <>
-          <Button kind="outlined" testID="lock-open-system-settings" onPress={onOpenSystemSettings ?? (() => {})} label={t('lock.openSettings')} />
+          <Button kind="primary" testID="lock-open-system-settings" onPress={onOpenSystemSettings ?? (() => {})} label={t('lock.openSettings')} />
+          <Button kind="outlined" testID="lock-unlock" onPress={onUnlock} label={t('common.tryAgain')} />
           <Button kind="outlined" testID="lock-sign-in-again" onPress={onSignInAgain ?? (() => {})} label={t('lock.signInAgain')} />
+          <Body muted>{t('lock.signInAgainNote')}</Body>
         </>
-      ) : null}
+      ) : (
+        <Button kind="primary" testID="lock-unlock" onPress={onUnlock} label={t('lock.unlock')} />
+      )}
     </Screen>
   );
 }

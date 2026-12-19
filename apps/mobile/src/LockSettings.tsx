@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { radius, space } from '@fhr/ui';
+import { radius, space, typeCalm } from '@fhr/ui';
 import { Banner, Body, Button, Heading, Screen, useColors } from './kit.tsx';
 
 export interface LockSettingsProps {
@@ -12,23 +12,27 @@ export interface LockSettingsProps {
   onOpenSystemSettings: () => void;
   /** Other settings rows, drawn under the lock section inside the same screen. */
   children?: ReactNode;
+  /** Drawn first: the screen's Back and title. */
+  top?: ReactNode;
 }
 
 /** Settings, Lock the app (STORY-078 AC6, AC7): the whole 72 dp row is one switch with On/Off in words. */
-export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children }: LockSettingsProps) {
+export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children, top }: LockSettingsProps) {
   const { t } = useTranslation();
   const c = useColors();
   return (
     <Screen>
+      {top}
       <Heading>{t('lock.setting')}</Heading>
       <Body muted>{t('lock.desc')}</Body>
       <Pressable
-        accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} onPress={() => onToggle(!enabled)}
+        testID="lock-toggle" accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} onPress={() => onToggle(!enabled)}
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
       >
-        <Text style={{ fontSize: 22, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
-        <View pointerEvents="none">
-          <Switch testID="lock-toggle" value={enabled} accessibilityLabel={t('lock.setting')} trackColor={{ true: c.primary, false: c.outline }} thumbColor={c.surface} />
+        <Text style={{ fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
+        {/* The row is the one switch for TalkBack and for tests; this one only draws the state. */}
+        <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+          <Switch value={enabled} trackColor={{ true: c.primary, false: c.outline }} thumbColor={c.surface} />
         </View>
       </Pressable>
       {explain === 'needs_screen_lock' ? (

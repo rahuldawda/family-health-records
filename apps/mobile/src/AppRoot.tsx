@@ -57,6 +57,7 @@ export function AppRoot() {
   const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
+  const consentBack = useRef<(() => void) | null>(null);
   const [lockOffNotice, setLockOffNotice] = useState(false);
 
   const device = useMemo(() => deviceAuth({ message: t('lock.hint'), cancelLabel: t('common.notNow') }), [t]);
@@ -113,6 +114,15 @@ export function AppRoot() {
     return () => sub.remove();
   }, [lock]);
 
+  // Told before the first tap: when the lock screen opens, check whether the phone still has a screen lock. Only 'none' means it has not;
+  // an unknown level is never read as "no lock".
+  useEffect(() => {
+    if (!locked) return;
+    let live = true;
+    void device.screenLockState().then((st) => { if (live && st === 'none') setLockProblem('no_screen_lock'); });
+    return () => { live = false; };
+  }, [locked, device]);
+
   // FLAG_SECURE: a secure screen draws only once the window is secure (fail closed).
   useEffect(() => {
     let live = true;
@@ -150,6 +160,7 @@ export function AppRoot() {
       if (policyOpen) { setPolicyOpen(false); return true; }
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
+      if (screen === 'consent') { consentBack.current?.(); return true; }
       if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
@@ -204,7 +215,10 @@ export function AppRoot() {
 
   async function toggleLock(wantOn: boolean) {
     if (!lock) return;
-    const r = await decideLockToggleWithReason({ current: lock.snapshot().enabled, wantOn, deviceHasScreenLock: await device.deviceHasScreenLock(), authenticate: () => device.authenticate() });
+    const st = await device.screenLockState();
+    // An unknown level is not "no screen lock": say we could not check, and change nothing.
+    if (wantOn && st === 'unknown') { setExplain('not_confirmed'); return; }
+    const r = await decideLockToggleWithReason({ current: lock.snapshot().enabled, wantOn, deviceHasScreenLock: st === 'present', authenticate: () => device.authenticate() });
     lock.setEnabled(r.enabled);
     await lockPreference.save(r.enabled);
     setExplain(r.explain);
@@ -236,7 +250,7 @@ export function AppRoot() {
     body = (
       <ConsentFlowScreen
         textVersions={TEXT_VERSIONS} memberCount={preview?.kind === 'ok' ? preview.preview.memberCount : 0} busy={joinBusy} error={joinError}
-        onClosed={leaveInvite} onAcknowledged={(c) => void runJoin(inviteToken, c)} onOpenPolicy={() => setPolicyOpen(true)}
+        onClosed={leaveInvite} onAcknowledged={(c) => void runJoin(inviteToken, c)} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack}
       />
     );
   } else if (screen === 'settings') {
@@ -268,5 +282,5 @@ export function AppRoot() {
 
 function HomeBlank({ onBack, failed, onRetry }: { onBack: () => void; failed: boolean; onRetry: () => void }) {
   const { t } = useTranslation();
-  return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('signin.invite.loading')} />;
+  return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('common.loading')} />;
 }

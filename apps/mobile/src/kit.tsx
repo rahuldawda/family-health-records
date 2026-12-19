@@ -28,7 +28,10 @@ export function Screen({ children }: { children: ReactNode }) {
 export function Title({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
   const c = useColors();
   return (
-    <Text accessibilityRole="header" testID={testID} style={[styles.title, { color: error ? c.error : c.onSurface }]}>{error ? <ErrorIcon /> : null}{children}</Text>
+    <View style={styles.titleRow}>
+      {error ? <ErrorIcon /> : null}
+      <Text accessibilityRole="header" testID={testID} style={[styles.title, styles.flex, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+    </View>
   );
 }
 
@@ -45,8 +48,9 @@ export function Heading({ children }: { children: ReactNode }) {
 export function Banner({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
   const c = useColors();
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" style={[styles.banner, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
-      <Text style={[styles.body, { color: error ? c.onErrorContainer : c.onPrimaryContainer }]}>{error ? <ErrorIcon /> : null}{children}</Text>
+    <View testID={testID} accessibilityLiveRegion="polite" style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
+      {error ? <ErrorIcon /> : null}
+      <Text style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
     </View>
   );
 }
@@ -54,7 +58,9 @@ export function Banner({ children, testID, error }: { children: ReactNode; testI
 /** A decorative mark next to error words; the words carry the meaning, so TalkBack skips it. */
 function ErrorIcon() {
   const { t } = useTranslation();
-  return <Text importantForAccessibility="no" accessibilityElementsHidden>{t('common.iconError')} </Text>;
+  const c = useColors();
+  // A separate element beside the words (never nested in them), hidden from TalkBack: the words say it is an error.
+  return <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.icon, { color: c.error }]}>{t('common.iconError')}</Text>;
 }
 
 /** Labelled Back: arrow icon plus the word, 64 dp (design-manager B3). */
@@ -70,7 +76,7 @@ export function BackButton({ onPress, testID }: { onPress: () => void; testID?: 
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean }) {
+export function Button({ kind, label, onPress, testID, disabled, icon }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string }) {
   const c = useColors();
   const bg = kind === 'primary' ? c.primary : 'transparent';
   const fg = kind === 'primary' ? c.onPrimary : c.primary;
@@ -78,14 +84,18 @@ export function Button({ kind, label, onPress, testID, disabled }: { kind: Kind;
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled ? undefined : onPress}
-      style={[styles.button, { backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : c.primary, opacity: disabled ? 0.7 : 1 }]}
+      style={[styles.button, { flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : c.primary, opacity: disabled ? 0.7 : 1 }]}
     >
+      {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  flex: { flex: 1 },
+  icon: { fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginRight: space[2] },
   title: { fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: weight(typeCalm.headline.weight), marginBottom: space[4] },
   heading: { fontSize: typeCalm.title.size, lineHeight: typeCalm.title.lineHeight, fontWeight: weight(typeCalm.title.weight), marginTop: space[5], marginBottom: space[2] },
   body: { fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, fontWeight: weight(typeCalm.body.weight), marginBottom: space[4] },

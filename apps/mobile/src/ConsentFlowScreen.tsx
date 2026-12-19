@@ -13,6 +13,8 @@ export interface ConsentFlowScreenProps {
   onClosed: () => void;
   onAcknowledged: (result: ConsentResult) => void;
   onOpenPolicy: () => void;
+  /** Filled in with what system Back does on this screen: CN-2 to CN-4 go one step back, CN-1 is "Not now". */
+  backRef?: { current: (() => void) | null };
 }
 
 /** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
@@ -25,6 +27,12 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   const raw = flow.step();
   const step = raw === 'done' ? 'please_read' : raw;
   useEffect(() => { if (flow.step() === 'closed') p.onClosed(); });
+  const { backRef } = p;
+  useEffect(() => {
+    if (!backRef) return;
+    backRef.current = () => { if (flow.step() === 'what_we_keep') flow.notNow(); else flow.back(); bump(); };
+    return () => { backRef.current = null; };
+  }, [backRef, flow]);
   if (step === 'closed') return null;
   const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
   const ticked = flow.understood();
@@ -74,9 +82,9 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
 
       {step === 'what_we_keep' ? (
         <>
-          <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
           <Button kind="text" testID="consent-not-now" onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />
+          <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />
         </>
       ) : null}
       {step === 'family_visibility' ? (

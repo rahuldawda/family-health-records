@@ -11,8 +11,7 @@
     "iconError": "!",
     "iconTick": "✓",
     "iconInfo": "ℹ",
-    "iconDelete": "✖",
-    "iconLabel": "{{icon}} {{label}}"
+    "loading": "Loading..."
   },
   "disclaimer": {
     "footer": "Not a medical device; consult a doctor."

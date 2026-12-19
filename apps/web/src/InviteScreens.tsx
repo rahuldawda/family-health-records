@@ -4,7 +4,7 @@ import { PageTitle } from './Heading.tsx';
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
 /** SI-2 You are invited. The preview shows only family name, inviter first name and the count; "Join" starts consent, not Google. */
-export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
+export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; resume?: boolean; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
     <main className="page page-calm">
@@ -31,7 +31,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
         </>
       ) : (
         <>
-          <button type="button" className="btn btn-primary" data-testid="invite-join" aria-disabled={!p.preview} onClick={() => { if (p.preview) p.onJoin(); }}>{t('signin.invite.cta')}</button>
+          <button type="button" className="btn btn-primary" data-testid="invite-join" aria-disabled={!p.preview} onClick={() => { if (p.preview) p.onJoin(); }}>{p.resume ? t('common.tryAgain') : t('signin.invite.cta')}</button>
           <p className="note">{t('signin.invite.next')}</p>
           <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
         </>

@@ -14,6 +14,7 @@
     "noLockNow": "This phone has no screen lock now. Set one in phone settings to open the app.",
     "failed": "That did not work. Try again.",
     "signInAgain": "Sign in again with Google",
-    "turnedOff": "The app lock was turned off. After you sign in, open Settings, then Lock the app, to turn it on again."
+    "turnedOff": "The app lock was turned off. After you sign in, open Settings, then Lock the app, to turn it on again.",
+    "signInAgainNote": "Removes the saved copy from this phone"
   }
 }
