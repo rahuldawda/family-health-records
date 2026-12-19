@@ -1,15 +1,25 @@
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { getLocales } from 'expo-localization';
+import { useColorScheme } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider } from 'react-i18next';
 import { createI18n } from '@fhr/i18n';
+import { color } from '@fhr/ui';
 
 // Device language comes from expo-localization; en-XA (pseudo-locale) is set per app in the smoke test.
 const i18n = createI18n({ locale: getLocales()[0]?.languageTag ?? 'en', isDev: __DEV__ });
 
 export default function RootLayout() {
+  const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
   return (
-    <I18nextProvider i18n={i18n.instance}>
-      <Stack screenOptions={{ headerShown: false }} />
-    </I18nextProvider>
+    <SafeAreaProvider>
+      <I18nextProvider i18n={i18n.instance}>
+        {/* "auto" flips the status-bar icons with the system theme. */}
+        <StatusBar style="auto" />
+        {/* The surface colour behind every screen avoids a light flash in dark mode. */}
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.surface } }} />
+      </I18nextProvider>
+    </SafeAreaProvider>
   );
 }

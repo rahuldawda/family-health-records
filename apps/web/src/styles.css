@@ -11,7 +11,7 @@ body {
   font-size: var(--type-body-size);
   line-height: var(--type-body-line);
   font-weight: var(--type-body-weight);
-  min-width: 360px;
+  /* No min-width: WCAG 1.4.10 reflow must hold at 320 CSS px (400% zoom). */
 }
 
 .home {
