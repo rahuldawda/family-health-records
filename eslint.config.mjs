@@ -4,6 +4,12 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { createRequire } from 'node:module';
+import fhr from './packages/i18n/src/eslint/index.ts';
+
+// eslint-plugin-react-hooks is a devDependency of @fhr/web until the root package.json lists it; then
+// replace this with a plain `import reactHooks from 'eslint-plugin-react-hooks'`.
+const reactHooks = createRequire(new URL('./apps/web/package.json', import.meta.url))('eslint-plugin-react-hooks');
 
 export default tseslint.config(
   {
@@ -18,6 +24,7 @@ export default tseslint.config(
       '**/test-results/**',
       'apps/mobile/android/**',
       'apps/mobile/ios/**',
+      '**/*.sql',
       'fixtures/**',
       'private-fixtures/**',
       '.claude/**',
@@ -40,6 +47,20 @@ export default tseslint.config(
   {
     // Scripts, tests and CLIs may print.
     files: ['**/test/**', '**/*.test.*', '**/*.spec.*', 'ops/**', '**/scripts/**', 'e2e/**', '**/*.config.*'],
-    rules: { 'no-console': 'off' },
+    // Test code also uses loose types for fakes and fixtures.
+    rules: { 'no-console': 'off', '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
+    // JSX: React hooks rules for app and UI code.
+    files: ['apps/**/*.{ts,tsx,js,jsx}', 'packages/ui/**/*.{ts,tsx,js,jsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: reactHooks.configs.recommended.rules,
+  },
+  {
+    // ADR-007: every user-facing string goes through the i18n catalogue. Test files are exempt.
+    files: ['apps/**/*.{tsx,jsx}', 'packages/ui/**/*.{tsx,jsx}'],
+    ignores: ['**/test/**', '**/*.test.*', '**/*.spec.*'],
+    plugins: { fhr },
+    rules: { 'fhr/no-literal-strings': 'error' },
   },
 );
