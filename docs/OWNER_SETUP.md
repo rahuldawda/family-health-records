@@ -97,10 +97,23 @@ gh secret set JOB_SECRET --env ops --repo rahuldawda/family-health-records
 | `ops` | `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY` | key id and key | A key for `db-backups` that can only list and write (no read, no delete). The console may offer only "Read and Write", which can also delete backups, so the team lead will give you a checked command-line command | **Wait** |
 | `ops` | `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY` | key id and key | Replaced by list-only keys; the team lead gives you the commands | **Wait** |
 | `ops` | `R2_USAGE_ACCESS_KEY_ID`, `R2_USAGE_SECRET_ACCESS_KEY` | key id and key | An R2 read token could download every document. The usage job will measure R2 another way | **Wait** |
-| `production` | `SUPABASE_DB_PASSWORD` | the database password you chose | Your password manager (you set it when you created the Supabase project) | With the deploy step |
-| `production` | `SUPABASE_ACCESS_TOKEN` | `sbp_…` | supabase.com → your account (top right) → **Access Tokens** → Generate new token | With the deploy step |
+| `production` | `SUPABASE_DB_PASSWORD` | the database password you chose | Your password manager (you set it when you created the Supabase project). The migrations step uses it, so the token's scope doesn't limit that step | Now (the deploy workflow uses it) |
+| `production` | `SUPABASE_ACCESS_TOKEN` | `sbp_…` | supabase.com → your account (top right) → **Access Tokens** → generate a **scoped** token, not the full-access legacy kind. Scope it to this project only, with Project settings Read, API Keys Read, API Key Secrets Read, and Edge Functions Read and write. It probably expires after about 90 days ("Renewing the deploy token", below) | Now (the deploy workflow uses it) |
 | `preview` and `production` | `CLOUDFLARE_API_TOKEN` | about 40 characters | Cloudflare → My Profile → **API Tokens** → Create Token → Custom → permission Account · Cloudflare Pages · Edit, this account only. Add the same token to both environments | Slice 10 |
 | `production` | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | | The release key (section 6, later) | Slice 10 |
+
+### Deploying, and renewing the deploy token
+- **Deploying:** the deploy workflow (`deploy-backend.yml`) runs when database or function changes merge into
+  `main`, or when you start it by hand (Actions → deploy-backend → Run workflow). Each run waits for your approval:
+  open the run, then click **Review deployments → production → Approve and deploy**. Only the newest waiting run is kept.
+  If a step fails with a permission error, the team lead tells you the exact permission the token needs.
+- **Renewing the token:** put a reminder in your calendar a week before it expires.
+  1. Generate a new scoped token with the same permissions.
+  2. Replace the `production` secret `SUPABASE_ACCESS_TOKEN`:
+     `gh secret set SUPABASE_ACCESS_TOKEN --env production --repo rahuldawda/family-health-records`.
+  3. Delete the old token in Supabase.
+
+  An expired token makes the deploy fail at its first step. Nothing else stops working.
 
 ## 4. Supabase Auth: Google sign-in (slice 2)
 First, in Google: console.cloud.google.com → new project → Google Auth Platform:
@@ -156,6 +169,7 @@ Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*
 - [x] `SUPABASE_URL` variable (the jobs skip with a warning until the deploy step)
 - [ ] Backup: B2 bucket `db-backups`, the narrow backup key (**wait**), the age key pair, `BACKUP_AGE_RECIPIENTS`, `SUPABASE_DB_POOLER_URL`, `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BACKUP_BUCKET`
 - [ ] Usage keys for R2 and B2 (**wait**)
+- [ ] Deploy secrets in `production`: the scoped `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (**now**); then approve the first deploy run
 - [ ] Google OAuth client and the Supabase Google provider (slice 2)
 - [ ] R2 bucket and token, B2 `documents-overflow` and its key (slice 4)
 - [ ] Watchdog Worker (with its deploy steps)
