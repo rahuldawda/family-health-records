@@ -3,29 +3,33 @@
     "step": "Step {{n}} of 4",
     "what": {
       "title": "What this app keeps about you",
-      "b1": "Your name and email from Google.",
-      "b2": "Details you add: age, blood group, allergies, medicines, insurance, emergency contact.",
+      "b1": "Your name and email from Google, and the link to your Google profile picture.",
+      "b2": "Details you add: date of birth or age, sex, blood group, allergies, medicines, insurance, emergency contact.",
       "b3": "The medical reports you add (photos and PDFs) and the test results read from them.",
       "b4": "A record of who added, opened or deleted what.",
       "why": "Why: to show your reports and your test results over the years, and to show them to a doctor when you choose.",
       "promise": "We do not sell your data. We do not show ads. We do not use your data to train anything.",
-      "policy": "Read how your data is used"
+      "policy": "Read how your data is used",
+      "b5": "A record of what you agreed to, and when.",
+      "adults": "Accounts are for people 18 or over."
     },
     "family": {
       "title": "Everyone in your family sees everyone's reports",
-      "body": "In this app, every person in your family can see every person's details, reports and test results. This is how families share. It is not possible to hide one report from one person.",
+      "body": "In this app, everyone in your family can see every person's details, reports, test results, medicines, insurance and emergency card. This is how families share. It is not possible to hide one report from one person.",
       "count_one": "Your family has {{count}} person.",
       "count_other": "Your family has {{count}} people.",
       "leave": "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. You can see who looked at what in the Activity list.",
       "understood": "I understand that everyone in my family can see my reports",
       "agree": "I agree",
       "reason": "Tick the box to continue",
-      "decline": "No, do not join"
+      "decline": "No, do not join",
+      "joined": "When a new person joins, they can see everything in the family, including your reports.",
+      "withdraw": "You can change your mind at any time: Settings, Your privacy, Delete my account. That means leaving the family and deleting your data."
     },
     "role": {
       "owner": {
         "name": "Owner",
-        "meaning": "Sees and manages everything."
+        "meaning": "Sees and manages everything, and can save a copy of everything the family can see to an offline drive."
       },
       "caregiver": {
         "name": "Caregiver",
@@ -60,14 +64,14 @@
       },
       "backup": {
         "title": "Backup",
-        "body": "Every night the database is copied, locked with a secret key, and kept for 7 days. Files are not backed up. Deleted files stay in the bin for 30 days."
+        "body": "Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. Files are not backed up. Deleted files stay in the bin for 30 days."
       },
       "noAi": {
         "title": "No cloud AI",
         "body": "Your reports are read on your own phone. They are never sent to an AI company. On some phones, the phone's own built-in AI (Gemini Nano) helps read messy reports. It runs inside the phone. Anything it suggests is shown to you to check before it is saved."
       },
       "noAiWeb": "Your reports are read in this browser. They are never sent to an AI company.",
-      "regions": "Some storage companies may be outside India. [OPEN until bucket regions are confirmed: name the real regions here]"
+      "regions": "Where the storage companies keep your files: Cloudflare, [OPEN: owner to fill in: the region of the Cloudflare storage bucket, and whether it is in India]. Backblaze, [OPEN: owner to fill in: the region of the Backblaze bucket, and whether it is in India]."
     },
     "read": {
       "title": "Please read",
@@ -83,7 +87,7 @@
     "read": "Read the privacy policy",
     "delete": "Delete my account",
     "complain": "How to complain",
-    "complainBody": "Write to [OPEN: grievance contact, owner to supply]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
+    "complainBody": "Write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
     "correct": "Correct anything wrong: edit it in the app."
   }
 }

@@ -12,25 +12,23 @@ export type PolicyBlock =
 
 export interface PolicySection { id: string; title: string; blocks: PolicyBlock[] }
 
-export const policyShort: string[] = [t('policy.short.s1'), t('policy.short.s2'), t('policy.short.s3'), t('policy.short.s4')];
+export const policyShort: string[] = [t('policy.short.s1'), t('policy.short.s2'), t('policy.short.s3'), t('policy.short.s4'), t('policy.short.s5')];
+
+const p = (key: string): PolicyBlock => ({ kind: 'p', key });
 
 export const policySections: PolicySection[] = [
+  { id: 'who', title: t('policy.who.title'), blocks: [p(t('policy.who.body'))] },
   {
     id: 'what', title: t('policy.what.title'),
     blocks: [
-      { kind: 'ul', keys: [t('consent.what.b1'), t('consent.what.b2'), t('consent.what.b3'), t('consent.what.b4')] },
-      { kind: 'p', key: t('consent.what.why') },
-      { kind: 'p', key: t('consent.what.promise') },
+      p(t('policy.what.p1')), p(t('policy.what.p2')), p(t('policy.what.p3')), p(t('policy.what.p4')), p(t('policy.what.p5')),
+      p(t('policy.what.p6')), p(t('policy.what.p7')), p(t('policy.what.p8')), p(t('policy.what.p9')),
+      p(t('policy.what.why')), p(t('policy.what.never')), p(t('consent.what.promise')),
     ],
   },
   {
     id: 'family', title: t('policy.family.title'),
-    blocks: [
-      { kind: 'strong', key: t('consent.family.title') },
-      { kind: 'p', key: t('consent.family.body') },
-      { kind: 'roles' },
-      { kind: 'p', key: t('consent.family.leave') },
-    ],
+    blocks: [{ kind: 'strong', key: t('consent.family.title') }, p(t('policy.family.body')), { kind: 'roles' }, p(t('consent.family.leave'))],
   },
   {
     id: 'where', title: t('policy.where.title'),
@@ -46,29 +44,27 @@ export const policySections: PolicySection[] = [
           { title: t('consent.where.noAi.title'), body: t('consent.where.noAi.body') },
         ],
       },
-      { kind: 'p', key: t('consent.where.noAiWeb') },
-      { kind: 'p', key: t('consent.where.regions') },
+      p(t('consent.where.noAiWeb')),
+      p(t('consent.where.regions')),
     ],
   },
   {
     id: 'keep', title: t('policy.keep.title'),
-    blocks: [{ kind: 'p', key: t('policy.keep.p1') }, { kind: 'p', key: t('policy.keep.p2') }, { kind: 'p', key: t('policy.keep.p3') }],
+    blocks: [p(t('policy.keep.p1')), p(t('policy.keep.p2')), p(t('policy.keep.p3')), p(t('policy.keep.p4')), p(t('policy.keep.p5')), p(t('policy.keep.p6')), p(t('policy.keep.p7'))],
   },
-  { id: 'helpers', title: t('policy.helpers.title'), blocks: [{ kind: 'p', key: t('policy.helpers.body') }] },
+  { id: 'helpers', title: t('policy.helpers.title'), blocks: [p(t('policy.helpers.body'))] },
   {
     id: 'choices', title: t('policy.choices.title'),
     blocks: [
       { kind: 'ul', keys: [t('policy.choices.c1'), t('policy.choices.c2'), t('policy.choices.c3')] },
       { kind: 'deleteLink', key: t('policy.choices.delete') },
-      { kind: 'p', key: t('policy.choices.complain') },
+      p(t('policy.choices.complain')),
     ],
   },
-  { id: 'children', title: t('policy.children.title'), blocks: [{ kind: 'p', key: t('policy.children.body') }] },
-  {
-    id: 'device', title: t('policy.device.title'),
-    blocks: [{ kind: 'p', key: t('consent.read.body') }, { kind: 'strong', key: t('consent.read.bold') }],
-  },
-  { id: 'changes', title: t('policy.changes.title'), blocks: [{ kind: 'p', key: t('policy.changes.body') }] },
+  { id: 'children', title: t('policy.children.title'), blocks: [p(t('policy.children.body')), p(t('policy.children.adult'))] },
+  { id: 'breach', title: t('policy.breach.title'), blocks: [p(t('policy.breach.body'))] },
+  { id: 'device', title: t('policy.device.title'), blocks: [p(t('policy.device.body'))] },
+  { id: 'changes', title: t('policy.changes.title'), blocks: [p(t('policy.changes.body'))] },
 ];
 
 /** Role lines for the family section and the family-visibility consent screen. */

@@ -36,9 +36,10 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         {step === 'what_we_keep' ? (
           <>
             <Title>{t('consent.what.title')}</Title>
-            <Body>{t('consent.what.b1')}</Body><Body>{t('consent.what.b2')}</Body><Body>{t('consent.what.b3')}</Body><Body>{t('consent.what.b4')}</Body>
+            <Body>{t('consent.what.b1')}</Body><Body>{t('consent.what.b2')}</Body><Body>{t('consent.what.b3')}</Body><Body>{t('consent.what.b4')}</Body><Body>{t('consent.what.b5')}</Body>
             <Body>{t('consent.what.why')}</Body>
             <Body>{t('consent.what.promise')}</Body>
+            <Body>{t('consent.what.adults')}</Body>
           </>
         ) : null}
         {step === 'family_visibility' ? (
@@ -47,7 +48,9 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             <Body>{t('consent.family.body')}</Body>
             <Body>{t('consent.family.count', { count: p.memberCount })}</Body>
             {roleKeys.map((r) => <Body key={r.name}>{t('common.labelValue', { label: t(r.name), value: t(r.meaning) })}</Body>)}
+            <Body>{t('consent.family.joined')}</Body>
             <Body>{t('consent.family.leave')}</Body>
+            <Body>{t('consent.family.withdraw')}</Body>
           </>
         ) : null}
         {step === 'where_data_lives' ? (

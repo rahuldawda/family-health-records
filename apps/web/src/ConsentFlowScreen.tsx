@@ -42,10 +42,11 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           <>
             <PageTitle>{t('consent.what.title')}</PageTitle>
             <ul className="list">
-              <li>{t('consent.what.b1')}</li><li>{t('consent.what.b2')}</li><li>{t('consent.what.b3')}</li><li>{t('consent.what.b4')}</li>
+              <li>{t('consent.what.b1')}</li><li>{t('consent.what.b2')}</li><li>{t('consent.what.b3')}</li><li>{t('consent.what.b4')}</li><li>{t('consent.what.b5')}</li>
             </ul>
             <p>{t('consent.what.why')}</p>
             <p>{t('consent.what.promise')}</p>
+            <p>{t('consent.what.adults')}</p>
             <p><a className="link" href="/privacy" data-testid="consent-policy-link" onClick={onLinkClick('/privacy')}>{t('consent.what.policy')}</a></p>
           </>
         ) : null}
@@ -57,7 +58,9 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             <ul className="list">
               {roleKeys.map((r) => <li key={r.name}><strong>{t(r.name)}</strong> {t(r.meaning)}</li>)}
             </ul>
+            <p>{t('consent.family.joined')}</p>
             <p>{t('consent.family.leave')}</p>
+            <p>{t('consent.family.withdraw')}</p>
           </>
         ) : null}
         {step === 'where_data_lives' ? (
