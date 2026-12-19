@@ -1,7 +1,7 @@
 // FLAG_SECURE on screens that show records (STORY-078 AC5, OD-020, SR-16).
-// expo-screen-capture 58.0.6 source, read 19 Dec 2026: android/.../ScreenCaptureModule.kt calls
-// window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) in preventScreenCapture and window.clearFlags(FLAG_SECURE) in allowScreenCapture.
-// Its JS keeps a set of keys, so this wrapper counts screens itself and passes ONE key: the flag is cleared only when the last screen leaves.
+// The platform call is our own Kotlin module (modules/fhr-secure-window: window.addFlags / clearFlags(FLAG_SECURE) on the UI thread), wired in
+// services.ts. expo-screen-capture was dropped: it registers a screenshot observer that needs android.permission.DETECT_SCREEN_CAPTURE and the
+// app died at startup without it (CI run 50537945013). This wrapper counts screens, so the flag is cleared only when the last one leaves.
 // UNVERIFIED on a device: that the thumbnail is actually blank (Maestro/adb check in e2e/mobile/STORY-078-app-lock.yaml).
 
 export interface ScreenCaptureApi {

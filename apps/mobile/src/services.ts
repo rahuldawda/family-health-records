@@ -1,12 +1,12 @@
 // The app's real adapters, built once. Imported only by the app root (never by unit tests): it needs the native modules and the
 // EXPO_PUBLIC_* values, which Metro inlines only when read as literal `process.env.EXPO_PUBLIC_*` expressions.
 import * as LocalAuthentication from 'expo-local-authentication';
-import * as ScreenCapture from 'expo-screen-capture';
 import * as SecureStore from 'expo-secure-store';
 import { createBackend } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
 import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
+import { setSecure } from '../modules/fhr-secure-window/index.ts';
 import { createSecureWindow } from './secure-window.ts';
 import { supabase } from './supabase.ts';
 
@@ -21,7 +21,7 @@ export const backend = createBackend({
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
 });
 export const google = createMobileGoogleAdapter();
-export const secureWindow = createSecureWindow(ScreenCapture);
+export const secureWindow = createSecureWindow({ preventScreenCaptureAsync: () => setSecure(true), allowScreenCaptureAsync: () => setSecure(false) });
 export { supabase };
 
 export const deviceAuth = (prompt: { message: string; cancelLabel: string }) => createDeviceAuth(LocalAuthentication, prompt);

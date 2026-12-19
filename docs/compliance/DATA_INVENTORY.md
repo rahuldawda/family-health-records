@@ -87,10 +87,10 @@ Authoritative allowlist for the CI APK check (STORY-095 AC3, parsed by `apps/mob
 
 ## Blocked on purpose
 
-Kept out of the allowlist section above because the CI check allows every permission named there. Both are blocked in `apps/mobile/app.config.ts`.
+Kept out of the allowlist section above because the CI check allows every permission named there. `USE_FINGERPRINT` is blocked in `apps/mobile/app.config.ts`.
 
 - `android.permission.USE_FINGERPRINT` stays BLOCKED (deprecated since API 28; USE_BIOMETRIC covers the prompt).
-- `android.permission.DETECT_SCREEN_CAPTURE` stays BLOCKED (screenshot-detection listener not used; FLAG_SECURE needs no permission).
+- `android.permission.DETECT_SCREEN_CAPTURE` is not requested and not allowed. expo-screen-capture, which merged it for a screenshot listener, was removed on 19 Dec 2026 (the app died at startup on Android 14 and later without it). FLAG_SECURE is set by the app's own module `modules/fhr-secure-window` and needs no permission.
 
 ## Android permissions planned for later slices (NOT allowed yet)
 
