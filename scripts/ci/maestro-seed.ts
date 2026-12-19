@@ -1,0 +1,35 @@
+// Harness for the slice 2 Maestro flows (SLICE2_ACCEPTANCE.md section 7). Maestro cannot reach a database, so run-maestro.sh calls this.
+//   node scripts/ci/maestro-seed.ts seed            wipes the synthetic data, seeds an owner, a family and two invites, and prints
+//                                                   INVITE_LINK=<link> and USED_INVITE_LINK=<link> (one per line, nothing else on stdout)
+//   node scripts/ci/maestro-seed.ts assert-no-rows <email>   exits 1 unless the consent-before-sign-in leftovers are all zero
+// Needs SUPABASE_DB_URL (the local stack, scripts/ci/export-stack-env.sh) and psql. INVITE_ORIGIN is the origin of the invite link.
+import { countsSql, psqlDb, randomToken, resetSql, seedFamilySql, seedInviteSql } from '../../e2e/support/seed.ts';
+
+const url = process.env.SUPABASE_DB_URL;
+if (!url) { console.error('SUPABASE_DB_URL is not set'); process.exit(2); }
+const db = psqlDb(url);
+const [cmd, arg] = process.argv.slice(2);
+
+if (cmd === 'seed') {
+  const origin = (process.env.INVITE_ORIGIN ?? '').replace(/\/$/, '');
+  if (!origin) { console.error('INVITE_ORIGIN is not set'); process.exit(2); }
+  const valid = randomToken();
+  const used = randomToken();
+  await db.exec(resetSql());
+  await db.exec(seedFamilySql());
+  await db.exec(seedInviteSql({ token: valid, role: 'member' }));
+  await db.exec(seedInviteSql({ token: used, role: 'member', used: true }));
+  console.log(`INVITE_LINK=${origin}/join#t=${valid}`);
+  console.log(`USED_INVITE_LINK=${origin}/join#t=${used}`);
+} else if (cmd === 'assert-no-rows' && arg) {
+  const [row] = await db.rows(countsSql(arg));
+  // The seven counters are auth users, accounts, profiles, memberships, claims, consent records and used invites. The first six must
+  // be zero; the used-invite counter is not part of the contract (the harness seeds one used invite). Only counts are printed.
+  const names = ['auth users', 'accounts', 'profiles', 'memberships', 'claims', 'consent records'];
+  const bad = names.map((n, i) => [n, Number(row?.[i])] as const).filter(([, v]) => v !== 0);
+  if (bad.length > 0) { console.error(`rows exist that must not: ${bad.map(([n, v]) => `${n}=${v}`).join(', ')}`); process.exit(1); }
+  console.log('no auth user, account, profile, membership, claim or consent row for the declined invite');
+} else {
+  console.error('usage: maestro-seed.ts seed | assert-no-rows <email>');
+  process.exit(2);
+}

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs inside android-emulator-runner once the emulator has booted (the `android` CI job).
 # Needs on the environment: APK_PATH, MAESTRO_OUT. Maestro and adb are on PATH.
+# Slice 2 flows also need: STANDIN_URL (the stand-in as the runner sees it), SUPABASE_DB_URL, INVITE_ORIGIN, psql, and the
+# local backend, stand-in and E2E APK that the `android` job starts (docs/CI.md). RUN_NIGHTLY=1 adds the 5-minute lock flow.
 # Flow order matters: the English smoke first, in the emulator's English system locale, then the
 # pseudo-locale flow with the SYSTEM locale set to en-XA (SLICE1_ACCEPTANCE section 8). Emulator
 # state (locale, night mode, font scale) is restored on every exit path.
@@ -73,6 +75,7 @@ set_system_locale() { # $1: a locale tag such as en-XA or en-US
 }
 
 restore_state() {
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   if [ "$(adb shell getprop persist.sys.locale | tr -d '\r')" != "${original_locale}" ]; then
@@ -81,18 +84,54 @@ restore_state() {
 }
 trap restore_state EXIT
 
-run_flow() {
-  local name="$1"
-  timeout 120 maestro test \
+run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
+  local name="$1"; shift
+  timeout "${FLOW_TIMEOUT:-120}" maestro test \
     --format junit \
     --output "${MAESTRO_OUT}/${name}.xml" \
     --debug-output "${MAESTRO_OUT}/${name}-debug" \
+    "$@" \
     "${FLOW_DIR}/${name}.yaml"
   bash scripts/ci/timing.sh mark "flow ${name}"
 }
 
 # A fresh AVD starts in English (en-US).
 run_flow "STORY-095-api36-smoke"
+
+# ---- Slice 2 flows (SLICE2_ACCEPTANCE.md section 7). They run against the local Supabase stack and the stand-in provider on
+# the host (the emulator reaches both at 10.0.2.2); the APK is the E2E build. Order matters because the database is shared:
+# STORY-091 first (it ends with nothing stored), then STORY-067 (resets the data and creates member "sister" through the real
+# join), then the flows that need "sister" to exist.
+set_identity() { curl -fsS -X POST "${STANDIN_URL}/__identity" -d "{\"name\":\"$1\"}" > /dev/null; }
+seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints nothing else on stdout
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in INVITE_LINK | USED_INVITE_LINK) export "$k=$v" ;; esac
+  done < <(node scripts/ci/maestro-seed.ts seed)
+  [ -n "${INVITE_LINK:-}" ] && [ -n "${USED_INVITE_LINK:-}" ]
+}
+export FLOW_TIMEOUT=240
+
+seed_invites
+set_identity sister
+run_flow "STORY-091-consent" -e "INVITE_LINK=${INVITE_LINK}"
+bash scripts/ci/assert-no-rows.sh sister@example.test
+bash scripts/ci/timing.sh mark "assert-no-rows after STORY-091"
+
+seed_invites
+set_identity sister
+run_flow "STORY-067-accept-invite" -e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}"
+
+run_flow "STORY-085-google-signin"
+
+# The lock flows need a device credential: PIN 1234, removed again by restore_state.
+adb shell locksettings set-pin 1234
+run_flow "STORY-078-app-lock"
+if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+  FLOW_TIMEOUT=420 run_flow "STORY-078-lock-after-5-min"
+fi
+adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+export FLOW_TIMEOUT=120
 
 # QUARANTINED (issue #3, qa-lead approved): the mid-run zygote restart that switches the system locale
 # is flaky (runs 50501125931 and 50503191241), so the pseudo-locale flow still runs on every PR but does
