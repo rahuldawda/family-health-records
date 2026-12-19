@@ -1,0 +1,45 @@
+// Repository hygiene gates (the `security` CI job):
+//  1. every path listed in the protected-tests list exists and is tracked (protected-test integrity);
+//  2. nothing under private-fixtures/, no environment file, no key or keystore file is tracked;
+//  3. every fixtures/**/expected.json carries "synthetic": true (TEST_STRATEGY section 13).
+// Usage: node scripts/ci/check-repo-hygiene.mjs [--root <dir>]
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const LIST = '.claude/protected-tests.txt';
+const rootArg = process.argv.indexOf('--root');
+const root = resolve(rootArg > 0 ? process.argv[rootArg + 1] : '.');
+const errors = [];
+
+const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+
+let protectedCount = 0;
+if (!existsSync(resolve(root, LIST))) {
+  errors.push(`${LIST} is missing`);
+} else {
+  const paths = readFileSync(resolve(root, LIST), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  protectedCount = paths.length;
+  for (const p of paths) {
+    if (!existsSync(resolve(root, p))) errors.push(`protected test is missing: ${p}`);
+    else if (!tracked.includes(p)) errors.push(`protected test is not tracked by git: ${p}`);
+  }
+}
+
+for (const f of tracked) {
+  if (/^private-fixtures\//.test(f)) errors.push(`tracked file under private-fixtures/: ${f}`);
+  if (/(^|\/)\.env(\.|$)/.test(f) && !/\.env\.example$/.test(f)) errors.push(`tracked environment file: ${f}`);
+  if (/\.(keystore|jks|p12|pem|key)$/.test(f)) errors.push(`tracked key or keystore file: ${f}`);
+  if (/^fixtures\/.*\/expected\.json$/.test(f)) {
+    try {
+      if (JSON.parse(readFileSync(resolve(root, f), 'utf8')).synthetic !== true) errors.push(`fixture is not marked "synthetic": true: ${f}`);
+    } catch { errors.push(`fixture expected.json is not valid JSON: ${f}`); }
+  }
+}
+
+if (errors.length) {
+  console.error(`check-repo-hygiene: ${errors.length} problem(s)`);
+  for (const e of errors) console.error(`  ${e}`);
+  process.exit(1);
+}
+console.log(`check-repo-hygiene: ok (${protectedCount} protected tests present, ${tracked.length} tracked files checked)`);
