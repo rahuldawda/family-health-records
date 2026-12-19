@@ -25,7 +25,7 @@ Where the project is: see [docs/STATUS.md](docs/STATUS.md). Slice 1, the walking
 | `packages/core` | `@fhr/core`: domain logic and the marker dictionary (`src/markers/`) |
 | `packages/i18n` | `@fhr/i18n`: message catalogues (`locales/`), the en-XA pseudo-locale and the key checker |
 | `packages/ui` | `@fhr/ui`: shared design tokens (shared components come later) |
-| `backend/supabase` | Migrations, Edge Functions, pgTAP and integration tests: see its README |
+| `backend/supabase` | `@fhr/backend`: migrations, Edge Functions, pgTAP and integration tests: see its README |
 | `ops/` | `@fhr/ops`: the scheduled jobs' scripts (keep-alive, backup, restore test, usage, purge) and the deploy smoke check |
 | `e2e/` | Playwright web tests and Maestro Android flows |
 | `fixtures/` | Synthetic lab-report fixtures and their generator (never real reports) |
@@ -71,7 +71,7 @@ follows.
   subagent edits under `.claude/`. They also lint after edits and run the changed tests before a
   coding agent stops. They are guardrails, not a security boundary: CI and the GitHub ruleset on
   `main` are the real gates.
-- Work arrives in small pull requests from branches. A pull request merges when its reviewers
-  approve and all eight CI checks are green. Each merge is recorded in `docs/STATUS.md`.
+- Work arrives in small pull requests from branches. A pull request merges after review by the
+  required agent reviewers, once all eight CI checks are green. Each merge is recorded in `docs/STATUS.md`.
 
 `KICKOFF_PROMPT.md` is the prompt that started the project (slice 0, discovery). It is kept for the record.

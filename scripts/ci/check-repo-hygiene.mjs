@@ -2,11 +2,11 @@
 //  1. every path listed in the protected-tests list exists and is tracked (protected-test integrity);
 //  2. nothing under private-fixtures/, no environment file, no key or keystore file is tracked;
 //  3. every fixtures/**/expected.json carries "synthetic": true (TEST_STRATEGY section 13);
-//  4. README.md is about this project: it names every app and package (apps/*, packages/*, ops)
+//  4. README.md is about this project: it names every package (apps/*, packages/*, ops, backend/supabase)
 //     and is no longer the starter-kit text, so it can't drift silently as the layout grows.
 // Usage: node scripts/ci/check-repo-hygiene.mjs [--root <dir>]
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const LIST = '.claude/protected-tests.txt';
@@ -41,18 +41,23 @@ for (const f of tracked) {
   }
 }
 
+// Docs consistency rather than security, but cheap, and this job runs on every PR.
 const readmePath = resolve(root, 'README.md');
 if (!existsSync(readmePath)) {
   errors.push('README.md is missing');
 } else {
   const readme = readFileSync(readmePath, 'utf8');
   if (/starter kit/i.test(readme)) errors.push('README.md still describes the starter kit; rewrite it for the project');
-  const dirs = ['apps', 'packages'].flatMap((d) => (existsSync(resolve(root, d)) ? readdirSync(resolve(root, d)).map((n) => `${d}/${n}`) : []));
-  for (const dir of [...dirs, 'ops']) {
-    const pkg = resolve(root, dir, 'package.json');
-    if (!existsSync(pkg)) continue;
-    const name = JSON.parse(readFileSync(pkg, 'utf8')).name;
-    if (name && !readme.includes(name)) errors.push(`README.md does not mention the package ${name} (${dir}); add it to the layout table`);
+  // Every tracked apps/* or packages/* folder must be a package; every package must be named in the README.
+  const topDirs = new Set(tracked.map((f) => f.match(/^((?:apps|packages)\/[^/]+)\//)?.[1]).filter(Boolean));
+  for (const dir of topDirs) {
+    if (!tracked.includes(`${dir}/package.json`)) errors.push(`${dir} has files but no package.json; make it a package or move it`);
+  }
+  const pkgs = tracked.filter((f) => /^(apps|packages)\/[^/]+\/package\.json$/.test(f) || f === 'ops/package.json' || f === 'backend/supabase/package.json');
+  for (const pkg of pkgs) {
+    let name;
+    try { name = JSON.parse(readFileSync(resolve(root, pkg), 'utf8')).name; } catch { errors.push(`${pkg} is not valid JSON`); continue; }
+    if (name && !readme.includes('`' + name + '`')) errors.push(`README.md does not mention the package \`${name}\` (${pkg.replace(/\/package\.json$/, '')}); add it to the layout table`);
   }
 }
 
