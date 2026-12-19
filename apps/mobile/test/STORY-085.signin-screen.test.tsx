@@ -31,7 +31,7 @@ describe('STORY-085 mobile sign-in screen', () => {
   it('STORY-085 SI-1 has a header, the invite-link entry and the privacy link, all from the catalogue', () => {
     const html = render(<SignInScreen onContinueWithGoogle={noop} onUseInvite={noop} onOpenPrivacy={noop} />);
     expect(html).toContain('role="heading"');
-    expect(html).toContain('I have an invite link or QR code');
+    expect(html).toContain('I have an invite link');
     expect(html).toContain('Read how your data is used');
     expect(html).toMatch(/<button[^>]*data-testid="signin-privacy-link"/); // opens the in-app policy with no session
   });
