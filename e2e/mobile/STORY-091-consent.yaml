@@ -35,6 +35,12 @@ tags:
     id: consent-step
     text: ".*Step 2 of 4.*"
 # the family-visibility statement is shown, the box is unticked and "I agree" does not work yet
+# body text may be below the fold on the CI emulator (320x640, Calm sizes): scroll to it first (the footer buttons are always on screen)
+- scrollUntilVisible:
+    element:
+      text: ".*([Ee]veryone in your (family|group)).*"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: ".*([Ee]veryone in your (family|group)).*"
 - assertVisible:
     id: consent-agree
@@ -72,6 +78,11 @@ tags:
 - openLink: ${INVITE_LINK}
 - tapOn:
     id: invite-join
+- scrollUntilVisible:
+    element:
+      text: ".*18 or over.*"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: ".*18 or over.*"
 - assertVisible:
     id: consent-policy-link

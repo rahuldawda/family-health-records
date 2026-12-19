@@ -12,15 +12,31 @@ tags:
     clearState: true
 # a used link: one generic screen, nothing created
 - openLink: ${USED_INVITE_LINK}
+# body text may be below the fold on the CI emulator (320x640, Calm sizes): scroll to it first
+- scrollUntilVisible:
+    element:
+      text: ".*This invite can't be used.*"
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: invite-problem
     text: ".*This invite can't be used.*"
 - tapOn: "Back"
 # the valid link
 - openLink: ${INVITE_LINK}
+- scrollUntilVisible:
+    element:
+      text: ".*Olive.*"
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: invite-preview
     text: ".*Olive.*"
+# absence: check at the top, scroll to the end of the body, check again (extra scrolls at the end do nothing)
+- assertNotVisible: ".*example\\.test.*"
+- scroll
+- scroll
+- scroll
 - assertNotVisible: ".*example\\.test.*"
 - tapOn:
     id: invite-join
@@ -44,5 +60,10 @@ tags:
 - tapOn:
     id: signout-button
 - openLink: ${INVITE_LINK}
+- scrollUntilVisible:
+    element:
+      id: invite-problem
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: invite-problem

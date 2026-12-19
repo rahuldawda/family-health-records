@@ -16,6 +16,11 @@ tags:
     id: signin-google
     text: "Continue with Google"
 - assertNotVisible: ".*([Pp]assword|Apple|Facebook|[Pp]asskey).*"
+# absence on a body that scrolls: scroll to the end and check again
+- scroll
+- scroll
+- scroll
+- assertNotVisible: ".*([Pp]assword|Apple|Facebook|[Pp]asskey).*"
 # the in-app privacy policy opens with no session (compliance review)
 - tapOn:
     id: signin-privacy-link
@@ -31,6 +36,9 @@ tags:
 - assertVisible:
     id: signin-google
 - assertNotVisible: ".*([Ee]rror|did not work).*"
+- scroll
+- scroll
+- assertNotVisible: ".*([Ee]rror|did not work).*"
 - assertNotVisible:
     id: home-title
 # STORY-086 AC1: a stranger (no invite, no account) sees the invite-only screen
@@ -40,6 +48,11 @@ tags:
 - assertVisible:
     id: invite-only-title
     text: "This app is invite-only"
+- scrollUntilVisible:
+    element:
+      text: "Ask your family for an invite link"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Ask your family for an invite link"
 - assertNotVisible:
     id: home-title
