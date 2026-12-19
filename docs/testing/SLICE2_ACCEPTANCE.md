@@ -204,7 +204,7 @@ backend/supabase/functions/tests/STORY-067.accept-invite.int.test.ts
 backend/supabase/functions/tests/STORY-067.invite-preview.int.test.ts
 backend/supabase/functions/tests/STORY-067.no-token-in-logs.int.test.ts
 backend/supabase/functions/tests/STORY-085.standin-signin.int.test.ts
-backend/supabase/functions/tests/STORY-086.bootstrap.int.test.ts      (after Q3 is decided)
+backend/supabase/functions/tests/STORY-086.bootstrap.int.test.ts
 backend/supabase/functions/tests/STORY-086.invite-only.int.test.ts
 backend/supabase/functions/tests/STORY-091.no-rows-before-consent.int.test.ts
 backend/supabase/functions/tests/STORY-091.orphan-purge.int.test.ts
@@ -240,7 +240,7 @@ apps/mobile/test/STORY-085.google-adapter.test.ts
 apps/web/test/STORY-085.google-adapter.test.ts
 ops/test/STORY-091.release-texts.test.ts
 ```
-Not proposed for protection until the open question is answered: `STORY-086.bootstrap.int.test.ts` (Q3) is listed but conditional. The three slice 1 smoke tests need an amendment, not new protection (Q1).
+All of the above are unconditional now (Q3 decided). The four slice 1 files amended for Q1 (`STORY-093-home-smoke.spec.ts`, `STORY-095-api36-smoke.yaml`, `STORY-093-pseudo-locale.yaml`, `SLICE1_ACCEPTANCE.md`) are already protected and go back on the list unchanged in name.
 
 ## 11. Deliberately deferred (with reasons)
 | Criterion | Reason | Where it lands |
