@@ -1,0 +1,18 @@
+# STORY-095 AC4: the app built against API 36 launches on an API 36 emulator (or API 34 if Maestro cannot drive API 36, OD-017)
+# with no crash and shows the home screen. This flow is also the Hermes Intl.PluralRules spike (ADR-007 item 2):
+# the sample line must read exactly "2 pages" (plural key common.pages, count 2).
+# Run with the device locale English (en-US or en-IN). The app id is a placeholder until OD-022 is decided.
+appId: dev.fhr.app
+name: STORY-095 API 36 smoke
+tags:
+  - pr-smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: home-title
+    text: "Family Health Records"
+- assertVisible:
+    id: home-pages
+    text: "2 pages"
+- assertNotVisible: ".*(keeps stopping|isn't responding).*"
