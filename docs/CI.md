@@ -1,7 +1,7 @@
 # CI
 
-Owner: devops-release. Status: first draft, slice 1. Nothing here has run on GitHub yet: every time below
-is an ESTIMATE until the first run, and the job summaries (see "Timings") replace the estimates.
+Owner: devops-release. Status: slice 1, measured on PR #2 (19 Dec 2026). Times below are measured unless
+marked ESTIMATE; each job's summary has a Timings table for its own run.
 Design: docs/adr/ADR-008-ci-layout.md. Test levels: docs/testing/TEST_STRATEGY.md sections 11, 12, 14.
 Which slice 1 test runs where: docs/testing/SLICE1_ACCEPTANCE.md section 9.
 
@@ -38,18 +38,19 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
   which is the longest job, because the jobs run in parallel.
 
 ## Jobs
-Times are estimates (ESTIMATE until the first run). Wall clock per job.
+Wall clock per job, measured on PR #2 (runs 50491120059 and 50491455295). The `android` time is with cold
+Gradle and AVD caches.
 
-| Job | What it runs | Estimate |
+| Job | What it runs | Measured |
 | --- | --- | --- |
-| `lint-types` | `pnpm lint` (ESLint, `fhr/no-literal-strings`), `pnpm typecheck` (Turborepo, all packages), `node packages/i18n/src/check-keys.ts`, `pnpm --filter @fhr/mobile run check:ios-prebuild` (ADR-002 item 8; kept here so it stays out of the `android` long pole) | 3-5 min |
-| `unit` | `pnpm test` (Turborepo `test` in every package: Vitest plain `*.test.ts`, no network, no Docker) | 2-4 min |
-| `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP) | 5-7 min |
-| `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 6-9 min |
-| `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | 1-2 min |
-| `web-e2e` | build `@fhr/web`, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 7-11 min |
-| `android` | JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke then STORY-093-pseudo-locale (en-XA set before, reset after). Maestro output uploaded only on failure | 16-24 min cold, about 12-18 warm. The long pole; see "Budget risk" |
-| `security` | `check-repo-hygiene.mjs`, `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 4-7 min |
+| `lint-types` | `pnpm lint` (ESLint, `fhr/no-literal-strings`), `pnpm typecheck` (Turborepo, all packages), `node packages/i18n/src/check-keys.ts`, `pnpm --filter @fhr/mobile run check:ios-prebuild` (ADR-002 item 8; kept here so it stays out of the `android` long pole) | about 0.5 min |
+| `unit` | `pnpm test` (Turborepo `test` in every package: Vitest plain `*.test.ts`, no network, no Docker) | about 0.4 min |
+| `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
+| `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
+| `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
+| `web-e2e` | build `@fhr/web`, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
+| `android` | JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke then STORY-093-pseudo-locale (with en-XA as the emulator's system locale: a per-app locale does not survive the flow's clearState), then design screenshots. Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | about 15.8 min cold (Gradle 11.6, AVD creation 1.7, boot and flows 1.3). The long pole; see "Budget risk" |
+| `security` | `check-repo-hygiene.mjs`, `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
 - Secret scan: a small Node script over `git ls-files`, using the same patterns as `.claude/hooks/pre-guard.mjs`
@@ -140,7 +141,6 @@ on API 36 (the flows).
 - `supabase start -x ...` service names in the `db` job and the `PUBLISHABLE_KEY` / `ANON_KEY` / `API_URL` / `DB_URL`
   names printed by `supabase status -o env` in the `functions` job: both are from memory of CLI 2.x. A wrong name fails
   loudly (the job checks the variables are non-empty); fix on the first run.
-- `adb shell cmd locale set-app-locales <pkg>` with no `--locales` clears the per-app locale.
 - `maestro.zip` unzips to `maestro/bin/maestro`.
 - `build:apk` is assumed to leave one APK under `apps/mobile/android/app/build/outputs/apk` (the job fails with
   a clear message otherwise) and to need no secrets. If it produces an unsigned APK, the job signs it with a key
@@ -159,15 +159,15 @@ generator and GitHub Actions each grouped. Dependabot PRs run the same checks; m
 update must keep a full SHA and a version comment.
 
 ## Not here yet
-`main.yml` (signed APK artifact, preview deploy), `release.yml`, the five scheduled ops workflows, and the
-restore-test evidence: written by other tasks. The one-off manual `pg_dump` through the session pooler that
-SLICE1_ACCEPTANCE section 10 asks devops-release to run needs the test Supabase project and is not done; record
-the result here when it is.
+`main.yml` (signed APK artifact, preview deploy) and `release.yml` (slice 10). The hosted-pooler run of
+`backup.yml` waits for the owner's secrets ("End-to-end proof" below).
 
 ## Scheduled operations (ADR-005)
 
-Owner: devops-release. This page covers the scheduled ops workflows (slice 1). The per-PR pipeline
-(`ci.yml`) is written by another agent and documented in its own section when it lands (ADR-008).
+These run from `main` in environment `ops` and use the secrets listed below; `ci.yml` (above) uses none.
+**Variables are repository variables** (Settings, Secrets and variables, Actions, Variables), not environment
+variables: each job's `if:` reads them before the environment is attached, so a variable entered only in `ops`
+leaves the job skipped silently.
 Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-readiness Part B.
 
 ### Scheduled workflows (all in GitHub environment `ops`)
@@ -285,22 +285,20 @@ The unit tests use fake `pg_dump`, `age` and `aws`. `ops/test/run-local-pipeline
    throwaway key and `pg_restore --list`);
 4. `ops/restore-test.sh` restores a fresh dump into the second Postgres and must print `PASS`.
 
-CI step for the `db` job (owned by whoever writes `ci.yml`), after `supabase start` and the migrations, with the
+The `db` job in `ci.yml` runs it after `supabase start` and the migrations, with the
 PostgreSQL client of the same major version as the local database and `age` installed as in `backup.yml`:
 
 ```yaml
       - name: Backup and restore pipeline against real tools
         env:
-          # session-mode pooler of the local stack, if enabled (see below); otherwise leave unset
-          SUPABASE_DB_POOLER_URL: postgresql://postgres.<project_id>:postgres@127.0.0.1:54329/postgres
-        run: bash ops/test/run-local-pipeline.sh
+        run: SUPABASE_DB_POOLER_URL="$LOCAL_POOLER_URL" bash ops/test/run-local-pipeline.sh
 ```
 
-The local stack's pooler is off by default. To exercise the session pooler the `db` job's `config.toml` needs
-`[db.pooler] enabled = true`, `pool_mode = "session"` (port 54329; the user name is `postgres.<project_id>`).
-These keys are from my recollection of the Supabase CLI config reference and were not re-checked; the backend
-engineer owns `config.toml`. Without them the script runs over the direct connection and says so. The slice-1
-spike against the **hosted** pooler is a manual run by the owner after the secrets exist: run the `backup` and
-`restore-test` workflows once with `workflow_dispatch` and record the result here.
+`backend/supabase/config.toml` enables the local pooler in session mode (port 54329). The local Supavisor tenant
+is fixed by the CLI as `pooler-dev` (Supabase CLI v3.7.0 source, `supavisor.service.ts`), so the user is
+`postgres.pooler-dev`; the job reads the URL from `supabase status` when it is reported and connection-tests it
+first. The spike against the **hosted** pooler is a manual run once the owner's secrets exist: run `backup.yml`
+and `restore-test.yml` once with `workflow_dispatch` and record the result here.
 
-Result of the spike: **not run yet** (no hosted project, no Docker on the machine that wrote this).
+Result of the spike: **local session pooler: PASS** (CI run 50491120059: `ok` from backup.sh, `PASS` from
+restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOLER_URL` in `ops`).

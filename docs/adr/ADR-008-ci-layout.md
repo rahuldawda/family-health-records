@@ -54,3 +54,21 @@ per PR.
 ## Consequences
 - The emulator job's runtime is the main risk to the budget. Slice 1 measures it.
 - Approving releases and production migrations is a per-run click for the owner.
+
+## Slice 1 results (19 Dec 2026, PR #2)
+- **KVM works on the standard free `ubuntu-latest` runner** after the udev rule; the API 36
+  `google_apis` x86_64 emulator boots and runs Maestro (CI run 50491455295).
+- **Maestro 2.14.0 drives API 36.** The OD-017 fallback to API 34 is not needed; the emulator API
+  level stays one variable (`ANDROID_API_LEVEL`) in case that changes.
+- **Measured `android` job, cold caches (run 50491455295): about 15.8 min**: Gradle release build
+  11.6 min (two ABIs, x86_64 and arm64-v8a), AVD creation 1.7 min (cached afterwards), boot plus
+  two flows 1.3 min. Under the 20-minute budget even cold. Gradle's cache is written on `main` and
+  read by PRs, so PR runs get faster once `main` has run.
+- **Other jobs, measured:** lint-types about 0.5 min, unit 0.4, golden 0.4, security 1 to 1.3,
+  db 2.3 (with the real backup and restore run), functions 1.8 to 2.9, web-e2e 1 to 1.7 (63 tests,
+  three browsers, one job). The PR wall clock is the `android` job.
+- **Changes from the plan above:** Playwright runs as one `web-e2e` job without sharding (63 tests
+  in about a minute), because a matrix would rename the required check. Turborepo's affected filter
+  is not used on PRs yet: the full run is short enough. Revisit both when the suite grows.
+- CodeQL analyses application, backend, ops and CI code; test doubles and fixtures are excluded
+  (`.github/codeql/codeql-config.yml`).
