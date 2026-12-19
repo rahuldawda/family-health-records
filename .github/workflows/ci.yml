@@ -416,12 +416,13 @@ jobs:
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh english
       - run: bash scripts/ci/timing.sh mark "emulator shutdown (english boot)"
-      # QUARANTINED (issue #3): a second boot with the system locale set at boot, so no locale switch or
-      # framework restart happens mid-run. -no-snapshot: a snapshot restore resumes the saved state and may
-      # ignore -prop (it applies at boot), so this boot is a full one and neither loads nor saves a snapshot;
-      # the cached AVD is untouched. continue-on-error keeps it non-blocking; the script reports PASS or FAIL.
-      # Un-quarantine needs 10 clean runs and qa-lead approval.
-      - name: Boot the emulator with the en-XA system locale and run the pseudo-locale flow (quarantined)
+      # QUARANTINED (issue #3): a second boot. The script sets persist.sys.locale=en-XA as root and does a full
+      # `adb reboot`, then waits for sys.boot_completed (no zygote restart, no home-made probe). `-prop` cannot do
+      # this: the emulator only accepts 'qemu.*' properties (run 50527547723). Snapshot load is allowed;
+      # -no-snapshot-save stops this boot from saving a snapshot, and the AVD cache is saved only on a miss,
+      # before either boot, so en-XA never reaches the cache. continue-on-error keeps it non-blocking; the script
+      # reports PASS or FAIL. Un-quarantine needs 10 clean runs and qa-lead approval.
+      - name: Boot the emulator, switch to the en-XA system locale with a reboot, and run the pseudo-locale flow (quarantined)
         id: pseudo-locale
         continue-on-error: true
         timeout-minutes: 6
@@ -431,7 +432,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -prop persist.sys.locale=en-XA
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh pseudo
       - name: Report a quarantined step that did not run to completion

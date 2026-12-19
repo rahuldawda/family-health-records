@@ -2,10 +2,12 @@
 # Runs inside android-emulator-runner once the emulator has booted (the `android` CI job).
 # Usage: run-maestro.sh english | pseudo. Needs on the environment: APK_PATH, MAESTRO_OUT.
 # Maestro and adb are on PATH.
-# Two cold-ish boots, no locale switch mid-run (issue #3: the zygote restart was flaky):
+# Two emulator boots (issue #3: the mid-run zygote restart and its home-made readiness probe were flaky):
 #   english: the AVD snapshot boot, English system locale: STORY-095 smoke, then design screenshots.
-#   pseudo:  a second boot with -no-snapshot and `-prop persist.sys.locale=en-XA` (see the workflow
-#            step), so the SYSTEM locale is en-XA from boot: STORY-093 pseudo-locale flow (QUARANTINED).
+#   pseudo:  a second boot (snapshot load is fine; the workflow passes -no-snapshot-save so the en-XA
+#            state never reaches a snapshot). The script sets persist.sys.locale=en-XA as root, does a FULL
+#            `adb reboot`, waits for sys.boot_completed=1, then checks the applied locale. `-prop` cannot
+#            set it: CI run 50527547723 showed "only 'qemu.*' properties are supported".
 # The system locale, not a per-app locale: the protected flow starts with launchApp clearState, which
 # also clears a per-app locale (CI run 50491455295: the app showed English).
 set -euo pipefail
@@ -20,7 +22,7 @@ mkdir -p "${MAESTRO_OUT}/screens"
 adb shell getprop ro.build.version.sdk | tr -d '\r' | sed 's/^/emulator API level: /'
 echo "screen: $(adb shell wm size | tr -d '\r' | sed 's/.*: //'), density $(adb shell wm density | tr -d '\r' | sed 's/.*: //')"
 
-# A reinstall is needed on the second boot: -no-snapshot discards the first boot's state.
+# A reinstall is needed on the second boot: the first boot saved no snapshot, so this one starts without the APK.
 adb install -r "${APK_PATH}"
 bash scripts/ci/timing.sh mark "adb install (${MODE})"
 
@@ -83,13 +85,31 @@ fi
 # assertion failed, a real regression signal (a visible warning; open an issue for each one).
 quarantine_result="FAIL (HARNESS)"
 want="en-rXA"
-got="$(current_locale)"
-echo "system locale at boot: persist.sys.locale=$(adb shell getprop persist.sys.locale | tr -d '\r') ro.product.locale=$(adb shell getprop ro.product.locale | tr -d '\r') configuration=${got:-not reported}"
-if [ "${got}" != "${want}" ]; then
-  # Most likely cause: the emulator ignored -prop for this property (only qemu_prop-labelled names are
-  # accepted) or booted from a snapshot. Fail as HARNESS with the evidence; never switch mid-run.
-  quarantine_result="FAIL (HARNESS): locale not applied at boot (got ${got:-nothing reported}; -prop possibly ignored)"
-  echo "::warning title=Pseudo-locale not applied at boot::expected ${want}, got ${got:-nothing reported}; -prop possibly ignored."
+reboot_ok=0
+adb root > /dev/null 2>&1 || true
+adb wait-for-device
+adb shell setprop persist.sys.locale en-XA
+echo "persist.sys.locale set to: $(adb shell getprop persist.sys.locale | tr -d '\r'); rebooting"
+adb reboot
+bash scripts/ci/timing.sh mark "setprop and adb reboot issued"
+sleep 5 # let the device drop off adb so wait-for-device really waits for the new boot
+adb wait-for-device
+for _ in $(seq 1 90); do # about 180 s
+  if [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; then reboot_ok=1; break; fi
+  sleep 2
+done
+bash scripts/ci/timing.sh mark "reboot to sys.boot_completed (reboot_ok=${reboot_ok})"
+got=""
+if [ "${reboot_ok}" = "1" ]; then
+  got="$(current_locale)"
+fi
+echo "system locale after reboot: persist.sys.locale=$(adb shell getprop persist.sys.locale 2> /dev/null | tr -d '\r') ro.product.locale=$(adb shell getprop ro.product.locale 2> /dev/null | tr -d '\r') configuration=${got:-not reported}"
+if [ "${reboot_ok}" != "1" ]; then
+  quarantine_result="FAIL (HARNESS): no sys.boot_completed within 180 s after adb reboot"
+  echo "::warning title=Pseudo-locale reboot did not complete::no sys.boot_completed=1 within 180 s after adb reboot."
+elif [ "${got}" != "${want}" ]; then
+  quarantine_result="FAIL (HARNESS): locale not applied after reboot (got ${got:-nothing reported})"
+  echo "::warning title=Pseudo-locale not applied after reboot::expected ${want}, got ${got:-nothing reported}."
 else
   adb shell input keyevent 82 > /dev/null 2>&1 || true # dismiss a keyguard if one shows
   sleep 10 # settle time for Maestro's on-device driver (run 50501125931 died in 3 s without it)
