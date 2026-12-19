@@ -4,6 +4,22 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+// Amended 19 Dec 2026 for slice 2 sign-in (Q1 = A, qa-lead and team lead): from slice 2 a signed-out visitor sees the sign-in screen at "/".
+// Every test below therefore first signs in as a seeded member through the stand-in provider (OD-019); the assertions are unchanged and still
+// run against the Home content, which keeps home-title and home-pages until the real Home arrives. Needs local Supabase, the stand-in and the
+// slice 2 env (SLICE2_ACCEPTANCE.md section 7).
+import { freshFamily, joinThroughFlow } from '../support/flow.ts';
+import { db, installStandIn, requireEnv, setIdentity } from './support/app.ts';
+
+test.beforeAll(async () => { requireEnv(); await freshFamily(db()); await joinThroughFlow(db(), 'sister'); });
+test.beforeEach(async ({ page }) => {
+  await setIdentity('sister');
+  await installStandIn(page);
+  await page.goto('/');
+  await page.getByTestId('signin-google').click();
+  await expect(page.getByTestId('home-title')).toBeVisible();
+});
+
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const VIEWPORTS = [
   { name: '360', width: 360, height: 740 },

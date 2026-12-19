@@ -28,6 +28,10 @@ const unquote = (v: string | null) => (v === null ? null : v.replace(/^"(.*)"$/,
 
 // ---------------------------------------------------------------- where the stand-in may appear
 const STANDIN = /FHR_TEST_OIDC|stand-?in|E2E_STANDIN|__FHR_E2E_GOOGLE__|fhr-e2e:|10\.0\.2\.2:54990/i;
+// The release check's own name contains "standin"; it must be allowed to appear in the workflows that run it, and nowhere else is widened:
+// the exact literal (and its script path) is removed from the text before the marker regex is applied.
+const CHECK_LITERAL = /(?:scripts\/ci\/)?check-no-standin-in-artefacts(?:\.ts)?/g;
+export const mentionsStandin = (text: string) => STANDIN.test(text.replace(CHECK_LITERAL, ''));
 const SHIM = /trust-standin|tls-proxy|ci-only\/|\/etc\/hosts/;
 const isTestOrDoc = (f: string) => /(^|\/)(test|tests|e2e)\//.test(f) || /\.(test|spec)\.[a-z]+$/.test(f) || /^docs\//.test(f) || /\.md$/.test(f) || /^scripts\/ci\//.test(f) || /^\.claude\//.test(f);
 const STANDIN_ALLOWED = (f: string) =>
@@ -39,8 +43,19 @@ const SHIM_ALLOWED = (f: string) => isTestOrDoc(f) || f === '.github/workflows/c
 
 describe('STORY-085 the stand-in provider and its trust shim are CI-only (OD-019, M5)', () => {
   it('STORY-085 M5 no tracked file outside CI, tests, docs and the app files that read the E2E flag mentions the stand-in or its switches', () => {
-    const offenders = tracked.filter((f) => !STANDIN_ALLOWED(f) && STANDIN.test(read(f)));
+    const offenders = tracked.filter((f) => !STANDIN_ALLOWED(f) && mentionsStandin(read(f)));
     expect(offenders).toEqual([]);
+  });
+
+  it('STORY-085 M5 self-test: a workflow whose only mention is the release check passes the scan, any other standin mention in it still fails', () => {
+    const only = 'steps:\n  - run: node scripts/ci/check-no-standin-in-artefacts.ts dist\n  - run: node check-no-standin-in-artefacts.ts apps/web/dist\n';
+    expect(mentionsStandin(only)).toBe(false);
+    expect(mentionsStandin(only + '  - run: node e2e/support/standin-oidc.ts\n')).toBe(true);
+    expect(mentionsStandin(only + '  env: { STANDIN_URL: x }\n')).toBe(true);
+    expect(mentionsStandin(only + '  - run: echo trust-standin\n')).toBe(true);
+    expect(mentionsStandin('check-no-standin-in-artefacts-extra standin')).toBe(true);
+    expect(mentionsStandin('FHR_TEST_OIDC_JWKS_URL: x')).toBe(true);
+    expect(mentionsStandin('nothing here')).toBe(false);
   });
 
   it('STORY-085 M5 ops/backup.sh mentions "stand-in" only for the S3 test double, never a sign-in switch', () => {

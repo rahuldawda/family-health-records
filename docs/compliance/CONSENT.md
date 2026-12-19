@@ -205,7 +205,7 @@ Table `consent_records` is the single canonical table (ADR-003). Fields:
 
 RLS enforces consent: the helper `app.my_group_id()` returns null unless the caller has live `privacy_notice` and `family_visibility` consent, so no data is readable without them. The earlier capacity values `caregiver_recorded_oral` and `caregiver_recorded_signed` are now `caregiver_on_behalf` with `method` saying oral or signed.
 
-Rules: append-only except `withdrawn_at`; a person reads their own and the owner reads the group's; no health content in the record; the exact text of each version is kept in `docs/compliance/consent-texts/` (to be created when copy is final) so that "what did they see" can be answered later. Retention after deletion: OPEN (see DATA_INVENTORY.md section 6, item 3).
+Rules: append-only except `withdrawn_at`; a person reads their own and the owner reads the group's; no health content in the record; the exact text of each version is kept in `docs/compliance/consent-texts/` (created 19 Dec 2026; see its README) so that "what did they see" can be answered later. Retention after deletion: OPEN (see DATA_INVENTORY.md section 6, item 3).
 
 ## 7. Breach-response plan
 
