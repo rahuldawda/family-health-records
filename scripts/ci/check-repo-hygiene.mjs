@@ -1,10 +1,12 @@
 // Repository hygiene gates (the `security` CI job):
 //  1. every path listed in the protected-tests list exists and is tracked (protected-test integrity);
 //  2. nothing under private-fixtures/, no environment file, no key or keystore file is tracked;
-//  3. every fixtures/**/expected.json carries "synthetic": true (TEST_STRATEGY section 13).
+//  3. every fixtures/**/expected.json carries "synthetic": true (TEST_STRATEGY section 13);
+//  4. README.md is about this project: it names every app and package (apps/*, packages/*, ops)
+//     and is no longer the starter-kit text, so it can't drift silently as the layout grows.
 // Usage: node scripts/ci/check-repo-hygiene.mjs [--root <dir>]
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const LIST = '.claude/protected-tests.txt';
@@ -36,6 +38,21 @@ for (const f of tracked) {
     try {
       if (JSON.parse(readFileSync(resolve(root, f), 'utf8')).synthetic !== true) errors.push(`fixture is not marked "synthetic": true: ${f}`);
     } catch { errors.push(`fixture expected.json is not valid JSON: ${f}`); }
+  }
+}
+
+const readmePath = resolve(root, 'README.md');
+if (!existsSync(readmePath)) {
+  errors.push('README.md is missing');
+} else {
+  const readme = readFileSync(readmePath, 'utf8');
+  if (/starter kit/i.test(readme)) errors.push('README.md still describes the starter kit; rewrite it for the project');
+  const dirs = ['apps', 'packages'].flatMap((d) => (existsSync(resolve(root, d)) ? readdirSync(resolve(root, d)).map((n) => `${d}/${n}`) : []));
+  for (const dir of [...dirs, 'ops']) {
+    const pkg = resolve(root, dir, 'package.json');
+    if (!existsSync(pkg)) continue;
+    const name = JSON.parse(readFileSync(pkg, 'utf8')).name;
+    if (name && !readme.includes(name)) errors.push(`README.md does not mention the package ${name} (${dir}); add it to the layout table`);
   }
 }
 

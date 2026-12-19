@@ -1,18 +1,77 @@
-# Starter kit: family health records app
+# Family Health Records (working name)
 
-Copy everything here, including the hidden `.claude` folder and `.gitignore`, into an empty
-project folder. Then paste KICKOFF_PROMPT.md into Claude Code running Opus 5.5.
-Needs Claude Code v2.1.295 or later and Node.js.
+A private app where a family keeps its medical documents in one place and sees trends over the
+years, such as cholesterol. It is built for about 15 family members in India, by invitation only,
+on infrastructure that costs nothing a month.
 
-- CLAUDE.md: the short set of rules every agent reads.
-- .claude/rules/ui.md: UI rules, loaded only when an agent works on UI files.
-- docs/PRD.md: 36 MVP requirements, the role matrix, v1.1 and later, provider limits.
-- docs/OWNER_DECISIONS.md: decisions made so far, and where new questions land.
-- docs/team/TEAM_LEAD.md: how the main session plans, delegates, reviews and escalates.
-- .claude/agents/: 16 agent definitions. .claude/agents-parked/: iOS agents for later
-  (outside .claude/agents/, so they aren't loaded).
-- .claude/settings.json and .claude/hooks/: turn off subagent nesting, and add guardrails. They
-  block .env and key files, private fixtures, approved tests, secrets in edits, force pushes and
-  pushes to main, and subagent edits under .claude/. They also lint after edits and run
-  `test:changed` once before a coding agent stops. These are guardrails, not a security boundary:
-  CI and the GitHub ruleset on main are the real gates.
+- **Android** app (Expo SDK 58, development builds) and a **web** app (React + Vite). iOS comes later
+  from the same code.
+- **Documents are read on the device.** No cloud AI ever sees health data.
+- **Backend:** Supabase (Mumbai) for sign-in, Postgres with row-level security and Edge Functions.
+  Files go to Cloudflare R2, then Backblaze B2. GitHub Actions runs CI, keep-alive, nightly
+  encrypted backups and restore tests.
+- **Languages:** English now, Hindi in v1.1.
+
+Where the project is: see [docs/STATUS.md](docs/STATUS.md). Slice 1, the walking skeleton, is merged.
+
+> **This repository is public.** Never commit real health documents, personal data, keys, tokens or
+> `.env` files. Real reports for local testing stay in `private-fixtures/`, which is gitignored.
+
+## Repository layout
+| Path | What it holds |
+| --- | --- |
+| `apps/mobile` | `@fhr/mobile`, the Android app (Expo). Build needs JDK 17 and the Android SDK: see its README |
+| `apps/web` | `@fhr/web`, the React + Vite web app |
+| `packages/core` | `@fhr/core`: domain logic and the marker dictionary (`src/markers/`) |
+| `packages/i18n` | `@fhr/i18n`: message catalogues (`locales/`), the en-XA pseudo-locale and the key checker |
+| `packages/ui` | `@fhr/ui`: shared design tokens (shared components come later) |
+| `backend/supabase` | Migrations, Edge Functions, pgTAP and integration tests: see its README |
+| `ops/` | `@fhr/ops`: the scheduled jobs' scripts (keep-alive, backup, restore test, usage, purge) and the deploy smoke check |
+| `e2e/` | Playwright web tests and Maestro Android flows |
+| `fixtures/` | Synthetic lab-report fixtures and their generator (never real reports) |
+| `scripts/ci/` | CI helpers: secret scan, repo hygiene, licence check, 16 KB alignment check, Maestro runner, timing |
+| `docs/` | Requirements, decisions, architecture, stories, tests, security, compliance, operations |
+
+## Getting started
+You need Node 26 (`.nvmrc`) and pnpm 12.30.1. Node 26 has no corepack, so install pnpm with
+`npm i -g pnpm@12.30.1`. Run everything from the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint            # ESLint, including the rule against hard-coded UI text
+pnpm typecheck
+pnpm test            # unit tests: no network, no Docker
+pnpm --filter @fhr/web dev
+```
+
+The full list is in the "Commands" section of [CLAUDE.md](CLAUDE.md): the database and Edge
+Function tests (they need Docker and the Supabase CLI), web e2e in three browsers, and the
+Android build and Maestro smoke. CI runs the same commands as eight required checks:
+[docs/CI.md](docs/CI.md).
+
+## Documentation
+- [docs/PRD.md](docs/PRD.md): requirements (REQ-xxx) and the role permission matrix.
+- [docs/OWNER_DECISIONS.md](docs/OWNER_DECISIONS.md): the owner's decisions and open questions.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/adr/](docs/adr/): the design and its decisions.
+- [docs/stories/](docs/stories/): user stories and the traceability list. [docs/testing/](docs/testing/): test strategy and release gates.
+- [docs/security/](docs/security/), [docs/compliance/](docs/compliance/), [docs/clinical/](docs/clinical/), [docs/design/](docs/design/).
+- [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md): the secrets and settings only the owner can set.
+- [docs/ops/RESTORE.md](docs/ops/RESTORE.md): how to restore from a backup.
+
+## How the work is done
+The project is built by a team of Claude Code agents, led by a main session that follows
+[docs/team/TEAM_LEAD.md](docs/team/TEAM_LEAD.md). [CLAUDE.md](CLAUDE.md) holds the rules every agent
+follows.
+- `.claude/agents/` holds the agent definitions. `.claude/agents-parked/` holds iOS agents for later;
+  they are outside `.claude/agents/`, so they don't load.
+- The qa-lead writes the acceptance tests before any code. Once they are approved, they are listed in
+  `.claude/protected-tests.txt` and only change with the qa-lead's and the team lead's agreement.
+- `.claude/settings.json` and `.claude/hooks/` add guardrails. They block `.env` and key files,
+  private fixtures, edits to protected tests, secrets in edits, force pushes, pushes to `main`, and
+  subagent edits under `.claude/`. They also lint after edits and run the changed tests before a
+  coding agent stops. They are guardrails, not a security boundary: CI and the GitHub ruleset on
+  `main` are the real gates.
+- Work arrives in small pull requests from branches. A pull request merges when its reviewers
+  approve and all eight CI checks are green. Each merge is recorded in `docs/STATUS.md`.
+
+`KICKOFF_PROMPT.md` is the prompt that started the project (slice 0, discovery). It is kept for the record.

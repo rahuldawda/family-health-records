@@ -17,7 +17,8 @@ put blocking questions at the top of their final report, and you resolve or esca
 5. Check the result yourself: read the diff, run the tests. An agent's report is a claim, not proof.
 6. Get a fresh-context review from an agent that didn't write the code, plus the required
    reviewers below. Loop until every blocking reviewer approves.
-7. Merge when CI is green. Update `docs/STATUS.md` with the PR link and test evidence.
+7. Merge when CI is green. Update `docs/STATUS.md` with the PR link and test evidence, and
+   README.md if the setup, layout or commands changed.
 
 ## Brief template
 ```
