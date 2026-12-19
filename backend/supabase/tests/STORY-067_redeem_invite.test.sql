@@ -3,7 +3,7 @@
 -- consent records and marks the invite used. Contract: docs/testing/SLICE2_ACCEPTANCE.md section 4.
 -- AC12 (activity_log `join`) is deferred to slice 3 with the activity log; see the acceptance doc.
 begin;
-select plan(58);
+select plan(60);
 
 select has_function('public', 'redeem_invite', array['bytea', 'uuid', 'text', 'text', 'text', 'timestamp with time zone'], 'STORY-067 public.redeem_invite exists');
 select is(has_function_privilege('anon', 'public.redeem_invite(bytea,uuid,text,text,text,timestamptz)', 'EXECUTE'), false, 'STORY-067 anon cannot execute redeem_invite');
@@ -94,6 +94,12 @@ select is((select used_at from public.invites where id = '00000000-0000-0000-000
 select is((select count(*)::int from public.accounts where id = '00000000-0000-0000-0000-0000000000a4'), 0, 'STORY-067 AC8 none of the refusals created an account');
 
 -- ---------- AC9 already a member: one group per person
+-- Order (contract 4.1): already_member is checked before claim_expired, so a member with NO live claim (it was consumed when they joined) who
+-- redeems a second invite is told they are already in a family, not that a claim expired.
+select is(app.has_live_claim('sister@example.test', '2026-12-19 12:05:00+00'), false, 'STORY-067 AC9 setup: the member has no live claim left');
+set local role service_role;
+select throws_ok($$select public.redeem_invite(sha256(convert_to('tok-second', 'UTF8')), '00000000-0000-0000-0000-0000000000a2', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'button', '2026-12-19 12:05:00+00')$$, 'P0001', 'already_member', 'STORY-067 AC9 a member with no claim redeeming a second invite gets already_member (checked before claim_expired)');
+reset role;
 insert into public.invite_claims (email, invite_id, expires_at, display_name) values ('sister@example.test', '00000000-0000-0000-0000-0000000000d4', '2026-12-19 12:10:00+00', 'Sita Sister');
 set local role service_role;
 select throws_ok($$select public.redeem_invite(sha256(convert_to('tok-second', 'UTF8')), '00000000-0000-0000-0000-0000000000a2', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'button', '2026-12-19 12:05:00+00')$$, 'P0001', 'already_member', 'STORY-067 AC9 a person already in a family cannot redeem another invite');
