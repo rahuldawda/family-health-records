@@ -10,9 +10,6 @@ Your family has {{count}} person.
 ## consent.family.count_other
 Your family has {{count}} people.
 
-## consent.family.joined
-When a new person joins, they can see everything in the family, including your reports.
-
 ## consent.role.owner.name
 Owner
 

@@ -45,6 +45,21 @@ CI check (already written, `ops/test/STORY-091.release-texts.test.ts`): for ever
 
 Whether people must agree again after a new version is not decided (SLICE2_ACCEPTANCE.md, "Re-consent after a new policy version"). Until it is, the app must not tell people it will ask again (see the placeholder about changes in the privacy file).
 
+## When each promise becomes true
+
+The texts describe the finished product on purpose, so one version can serve from the first real consent (a re-worded text is a new version and every earlier consent would point at the older words). Until the features exist, some sentences are not yet true. The team lead's release gate must stop any real person agreeing until they are built.
+
+| Text key | Promise | Built by |
+| --- | --- | --- |
+| `consent.family.withdraw`, `policy.choices.c3` | Delete or withdraw in the app, one tap | STORY-088 |
+| `policy.choices.c1` | See or download everything we keep about you | STORY-087 |
+| `deleteAccount.body`, `deleteAccount.told`, `policy.keep.p1` | 7 days to change your mind; the app shows the completion date | STORY-088 |
+| `consent.where.backup.body`, `policy.keep.p4` | Nightly backup kept 7 days; Trash 30 days | backup and trash jobs |
+| `policy.keep.p3` | Sign-ins that never join removed after 24 hours | `remove-orphan-auth-users` |
+| `policy.keep.p5` | Activity record kept 12 months | activity-log purge |
+
+If the gate is dropped, or a feature slips, replace the sentence with wording that is true today and publish a new version before anyone agrees.
+
 ## Status of the drafts in this commit
 
 Both files are drafts with placeholders (privacy only; the family text has none). The version strings in this commit are therefore temporary: they change when the privacy file is edited. The lead's list of open items is in the commit report, not in this folder.
