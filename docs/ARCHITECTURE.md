@@ -89,7 +89,7 @@ has no lock by owner decision; its exposure is analysed in the threat model.
 
 ## 8. Cross-cutting
 - i18n: every string through `packages/i18n` from day one; English at launch (ADR-007).
-- Units: mg/dL by default; conversions from the dictionary (docs/clinical/dictionary-v0.json).
+- Units: mg/dL by default; conversions from the dictionary (packages/core/src/markers/dictionary-v0.json).
 - Logging: codes and counts only; no health data in logs, errors, crash reports or analytics;
   no third-party analytics SDKs.
 - Disclaimer "not a medical device; consult a doctor" on first run, in Doctor Mode footer and on

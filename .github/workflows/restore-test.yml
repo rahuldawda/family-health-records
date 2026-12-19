@@ -1,0 +1,132 @@
+# Monthly restore test (STORY-098 AC5-7, OD-001, ADR-encryption-readiness B6).
+# Takes a fresh dump through the same pipeline, encrypts it to a throwaway key generated in the job, restores it
+# into a throwaway Postgres service container and checks by exit code only. Prints PASS or FAIL and nothing else:
+# Actions logs in a public repository are public. No key that can decrypt stored dumps exists here; the stored
+# dump is checked for age and for being a fresh age file by reading its first bytes, never by decrypting it.
+name: restore-test
+
+on:
+  schedule:
+    - cron: '41 4 1 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: restore-test
+  cancel-in-progress: false
+
+env:
+  # Must equal the major version of the Supabase database and of the postgres service image below.
+  PG_MAJOR: '17'
+
+jobs:
+  restore-test:
+    if: vars.SUPABASE_URL != '' && vars.B2_S3_ENDPOINT != ''
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    services:
+      # Throwaway restore target, reachable only from this job. Image pinned by digest (postgres:17 index, 19 Dec 2026).
+      postgres:
+        image: postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ops
+            backend/supabase/migrations
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Until the deploy workflow has run, the hosted project has no ops Edge Functions. Then this job
+      # skips with a warning instead of failing every day (owner decision, 19 Dec 2026). A deployed
+      # function answers 401 to a request without the secret; a missing one answers 404. Anything else,
+      # such as a paused or unreachable project, carries on and fails loudly in the next steps.
+      - name: Check the ops functions are deployed
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "${SUPABASE_URL}/functions/v1/ops-heartbeat" || true)"
+          if [ "$code" = "404" ]; then
+            echo "::warning title=Not deployed yet::The ops Edge Functions are not deployed to the Supabase project yet, so this job skipped. It runs normally once the deploy workflow has run."
+            echo "FHR_OPS_DEPLOYED=false" >> "$GITHUB_ENV"
+          else
+            echo "FHR_OPS_DEPLOYED=true" >> "$GITHUB_ENV"
+          fi
+      - name: Install age (pinned release, SHA-256 checked)
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          AGE_VERSION: v1.4.0
+          # SHA-256 of age-v1.4.0-linux-amd64.tar.gz as published by GitHub for that release asset
+          # (gh api repos/FiloSottile/age/releases/tags/v1.4.0, field "digest"), read 19 Dec 2026.
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          set -euo pipefail
+          archive="age-${AGE_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/${archive}"
+          echo "${AGE_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" age/age age/age-keygen
+          sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
+      - name: Install PostgreSQL client ${{ env.PG_MAJOR }} from the PGDG repository
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          # Fail closed unless the downloaded key is the PostgreSQL apt repository signing key.
+          gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | grep -q '^fpr:::::::::B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8:'
+          printf 'Types: deb\nURIs: https://apt.postgresql.org/pub/repos/apt\nSuites: %s-pgdg\nComponents: main\nSigned-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc\n' "$(. /etc/os-release && echo "$VERSION_CODENAME")" | sudo tee /etc/apt/sources.list.d/pgdg.sources > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
+          echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
+      - name: Restore test
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL }}
+          RESTORE_TARGET_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+        run: bash ops/restore-test.sh
+      - name: Newest stored dump is fresh and is an age file
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          B2_REGION: ${{ vars.B2_REGION }}
+          B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET }}
+          B2_USAGE_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID }}
+          B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY }}
+        run: node ops/check-stored-dump.ts
+      - name: No stored dump is older than 7 days (hidden versions included)
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.B2_REGION }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          BUCKET: ${{ vars.B2_BACKUP_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws --endpoint-url "$B2_S3_ENDPOINT" s3api list-object-versions --bucket "${BUCKET:-db-backups}" \
+            --query 'Versions[].{key:Key,lastModified:LastModified}' --output json 2> /dev/null \
+            | node ops/retention-check.ts --stdin
+      # Reached only when every step above succeeded.
+      - name: Heartbeat
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: node ops/heartbeat.ts restore-test

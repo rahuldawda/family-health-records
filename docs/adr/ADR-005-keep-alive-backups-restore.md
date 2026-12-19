@@ -90,7 +90,7 @@ The owner decision is a nightly encrypted dump to B2, 7 days kept, and documents
    ADR-003), `expire-uploads`, `process-deletions` (REQ-035, within 30 days) and
    `remove-orphan-auth-users`, each with a job secret.
 8. **Secrets.** The canonical list of environments and secret names is in
-   docs/DISCOVERY_SUMMARY.md, part 2. Scheduled jobs use the GitHub environment `ops`, limited to
+   docs/OWNER_SETUP.md. Scheduled jobs use the GitHub environment `ops`, limited to
    `main` and with no reviewers. They reach the database only through `SUPABASE_DB_POOLER_URL`
    (for the backup) or through Edge Functions that check `JOB_SECRET`.
 
@@ -101,3 +101,22 @@ The owner decision is a nightly encrypted dump to B2, 7 days kept, and documents
 - If the session pooler cannot run `pg_dump`, the fallback is `supabase db dump` against the
   same pooler. If neither works over IPv4, the fallback is the Cloudflare Worker exporting
   through the REST API, which is much weaker, and we escalate to the owner.
+
+## Slice 1 results (19 Dec 2026, PR #2)
+- **`pg_dump` through a session pooler: works locally.** The `db` CI job starts the local stack
+  with Supavisor in session mode (tenant `pooler-dev`, fixed by the CLI), runs the real
+  `ops/backup.sh` (pg_dump custom format → age → S3 stand-in), then the real `ops/restore-test.sh`
+  into a second Postgres: `ok` and `PASS` (CI run 50491120059). **Not yet proven against the hosted
+  Mumbai pooler**: that needs the owner's `SUPABASE_DB_POOLER_URL` in environment `ops`; the first
+  manual `workflow_dispatch` of `backup.yml` settles it and is recorded in docs/CI.md and STATUS.
+- **Accepted deviation in `backup.sh`** (qa-lead and security-engineer): the age output is checked
+  for the age header before its first byte is written, spooled to the temp folder as ciphertext
+  only, and uploaded only after `pg_dump` and `age` both succeed. A straight pipe into
+  `aws s3 cp -` could finish an empty object and replace the newest good dump.
+- **Security follow-ups before the owner creates the storage keys** (security review M1, M5, M6):
+  the "read-only" usage keys could download documents, and a console "Read and Write" backup key
+  could delete dumps. docs/OWNER_SETUP.md now holds those three keys; the
+  narrowed design (list-only B2 keys made with the B2 CLI, a different R2 measure, no header read
+  of stored dumps) is the next ops PR.
+- Scheduled jobs skip, with no environment touched, until the repository variable `SUPABASE_URL`
+  exists.

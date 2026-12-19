@@ -1,0 +1,47 @@
+/* Values come from design tokens, published as custom properties by tokens-css.ts. */
+/* Font: Noto Sans is the design choice (tokens.md 5.1) but the font files are not bundled yet; until they are, the system sans-serif is used. No third-party font request. */
+html {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line);
+  font-weight: var(--type-body-weight);
+  /* No min-width: WCAG 1.4.10 reflow must hold at 320 CSS px (400% zoom). */
+}
+
+.home {
+  box-sizing: border-box;
+  max-width: var(--max-line-length);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.home-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--type-headline-size);
+  line-height: var(--type-headline-line);
+  font-weight: var(--type-headline-weight);
+  overflow-wrap: anywhere;
+}
+
+.home-tagline {
+  margin: 0 0 var(--space-5);
+  color: var(--color-on-surface-variant);
+}
+
+.home-pages {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-primary);
+  outline-offset: var(--focus-offset);
+}

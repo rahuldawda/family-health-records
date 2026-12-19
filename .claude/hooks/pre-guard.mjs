@@ -42,6 +42,7 @@ const SECRET_PATTERNS = [
   [/eyJ[A-Za-z0-9_\-]{20,}\.eyJ[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}/, 'a JWT'],
   [/(sk|rk)_(live|test)_[0-9A-Za-z]{16,}/, 'an API secret key'],
   [/gh[pousr]_[0-9A-Za-z]{30,}/, 'a GitHub token'],
+  [/AGE-SECRET-KEY-[0-9A-Z-]{20,}/, 'an age secret key'],
 ];
 
 if (tool === 'Bash' || tool === 'PowerShell') {

@@ -1,0 +1,162 @@
+# Owner setup guide
+
+For the owner. Written 19 Dec 2026 by the team lead. This replaces Part 2 of docs/DISCOVERY_SUMMARY.md.
+
+You do these steps yourself: agents never create accounts, type passwords or add secrets. Keep every password and
+key in your password manager, never in the repository, an email or a chat.
+
+**About the click paths.** They come from each provider's documentation as read on 19 Dec 2026. Dashboards change,
+and some labels below were not checked against a live screen (marked *unverified*). If a menu looks different,
+tell the team lead what you see rather than guessing.
+
+**Words used here:**
+- A **secret** is hidden after you save it. GitHub, Supabase and Cloudflare never show it again.
+- A **variable** is visible to anyone who can read the repository. Use variables only for values that are safe to publish.
+- An **environment** is a named group of secrets in GitHub (`ops`, `preview`, `production`). Only jobs allowed into
+  that group can read its secrets.
+
+**What "When" means in the tables:**
+- **Now:** do it today.
+- **Slice N:** wait until the team lead starts that slice and asks.
+- **Wait:** on hold for a security fix. Do not create it yet.
+
+**Two values you invent yourself:** `JOB_SECRET` and `WATCHDOG_SECRET`. Generate each one in your password manager
+as a 40-character random password, letters and digits only. Each is used in two places, given in the tables, and the
+value must be identical in both.
+
+**Typing secrets safely with the GitHub CLI.** The commands below ask for the value and hide what you type, so the
+value never lands in your shell history. Paste it when asked and press Enter. Run them in PowerShell; you are already
+signed in with `gh auth login`.
+
+---
+
+## 0. GitHub repository settings (done, plus one step now)
+Done: the public repository, ruleset `protect-main`, push protection, and the environments `ops`, `preview` and
+`production`.
+
+**Now:** Settings → Rules → Rulesets → `protect-main` → Require status checks to pass → Add checks. Add all eight:
+`lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`. Save. From then on, nothing
+merges into `main` unless all eight are green.
+
+## 1. Supabase Edge Function secrets
+These secrets are for the small server programs in Supabase. Where: supabase.com → your project → **Edge Functions →
+Secrets → Add new secret** (*unverified label*). Type the name exactly as shown and paste the value.
+
+| Name | What the value looks like | Where to find it | When |
+| --- | --- | --- | --- |
+| `JOB_SECRET` | 40 random letters and digits | You generate it (see above). The same value goes into GitHub env `ops` (section 3) | Now |
+| `WATCHDOG_SECRET` | 40 random letters and digits | You generate it. The same value goes into the Cloudflare Worker (section 5) | Now |
+| `GOOGLE_WEB_CLIENT_ID` | `1234…-abc….apps.googleusercontent.com` | console.cloud.google.com → your project → Google Auth Platform → **Clients** → the Web client (section 4 says how to create it) | Slice 2 |
+| `R2_ACCOUNT_ID` | 32 letters and digits | dash.cloudflare.com → **R2 object storage** → Overview, "Account ID" on the right (*unverified label*) | Slice 4 |
+| `R2_ACCESS_KEY_ID` | about 32 letters and digits | R2 → **Manage API tokens** → Create → permission **Object Read & Write**, applied to bucket `fhr-documents` only. Shown once, so copy it straight away | Slice 4 |
+| `R2_SECRET_ACCESS_KEY` | about 64 letters and digits | Shown once, on the same screen as `R2_ACCESS_KEY_ID` | Slice 4 |
+| `R2_BUCKET` | `fhr-documents` | The name you gave the bucket: R2 → Create bucket, location hint **Asia-Pacific**, public access off | Slice 4 |
+| `B2_DOCS_KEY_ID` | about 25 letters and digits | backblaze.com → **Application Keys** → Add a New Application Key → bucket `documents-overflow`, **Read and Write**. This key stays in Supabase only, never in GitHub | Slice 4 |
+| `B2_DOCS_APPLICATION_KEY` | about 31 letters and digits | Shown once, on the same screen as `B2_DOCS_KEY_ID` | Slice 4 |
+| `B2_DOCS_BUCKET` | `documents-overflow` (or with your prefix) | backblaze.com → **Buckets** → the bucket name. Create it as Private with default encryption on | Slice 4 |
+| `B2_S3_ENDPOINT` | `s3.us-west-004.backblazeb2.com` (yours may differ) | Buckets → the bucket → "Endpoint" | Slice 4 |
+| `B2_REGION` | `us-west-004` (yours may differ) | The middle part of the endpoint | Slice 4 |
+
+## 2. GitHub variables (safe to publish)
+Where: github.com → the repository → **Settings → Secrets and variables → Actions → Variables tab → New repository
+variable**. Use the **Repository variables** list, not a variable inside an environment. The scheduled jobs check these
+before they start, and they can't see environment variables at that point.
+
+Or from PowerShell (it asks for the value):
+```powershell
+gh variable set SUPABASE_PROJECT_REF --repo rahuldawda/family-health-records
+```
+
+| Name | What the value looks like | Where to find it | When |
+| --- | --- | --- | --- |
+| `SUPABASE_PROJECT_REF` | 20 lowercase letters, e.g. `abcdefghijklmnopqrst` | Supabase → Project Settings → General → "Project ID" (*unverified label*). It is also the part of your project URL before `.supabase.co`. **Fix now:** today it holds the whole URL | Now |
+| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Supabase → Project Settings → **API Keys** → the publishable key. Never copy the `sb_secret_…` key anywhere | Done |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Your project ref inside that address | Set (your decision). Until the deploy step, the daily jobs show a "Not deployed yet" warning and skip; they don't fail or email you |
+| `GOOGLE_WEB_CLIENT_ID` | `….apps.googleusercontent.com` | The same value as in section 1 | Slice 2 |
+| `BACKUP_AGE_RECIPIENTS` | `age1…` (about 60 characters) | The **public** key printed when you make the backup key (section 6) | With the backup key |
+| `B2_BACKUP_BUCKET` | `db-backups` (or with your prefix) | Backblaze → Buckets. Create it Private, default encryption on, and add a lifecycle rule (Lifecycle settings → custom, prefix empty): hide after 5 days, delete 1 day after hiding | With the backup key |
+| `B2_S3_ENDPOINT`, `B2_REGION` | as in section 1 | as in section 1 | With the backup key |
+| `B2_DOCS_BUCKET` | as in section 1 | as in section 1 | Slice 4 |
+| `R2_ACCOUNT_ID`, `R2_BUCKET` | as in section 1 | as in section 1 | Slice 4 |
+| `CLOUDFLARE_ACCOUNT_ID` | the same value as `R2_ACCOUNT_ID` | as in section 1 | Slice 10 |
+| `PAGES_PROJECT_NAME` | `fhr-web` | Cloudflare → Workers & Pages → Create → Pages → Direct Upload, with a one-line `index.html` as a placeholder | Slice 10 |
+
+## 3. GitHub environment secrets
+Where: github.com → the repository → **Settings → Environments** → click the environment (`ops`, `preview` or
+`production`) → **Environment secrets → Add environment secret**.
+
+Or from PowerShell (it asks for the value and hides it). Change the name and the environment for each row:
+```powershell
+gh secret set JOB_SECRET --env ops --repo rahuldawda/family-health-records
+```
+
+| Environment | Name | What the value looks like | Where to find it | When |
+| --- | --- | --- | --- | --- |
+| `ops` | `JOB_SECRET` | 40 random characters | The same value as in section 1 | Now |
+| `ops` | `SUPABASE_DB_POOLER_URL` | `postgresql://postgres.<ref>:<password>@aws-…pooler.supabase.com:5432/postgres` | Supabase → **Connect** (top of the project page) → **Session pooler** (*unverified label*) → copy, then replace `[YOUR-PASSWORD]` with your database password | With the backup key |
+| `ops` | `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY` | key id and key | A key for `db-backups` that can only list and write (no read, no delete). The console may offer only "Read and Write", which can also delete backups, so the team lead will give you a checked command-line command | **Wait** |
+| `ops` | `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY` | key id and key | Replaced by list-only keys; the team lead gives you the commands | **Wait** |
+| `ops` | `R2_USAGE_ACCESS_KEY_ID`, `R2_USAGE_SECRET_ACCESS_KEY` | key id and key | An R2 read token could download every document. The usage job will measure R2 another way | **Wait** |
+| `production` | `SUPABASE_DB_PASSWORD` | the database password you chose | Your password manager (you set it when you created the Supabase project) | With the deploy step |
+| `production` | `SUPABASE_ACCESS_TOKEN` | `sbp_…` | supabase.com → your account (top right) → **Access Tokens** → Generate new token | With the deploy step |
+| `preview` and `production` | `CLOUDFLARE_API_TOKEN` | about 40 characters | Cloudflare → My Profile → **API Tokens** → Create Token → Custom → permission Account · Cloudflare Pages · Edit, this account only. Add the same token to both environments | Slice 10 |
+| `production` | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | | The release key (section 6, later) | Slice 10 |
+
+## 4. Supabase Auth: Google sign-in (slice 2)
+First, in Google: console.cloud.google.com → new project → Google Auth Platform:
+1. **Branding and Audience:** External; the working app name; no logo, because a logo triggers Google's brand
+   verification; scopes `openid`, `email` and `profile` only.
+2. Keep the app in **Testing**, and add each family member's Google account as a test user (at most 100).
+3. **Clients → Create client → Web application.** Under Authorised redirect URIs, add
+   `https://<project-ref>.supabase.co/auth/v1/callback`.
+
+Then in Supabase → **Authentication → Sign In / Providers → Google** (*unverified label*): turn it on, and paste the
+values below. The Android client needs the package name (OD-022) and the signing key fingerprints; you create it
+with the team lead in slice 2.
+
+| Field | Value | Where to find it | When |
+| --- | --- | --- | --- |
+| Client IDs | the Web client ID first; later, after a comma, the Android client ID | Google → Clients | Slice 2 |
+| Client secret | `GOCSPX-…` | Google → Clients → the Web client. It goes **only** here: never in GitHub or anywhere else | Slice 2 |
+
+## 5. The Cloudflare Worker watchdog (later; the team lead gives deploy steps)
+This small daily job notices when the GitHub jobs stop running and opens an issue for you. Where: Cloudflare →
+Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*unverified label*).
+
+| Name | Kind | What the value looks like | Where to find it | When |
+| --- | --- | --- | --- | --- |
+| `WATCHDOG_SECRET` | secret | 40 random characters | The same value as in section 1 | With the Worker |
+| `GITHUB_WATCHDOG_TOKEN` | secret | `github_pat_…` | github.com → your photo → Settings → Developer settings → **Fine-grained tokens** → Generate. Repository access: this repository only. Permissions: Issues (read and write) and Actions (read and write). Set an expiry date and put a reminder in your calendar | With the Worker |
+| `SUPABASE_URL` | variable | `https://<project-ref>.supabase.co` | as in section 2 | With the Worker |
+| `SUPABASE_PUBLISHABLE_KEY` | variable | `sb_publishable_…` | as in section 2 | With the Worker |
+| `GITHUB_REPO` | variable | `rahuldawda/family-health-records` | this repository | With the Worker |
+
+## 6. Keys you keep offline
+- **Backup key (when the team lead asks; with the held B2 key):**
+  1. Install `age` 1.4.0 or later from github.com/FiloSottile/age/releases.
+  2. On an offline drive, **outside any project or git folder**, run `age-keygen -o fhr-backup-key.txt`.
+  3. Protect it with a passphrase: `age -p fhr-backup-key.txt > fhr-backup-key.txt.age`. Keep the passphrase in your
+     password manager.
+  4. Delete the plain `fhr-backup-key.txt`, and copy `fhr-backup-key.txt.age` to a second offline drive.
+  5. The printed **public** key (`age1…`) goes into `BACKUP_AGE_RECIPIENTS`.
+
+  The protected file is the only way to read a backup. docs/ops/RESTORE.md shows how to use it.
+- **Android release key (slice 10):**
+  `keytool -genkeypair -v -keystore fhr-release.jks -alias fhr -keyalg RSA -keysize 4096 -validity 10000`.
+  Keep two offline copies: losing it forces everyone to reinstall.
+- **Android Developer Console (slice 10):** a limited distribution account (free, up to 50 devices). Registering
+  the package waits for the app name (OD-022) and the release key.
+
+## Checklist
+- [x] GitHub repository, ruleset `protect-main`, push protection, environments `ops`, `preview` and `production`
+- [x] Supabase project in Mumbai; `SUPABASE_PUBLISHABLE_KEY` variable
+- [ ] Add the 8 required checks to `protect-main` (section 0) (**now**)
+- [ ] Fix `SUPABASE_PROJECT_REF` so it holds only the ref (section 2) (**now**)
+- [ ] `JOB_SECRET` in Supabase and GitHub env `ops`; `WATCHDOG_SECRET` in Supabase (sections 1 and 3) (**now**)
+- [x] `SUPABASE_URL` variable (the jobs skip with a warning until the deploy step)
+- [ ] Backup: B2 bucket `db-backups`, the narrow backup key (**wait**), the age key pair, `BACKUP_AGE_RECIPIENTS`, `SUPABASE_DB_POOLER_URL`, `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BACKUP_BUCKET`
+- [ ] Usage keys for R2 and B2 (**wait**)
+- [ ] Google OAuth client and the Supabase Google provider (slice 2)
+- [ ] R2 bucket and token, B2 `documents-overflow` and its key (slice 4)
+- [ ] Watchdog Worker (with its deploy steps)
+- [ ] Pages project and Cloudflare token; release key; Developer Console (slice 10)

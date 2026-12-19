@@ -1,0 +1,69 @@
+import type { ExpoConfig } from 'expo/config';
+
+// The release APK must request android.permission.INTERNET only (docs/compliance/DATA_INVENTORY.md,
+// "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
+// scripts/check-target-sdk.ts verifies the built APK. Add to this list when a library adds another.
+const BLOCKED_PERMISSIONS = [
+  'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.VIBRATE',
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+  'android.permission.READ_MEDIA_IMAGES',
+  'android.permission.READ_MEDIA_VIDEO',
+  'android.permission.READ_MEDIA_AUDIO',
+  'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+  'android.permission.MANAGE_EXTERNAL_STORAGE',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.CAMERA',
+  'android.permission.USE_FINGERPRINT',
+  'android.permission.USE_BIOMETRIC',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.WAKE_LOCK',
+  'android.permission.FOREGROUND_SERVICE',
+];
+
+// en-XA is the pseudo-locale for STORY-093; per-app locale selection needs it listed here.
+// Hindi ('hi') is added with its catalogue in v1.1 (REQ-102); listing it now would offer an untranslated choice.
+const SUPPORTED_LOCALES = ['en-US', 'en-IN', 'en-XA'];
+
+const config: ExpoConfig = {
+  name: 'Family Health Records',
+  slug: 'family-health-records',
+  version: '0.1.0',
+  scheme: 'fhr',
+  orientation: 'portrait',
+  userInterfaceStyle: 'automatic',
+  android: {
+    // DEVELOPMENT PLACEHOLDER (OD-022 open). Never register it in the Android Developer Console and
+    // never sign it with the release key; the real id replaces it before slice 10.
+    package: 'dev.fhr.app',
+    allowBackup: false,
+    permissions: ['android.permission.INTERNET'],
+    blockedPermissions: BLOCKED_PERMISSIONS,
+  },
+  ios: {
+    bundleIdentifier: 'dev.fhr.app', // placeholder until OD-022; lets `expo prebuild --platform ios` run on Linux
+  },
+  plugins: [
+    'expo-router',
+    'expo-dev-client',
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // Expo SDK 58 libraries require compileSdk 37 (Gradle checkReleaseAarMetadata, CI run
+          // 50489937774); the store and runtime target stays API 36 (STORY-095, ADR-002 item 4).
+          compileSdkVersion: 37,
+          targetSdkVersion: 36,
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+        },
+      },
+    ],
+    ['expo-localization', { supportsRTL: true, supportedLocales: SUPPORTED_LOCALES }],
+  ],
+};
+
+export default config;

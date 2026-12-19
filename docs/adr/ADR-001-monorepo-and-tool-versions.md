@@ -72,3 +72,28 @@ in Expo, Vite and Vitest under 7.1. If any tool in the chain rejects it, we pin 
 
 ## Sources
 All URLs in the table were read on 19 Dec 2026.
+
+## Slice 1 results (19 Dec 2026, PR #2)
+Re-checked on npm the day of pinning; every version below is pinned exactly in `package.json` and
+`pnpm-lock.yaml`, and `packageManager` pins pnpm.
+- **TypeScript: 6.0.3, not 7.1.2.** typescript-eslint 8.76.0 (latest) declares
+  `typescript >=4.8.4 <6.1.0` (`npm view typescript-eslint@8.76.0 peerDependencies`), so by the rule
+  above we pin the newest 6.x. Expo (Babel), Vite and Vitest all type-check and run under 6.0.3.
+  Revisit when typescript-eslint supports 7.
+- **Expo SDK 58 is still the stable line** (`expo` dist-tag `latest` = 58.1.4; 59 is only `next`).
+  React Native 0.88.2 and React 19.3.0 come from Expo's sdk-58 `bundledNativeModules.json`; the web
+  app pins the same React.
+- **pnpm isolated `node_modules` works with SDK 58** (https://docs.expo.dev/guides/monorepos/, page
+  dated 17 Nov 2026, read 19 Dec 2026); no `node-linker=hoisted`.
+- **Node 26 has no corepack**, so pnpm is installed with `npm i -g pnpm@12.30.1` locally and by
+  `pnpm/action-setup` in CI.
+- **Local Postgres major: 17** (what `supabase init` writes with CLI 3.7.0). The hosted project's
+  major is still to be read from the dashboard; the backup jobs install the client major as one
+  variable (`PG_MAJOR`).
+- **Edge runtime Deno: 2** (`deno_version = 2` in config.toml). The exact minor was not readable
+  offline.
+- **Supabase CLI 3.7.0 writes `config.jsonc` by default**; we converted it to `config.toml` with
+  `supabase config convert` and validated it.
+- Other pins as found today: ESLint 10.17.0, Vite 8.4.4, Vitest 5.1.2, Playwright 1.66.1,
+  i18next 27.2.15 / react-i18next 18.0.3, supabase-js 2.120.1, Maestro 2.14.0, age 1.4.0. Action
+  SHAs are in docs/CI.md.

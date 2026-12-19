@@ -1,0 +1,102 @@
+# Restoring the database from a backup (owner guide)
+
+Owner: team lead. Written in slice 1 for OD-001 (19 Dec 2026). Design: ADR-005 and
+docs/adr/ADR-encryption-readiness.md (B2, B6, B7).
+
+Every night a GitHub job copies the database, locks the copy with your **public** backup key and
+puts it in the Backblaze bucket `db-backups` as `db-YYYY-MM-DD.dump.age`. Copies older than 7 days
+are deleted automatically. Only your **private** backup key (the file you made with `age-keygen`)
+can open a copy, and it never leaves your offline drives. GitHub can't open the copies, and
+neither can we.
+
+This guide has two parts:
+- **Part A, every quarter (about 30 minutes):** prove that a real copy opens with your key. Nothing
+  in the live app changes.
+- **Part B, only in an emergency:** put a copy back into Supabase.
+
+Documents (PDFs and photos) are not in these copies. They live in Cloudflare R2 and Backblaze,
+protected only by the 30-day trash (owner decision). Your quarterly "download all my data" export
+(OD-003) is their only other copy.
+
+## What you need (set up once)
+1. **Your private backup key file** from docs/OWNER_SETUP.md section 6, on one of your
+   offline drives. If you protected it with a passphrase, you also need the passphrase from your
+   password manager.
+2. **age**, the tool that opens the copies: download it from the official releases page,
+   https://github.com/FiloSottile/age/releases, version 1.4.0 or later, the file for your system
+   (for Windows, the `windows-amd64` zip). Unzip it into a folder such as `C:\age`.
+3. **PostgreSQL tools**, to check the copy: install PostgreSQL from https://www.postgresql.org/download/
+   with the **same major version** as the Supabase database (docs/CI.md, "Backup", records the
+   version each backup reports). In the installer you only need "Command Line Tools" and
+   "PostgreSQL Server". Remember the password the installer asks you to choose; it is only for
+   this local copy.
+4. Work in a folder on an encrypted disk (on Windows, a BitLocker drive), for example
+   `D:\restore`. The opened copy contains everyone's health data.
+
+## Part A: the quarterly check
+1. **Download the newest copy.** Sign in to Backblaze, open the bucket `db-backups`, and download
+   the newest `db-YYYY-MM-DD.dump.age`. Its date should be today or yesterday. If the newest file is
+   older than 2 days, the nightly job is failing: tell the team lead, but carry on with the check.
+2. **Open it with your key.** In PowerShell, in your restore folder:
+   ```powershell
+   C:\age\age.exe -d -i E:\fhr-backup-key.txt.age -o restore.dump db-2027-03-01.dump.age
+   ```
+   Use your own key path and file name. age asks for the passphrase that protects the key.
+   Success: no message, and a new file `restore.dump`. "no identity matched any of the recipients"
+   means the copy was locked to a different public key: tell the team lead (the GitHub variable
+   `BACKUP_AGE_RECIPIENTS` may not match your key).
+3. **Load it into a throwaway local database.**
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\createdb.exe" -U postgres fhr_restore_check
+   & "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -U postgres -d fhr_restore_check --no-owner --no-privileges restore.dump
+   ```
+   Replace `17` with your PostgreSQL version. Warnings about roles or extensions that exist only
+   on Supabase are expected; the command finishing is what matters.
+4. **Look at it.**
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -d fhr_restore_check -c "select count(*) from supabase_migrations.schema_migrations;"
+   ```
+   A number above 0 means the copy holds the app's database. From slice 3 on, the team lead adds
+   one or two more checks here (for example, the number of profiles).
+5. **Clean up.**
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\dropdb.exe" -U postgres fhr_restore_check
+   Remove-Item restore.dump
+   ```
+   Keep the downloaded `.age` file only if you want to; it is useless without your key.
+6. **Record it.** Add one line to docs/STATUS.md (or tell the team lead): the date, "quarterly
+   restore check passed" or what failed. Never paste counts, names or any data.
+
+## Part B: emergency restore into Supabase
+Do this only with the team lead, after something has gone wrong with the live database.
+1. **Stop the jobs.** In GitHub → Actions, disable `backup.yml` and `purge.yml`, so a bad night
+   doesn't replace the newest good copy, and nothing is purged while you restore.
+2. Do Part A steps 1 to 4 with the newest **good** copy. Don't do step 5 yet.
+3. **Restore into Supabase**, through the session pooler (the same connection string as the
+   GitHub secret `SUPABASE_DB_POOLER_URL`; copy it from Supabase → Connect → Session pooler):
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" --clean --if-exists --no-owner -d "<session pooler connection string>" restore.dump
+   ```
+   Keep the permissions in the copy: do **not** add `--no-privileges` here (it is only for the local
+   check in Part A). Without them, Supabase would hand every restored table and function to
+   signed-out visitors. The team lead may give you a narrower command (for example, only the app's
+   tables) depending on what went wrong. Database role passwords are not in backups; reset them in
+   Supabase if asked.
+4. **Check the permissions before anyone uses the app.** The team lead runs the database test
+   suite (`supabase test db` against the restored project). Every test must pass; a failure means
+   someone could see data they should not, so the app stays closed until it is fixed.
+5. **Sign everyone out.** The copy brings back sign-ins that were ended after it was made (for
+   example a lost phone). The team lead ends every session and rotates the sign-in signing key in
+   Supabase; everyone then signs in again.
+6. **Replay deletions.** From slice 9, accounts deleted after the copy was taken must be deleted
+   again before anyone uses the app (security requirement SR-70). The team lead runs that step.
+7. **Rotate secrets:** change the database password, `JOB_SECRET`, and any key that might have
+   been involved, then update them in GitHub and Supabase (docs/OWNER_SETUP.md lists where
+   each lives).
+8. **Restart the jobs** you disabled in step 1, then do Part A step 5 (clean up) and record the
+   restore in docs/STATUS.md (date and outcome only).
+
+## Things that should never happen
+- Your private key file in GitHub, Supabase, a chat, an email or a cloud drive.
+- A plain `restore.dump` left on a computer after the check.
+- Any number, name or table contents pasted into GitHub (issues, pull requests or logs are public).

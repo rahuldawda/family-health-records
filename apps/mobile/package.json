@@ -1,0 +1,42 @@
+{
+  "name": "@fhr/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "expo-router/entry",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "test": "vitest run",
+    "prebuild:android": "expo prebuild --platform android --clean --no-install",
+    "build:apk": "cd android && ./gradlew assembleRelease --no-daemon --build-cache --console=plain -PreactNativeArchitectures=x86_64,arm64-v8a",
+    "apk:path": "node -e \"console.log('android/app/build/outputs/apk/release/app-release.apk')\"",
+    "check:apk": "node scripts/check-target-sdk.ts",
+    "check:ios-prebuild": "node scripts/check-ios-prebuild.ts",
+    "e2e": "maestro test --include-tags=pr-smoke ../../e2e/mobile"
+  },
+  "dependencies": {
+    "@fhr/i18n": "workspace:*",
+    "@fhr/ui": "workspace:*",
+    "expo": "58.1.4",
+    "expo-build-properties": "58.0.12",
+    "expo-constants": "58.0.16",
+    "expo-dev-client": "58.0.23",
+    "expo-linking": "58.0.17",
+    "expo-localization": "58.0.5",
+    "expo-router": "58.1.1",
+    "expo-status-bar": "58.0.6",
+    "i18next": "27.2.15",
+    "react": "19.3.0",
+    "react-i18next": "18.0.3",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.31.0"
+  },
+  "devDependencies": {
+    "@expo/config": "58.0.13",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

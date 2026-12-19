@@ -1,0 +1,25 @@
+# STORY-093 (ADR-007 item 4): with the device's system locale en-XA the home screen shows accented, longer text and no plain English.
+# CI sets the emulator's SYSTEM locale to en-XA before this flow (scripts/ci/run-maestro.sh: adb root, setprop persist.sys.locale, zygote restart) and resets it afterwards. A per-app locale does not survive launchApp clearState.
+# App id is a placeholder until OD-022 is decided.
+appId: dev.fhr.app
+name: STORY-093 pseudo-locale en-XA
+tags:
+  - pr-smoke
+---
+- launchApp:
+    clearState: true
+# the English strings must be gone ...
+- assertNotVisible: "Family Health Records"
+- assertNotVisible: "2 pages"
+# ... replaced by accented text (Latin-1 Supplement to Latin Extended-B)
+- assertVisible:
+    id: home-title
+    text: ".*[\\u00C0-\\u024F].*"
+- assertVisible:
+    id: home-pages
+    text: ".*[\\u00C0-\\u024F].*"
+# the count survives the pseudo-localiser and no raw placeholder leaks
+- assertVisible:
+    id: home-pages
+    text: ".*2.*"
+- assertNotVisible: ".*\\{\\{.*"

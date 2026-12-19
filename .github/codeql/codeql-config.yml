@@ -1,0 +1,10 @@
+# CodeQL scope (security job, ADR-008). Test doubles and generated fixtures are not attack surface:
+# their mock fetch routers match URLs by prefix on purpose, which CodeQL reports as URL sanitisation
+# bugs. Application, backend, ops and CI script code is all analysed.
+name: fhr-codeql
+paths-ignore:
+  - '**/test/**'
+  - '**/*.test.ts'
+  - '**/*.spec.ts'
+  - e2e
+  - fixtures

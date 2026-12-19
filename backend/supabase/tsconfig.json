@@ -1,0 +1,6 @@
+{
+  // Node-side test code only. The Edge Function sources are Deno (npm: imports) and are not checked here.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["functions/tests", "*.ts"]
+}

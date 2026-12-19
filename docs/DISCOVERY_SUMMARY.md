@@ -10,7 +10,7 @@
 | Security | [THREAT_MODEL.md](security/THREAT_MODEL.md) (STRIDE, 29 numbered security requirements); [ADR-encryption-readiness](adr/ADR-encryption-readiness.md) (backup security, the v1.1 design) |
 | Quality | [TEST_STRATEGY.md](testing/TEST_STRATEGY.md); [RELEASE_GATES.md](testing/RELEASE_GATES.md) |
 | Compliance | [STORE_CHECKLIST](compliance/STORE_CHECKLIST.md), [DATA_INVENTORY](compliance/DATA_INVENTORY.md), [CONSENT](compliance/CONSENT.md). These are guidance, not legal advice |
-| Clinical | [dictionary-v0.json](clinical/dictionary-v0.json): 40 core markers plus 16 look-alikes, LOINC-coded, every fact cited, no reference ranges. 36 synthetic fixtures with expected values ([README](../fixtures/reports/README.md)); generation is deterministic and validated |
+| Clinical | [dictionary-v0.json](../packages/core/src/markers/dictionary-v0.json): 40 core markers plus 16 look-alikes, LOINC-coded, every fact cited, no reference ranges. 36 synthetic fixtures with expected values ([README](../fixtures/reports/README.md)); generation is deterministic and validated |
 | Design | [tokens.md](design/tokens.md) (contrast-checked), [NAVIGATION.md](design/NAVIGATION.md), 12 mobile and 12 web specs. **Design manager approved all 14 reviews** after one round of fixes (11 blocking findings fixed); 3 wording items between mobile and web remain non-blocking ([reviews](design/reviews/)) |
 
 How we checked: a reviewer that wrote none of the documents compared them all. It found 21 inconsistencies (4 high); all were fixed or turned into the decisions below. I re-ran the fixture validator and the determinism check, parsed the dictionary, spot-checked LOINC codes and recomputed token contrast myself.
@@ -60,78 +60,7 @@ Decisions are recorded and the documents updated. Next: the discovery documents 
 
 ---
 
-# Part 2: what you set up before slice 1
+# Part 2: what you set up
 
-Agents never create accounts, type credentials or add secrets, so these steps are yours. Store
-every password and key in your password manager, never in the repository or a chat. Facts below
-were read on 19 Dec 2026 (sources in ADR-001 to ADR-009). Dashboards change: if a menu name
-differs, tell me what you see. Slice 1 runs mostly against local services, so **step 1 is
-needed first**. Steps 2 to 7 can follow during slice 1.
-
-**Generating random secrets:** for `JOB_SECRET` and `WATCHDOG_SECRET`, generate a 40-character
-random string in your password manager. Copy the same value to each place that lists it.
-
-## 1. GitHub repository (needed first)
-1. Create a **public** repository (CLAUDE.md assumes public) with no README. Tell me its URL, and I add it as `origin` and push from a branch.
-2. **Ruleset for `main`:** Settings → Rules → Rulesets → New branch ruleset. Name it `protect-main`, set Enforcement to Active, and target the default branch. Tick:
-   - Restrict deletions
-   - Block force pushes
-   - Require a pull request before merging, with 0 approvals (you don't review code; the checks are the gate)
-   - Require status checks to pass
-
-   Add the checks after the first CI run of slice 1, which creates them: `lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`. Leave the bypass list empty.
-   The docs we read describe rulesets for Team and Enterprise plans and don't state free personal accounts. If the menu is missing, tell me, and we use classic branch protection instead.
-3. **Secret scanning push protection:** Settings → Advanced Security → enable Secret Protection, then Push protection. It is off by default at repository level (docs.github.com, secret scanning).
-4. **Environments:** Settings → Environments → New environment:
-   - `ops` and `preview`: Deployment branches = Selected, `main`. No reviewers.
-   - `production`: Required reviewers = you. Deployment branches = `main` and tags `v*`.
-5. **Variables:** Settings → Secrets and variables → Actions → Variables. The values come from the later steps:
-   - `SUPABASE_URL`, `SUPABASE_PROJECT_REF`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`
-   - `R2_ACCOUNT_ID`, `R2_BUCKET`, `B2_DOCS_BUCKET`, `B2_BACKUP_BUCKET`, `B2_S3_ENDPOINT`, `B2_REGION`
-   - `BACKUP_AGE_RECIPIENTS`, `CLOUDFLARE_ACCOUNT_ID`, `PAGES_PROJECT_NAME`
-
-## 2. Supabase project in Mumbai
-1. supabase.com → New project. Choose a Free organisation. For region, choose **South Asia (Mumbai), `ap-south-1`**: the region can't be changed after creation. Generate a strong database password and store it.
-2. The **project ref** is in the project URL. Use it for `SUPABASE_PROJECT_REF`, and `https://<ref>.supabase.co` for `SUPABASE_URL`.
-3. Project Settings → API Keys: copy the **publishable** key (`sb_publishable_…`) to `SUPABASE_PUBLISHABLE_KEY`. It is safe to publish. Never copy the secret key (`sb_secret_…`) anywhere.
-4. Connect → **Session pooler** connection string (IPv4), with the password filled in → GitHub env `ops` secret `SUPABASE_DB_POOLER_URL`.
-5. The database password → env `production` secret `SUPABASE_DB_PASSWORD`. Account → Access Tokens → new token → env `production` secret `SUPABASE_ACCESS_TOKEN`.
-6. Edge Functions → Secrets, added as you finish each step:
-   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
-   - `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY`, `B2_DOCS_BUCKET`, `B2_S3_ENDPOINT`, `B2_REGION`
-   - `JOB_SECRET`, `WATCHDOG_SECRET`, `GOOGLE_WEB_CLIENT_ID`
-7. Set up billing alerts as your decision allows, even on Free.
-
-## 3. Cloudflare R2 bucket and Pages project
-1. Create a free Cloudflare account, then open R2 object storage. Whether R2 asks for a card wasn't verified; your decision allows one, with billing alerts.
-2. Create bucket: name `fhr-documents` (or your choice; use the same name for `R2_BUCKET`), location hint **Asia-Pacific (apac)**. Public access stays off. Copy the **Account ID** to `R2_ACCOUNT_ID` and `CLOUDFLARE_ACCOUNT_ID`.
-3. R2 → Manage API tokens, two tokens (each secret is shown once):
-   - **Object Read & Write**, this bucket only → Supabase secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`.
-   - **Object Read only**, this bucket only → GitHub env `ops` secrets `R2_USAGE_ACCESS_KEY_ID` and `R2_USAGE_SECRET_ACCESS_KEY`.
-4. **Pages:** Workers & Pages → Create → Pages → Direct Upload. Use the project name `fhr-web` for `PAGES_PROJECT_NAME`, and upload a one-line `index.html` as a placeholder.
-5. My Profile → API Tokens → Create custom token with permission Account · Cloudflare Pages · Edit, for this account only. Add it as secret `CLOUDFLARE_API_TOKEN` in **both** `preview` and `production`.
-
-## 4. Backblaze B2: two buckets
-1. Create a Backblaze account and choose the data region at sign-up (its options weren't verified; the compliance review asks you to note which region you pick). B2 bucket names are, as far as I know, shared across all Backblaze customers (not verified today), so if `documents-overflow` or `db-backups` is taken, add a prefix such as `fhr-` and tell me the names.
-2. Create the bucket **documents-overflow**: Private, with default encryption on (SSE-B2) → `B2_DOCS_BUCKET`.
-3. Create the bucket **db-backups**: Private, with default encryption on. Lifecycle settings → custom rule, prefix empty: `daysFromUploadingToHiding = 5`, `daysFromHidingToDeleting = 1` → `B2_BACKUP_BUCKET`. Leave Object Lock off until D1 and the security review settle it.
-4. Copy the bucket's S3 endpoint (e.g. `s3.<region>.backblazeb2.com`) to `B2_S3_ENDPOINT`, and its region part to `B2_REGION`.
-5. Application Keys → Add a New Application Key. Make three:
-   - **documents-overflow**, Read and Write → Supabase secrets `B2_DOCS_KEY_ID` and `B2_DOCS_APPLICATION_KEY`.
-   - **db-backups**, Write Only if offered, otherwise Read and Write → env `ops` secrets `B2_BACKUP_KEY_ID` and `B2_BACKUP_APPLICATION_KEY`.
-   - **All buckets**, Read Only → env `ops` secrets `B2_USAGE_KEY_ID` and `B2_USAGE_APPLICATION_KEY`.
-6. **Backup key pair:** install `age` from its official releases page (github.com/FiloSottile/age), then run `age-keygen -o fhr-backup-key.txt`. Keep that file on two offline drives; it is the only way to read a backup. Copy the printed public key (`age1…`) to `BACKUP_AGE_RECIPIENTS`.
-
-## 5. Google OAuth client
-1. console.cloud.google.com → new project. Google Auth Platform → Branding/Audience: External, the working app name, no logo (a logo triggers brand verification), and scopes `openid`, `email`, `profile` only.
-2. Keep it in **Testing** and add each family member's Google account as a test user (100 at most). Google's help page says apps asking only for basic scopes skip the 7-day expiry.
-3. Clients → Create client → **Web application**. Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`. The client ID goes to the GitHub variable and the Supabase secret `GOOGLE_WEB_CLIENT_ID`. The client secret goes **only** into Supabase → Authentication → Providers → Google.
-4. The Android client needs the package name (D14) and the SHA-1 of each signing key. We create it together in slice 2. In Supabase, the client IDs are then entered comma-separated, with the Web client first.
-
-## 6. Android Developer Console: limited distribution account
-1. Use a Google account with 2-Step Verification and a Google payments profile. Open the Android Developer Console (android.google.com/developerconsole) and choose a **limited distribution** account (free, up to 50 devices, no ID needed). Give a contact email; it will also be the grievance contact unless you name another.
-2. Registering the package (name plus the release key's SHA-256) waits for D14 and the release key. The setup help page wasn't read today, so we re-check the steps then.
-
-## Later (before the first release, not slice 1)
-- **Release key:** `keytool -genkeypair -v -keystore fhr-release.jks -alias fhr -keyalg RSA -keysize 4096 -validity 10000`. Keep two offline copies; losing it forces everyone to reinstall. Env `production` secrets: `ANDROID_KEYSTORE_BASE64` (the file, base64-encoded), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- **Watchdog (D2, approved), needed in slice 1:** a Cloudflare Worker with secrets `WATCHDOG_SECRET` and `GITHUB_WATCHDOG_TOKEN`. The token is fine-grained, for this repository, with Issues write and Actions write.
+Moved to **[docs/OWNER_SETUP.md](OWNER_SETUP.md)** (19 Dec 2026): a beginner's guide organised by where each value goes,
+with click paths, safe `gh` commands and a checklist. Older documents that say "DISCOVERY_SUMMARY Part 2" mean that guide.

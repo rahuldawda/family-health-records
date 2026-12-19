@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+  - ops
+  - backend/supabase
+  - e2e

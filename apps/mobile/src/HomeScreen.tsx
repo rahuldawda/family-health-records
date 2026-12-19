@@ -1,0 +1,46 @@
+import { ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { color, radius, space, type } from '@fhr/ui';
+
+// Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
+// until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
+export function HomeScreen() {
+  const { t } = useTranslation();
+  const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView
+      style={{ backgroundColor: c.surface }}
+      contentContainerStyle={[
+        { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
+      ]}
+    >
+      <Text accessibilityRole="header" testID="home-title" style={[styles.title, { color: c.onSurface }]}>
+        {t('home.title')}
+      </Text>
+      <Text style={[styles.body, styles.tagline, { color: c.onSurfaceVariant }]}>{t('home.tagline')}</Text>
+      <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
+        <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>
+          {t('common.pages', { count: 2 })}
+        </Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+const weight = (w: number) => String(w) as TextStyle['fontWeight'];
+
+// Same rhythm as the web screen: title to tagline space[4], tagline to card space[5].
+const styles = StyleSheet.create({
+  title: {
+    fontSize: type.headline.size,
+    lineHeight: type.headline.lineHeight,
+    fontWeight: weight(type.headline.weight),
+    marginBottom: space[4],
+  },
+  body: { fontSize: type.body.size, lineHeight: type.body.lineHeight, fontWeight: weight(type.body.weight) },
+  tagline: { marginBottom: space[5] },
+  card: { padding: space[4], borderRadius: radius.md },
+});

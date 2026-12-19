@@ -1,0 +1,90 @@
+# Daily usage and privacy check (STORY-099, ADR-005 item 6): storage (R2 plus both B2 buckets, hidden versions and
+# backups included) and database size against 70% of the free limits, and an unsigned GET against each bucket.
+# Opens or updates ONE GitHub issue with numbers only. Read-only storage keys; no backup or document key.
+name: usage
+
+on:
+  schedule:
+    - cron: '11 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: usage
+  cancel-in-progress: false
+
+jobs:
+  usage:
+    if: vars.SUPABASE_URL != '' && vars.B2_S3_ENDPOINT != '' && vars.R2_ACCOUNT_ID != ''
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only what the job needs: it opens issues. The repository is public, so checkout needs no contents permission.
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ops
+            .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Until the deploy workflow has run, the hosted project has no ops Edge Functions. Then this job
+      # skips with a warning instead of failing every day (owner decision, 19 Dec 2026). A deployed
+      # function answers 401 to a request without the secret; a missing one answers 404. Anything else,
+      # such as a paused or unreachable project, carries on and fails loudly in the next steps.
+      - name: Check the ops functions are deployed
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "${SUPABASE_URL}/functions/v1/ops-heartbeat" || true)"
+          if [ "$code" = "404" ]; then
+            echo "::warning title=Not deployed yet::The ops Edge Functions are not deployed to the Supabase project yet, so this job skipped. It runs normally once the deploy workflow has run."
+            echo "FHR_OPS_DEPLOYED=false" >> "$GITHUB_ENV"
+          else
+            echo "FHR_OPS_DEPLOYED=true" >> "$GITHUB_ENV"
+          fi
+      - name: Storage and database usage
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          B2_REGION: ${{ vars.B2_REGION }}
+          B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET }}
+          B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET }}
+          B2_USAGE_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID }}
+          B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_USAGE_ACCESS_KEY_ID: ${{ secrets.R2_USAGE_ACCESS_KEY_ID }}
+          R2_USAGE_SECRET_ACCESS_KEY: ${{ secrets.R2_USAGE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node ops/usage.ts
+      - name: Buckets are private
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
+          B2_REGION: ${{ vars.B2_REGION }}
+          B2_DOCS_BUCKET: ${{ vars.B2_DOCS_BUCKET }}
+          B2_BACKUP_BUCKET: ${{ vars.B2_BACKUP_BUCKET }}
+          B2_USAGE_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID }}
+          B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          R2_USAGE_ACCESS_KEY_ID: ${{ secrets.R2_USAGE_ACCESS_KEY_ID }}
+          R2_USAGE_SECRET_ACCESS_KEY: ${{ secrets.R2_USAGE_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node ops/bucket-private.ts
+      # Reached only when every step above succeeded.
+      - name: Heartbeat
+        if: env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: node ops/heartbeat.ts usage

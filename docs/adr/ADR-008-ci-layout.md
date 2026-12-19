@@ -49,8 +49,32 @@ per PR.
 | `production` | the APK release signing secrets, the Cloudflare token, the Supabase access token and the database password | the owner approves each run |
 
 `main.yml` signs its release-variant APK with a CI-only key, never the release key. Only
-`release.yml` uses the release key. Exact names are in docs/DISCOVERY_SUMMARY.md, part 2.
+`release.yml` uses the release key. Exact names are in docs/OWNER_SETUP.md.
 
 ## Consequences
 - The emulator job's runtime is the main risk to the budget. Slice 1 measures it.
 - Approving releases and production migrations is a per-run click for the owner.
+
+## Slice 1 results (19 Dec 2026, PR #2)
+- **KVM works on the standard free `ubuntu-latest` runner** after the udev rule; the API 36
+  `google_apis` x86_64 emulator boots and runs Maestro (CI run 50491455295).
+- **Maestro 2.14.0 drives API 36.** The OD-017 fallback to API 34 is not needed; the emulator API
+  level stays one variable (`ANDROID_API_LEVEL`) in case that changes.
+- **Measured `android` job, cold Gradle cache (every slice 1 PR run was cold: the Gradle cache is
+  written on `main` only):** 15.8 min (run 50491455295), 17.2 min (50493311206, with the locale
+  switch and screenshots), 15.7 min (50497236795, AVD restored from cache), 20.8 min (50498945611).
+  The Gradle release build alone took 11.6 to 16.4 min, so runner speed varies a lot. **A cold PR run is
+  15.7 to 20.8 min: it can pass the 20-minute budget.**
+- **Warm-cache time: not measured yet.** It needs `main` to run once and write the Gradle cache; the
+  first PR after slice 1 merges measures it and the result is recorded here and in docs/CI.md. If a
+  warm PR run is over 20 min, it goes to the owner with options (ADR-008 rules above: build only when
+  mobile paths change and reuse the last `main` APK otherwise; emulator on `main` only; or raise the
+  budget). The job limit (30 min) and the Gradle step limit (20 min) are safety nets, not the budget.
+- **Other jobs, measured:** lint-types about 0.5 min, unit 0.4, golden 0.4, security 1 to 1.3,
+  db 2.3 (with the real backup and restore run), functions 1.8 to 2.9, web-e2e 1 to 1.7 (63 tests,
+  three browsers, one job). The PR wall clock is the `android` job.
+- **Changes from the plan above:** Playwright runs as one `web-e2e` job without sharding (63 tests
+  in about a minute), because a matrix would rename the required check. Turborepo's affected filter
+  is not used on PRs yet: the full run is short enough. Revisit both when the suite grows.
+- CodeQL analyses application, backend, ops and CI code; test doubles and fixtures are excluded
+  (`.github/codeql/codeql-config.yml`).
