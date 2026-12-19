@@ -17,7 +17,10 @@ export function pseudoLocalize(s: string): string {
       out += m ?? ch;
     }
   }
-  // Pad with accented letters so plain text is about 35% longer. Pad only the letter-bearing text.
-  const pad = Math.round(letters * 0.35);
+  // Pad with accented letters so the whole string is about 35% longer, placeholders and spaces
+  // included (qa-lead review: counting letters only left '{{count}} pages' at 1.13x). Nothing to pad
+  // when there are no letters.
+  if (letters === 0) return out;
+  const pad = Math.ceil(s.length * 0.35);
   return out + 'ö'.repeat(pad);
 }

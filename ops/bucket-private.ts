@@ -55,7 +55,7 @@ async function main(): Promise<number> {
   const b2 = (bucket: string): S3Config => ({ endpoint: need('B2_S3_ENDPOINT'), bucket, accessKeyId: need('B2_USAGE_KEY_ID'), secretAccessKey: need('B2_USAGE_APPLICATION_KEY'), ...(process.env.B2_REGION ? { region: process.env.B2_REGION } : {}) });
   const r2: S3Config = { endpoint: `https://${need('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`, bucket: need('R2_BUCKET'), accessKeyId: need('R2_USAGE_ACCESS_KEY_ID'), secretAccessKey: need('R2_USAGE_SECRET_ACCESS_KEY'), region: 'auto' };
   const docs = b2(need('B2_DOCS_BUCKET') || 'documents-overflow');
-  const backups = b2(need('B2_DB_BUCKET') || 'db-backups');
+  const backups = b2(need('B2_BACKUP_BUCKET') || 'db-backups');
   const targets: Target[] = [
     { name: 'documents', url: bucketUrl(r2) },
     { name: 'documents-overflow', url: bucketUrl(docs) },

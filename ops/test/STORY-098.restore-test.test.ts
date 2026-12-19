@@ -77,14 +77,14 @@ describe('STORY-098 ops/restore-test.sh (monthly restore test, OD-001)', () => {
   });
 
   it('STORY-098 AC6 the throwaway key and any decrypted file are destroyed: the temp folder is empty afterwards', () => {
-    for (const extra of [{}, { FAKE_EMPTY_TABLES: 'x' }, { FAKE_AGE_DECRYPT_FAIL: '1' }]) {
+    for (const extra of [{}, { FAKE_EMPTY_TABLES: 'x' }, { FAKE_AGE_DECRYPT_FAIL: '1' }] as Record<string, string>[]) {
       const { sb } = go(extra);
       expect(sb.tmpLeftovers(), JSON.stringify(extra)).toEqual([]);
     }
   });
 
   it('STORY-098 AC6 prints no counts, table names, key material, URL or dump content (stdout and stderr hold only PASS or FAIL)', () => {
-    for (const extra of [{}, { FAKE_EMPTY_TABLES: 'secret_table_name\n' }, { FAKE_PGDUMP_FAIL: '1' }]) {
+    for (const extra of [{}, { FAKE_EMPTY_TABLES: 'secret_table_name\n' }, { FAKE_PGDUMP_FAIL: '1' }] as Record<string, string>[]) {
       const { r } = go(extra);
       const out = r.stdout + r.stderr;
       expect(['PASS\n', 'FAIL\n']).toContain(out);

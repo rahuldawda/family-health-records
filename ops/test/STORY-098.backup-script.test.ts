@@ -115,7 +115,7 @@ describe('STORY-098 ops/backup.sh', () => {
   });
 
   it('STORY-098 AC1 fails closed when BACKUP_AGE_RECIPIENTS is empty or unset: no dump is taken in clear, nothing uploaded', () => {
-    for (const extra of [{ BACKUP_AGE_RECIPIENTS: '' }, {}]) {
+    for (const extra of [{ BACKUP_AGE_RECIPIENTS: '' }, {}] as Record<string, string>[]) {
       const { sb, r } = go(extra, 'BACKUP_AGE_RECIPIENTS' in extra ? [] : ['BACKUP_AGE_RECIPIENTS']);
       expect(r.status).not.toBe(0);
       expect(sb.uploaded()).toEqual([]);

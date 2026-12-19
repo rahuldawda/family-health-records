@@ -16,14 +16,14 @@ describe('STORY-099 ops-usage contract', () => {
   it('STORY-099 AC6 POST with the job secret returns 200 and exactly {"db_bytes": <positive integer>}', async () => {
     const res = await post({ 'x-job-secret': jobSecret });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = (await res.json()) as { db_bytes?: unknown };
     expect(Object.keys(body)).toEqual(['db_bytes']);
     expect(Number.isInteger(body.db_bytes)).toBe(true);
     expect(body.db_bytes).toBeGreaterThan(0);
   });
 
   it('STORY-099 AC6 the size is plausible for a fresh local database (above 1 MB, below 0.5 GB)', async () => {
-    const { db_bytes } = await (await post({ 'x-job-secret': jobSecret })).json();
+    const { db_bytes } = (await (await post({ 'x-job-secret': jobSecret })).json()) as { db_bytes: number };
     expect(db_bytes).toBeGreaterThan(1_000_000);
     expect(db_bytes).toBeLessThan(500_000_000);
   });

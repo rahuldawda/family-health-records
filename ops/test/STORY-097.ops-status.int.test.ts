@@ -43,30 +43,30 @@ describe('STORY-097 ops-status (watchdog view of heartbeats)', () => {
 
   it('STORY-097 AC6 a heartbeat sent through ops-heartbeat makes that job (and only that job) "on_time"', async () => {
     expect((await heartbeat('backup')).status).toBe(200);
-    const body = await (await status()).json();
+    const body = await (await status()).json() as Record<string, string>;
     expect(body).toEqual({ 'keep-alive': 'late', backup: 'on_time', 'restore-test': 'late', usage: 'late', purge: 'late' });
   });
 
   it('STORY-097 AC6 daily jobs are on_time at 35 h and late at 37 h', async () => {
     for (const job of ['keep-alive', 'backup', 'usage', 'purge']) await setAge(job, '35 hours');
     await setAge('restore-test', '1 day');
-    let body = await (await status()).json();
+    let body = await (await status()).json() as Record<string, string>;
     for (const job of ['keep-alive', 'backup', 'usage', 'purge']) expect(body[job], job).toBe('on_time');
     for (const job of ['keep-alive', 'backup', 'usage', 'purge']) await setAge(job, '37 hours');
-    body = await (await status()).json();
+    body = await (await status()).json() as Record<string, string>;
     for (const job of ['keep-alive', 'backup', 'usage', 'purge']) expect(body[job], job).toBe('late');
   });
 
   it('STORY-097 AC6 restore-test is on_time at 34 days and late at 36 days', async () => {
     await setAge('restore-test', '34 days');
-    expect((await (await status()).json())['restore-test']).toBe('on_time');
+    expect((await (await status()).json() as Record<string, string>)['restore-test']).toBe('on_time');
     await setAge('restore-test', '36 days');
-    expect((await (await status()).json())['restore-test']).toBe('late');
+    expect((await (await status()).json() as Record<string, string>)['restore-test']).toBe('late');
   });
 
   it('STORY-097 AC6 answers only the five job names mapped to "on_time" or "late" and nothing else', async () => {
     for (const job of JOBS) await setAge(job, '1 hour');
-    const body = await (await status()).json();
+    const body = await (await status()).json() as Record<string, string>;
     expect(Object.keys(body).sort()).toEqual([...JOBS].sort());
     for (const v of Object.values(body)) expect(['on_time', 'late']).toContain(v);
   });

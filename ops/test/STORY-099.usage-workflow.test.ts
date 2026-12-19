@@ -18,7 +18,7 @@ describe('STORY-099 usage workflow', () => {
     expect(text).toMatch(/secrets\.B2_USAGE_APPLICATION_KEY/);
     expect(text).toMatch(/secrets\.R2_USAGE_ACCESS_KEY_ID/);
     expect(text).toMatch(/secrets\.R2_USAGE_SECRET_ACCESS_KEY/);
-    expect(text).not.toMatch(/B2_BACKUP_|SUPABASE_DB_POOLER_URL|R2_ACCESS_KEY_ID|B2_DOCS_KEY_ID|service_role/);
+    expect(text).not.toMatch(/secrets\.B2_BACKUP_|B2_BACKUP_(KEY_ID|APPLICATION_KEY)|SUPABASE_DB_POOLER_URL|R2_ACCESS_KEY_ID|B2_DOCS_KEY_ID|service_role/);
   });
 
   it('STORY-099 AC6 the job may open issues, so it asks for issues: write on the job and nothing wider', () => {
