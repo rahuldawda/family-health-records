@@ -25,7 +25,8 @@ const BLOCKED_PERMISSIONS = [
 ];
 
 // en-XA is the pseudo-locale for STORY-093; per-app locale selection needs it listed here.
-const SUPPORTED_LOCALES = ['en-US', 'en-IN', 'en-XA', 'hi'];
+// Hindi ('hi') is added with its catalogue in v1.1 (REQ-102); listing it now would offer an untranslated choice.
+const SUPPORTED_LOCALES = ['en-US', 'en-IN', 'en-XA'];
 
 const config: ExpoConfig = {
   name: 'Family Health Records',
