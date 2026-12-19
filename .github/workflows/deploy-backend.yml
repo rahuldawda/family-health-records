@@ -1,6 +1,6 @@
 # Deploys the database migrations and the Edge Functions to the hosted Supabase project (STORY-097:
 # the keep-alive needs ping() and the ops functions there). Runs in environment `production`, so the
-# owner approves each run. Only the newest run waits for approval; older pending ones are cancelled.
+# owner approves each run. A running deploy is never cancelled; a newer waiting run replaces an older waiting one.
 # Secrets: SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD (environment `production`, docs/OWNER_SETUP.md).
 name: deploy-backend
 
@@ -16,16 +16,21 @@ permissions: {}
 
 concurrency:
   group: deploy-backend
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
     name: deploy
-    # Skipped (no environment touched) until the owner sets the project ref variable.
-    if: vars.SUPABASE_PROJECT_REF != ''
+    # Main only: a manual dispatch from any other branch must never reach production. Also skipped
+    # (no environment touched) until the owner sets the project ref variable.
+    if: github.ref == 'refs/heads/main' && vars.SUPABASE_PROJECT_REF != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
+    env:
+      # No usage data from the CLI (names checked in the CLI 3.7.0 source, shared/config/cli-settings.layer.ts).
+      DO_NOT_TRACK: "1"
+      SUPABASE_TELEMETRY_DISABLED: "1"
     permissions:
       contents: read
     steps:
@@ -50,7 +55,6 @@ jobs:
       - name: Link the project
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: supabase link --project-ref "${PROJECT_REF}" --workdir backend --yes
       - name: Apply migrations
         env:
