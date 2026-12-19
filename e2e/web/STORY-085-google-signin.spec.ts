@@ -74,6 +74,7 @@ test.describe('STORY-085 sign in with Google (web)', () => {
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
     expect(stored).not.toMatch(/access_token|refresh_token/);
     await page.goBack();
+    await expect(page.getByTestId('signin-google')).toBeVisible();
     await expect(page.getByTestId('home-title')).toHaveCount(0);
     await page.reload();
     await expect(page.getByTestId('signin-google')).toBeVisible();

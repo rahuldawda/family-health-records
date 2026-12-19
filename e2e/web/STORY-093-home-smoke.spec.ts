@@ -91,6 +91,7 @@ test.describe('STORY-093 home screen in the pseudo-locale en-XA', () => {
 
   test('STORY-093 en-XA leaves no hard-coded English word on the screen (every word of 3+ letters is accented)', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByTestId('home-title')).toBeVisible();
     const text = await page.getByRole('main').innerText();
     const plainWords = text.split(/[^A-Za-z\u00C0-\u024F]+/).filter((w) => /^[A-Za-z]{3,}$/.test(w));
     expect(plainWords, 'words still in plain ASCII: a string is not going through the catalogue').toEqual([]);
@@ -100,6 +101,7 @@ test.describe('STORY-093 home screen in the pseudo-locale en-XA', () => {
     test(`STORY-093 en-XA does not overflow horizontally or clip the title at ${vp.name}px`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/');
+      await expect(page.getByTestId('home-title')).toBeVisible();
       const m = await page.evaluate(() => {
         const el = document.querySelector('[data-testid="home-title"]') as HTMLElement;
         const r = el.getBoundingClientRect();

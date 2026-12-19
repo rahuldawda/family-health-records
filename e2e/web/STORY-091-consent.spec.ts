@@ -76,9 +76,10 @@ test.describe('STORY-091 consent screens before sign-in (web)', () => {
     await toConsent(page);
     await page.getByTestId('consent-next').click();
     await expect(page.getByTestId('consent-understood')).not.toBeChecked();
-    await expect(page.getByTestId('consent-agree')).toBeDisabled().catch(async () => expect(page.getByTestId('consent-agree')).toHaveAttribute('aria-disabled', 'true'));
+    // The app keeps the button focusable and announces why (aria-describedby), so the contract is aria-disabled, not the disabled attribute.
+    await expect(page.getByTestId('consent-agree')).toHaveAttribute('aria-disabled', 'true');
     await page.getByTestId('consent-understood').check();
-    await expect(page.getByTestId('consent-agree')).toBeEnabled();
+    await expect(page.getByTestId('consent-agree')).toHaveAttribute('aria-disabled', 'false');
   });
 
   test('STORY-091 AC3 "Not now" on the first screen closes the flow, returns to sign-in and stores nothing', async ({ page }) => {
