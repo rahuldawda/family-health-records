@@ -7,11 +7,41 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
 
 ## What is here
 - `migrations/`: forward-only SQL. Slice 1: `job_heartbeats`, `public.ping()`, `public.db_size_bytes()` (service_role only).
+  Slice 2: `accounts`, `groups`, `profiles`, `memberships`, `invites`, `invite_claims`, `consent_text_versions`, `consent_records`,
+  `rate_limit_hits` (RLS enabled and forced on all; clients can only read five of them through policies), `app.my_group_id()` and the
+  other RLS helpers, the Before User Created hook `public.hook_before_user_created`, `public.redeem_invite`,
+  `public.withdraw_my_consent` and the service-role-only helpers the invite functions call. Every SECURITY DEFINER function sets an
+  empty `search_path`; `anon` can execute only `public.ping()`. `consent_text_versions` is empty on purpose: the release step that
+  publishes the consent texts (`docs/compliance/consent-texts/`) fills it, and until then `redeem_invite` answers `consent_missing`.
+  **`consent_text_versions` is empty on hosted until the final texts are published; joins answer `consent_missing` until then.**
+  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-1977e04a` and `family-7e1ef741`.
+- `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
+  `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
+  Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
+  older than 24 hours, with their claim. The one test override is `FHR_TEST_OIDC_JWKS_URL`, honoured only if
+  `_shared/oidc-override.ts` allows the URL.
+- `scripts/bootstrap-owner.ts`: creates the first family (see the warning below). `scripts/ci-only/`: the CI-only trust shim for the
+  stand-in sign-in provider; every script there refuses to run outside a GitHub Actions job.
+- Sign-in: `config.toml` has Google as the only provider and `enable_signup = true` because the hook is the gate. `supabase start`
+  needs `GOOGLE_WEB_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in the environment (real values never go in git).
 - `tests/*.test.sql`: pgTAP, run by `supabase test db` (protected tests).
 - `functions/`: ops Edge Functions, all `verify_jwt = false`; each checks its own header first, before reading the body.
   `ops-heartbeat`, `ops-usage` and the stubs `purge-trash`, `expire-uploads`, `process-deletions`, `remove-orphan-auth-users`
   use `x-job-secret`; `ops-status` uses `x-watchdog-secret`. Shared code is in `functions/_shared/`.
 - `functions/tests/*.int.test.ts`: contract tests (protected), run by `pnpm --filter @fhr/backend test:int`.
+
+## First family: `scripts/bootstrap-owner.ts`
+```
+SUPABASE_DB_URL=<admin connection> WEB_ORIGIN=https://<web origin> \
+  node backend/supabase/scripts/bootstrap-owner.ts --family-name "<family>" --display-name "<founder's name>"
+```
+It creates one group, one profile with no login and one single-use, 7-day owner invite, and prints one line: the invite link.
+
+**WARNING: the printed link is the ownership of that family.** Whoever opens it first and signs in with Google becomes the owner.
+Treat it like a password: run the script only on your own machine, hand the link to the founder over a private channel, never put it
+in an issue, a pull request, a chat with a bot, CI output or a log, and never run it from CI. `SUPABASE_DB_URL` is an admin
+connection string: keep it in your shell only. The script never prints it, but nothing stops you from leaking it yourself. A second
+run makes a separate family; to withdraw an unused link, delete its row in `public.invites`.
 
 ## Commands CI must run (job `db`)
 ```
