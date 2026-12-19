@@ -11,17 +11,32 @@ export function useColors(): ColorScheme {
 }
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
-export function Screen({ children }: { children: ReactNode }) {
+/**
+ * The screen frame. The text scrolls; the action buttons (`footer`) stay fixed under it, so the main action is always on screen, even on a small
+ * phone or at 200% text. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
+ */
+export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const c = useColors();
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
+  const side = { paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] };
   return (
-    <ScrollView
-      style={{ backgroundColor: c.surface }}
-      contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
-    >
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
+      >
+        {children}
+      </ScrollView>
+      {footer ? (
+        <ScrollView
+          style={{ flexGrow: 0, maxHeight: '45%', backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}
+          contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}
+        >
+          {footer}
+        </ScrollView>
+      ) : null}
+    </View>
   );
 }
 

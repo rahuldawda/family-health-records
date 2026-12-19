@@ -5,13 +5,14 @@ import { Body, Button, Screen, Title } from './kit.tsx';
 export function InviteOnlyScreen({ onBack, onUseInvite }: { onBack: () => void; onUseInvite: () => void }) {
   const { t } = useTranslation();
   return (
-    <Screen>
+    <Screen footer={<>
+      <Button kind="outlined" testID="invite-only-use-invite" onPress={onUseInvite} label={t('signin.welcome.useInvite')} />
+      <Button kind="primary" testID="invite-only-back" onPress={onBack} label={t('common.back')} />
+    </>}>
       <Title testID="invite-only-title">{t('signin.inviteOnly.title')}</Title>
       <Body>{t('signin.inviteOnly.body')}</Body>
       <Body>{t('signin.inviteOnly.saved')}</Body>
       <Body muted>{t('signin.inviteOnly.haveLink')}</Body>
-      <Button kind="outlined" testID="invite-only-use-invite" onPress={onUseInvite} label={t('signin.welcome.useInvite')} />
-      <Button kind="primary" testID="invite-only-back" onPress={onBack} label={t('common.back')} />
     </Screen>
   );
 }

@@ -16,7 +16,11 @@ export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy,
   const { t } = useTranslation();
   const busy = status === 'busy';
   return (
-    <Screen>
+    <Screen footer={<>
+      <Button kind="primary" testID="signin-google" disabled={busy} onPress={onContinueWithGoogle} label={busy ? t('signin.status.loading') : t('signin.welcome.cta')} />
+      <Button kind="outlined" testID="signin-use-invite" onPress={onUseInvite} label={t('signin.welcome.useInvite')} />
+      <Button kind="text" testID="signin-privacy-link" onPress={onOpenPrivacy} label={t('signin.welcome.privacy')} />
+    </>}>
       <Title>{t('signin.welcome.title')}</Title>
       <Body>{t('signin.welcome.body1')}</Body>
       <Body>{t('signin.welcome.body2')}</Body>
@@ -24,9 +28,6 @@ export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy,
       {notice ? <Banner>{t('lock.turnedOff')}</Banner> : null}
       {status === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
       {status === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
-      <Button kind="primary" testID="signin-google" disabled={busy} onPress={onContinueWithGoogle} label={busy ? t('signin.status.loading') : t('signin.welcome.cta')} />
-      <Button kind="outlined" testID="signin-use-invite" onPress={onUseInvite} label={t('signin.welcome.useInvite')} />
-      <Button kind="text" testID="signin-privacy-link" onPress={onOpenPrivacy} label={t('signin.welcome.privacy')} />
     </Screen>
   );
 }

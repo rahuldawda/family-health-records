@@ -15,12 +15,8 @@ export function LockScreen({ onUnlock, problem = null, onOpenSystemSettings, onS
   const { t } = useTranslation();
   const noLock = problem === 'no_screen_lock';
   return (
-    <Screen>
-      <Title testID="lock-screen">{t('lock.title')}</Title>
-      {noLock ? null : <Body>{t('lock.hint')}</Body>}
-      {noLock ? <Banner error testID="lock-problem">{t('lock.noLockNow')}</Banner> : null}
-      {problem === 'failed' ? <Banner error testID="lock-problem">{t('lock.failed')}</Banner> : null}
-      {noLock ? (
+    <Screen
+      footer={noLock ? (
         <>
           <Button kind="primary" testID="lock-open-system-settings" onPress={onOpenSystemSettings ?? (() => {})} label={t('lock.openSettings')} />
           <Button kind="outlined" testID="lock-unlock" onPress={onUnlock} label={t('common.tryAgain')} />
@@ -30,6 +26,11 @@ export function LockScreen({ onUnlock, problem = null, onOpenSystemSettings, onS
       ) : (
         <Button kind="primary" testID="lock-unlock" onPress={onUnlock} label={t('lock.unlock')} />
       )}
+    >
+      <Title testID="lock-screen">{t('lock.title')}</Title>
+      {noLock ? null : <Body>{t('lock.hint')}</Body>}
+      {noLock ? <Banner error testID="lock-problem">{t('lock.noLockNow')}</Banner> : null}
+      {problem === 'failed' ? <Banner error testID="lock-problem">{t('lock.failed')}</Banner> : null}
     </Screen>
   );
 }

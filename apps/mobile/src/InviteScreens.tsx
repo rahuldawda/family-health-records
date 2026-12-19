@@ -11,7 +11,19 @@ export interface InvitePreview { familyName: string; inviterFirstName: string; m
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
-    <Screen>
+    <Screen
+      footer={p.failed ? (
+        <>
+          <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} />
+          <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
+        </>
+      ) : (
+        <>
+          <Button kind="primary" testID="invite-join" disabled={!p.preview} onPress={p.onJoin} label={t('signin.invite.cta')} />
+          <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
+        </>
+      )}
+    >
       <Title>{t('signin.invite.title')}</Title>
       {p.preview ? (
         <Body testID="invite-preview">{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })} {t('signin.invite.people', { count: p.preview.memberCount })}</Body>
@@ -23,18 +35,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
         <Body testID="invite-preview-pending">{t('signin.invite.unknownBody')}</Body>
       )}
       {p.error ? <Banner error>{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Banner> : null}
-      {p.failed ? (
-        <>
-          <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} />
-          <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
-        </>
-      ) : (
-        <>
-          <Button kind="primary" testID="invite-join" disabled={!p.preview} onPress={p.onJoin} label={t('signin.invite.cta')} />
-          <Body muted>{t('signin.invite.next')}</Body>
-          <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
-        </>
-      )}
+      {p.failed ? null : <Body muted>{t('signin.invite.next')}</Body>}
     </Screen>
   );
 }
@@ -46,10 +47,9 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   const { t } = useTranslation();
   const title = kind === 'expired' ? t('signin.problem.expired') : kind === 'used' ? t('signin.problem.used') : kind === 'member' ? t('signin.problem.member') : t('signin.problem.unknown');
   return (
-    <Screen>
+    <Screen footer={<Button kind="primary" onPress={onBack} label={t('common.back')} />}>
       <Title testID="invite-problem" error>{title}</Title>
       {kind === 'member' ? null : <Body>{t('signin.problem.ask')}</Body>}
-      <Button kind="primary" onPress={onBack} label={t('common.back')} />
     </Screen>
   );
 }
@@ -61,7 +61,15 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
   return (
-    <Screen>
+    <Screen
+      footer={(
+        <Button
+          kind="primary" testID="invite-link-use" label={t('signin.paste.cta')}
+          onPress={() => { const r = parseInviteLink(value, { allowedOrigins }); if (r) onToken(r.token); else setInvalid(true); }}
+        />
+      )}
+    >
+      <BackButton testID="use-invite-back" onPress={onBack} />
       <Title>{t('signin.use.title')}</Title>
       <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
@@ -71,12 +79,7 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
         style={{ minHeight: 64, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.sm, fontSize: typeCalm.body.size, color: c.onSurface, backgroundColor: c.surface }}
       />
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
-      <Button
-        kind="primary" testID="invite-link-use" label={t('signin.paste.cta')}
-        onPress={() => { const r = parseInviteLink(value, { allowedOrigins }); if (r) onToken(r.token); else setInvalid(true); }}
-      />
       <Body muted>{t('signin.paste.none')}</Body>
-      <BackButton testID="use-invite-back" onPress={onBack} />
     </Screen>
   );
 }
