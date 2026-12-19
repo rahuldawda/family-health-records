@@ -48,6 +48,22 @@ test.describe('STORY-085 sign in with Google (web)', () => {
     await expect(page.getByTestId('home-title')).toBeVisible();
   });
 
+  test('STORY-085 M11 after sign-out the refresh token the browser held is refused by the server (400): the session cannot be revived', async ({ page }) => {
+    let refreshToken = '';
+    page.on('response', async (res) => {
+      if (res.url().includes('/auth/v1/token') && res.ok()) { try { refreshToken = ((await res.json()) as { refresh_token?: string }).refresh_token ?? refreshToken; } catch { /* not JSON */ } }
+    });
+    await installStandIn(page);
+    await page.goto('/');
+    await page.getByTestId('signin-google').click();
+    await expect(page.getByTestId('home-title')).toBeVisible();
+    await page.getByTestId('signout-button').click();
+    await expect(page.getByTestId('signin-google')).toBeVisible();
+    expect(refreshToken).not.toBe('');
+    const again = await fetch(`${process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '' }, body: JSON.stringify({ refresh_token: refreshToken }) });
+    expect(again.status).toBe(400);
+  });
+
   test('STORY-085 AC5 signing out clears the session, and Back does not show records again', async ({ page }) => {
     await installStandIn(page);
     await page.goto('/');

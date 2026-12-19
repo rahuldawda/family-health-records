@@ -4,7 +4,8 @@
 // lives only in this process. Test-only: nothing in a production build or deploy workflow may start it
 // or point at it (guarded by ops/test/STORY-085.standin-not-in-prod.test.ts).
 //
-// Run:  node e2e/support/standin-oidc.ts            (CI, listens on 0.0.0.0:$STANDIN_PORT, default 54990)
+// Run:  node e2e/support/standin-oidc.ts            (CI, listens on $STANDIN_HOST:$STANDIN_PORT, default 127.0.0.1:54990; set
+//       STANDIN_HOST=0.0.0.0 only where a container must reach it, never on a shared host)
 // Use:  import { startStandIn } from './standin-oidc.ts'  (self-test, ports of 0 pick a free port)
 import { createHash, createSign, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
@@ -33,6 +34,10 @@ export interface MintOptions {
   ttlSeconds?: number;
   /** Corrupt the signature (the token must then fail verification). */
   badSignature?: boolean;
+  /** Leave the `email` claim out of the token (a Google token for an account with no email). */
+  omitEmail?: boolean;
+  /** Leave the `nonce` claim out even though `nonce` was given elsewhere. */
+  omitNonce?: boolean;
 }
 
 export interface StandIn {
@@ -70,7 +75,10 @@ export async function startStandIn(o: { port?: number; host?: string; issuer?: s
       exp: now + (opts.ttlSeconds ?? 3600),
       jti: randomUUID(),
     };
-    if (opts.nonce !== undefined) payload.nonce = opts.nonce;
+    // The nonce claim is whatever the caller gives, as Google puts in whatever the app asked for. Supabase Auth expects sha256hex(raw nonce)
+    // here, so callers pass the hash (see flow.ts idToken).
+    if (opts.nonce !== undefined && !opts.omitNonce) payload.nonce = opts.nonce;
+    if (opts.omitEmail) { delete payload.email; delete payload.email_verified; }
     const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'standin-1' }));
     const body = b64url(JSON.stringify(payload));
     const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(privateKey);
@@ -132,6 +140,6 @@ export async function mintViaHttp(baseUrl: string, o: MintOptions): Promise<stri
 
 if (import.meta.main) {
   const port = Number(process.env.STANDIN_PORT ?? 54990);
-  const s = await startStandIn({ port, host: '0.0.0.0', issuer: process.env.STANDIN_ISSUER });
+  const s = await startStandIn({ port, host: process.env.STANDIN_HOST ?? '127.0.0.1', issuer: process.env.STANDIN_ISSUER });
   console.log(`standin-oidc listening on ${port} issuer ${s.issuer}`);
 }

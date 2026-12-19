@@ -31,7 +31,7 @@ describe('STORY-085 sign in with Google (client logic)', () => {
   });
 
   it('STORY-086 AC1 a Supabase rejection carrying the invite_only marker is reported as invite_only, not as a generic failure', async () => {
-    const r = await signInWithGoogle({ google: okGoogle, auth: { signInWithIdToken: async () => ({ ok: false, error: { message: 'Database error: invite_only', status: 422 } }) } });
+    const r = await signInWithGoogle({ google: okGoogle, auth: { signInWithIdToken: async () => ({ ok: false, error: { message: 'invite_only', status: 403 } }) } });
     expect(r.status).toBe('invite_only');
   });
 

@@ -43,6 +43,34 @@ test.describe('STORY-091 consent screens before sign-in (web)', () => {
     expect(text).toMatch(/viewer/i);
   });
 
+  test('STORY-091 compliance CN-1 links to the policy ("Read how your data is used") and says accounts are for people 18 or over', async ({ page }) => {
+    await toConsent(page);
+    await expect(page.getByRole('link', { name: /how your data is used/i })).toHaveAttribute('href', '/privacy');
+    await expect(page.getByTestId('consent-body')).toContainText(/18 or over|18 or older|aged 18/i);
+  });
+
+  test('STORY-091 compliance CN-2 lists the data kept and why, and says there are no ads and no sale of data', async ({ page }) => {
+    await toConsent(page);
+    await page.getByTestId('consent-next').click();
+    const text = await page.getByTestId('consent-body').innerText();
+    expect(text).toMatch(/name/i);
+    expect(text).toMatch(/email/i);
+    expect(text).toMatch(/report|paper/i);
+    expect(text).toMatch(/why|purpose|to show/i);
+    expect(text).toMatch(/no ads|not show ads|do not show ads/i);
+    expect(text).toMatch(/not sell|no sale|never sell/i);
+  });
+
+  test('STORY-091 AC3 going Back from the family-visibility screen and forward again leaves the box unticked in the real UI', async ({ page }) => {
+    await toConsent(page);
+    await page.getByTestId('consent-next').click();
+    await page.getByTestId('consent-understood').check();
+    await page.getByTestId('consent-back').click();
+    await expect(page.getByTestId('consent-step')).toContainText('Step 1 of 4');
+    await page.getByTestId('consent-next').click();
+    await expect(page.getByTestId('consent-understood')).not.toBeChecked();
+  });
+
   test('STORY-091 AC3 the checkbox is unticked and "I agree" is disabled until it is ticked', async ({ page }) => {
     await toConsent(page);
     await page.getByTestId('consent-next').click();

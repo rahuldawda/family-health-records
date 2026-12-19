@@ -3,7 +3,7 @@
 // (SLICE2_ACCEPTANCE.md section 5). This file is the SPIKE: if Supabase Auth cannot be made to accept the stand-in's tokens for
 // provider google, the first test fails with the real reason and the team lead picks another option (section 9, question Q2).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { counts, freshFamily, idToken, joinThroughFlow, newInvite, openDb, randomToken, requireEnv, signIn, SUPABASE_URL, PUBLISHABLE_KEY, IDENTITIES } from './helpers/flow.ts';
+import { counts, freshFamily, idToken, joinThroughFlow, newInvite, openDb, randomToken, requireEnv, sha256hex, signIn, SUPABASE_URL, PUBLISHABLE_KEY, IDENTITIES } from './helpers/flow.ts';
 
 let db: Awaited<ReturnType<typeof openDb>>;
 beforeAll(async () => { requireEnv(); db = await openDb(); });
@@ -47,6 +47,32 @@ describe('STORY-085 Supabase Auth accepts the stand-in provider and rejects bad 
     const res = await signIn(await idToken('sister', randomToken()), randomToken());
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect((await counts(db, IDENTITIES.sister!.email))[0]).toBe(0);
+  });
+
+  it('STORY-085 AC2 / F6 the hash copied from the token payload is refused as the nonce, a token with no nonce claim is refused, the raw nonce works', async () => {
+    await liveClaim(IDENTITIES.sister!.email);
+    const raw = randomToken();
+    const id = await idToken('sister', raw);
+    expect((await signIn(id, sha256hex(raw))).status).toBeGreaterThanOrEqual(400);
+    expect((await signIn(await idToken('sister', raw, { omitNonce: true }), raw)).status).toBeGreaterThanOrEqual(400);
+    expect((await counts(db, IDENTITIES.sister!.email))[0]).toBe(0);
+    const ok = await signIn(id, raw);
+    expect(ok.status, await ok.clone().text()).toBe(200);
+  });
+
+  it('STORY-085 M2 a member of one family reads nothing of a second family through the API', async () => {
+    const joined = await joinThroughFlow(db, 'sister');
+    await db.exec(`insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a9', 'other-owner@example.test');
+      insert into public.accounts (id, display_name) values ('00000000-0000-0000-0000-0000000000a9', 'Other Owner');
+      insert into public.groups (id, name, created_by) values ('00000000-0000-0000-0000-0000000000b2', 'Second family', '00000000-0000-0000-0000-0000000000a9');
+      insert into public.profiles (group_id, account_id, full_name) values ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a9', 'Other Owner'), ('00000000-0000-0000-0000-0000000000b2', null, 'Other Child');`);
+    const get = (path: string) => fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${joined.accessToken}` } });
+    const profiles = (await (await get('profiles?select=full_name')).json()) as Array<{ full_name: string }>;
+    expect(profiles.map((p) => p.full_name).sort()).toEqual([IDENTITIES.sister!.name, 'Olive Owner'].sort());
+    expect(await (await get('groups?select=name')).json()).toEqual([{ name: 'Test family' }]);
+    const insert = await fetch(`${SUPABASE_URL}/rest/v1/profiles`, { method: 'POST', headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${joined.accessToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ group_id: '00000000-0000-0000-0000-0000000000b2', full_name: 'Planted' }) });
+    expect(insert.status).toBeGreaterThanOrEqual(400);
+    expect(await db.rows(`select count(*) from public.profiles where full_name = 'Planted'`)).toEqual([['0']]);
   });
 
   it('STORY-085 AC2 a signed-in member can read the family through the API with the session, an outsider with no membership sees nothing', async () => {

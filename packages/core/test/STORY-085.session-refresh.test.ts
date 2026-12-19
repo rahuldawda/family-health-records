@@ -14,8 +14,9 @@ function make(initial: Session | null, refresh: (rt: string) => Promise<RefreshR
   const store = { load: vi.fn(async () => saved), save: vi.fn(async (s: Session) => { saved = s; }), clear: vi.fn(async () => { saved = null; }) };
   const wipeCache = vi.fn(async () => {});
   const logs: string[] = [];
-  const m = createSessionManager({ store, refresh: vi.fn(refresh), now: () => t, wipeCache, log: (e) => logs.push(e) });
-  return { m, store, wipeCache, logs, advance: (ms: number) => { t += ms; }, saved: () => saved };
+  const revoke = vi.fn(async (_rt: string) => {});
+  const m = createSessionManager({ store, refresh: vi.fn(refresh), revoke, now: () => t, wipeCache, log: (e: string) => logs.push(e) });
+  return { m, store, wipeCache, revoke, logs, advance: (ms: number) => { t += ms; }, saved: () => saved };
 }
 
 describe('STORY-085 silent session refresh', () => {
@@ -54,11 +55,14 @@ describe('STORY-085 silent session refresh', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('STORY-085 AC4 if refresh is refused the user is sent to sign-in and the offline cache is NOT wiped', async () => {
+  it('STORY-085 AC4 if the server refuses the refresh, the cache is wiped once, the stored session is cleared once and the user is sent to sign-in', async () => {
     const h = make(sess(1, -10), async () => ({ ok: false, reason: 'invalid' }));
     expect(await h.m.getAccessToken()).toBeNull();
     expect(h.m.state()).toBe('needs_sign_in');
-    expect(h.wipeCache).not.toHaveBeenCalled();
+    expect(h.wipeCache).toHaveBeenCalledTimes(1);
+    expect(h.store.clear).toHaveBeenCalledTimes(1);
+    expect(await h.m.getAccessToken()).toBeNull();
+    expect(h.wipeCache, 'asking again must not wipe a second time').toHaveBeenCalledTimes(1);
   });
 
   it('STORY-085 AC4 a network failure is not a sign-out: the session stays, nothing is wiped, and the next try can succeed', async () => {
@@ -71,7 +75,7 @@ describe('STORY-085 silent session refresh', () => {
     expect(await h.m.getAccessToken()).toBe('access-2');
   });
 
-  it('STORY-085 AC4 only an explicit sign-out wipes the cache and clears the stored session', async () => {
+  it('STORY-085 AC4 an explicit sign-out wipes the cache and clears the stored session', async () => {
     const h = make(sess(1, 3000), async () => ({ ok: false, reason: 'invalid' }));
     await h.m.signOut();
     expect(h.wipeCache).toHaveBeenCalledTimes(1);
@@ -80,11 +84,29 @@ describe('STORY-085 silent session refresh', () => {
     expect(await h.m.getAccessToken()).toBeNull();
   });
 
-  it('STORY-085 AC4 after a refused refresh, signing out still wipes (the cache was kept until then)', async () => {
-    const h = make(sess(1, -10), async () => ({ ok: false, reason: 'invalid' }));
-    await h.m.getAccessToken();
+  it('STORY-085 M11 sign-out revokes the refresh token on the server with the stored refresh token, before the store is cleared', async () => {
+    const order: string[] = [];
+    const h = make(sess(1, 3000), async () => ({ ok: false, reason: 'invalid' }));
+    h.revoke.mockImplementation(async () => { order.push('revoke'); });
+    h.store.clear.mockImplementation(async () => { order.push('clear'); });
     await h.m.signOut();
+    expect(h.revoke).toHaveBeenCalledExactlyOnceWith('refresh-1');
+    expect(order).toEqual(['revoke', 'clear']);
+  });
+
+  it('STORY-085 M11 if revoking fails (offline), sign-out still wipes the cache and clears the session, and resolves', async () => {
+    const h = make(sess(1, 3000), async () => ({ ok: false, reason: 'invalid' }));
+    h.revoke.mockRejectedValue(new TypeError('fetch failed'));
+    await expect(h.m.signOut()).resolves.toBeUndefined();
     expect(h.wipeCache).toHaveBeenCalledTimes(1);
+    expect(h.store.clear).toHaveBeenCalledTimes(1);
+    expect(h.m.state()).toBe('signed_out');
+  });
+
+  it('STORY-085 M11 sign-out with no stored session does not call revoke', async () => {
+    const h = make(null, async () => ({ ok: false, reason: 'invalid' }));
+    await h.m.signOut();
+    expect(h.revoke).not.toHaveBeenCalled();
   });
 
   it('STORY-085 AC6 no token, refresh token or session JSON is passed to the logger', async () => {

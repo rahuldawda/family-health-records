@@ -7,7 +7,8 @@
 //                   400 consent_missing / invite_unusable; 409 invite_used / already_member; 410 claim_expired / invite_expired
 // User-facing texts ("This invite has expired; ask for a new one", ...) are mapped from these codes in the app (STORY-067 UI flows).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { IDENTITIES, NOTHING_NEW, TEXT_VERSIONS, counts, freshFamily, idToken, joinThroughFlow, newInvite, openDb, prepare, preview, randomToken, redeem, requireEnv, signIn } from './helpers/flow.ts';
+import { createHmac } from 'node:crypto';
+import { IDENTITIES, NOTHING_NEW, PUBLISHABLE_KEY, SUPABASE_URL, TEXT_VERSIONS, counts, fn, freshFamily, idToken, joinThroughFlow, newInvite, openDb, prepare, preview, randomToken, redeem, requireEnv, sha256hex, signIn } from './helpers/flow.ts';
 
 let db: Awaited<ReturnType<typeof openDb>>;
 beforeAll(async () => { requireEnv(); db = await openDb(); });
@@ -17,6 +18,8 @@ beforeEach(async () => { await freshFamily(db); });
 const email = (k: keyof typeof IDENTITIES) => IDENTITIES[k]!.email;
 const claims = async () => db.rows(`select email, extract(epoch from (expires_at - now()))::int from public.invite_claims order by email`);
 const err = async (r: Response) => ((await r.json()) as { error: string }).error;
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const rawBody = (name: string, body: string) => fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
 
 async function signedIn(who: keyof typeof IDENTITIES, token: string) {
   const nonce = randomToken();
@@ -191,5 +194,125 @@ describe('STORY-067 accept an invite: claim, sign-in, redeem', () => {
     const r = await redeem(session.access_token, token);
     expect(r.status).toBe(410);
     expect(await db.rows(`select count(*) from public.memberships where account_id = '${session.user.id}'`)).toEqual([['0']]);
+  });
+
+  it('STORY-067 AC2 / F6 (nonce) the hash copied from the token payload is refused: the app must send the RAW nonce, the token carries its hash', async () => {
+    const token = await newInvite(db);
+    const raw = randomToken();
+    const id = await idToken('sister', raw);
+    const payloadNonce = (JSON.parse(Buffer.from(id.split('.')[1]!, 'base64url').toString()) as { nonce: string }).nonce;
+    expect(payloadNonce).toBe(sha256hex(raw));
+    const res = await prepare(token, id, payloadNonce);
+    expect(res.status).toBe(401);
+    expect(await err(res)).toBe('id_token_invalid');
+    expect(await claims()).toEqual([]);
+    expect((await prepare(token, id, raw)).status, 'the raw nonce works').toBe(200);
+  });
+
+  it('STORY-067 AC2 / F6 (nonce) a token with no nonce claim is refused at prepare-invite', async () => {
+    const token = await newInvite(db);
+    const raw = randomToken();
+    const res = await prepare(token, await idToken('sister', raw, { omitNonce: true }), raw);
+    expect(res.status).toBe(401);
+    expect(await err(res)).toBe('id_token_invalid');
+    expect(await claims()).toEqual([]);
+  });
+
+  it('STORY-067 M1 the ID token is checked before the invite state: an expired invite with a bad-signature token answers 401 id_token_invalid, a used invite with not.a.jwt answers 401', async () => {
+    const expired = await newInvite(db, { expiresAt: `now() - interval '1 second'` });
+    const used = await newInvite(db, { used: true });
+    const raw = randomToken();
+    const a = await prepare(expired, await idToken('sister', raw, { badSignature: true }), raw);
+    expect(a.status).toBe(401);
+    expect(await err(a)).toBe('id_token_invalid');
+    const b = await prepare(used, 'not.a.jwt', raw);
+    expect(b.status).toBe(401);
+    expect(await claims()).toEqual([]);
+  });
+
+  it('STORY-067 M1 a malformed body answers 400 invite_unusable and writes nothing', async () => {
+    for (const body of ['{not json', '{}', JSON.stringify({ token: 5, google_id_token: 6, nonce: 7 }), JSON.stringify({ token: 'x'.repeat(43) })]) {
+      const r = await rawBody('prepare-invite', body);
+      expect(r.status, body).toBe(400);
+      expect(await err(r)).toBe('invite_unusable');
+    }
+    expect(await claims()).toEqual([]);
+  });
+
+  it('STORY-067 M12 prepare-invite is rate limited like the preview: a 429 appears within 60 calls and carries no claim', async () => {
+    const token = await newInvite(db);
+    const raw = randomToken();
+    const id = await idToken('sister', raw);
+    let limited: Response | undefined;
+    for (let i = 0; i < 60 && !limited; i++) {
+      const r = await prepare(token, id, raw);
+      if (r.status === 429) limited = r; else expect(r.status).toBe(200);
+    }
+    expect(limited, 'no 429 within 60 calls').toBeDefined();
+    expect(await limited!.json()).toEqual({ error: 'rate_limited' });
+  });
+
+  it('STORY-067 H2 forged or damaged session tokens are refused by redeem-invite with 401 unauthorized: no membership, no used_at', async () => {
+    const token = await newInvite(db);
+    const session = await signedIn('sister', token);
+    const [h, p, sig] = session.access_token.split('.') as [string, string, string];
+    const payload = JSON.parse(Buffer.from(p, 'base64url').toString()) as Record<string, unknown>;
+    const flipped = `${h}.${p.slice(0, 10)}${p[10] === 'A' ? 'B' : 'A'}${p.slice(11)}.${sig}`;
+    const forged: Array<[string, string]> = [
+      ['alg none with the real sub', `${b64({ alg: 'none', typ: 'JWT' })}.${b64(payload)}.`],
+      ['HS256 signed with a random secret', (() => { const hh = b64({ alg: 'HS256', typ: 'JWT' }); const pp = b64(payload); return `${hh}.${pp}.${createHmac('sha256', randomToken()).update(`${hh}.${pp}`).digest('base64url')}`; })()],
+      ['one payload character changed', flipped],
+    ];
+    for (const [name, jwt] of forged) {
+      const r = await redeem(jwt, token);
+      expect(r.status, name).toBe(401);
+      expect(await r.json(), name).toEqual({ error: 'unauthorized' });
+    }
+    expect(await db.rows(`select count(*) from public.memberships where account_id = '${session.user.id}'`)).toEqual([['0']]);
+    expect(await db.rows(`select count(*) from public.invites where used_at is not null`)).toEqual([['0']]);
+  });
+
+  it('STORY-067 H2 (UNVERIFIED: whether Auth invalidates a short-lived access token at logout) after sign-out the old access token cannot redeem', async () => {
+    const token = await newInvite(db);
+    const session = await signedIn('sister', token);
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${session.access_token}` } });
+    const r = await redeem(session.access_token, token);
+    expect(r.status).toBe(401);
+  });
+
+  it('STORY-067 M4 the account and email come from the verified session: body fields email and account_id are ignored', async () => {
+    const token = await newInvite(db);
+    const session = await signedIn('sister', token);
+    const res = await fn('redeem-invite', {
+      token, email: IDENTITIES.brother!.email, account_id: '00000000-0000-0000-0000-0000000000a1', role: 'owner',
+      consent: { privacy_notice: { text_version: TEXT_VERSIONS.privacy_notice }, family_visibility: { text_version: TEXT_VERSIONS.family_visibility } }, method: 'button',
+    }, { authorization: `Bearer ${session.access_token}` });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await db.rows(`select account_id = '${session.user.id}' from public.memberships where account_id <> '00000000-0000-0000-0000-0000000000a1'`)).toEqual([['true']]);
+    expect(await db.rows(`select count(*) from public.memberships where account_id = '00000000-0000-0000-0000-0000000000a1'`)).toEqual([['1']]);
+  });
+
+  it('STORY-067 M11 after logout the old refresh token is refused (400): the session cannot be revived', async () => {
+    const joined = await joinThroughFlow(db, 'sister');
+    const out = await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${joined.accessToken}` } });
+    expect(out.status).toBeLessThan(300);
+    const again = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: PUBLISHABLE_KEY }, body: JSON.stringify({ refresh_token: joined.refreshToken }) });
+    expect(again.status).toBe(400);
+  });
+
+  it('STORY-067 M8 no raw invite token, ID token, ID-token payload, raw nonce or nonce hash is stored in any table the flow writes', async () => {
+    const token = await newInvite(db);
+    const raw = randomToken();
+    const id = await idToken('sister', raw);
+    expect((await prepare(token, id, raw)).status).toBe(200);
+    const s = (await (await signIn(id, raw)).json()) as { access_token: string };
+    expect((await redeem(s.access_token, token)).status).toBe(200);
+    await preview(token);
+    const [[dump]] = await db.rows(`select coalesce((select string_agg(t::text, ' ') from public.invites t), '') || coalesce((select string_agg(t::text, ' ') from public.invite_claims t), '')
+      || coalesce((select string_agg(t::text, ' ') from public.accounts t), '') || coalesce((select string_agg(t::text, ' ') from public.consent_records t), '')
+      || coalesce((select string_agg(t::text, ' ') from public.profiles t), '') || coalesce((select string_agg(t::text, ' ') from public.rate_limit_hits t), '')`) as [[string]];
+    for (const [name, secret] of Object.entries({ 'invite token': token, 'ID token': id, 'ID token payload': id.split('.')[1]!, 'raw nonce': raw, 'nonce hash': sha256hex(raw), 'access token': s.access_token })) {
+      expect(dump.includes(secret), `${name} found at rest`).toBe(false);
+    }
   });
 });

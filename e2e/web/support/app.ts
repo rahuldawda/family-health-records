@@ -1,5 +1,5 @@
 // Playwright helpers for the slice 2 specs (STORY-085, 067, 091). The web app's Google step is replaced, in a test build only
-// (VITE_E2E_STANDIN=1, SLICE2_ACCEPTANCE.md section 7), by `window.__FHR_E2E_GOOGLE__.getIdToken(nonce)`: this file defines it as
+// (VITE_E2E_STANDIN=1, SLICE2_ACCEPTANCE.md section 7), by `window.__FHR_E2E_GOOGLE__.getIdToken(hashedNonce)` (the app passes sha256hex of its raw nonce, as it does to Google): this file defines it as
 // a bridge to the stand-in provider running in Node (exposeFunction is not subject to the page's CSP). It resolves to an ID
 // token, or rejects with an Error whose message is `cancelled` when the stand-in's current identity is `cancel`.
 // The database is reached through psql with SUPABASE_DB_URL; every spec shares one database, so web-e2e runs with one worker.

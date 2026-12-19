@@ -16,6 +16,14 @@ tags:
     id: signin-google
     text: "Continue with Google"
 - assertNotVisible: ".*([Pp]assword|Apple|Facebook|[Pp]asskey).*"
+# the in-app privacy policy opens with no session (compliance review)
+- tapOn:
+    id: signin-privacy-link
+- assertVisible:
+    id: privacy-policy-title
+- pressKey: back
+- assertVisible:
+    id: signin-google
 # AC3: the Google prompt is cancelled -> back on the sign-in screen, no error dialog
 - openLink: "fhr-e2e://identity?name=cancel"
 - tapOn:

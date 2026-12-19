@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { getConfig } from '@expo/config';
 import { describe, expect, it } from 'vitest';
 import { createSecureTokenStorage } from '../src/token-storage.ts';
+import { createAuthOptions } from '../src/supabase-auth-options.ts';
 
 function fakeSecureStore() {
   const m = new Map<string, string>();
@@ -57,6 +58,29 @@ describe('STORY-085 AC6 token storage on Android', () => {
     expect(await st.getItem('sb:weird/key with spaces')).toBe('v');
   });
 
+  it('STORY-085 M9 two different keys that would sanitise to the same safe key do not overwrite each other', async () => {
+    const st = createSecureTokenStorage(fakeSecureStore());
+    await st.setItem('a:b', 'first');
+    await st.setItem('a/b', 'second');
+    await st.setItem('a b', 'third');
+    expect(await st.getItem('a:b')).toBe('first');
+    expect(await st.getItem('a/b')).toBe('second');
+    expect(await st.getItem('a b')).toBe('third');
+    await st.removeItem('a/b');
+    expect(await st.getItem('a:b')).toBe('first');
+  });
+
+  it('STORY-085 M9 the mobile Supabase auth options store the session in the secure store, persist it, and never read a session from a URL', async () => {
+    const ss = fakeSecureStore();
+    const o = createAuthOptions(ss);
+    expect(o.persistSession).toBe(true);
+    expect(o.detectSessionInUrl).toBe(false);
+    expect(o.autoRefreshToken).toBe(true);
+    await o.storage.setItem('sb-local-auth-token', JSON.stringify({ access_token: 'x' }));
+    expect(ss.m.size).toBeGreaterThan(0);
+    expect(await o.storage.getItem('sb-local-auth-token')).toBe(JSON.stringify({ access_token: 'x' }));
+  });
+
   it('STORY-085 AC6 a missing key reads as null', async () => {
     expect(await createSecureTokenStorage(fakeSecureStore()).getItem('nope')).toBeNull();
   });
@@ -72,7 +96,7 @@ describe('STORY-085 AC6 token storage on Android', () => {
       }
     };
     roots.forEach(walk);
-    const offenders = files.filter((f) => /async-storage|AsyncStorage/.test(readFileSync(f, 'utf8')));
+    const offenders = files.filter((f) => /async-storage|AsyncStorage|MMKV|mmkv|localStorage|sessionStorage|SharedPreferences/.test(readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);
   });
 

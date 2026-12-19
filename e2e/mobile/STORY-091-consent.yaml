@@ -52,3 +52,32 @@ tags:
     id: consent-decline
 - assertVisible:
     id: signin-google
+# the positive path: the whole flow reaches Home, and the harness then asserts exactly two consent rows for the new member
+# (scripts/ci/assert-consent-rows.sh <email> 2). Env: IDENTITY_JOIN is the stand-in identity the harness set (sister).
+- openLink: ${INVITE_LINK}
+- tapOn:
+    id: invite-join
+- assertVisible: ".*18 or over.*"
+- assertVisible:
+    id: consent-policy-link
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-back
+- tapOn:
+    id: consent-next
+- assertVisible:
+    id: consent-understood
+    checked: false
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-agree
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-acknowledge
+- assertVisible:
+    id: home-title

@@ -33,6 +33,7 @@ describe('STORY-085 mobile sign-in screen', () => {
     expect(html).toContain('role="heading"');
     expect(html).toContain('I have an invite link or QR code');
     expect(html).toContain('Read how your data is used');
+    expect(html).toMatch(/<button[^>]*data-testid="signin-privacy-link"/); // opens the in-app policy with no session
   });
 
   it('STORY-085 edge: with no network the screen says "You need internet to sign in" and keeps the Google button', () => {

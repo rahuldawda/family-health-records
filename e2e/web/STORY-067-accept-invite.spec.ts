@@ -31,6 +31,28 @@ test.describe('STORY-067 accept an invite (web)', () => {
     expect(await db().rows(`select count(*) from public.invites where used_at is not null`)).toEqual([['1']]);
   });
 
+  test('STORY-067 M10 the invite token never appears in any URL or Referer and is only ever sent in a POST body to /functions/v1/*; no other origin is contacted', async ({ page }) => {
+    const token = await newInvite(db());
+    await installStandIn(page);
+    const seen: Array<{ url: string; method: string; referer: string | undefined; body: string }> = [];
+    page.on('request', (r) => seen.push({ url: r.url(), method: r.method(), referer: r.headers()['referer'], body: r.postData() ?? '' }));
+    await page.goto(inviteUrl(token));
+    await page.getByTestId('invite-join').click();
+    await acceptConsent(page);
+    await expect(page.getByTestId('home-title')).toBeVisible();
+    for (const r of seen) {
+      expect(r.url, 'token in a URL').not.toContain(token);
+      expect(r.referer ?? '', 'token in a Referer').not.toContain(token);
+      if (r.body.includes(token)) {
+        expect(r.method).toBe('POST');
+        expect(new URL(r.url).pathname).toMatch(/^\/functions\/v1\/(invite-preview|prepare-invite|redeem-invite)$/);
+      }
+    }
+    const origins = new Set(seen.map((r) => new URL(r.url)).filter((u) => u.protocol.startsWith('http')).map((u) => u.origin));
+    const allowed = new Set([new URL(page.url()).origin, new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin]);
+    expect([...origins].filter((o) => !allowed.has(o))).toEqual([]);
+  });
+
   test('STORY-067 AC1 the preview shows only the family name, the inviter\'s first name and the member count, and stores nothing', async ({ page }) => {
     const token = await newInvite(db());
     await installStandIn(page);

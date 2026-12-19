@@ -48,6 +48,31 @@ describe('STORY-086 AC8 first owner is bootstrapped by an admin script', () => {
     expect(await db.rows(`select (select count(*) from auth.users), (select count(*) from public.accounts), (select count(*) from public.memberships)`)).toEqual([['0', '0', '0']]);
   });
 
+  it('STORY-086 AC8 / compliance the profile holds only the full name and the family: every other column is empty', async () => {
+    run(['--family-name', 'Bootstrap family', '--display-name', 'Founder Person']);
+    const rest = await db.rows(`select value::text from public.profiles p, jsonb_each(to_jsonb(p) - 'id' - 'group_id' - 'account_id' - 'full_name') where p.full_name = 'Founder Person'`);
+    expect(rest.filter(([v]) => v !== 'null')).toEqual([]);
+  });
+
+  it('STORY-086 AC8 / security the script never prints the database URL, on stdout or stderr, on success or failure', () => {
+    for (const args of [['--family-name', 'Bootstrap family', '--display-name', 'Founder Person'], ['--bogus', 'x']]) {
+      const r = run(args);
+      for (const out of [r.stdout, r.stderr]) { expect(out).not.toContain(DB_URL); expect(out).not.toMatch(/postgres(ql)?:\/\//); expect(out).not.toContain('postgres:postgres'); }
+    }
+    const broken = spawnSync('node', [script, '--family-name', 'x', '--display-name', 'y'], { encoding: 'utf8', env: { ...process.env, SUPABASE_DB_URL: 'postgresql://u:secretpw@127.0.0.1:1/none', WEB_ORIGIN: 'https://fhr.example.test' } });
+    expect(broken.status).not.toBe(0);
+    expect(broken.stdout + broken.stderr).not.toContain('secretpw');
+  });
+
+  it('STORY-086 AC8 / L5 a second run makes a separate family with its own invite, and the first stays as it was', async () => {
+    const a = run(['--family-name', 'First family', '--display-name', 'Founder One']).stdout.trim();
+    const b = run(['--family-name', 'Second family', '--display-name', 'Founder Two']).stdout.trim();
+    expect(a).not.toBe(b);
+    expect(await db.rows(`select count(*) from public.groups`)).toEqual([['2']]);
+    expect(await db.rows(`select count(distinct group_id) from public.invites`)).toEqual([['2']]);
+    expect(await db.rows(`select count(*) from public.profiles where account_id is null`)).toEqual([['2']]);
+  });
+
   it('STORY-086 AC8 missing or unknown arguments fail with a non-zero exit and write nothing', async () => {
     for (const args of [[], ['--family-name', 'Only name'], ['--bogus', 'x']]) {
       expect(run(args).status, args.join(' ')).not.toBe(0);

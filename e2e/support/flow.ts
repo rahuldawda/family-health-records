@@ -3,10 +3,11 @@
 // our own code: only the Google step is replaced by the stand-in provider (OD-019).
 //
 // UNVERIFIED (official docs not reachable on 19 Dec 2026, see docs/testing/SLICE2_ACCEPTANCE.md section 9):
-//  - POST {SUPABASE_URL}/auth/v1/token?grant_type=id_token with {provider:'google', id_token, nonce} is what supabase-js
-//    signInWithIdToken sends, and the shape of the hook's rejection body;
-//  - that local Supabase Auth can be configured to trust the stand-in's issuer for provider google (the spike in
-//    backend/supabase/functions/tests/STORY-085.standin-signin.int.test.ts settles it first).
+// Settled by the backend spike on GoTrue v2.199.0 / CLI 3.7.0 (team lead, 19 Dec 2026): POST /auth/v1/token?grant_type=id_token with
+// {provider, id_token, nonce}; the hook's rejection reaches the client as 403 {code:403, error_code:'unknown', msg:'invite_only'} (assert on `msg`);
+// Auth compares sha256hex(request nonce) with the token's nonce claim; the Google issuer is hard-coded, so CI runs the stand-in as
+// https://accounts.google.com behind a per-run CA and DNS shim (backend-engineer owns the shim).
+import { createHash } from 'node:crypto';
 import { IDENTITIES, mintViaHttp, type MintOptions } from './standin-oidc.ts';
 import { TEXT_VERSIONS, countsSql, randomToken, resetSql, seedFamilySql, seedInviteSql, type Db, type InviteSeed } from './seed.ts';
 
@@ -28,8 +29,11 @@ export const counts = async (db: Db, email: string) => (await db.rows(countsSql(
 export const NOTHING_NEW = [0, 0, 0, 0, 0, 0, 0] as const;
 
 export const mint = (o: MintOptions) => mintViaHttp(STANDIN_URL, o);
-export const idToken = (who: keyof typeof IDENTITIES, nonce: string, extra: Partial<MintOptions> = {}) =>
-  mint({ email: IDENTITIES[who]!.email, name: IDENTITIES[who]!.name, sub: IDENTITIES[who]!.sub, nonce, ...extra });
+export const sha256hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+/** A Google ID token for the RAW nonce the app generated: the token carries sha256hex(raw) (GoTrue v2.199.0 token_oidc.go:302-304); `signIn` and
+ *  `prepare` are then given the raw value. Pass `extra.nonce` to override the claim (e.g. undefined for "no nonce claim", or the hash for the copy attack). */
+export const idToken = (who: keyof typeof IDENTITIES, rawNonce: string, extra: Partial<MintOptions> = {}) =>
+  mint({ email: IDENTITIES[who]!.email, name: IDENTITIES[who]!.name, sub: IDENTITIES[who]!.sub, nonce: sha256hex(rawNonce), ...extra });
 
 const json = { 'content-type': 'application/json' };
 export const fn = (name: string, body: unknown, headers: Record<string, string> = {}) =>

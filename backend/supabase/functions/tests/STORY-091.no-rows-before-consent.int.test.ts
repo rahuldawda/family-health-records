@@ -15,6 +15,20 @@ describe('STORY-091 no rows before consent', () => {
     expect(await counts(db, 'sister@example.test')).toEqual([...NOTHING_NEW]);
   });
 
+  it('STORY-091 AC3 redeem-invite with a text version that is not published, or not <label>-<hash>, answers consent_missing and stores nothing', async () => {
+    const token = await newInvite(db);
+    const nonce = randomToken();
+    const id = await idToken('sister', nonce);
+    expect((await prepare(token, id, nonce)).status).toBe(200);
+    const session = (await (await signIn(id, nonce)).json()) as { access_token: string };
+    for (const v of ['privacy-00000000', 'whatever', '', 'privacy-0a1b2c3d; drop table']) {
+      const r = await redeem(session.access_token, token, { privacy_notice: { text_version: v }, family_visibility: { text_version: 'family-4e5f6a7b' } });
+      expect(r.status, v).toBe(400);
+      expect(await r.json()).toEqual({ error: 'consent_missing' });
+    }
+    expect(await db.rows(`select count(*) from public.accounts where id <> '00000000-0000-0000-0000-0000000000a1'`)).toEqual([['0']]);
+  });
+
   it('STORY-091 AC3 redeem-invite with no consent, only one consent, or an empty text version refuses with consent_missing and stores nothing', async () => {
     const token = await newInvite(db);
     const nonce = randomToken();
@@ -31,5 +45,8 @@ describe('STORY-091 no rows before consent', () => {
     expect(c![5]).toBe(0); // consent records
     expect(c![6]).toBe(0); // invites used
     expect(c![4]).toBe(1); // the claim is still there so the user can retry within 10 minutes
+    // The real state after a failed redeem is exactly: one auth user (made by the Google sign-in) and one claim, nothing else. This is the
+    // "orphan auth user" that remove-orphan-auth-users purges after 24 h (THREAT_MODEL S5), and the privacy text must say so.
+    expect(c![0]).toBe(1);
   });
 });

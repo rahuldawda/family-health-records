@@ -3,7 +3,7 @@
 -- app.has_live_claim(email, now) is exact at the 10-minute boundary. Run with `supabase test db`.
 -- Seed columns used: only those named in SLICE2_ACCEPTANCE.md 4.0; every other column must be nullable or defaulted.
 begin;
-select plan(39);
+select plan(58);
 
 -- ---------- schema the tests rely on
 select has_table('public', 'accounts', 'STORY-086 accounts exists');
@@ -94,6 +94,40 @@ select is(has_function_privilege('anon', 'public.hook_before_user_created(jsonb)
 select is(has_function_privilege('authenticated', 'public.hook_before_user_created(jsonb)', 'EXECUTE'), false, 'STORY-086 the hook is not executable by authenticated');
 select is(has_function_privilege('anon', 'app.has_live_claim(text, timestamptz)', 'EXECUTE'), false, 'STORY-086 has_live_claim is not executable by anon (no enumeration of claims)');
 select is(has_function_privilege('authenticated', 'app.has_live_claim(text, timestamptz)', 'EXECUTE'), false, 'STORY-086 has_live_claim is not executable by authenticated');
+
+-- ---------- the hook function called directly (event shape: {"user":{"email":...},"metadata":{...}}); it must never raise,
+-- and it rejects with {"error":{"http_code":403,"message":"invite_only"}}. A missing http_code would make Auth answer 500, so it is pinned.
+insert into public.invite_claims (email, invite_id, expires_at) values
+  ('hookok@example.test', '00000000-0000-0000-0000-0000000000d1', now() + interval '10 minutes'),
+  ('usedlive@example.test', '00000000-0000-0000-0000-0000000000d2', now() + interval '10 minutes'),
+  ('oldlive@example.test', '00000000-0000-0000-0000-0000000000d3', now() + interval '10 minutes');
+select ok(not (public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"}},"metadata":{}}'::jsonb) ? 'error'), 'STORY-086 the hook allows a claimed email (no error key)');
+select is(public.hook_before_user_created('{"user":{"email":"stranger@example.test"},"metadata":{}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 the hook rejects a stranger with http_code 403');
+select ok(public.hook_before_user_created('{"user":{"email":"stranger@example.test"},"metadata":{}}'::jsonb) #>> '{error,message}' like '%invite_only%', 'STORY-086 AC1 the rejection message contains invite_only');
+select is(public.hook_before_user_created('{"metadata":{}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 an event with no user is rejected, not an exception');
+select is(public.hook_before_user_created('{"user":{"app_metadata":{}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 a user with no email is rejected');
+select is(public.hook_before_user_created(null) #>> '{error,http_code}', '403', 'STORY-086 AC7 a null event is rejected (fail closed), not an exception');
+select is(public.hook_before_user_created('{"user":{"email":"usedlive@example.test"}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC4 the hook refuses a claim whose invite was used');
+select is(public.hook_before_user_created('{"user":{"email":"oldlive@example.test"}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC4 the hook refuses a claim whose invite expired');
+select is(has_function_privilege('supabase_auth_admin', 'public.hook_before_user_created(jsonb)', 'EXECUTE'), true, 'STORY-086 Supabase Auth (supabase_auth_admin) can execute the hook');
+select is(has_table_privilege('supabase_auth_admin', 'public.invite_claims', 'SELECT, INSERT, UPDATE, DELETE'), false, 'STORY-086 supabase_auth_admin has no direct privilege on invite_claims (the hook is security definer)');
+select is(to_regclass('public.spike_hook_events'), null, 'STORY-086 the spike table spike_hook_events is not in the schema');
+
+-- ---------- M7 least privilege
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname in ('public', 'app') and p.prosecdef
+              and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c in ('search_path=""', 'search_path=')))
+          , 0, 'STORY-086 every SECURITY DEFINER function in public and app sets search_path to empty');
+select is((select coalesce(array_agg(n.nspname || '.' || p.proname order by p.proname), '{}'::text[])
+             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname in ('public', 'app') and has_function_privilege('anon', p.oid, 'EXECUTE')),
+          array['public.ping'], 'STORY-086 the only function anon can execute is public.ping()');
+select is(has_table_privilege('anon', 'public.rate_limit_hits', 'SELECT, INSERT, UPDATE, DELETE'), false, 'STORY-086 anon has no privilege on rate_limit_hits');
+select is(has_table_privilege('authenticated', 'public.rate_limit_hits', 'SELECT, INSERT, UPDATE, DELETE'), false, 'STORY-086 authenticated has no privilege on rate_limit_hits');
+select is(has_table_privilege('authenticated', 'public.invites', 'SELECT'), false, 'STORY-086 authenticated cannot read invites (token hashes)');
+select is(has_any_column_privilege('authenticated', 'public.memberships', 'UPDATE'), false, 'STORY-086 L2 authenticated has no UPDATE on any memberships column');
+select is(has_any_column_privilege('authenticated', 'public.accounts', 'UPDATE, INSERT'), false, 'STORY-086 L2 authenticated has no UPDATE or INSERT on any accounts column');
+select is(has_any_column_privilege('authenticated', 'public.invite_claims', 'SELECT, UPDATE, INSERT'), false, 'STORY-086 L2 authenticated has no privilege on any invite_claims column');
 
 select * from finish();
 rollback;

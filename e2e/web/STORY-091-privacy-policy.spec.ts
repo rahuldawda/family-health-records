@@ -33,4 +33,31 @@ test.describe('STORY-091 privacy policy page (web)', () => {
     await page.goto('/privacy');
     await expect(page.getByText(/everyone in your (family|group)/i).first()).toBeVisible();
   });
+
+  test('STORY-091 compliance the policy lists what is kept and why, the retention and deletion dates, and links to account deletion', async ({ page }) => {
+    await page.goto('/privacy');
+    const text = await page.locator('main').innerText();
+    expect(text).toMatch(/name and email/i);
+    expect(text).toMatch(/why|purpose/i);
+    expect(text).toMatch(/\b7 days\b/);
+    expect(text).toMatch(/\b30 days\b/);
+    expect(text).toMatch(/(24 hours|24 h)/i); // sign-ins that never joined are purged after 24 hours
+    await expect(page.getByRole('link', { name: /delete/i }).first()).toHaveAttribute('href', '/delete-account');
+  });
+
+  test('STORY-091 compliance the policy gives the grievance contact and the Data Protection Board route (DPDP Rule 3)', async ({ page }) => {
+    await page.goto('/privacy');
+    const text = await page.locator('main').innerText();
+    expect(text).toMatch(/grievance|complain/i);
+    expect(text).toMatch(/Data Protection Board/i);
+    expect(text).toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
+  });
+
+  test('STORY-091 compliance /delete-account loads without signing in and has one h1', async ({ page }) => {
+    const res = await page.goto('/delete-account');
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByTestId('signin-google')).toHaveCount(0);
+    await expectNoAxeViolations(page, 'delete account page');
+  });
 });

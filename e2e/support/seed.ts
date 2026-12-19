@@ -10,7 +10,8 @@ export const IDS = {
   ownerProfile: '00000000-0000-0000-0000-0000000000c1',
 } as const;
 export const FAMILY = { name: 'Test family', inviterFirstName: 'Olive', ownerDisplayName: 'Olive Owner' } as const;
-export const TEXT_VERSIONS = { privacy_notice: 'privacy-v1', family_visibility: 'family-v1' } as const;
+// Text versions are <label>-<8 hex> and must be published in consent_text_versions (STORY-091); the seed publishes them.
+export const TEXT_VERSIONS = { privacy_notice: 'privacy-0a1b2c3d', family_visibility: 'family-4e5f6a7b' } as const;
 
 /** 32 random bytes, base64url, 43 characters: the shape the real invite token has (THREAT_MODEL 6.2). */
 export const randomToken = (): string => randomBytes(32).toString('base64url');
@@ -33,14 +34,15 @@ export const resetSql = () => `
 
 /** An owner (consented) with a family and their own profile. */
 export const seedFamilySql = () => `
+  insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', '${TEXT_VERSIONS.privacy_notice}'), ('family_visibility', '${TEXT_VERSIONS.family_visibility}') on conflict do nothing;
   insert into auth.users (id, email) values ('${IDS.owner}', 'owner-seed@example.test');
   insert into public.accounts (id, display_name) values ('${IDS.owner}', '${FAMILY.ownerDisplayName}');
   insert into public.groups (id, name, created_by) values ('${IDS.group}', '${FAMILY.name}', '${IDS.owner}');
   insert into public.profiles (id, group_id, account_id, full_name) values ('${IDS.ownerProfile}', '${IDS.group}', '${IDS.owner}', '${FAMILY.ownerDisplayName}');
   insert into public.memberships (account_id, group_id, role, own_profile_id) values ('${IDS.owner}', '${IDS.group}', 'owner', '${IDS.ownerProfile}');
   insert into public.consent_records (account_id, kind, capacity, text_version, method, granted_at) values
-    ('${IDS.owner}', 'privacy_notice', 'self', 'privacy-v0', 'button', now()),
-    ('${IDS.owner}', 'family_visibility', 'self', 'family-v0', 'button', now());`;
+    ('${IDS.owner}', 'privacy_notice', 'self', '${TEXT_VERSIONS.privacy_notice}', 'button', now()),
+    ('${IDS.owner}', 'family_visibility', 'self', '${TEXT_VERSIONS.family_visibility}', 'button', now());`;
 
 export interface InviteSeed {
   token: string;

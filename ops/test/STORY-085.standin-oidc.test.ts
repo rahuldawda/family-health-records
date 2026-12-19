@@ -18,6 +18,12 @@ async function verifies(token: string): Promise<boolean> {
 }
 
 describe('STORY-085 stand-in OIDC provider (harness self-test, OD-019)', () => {
+  it('STORY-085 L7 the default bind address is loopback, not all interfaces', async () => {
+    expect(s.url).toContain('127.0.0.1');
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync(new URL('../../e2e/support/standin-oidc.ts', import.meta.url), 'utf8')).toMatch(/process\.env\.STANDIN_HOST \?\? '127\.0\.0\.1'/);
+  });
+
   it('STORY-085 publishes a discovery document whose issuer and jwks_uri match the server', async () => {
     const d = (await (await fetch(`${s.url}/.well-known/openid-configuration`)).json()) as Record<string, unknown>;
     expect(d.issuer).toBe(s.issuer);
@@ -38,6 +44,13 @@ describe('STORY-085 stand-in OIDC provider (harness self-test, OD-019)', () => {
     expect(decode(await s.mint({ email: 'a@example.test', emailVerified: false })).email_verified).toBe(false);
     expect(decode(await s.mint({ email: 'a@example.test', iss: 'https://evil.example.test' })).iss).toBe('https://evil.example.test');
     expect(await verifies(await s.mint({ email: 'a@example.test', badSignature: true }))).toBe(false);
+  });
+
+  it('STORY-085 can mint a token with no email claim or no nonce claim', async () => {
+    const a = decode(await s.mint({ email: 'a@example.test', omitEmail: true, nonce: 'n' }));
+    expect(a.email).toBeUndefined();
+    expect(a.nonce).toBe('n');
+    expect(decode(await s.mint({ email: 'a@example.test', nonce: 'n', omitNonce: true })).nonce).toBeUndefined();
   });
 
   it('STORY-085 /token serves a preset identity with the requested nonce, and "cancel" answers the way a cancelled prompt does', async () => {
