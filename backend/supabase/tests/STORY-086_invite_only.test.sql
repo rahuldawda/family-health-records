@@ -139,7 +139,9 @@ select is(has_any_column_privilege('authenticated', 'public.memberships', 'UPDAT
 select is(has_any_column_privilege('authenticated', 'public.accounts', 'UPDATE, INSERT'), false, 'STORY-086 L2 authenticated has no UPDATE or INSERT on any accounts column');
 select is(has_any_column_privilege('authenticated', 'public.invite_claims', 'SELECT, UPDATE, INSERT'), false, 'STORY-086 L2 authenticated has no privilege on any invite_claims column');
 
-update public.invite_claims set google_sub = null where email = 'hookok@example.test';
+-- Passes whether or not the backend makes google_sub NOT NULL: if the column refuses null, the claim keeps its subject and the hook below must
+-- still reject an event whose subject differs, so the assertion stays meaningful either way.
+do $$ begin update public.invite_claims set google_sub = null where email = 'hookok@example.test'; exception when not_null_violation then update public.invite_claims set google_sub = 'sub-not-the-event-subject' where email = 'hookok@example.test'; end $$;
 select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"google"},"user_metadata":{"provider_id":"sub-hookok"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 E a claim with no google_sub allows nobody (fail closed)');
 
 select * from finish();

@@ -9,6 +9,11 @@ tags:
 ---
 - launchApp:
     clearState: true
+# Amended 19 Dec 2026 for slice 2 sign-in (Q1 = A, qa-lead and team lead): sign in first as the seeded member "sister" through the stand-in
+# (E2E build; harness as in STORY-085-google-signin.yaml), then the unchanged slice 1 assertions on Home.
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
 - assertVisible:
     id: home-title
     text: "Family Health Records"
