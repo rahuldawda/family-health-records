@@ -13,18 +13,19 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
 /**
  * The screen frame. The text scrolls; the action buttons (`footer`) stay fixed under it, so the main action is always on screen, even on a small
- * phone or at 200% text. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
+ * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
-export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+export function Screen({ children, footer, header }: { children: ReactNode; footer?: ReactNode; header?: ReactNode }) {
   const c = useColors();
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
   const side = { paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] };
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
+      {header ? <View style={{ paddingTop: insets.top + space[2], ...side }}>{header}</View> : null}
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
+        contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
       >
         {children}
       </ScrollView>
@@ -125,8 +126,7 @@ const styles = StyleSheet.create({
 /** A settings sub-screen waiting for its data, with a labelled Back. */
 export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string }) {
   return (
-    <Screen>
-      <BackButton testID="settings-back" onPress={p.onBack} />
+    <Screen header={<BackButton testID="settings-back" onPress={p.onBack} />}>
       <Title>{p.title}</Title>
       {p.failed ? <Button kind="primary" onPress={p.onRetry} label={p.retry} /> : <Body>{p.loading}</Body>}
     </Screen>

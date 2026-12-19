@@ -19,8 +19,7 @@ function Block({ b, onDeleteAccount }: { b: PolicyBlock; onDeleteAccount: () => 
 export function PolicyScreen({ onBack, onDeleteAccount }: { onBack: () => void; onDeleteAccount: () => void }) {
   const { t } = useTranslation();
   return (
-    <Screen>
-      <BackButton testID="policy-back" onPress={onBack} />
+    <Screen header={<BackButton testID="policy-back" onPress={onBack} />}>
       <Title testID="privacy-policy-title">{t('policy.title')}</Title>
       <Body>{t('policy.updated')}</Body>
       <Body>{t('policy.version', { version: CONSENT_VERSIONS.privacy_notice })}</Body>

@@ -7,7 +7,7 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
   const { t } = useTranslation();
   const { onBack, onOpenPrivacy, ...lock } = p;
   return (
-    <LockSettings {...lock} top={<><BackButton testID="settings-back" onPress={onBack} /><Title>{t('settings.title')}</Title></>}>
+    <LockSettings {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}>
       <Button kind="outlined" testID="settings-privacy" onPress={onOpenPrivacy} icon={t('common.iconInfo')} label={t('settings.yourPrivacy')} />
     </LockSettings>
   );

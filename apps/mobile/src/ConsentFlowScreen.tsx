@@ -38,7 +38,9 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   const ticked = flow.understood();
 
   return (
-    <Screen footer={<>
+    <Screen
+      header={step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
+      footer={<>
       {step === 'what_we_keep' ? (
         <>
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
@@ -78,7 +80,6 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         </>
       ) : null}
     </>}>
-      {step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : null}
       <Body testID="consent-step" muted>{t('consent.step', { n })}</Body>
       {step === 'what_we_keep' ? <Title>{t('consent.what.title')}</Title> : null}
       {step === 'family_visibility' ? <Title>{t('consent.family.title')}</Title> : null}

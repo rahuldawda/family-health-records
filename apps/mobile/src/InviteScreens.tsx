@@ -62,6 +62,7 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
   const [invalid, setInvalid] = useState(false);
   return (
     <Screen
+      header={<BackButton testID="use-invite-back" onPress={onBack} />}
       footer={(
         <Button
           kind="primary" testID="invite-link-use" label={t('signin.paste.cta')}
@@ -69,7 +70,6 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
         />
       )}
     >
-      <BackButton testID="use-invite-back" onPress={onBack} />
       <Title>{t('signin.use.title')}</Title>
       <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
