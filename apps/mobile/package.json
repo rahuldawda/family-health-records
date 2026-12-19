@@ -17,13 +17,13 @@
   "dependencies": {
     "@fhr/i18n": "workspace:*",
     "@fhr/ui": "workspace:*",
-    "expo": "58.1.4",
+    "expo": "59.0.2",
     "expo-build-properties": "58.0.12",
     "expo-constants": "58.0.16",
     "expo-dev-client": "58.0.23",
     "expo-linking": "58.0.17",
     "expo-localization": "58.0.5",
-    "expo-router": "58.1.1",
+    "expo-router": "59.0.2",
     "expo-status-bar": "58.0.6",
     "i18next": "27.2.15",
     "react": "19.3.0",
@@ -36,7 +36,7 @@
     "@expo/config": "58.0.13",
     "@types/node": "26.6.12",
     "@types/react": "19.3.0",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
 }
