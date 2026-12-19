@@ -31,13 +31,30 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # Until the deploy workflow has run, the hosted project has no ops Edge Functions. Then this job
+      # skips with a warning instead of failing every day (owner decision, 19 Dec 2026). A deployed
+      # function answers 401 to a request without the secret; a missing one answers 404. Anything else,
+      # such as a paused or unreachable project, carries on and fails loudly in the next steps.
+      - name: Check the ops functions are deployed
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "${SUPABASE_URL}/functions/v1/ops-heartbeat" || true)"
+          if [ "$code" = "404" ]; then
+            echo "::warning title=Not deployed yet::The ops Edge Functions are not deployed to the Supabase project yet, so this job skipped. It runs normally once the deploy workflow has run."
+            echo "FHR_OPS_DEPLOYED=false" >> "$GITHUB_ENV"
+          else
+            echo "FHR_OPS_DEPLOYED=true" >> "$GITHUB_ENV"
+          fi
       - name: Purge
+        if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           JOB_SECRET: ${{ secrets.JOB_SECRET }}
         run: node ops/purge.ts
       # Reached only when every step above succeeded.
       - name: Heartbeat
+        if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           JOB_SECRET: ${{ secrets.JOB_SECRET }}

@@ -52,7 +52,23 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # Until the deploy workflow has run, the hosted project has no ops Edge Functions. Then this job
+      # skips with a warning instead of failing every day (owner decision, 19 Dec 2026). A deployed
+      # function answers 401 to a request without the secret; a missing one answers 404. Anything else,
+      # such as a paused or unreachable project, carries on and fails loudly in the next steps.
+      - name: Check the ops functions are deployed
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "${SUPABASE_URL}/functions/v1/ops-heartbeat" || true)"
+          if [ "$code" = "404" ]; then
+            echo "::warning title=Not deployed yet::The ops Edge Functions are not deployed to the Supabase project yet, so this job skipped. It runs normally once the deploy workflow has run."
+            echo "FHR_OPS_DEPLOYED=false" >> "$GITHUB_ENV"
+          else
+            echo "FHR_OPS_DEPLOYED=true" >> "$GITHUB_ENV"
+          fi
       - name: Install age (pinned release, SHA-256 checked)
+        if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           AGE_VERSION: v1.4.0
           # SHA-256 of age-v1.4.0-linux-amd64.tar.gz as published by GitHub for that release asset
@@ -66,6 +82,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" age/age age/age-keygen
           sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
       - name: Install PostgreSQL client ${{ env.PG_MAJOR }} from the PGDG repository
+        if: env.FHR_OPS_DEPLOYED == 'true'
         run: |
           set -euo pipefail
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -77,11 +94,13 @@ jobs:
           sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
           echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
       - name: Restore test
+        if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL }}
           RESTORE_TARGET_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
         run: bash ops/restore-test.sh
       - name: Newest stored dump is fresh and is an age file
+        if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
           B2_REGION: ${{ vars.B2_REGION }}
@@ -90,6 +109,7 @@ jobs:
           B2_USAGE_APPLICATION_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY }}
         run: node ops/check-stored-dump.ts
       - name: No stored dump is older than 7 days (hidden versions included)
+        if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.B2_USAGE_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_USAGE_APPLICATION_KEY }}
@@ -105,6 +125,7 @@ jobs:
             | node ops/retention-check.ts --stdin
       # Reached only when every step above succeeded.
       - name: Heartbeat
+        if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           JOB_SECRET: ${{ secrets.JOB_SECRET }}

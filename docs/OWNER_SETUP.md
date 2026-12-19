@@ -71,7 +71,7 @@ gh variable set SUPABASE_PROJECT_REF --repo rahuldawda/family-health-records
 | --- | --- | --- | --- |
 | `SUPABASE_PROJECT_REF` | 20 lowercase letters, e.g. `abcdefghijklmnopqrst` | Supabase → Project Settings → General → "Project ID" (*unverified label*). It is also the part of your project URL before `.supabase.co`. **Fix now:** today it holds the whole URL | Now |
 | `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Supabase → Project Settings → **API Keys** → the publishable key. Never copy the `sb_secret_…` key anywhere | Done |
-| `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Your project ref inside that address | **Wait for the deploy step.** Setting this switches on the daily keep-alive and purge jobs, and they fail until the database changes and functions are deployed to your project. The team lead tells you when |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` | Your project ref inside that address | Set (your decision). Until the deploy step, the daily jobs show a "Not deployed yet" warning and skip; they don't fail or email you |
 | `GOOGLE_WEB_CLIENT_ID` | `….apps.googleusercontent.com` | The same value as in section 1 | Slice 2 |
 | `BACKUP_AGE_RECIPIENTS` | `age1…` (about 60 characters) | The **public** key printed when you make the backup key (section 6) | With the backup key |
 | `B2_BACKUP_BUCKET` | `db-backups` (or with your prefix) | Backblaze → Buckets. Create it Private, default encryption on, and add a lifecycle rule (Lifecycle settings → custom, prefix empty): hide after 5 days, delete 1 day after hiding | With the backup key |
@@ -153,7 +153,7 @@ Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*
 - [ ] Add the 8 required checks to `protect-main` (section 0) (**now**)
 - [ ] Fix `SUPABASE_PROJECT_REF` so it holds only the ref (section 2) (**now**)
 - [ ] `JOB_SECRET` in Supabase and GitHub env `ops`; `WATCHDOG_SECRET` in Supabase (sections 1 and 3) (**now**)
-- [ ] `SUPABASE_URL` variable (**wait for the deploy step**)
+- [x] `SUPABASE_URL` variable (the jobs skip with a warning until the deploy step)
 - [ ] Backup: B2 bucket `db-backups`, the narrow backup key (**wait**), the age key pair, `BACKUP_AGE_RECIPIENTS`, `SUPABASE_DB_POOLER_URL`, `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BACKUP_BUCKET`
 - [ ] Usage keys for R2 and B2 (**wait**)
 - [ ] Google OAuth client and the Supabase Google provider (slice 2)
