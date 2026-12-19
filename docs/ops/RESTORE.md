@@ -39,9 +39,9 @@ protected only by the 30-day trash (owner decision). Your quarterly "download al
    older than 2 days, the nightly job is failing: tell the team lead, but carry on with the check.
 2. **Open it with your key.** In PowerShell, in your restore folder:
    ```powershell
-   C:\age\age.exe -d -i E:\fhr-backup-key.txt -o restore.dump db-2027-03-01.dump.age
+   C:\age\age.exe -d -i E:\fhr-backup-key.txt.age -o restore.dump db-2027-03-01.dump.age
    ```
-   Use your own key path and file name. If your key file has a passphrase, age asks for it.
+   Use your own key path and file name. age asks for the passphrase that protects the key.
    Success: no message, and a new file `restore.dump`. "no identity matched any of the recipients"
    means the copy was locked to a different public key: tell the team lead (the GitHub variable
    `BACKUP_AGE_RECIPIENTS` may not match your key).
@@ -75,16 +75,25 @@ Do this only with the team lead, after something has gone wrong with the live da
 3. **Restore into Supabase**, through the session pooler (the same connection string as the
    GitHub secret `SUPABASE_DB_POOLER_URL`; copy it from Supabase → Connect → Session pooler):
    ```powershell
-   & "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" --clean --if-exists --no-owner --no-privileges -d "<session pooler connection string>" restore.dump
+   & "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" --clean --if-exists --no-owner -d "<session pooler connection string>" restore.dump
    ```
-   The team lead may give you a narrower command (for example, only the app's tables) depending on
-   what went wrong. Database role passwords are not in backups; reset them in Supabase if asked.
-4. **Replay deletions.** From slice 9, accounts deleted after the copy was taken must be deleted
+   Keep the permissions in the copy: do **not** add `--no-privileges` here (it is only for the local
+   check in Part A). Without them, Supabase would hand every restored table and function to
+   signed-out visitors. The team lead may give you a narrower command (for example, only the app's
+   tables) depending on what went wrong. Database role passwords are not in backups; reset them in
+   Supabase if asked.
+4. **Check the permissions before anyone uses the app.** The team lead runs the database test
+   suite (`supabase test db` against the restored project). Every test must pass; a failure means
+   someone could see data they should not, so the app stays closed until it is fixed.
+5. **Sign everyone out.** The copy brings back sign-ins that were ended after it was made (for
+   example a lost phone). The team lead ends every session and rotates the sign-in signing key in
+   Supabase; everyone then signs in again.
+6. **Replay deletions.** From slice 9, accounts deleted after the copy was taken must be deleted
    again before anyone uses the app (security requirement SR-70). The team lead runs that step.
-5. **Rotate secrets:** change the database password, `JOB_SECRET`, and any key that might have
+7. **Rotate secrets:** change the database password, `JOB_SECRET`, and any key that might have
    been involved, then update them in GitHub and Supabase (DISCOVERY_SUMMARY Part 2 lists where
    each lives).
-6. **Restart the jobs** you disabled in step 1, then do Part A step 5 (clean up) and record the
+8. **Restart the jobs** you disabled in step 1, then do Part A step 5 (clean up) and record the
    restore in docs/STATUS.md (date and outcome only).
 
 ## Things that should never happen

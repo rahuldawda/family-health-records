@@ -17,6 +17,8 @@ export const PATTERNS = [
   [/github_pat_[0-9A-Za-z_]{40,}/, 'a GitHub fine-grained token'],
   [/GOCSPX-[0-9A-Za-z_-]{20,}/, 'a Google OAuth client secret'],
   [/xox[abprs]-[0-9A-Za-z-]{10,}/, 'a Slack token'],
+  // age identities, including post-quantum ones (security review M7): the key that opens every backup.
+  [/AGE-SECRET-KEY-[0-9A-Z-]{20,}/, 'an age secret key'],
   [/postgres(ql)?:\/\/[^\s:@/]+:(?!postgres@|password@|\$|<|\{|%)[^\s@/]{8,}@(?!127\.0\.0\.1|localhost|[^\s/]*\.(test|invalid|example)[:/])[^\s/]+/, 'a database URL with a password'],
 ];
 

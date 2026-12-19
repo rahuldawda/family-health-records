@@ -30,6 +30,8 @@ for (const f of tracked) {
   if (/^private-fixtures\//.test(f)) errors.push(`tracked file under private-fixtures/: ${f}`);
   if (/(^|\/)\.env(\.|$)/.test(f) && !/\.env\.example$/.test(f)) errors.push(`tracked environment file: ${f}`);
   if (/\.(keystore|jks|p12|pem|key)$/.test(f)) errors.push(`tracked key or keystore file: ${f}`);
+  // The age backup identity and any database dump (security review M7).
+  if (/(backup-key|backup-identity)[^/]*$|\.dump(\.age)?$/.test(f)) errors.push(`tracked backup key or dump: ${f}`);
   if (/^fixtures\/.*\/expected\.json$/.test(f)) {
     try {
       if (JSON.parse(readFileSync(resolve(root, f), 'utf8')).synthetic !== true) errors.push(`fixture is not marked "synthetic": true: ${f}`);

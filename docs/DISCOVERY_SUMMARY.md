@@ -107,7 +107,7 @@ random string in your password manager. Copy the same value to each place that l
 2. Create bucket: name `fhr-documents` (or your choice; use the same name for `R2_BUCKET`), location hint **Asia-Pacific (apac)**. Public access stays off. Copy the **Account ID** to `R2_ACCOUNT_ID` and `CLOUDFLARE_ACCOUNT_ID`.
 3. R2 → Manage API tokens, two tokens (each secret is shown once):
    - **Object Read & Write**, this bucket only → Supabase secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`.
-   - **Object Read only**, this bucket only → GitHub env `ops` secrets `R2_USAGE_ACCESS_KEY_ID` and `R2_USAGE_SECRET_ACCESS_KEY`.
+   - ~~**Object Read only**, this bucket only → GitHub env `ops` secrets `R2_USAGE_ACCESS_KEY_ID` and `R2_USAGE_SECRET_ACCESS_KEY`.~~ **On hold (security review of slice 1, 19 Dec 2026): don't create this yet.** An Object Read token can download every document, and GitHub must never hold one (ADR-encryption-readiness B8). The usage job will measure R2 another way; the team lead gives you the new step.
 4. **Pages:** Workers & Pages → Create → Pages → Direct Upload. Use the project name `fhr-web` for `PAGES_PROJECT_NAME`, and upload a one-line `index.html` as a placeholder.
 5. My Profile → API Tokens → Create custom token with permission Account · Cloudflare Pages · Edit, for this account only. Add it as secret `CLOUDFLARE_API_TOKEN` in **both** `preview` and `production`.
 
@@ -118,9 +118,9 @@ random string in your password manager. Copy the same value to each place that l
 4. Copy the bucket's S3 endpoint (e.g. `s3.<region>.backblazeb2.com`) to `B2_S3_ENDPOINT`, and its region part to `B2_REGION`.
 5. Application Keys → Add a New Application Key. Make three:
    - **documents-overflow**, Read and Write → Supabase secrets `B2_DOCS_KEY_ID` and `B2_DOCS_APPLICATION_KEY`.
-   - **db-backups**, Write Only if offered, otherwise Read and Write → env `ops` secrets `B2_BACKUP_KEY_ID` and `B2_BACKUP_APPLICATION_KEY`.
-   - **All buckets**, Read Only → env `ops` secrets `B2_USAGE_KEY_ID` and `B2_USAGE_APPLICATION_KEY`.
-6. **Backup key pair:** install `age` from its official releases page (github.com/FiloSottile/age), then run `age-keygen -o fhr-backup-key.txt`. Keep that file on two offline drives; it is the only way to read a backup. Copy the printed public key (`age1…`) to `BACKUP_AGE_RECIPIENTS`.
+   - **db-backups**, with exactly the capabilities `listBuckets`, `listFiles` and `writeFiles` (no read, no delete) → env `ops` secrets `B2_BACKUP_KEY_ID` and `B2_BACKUP_APPLICATION_KEY`. **On hold (security review of slice 1, 19 Dec 2026): don't create this yet.** The console may offer only "Read and Write", which can also delete every backup. The team lead gives you a checked B2 command-line command that makes the narrow key. Never fall back to Read and Write.
+   - ~~**All buckets**, Read Only → env `ops` secrets `B2_USAGE_KEY_ID` and `B2_USAGE_APPLICATION_KEY`.~~ **On hold (security review of slice 1, 19 Dec 2026): don't create this yet.** "Read Only" includes reading every document in `documents-overflow`. It is replaced by list-only keys, which the team lead gives you as commands.
+6. **Backup key pair:** install `age` from its official releases page (github.com/FiloSottile/age), version 1.4.0 or later. On one of your **offline drives, outside any project or git folder**, run `age-keygen -o fhr-backup-key.txt`, then protect it with a passphrase: `age -p fhr-backup-key.txt > fhr-backup-key.txt.age` (keep the passphrase in your password manager) and delete the plain file (ADR-encryption-readiness B2). Copy the protected file to your second offline drive; it is the only way to read a backup. Copy the printed **public** key (`age1…`) to `BACKUP_AGE_RECIPIENTS`. The repository refuses files with these names, and CI fails if a secret key appears in it.
 
 ## 5. Google OAuth client
 1. console.cloud.google.com → new project. Google Auth Platform → Branding/Audience: External, the working app name, no logo (a logo triggers brand verification), and scopes `openid`, `email`, `profile` only.

@@ -16,8 +16,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # One place to change the emulator API level (OD-017: fall back to 34 only if Maestro cannot drive 36).
+  # Emulator API level and target (OD-017: fall back to 34 only if Maestro cannot drive 36).
   ANDROID_API_LEVEL: "36"
+  # The platform Gradle compiles against: Expo SDK 58 libraries need 37. Not the target, which stays 36.
+  ANDROID_COMPILE_SDK: "37"
   ANDROID_BUILD_TOOLS: "36.0.0"
   JAVA_VERSION: "17"
   MAESTRO_VERSION: "2.14.0"
@@ -128,10 +130,17 @@ jobs:
           echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
       - run: bash scripts/ci/timing.sh mark "age and Postgres client"
       # Slice-1 spike: real pg_dump through the local pooler in session mode, real age, S3 stand-in, real restore.
+      # The local stack's credentials are throwaway (postgres/postgres on localhost), so connection errors may print.
+      - name: Find the local session pooler URL
+        run: |
+          set -euo pipefail
+          echo "supabase status keys: $(supabase status -o env --workdir backend | cut -d= -f1 | tr '\n' ' ')"
+          url="$(supabase status -o env --workdir backend | sed -n 's/^POOLER_URL="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')"
+          if [ -z "$url" ]; then url='postgresql://postgres.pooler-dev:postgres@127.0.0.1:54329/postgres'; echo 'POOLER_URL not reported; trying the pooler-dev tenant'; fi
+          psql "$url" -X -q -t -A -c 'select 1'
+          echo "LOCAL_POOLER_URL=$url" >> "$GITHUB_ENV"
       - name: Backup and restore pipeline against real tools (STORY-098)
-        env:
-          SUPABASE_DB_POOLER_URL: postgresql://postgres.family-health-records:postgres@127.0.0.1:54329/postgres
-        run: bash ops/test/run-local-pipeline.sh
+        run: SUPABASE_DB_POOLER_URL="$LOCAL_POOLER_URL" bash ops/test/run-local-pipeline.sh
       - run: bash scripts/ci/timing.sh mark "backup and restore pipeline"
       - if: always()
         run: bash scripts/ci/timing.sh summary
@@ -297,7 +306,7 @@ jobs:
         run: |
           set -euo pipefail
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-${ANDROID_API_LEVEL}" "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-${ANDROID_API_LEVEL}" "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
           echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
       - name: Allow KVM for the emulator
         run: |
@@ -309,7 +318,9 @@ jobs:
       - name: Expo prebuild (Android)
         run: pnpm --filter @fhr/mobile run prebuild:android
       - run: bash scripts/ci/timing.sh mark "prebuild"
+      # x86_64 for the emulator, arm64-v8a for phones and the 16 KB check; the other two ABIs are skipped in CI.
       - name: Gradle release build
+        timeout-minutes: 15
         run: pnpm --filter @fhr/mobile run build:apk
       - name: Locate the APK
         run: |
@@ -346,11 +357,14 @@ jobs:
           curl -fsSL --retry 3 -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
           echo "${MAESTRO_ZIP_SHA256}  ${RUNNER_TEMP}/maestro.zip" | sha256sum -c -
           unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
+          ls "${RUNNER_TEMP}/maestro"
+          "${RUNNER_TEMP}/maestro/maestro/bin/maestro" --version
           echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "${GITHUB_PATH}"
       - run: bash scripts/ci/timing.sh mark "APK checks and Maestro install"
+      # Restore and save are separate so a fresh AVD is cached even if a later step fails.
       - name: Restore the AVD snapshot cache
         id: avd-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.android/avd/*
@@ -358,6 +372,7 @@ jobs:
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
       - name: Create the AVD and a snapshot (cache miss only)
         if: steps.avd-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 8
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ env.ANDROID_API_LEVEL }}
@@ -367,8 +382,17 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "AVD snapshot generated for the cache"
+      - name: Save the AVD snapshot cache
+        if: always() && steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
       - run: bash scripts/ci/timing.sh mark "AVD create or restore"
       - name: Boot the emulator and run the Maestro flows
+        timeout-minutes: 10
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ env.ANDROID_API_LEVEL }}
@@ -422,6 +446,7 @@ jobs:
         with:
           languages: javascript-typescript
           build-mode: none
+          config-file: ./.github/codeql/codeql-config.yml
       - name: CodeQL analyze
         if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

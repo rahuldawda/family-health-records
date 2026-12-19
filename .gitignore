@@ -28,3 +28,8 @@ blob-report/
 **/supabase/.branches/
 **/supabase/.temp/
 *.tsbuildinfo
+# The age backup identity and database dumps never enter the repo (security review M7)
+*backup-key*
+*backup-identity*
+*.dump
+*.dump.age

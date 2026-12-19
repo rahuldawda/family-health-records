@@ -24,7 +24,7 @@ trap reset_locale EXIT
 
 run_flow() {
   local name="$1"
-  maestro test \
+  timeout 240 maestro test \
     --format junit \
     --output "${MAESTRO_OUT}/${name}.xml" \
     --debug-output "${MAESTRO_OUT}/${name}-debug" \

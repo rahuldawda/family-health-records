@@ -9,7 +9,7 @@ const MAP: Record<string, string> = {
 export function pseudoLocalize(s: string): string {
   let out = '';
   let letters = 0;
-  for (const part of s.split(/(\{\{[^}]*\}\})/)) {
+  for (const part of s.split(/(\{\{[^{}]*\}\})/)) {
     if (part.startsWith('{{')) { out += part; continue; }
     for (const ch of part) {
       const m = MAP[ch];

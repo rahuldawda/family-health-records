@@ -53,8 +53,9 @@ const config: ExpoConfig = {
       'expo-build-properties',
       {
         android: {
-          // ADR-002 item 4 says SDK 58 defaults to compileSdk 37; STORY-095 requires 36 for both.
-          compileSdkVersion: 36,
+          // Expo SDK 58 libraries require compileSdk 37 (Gradle checkReleaseAarMetadata, CI run
+          // 50489937774); the store and runtime target stays API 36 (STORY-095, ADR-002 item 4).
+          compileSdkVersion: 37,
           targetSdkVersion: 36,
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
