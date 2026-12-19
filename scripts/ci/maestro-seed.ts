@@ -1,9 +1,11 @@
 // Harness for the slice 2 Maestro flows (SLICE2_ACCEPTANCE.md section 7). Maestro cannot reach a database, so run-maestro.sh calls this.
 //   node scripts/ci/maestro-seed.ts seed            wipes the synthetic data, seeds an owner, a family and two invites, and prints
 //                                                   INVITE_LINK=<link> and USED_INVITE_LINK=<link> (one per line, nothing else on stdout)
+//   node scripts/ci/maestro-seed.ts seed-joined     wipes, seeds the family and makes member "sister" join through the real flow
 //   node scripts/ci/maestro-seed.ts assert-no-rows <email>   exits 1 unless the consent-before-sign-in leftovers are all zero
 // Needs SUPABASE_DB_URL (the local stack, scripts/ci/export-stack-env.sh) and psql. INVITE_ORIGIN is the origin of the invite link.
-import { countsSql, psqlDb, randomToken, resetSql, seedFamilySql, seedInviteSql } from '../../e2e/support/seed.ts';
+import { joinThroughFlow, requireEnv } from '../../e2e/support/flow.ts';
+import { IDS, countsSql, psqlDb, randomToken, resetSql, seedFamilySql, seedInviteSql } from '../../e2e/support/seed.ts';
 
 const url = process.env.SUPABASE_DB_URL;
 if (!url) { console.error('SUPABASE_DB_URL is not set'); process.exit(2); }
@@ -21,6 +23,16 @@ if (cmd === 'seed') {
   await db.exec(seedInviteSql({ token: used, role: 'member', used: true }));
   console.log(`INVITE_LINK=${origin}/join#t=${valid}`);
   console.log(`USED_INVITE_LINK=${origin}/join#t=${used}`);
+} else if (cmd === 'seed-joined') {
+  // Wipes, seeds the family, then member "sister" joins through the real flow (prepare-invite, Auth sign-in with the stand-in,
+  // redeem-invite with consent), so she is a joined member with consent records. Prints nothing. Also needs STANDIN_URL, SUPABASE_URL
+  // and SUPABASE_PUBLISHABLE_KEY.
+  requireEnv();
+  await db.exec(resetSql());
+  await db.exec(seedFamilySql());
+  await joinThroughFlow(db, 'sister', 'member');
+  const [row] = await db.rows(`select (select count(*) from public.memberships where role = 'member'), (select count(*) from public.consent_records where kind = 'privacy_notice' and account_id <> '${IDS.owner}');`);
+  if (row?.[0] !== '1' || row?.[1] !== '1') { console.error('sister did not end up as one joined member with a consent record'); process.exit(1); }
 } else if (cmd === 'assert-no-rows' && arg) {
   const [row] = await db.rows(countsSql(arg));
   // The seven counters are auth users, accounts, profiles, memberships, claims, consent records and used invites. The first six must
@@ -30,6 +42,6 @@ if (cmd === 'seed') {
   if (bad.length > 0) { console.error(`rows exist that must not: ${bad.map(([n, v]) => `${n}=${v}`).join(', ')}`); process.exit(1); }
   console.log('no auth user, account, profile, membership, claim or consent row for the declined invite');
 } else {
-  console.error('usage: maestro-seed.ts seed | assert-no-rows <email>');
+  console.error('usage: maestro-seed.ts seed | seed-joined | assert-no-rows <email>');
   process.exit(2);
 }

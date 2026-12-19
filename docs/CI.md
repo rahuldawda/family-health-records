@@ -160,7 +160,22 @@ Contract: `docs/testing/SLICE2_ACCEPTANCE.md` section 7 and the guard test `ops/
 | `android` | same exclusions as `web-e2e` | yes | yes | yes | `EXPO_PUBLIC_E2E_STANDIN=1`, `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` on prebuild and Gradle |
 | `db`, `security`, others | `db` only, as before | no | no | no | none |
 
-The pseudo-locale boot (second emulator step, quarantined, unchanged from PR #10) signs in as member "sister", created by STORY-067 in the English boot, so the local backend, the stand-in and the Edge Functions keep running between the two boots, and the E2E APK is reinstalled by the script on that boot.
+The pseudo-locale boot (second emulator step, quarantined, unchanged from PR #10) signs in as member "sister", re-seeded as a joined member before that flow (see the table below), so the local backend, the stand-in and the Edge Functions keep running between the two boots, and the E2E APK is reinstalled by the script on that boot.
+
+#### Maestro flow order and what each flow needs in the database
+Every seed in `scripts/ci/maestro-seed.ts` wipes the synthetic data first, so the order in `run-maestro.sh` is fixed. Member "sister" (stand-in
+identity `sister`) is made a member only through the real join flow (`prepare-invite`, Auth sign-in with the stand-in, `redeem-invite` with
+consent), never by direct inserts. `seed_joined` = `maestro-seed.ts seed-joined`; `seed_invites` = `maestro-seed.ts seed`.
+
+| Step | Seed before it | Sister must be | Why |
+|---|---|---|---|
+| 1. `STORY-095-api36-smoke` (English boot) | `seed_joined` | joined, with consent | the smoke flow signs in and expects Home; a non-member gets `invite_only` from the hook |
+| 2. `STORY-091-consent` | `seed_invites` | not joined | consent comes before sign-in; `assert-no-rows.sh sister@example.test` afterwards needs zero rows |
+| 3. `STORY-067-accept-invite` | `seed_invites` | not joined (she joins in this flow) | fresh valid invite plus a used one; leaves her joined |
+| 4. `STORY-085-google-signin` | none | joined (from step 3) | signs in as her, then as `stranger` and `cancel` |
+| 5. `STORY-078-app-lock` (PIN 1234 set and cleared around it) | none | joined | needs a signed-in member |
+| 6. `STORY-078-lock-after-5-min` | none | joined | nightly only (`RUN_NIGHTLY=1`) |
+| 7. `STORY-093-pseudo-locale` (second boot, quarantined) | `seed_joined`, after the reboot | joined, with consent | signs in as her; re-seeded because the English boot leaves the data in whatever state its last flow left; a seeding failure is reported as a harness failure of the quarantined step |
 
 Order in each of those jobs: `supabase start`, `scripts/ci/export-stack-env.sh` (writes `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
 `SUPABASE_DB_URL` to `GITHUB_ENV`), the stand-in, `backend/supabase/scripts/ci-only/trust-standin.sh`,

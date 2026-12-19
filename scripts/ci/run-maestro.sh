@@ -73,10 +73,13 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
   bash scripts/ci/timing.sh mark "flow ${name}"
 }
 
-# Harness for the slice 2 flows (SLICE2_ACCEPTANCE.md section 7). The database is shared, so the order matters: the smoke flow signs in
-# as "sister" (STORY-095), then STORY-091 first (it ends with nothing stored), then STORY-067 (resets the data and creates member
-# "sister" through the real join), then the flows that need "sister" to exist.
+# Harness for the slice 2 flows (SLICE2_ACCEPTANCE.md section 7). The database is shared and every seed resets it, so the order
+# matters (table in docs/CI.md): 095 needs sister already joined (seed_joined); 091 and 067 need her NOT joined and a fresh invite
+# (seed_invites); 067 leaves her joined, which 085 and 078 need; the pseudo boot re-seeds her joined.
 set_identity() { curl -fsS -X POST "${STANDIN_URL}/__identity" -d "{\"name\":\"$1\"}" > /dev/null; }
+seed_joined() { # sister is a joined member with consent records, made by the real join flow (nothing printed)
+  node scripts/ci/maestro-seed.ts seed-joined
+}
 seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints nothing else on stdout
   local k v
   while IFS='=' read -r k v; do
@@ -96,8 +99,8 @@ relaunch() {
 
 if [ "${MODE}" = "english" ]; then
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
-  # The smoke flow signs in first (Q1 = A), as member "sister": seed the family and the invites, so that she can join.
-  seed_invites
+  # The smoke flow signs in first (Q1 = A), as member "sister": she must already be a joined member, or the hook answers invite_only.
+  seed_joined
   set_identity sister
   run_flow "STORY-095-api36-smoke" # blocking: a failure exits the script here
   # Slice 2 flows, all blocking, in the English boot.
@@ -174,7 +177,11 @@ elif [ "${got}" != "${want}" ]; then
 else
   adb shell input keyevent 82 > /dev/null 2>&1 || true # dismiss a keyguard if one shows
   sleep 10 # settle time for Maestro's on-device driver (run 50501125931 died in 3 s without it)
-  if run_flow "STORY-093-pseudo-locale"; then
+  # The flow signs in as sister, so she must be a joined member (the English boot ends with her joined; this re-seeds in case
+  # anything reset the database in between).
+  if ! seed_joined; then
+    quarantine_result="FAIL (HARNESS): could not seed member sister"
+  elif run_flow "STORY-093-pseudo-locale"; then
     quarantine_result="PASS"
   elif grep -q "Assertion" "${MAESTRO_OUT}/STORY-093-pseudo-locale.xml" 2> /dev/null; then
     quarantine_result="FAIL (FLOW)"
