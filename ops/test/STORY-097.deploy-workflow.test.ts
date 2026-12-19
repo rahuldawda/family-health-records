@@ -34,11 +34,17 @@ describe('STORY-097 deploy-backend workflow shape (.github/workflows/deploy-back
     expect(jobs[0]!.if).toMatch(/vars\.SUPABASE_PROJECT_REF\s*!=\s*(''|"")/);
   });
 
-  it('STORY-097 deploy cancels older runs in a fixed concurrency group so only the newest waits for approval', () => {
+  it('STORY-097 deploy never cancels a running deploy: one fixed concurrency group, cancel-in-progress false, so only one deploy is in flight', () => {
     const c = loadWorkflow(FILE).doc.concurrency as { group?: string; 'cancel-in-progress'?: unknown } | undefined;
     expect(typeof c?.group).toBe('string');
-    expect(c!.group).not.toMatch(/\$\{\{/); // fixed, not per-ref or per-run
-    expect(c!['cancel-in-progress']).toBe(true);
+    expect(c!.group).not.toMatch(/\$\{\{/); // fixed, not per-ref or per-run: all deploys share one slot
+    // A cancel mid `supabase db push` / `functions deploy` can leave some migration files applied and functions out of step.
+    expect(c!['cancel-in-progress']).toBe(false);
+  });
+
+  it('STORY-097 deploy job runs only on refs/heads/main (workflow_dispatch can start from any branch)', () => {
+    const cond = jobsOf(loadWorkflow(FILE).doc)[0]!.if ?? '';
+    expect(cond).toMatch(/github\.ref\s*==\s*'refs\/heads\/main'/);
   });
 
   it('STORY-097 deploy pins every action to a 40-hex commit and supabase/setup-cli to CLI 3.7.0', () => {
