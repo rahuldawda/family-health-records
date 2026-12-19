@@ -2,9 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, joinWithInvite, parseInviteLink, signInWithGoogle,
-  type AuthPort, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
+  type AuthPort, type Backend, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
-import type { Backend, ConsentRecord } from './backend-api.ts';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle } from './Heading.tsx';

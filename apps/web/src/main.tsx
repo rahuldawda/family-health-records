@@ -2,10 +2,9 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { createSessionManager } from '@fhr/core';
+import { createBackend, createSessionManager } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
-import { createBackend } from './backend-api.ts';
 import { createGoogleFactory } from './google-port.ts';
 import { takeGoogleReturn } from './google-redirect.ts';
 import { createSessionStore } from './session-store.ts';
@@ -27,8 +26,10 @@ function takeInviteToken(): string | null {
   return t && INVITE_TOKEN.test(t) ? t : null;
 }
 const initialInviteToken = takeInviteToken();
-const googleReturn = takeGoogleReturn(location.hash, sessionStorage);
-if (googleReturn) history.replaceState(null, '', location.pathname);
+// Clear the hash first whenever it looks like a Google return, keeping the value in a local variable (L1).
+const returnedHash = /(^|[#&])(id_token|error|state)=/.test(location.hash) ? location.hash : '';
+if (returnedHash) history.replaceState(null, '', location.pathname);
+const googleReturn = returnedHash ? takeGoogleReturn(returnedHash, sessionStorage) : null;
 
 const backend = createBackend({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' });
 const store = createSessionStore(localStorage);
@@ -36,7 +37,8 @@ const manager = createSessionManager({
   store,
   refresh: (rt) => backend.refresh(rt),
   // The server ends a session with the access token; the refresh token is what stops working afterwards.
-  revoke: async () => { const cur = await store.load(); if (cur) await backend.logout(cur.accessToken); },
+  // L6: getAccessToken() refreshes an expired access token first, so the logout call is authorised and really ends the server session.
+  revoke: async () => { const token = await manager.getAccessToken(); if (token) await backend.logout(token); },
   now: () => Date.now(),
   wipeCache: async () => { /* the web keeps no health data in the browser (ADR-006 item 8) */ },
 });

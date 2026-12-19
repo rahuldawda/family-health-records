@@ -1,7 +1,10 @@
-// The web app's only network client: Supabase Auth (token, logout), the three Edge Functions and one read of the caller's own consent
+// The apps' network client (web and mobile; fetch is injected): Supabase Auth (token, logout), the three Edge Functions and one read of the caller's own consent
 // record. Plain fetch, so the only origins contacted are our own and the Supabase project (strict CSP connect-src). The invite token
 // travels only in a POST body to /functions/v1/*; no request carries a cookie or a referrer. Nothing here logs.
-import type { AuthResult, BackendResult, ConsentResult, RefreshResult, Session } from '@fhr/core';
+import type { ConsentResult } from './consent-flow.ts';
+import type { BackendResult } from './join-invite.ts';
+import type { RefreshResult, Session } from './session.ts';
+import type { AuthResult } from './signin.ts';
 
 export interface BackendOptions { url: string; publishableKey: string; fetchFn?: typeof fetch; nowSeconds?: () => number }
 export type PreviewResult =

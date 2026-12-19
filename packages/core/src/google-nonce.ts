@@ -1,10 +1,19 @@
 // Per-attempt Google nonce (STORY-085, THREAT_MODEL F6). Supabase Auth compares sha256hex(the raw nonce it is sent) with the
 // token's `nonce` claim (GoTrue v2.199.0 token_oidc.go:302-304). So Google gets sha256hex(raw), and Auth and prepare-invite get raw.
 // The raw nonce and the ID token are never logged. There is no Math.random fallback: without a CSPRNG the attempt fails.
-import { sha256hex } from './sha256.ts';
 import type { GoogleResult } from './signin.ts';
 
-export type RandomBytes = (n: number) => Uint8Array;
+export type RandomBytes = (n: number) => Uint8Array | Promise<Uint8Array>;
+/** SHA-256 as lower-case hex. Injected: WebCrypto on the web, expo-crypto on Android (Hermes has no crypto.subtle). No hand-rolled hash. */
+export type Sha256Hex = (input: string) => Promise<string>;
+export interface NonceDeps { randomBytes?: RandomBytes; sha256Hex?: Sha256Hex }
+
+const defaultSha256Hex: Sha256Hex = async (input) => {
+  const c = (globalThis as { crypto?: { subtle?: { digest(a: string, d: Uint8Array): Promise<ArrayBuffer> } } }).crypto;
+  if (!c?.subtle) throw new Error('no_sha256');
+  const d = new Uint8Array(await c.subtle.digest('SHA-256', new TextEncoder().encode(input)));
+  return Array.from(d, (x) => x.toString(16).padStart(2, '0')).join('');
+};
 const defaultRandom: RandomBytes = (n) => {
   const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
   if (!c?.getRandomValues) throw new Error('no_csprng');
@@ -24,24 +33,23 @@ export function base64url(bytes: Uint8Array): string {
 }
 
 /** 32 random bytes (256 bits) as base64url, and its sha256 hex. */
-export async function newNonce(randomBytes: RandomBytes = defaultRandom): Promise<{ raw: string; hashed: string }> {
-  const raw = base64url(randomBytes(32));
-  return { raw, hashed: sha256hex(raw) };
+export async function newNonce(deps: NonceDeps = {}): Promise<{ raw: string; hashed: string }> {
+  const raw = base64url(await (deps.randomBytes ?? defaultRandom)(32));
+  return { raw, hashed: await (deps.sha256Hex ?? defaultSha256Hex)(raw) };
 }
 
-export interface GoogleIdTokenOptions {
+export interface GoogleIdTokenOptions extends NonceDeps {
   /** The platform call: shows Google's prompt with the HASHED nonce and resolves to the ID token. */
   requestIdToken(hashedNonce: string): Promise<string>;
   /** Event names only. */
   log?(event: string): void;
-  randomBytes?: RandomBytes;
 }
 
 const isNetworkError = (e: unknown) => e instanceof TypeError || (e instanceof Error && /network|fetch failed|offline/i.test(e.message));
 
 export async function getGoogleIdToken(o: GoogleIdTokenOptions): Promise<GoogleResult> {
   let nonce: { raw: string; hashed: string };
-  try { nonce = await newNonce(o.randomBytes); } catch { o.log?.('google.no_csprng'); return { ok: false, reason: 'failed' }; }
+  try { nonce = await newNonce(o); } catch { o.log?.('google.no_csprng'); return { ok: false, reason: 'failed' }; }
   try {
     const idToken = await o.requestIdToken(nonce.hashed);
     o.log?.('google.token_received');
