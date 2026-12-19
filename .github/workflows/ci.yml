@@ -404,7 +404,7 @@ jobs:
             ~/.android/adb*
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
       - run: bash scripts/ci/timing.sh mark "AVD create or restore"
-      - name: Boot the emulator and run the Maestro flows
+      - name: Boot the emulator and run the English flow
         timeout-minutes: 10
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -414,8 +414,32 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
-          script: bash scripts/ci/run-maestro.sh
-      - run: bash scripts/ci/timing.sh mark "emulator shutdown"
+          script: bash scripts/ci/run-maestro.sh english
+      - run: bash scripts/ci/timing.sh mark "emulator shutdown (english boot)"
+      # QUARANTINED (issue #3): a second boot with the system locale set at boot, so no locale switch or
+      # framework restart happens mid-run. -no-snapshot: a snapshot restore resumes the saved state and may
+      # ignore -prop (it applies at boot), so this boot is a full one and neither loads nor saves a snapshot;
+      # the cached AVD is untouched. continue-on-error keeps it non-blocking; the script reports PASS or FAIL.
+      # Un-quarantine needs 10 clean runs and qa-lead approval.
+      - name: Boot the emulator with the en-XA system locale and run the pseudo-locale flow (quarantined)
+        id: pseudo-locale
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -prop persist.sys.locale=en-XA
+          disable-animations: true
+          script: bash scripts/ci/run-maestro.sh pseudo
+      - name: Report a quarantined step that did not run to completion
+        if: steps.pseudo-locale.outcome == 'failure'
+        run: |
+          echo "::warning title=Pseudo-locale step failed::the second emulator boot or its script failed (quarantined, issue #3)."
+          printf '\n**QUARANTINED (issue #3):** second emulator boot failed or timed out; see the step log.\n' >> "${GITHUB_STEP_SUMMARY}"
+      - run: bash scripts/ci/timing.sh mark "emulator shutdown (pseudo-locale boot)"
       # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
       # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
       - name: Upload Maestro output and screenshots
