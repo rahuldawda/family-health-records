@@ -17,10 +17,11 @@ Evidence:
   - Tab order on SI-1 and CN-2 matches the spec.
 - Mobile: reviewed from code only. There is no emulator in this session.
 
-## Verdict: CHANGES NEEDED (2 blocking, 13 non-blocking)
+## Verdict: CHANGES NEEDED (1 blocking, 13 non-blocking)
 
-The verdict becomes APPROVE once the 2 blocking items land and the mobile screenshots listed at the end match this code.
-Those two fixes then need only a diff check, not a full review.
+Update after writing: B4 landed in `502556f` ("I have an invite link"), so finding 1 is resolved.
+The verdict becomes APPROVE once finding 2 lands and the mobile screenshots listed at the end match this code.
+That fix then needs only a diff check, not a full review.
 
 ## Walkthrough: a 70-year-old joining (Android, from code)
 1. She taps the invite link in WhatsApp. SI-2 "You are invited" shows Ravi, the family name and the count, with "Join". Pass.
@@ -43,13 +44,13 @@ repeating the four steps.
 | B1 | Lock screen with no screen lock / a failed check | Resolved. `LockScreen.tsx` has `problem`. The banner is a live region. "Open phone settings" and "Sign in again with Google" are there (team lead decision B). It never unlocks. Wording: finding 3 |
 | B2 | Turning the lock off failed silently | Resolved. `decideLockToggleWithReason` gives `needs_screen_lock` and `not_confirmed` (tested in `STORY-078.lock-reason.test.ts`). The 72 dp row is one switch target. The description and "Then come back and turn this on." are added |
 | B3 | No on-screen Back, screens not wired in | Resolved. `AppRoot.tsx` wires every screen. A labelled `BackButton` is on Settings, Your privacy, Policy and Use an invite |
-| B4 | "I have an invite link or QR code" with no scanner | **Open** (finding 1). The SI-10 title is fixed ("Use an invite") |
+| B4 | "I have an invite link or QR code" with no scanner | Resolved in `502556f`. The button and the SI-4 how-to say "I have an invite link". The SI-10 title is "Use an invite" |
 | B5 | Web sign-in pages not at the Calm scale | Resolved. `.page-calm` gives 22 px text and 64 px targets on SI-1, SI-2, sign-in-again, SI-3 and SI-4. Confirmed in the screenshots |
 
 ## Findings
 
 ### Blocking
-1. **Android SI-1, SI-4 and SI-10, `signin.welcome.useInvite` and `signin.inviteOnly.haveLink`.** The button still reads
+1. **RESOLVED in `502556f`.** Android SI-1, SI-4 and SI-10, `signin.welcome.useInvite` and `signin.inviteOnly.haveLink`. The button still reads
    "I have an invite link or QR code", and SI-10 has no scanner. A person holding a QR code lands on a paste field and
    fails on her first try. The team lead says the change is coming (qa-lead first changes the assertion, then the
    catalogue). Change both strings, to "I have an invite link" and "...or choose "I have an invite link" on the first
