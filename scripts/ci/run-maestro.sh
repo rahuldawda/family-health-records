@@ -35,8 +35,14 @@ wait_until_ready() { # $1: the system_server pid from before the restart
   local old="$1" pid=""
   for _ in $(seq 1 90); do
     pid="$(system_server_pid)"
-    if [ -n "$pid" ] && [ "$pid" != "$old" ] && adb shell dumpsys window 2> /dev/null | grep -E 'mCurrentFocus=.*[Ll]auncher' > /dev/null; then
+    if [ -n "$pid" ] && [ "$pid" != "$old" ] \
+      && [ "$(adb shell getprop init.svc.bootanim 2> /dev/null | tr -d '\r')" = "stopped" ] \
+      && adb shell pm path "${APP_ID}" > /dev/null 2>&1 \
+      && adb shell dumpsys window 2> /dev/null | grep -E 'mCurrentFocus=.*[Ll]auncher' > /dev/null; then
       adb shell input keyevent 82 > /dev/null 2>&1 || true # dismiss a keyguard if one shows
+      # Settle time for Maestro's on-device driver, which talks to services that come up just after
+      # the launcher: without it the next flow died with "Unknown error" in 3 s (run 50501125931).
+      sleep 10
       return 0
     fi
     sleep 2
