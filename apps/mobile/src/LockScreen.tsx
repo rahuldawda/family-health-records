@@ -1,14 +1,31 @@
 import { useTranslation } from 'react-i18next';
-import { Body, Button, Screen, Title } from './kit.tsx';
+import { Banner, Body, Button, Screen, Title } from './kit.tsx';
 
-/** CM-6 Locked: nothing from the app, no health text, one button. Cancelling the system prompt returns here. */
-export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
+export interface LockScreenProps {
+  onUnlock: () => void;
+  /** no_screen_lock: the phone has none now (never unlock); failed: the check did not work. */
+  problem?: 'no_screen_lock' | 'failed' | null;
+  onOpenSystemSettings?: () => void;
+  /** Wipes the session and the offline copy, then runs the normal Google sign-in. */
+  onSignInAgain?: () => void;
+}
+
+/** CM-6 Locked: nothing from the app, no health text. Cancelling the system prompt returns here. */
+export function LockScreen({ onUnlock, problem = null, onOpenSystemSettings, onSignInAgain }: LockScreenProps) {
   const { t } = useTranslation();
   return (
     <Screen>
       <Title testID="lock-screen">{t('lock.title')}</Title>
       <Body>{t('lock.hint')}</Body>
+      {problem === 'no_screen_lock' ? <Banner error testID="lock-problem">{t('lock.noLockNow')}</Banner> : null}
+      {problem === 'failed' ? <Banner error testID="lock-problem">{t('lock.failed')}</Banner> : null}
       <Button kind="primary" testID="lock-unlock" onPress={onUnlock} label={t('lock.unlock')} />
+      {problem === 'no_screen_lock' ? (
+        <>
+          <Button kind="outlined" testID="lock-open-system-settings" onPress={onOpenSystemSettings ?? (() => {})} label={t('lock.openSettings')} />
+          <Button kind="outlined" testID="lock-sign-in-again" onPress={onSignInAgain ?? (() => {})} label={t('lock.signInAgain')} />
+        </>
+      ) : null}
     </Screen>
   );
 }

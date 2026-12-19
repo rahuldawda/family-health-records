@@ -1,0 +1,266 @@
+// The Android app's root: one state machine over the slice 2 screens (sign-in, invite deep link, consent, join, Home, settings, lock).
+// No decisions of its own: sign-in, joining, consent order, lock timing and the lock toggle are @fhr/core's. This file only connects the
+// screens to the adapters (src/services.ts). Links (https invite links, the E2E debug link) are read here through expo-linking, because
+// +native-intent.ts keeps Expo Router on "/".
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-native';
+import * as Linking from 'expo-linking';
+import { useTranslation } from 'react-i18next';
+import {
+  CONSENT_VERSIONS, createAppLock, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
+} from '@fhr/core';
+import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
+import { ConsentSettings } from './ConsentSettings.tsx';
+import { HomeScreen } from './HomeScreen.tsx';
+import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
+import { InviteProblemScreen, InviteScreen, UseInviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
+import { LockScreen } from './LockScreen.tsx';
+import { PolicyScreen } from './PolicyScreen.tsx';
+import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
+import { SettingsScreen } from './SettingsScreen.tsx';
+import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
+import { SettingsLoading } from './kit.tsx';
+import { E2E, WEB_ORIGIN, backend, deviceAuth, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
+
+type Preview = { kind: 'ok'; preview: InvitePreview } | { kind: 'failed' } | { kind: 'unusable' };
+const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
+const security = createScreenSecurity(secureWindow);
+
+const accessToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? '';
+const authPort: AuthPort = {
+  async signInWithIdToken(i) {
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: i.token, nonce: i.nonce });
+    if (!error) return { ok: true };
+    if (error.name === 'AuthRetryableFetchError') throw new TypeError('fetch failed'); // core reads a thrown network error as "offline"
+    return { ok: false, error: { message: error.message, status: error.status } };
+  },
+};
+
+export function AppRoot() {
+  const { t } = useTranslation();
+  const [screen, setScreen] = useState<ScreenName>('boot');
+  const [signedIn, setSignedIn] = useState(false);
+  const signedInRef = useRef(false);
+  const [status, setStatus] = useState<SignInStatus>('idle');
+  const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [previewResult, setPreviewResult] = useState<{ token: string; value: Preview } | null>(null);
+  const [problem, setProblem] = useState<ProblemKind>('unknown');
+  const [joinBusy, setJoinBusy] = useState(false);
+  const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
+  const [policyOpen, setPolicyOpen] = useState(false);
+  const [lock, setLock] = useState<AppLock | null>(null);
+  const [, setTick] = useState(0);
+  const bump = () => setTick((n) => n + 1);
+  const [lockProblem, setLockProblem] = useState<'no_screen_lock' | 'failed' | null>(null);
+  const [explain, setExplain] = useState<LockExplain>(null);
+  const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
+  const [consentTry, setConsentTry] = useState(0);
+  const [windowSecure, setWindowSecure] = useState(false);
+
+  const device = useMemo(() => deviceAuth({ message: t('lock.hint'), cancelLabel: t('common.notNow') }), [t]);
+  const preview: Preview | null = previewResult && previewResult.token === inviteToken ? previewResult.value : null;
+  const snap = lock?.snapshot();
+  const locked = signedIn && (snap?.locked ?? true);
+  const unusable = screen === 'invite' && preview?.kind === 'unusable';
+  const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
+
+  const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
+  const leaveInvite = useCallback(() => { setInviteToken(null); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
+
+  const handleUrl = useCallback((url: string) => {
+    if (E2E && url.startsWith('fhr-e2e://')) { void import('./google-standin.ts').then((m) => m.handleStandinLink(url)); return; }
+    const parsed = parseInviteLink(url, { allowedOrigins: inviteOrigins });
+    if (!parsed) return;
+    if (signedInRef.current) { setProblem('member'); setScreen('problem'); return; }
+    setInviteToken(parsed.token); setJoinError(null); setScreen('invite');
+  }, []);
+
+  // Boot: the lock preference, the stored session, then the link that opened the app.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const on = await lockPreference.load();
+      const { data } = await supabase.auth.getSession();
+      if (!live) return;
+      setLock(createAppLock({ now: () => Date.now(), enabled: on }));
+      setIn(!!data.session);
+      setScreen(data.session ? 'home' : 'signin');
+      const url = await Linking.getInitialURL();
+      if (url && live) handleUrl(url);
+    })();
+    const sub = Linking.addEventListener('url', (e) => handleUrl(e.url));
+    const { data: auth } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => (SECURE_SCREENS.has(s) ? 'signin' : s)); }
+    });
+    return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
+  }, [handleUrl, setIn]);
+
+  // The app lock follows the app going to the background and coming back (core decides: 5 minutes).
+  useEffect(() => {
+    if (!lock) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') lock.background();
+      else if (s === 'active') lock.foreground();
+      bump();
+    });
+    return () => sub.remove();
+  }, [lock]);
+
+  // FLAG_SECURE: a secure screen draws only once the window is secure (fail closed).
+  useEffect(() => {
+    let live = true;
+    void security.show(effective).then((ok) => { if (live) setWindowSecure(SECURE_SCREENS.has(effective) ? ok : false); });
+    return () => { live = false; };
+  }, [effective]);
+
+  // The invite preview, once per token.
+  useEffect(() => {
+    if (screen !== 'invite' || !inviteToken || preview) return;
+    let live = true;
+    const done = (value: Preview) => { if (live) setPreviewResult({ token: inviteToken, value }); };
+    backend.invitePreview(inviteToken).then(
+      (r) => done(r.ok ? { kind: 'ok', preview: { familyName: r.familyName, inviterFirstName: r.inviterFirstName, memberCount: r.memberCount } } : r.code === 'rate_limited' ? { kind: 'failed' } : { kind: 'unusable' }),
+      () => done({ kind: 'failed' }),
+    );
+    return () => { live = false; };
+  }, [screen, inviteToken, preview]);
+
+  // The person's own consent record for Settings, Your privacy.
+  useEffect(() => {
+    if (screen !== 'settingsPrivacy') return;
+    let live = true;
+    void (async () => {
+      const token = await accessToken();
+      const r = token ? await backend.myPrivacyConsent(token).catch(() => null) : null;
+      if (live) setConsentRec(r ?? 'failed');
+    })();
+    return () => { live = false; };
+  }, [screen, consentTry]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (locked) return true; // the lock screen has no way back
+      if (policyOpen) { setPolicyOpen(false); return true; }
+      if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
+      if (screen === 'settings') { setScreen('home'); return true; }
+      if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [locked, policyOpen, screen, leaveInvite]);
+
+  async function doSignIn() {
+    setStatus('busy');
+    const r = await signInWithGoogle({ google, auth: authPort });
+    if (r.status === 'signed_in') { setStatus('idle'); setIn(true); setScreen('home'); }
+    else if (r.status === 'invite_only') { setStatus('idle'); setScreen('inviteOnly'); }
+    else setStatus(r.status === 'cancelled' ? 'idle' : r.status);
+  }
+
+  async function runJoin(token: string, consent: ConsentResult) {
+    setJoinBusy(true); setJoinError(null);
+    const r = await joinWithInvite({
+      token, consent, google, auth: authPort,
+      prepareInvite: (i) => backend.prepareInvite(i),
+      redeemInvite: async (i) => backend.redeemInvite(await accessToken(), i),
+      discardSession: async () => { await supabase.auth.signOut({ scope: 'local' }); },
+    });
+    setJoinBusy(false);
+    if (r.status === 'joined') { setInviteToken(null); setIn(true); setScreen('home'); }
+    else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
+    else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
+    else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
+  }
+
+  async function signOut() {
+    await supabase.auth.signOut({ scope: 'local' });
+    setIn(false); setStatus('idle'); setScreen('signin');
+  }
+
+  async function unlock() {
+    if (!lock) return;
+    lock.requestUnlock();
+    const r = await device.authenticate();
+    if (r === 'success') { lock.authSucceeded(); setLockProblem(null); }
+    else { lock.authCancelled(); setLockProblem(r === 'unavailable' ? 'no_screen_lock' : r === 'failed' ? 'failed' : null); }
+    bump();
+  }
+
+  async function signInAgain() {
+    // The phone has no screen lock now: the lock cannot be answered. Wipe the session (there is no offline copy yet) and sign in afresh.
+    await supabase.auth.signOut({ scope: 'local' });
+    lock?.setEnabled(false);
+    await lockPreference.save(false);
+    setLockProblem(null); setIn(false); setScreen('signin'); bump();
+    void doSignIn();
+  }
+
+  async function toggleLock(wantOn: boolean) {
+    if (!lock) return;
+    const r = await decideLockToggleWithReason({ current: lock.snapshot().enabled, wantOn, deviceHasScreenLock: await device.deviceHasScreenLock(), authenticate: () => device.authenticate() });
+    lock.setEnabled(r.enabled);
+    await lockPreference.save(r.enabled);
+    setExplain(r.explain);
+    bump();
+  }
+
+  if (screen === 'boot' || !lock) return null;
+  if (SECURE_SCREENS.has(effective) && !windowSecure) return null;
+
+  let body;
+  if (locked) {
+    body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
+  } else if (screen === 'signin') {
+    body = <SignInScreen status={status} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
+  } else if (screen === 'inviteOnly') {
+    body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
+  } else if (screen === 'useInvite') {
+    body = <UseInviteScreen allowedOrigins={inviteOrigins} onBack={() => setScreen('signin')} onToken={(tok) => { setInviteToken(tok); setScreen('invite'); }} />;
+  } else if (screen === 'invite') {
+    body = (
+      <InviteScreen
+        preview={preview?.kind === 'ok' ? preview.preview : null} loading={!preview} failed={preview?.kind === 'failed'} error={joinError}
+        onJoin={() => setScreen('consent')} onNotNow={leaveInvite} onRetry={() => setPreviewResult(null)}
+      />
+    );
+  } else if (screen === 'problem' || unusable) {
+    body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
+  } else if (screen === 'consent' && inviteToken) {
+    body = (
+      <ConsentFlowScreen
+        textVersions={TEXT_VERSIONS} memberCount={preview?.kind === 'ok' ? preview.preview.memberCount : 0} busy={joinBusy} error={joinError}
+        onClosed={leaveInvite} onAcknowledged={(c) => void runJoin(inviteToken, c)} onOpenPolicy={() => setPolicyOpen(true)}
+      />
+    );
+  } else if (screen === 'settings') {
+    body = (
+      <SettingsScreen
+        enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
+        onOpenPrivacy={() => { setConsentRec(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
+      />
+    );
+  } else if (screen === 'settingsPrivacy') {
+    body = consentRec && consentRec !== 'failed' ? (
+      <ConsentSettings
+        agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
+        onDeleteAccount={() => { if (WEB_ORIGIN) void NativeLinking.openURL(`${WEB_ORIGIN}/delete-account`); }}
+      />
+    ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
+  } else {
+    body = <HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} />;
+  }
+
+  return (
+    <>
+      {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (WEB_ORIGIN) void NativeLinking.openURL(`${WEB_ORIGIN}/delete-account`); }} /> : null}
+      {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
+      <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>{body}</View>
+    </>
+  );
+}
+
+function HomeBlank({ onBack, failed, onRetry }: { onBack: () => void; failed: boolean; onRetry: () => void }) {
+  const { t } = useTranslation();
+  return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('signin.invite.loading')} />;
+}

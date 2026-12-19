@@ -2,6 +2,7 @@
 // Calm scale (22 sp text, 64 dp buttons) is used for everyone on sign-in, invite and lock screens: no look has been chosen yet (design-manager approved).
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, typeCalm } from '@fhr/ui';
 
@@ -27,13 +28,13 @@ export function Screen({ children }: { children: ReactNode }) {
 export function Title({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
   const c = useColors();
   return (
-    <Text accessibilityRole="header" testID={testID} style={[styles.title, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+    <Text accessibilityRole="header" testID={testID} style={[styles.title, { color: error ? c.error : c.onSurface }]}>{error ? <ErrorIcon /> : null}{children}</Text>
   );
 }
 
-export function Body({ children, testID, muted }: { children: ReactNode; testID?: string; muted?: boolean }) {
+export function Body({ children, testID, muted, live }: { children: ReactNode; testID?: string; muted?: boolean; live?: boolean }) {
   const c = useColors();
-  return <Text testID={testID} style={[styles.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
+  return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
 }
 
 export function Heading({ children }: { children: ReactNode }) {
@@ -45,8 +46,26 @@ export function Banner({ children, testID, error }: { children: ReactNode; testI
   const c = useColors();
   return (
     <View testID={testID} accessibilityLiveRegion="polite" style={[styles.banner, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
-      <Text style={[styles.body, { color: error ? c.onErrorContainer : c.onPrimaryContainer }]}>{children}</Text>
+      <Text style={[styles.body, { color: error ? c.onErrorContainer : c.onPrimaryContainer }]}>{error ? <ErrorIcon /> : null}{children}</Text>
     </View>
+  );
+}
+
+/** A decorative mark next to error words; the words carry the meaning, so TalkBack skips it. */
+function ErrorIcon() {
+  const { t } = useTranslation();
+  return <Text importantForAccessibility="no" accessibilityElementsHidden>{t('common.iconError')} </Text>;
+}
+
+/** Labelled Back: arrow icon plus the word, 64 dp (design-manager B3). */
+export function BackButton({ onPress, testID }: { onPress: () => void; testID?: string }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} testID={testID} onPress={onPress} style={[styles.button, { borderColor: 'transparent', flexDirection: 'row', alignSelf: 'flex-start' }]}>
+      <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[2] }]}>{t('common.iconBack')}</Text>
+      <Text style={[styles.buttonText, { color: c.primary }]}>{t('common.back')}</Text>
+    </Pressable>
   );
 }
 
@@ -77,3 +96,14 @@ const styles = StyleSheet.create({
   },
   buttonText: { fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: weight(typeCalm.label.weight), textAlign: 'center' },
 });
+
+/** A settings sub-screen waiting for its data, with a labelled Back. */
+export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string }) {
+  return (
+    <Screen>
+      <BackButton testID="settings-back" onPress={p.onBack} />
+      <Title>{p.title}</Title>
+      {p.failed ? <Button kind="primary" onPress={p.onRetry} label={p.retry} /> : <Body>{p.loading}</Body>}
+    </Screen>
+  );
+}

@@ -7,7 +7,7 @@ export interface InvitePreview { familyName: string; inviterFirstName: string; m
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
-    <main className="page">
+    <main className="page page-calm">
       <PageTitle>{t('signin.invite.title')}</PageTitle>
       <div data-testid="invite-preview">
         {p.preview ? (
@@ -25,7 +25,10 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       </div>
       {p.error ? <p role="alert" className="banner banner-error">{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</p> : null}
       {p.failed ? (
-        <button type="button" className="btn btn-primary" onClick={p.onRetry}>{t('common.tryAgain')}</button>
+        <>
+          <button type="button" className="btn btn-primary" onClick={p.onRetry}>{t('common.tryAgain')}</button>
+          <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
+        </>
       ) : (
         <>
           <button type="button" className="btn btn-primary" data-testid="invite-join" aria-disabled={!p.preview} onClick={() => { if (p.preview) p.onJoin(); }}>{t('signin.invite.cta')}</button>
@@ -44,7 +47,7 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   const { t } = useTranslation();
   const title = kind === 'expired' ? t('signin.problem.expired') : kind === 'used' ? t('signin.problem.used') : kind === 'member' ? t('signin.problem.member') : t('signin.problem.unknown');
   return (
-    <main className="page">
+    <main className="page page-calm">
       <div data-testid="invite-problem">
         <PageTitle className="page-title page-title-error">{title}</PageTitle>
         {kind === 'member' ? null : <p>{t('signin.problem.ask')}</p>}

@@ -56,6 +56,7 @@ export async function getGoogleIdToken(o: GoogleIdTokenOptions): Promise<GoogleR
     return { ok: true, idToken, nonce: nonce.raw };
   } catch (e) {
     if (e instanceof Error && e.message === 'cancelled') { o.log?.('google.cancelled'); return { ok: false, reason: 'cancelled' }; }
+    if (e instanceof Error && e.message === 'no_account') { o.log?.('google.no_account'); return { ok: false, reason: 'no_account' }; }
     if (isNetworkError(e)) { o.log?.('google.no_network'); return { ok: false, reason: 'no_network' }; }
     o.log?.('google.failed');
     return { ok: false, reason: 'failed' };

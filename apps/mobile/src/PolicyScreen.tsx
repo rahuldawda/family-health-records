@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { CONSENT_VERSIONS } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import type { ReactNode } from 'react';
-import { Body, Button, Heading, Screen, Title } from './kit.tsx';
+import { BackButton, Body, Button, Heading, Screen, Title } from './kit.tsx';
 
 function Block({ b, onDeleteAccount }: { b: PolicyBlock; onDeleteAccount: () => void }) {
   const { t } = useTranslation();
@@ -20,6 +20,7 @@ export function PolicyScreen({ onBack, onDeleteAccount }: { onBack: () => void; 
   const { t } = useTranslation();
   return (
     <Screen>
+      <BackButton testID="policy-back" onPress={onBack} />
       <Title testID="privacy-policy-title">{t('policy.title')}</Title>
       <Body>{t('policy.updated')}</Body>
       <Body>{t('policy.version', { version: CONSENT_VERSIONS.privacy_notice })}</Body>
@@ -30,7 +31,6 @@ export function PolicyScreen({ onBack, onDeleteAccount }: { onBack: () => void; 
           {s.blocks.map((b, i) => <Block key={i} b={b} onDeleteAccount={onDeleteAccount} />)}
         </Section>
       ))}
-      <Button kind="primary" testID="policy-back" onPress={onBack} label={t('common.back')} />
     </Screen>
   );
 }

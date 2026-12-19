@@ -6,7 +6,13 @@
     "tryAgain": "Try again",
     "continue": "Continue",
     "notNow": "Not now",
-    "labelValue": "{{label}}: {{value}}"
+    "labelValue": "{{label}}: {{value}}",
+    "iconBack": "←",
+    "iconError": "!",
+    "iconTick": "✓",
+    "iconInfo": "ℹ",
+    "iconDelete": "✖",
+    "iconLabel": "{{icon}} {{label}}"
   },
   "disclaimer": {
     "footer": "Not a medical device; consult a doctor."

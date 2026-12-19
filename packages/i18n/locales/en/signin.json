@@ -47,6 +47,9 @@
       "body": "Ask your family for an invite link",
       "saved": "We did not save anything about you.",
       "haveLink": "Have a link? Open the link in the message your family sent you, or choose \"I have an invite link or QR code\" on the first screen."
+    },
+    "use": {
+      "title": "Use an invite"
     }
   }
 }

@@ -36,7 +36,7 @@
     "keep": {
       "title": "How long we keep it",
       "p1": "If you ask us to delete your account, your data, backup copies included, is gone within 30 days of your request. You can change your mind for 7 days.",
-      "p2": "Deleted reports stay in the bin for 30 days.",
+      "p2": "Deleted reports stay in the Trash for 30 days.",
       "p3": "If you sign in with Google but do not finish joining, we keep your name and email from Google for up to 24 hours and then remove them. No account, profile or record is stored before you agree and join.",
       "p4": "An invite works for 7 days. Nightly backup copies are kept for 7 days.",
       "p5": "The record of who opened what is kept for 12 months.",

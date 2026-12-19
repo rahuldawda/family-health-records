@@ -7,6 +7,12 @@
     "on": "On",
     "off": "Off",
     "needsScreenLock": "Your phone needs a screen lock first",
-    "openSettings": "Open phone settings"
+    "openSettings": "Open phone settings",
+    "desc": "Ask for your fingerprint, face or phone PIN when you open the app after 5 minutes away.",
+    "thenTurnOn": "Then come back and turn this on.",
+    "notConfirmed": "We could not check it was you. Try again.",
+    "noLockNow": "This phone has no screen lock now. Set one in phone settings to open the app.",
+    "failed": "That did not work. Try again.",
+    "signInAgain": "Sign in again with Google"
   }
 }

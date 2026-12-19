@@ -23,7 +23,6 @@
       "agree": "I agree",
       "reason": "Tick the box to continue",
       "decline": "No, do not join",
-      "joined": "When a new person joins, they can see everything in the family, including your reports.",
       "withdraw": "You can change your mind at any time: Settings, Your privacy, Delete my account. That means leaving the family and deleting your data."
     },
     "role": {
@@ -64,7 +63,7 @@
       },
       "backup": {
         "title": "Backup",
-        "body": "Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. Files are not backed up. Deleted files stay in the bin for 30 days."
+        "body": "Every night the database is copied, locked with a secret key, and kept for 7 days at Backblaze. Files are not backed up. Deleted files stay in the Trash for 30 days."
       },
       "noAi": {
         "title": "No cloud AI",

@@ -1,5 +1,5 @@
 // STORY-085 web production Google step (react-developer's own test; the redirect flow is UNVERIFIED against Google, see src/google-redirect.ts).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildGoogleAuthUrl, createRedirectGoogle, portFromReturn, takeGoogleReturn, type Store } from '../src/google-redirect.ts';
 
 const mem = (): Store & { data: Map<string, string> } => {
@@ -20,7 +20,7 @@ describe('STORY-085 web Google redirect', () => {
     let url = '';
     const g = createRedirectGoogle({ clientId: 'cid', redirectUri: 'https://app.example.test/', store, navigate: (u) => { url = u; } });
     void g.forIntent({ kind: 'signin' }).getIdToken();
-    await new Promise((r) => setTimeout(r, 0));
+    await vi.waitFor(() => expect(url).not.toBe(''));
     const q = new URL(url).searchParams;
     const pending = JSON.parse(store.getItem('fhr.google')!) as { raw: string; state: string };
     expect(q.get('nonce')).not.toBe(pending.raw);

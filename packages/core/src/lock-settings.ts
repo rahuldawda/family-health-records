@@ -20,3 +20,20 @@ export async function decideLockToggle(i: LockToggleInput): Promise<LockToggleRe
   const r = await i.authenticate();
   return { enabled: r !== 'success', explain: null };
 }
+
+/** What the settings screen explains after a toggle: no screen lock on the phone, or the phone could not confirm the person. A cancel is silent. */
+export type LockExplain = 'needs_screen_lock' | 'not_confirmed' | null;
+
+/**
+ * decideLockToggle plus the reason a turn-off did not happen: `unavailable` (the phone has no screen lock now) and `failed` (the check
+ * did not work) are told to the person; `cancelled` stays silent. The decision itself is decideLockToggle's.
+ */
+export async function decideLockToggleWithReason(i: LockToggleInput): Promise<{ enabled: boolean; explain: LockExplain }> {
+  let last: AuthResult | null = null;
+  const r = await decideLockToggle({ ...i, authenticate: async () => { last = await i.authenticate(); return last; } });
+  if (r.explain === null && r.enabled && !i.wantOn) {
+    if (last === 'unavailable') return { enabled: true, explain: 'needs_screen_lock' };
+    if (last === 'failed') return { enabled: true, explain: 'not_confirmed' };
+  }
+  return r;
+}

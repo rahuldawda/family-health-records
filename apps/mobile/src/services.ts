@@ -1,0 +1,31 @@
+// The app's real adapters, built once. Imported only by the app root (never by unit tests): it needs the native modules and the
+// EXPO_PUBLIC_* values, which Metro inlines only when read as literal `process.env.EXPO_PUBLIC_*` expressions.
+import * as LocalAuthentication from 'expo-local-authentication';
+import * as ScreenCapture from 'expo-screen-capture';
+import * as SecureStore from 'expo-secure-store';
+import { createBackend } from '@fhr/core';
+import { createDeviceAuth } from './device-auth.ts';
+import { createMobileGoogleAdapter } from './google.ts';
+import { allowedInviteOrigins } from './invite-origins.ts';
+import { createSecureWindow } from './secure-window.ts';
+import { supabase } from './supabase.ts';
+
+export const E2E = process.env.EXPO_PUBLIC_E2E_STANDIN === '1';
+export const WEB_ORIGIN = process.env.EXPO_PUBLIC_WEB_ORIGIN;
+export const inviteOrigins = allowedInviteOrigins({ webOrigin: process.env.EXPO_PUBLIC_WEB_ORIGIN, e2e: process.env.EXPO_PUBLIC_E2E_STANDIN });
+
+export const backend = createBackend({
+  url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+  publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+});
+export const google = createMobileGoogleAdapter();
+export const secureWindow = createSecureWindow(ScreenCapture);
+export { supabase };
+
+export const deviceAuth = (prompt: { message: string; cancelLabel: string }) => createDeviceAuth(LocalAuthentication, prompt);
+
+const LOCK_KEY = 'fhr_applock';
+export const lockPreference = {
+  async load(): Promise<boolean> { try { return (await SecureStore.getItemAsync(LOCK_KEY)) === '1'; } catch { return true; /* fail closed */ } },
+  async save(on: boolean): Promise<void> { await SecureStore.setItemAsync(LOCK_KEY, on ? '1' : '0'); },
+};

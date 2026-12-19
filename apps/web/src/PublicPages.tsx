@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CONSENT_VERSIONS } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
-import { navigate, onLinkClick } from './router.ts';
+import { hasInAppHistory, navigate, onLinkClick } from './router.ts';
 
 /** Header and footer of the public pages. No app shell, no script from anyone else, no request to Google. */
 function PublicFrame({ title, children }: { title: string; children: ReactNode }) {
@@ -13,7 +13,10 @@ function PublicFrame({ title, children }: { title: string; children: ReactNode }
     <>
       <a className="skip" href="#main">{t('public.skip')}</a>
       <header className="public-header"><a className="link" href="/" onClick={onLinkClick('/')}>{t('public.home')}</a></header>
-      <main id="main" className="page">{children}</main>
+      <main id="main" className="page">
+        {hasInAppHistory() ? <button type="button" className="btn btn-text btn-back" data-testid="public-back" onClick={() => history.back()}>{t('common.back')}</button> : null}
+        {children}
+      </main>
       <footer className="public-footer">
         <nav aria-label={t('public.navLabel')}>
           <a className="link" href="/privacy" onClick={onLinkClick('/privacy')}>{t('public.privacyLink')}</a>

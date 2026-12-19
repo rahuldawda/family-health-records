@@ -6,7 +6,7 @@ import { InviteLinkField } from './InviteLinkField.tsx';
 export function InviteOnlyScreen({ onBack, onUseInviteLink }: { onBack: () => void; onUseInviteLink: (value: string) => boolean | void }) {
   const { t } = useTranslation();
   return (
-    <main className="page">
+    <main className="page page-calm">
       <PageTitle testId="invite-only-title">{t('signin.inviteOnly.title')}</PageTitle>
       <p>{t('signin.inviteOnly.body')}</p>
       <p>{t('signin.inviteOnly.saved')}</p>

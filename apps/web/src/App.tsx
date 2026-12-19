@@ -48,6 +48,8 @@ export function App({ s }: { s: Services }) {
   const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
   const [problem, setProblem] = useState<ProblemKind | null>(null);
   const [resuming, setResuming] = useState(false);
+  // After a Google redirect that fails, the consent the person already gave is kept, so they do not repeat the four steps.
+  const [savedConsent, setSavedConsent] = useState<ConsentResult | null>(null);
 
   const authPort: AuthPort = useMemo(() => ({
     async signInWithIdToken(i) {
@@ -68,7 +70,7 @@ export function App({ s }: { s: Services }) {
       redeemInvite: async (i) => s.backend.redeemInvite((await s.manager.getAccessToken()) ?? '', i),
       discardSession: () => s.manager.signOut(),
     });
-    setJoinBusy(false); setResuming(false);
+    setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
     if (st === 'joined') { setInviteToken(null); setConsentOpen(false); signedIn(); }
     else if (st === 'member') { setProblem('member'); setAuth('in'); }
@@ -121,7 +123,7 @@ export function App({ s }: { s: Services }) {
     return () => { live = false; };
   }, [route, auth, inviteToken, previewTry, previewKey, resuming, s]);
 
-  const leaveInvite = () => { setInviteToken(null); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
+  const leaveInvite = () => { setSavedConsent(null); setInviteToken(null); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
   const useInviteLink = (value: string): boolean => {
     const p = parseInviteLink(value, { allowedOrigins: [s.origin] });
     if (!p) return false;
@@ -151,7 +153,7 @@ export function App({ s }: { s: Services }) {
     return (
       <InviteScreen
         preview={preview.kind === 'ok' ? preview.preview : null} loading={preview.kind === 'loading'} failed={preview.kind === 'failed'} error={joinError}
-        onJoin={() => setConsentOpen(true)} onNotNow={leaveInvite} onRetry={() => setPreviewTry((n) => n + 1)}
+        onJoin={() => { if (savedConsent && inviteToken) void runJoin(inviteToken, savedConsent, s.google.forIntent({ kind: 'join', inviteToken, consent: savedConsent })); else setConsentOpen(true); }} onNotNow={leaveInvite} onRetry={() => setPreviewTry((n) => n + 1)}
       />
     );
   }
@@ -190,7 +192,7 @@ function PrivacySettingsPage({ s }: { s: Services }) {
     })();
     return () => { live = false; };
   }, [s, again]);
-  if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} onDeleteAccount={() => navigate('/delete-account')} />;
+  if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} onDeleteAccount={() => navigate('/delete-account')} onBack={() => navigate('/settings')} />;
   return (
     <main className="page">
       <PageTitle>{t('privacy.title')}</PageTitle>

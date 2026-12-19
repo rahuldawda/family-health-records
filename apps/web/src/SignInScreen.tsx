@@ -15,7 +15,7 @@ export function SignInScreen({ onContinueWithGoogle, onUseInviteLink, status = '
   const { t } = useTranslation();
   const busy = status === 'busy';
   return (
-    <main className="page">
+    <main className="page page-calm">
       <PageTitle>{t('signin.welcome.title')}</PageTitle>
       <p>{t('signin.welcome.body1')}</p>
       <p>{t('signin.welcome.body2')}</p>

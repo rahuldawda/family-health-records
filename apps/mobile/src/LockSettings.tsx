@@ -1,36 +1,45 @@
-import { Switch, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { space } from '@fhr/ui';
+import { radius, space } from '@fhr/ui';
 import { Banner, Body, Button, Heading, Screen, useColors } from './kit.tsx';
 
 export interface LockSettingsProps {
   enabled: boolean;
-  /** Set by core's decideLockToggle when the phone has no screen lock. The lock is never silently skipped. */
-  explain: 'needs_screen_lock' | null;
+  /** From core's decideLockToggleWithReason. The lock is never silently skipped. */
+  explain: 'needs_screen_lock' | 'not_confirmed' | null;
   onToggle: (wantOn: boolean) => void;
   onOpenSystemSettings: () => void;
+  /** Other settings rows, drawn under the lock section inside the same screen. */
+  children?: ReactNode;
 }
 
-/** Settings, Lock the app (STORY-078 AC6, AC7): one switch with On/Off in words, and a plain explanation when the phone has no screen lock. */
-export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings }: LockSettingsProps) {
+/** Settings, Lock the app (STORY-078 AC6, AC7): the whole 72 dp row is one switch with On/Off in words. */
+export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children }: LockSettingsProps) {
   const { t } = useTranslation();
   const c = useColors();
   return (
     <Screen>
       <Heading>{t('lock.setting')}</Heading>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, marginBottom: space[4] }}>
-        <Body>{enabled ? t('lock.on') : t('lock.off')}</Body>
-        <Switch
-          testID="lock-toggle" value={enabled} onValueChange={onToggle} accessibilityLabel={t('lock.setting')}
-          trackColor={{ true: c.primary, false: c.outline }} thumbColor={c.surface}
-        />
-      </View>
+      <Body muted>{t('lock.desc')}</Body>
+      <Pressable
+        accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} onPress={() => onToggle(!enabled)}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
+      >
+        <Text style={{ fontSize: 22, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
+        <View pointerEvents="none">
+          <Switch testID="lock-toggle" value={enabled} accessibilityLabel={t('lock.setting')} trackColor={{ true: c.primary, false: c.outline }} thumbColor={c.surface} />
+        </View>
+      </Pressable>
       {explain === 'needs_screen_lock' ? (
         <>
           <Banner testID="lock-explain" error>{t('lock.needsScreenLock')}</Banner>
+          <Body>{t('lock.thenTurnOn')}</Body>
           <Button kind="primary" testID="lock-open-system-settings" onPress={onOpenSystemSettings} label={t('lock.openSettings')} />
         </>
       ) : null}
+      {explain === 'not_confirmed' ? <Banner testID="lock-explain" error>{t('lock.notConfirmed')}</Banner> : null}
+      {children}
     </Screen>
   );
 }

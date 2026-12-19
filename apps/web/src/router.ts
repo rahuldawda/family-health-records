@@ -9,8 +9,11 @@ const PATHS: Record<string, RouteName> = {
 export const routeOf = (pathname: string): RouteName => PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home';
 
 const EVENT = 'fhr:navigate';
+let pushed = false;
+/** True once the person has moved inside the app, so a Back button on a public page has somewhere to go. */
+export const hasInAppHistory = (): boolean => pushed;
 export function navigate(path: string, replace = false): void {
-  if (replace) history.replaceState(null, '', path); else history.pushState(null, '', path);
+  if (replace) history.replaceState(null, '', path); else { history.pushState(null, '', path); pushed = true; }
   window.dispatchEvent(new Event(EVENT));
 }
 

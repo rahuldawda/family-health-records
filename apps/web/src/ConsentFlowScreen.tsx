@@ -58,7 +58,6 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             <ul className="list">
               {roleKeys.map((r) => <li key={r.name}><strong>{t(r.name)}</strong> {t(r.meaning)}</li>)}
             </ul>
-            <p>{t('consent.family.joined')}</p>
             <p>{t('consent.family.leave')}</p>
             <p>{t('consent.family.withdraw')}</p>
           </>

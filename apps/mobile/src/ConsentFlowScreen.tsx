@@ -32,10 +32,13 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   return (
     <Screen>
       <Body testID="consent-step" muted>{t('consent.step', { n })}</Body>
-      <View testID="consent-body" accessible>
+      {step === 'what_we_keep' ? <Title>{t('consent.what.title')}</Title> : null}
+      {step === 'family_visibility' ? <Title>{t('consent.family.title')}</Title> : null}
+      {step === 'where_data_lives' ? <Title>{t('consent.where.title')}</Title> : null}
+      {step === 'please_read' ? <Title>{t('consent.read.title')}</Title> : null}
+      <View testID="consent-body" accessible={step !== 'where_data_lives'}>
         {step === 'what_we_keep' ? (
           <>
-            <Title>{t('consent.what.title')}</Title>
             <Body>{t('consent.what.b1')}</Body><Body>{t('consent.what.b2')}</Body><Body>{t('consent.what.b3')}</Body><Body>{t('consent.what.b4')}</Body><Body>{t('consent.what.b5')}</Body>
             <Body>{t('consent.what.why')}</Body>
             <Body>{t('consent.what.promise')}</Body>
@@ -44,18 +47,15 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         ) : null}
         {step === 'family_visibility' ? (
           <>
-            <Title>{t('consent.family.title')}</Title>
             <Body>{t('consent.family.body')}</Body>
             <Body>{t('consent.family.count', { count: p.memberCount })}</Body>
             {roleKeys.map((r) => <Body key={r.name}>{t('common.labelValue', { label: t(r.name), value: t(r.meaning) })}</Body>)}
-            <Body>{t('consent.family.joined')}</Body>
             <Body>{t('consent.family.leave')}</Body>
             <Body>{t('consent.family.withdraw')}</Body>
           </>
         ) : null}
         {step === 'where_data_lives' ? (
           <>
-            <Title>{t('consent.where.title')}</Title>
             <Heading>{t('consent.where.files.title')}</Heading><Body>{t('consent.where.files.body')}</Body>
             <Heading>{t('consent.where.db.title')}</Heading><Body>{t('consent.where.db.body')}</Body>
             <Heading>{t('consent.where.phone.title')}</Heading><Body>{t('consent.where.phone.body')}</Body>
@@ -66,7 +66,6 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         ) : null}
         {step === 'please_read' ? (
           <>
-            <Title>{t('consent.read.title')}</Title>
             <Body>{t('consent.read.body')}</Body>
             <Body>{t('consent.read.bold')}</Body>
           </>
@@ -87,11 +86,11 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             onPress={() => act(() => flow.setUnderstood(!ticked))}
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: 64, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
           >
-            <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent' }} />
+            <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <Text importantForAccessibility="no" style={{ color: c.onPrimary, fontSize: 22, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}</View>
             <Text style={{ flex: 1, fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, color: c.onSurface }}>{t('consent.family.understood')}</Text>
           </Pressable>
           <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
-          {ticked ? null : <Body testID="consent-reason" muted>{t('consent.family.reason')}</Body>}
+          {ticked ? null : <Body testID="consent-reason" muted live>{t('consent.family.reason')}</Body>}
           <Button kind="outlined" testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />
           <Button kind="text" testID="consent-back" onPress={() => act(() => { flow.back(); })} label={t('common.back')} />
         </>

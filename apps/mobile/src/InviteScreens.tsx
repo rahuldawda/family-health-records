@@ -2,7 +2,7 @@ import { TextInput } from 'react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseInviteLink } from '@fhr/core';
-import { Banner, Body, Button, Screen, Title, useColors } from './kit.tsx';
+import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
 import { radius, space, typeCalm } from '@fhr/ui';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
@@ -24,7 +24,10 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       )}
       {p.error ? <Banner error>{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Banner> : null}
       {p.failed ? (
-        <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} />
+        <>
+          <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} />
+          <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
+        </>
       ) : (
         <>
           <Button kind="primary" testID="invite-join" disabled={!p.preview} onPress={p.onJoin} label={t('signin.invite.cta')} />
@@ -59,7 +62,7 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
   const [invalid, setInvalid] = useState(false);
   return (
     <Screen>
-      <Title>{t('signin.paste.title')}</Title>
+      <Title>{t('signin.use.title')}</Title>
       <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
       <TextInput
@@ -73,7 +76,7 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
         onPress={() => { const r = parseInviteLink(value, { allowedOrigins }); if (r) onToken(r.token); else setInvalid(true); }}
       />
       <Body muted>{t('signin.paste.none')}</Body>
-      <Button kind="text" onPress={onBack} label={t('common.back')} />
+      <BackButton testID="use-invite-back" onPress={onBack} />
     </Screen>
   );
 }
