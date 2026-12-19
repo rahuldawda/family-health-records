@@ -98,6 +98,7 @@ Official documentation was not reachable from the QA sandbox on 19 Dec 2026 (`su
 | 4 redeem writes two consent records | pgTAP `STORY-091_consent_record.test.sql`, `STORY-067_redeem_invite.test.sql`, `STORY-067.accept-invite.int.test.ts` |
 | 5 no client insert, update or delete except through `withdraw_my_consent()` | pgTAP `STORY-091_consent_record.test.sql` (privileges, real attempts as the account itself and as another account, rewriting text version, granted_at, account; withdrawal sets only `withdrawn_at` on the caller's two rows, repeat is harmless, others untouched, owner with members refused, anon refused, the withdrawer's profile disappears for other members) |
 | 6 no live consent means no group | pgTAP `STORY-091_consent_record.test.sql` (second family isolation both ways, `app.my_group_id()` null for a withdrawn or a missing consent; profiles and groups return 0 rows; no write accepted; the owner is unaffected; positive control first) |
+| (privacy text: sign-ins that never join are removed after 24 hours) | `backend/supabase/functions/tests/STORY-091.orphan-purge.int.test.ts`: orphan older than 24 h removed with their claim, younger kept, a member never removed, exact counts, secret-gated. Fails until `remove-orphan-auth-users` is implemented (a stub today; the protected `STORY-082.purge-stubs` still holds on an empty database) |
 | 7 settings show policy, date agreed, delete link | `apps/mobile/test/STORY-091.consent-settings.test.tsx`, `apps/web/test/STORY-091.consent-settings.test.tsx` |
 
 ## 3. packages/core contract (CI job `unit`)
@@ -172,12 +173,13 @@ CI wiring to write (devops-release): start the stand-in in `functions`, `web-e2e
 4. Hook: `[auth.hook.before_user_created] enabled, uri = "pg-functions://postgres/public/<fn>"`, a `function(event jsonb) returns jsonb` granted to `supabase_auth_admin`; reject with `{"error":{"http_code":403,"message":"invite_only"}}`; the client sees 403 `{"code":403,"error_code":"unknown","msg":"invite_only"}`; the hook runs only on user creation.
 5. `enable_signup = false` blocks before the hook (`hooks.go:100-104`, 422 `signup_disabled`), so it must be `true`.
 6. Seeding `auth.users (id, email)` works (also shown by the pgTAP runs on 19 Dec 2026).
+7. Hook event fields, confirmed by the backend engineer on the real stack (GoTrue v2.199.0): provider is `event->'user'->'app_metadata'->>'provider'` (`google`; also `providers = ["google"]`); the Google subject is `event->'user'->'user_metadata'->>'provider_id'` (= `sub`); email is `event->'user'->>'email'`; issuer is `user_metadata.iss`; `identities` is empty at hook time and must not be used. pgTAP pins: a claimed email through provider `apple`, or with no provider, is rejected.
+8. Auth accepts a sign-in when neither the request nor the token has a nonce (`token_oidc.go:296-300`, real 200). So `prepare-invite` refusing a token with no nonce claim and a request with no nonce is the only nonce enforcement; `STORY-067.accept-invite.int.test.ts` pins it.
 **Still UNVERIFIED (nobody could read the vendor pages):**
-7. The event JSON the hook receives beyond `user.email` and `user.app_metadata.provider` (the pgTAP tests use only `user.email`), and whether a non-google `provider` field is reliable (the "non-google provider is refused" pgTAP test waits for the backend engineer to confirm the field).
-8. expo-secure-store: the 2048-byte value limit and the key character set (the fake enforces them defensively); expo-screen-capture `preventScreenCaptureAsync` setting `FLAG_SECURE`; the device-credential fallback of expo-local-authentication or BiometricPrompt. All three are behind adapters.
-9. That Maestro can type into the system credential prompt (`STORY-078-app-lock.yaml`), and `extendedWaitUntil` with an invisible marker as a plain wait.
-10. That `supabase functions serve` output can be appended to `FUNCTIONS_LOG_FILE` by the CI step.
-11. Whether Auth invalidates a short-lived access token at logout (the H2 post-logout test is marked UNVERIFIED and may need to expect the token to stay valid until it expires; the refresh token is revoked, which the M11 tests pin).
+9. expo-secure-store: the 2048-byte value limit and the key character set (the fake enforces them defensively); expo-screen-capture `preventScreenCaptureAsync` setting `FLAG_SECURE`; the device-credential fallback of expo-local-authentication or BiometricPrompt. All three are behind adapters.
+10. That Maestro can type into the system credential prompt (`STORY-078-app-lock.yaml`), and `extendedWaitUntil` with an invisible marker as a plain wait.
+11. That `supabase functions serve` output can be appended to `FUNCTIONS_LOG_FILE` by the CI step.
+12. Whether Auth invalidates a short-lived access token at logout (the H2 post-logout test is marked UNVERIFIED and may need to expect the token to stay valid until it expires; the refresh token is revoked, which the M11 tests pin).
 
 ## 10. Protection proposal (for the team lead; I do not edit the protected list)
 Add to `.claude/protected-tests.txt` (comment: "Slice 2 sign-in, invites, lock and consent, proposed by qa-lead 19 Dec 2026, contract docs/testing/SLICE2_ACCEPTANCE.md"):
@@ -197,6 +199,7 @@ backend/supabase/functions/tests/STORY-085.standin-signin.int.test.ts
 backend/supabase/functions/tests/STORY-086.bootstrap.int.test.ts      (after Q3 is decided)
 backend/supabase/functions/tests/STORY-086.invite-only.int.test.ts
 backend/supabase/functions/tests/STORY-091.no-rows-before-consent.int.test.ts
+backend/supabase/functions/tests/STORY-091.orphan-purge.int.test.ts
 backend/supabase/functions/tests/helpers/flow.ts
 backend/supabase/tests/STORY-067_redeem_invite.test.sql
 backend/supabase/tests/STORY-086_invite_only.test.sql
@@ -253,8 +256,7 @@ Resolved 19 Dec 2026 (team lead): Q1 = A; Q2 = the spike answered it (stand-in a
 Open now:
 - **Doctor Mode with app lock off** (owner; section 1a). Options: A) leaving is immediate (tested today); B) leaving needs the device credential even when app lock is off; C) Doctor Mode cannot be opened while app lock is off. Recommendation: B for a health app handed to a stranger, but it changes OD-004, so the owner decides.
 - **Claim bound to the Google `sub`** (section 11): needs the session identity shape; backend-engineer.
-- **Non-google provider in the hook** (pgTAP): waiting for the backend engineer to confirm the provider field.
-- **Whether Auth invalidates an access token at logout** (section 9, item 11).
+- **Whether Auth invalidates an access token at logout** (section 9, item 12).
 - **Disagreements with the team lead's list, none blocking:** (1) the "post-logout token cannot redeem" test is kept but marked UNVERIFIED because a short-lived JWT may stay valid until it expires; if so, the test should expect 200 and the control becomes server-side session revocation. (2) `ops/backup.sh` is explicitly allowed in the stand-in scan: it says "stand-in" about the S3 double; the scan also proves it carries no sign-in switch. (3) I kept `FHR_TEST_OIDC_JWKS_URL` only; there is no issuer variable any more.
 
 ## 13. Known limits of these tests

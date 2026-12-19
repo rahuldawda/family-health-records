@@ -218,6 +218,17 @@ describe('STORY-067 accept an invite: claim, sign-in, redeem', () => {
     expect(await claims()).toEqual([]);
   });
 
+  it('STORY-067 AC2 / F6 (nonce) neither the request nor the token has a nonce: refused at prepare-invite (Auth would accept such a sign-in, token_oidc.go:296-300, so this is the only enforcement)', async () => {
+    const token = await newInvite(db);
+    const idNoNonce = await idToken('sister', 'unused', { omitNonce: true });
+    const withoutNonceField = await fn('prepare-invite', { token, google_id_token: idNoNonce });
+    expect(withoutNonceField.status).toBe(401);
+    expect(await err(withoutNonceField)).toBe('id_token_invalid');
+    const emptyNonce = await prepare(token, idNoNonce, '');
+    expect(emptyNonce.status).toBe(401);
+    expect(await claims()).toEqual([]);
+  });
+
   it('STORY-067 M1 the ID token is checked before the invite state: an expired invite with a bad-signature token answers 401 id_token_invalid, a used invite with not.a.jwt answers 401', async () => {
     const expired = await newInvite(db, { expiresAt: `now() - interval '1 second'` });
     const used = await newInvite(db, { used: true });

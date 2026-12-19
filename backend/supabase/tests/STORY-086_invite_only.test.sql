@@ -3,7 +3,7 @@
 -- app.has_live_claim(email, now) is exact at the 10-minute boundary. Run with `supabase test db`.
 -- Seed columns used: only those named in SLICE2_ACCEPTANCE.md 4.0; every other column must be nullable or defaulted.
 begin;
-select plan(58);
+select plan(60);
 
 -- ---------- schema the tests rely on
 select has_table('public', 'accounts', 'STORY-086 accounts exists');
@@ -106,6 +106,8 @@ select is(public.hook_before_user_created('{"user":{"email":"stranger@example.te
 select ok(public.hook_before_user_created('{"user":{"email":"stranger@example.test"},"metadata":{}}'::jsonb) #>> '{error,message}' like '%invite_only%', 'STORY-086 AC1 the rejection message contains invite_only');
 select is(public.hook_before_user_created('{"metadata":{}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 an event with no user is rejected, not an exception');
 select is(public.hook_before_user_created('{"user":{"app_metadata":{}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC1 a user with no email is rejected');
+select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test","app_metadata":{"provider":"apple"}}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 H1 a claimed email arriving through provider apple is rejected (hook field user.app_metadata.provider, confirmed on GoTrue v2.199.0)');
+select is(public.hook_before_user_created('{"user":{"email":"hookok@example.test"}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 H1 a claimed email with no provider in the event is rejected');
 select is(public.hook_before_user_created(null) #>> '{error,http_code}', '403', 'STORY-086 AC7 a null event is rejected (fail closed), not an exception');
 select is(public.hook_before_user_created('{"user":{"email":"usedlive@example.test"}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC4 the hook refuses a claim whose invite was used');
 select is(public.hook_before_user_created('{"user":{"email":"oldlive@example.test"}}'::jsonb) #>> '{error,http_code}', '403', 'STORY-086 AC4 the hook refuses a claim whose invite expired');
