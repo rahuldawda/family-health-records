@@ -481,7 +481,7 @@ jobs:
       - name: Positive control, the E2E APK holds the test switch the release check looks for
         run: node scripts/ci/check-release-artefacts.mjs --expect-found --apk "${APK_PATH}"
       - name: Target SDK and permissions check
-        run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
+        run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md" --e2e-network-config
       # Emulator-only: sign with a key generated here and thrown away with the runner. The real
       # signing key never reaches a pull_request job (ADR-008).
       - name: Sign for the emulator when the build is unsigned

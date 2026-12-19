@@ -47,13 +47,46 @@ export function checkApk(o: { badging: string; allowedPermissions: string[] }): 
  * Fails on usesCleartextTraffic=true, and on ANY networkSecurityConfig (the release build declares none; the test build's 10.0.2.2 entry
  * lives in one, so its presence in a release APK means test configuration leaked in, and a library-supplied one needs a review first).
  */
-export function checkNoCleartext(manifestTree: string): { ok: boolean; errors: string[] } {
+export function checkNoCleartext(manifestTree: string, o: { allowE2eConfig?: boolean } = {}): { ok: boolean; errors: string[] } {
   const errors: string[] = [];
   const attr = (name: string) => manifestTree.split(/\r?\n/).find((l) => new RegExp(`android:${name}\\b|res/android:${name}\\b`).test(l));
   const cleartext = attr('usesCleartextTraffic');
   if (cleartext && /=\s*(true|\(type 0x12\)0xffffffff)\s*$/.test(cleartext.trim())) errors.push('the manifest sets usesCleartextTraffic=true; release builds allow no cleartext traffic');
-  if (attr('networkSecurityConfig')) errors.push('the manifest declares a networkSecurityConfig; release builds declare none (test-build cleartext rules must not ship)');
+  const nscCount = manifestTree.split(/\r?\n/).filter((l) => /android:networkSecurityConfig\b/.test(l)).length;
+  if (o.allowE2eConfig) {
+    // Test build only (--e2e-network-config): exactly one reference is allowed; the file it must name is checked by checkE2eNetworkConfig.
+    if (nscCount !== 1) errors.push(`the manifest must declare exactly one networkSecurityConfig in the test build, found ${nscCount}`);
+  } else if (attr('networkSecurityConfig')) errors.push('the manifest declares a networkSecurityConfig; release builds declare none (test-build cleartext rules must not ship)');
   if (/cleartextTrafficPermitted/.test(manifestTree)) errors.push('cleartextTrafficPermitted appears in the manifest');
+  return { ok: errors.length === 0, errors };
+}
+
+export const E2E_NSC_FILE = 'res/xml/fhr_e2e_network_security_config.xml';
+
+/**
+ * The only cleartext allowance the test build may carry. `tree` is `aapt2 dump xmltree <apk> --file res/xml/fhr_e2e_network_security_config.xml`
+ * (null when the file is missing). Requires exactly one domain-config with cleartextTrafficPermitted=true, exactly one <domain> equal to
+ * 10.0.2.2 with includeSubdomains=false, and no base-config.
+ */
+export function checkE2eNetworkConfig(tree: string | null): { ok: boolean; errors: string[] } {
+  if (tree === null) return { ok: false, errors: [`${E2E_NSC_FILE} is missing or unreadable`] };
+  const errors: string[] = [];
+  const lines = tree.split(/\r?\n/);
+  const truthy = /=\s*(true|\(type 0x12\)0xffffffff)\b/;
+  const falsy = /=\s*(false|\(type 0x12\)0x0)\b/;
+  const elems = (name: string) => lines.filter((l) => new RegExp(`^\\s*E: ${name}(\\s|\\()`).test(l)).length;
+  if (elems('base-config') > 0) errors.push('the test network security config has a base-config');
+  if (elems('debug-overrides') > 0 || elems('trust-anchors') > 0 || elems('pin-set') > 0) errors.push('the test network security config has elements other than one domain-config');
+  const dcs = elems('domain-config');
+  if (dcs !== 1) errors.push(`the test network security config must have exactly one domain-config, found ${dcs}`);
+  const dcLine = lines.find((l) => /cleartextTrafficPermitted/.test(l));
+  if (!dcLine || !truthy.test(dcLine) || lines.filter((l) => /cleartextTrafficPermitted/.test(l)).length !== 1) errors.push('the domain-config must set cleartextTrafficPermitted=true exactly once');
+  const doms = elems('domain');
+  if (doms !== 1) errors.push(`the test network security config must have exactly one domain, found ${doms}`);
+  const texts = lines.filter((l) => /^\s*T: /.test(l)).map((l) => /^\s*T: ['"]?([^'"]*?)['"]?\s*(\(|$)/.exec(l)?.[1]?.trim() ?? '');
+  if (texts.length !== 1 || texts[0] !== '10.0.2.2') errors.push('the only domain must be 10.0.2.2');
+  const inc = lines.filter((l) => /includeSubdomains/.test(l));
+  if (inc.length !== 1 || !falsy.test(inc[0]!)) errors.push('the domain must set includeSubdomains=false');
   return { ok: errors.length === 0, errors };
 }
 
@@ -80,11 +113,15 @@ function main(argv: string[]): number {
     return 1;
   }
   const res = checkApk({ badging: r.stdout, allowedPermissions: allowed });
-  const x = spawnSync('aapt2', ['dump', 'xmltree', apk, '--file', 'AndroidManifest.xml'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const e2e = args.includes('--e2e-network-config'); // the E2E build only; the strict check is the default
+  const tree = (file: string) => spawnSync('aapt2', ['dump', 'xmltree', apk, '--file', file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const x = tree('AndroidManifest.xml');
   const clear = x.error || x.status !== 0
     ? { ok: false, errors: [`aapt2 dump xmltree failed: ${x.error?.message ?? (x.stderr.trim() || `exit ${x.status}`)}`] }
-    : checkNoCleartext(x.stdout);
-  const errors = [...res.errors, ...clear.errors];
+    : checkNoCleartext(x.stdout, { allowE2eConfig: e2e });
+  const nsc = e2e ? tree(E2E_NSC_FILE) : null;
+  const nscRes = nsc ? checkE2eNetworkConfig(nsc.error || nsc.status !== 0 ? null : nsc.stdout) : { ok: true, errors: [] as string[] };
+  const errors = [...res.errors, ...clear.errors, ...nscRes.errors];
   console.log(errors.length === 0 ? 'ok' : errors.join('\n'));
   return errors.length === 0 ? 0 : 1;
 }

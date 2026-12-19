@@ -1,6 +1,6 @@
 // STORY-085 / STORY-067 (test build only): cleartext HTTP is allowed for 10.0.2.2 in the E2E build and never in a release build.
 import { describe, expect, it, vi } from 'vitest';
-import { checkNoCleartext } from '../scripts/check-target-sdk.ts';
+import { checkE2eNetworkConfig, checkNoCleartext } from '../scripts/check-target-sdk.ts';
 import { E2E_INVITE_ORIGIN, e2eIntentFilters, networkSecurityConfigXml } from '../plugins/with-e2e-network.ts';
 import { allowedInviteOrigins } from '../src/invite-origins.ts';
 
@@ -57,5 +57,40 @@ describe('STORY-085 release APK cleartext check', () => {
   });
   it('STORY-085 fails any networkSecurityConfig', () => {
     expect(checkNoCleartext(tree('      A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f150001')).ok).toBe(false);
+  });
+});
+
+describe('STORY-085 --e2e-network-config (the test build only)', () => {
+  const nsc = (o: { domains?: string[]; sub?: string; base?: boolean; clear?: string } = {}) => [
+    'N: android=http://schemas.android.com/apk/res/android',
+    '  E: network-security-config (line=2)',
+    ...(o.base ? ['    E: base-config (line=3)'] : []),
+    '    E: domain-config (line=4)',
+    `      A: cleartextTrafficPermitted=${o.clear ?? 'true'} (Raw: "true")`,
+    ...(o.domains ?? ['10.0.2.2']).flatMap((d) => [
+      '      E: domain (line=5)',
+      `        A: includeSubdomains=${o.sub ?? 'false'} (Raw: "false")`,
+      `        T: '${d}'`,
+    ]),
+  ].join('\n');
+  it('STORY-085 accepts the exact test config', () => {
+    expect(checkE2eNetworkConfig(nsc())).toEqual({ ok: true, errors: [] });
+    expect(checkE2eNetworkConfig(nsc({ clear: '(type 0x12)0xffffffff', sub: '(type 0x12)0x0' })).ok).toBe(true);
+  });
+  it('STORY-085 rejects an extra domain, another domain, includeSubdomains=true, a base-config, cleartext off and a missing file', () => {
+    expect(checkE2eNetworkConfig(nsc({ domains: ['10.0.2.2', 'example.test'] })).ok).toBe(false);
+    expect(checkE2eNetworkConfig(nsc({ domains: ['example.test'] })).ok).toBe(false);
+    expect(checkE2eNetworkConfig(nsc({ sub: 'true' })).ok).toBe(false);
+    expect(checkE2eNetworkConfig(nsc({ base: true })).ok).toBe(false);
+    expect(checkE2eNetworkConfig(nsc({ clear: 'false' })).ok).toBe(false);
+    expect(checkE2eNetworkConfig(null).ok).toBe(false);
+  });
+  const ref = '      A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f150001';
+  const mtree = (extra: string) => `N: android=http://schemas.android.com/apk/res/android\n  E: manifest\n    E: application\n${extra}`;
+  it('STORY-085 the manifest may reference one config with the flag, none without it, and never usesCleartextTraffic=true', () => {
+    expect(checkNoCleartext(mtree(ref), { allowE2eConfig: true }).ok).toBe(true);
+    expect(checkNoCleartext(mtree(ref)).ok).toBe(false);
+    expect(checkNoCleartext(mtree(''), { allowE2eConfig: true }).ok).toBe(false);
+    expect(checkNoCleartext(mtree(`${ref}\n      A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=true`), { allowE2eConfig: true }).ok).toBe(false);
   });
 });
