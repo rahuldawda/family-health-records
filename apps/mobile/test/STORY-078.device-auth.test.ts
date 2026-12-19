@@ -17,7 +17,8 @@ describe('STORY-078 device authentication', () => {
   it('STORY-078 AC4 cancel, lockout, failure and a thrown error never succeed', async () => {
     expect(await createDeviceAuth(la({ success: false, error: 'user_cancel' }), p).authenticate()).toBe('cancelled');
     expect(await createDeviceAuth(la({ success: false, error: 'lockout' }), p).authenticate()).toBe('failed');
-    expect(await createDeviceAuth(la({ success: false, error: 'not_available' }), p).authenticate()).toBe('unavailable');
+    expect(await createDeviceAuth(la({ success: false, error: 'not_available' }, 0), p).authenticate()).toBe('unavailable');
+    expect(await createDeviceAuth(la({ success: false, error: 'not_available' }, 3), p).authenticate()).toBe('failed');
     expect(await createDeviceAuth(la('throw'), p).authenticate()).toBe('failed');
   });
   it('STORY-078 AC6 a phone with no screen lock is reported, an error reads as no lock', async () => {
