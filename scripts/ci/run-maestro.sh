@@ -40,14 +40,31 @@ restore_state() {
 }
 trap restore_state EXIT
 
+# On a failed flow, show why the screen was empty or wrong: crashes, JS and native errors, and the foreground activity. The app only holds
+# synthetic test data in CI; lines with a JWT (eyJ) or a Bearer header are still dropped, so no token reaches the log. Never fails the script.
+dump_diagnostics() { # $1: flow name
+  {
+    echo "::group::diagnostics after a failed flow: $1"
+    echo "--- crash buffer (adb logcat -b crash), last 80 lines"
+    adb logcat -d -b crash 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
+    echo "--- AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E, last 80 lines"
+    adb logcat -d -s AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
+    echo "--- foreground activity"
+    adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
+    echo "::endgroup::"
+  } || true
+}
+
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
+  local rc=0
   timeout "${FLOW_TIMEOUT:-120}" maestro test \
     --format junit \
     --output "${MAESTRO_OUT}/${name}.xml" \
     --debug-output "${MAESTRO_OUT}/${name}-debug" \
     "$@" \
-    "${FLOW_DIR}/${name}.yaml"
+    "${FLOW_DIR}/${name}.yaml" || rc=$?
+  if [ "${rc}" -ne 0 ]; then dump_diagnostics "${name}"; return "${rc}"; fi
   bash scripts/ci/timing.sh mark "flow ${name}"
 }
 

@@ -87,14 +87,19 @@ export function AppRoot() {
   useEffect(() => {
     let live = true;
     void (async () => {
+      // A failure to read the stored state must never leave the app on a blank boot screen. The lock preference already fails closed
+      // (lockPreference.load); an unreadable session is treated as signed out, which shows the sign-in screen.
       const on = await lockPreference.load();
-      const { data } = await supabase.auth.getSession();
+      let hasSession = false;
+      try { hasSession = !!(await supabase.auth.getSession()).data.session; } catch { /* unreadable session: signed out */ }
       if (!live) return;
       setLock(createAppLock({ now: () => Date.now(), enabled: on }));
-      setIn(!!data.session);
-      setScreen(data.session ? 'home' : 'signin');
-      const url = await Linking.getInitialURL();
-      if (url && live) handleUrl(url);
+      setIn(hasSession);
+      setScreen(hasSession ? 'home' : 'signin');
+      try {
+        const url = await Linking.getInitialURL();
+        if (url && live) handleUrl(url);
+      } catch { /* no initial link */ }
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {

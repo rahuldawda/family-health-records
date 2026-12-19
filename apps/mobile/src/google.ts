@@ -24,6 +24,7 @@ export function createMobileGoogleAdapter(native: NativeRequestIdToken | undefin
 
 function defaultNative(): NativeRequestIdToken | undefined {
   if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') return undefined; // the stand-in replaces it above
+  // Loaded on first use, not at startup: nothing native is touched before the first sign-in tap, so a missing module cannot blank the app.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('../modules/fhr-google-signin/index.ts').requestIdToken as NativeRequestIdToken;
+  return (hashedNonce) => (require('../modules/fhr-google-signin/index.ts') as typeof import('../modules/fhr-google-signin/index.ts')).requestIdToken(hashedNonce);
 }
