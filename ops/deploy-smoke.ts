@@ -15,6 +15,9 @@ const FUNCTIONS = [
   'remove-orphan-auth-users',
 ] as const;
 
+/** Slice 3 functions, checked on top of the seven above: the job function answers 401 without x-job-secret, the others 401 without a session token. */
+export const SLICE3_FUNCTIONS = ['purge-activity-log', 'change-role', 'transfer-ownership', 'create-invite', 'list-invites'] as const;
+
 /** The 20-character project ref from a bare ref or from https://<ref>.supabase.co; null otherwise. */
 export function projectRefFrom(value: string): string | null {
   const v = value.trim();
@@ -28,7 +31,7 @@ export async function runDeploySmoke(o: {
   baseUrl: string;
   publishableKey: string;
   fetch: typeof globalThis.fetch;
-}): Promise<DeploySmokeResult> {
+}, extraFunctions: readonly string[] = []): Promise<DeploySmokeResult> {
   if (!o.baseUrl || !o.publishableKey) return { ok: false, code: 'config' };
   try {
     const ping = await o.fetch(`${o.baseUrl}/rest/v1/rpc/ping`, {
@@ -46,7 +49,7 @@ export async function runDeploySmoke(o: {
     }
     if (body !== 1) return { ok: false, code: 'ping' };
 
-    for (const name of FUNCTIONS) {
+    for (const name of [...FUNCTIONS, ...extraFunctions]) {
       const get = name === 'ops-status';
       const res = await o.fetch(`${o.baseUrl}/functions/v1/${name}`, {
         method: get ? 'GET' : 'POST',
@@ -68,7 +71,7 @@ async function main(): Promise<number> {
     baseUrl: (process.env.SUPABASE_URL ?? '').replace(/\/+$/, ''),
     publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '',
     fetch: globalThis.fetch,
-  });
+  }, SLICE3_FUNCTIONS);
   process.stdout.write(r.ok ? 'ok\n' : `error:${r.code}\n`);
   return r.ok ? 0 : 1;
 }
