@@ -16,7 +16,7 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 4. Status = icon + colour + word, beside the report's own range (tokens section 3). Unverified values are visibly distinct (hollow marker, word "Unverified"). Source-deleted values carry the words "Source deleted".
 5. Every value links to its source page ("See on report"), except when the source is deleted.
 6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8. Key mapping rule (N5): the spec names `m.<flow>.<screen>.<element>` (and `w.` for web-only) are working names. In code there is one shared catalogue in `packages/i18n/locales/en/*.json` with keys `<flow>.<...>` and no `m.`/`w.` prefix (for example `signin.*`, `family.*`, `consent.*`). Strip the prefix. Mobile and web share a key when the words are the same; a string whose words differ on one platform gets its own key (for example mobile `signin.again.body` and `signin.again.wiped`, not web `signin.status.again`).
-7. Disclaimer footer "Not a medical device; consult a doctor." sits on every screen that shows lab values, and on the visit summary, emergency card and Doctor Mode (STORY-090; placement from `CONSENT.md` C6). Key `disclaimer.footer`.
+7. Disclaimer footer (catalogue key `disclaimer.footer`, text in `packages/i18n/locales/en/disclaimer.json`) sits on every screen that shows lab values, and on the visit summary, emergency card and Doctor Mode (STORY-090; placement from `CONSENT.md` C6). Key `disclaimer.footer`.
 8. No advice and no interpretation text anywhere ("better", "worse", "improving", "normal for your age" never appear).
 9. Touch targets at least 48 dp (Calm 64 dp for primary buttons, tabs 72 dp), at least 8 dp apart. Screens shown before a look is chosen use Standard sizes (56 dp main buttons); Calm sizes apply only after Calm is chosen (owner, 20 Dec 2026, option B).
 10. The web app uses the same names. Differences: web has no camera scan, no app lock, no offline mode (OD-007, decided 19 Dec 2026: the web caches nothing), top navigation instead of a bottom bar above 768 px, and the entry button is "Show Doctor" on both platforms (REQ-027); "Doctor Mode" is the name of the screen it opens on both. STORY-029 AC-2 wording must change to match (requirements-analyst).
@@ -221,7 +221,7 @@ disabled with a reason line ("Only the owner or a caregiver can add reports for 
 | common.notRecorded | Not recorded | Empty emergency-card fields |
 | common.noneRecorded | None recorded | Empty visit-summary sections |
 | status.high / low / inRange / noRange / unverified / sourceDeleted | High / Low / In range / No range on report / Unverified / Source deleted | everywhere a value shows |
-| disclaimer.footer | Not a medical device; consult a doctor. | footer |
+| disclaimer.footer | see `disclaimer.json` (compliance wording, docs/compliance/DISCLAIMER.md) | footer |
 | update.banner | Update available: version <x> | Top of Home, dismissible, one button "Download" (STORY-089); Calm: large button |
 | lock.title | Locked | CM-6 |
 
@@ -280,7 +280,7 @@ There is no saved copy of reports, values or pages yet, so no screen may say "sa
 The web is unaffected: it caches nothing and keeps its own "Needs a connection" wording.
 
 ### 11.3 Disclaimer footer: one placement rule (S5-B1; the web mirrors it)
-`disclaimer.footer` ("Not a medical device; consult a doctor.") is the last element of the scrolling content of every screen that shows a value:
+`disclaimer.footer` (text in `disclaimer.json`) is the last element of the scrolling content of every screen that shows a value:
 1. It is never in a pinned bar, a bottom sheet handle, a snackbar or above the fold of a fixed layout. It never covers, overlaps or hides a value, a button or a chart.
 2. It is drawn in `type.bodySmall` (Doctor Mode: `type.doctor.label`; Calm: `type.calm.bodySmall`) in `color.onSurfaceVariant`, left aligned, full width, with `space.5` above it and `space.7` below it.
 3. It wraps to as many lines as it needs at 200% font. It is never cut, shortened, ellipsised or put in a scrolling marquee.

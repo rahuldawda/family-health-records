@@ -213,6 +213,9 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
 .calm { --calm-bar-h: max(72px, 2 * 8px + 32px + 4px + 1.75rem); }
 .calm-main { flex: 1; box-sizing: border-box; max-width: var(--max-line-length); width: 100%; margin: 0 auto; padding: var(--space-5) var(--space-4) calc(var(--calm-bar-h) + 16px); }
 .calm-content > * { max-width: 100%; }
+.calm-main, .calm-content { display: flex; flex-direction: column; }
+.calm-content { flex: 1; }
+.calm-grow { flex: 1; }
 /* Bar (the default below 48 rem): fixed at the bottom, three equal cells. The nav is before main in the page, so Tab goes Settings, the tabs, then the content. */
 .calm-tabs { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
 /* No word is ever split. */
