@@ -1,6 +1,6 @@
 {
-  "events": ["link_received", "invite_preview", "supabase_env_missing", "view_log_failed"],
+  "events": ["link_received", "invite_preview", "supabase_env_missing", "view_log_failed", "deletion.done", "deletion.failures"],
   "errorCodes": [
-    "ok", "origin_not_allowed", "path_not_join", "token_in_query_only", "no_fragment_token", "token_not_43_base64url", "not_a_url", "timeout", "network", "rate_limited", "invite_unusable", "build_env_not_set"
+    "ok", "origin_not_allowed", "path_not_join", "token_in_query_only", "no_fragment_token", "token_not_43_base64url", "not_a_url", "timeout", "network", "rate_limited", "invite_unusable", "build_env_not_set", "deletion_step_failed"
   ]
 }
