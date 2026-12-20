@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
+    "fflate": "0.8.4",
     "qr": "0.7.2"
   }
 }
