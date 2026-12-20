@@ -81,9 +81,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const me = token ? accountIdFromToken(token) : null;
     const r = token && me ? await api.loadFamilyRows(token) : null;
     if (!token || !r || !r.ok || !me) { setLoadOffline(r !== null && !r.ok && r.code === 'offline'); setFam('failed'); return; }
-    const [mine, gone] = await Promise.all([api.recordedProfiles(token), api.listWithdrawn(token)]);
-    const list = gone.ok ? gone.withdrawn : [];
     const built = buildFamily(r, me, todayInIndia(new Date()));
+    // The withdrawn list is a POST to the server. Ask only when a managed person (no sign-in, not waiting) is in the family: no one else can have been withdrawn, so a plain load stays read-only.
+    const mayHaveWithdrawn = (built?.people ?? []).some((x) => !x.hasSignIn && !x.waiting);
+    const [mine, gone] = await Promise.all([api.recordedProfiles(token), mayHaveWithdrawn ? api.listWithdrawn(token) : Promise.resolve(null)]);
+    const list = gone && gone.ok ? gone.withdrawn : [];
     setRecorded(new Set(mine)); setWithdrawn(list);
     for (const x of built?.people ?? []) knownNames.set(x.id, x.name);
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
