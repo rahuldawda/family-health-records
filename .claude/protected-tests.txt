@@ -334,3 +334,4 @@ backend/supabase/tests/STORY-082_purge_claim.test.sql
 backend/supabase/tests/STORY-061_restore_purging.test.sql
 backend/supabase/functions/tests/STORY-082.claim-restore-race.int.test.ts
 docs/testing/s4/amend-s4-8-purge-claim.mjs
+docs/testing/s4/amend-s4-8-claim-083.mjs
