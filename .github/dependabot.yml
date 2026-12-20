@@ -11,6 +11,24 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
+    # Ignored updates, with the reason for each (Dependabot PRs #5 and #6 were closed for these reasons).
+    # Remove an entry when the reason no longer holds, for example after an Expo SDK upgrade.
+    ignore:
+      # Expo SDK 58 pins React and React Native, and the web app pins the same React minor (19.3.x) so packages/ui has
+      # one React (ADR-001). Bump them only together, with an Expo SDK upgrade.
+      - dependency-name: "react"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+      # TypeScript 6.0.3 is the newest major that typescript-eslint 8.76.0 accepts; it does not accept 7 yet (ADR-001).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Expo packages move together with the Expo SDK (58 now). A major bump of a single expo package is not an
+      # upgrade the project can take alone; upgrade the SDK as a planned change instead (ADR-001).
+      - dependency-name: "expo*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
