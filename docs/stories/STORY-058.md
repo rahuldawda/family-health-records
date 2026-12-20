@@ -55,4 +55,4 @@ Also: the app's profile list shows exactly the profiles the server returns for e
 
 ## Out of scope
 - Per-document visibility (owner decision: not offered). Doctor share links (REQ-103).
-- Withdrawing a managed person's consent from the app (no path in slice 3; the fixture sets `withdrawn_at` directly).
+- Withdrawing a managed person's consent from the app (slice 4, team lead, 20 Dec 2026; in slice 3 the fixture sets `withdrawn_at` directly).

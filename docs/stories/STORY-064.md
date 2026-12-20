@@ -34,5 +34,5 @@ Rule (A1, team lead and compliance, 20 Dec 2026; CONSENT.md 4.1): **one server f
 ## Out of scope
 - Handover (STORY-065). Child consent and owner approval (STORY-092).
 - Deleting a managed profile (not in the PRD; open B-Q8).
-- Withdrawing a managed person's consent from the app. CONSENT.md 4.1 says a withdrawal path must exist before friends' families are invited. Not in the slice 3 cut; listed in TRACEABILITY.md.
+- Withdrawing a managed person's consent from the app. CONSENT.md 4.1 says a withdrawal path must exist before friends' families are invited. It is built in slice 4, before friends' families join (team lead, 20 Dec 2026).
 - The "Consent not recorded" chip and the "I know consent is not recorded" tick (FS-2, FS-6). Under the A1 rule they can no longer happen; the mobile-designer removes them.

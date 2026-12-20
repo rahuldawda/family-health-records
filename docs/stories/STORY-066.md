@@ -39,4 +39,4 @@ pgTAP on direct table access: `backend/supabase/tests/STORY-066_invites.test.sql
 ## Out of scope
 - Sending the invite by email or SMS from our servers.
 - Revoking or cancelling an open invite before it expires. This is an owner question, asked by the team lead on 20 Dec 2026; it stays out of scope until the owner answers.
-- The in-app QR scanner on the joining side (STORY-067 AC10; not in the slice 3 cut, S3-Q5).
+- The in-app QR scanner on the joining side (STORY-067 AC10; slice 10, S3-Q5, team lead, 20 Dec 2026).
