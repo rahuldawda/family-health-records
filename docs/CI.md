@@ -498,7 +498,7 @@ instead, which is safe but slower: approve or reject the older run first.
 
 **Smoke check** (`node ops/deploy-smoke.ts`). It calls `ping()` and checks that every ops function answers 401
 without its secret (deployed and gated). Slice 3 adds `purge-activity-log`, `change-role`, `transfer-ownership`,
-`create-invite`, `list-invites`, `save-about-you` and `get-about-you` (`SLICE3_FUNCTIONS`, passed as a second argument so the protected STORY-097 test that pins
+`create-invite`, `list-invites`, `save-about-you`, `get-about-you` and `purge-rate-limit-hits` (`SLICE3_FUNCTIONS`, passed as a second argument so the protected STORY-097 test that pins
 the original seven still holds): the job function answers 401 without `x-job-secret`, the others 401 without a session token.
 `supabase functions deploy` has no `--only` list, so it deploys every function in `config.toml`. It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
 `functions`, `network`. It sends no secret and prints no response body.
@@ -527,7 +527,7 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 | `backup.yml` | `5 2 * * *` | `bash ops/backup.sh`: `pg_dump` (custom format, session pooler) piped into `age` (public recipients only), upload to B2 `db-backups` as `db-YYYY-MM-DD.dump.age` | `backup` | STORY-098 AC1-4 |
 | `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and starts with the age header, never decrypted), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
 | `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) and `ops/bucket-private.ts` (unsigned GET on each bucket) | `usage` | STORY-099 |
-| `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed; the heartbeat needs both to succeed | `purge` | STORY-082 |
+| `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed, then `ops/purge.ts rate-limit` (`purge-rate-limit-hits`, security L9, behind `public.purge_rate_limit_hits(p_now)`) the same way; the heartbeat needs both to succeed | `purge` | STORY-082 |
 
 Rules every one of them follows (checked by `ops/test/*workflow*.test.ts`): triggers are `schedule` and
 `workflow_dispatch` only; top-level `permissions: {}` and least privilege per job; `environment: ops`; a
