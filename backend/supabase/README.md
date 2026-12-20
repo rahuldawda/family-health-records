@@ -43,6 +43,11 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   account; `under_18` for a date of birth under 18 in India; no date of birth is allowed, FS-1 asks for it). `redeem_invite` refuses a claimed profile that
   is now under 18 (403 `under_18`, nothing created) and writes a `handover` entry besides `join`. A handed-over person who types an under-18 date at FS-1
   is deleted as in STORY-100, but the managed profile is detached (account_id null), not deleted.
+- Slice 4 (S4-3): `documents`, `document_pages`, `lab_values` (design: `docs/adr/ADR-003-addendum-slice4-documents.md`). Readable by every member for the
+  profiles they can read; INSERT only, for owner and caregiver (any profile with live consent) and member (own profile); no client UPDATE or DELETE yet.
+  `documents.uploaded_by` is set by a trigger, `encryption_version` is 0, and each insert writes one `upload` entry to `activity_log` (ids only).
+  A profile that has documents cannot be deleted (`on delete restrict`): the purge flows remove files and rows first.
+
 - Slice 4 (S4-1): `public.set_my_ui_mode(text)` (authenticated only, acts on the caller's own account, `calm` or `standard`, idempotent, no activity entry) and
   `accounts.ui_mode_chosen_at` (null until the person has chosen at setup; the first call sets it, later calls keep it).
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
@@ -115,3 +120,15 @@ The edge runtime supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the 
   `invites.handover_email_hmac` through `public.create_handover_invite`; `prepare-invite` asks `public.invite_email_matches` with the hash of Google's
   verified email and answers a mismatch as `invite_unusable`. The hash is cleared when the invite is used or refused (trigger) and, for an invite that
   expired unused, by `public.clear_expired_handover_emails`, run by the nightly `purge-rate-limit-hits` function (its `processed` is the sum).
+
+## S3 stand-in for the storage functions (S4-7: STORY-063, STORY-099)
+The storage functions sign links for two providers, Cloudflare R2 and Backblaze B2. Tests and local runs put one MinIO behind both (two private buckets, random keys, no telemetry; details and the variable names in `docs/CI.md`, "S3 stand-in: MinIO"). `pnpm test:local int` starts it and passes its settings to the functions and the tests. By hand, with the stack up:
+```
+d="$(mktemp -d)"                                                                          # outside the repository: the key file holds random credentials
+bash scripts/ci/minio.sh start --functions-env "$d/minio-functions.env" --test-env "$d/minio-test.env"
+set -a; . "$d/minio-test.env"; set +a                                                       # R2_BUCKET, B2_DOCS_BUCKET, R2_ROUTING_THRESHOLD_BYTES, SIGNED_URL_TTL_SECONDS
+MINIO_ENV_FILE="$d/minio-functions.env" FUNCTIONS_LOG_FILE="$d/functions.log" bash scripts/ci/serve-functions.sh   # appends the S3 settings to the functions env file (needs RUNNER_TEMP, GOOGLE_WEB_CLIENT_ID, WEB_ORIGIN too, see its header)
+pnpm --filter @fhr/backend test:int
+bash scripts/ci/minio.sh stop
+```
+The functions' S3 settings are `R2_*` and `B2_DOCS_*` names from ADR-004 plus `R2_S3_ENDPOINT` and `R2_REGION` (endpoint and region override for the stand-in). 

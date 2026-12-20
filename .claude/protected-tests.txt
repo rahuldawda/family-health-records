@@ -223,6 +223,13 @@ docs/testing/s3-protected-amendments/amend-android-run-2.mjs
 # Slice 3 android run 4 follow-up, proposed by android-qa 20 Dec 2026
 docs/testing/s3-protected-amendments/amend-android-run-4.mjs
 
+# Slice 4 PR S4-3 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
+backend/supabase/tests/STORY-057_document_uploader_profile.test.sql
+backend/supabase/tests/STORY-059_rls_upload_edit.test.sql
+backend/supabase/tests/STORY-058_rls_view_documents.test.sql
+backend/supabase/tests/STORY-092_child_document_insert.test.sql
+backend/supabase/tests/STORY-070_upload_log.test.sql
+backend/supabase/tests/fixtures/rls_documents.psql
 # Slice 4 PR S4-1 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
 backend/supabase/tests/STORY-072_ui_mode.test.sql
 backend/supabase/functions/tests/STORY-072.ui-mode.int.test.ts
