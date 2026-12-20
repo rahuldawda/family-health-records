@@ -71,3 +71,41 @@ Search field has a visible label and is announced "Search reports, edit box". Ye
 - OD-011 (decided 19 Dec 2026): a Member cannot restore another person's upload on their own person (matrix as written). Move to Trash therefore shows one short confirm when the actor cannot restore it themselves, and uses undo otherwise.
 - OD-015 (decided 19 Dec 2026): fixed filter list (type, lab, doctor), no free-text labels. "Handwritten" stays a chip on rows, not a filter.
 - OD-021 (decided 19 Dec 2026): Activity keeps 12 months; "Opening a report is saved in Activity" footnote stays.
+
+## Interim (slice 5-6) (added 20 Dec 2026; S5-B9, S5-B10, S6-B3, S6-B4)
+
+### DF-1 Reports in S5-B9 (before search and filters)
+Regions: top bar, person button (CM-4, with "Everyone"), "Go to year" button, the year-grouped list, Add a report. No search field and no Filter button until S6-B3 and S6-B4 (NAVIGATION 11.1). Year headers, row contents, "Show older reports" (64 dp) and the count line "Showing 2026 to 2022. 31 older reports" are as specified. Row status words: "<n> to check" appears only once S5-A11 exists; "<n> out of range" counts checked values only. A row whose values all wait shows "Values waiting" (icon pending_actions plus words), so a report with values read is never shown with no sign of them.
+Offline (NAVIGATION 11.2): the list already loaded stays; scrolling to a year not yet loaded shows "Needs a connection" and "Try again" at the end of the list. A report not loaded shows the same in DF-3's place. "Searching your own records offline" is not shown (no offline search in slices 5 and 6).
+Empty states follow NAVIGATION 11.4.
+
+### DF-3 Report in S5-B9
+- Header gets a line under type and date: "Added by <Ravi> for <Asha> on 14 Jun 2026" (STORY-057 AC6). If the adder left or deleted their account: "Added by a former member for <Asha> on 14 Jun 2026." Text (`type.bodySmall`), not a link, in every look.
+- Footnote under "Open file": "Opening a report is saved in Activity".
+- "Check values" (main; people who may confirm; values waiting) arrives with S5-A11. Before that the value list shows "<n> values were read from this report. They are not on the charts yet." and no button.
+- "Move to Trash" arrives with S6-B5. "Edit details" and "Change type" arrive with S5-B10. Until then details are plain text and the screen has no destructive control.
+- Value rows waiting for review show the chip "To check" (icon pending_actions plus words) and are not listed under "Out of range".
+
+### DF-4 in S5-B10
+As specified; a value whose source was purged shows "Source deleted. The report is gone; this value stays." in place of "See on report". If a page cannot be fetched offline: "Needs a connection" and "Try again" (no saved pages in slices 5 and 6).
+
+### DF-5 Edit details (new; Standard only; level 3; S5-B10)
+Purpose: fix type, date, lab, doctor and the handwritten label. One main action: Save.
+Who: Owner and Caregiver for any person, Member for their own person. Viewers and Members on others never see the button (hidden). Calm has no "Edit details": switch to Standard (two taps).
+Regions (56 dp fields, label above each, always visible):
+1. Person: "Report for Asha", plain text. Moving a report to another person is not offered.
+2. "Type": a row with the current type and chevron; opens the same nine-type sheet as UP-7 "Change type".
+3. "Date of report": system date picker; text button "No date" clears it (the report then sits under "Undated"). A future date: "The date cannot be in the future." (proposed rule; requirements-analyst to confirm).
+4. "Lab or hospital" and "Doctor": text fields with suggestions from names already in the family's reports; empty allowed.
+5. "Handwritten": switch with the words On or Off and the line "Handwritten reports are saved but not read by the app." ("Not optimised" is set by the app and is not editable, so it is not listed.)
+6. Main "Save" (pinned, 56 dp), text "Cancel". Under Save: "Changes are saved in Activity."
+Behaviour: Save returns to DF-3 with snackbar "Details saved. Undo" (8 s; Undo restores the earlier details). When the date changed, a line before saving: "Changing the date moves this report on the Reports list and on the charts." (core to confirm chart points use the report date; if not, drop the second half). Back with unsaved changes asks nothing and keeps the draft while the screen is open (as EC-3).
+States: Loading: fields disabled, "Loading...". Error: "We could not save. Your changes are kept. Try again." Edited by someone else meanwhile: "Someone else changed this report. Your changes are kept. Open it again to see theirs." with Save disabled (nothing is overwritten silently; backend to confirm how conflicts are detected). Offline: Save disabled, "Needs a connection to save." No permission: not reachable. Locked: CM-6 first; the draft is dropped.
+Accessibility: focus order person, type, date, lab, doctor, handwritten, Save, Cancel; the switch is read "On" or "Off"; errors are announced and focus goes to the first field with an error.
+Keys `m.reports.edit.*`.
+
+### DF-2 labels (TL-6 option A; S6-B4)
+Labels are the fixed system list of STORY-023 AC9, which fits OD-015 (no free-text labels). DF-2 gets a section "Label" after "Lab or hospital": four 52 dp checkbox rows "Not optimised", "Handwritten", "Source deleted", "Unverified values" (the first two stored, the last two derived). Nothing can be typed. The line "There is no separate Label section" above no longer holds; the fixed list is type, lab, doctor and these four labels. Chip: "Label: Handwritten, remove filter". Calm: under "More filters".
+"Out of range only" (O5-B): the printed flag, else the range printed on the same report. A value with neither never counts as out of range.
+No results: "No reports match. Change a filter." with "Clear all". Search with no match: "No reports found for 'xyz'" and "Clear search".
+S6-B3 offline: "Searching your own records offline" is removed. Offline, the search field and Filter stay disabled with "Needs a connection" under them; the list on screen stays.

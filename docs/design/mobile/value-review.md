@@ -72,3 +72,49 @@ The crop has a text alternative built from the read text: "Row from the paper: <
 - OD-006 (decided 19 Dec 2026): `auto_accepted` digital values are drawn and listed as "Unverified" until a person confirms; pending and rejected are never charted.
 - OD-016 (decided 19 Dec 2026): medicines suggested from printed prescriptions go to a check screen like this one (same buttons); handwriting is never read.
 - Not owner decisions: per-report "Matches the paper for all" is not designed (not in the PRD); High/Low rule (A-Q11): printed flag, else printed range, else "No range on report".
+
+## Interim (slice 5-6) (added 20 Dec 2026; S5-A11, S6-A6; rules in NAVIGATION section 11)
+
+Under O1 (auto-accept off until the first golden run) every value read from a report waits here. After a person's first upload the queue holds 25 to 40 values (a lipid profile plus a blood count), and until she finishes, Home, Trends and Doctor Mode show nothing checked. If this job feels like a chore, she stops and the app shows nothing. The design therefore does five things: says the size of the job in words before she starts, asks one question per screen, makes "No, change it" as easy as "Yes, it matches", gives a rest point after every report, and resumes exactly where she stopped. If O1 later becomes "A" (floors approved), only fewer values reach this queue; nothing here changes.
+
+### Order and resume (replaces "starts at the oldest report" in VR-1)
+- The queue is ordered by report date, newest report first, and inside a report in the order printed on the page. Reason: if she stops halfway, the latest results (the ones a doctor wants) are the ones already on the charts.
+- Nothing is saved as "my place". The place is the queue itself: a checked value leaves it. Reopening VR-1 from anywhere starts at the first value still waiting, so resume is exact after Back, a phone call, the app lock or a restart.
+- "Skip for now" moves the value to the end of the queue for as long as VR-1 or VR-2 stays open. It is not stored; after the app closes, a skipped value is back in its normal place. A skipped value is never marked or hidden: it stays waiting everywhere.
+- System Back on VR-2 returns to VR-1 with nothing lost.
+
+### VR-1 in S5-A11
+Regions, top to bottom:
+1. Headline (`type.headline`; Calm `type.calm.title`): "25 values to check". Line under it: "in 2 reports". A sentence in `type.body`: "You look at one value at a time, next to a picture of your paper. You can stop whenever you like and carry on later; the app remembers where you are."
+2. List grouped by report, newest first, each row 72 dp and one target: report type and date ("Lab report, 14 Jun 2026"), person ("for Asha") and "3 of 18 checked" in words. A thin bar sits under the words with the same numbers as its text alternative. The row opens VR-2 at the first waiting value of that report. Rows for finished reports are not listed.
+3. "2 rows could not be read" row (VR-4), only when present.
+4. Main button, pinned, 56 dp (Calm 64): "Start checking" on the first visit; "Carry on checking" when any value of the listed reports has been checked ("9 checked, 25 left" shown above it as one line).
+5. Footer `disclaimer.footer` (NAVIGATION 11.3).
+Cases: one report only: the list has one row and the headline says "18 values to check in 1 report". Fewer than 5 values: no explanatory sentence, only the headline and button. Skipped values at the end: a row "2 skipped" with the words "You skipped these. They are still waiting." opens VR-2 at the first of them.
+
+### VR-2 in S5-A11
+- Progress line (`type.bodySmall`, Calm `type.calm.bodySmall`): "Value 4 of 18 in this report. 37 left in all." Both numbers are text; the same sentence is the TalkBack summary.
+- Picture, read-as block, question: as above. Status triple from the report's own flag or printed range (O5-B), else "No range on report".
+- **Buttons stacked, same width and same height, so "No, change it" is as easy as "Yes, it matches":** "Yes, it matches" (filled) above "No, change it" (outlined, 2 dp `color.primary` border), both full width, 56 dp (Calm 64), `type.label` for both, 16 dp apart. "More" (text, 48 dp) below. Nothing about "No" is smaller, greyer or further away.
+- After "Yes, it matches": snackbar "Marked as matching. Undo" 8 s (15 s with TalkBack), with a 64 dp Undo button in Calm; the next value loads at once. The snackbar sits above the footer and never over the buttons: the layout leaves room for it. Undo restores the value to waiting and shows it again.
+- Row not a test result: "Not a test result" under More, snackbar "Removed from your values. Undo".
+- The AI chip (STORY-019) is not shown before S6-A6, because no value has the origin `gemini_nano`. The chip rule above stays for S6-A6.
+- Errors and the unreadable picture: as above.
+
+### VR-5 Report checked (new; level 3; shown when the last value of a report is answered)
+A rest point, not a gate: it appears in place of the next VR-2 so the person can stop with a clear conscience.
+Regions: icon check_circle and "Lab report, 14 Jun 2026 is done." (`type.headline`). Line "18 values from this report are now on your charts." (true only for confirmed values; if some were skipped or marked "Not a test result", the number counts only the confirmed ones). If the queue has more: the line "Next: Blood count, 3 Jun 2026. 12 values." Main button "Carry on" (opens the next report's first value). Outlined "Stop for now" (back to where the person came from). If the queue is empty: VR-1's done state (below) replaces this screen.
+Skipped values of this report are not mentioned here; they appear in VR-1 as "2 skipped".
+
+### Done state of VR-1 (replaces "Nothing to check")
+Icon check_circle, "All done." and "Your checked values are on your charts." (true). Main "See Trends" (opens TR-1 for the same person), outlined "Done". If rows were marked "Not a test result" nothing is said about them.
+
+### The "waiting" state across the app (S5-A11 and S5-B7, B8, B9)
+Strings and rules: NAVIGATION 11.4. On VR-1 for people who may not confirm there is no VR-1 at all (Home hides the card); the Home line is "Waiting for <name> to check them." and DF-3 shows the same line in place of the "Check them" button.
+Home "Values to check" card (region 5, CM-3): "<n> values to check" and the button "Check them" (outlined, 56 dp; Calm 64). When no value has been checked yet this card is replaced by the waiting panel (11.4 state 3), which carries the same button, so the screen never shows both.
+
+### Offline in S5-A11 (replaces "own person's values can be checked offline")
+There is no saved copy of pages yet. Opening VR-1 or VR-2 offline shows "Needs a connection", the line, and "Try again" (NAVIGATION 11.2). A VR-2 already open keeps its picture and value; both buttons and "More" are disabled with "Needs a connection to save your answer." Answers are never queued. When the connection returns the buttons enable at once.
+
+### Not built, and not shown
+"Confirm all" and "Matches the paper for all" do not exist (PRD). See the report to the team lead: with O1 the per-value job is the biggest friction in the first week; a "Show me the whole page" view (DF-4 with all of a report's rows highlighted) plus "Yes, they all match" for one report would cut it, but it is a requirement change and is not designed here.

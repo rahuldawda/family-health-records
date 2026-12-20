@@ -103,14 +103,17 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | UP-8 | Import many | standard | 2 | upload-and-share |
 | UP-9 | Saved | both | 2 | upload-and-share |
 | UP-10 | Shared to the app | both | 2 | upload-and-share |
+| UP-12 | Adding a WhatsApp PDF (help sheet) | both | sheet | upload-and-share |
 | VR-1 | Values to check | both | 2 | value-review |
 | VR-2 | Check this value | both | 3 | value-review |
 | VR-3 | Change this value | both | sheet | value-review |
 | VR-4 | Unreadable row | both | 3 | value-review |
+| VR-5 | Report checked (rest point after the last value of a report) | both | 3 | value-review |
 | DF-1 | Reports | both | T | documents-filters-search |
 | DF-2 | Filter (sheet) | both | sheet | documents-filters-search |
 | DF-3 | Report (title = the report's type and date) | both | 2 | documents-filters-search |
 | DF-4 | Report page | both | 3 | documents-filters-search |
+| DF-5 | Edit details | standard | 3 | documents-filters-search |
 | TR-1 | Trends | both | T | trends |
 | TR-2 | Trend (title = the test name) | both | 2 | trends |
 | TR-3 | Point details (sheet) | both | sheet | trends |
@@ -243,3 +246,54 @@ Offline banner shows words, never only an icon. Update banner appears at most on
 | Owner-only additions | "Transfer ownership" (FS-10), "Export everything I can see" (SC-6) | add both under Family and Your privacy, same words |
 
 OD-022 (app name and Android package id) is still open; the working name is used in all copy.
+
+## 11. Interim rules for slices 5 and 6 (Android; added 20 Dec 2026)
+
+Owner: mobile-designer. The specs describe the finished product. The slice 5-6 plan (`docs/stories/SLICE5_6_PLAN.md`) builds it in stages, with O1 (nothing auto-accepted), O2-B (scans not recompressed), O4-A (the phone's screen lock is always needed to leave Doctor Mode) and no saved copy of reports until slice 7. Each flow spec has a short "Interim (slice 5-6)" section; the rules that apply to every screen are here. They end when the story named in the table lands.
+
+### 11.1 No button leads nowhere, no state says something untrue
+A control appears only in the PR that builds what it opens. Before that it is not shown at all (not greyed), the same as "Show Doctor" in slice 4. Text that promises a later feature is not written either ("coming soon" never appears).
+
+| Control or text | Not shown until | Instead, in the meantime |
+|---|---|---|
+| UP-1 row "Scan with camera"; "Unfinished scan" Home card | S6-A2 | "Choose a file" is the filled row (UP-1 Interim) |
+| UP-1 row "Import many" (Standard); "Save when online" queue | S6-A4 | Save is disabled offline with a reason line (11.2) |
+| "Check them" (UP-9, DF-3, Home) and "Check values" (DF-3) | S5-A11 | The line says the values are read and not yet on the charts; no button |
+| "Open Trash" in the repeat warning; Trash rows (More, Calm Settings); "Move to Trash" on DF-3 and the "Saved. Undo" snackbar's Trash wording | S6-B5 | Repeat warning has no link (UP-7 Interim). The UP-9 Undo still works and says "Report removed." |
+| "Edit details", "Change type" on DF-3 | S5-B10 | Header shows the details as text |
+| Search field and Filter button on Reports (DF-1) | S6-B3 and S6-B4 | The list, year headers and "Go to year" only |
+| "Show Doctor" (all tabs, Home) | S6-B1 | not shown (as in slice 4) |
+| "Visit summary" row, "Medicines" card | slice 7 | not shown |
+| "Open file" on DF-3 | S5-B9 | not shown |
+| "Add a test", "Show as list" on TR-2 | S5-B7 (same PR) | built together |
+
+Every PR's acceptance test lists the controls it adds, and a test for each row above that its control is absent before its PR. The PR that builds the control removes the row's rule.
+
+### 11.2 Offline on Android in slices 5 and 6 (replaces "own person from the saved copy" until STORY-079 and 080 land in slice 7)
+There is no saved copy of reports, values or pages yet, so no screen may say "saved on this phone" about them. Rules:
+1. What is already on screen stays on screen. Losing the connection never empties or closes a screen.
+2. Any load that needs the network and has not finished shows, in the content area (top bar and tabs stay): icon cloud_off, "Needs a connection", the line "Connect to the internet, then try again.", and one button "Try again" (64 dp in Calm, 56 dp otherwise). It does not retry silently in a loop; "Try again" is the only way, plus an automatic retry once when the connection returns.
+3. A save, answer or send that cannot work is disabled, and the reason line sits directly under the button in `type.bodySmall` plus `color.onSurface`: "Needs a connection to save." The button enables at once when the connection returns; the line disappears. Nothing typed is lost while the screen is open.
+4. Banner (replaces `common.offlineBanner` on Android until slice 7): "Offline. You can see what is already on screen." Key `common.offlineBannerInterim`. After slice 7 the original text returns.
+5. Exception: the emergency card of the person's own profile and of profiles they manage is saved on the phone from S5-B3 (team-lead ruling, 20 Dec 2026). See `emergency-card.md`.
+6. Nothing is queued for later in slices 5 and 6, except the import queue of S6-A4.
+The web is unaffected: it caches nothing and keeps its own "Needs a connection" wording.
+
+### 11.3 Disclaimer footer: one placement rule (S5-B1; the web mirrors it)
+`disclaimer.footer` ("Not a medical device; consult a doctor.") is the last element of the scrolling content of every screen that shows a value:
+1. It is never in a pinned bar, a bottom sheet handle, a snackbar or above the fold of a fixed layout. It never covers, overlaps or hides a value, a button or a chart.
+2. It is drawn in `type.bodySmall` (Doctor Mode: `type.doctor.label`; Calm: `type.calm.bodySmall`) in `color.onSurfaceVariant`, left aligned, full width, with `space.5` above it and `space.7` below it.
+3. It wraps to as many lines as it needs at 200% font. It is never cut, shortened, ellipsised or put in a scrolling marquee.
+4. Short screens: when the content is shorter than the window, the footer sits at the bottom of the window (content area uses a minimum height), not under the last card in the middle of empty space. When the content is longer, it follows the content.
+5. Screens with pinned buttons (VR-2, UP-7, EC-2 "Call"): the scroll area ends with the footer, and the bottom scroll padding equals the pinned bar's height plus `space.4`, so the footer can always be scrolled fully above the buttons.
+6. Where it appears: Home, TR-1, TR-2, TR-3 (at the end of the sheet content), VR-1 to VR-4, DF-3, DF-4, DM-1 to DM-3, EC-2, VS-1. Not on: UP-1 to UP-7 and UP-9 (values are not yet charted), CM-x, SI-x, CN-x.
+7. TalkBack reads it last, as a plain text element, not as a heading.
+
+### 11.4 "Values waiting" state (O1: every value waits for a person)
+With null thresholds nothing is auto-accepted, so after the first upload every value is `pending` and nothing reaches Trends, Home, Doctor Mode or a report's value list as a checked value. No screen may then say "No results yet", "No results recorded" or "0 values added". The order of states for any person is:
+1. No reports at all: "No reports yet" (existing).
+2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. The app has not read any values from them." No button except "Add a report" for those who may add.
+3. Values read, none checked yet (the waiting state): "<n> values from your reports are waiting to be checked." For people who may confirm: main button "Check them" (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
+4. Some values checked: the normal screen, plus the "Values to check" card (Home region 5) while any still wait.
+Plural keys use ICU plural rules ("1 value ... is waiting"). The waiting line uses `type.body` (Calm `type.calm.body`) with an icon `pending_actions` and the words; it is a plain panel on `color.surfaceContainer`, not an error and not a warning.
+Applies to: Home (CM-3 regions 3, 4), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).
