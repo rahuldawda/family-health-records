@@ -4,6 +4,7 @@
 // logged or returned.
 import { hasSecret, json, methodNotAllowed, serverError, unauthorized } from '../_shared/respond.ts';
 import { rpc } from '../_shared/rest.ts';
+import { log } from '../_shared/log.ts';
 import { purgeDue, purgeResult, type DueDocument } from '../_shared/purge.ts';
 import { isProvider, link } from '../_shared/storage.ts';
 
@@ -32,8 +33,8 @@ Deno.serve(async (req) => {
         if (r.error || typeof r.data !== 'number') throw new Error('overdue');
         return r.data;
       },
-      // a fixed event word and counts only (STORY-096); the Edge runtime keeps stdout in its own log
-      log: (event, fields) => { console.log(JSON.stringify({ event, ...fields })); },
+      // registered event codes and counts only (STORY-096, packages/core/src/log-codes.json)
+      log,
     });
     const { status, body } = purgeResult(outcome);
     return json(status, body);

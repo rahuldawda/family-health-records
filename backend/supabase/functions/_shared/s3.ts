@@ -1,4 +1,4 @@
-// AWS Signature Version 4 query-string presigning for the S3-compatible APIs of R2, B2 and the CI stand-in (ADR-004 decision 1: one code path).
+// AWS Signature Version 4 query-string presigning for the S3-compatible APIs of R2, B2 and the CI S3 emulator (ADR-004 decision 1: one code path).
 // Web Crypto only, no dependency, no Deno API, so a plain vitest run can check it against the AWS documentation's example.
 // Nothing here logs. The secret key is used inside signing and never returned.
 
@@ -17,7 +17,7 @@ export const uriEncode = (s: string): string => encodeURIComponent(s).replace(/[
 
 export interface PresignInput {
   method: 'GET' | 'PUT' | 'HEAD' | 'DELETE';
-  /** 'https' or 'http' (the CI stand-in). */
+  /** 'https' or 'http' (the CI S3 emulator). */
   scheme: 'https' | 'http';
   /** Host with the port when it is not the default, exactly as the client will send it. */
   host: string;

@@ -24,7 +24,7 @@ export async function purgeDue(deps: PurgeDeps): Promise<PurgeOutcome> {
   let processed = 0;
   let failures = 0;
   for (const d of due) {
-    let gone = false;
+    let gone: boolean;
     try { gone = await deps.deleteObject(d.storage_provider, d.object_key); } catch { gone = false; }
     if (!gone) { failures++; continue; }
     try { if (await deps.purge(d.id)) processed++; } catch { failures++; }
