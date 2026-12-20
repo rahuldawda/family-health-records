@@ -9,7 +9,7 @@ alter table public.invites
   add constraint invites_handover_email_only_for_handover check (handover_email_hmac is null or claim_profile_id is not null);
 
 -- The hash is not needed once the invite is used or refused: it is cleared by whatever path sets used_at or refused_reason (redeem_invite, the under-18
--- refusal) and, for an invite nobody used, by clear_expired_handover_emails below.
+-- refusal), and when claim_profile_id becomes null (deleting the profile fires the foreign key's on delete set null, which must pass the check above), and, for an invite nobody used, by clear_expired_handover_emails below.
 create function app.invites_clear_handover_email()
 returns trigger
 language plpgsql
@@ -22,7 +22,7 @@ end
 $$;
 revoke all on function app.invites_clear_handover_email() from public, anon, authenticated;
 create trigger invites_clear_handover_email before update on public.invites
-  for each row when (new.handover_email_hmac is not null and (new.used_at is not null or new.refused_reason is not null))
+  for each row when (new.handover_email_hmac is not null and (new.used_at is not null or new.refused_reason is not null or new.claim_profile_id is null))
   execute function app.invites_clear_handover_email();
 
 -- A handover invite: everything create_invite checks (same order, same errors, same limits, same audit entry), for a profile that must be given,
