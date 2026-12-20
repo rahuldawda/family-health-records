@@ -95,3 +95,84 @@ Camera screen: the shutter, retake, use and cancel are 48 dp or larger with spok
 - OD-006 (decided 19 Dec 2026): confident digital values go to charts as `auto_accepted`, drawn "Unverified"; OCR and AI values always wait for review.
 - OD-016 (decided 19 Dec 2026): medicines are suggested from printed prescriptions for confirmation, plus manual entry; handwriting is never read.
 - Team-lead positions, not owner decisions: camera scan on Android only (A-Q4); duplicates warn with Skip (default) and Save anyway (A-Q7); handwriting detection suggests the label and the person can change it (A-Q8).
+
+## Interim (slice 5-6) (added 20 Dec 2026; applies to S5-A7 to S6-A3; rules in NAVIGATION section 11)
+
+Defaults in force: O1 (every value waits for review), O2-B (scans are not made smaller, only pages removed), no OCR before S6-A1, no saved copy before slice 7. Order of builds on Android: S5-A7, then S6-A3 (share to the app), then the rest of slice 5. A person must never meet a button that leads nowhere or a line that is untrue.
+
+### UP-1 in S5-A7 (before S6-A2 and S6-A4)
+- Two rows, 72 dp: "Choose a file" (icon upload_file, grey line "PDF from your phone or WhatsApp") is the **filled** row; "Choose photos" (icon photo_library, grey line "Photos of a report. They are saved, but the app does not read them yet."). No "Scan with camera", no "Import many", no divider.
+- Under the rows, a text button "Adding a PDF from WhatsApp" (icon help, 48 dp) opens UP-12.
+- Calm: the same two rows at 72 dp, text `type.calm.*`; the filled row is 64 dp tall.
+- When S6-A2 lands, "Scan with camera" becomes the filled row and "Choose a file" becomes outlined (as in UP-1 above).
+
+### UP-12 Adding a WhatsApp PDF (help sheet; both modes; new)
+Title "Adding a PDF from WhatsApp". Numbered steps in real text, `type.body` (Calm `type.calm.body`), no pictures with words in them. Two short parts:
+- "The easy way" (shown only once S6-A3 is built; before that the part is not shown): "1. In WhatsApp, open the chat with the PDF. 2. Press and hold the PDF, tap the three dots, then Share. 3. Choose <app name> in the list."
+- "From this app": "1. Tap Choose a file. 2. Tap the three lines at the top left, then Downloads. WhatsApp PDFs are saved there, in a folder called WhatsApp or in Documents. 3. Tap the PDF."
+Main button "Choose a file" (closes the sheet and opens the picker); the sheet closes with "Close" (48 dp) or Back. UNVERIFIED: the exact WhatsApp menu words and the picker's folder names differ by phone and by WhatsApp version. QA and the android-developer check them on a real phone with WhatsApp installed before this ships; the steps are then reworded to match what is on screen, or reduced to the steps that are the same everywhere.
+Keys `m.upload.whatsapp.*`.
+
+### UP-2 (unchanged) and UP-5 for "Choose photos"
+Several photos become one report in the picked order (STORY-001 AC3): UP-5 "Your pages" opens with the photos, "Done" saves. "Add another page" opens the photo picker again (not the camera, which is S6-A2). Switch "Make one report from these photos" is not needed here (the person already chose the photos together); it exists only on UP-10.
+
+### UP-6 and UP-7 in S5-A7
+1. UP-6 steps for a PDF with a text layer: "Reading page 2 of 5", "Looking for pages to remove", "Checking for repeats". For photos: no "Reading" step; the steps are "Preparing page 2 of 3", "Checking for repeats".
+2. UP-7 gets a first card, **"What the app read"**, above the result card, so the person is told at the moment of saving what happened. Wording by case, exactly one of:
+   - PDF with values: "The app found 25 values. After you save, they wait for you to check them. They are not on the charts yet."
+   - PDF with no values found: "The app found no test values in this report. It will be saved so you can open it any time."
+   - Photos: "The app does not read photos yet. The photos will be saved as one report, with no values."
+   - Handwritten (S6-A5): existing handwritten line.
+   `type.body`, icon info, on `color.surfaceContainer`. In Calm it is the first plain message under the person name.
+3. Result card in S5-A7: page removal and "Not optimised" wording as above. Photos (O2-B): "Saved at its original size." and no "Not optimised" chip.
+4. Repeat warnings in S5-A9, before S6-B5: the Trash variant reads "This file is in the Trash for <Asha>. It is deleted permanently on <date>." Buttons "Skip" (main) and "Save anyway" (text). No "Open Trash" link. After S6-B5 the line "You can restore it there." and the link "Open Trash" return. Other variants as above. When the match belongs to a different person than the one chosen: "This file is already saved for <Asha>." with "Skip" and "Save for <Chosen> anyway".
+5. Skip: the screen closes, snackbar "Skipped. Nothing was added." (8 s, no Undo needed).
+6. Files the app refuses, with plain words (STORY-001 AC7, SR-40, TL-7), each shown on UP-6's place with one button "Choose another file":
+   - cannot open: "We could not open this file."
+   - password: "This PDF needs a password, and the app cannot open it. Ask whoever sent it for a copy without a password."
+   - too large: "This file is too large to add. The limit is <n> MB. Choose a smaller file." `<n>` is the number the backend sends from `maxUploadBytes` (TL-7); the design writes no number.
+   - not a PDF or photo: "This file type can't be added. Use PDF or a photo."
+
+### Suggestions, S5-A8
+- UP-7 fields "Date of report", "Lab or hospital", "Doctor": each shows the small word "Suggested" and the helper "Suggested. You can change it." until edited.
+- **Calm shows two suggestions on UP-7**, not none: (a) the wrong-person banner, (b) the report date. A Calm user is the most likely to file a report under the wrong person, so the banner is never hidden.
+  - Banner (both modes, same words): "The name on this report looks like <Asha>. Is it for <Ravi>?" Buttons stacked, full width, 56 dp (Calm 64): "Yes, keep <Ravi>" and "Change person". Save is disabled until one is tapped, with the reason line "Please answer the question above." Choosing "Change person" opens the list of people the user may add for (UP-2 list in a sheet).
+  - Date in Calm: one line "Date of report: 14 Jun 2026" with the small word "Suggested" and a text button "Change" (48 dp, opens the system date picker). Not found: "Date of report: not found" with "Choose date"; the person may save without one (the report shows under "Undated").
+  - Lab and doctor stay hidden in Calm (they are only saved if suggested; a person can edit them later in Standard).
+
+### UP-9 Saved in S5-A6 and S5-A7
+Body "Saved to <Asha>'s reports." Then exactly one line, by case (the line "<n> values added to the charts" is never shown, and a zero is never shown):
+- Values read: "<n> values were read from this report. They are not on the charts yet."
+- Values read and the person may confirm and S5-A11 is built: the same line, then "Check them" (outlined; VR-1) is the first button; "Done" stays the main button.
+- No values read, PDF: "No values were read from this report. You can open it any time."
+- Photos: "The app does not read photos yet, so no values were read. The report is saved."
+Snackbar "Saved. Undo" stays; after Undo: "Report removed." (8 s; 15 s with TalkBack on).
+Viewer never reaches UP-9. Main "Done" returns to where the person came from.
+
+### UP-7 and UP-9: offline in S5-A7 (no queue; the queue is S6-A4)
+- Picking and processing work offline. Save is disabled, with the reason line "Needs a connection to save." and below it "If you leave this screen, you will need to choose the file again." The draft stays only while the screen is open. When the connection returns, the lines disappear and Save is enabled; the person taps it.
+- Back while offline does not ask; the line above already said what happens. The picked file is still on the phone, so choosing it again is possible.
+- UP-6 never waits for the network: the repeat check says "We could not check for repeats. You can still save." when offline.
+After S6-A4: "Save when online" replaces the disabled Save and the line "It will be saved when you are online."
+
+### S6-A1 OCR states (Android; ML Kit text recognition, compliance still to say bundled or Play services)
+- First use, only if the recogniser files must be fetched: UP-6 line "Getting the reader ready. This happens once." with the bar and "<n> of <m> MB" or, if size is not known, "Getting the reader ready" with a static bar and the word "Working". Needs a connection the first time only; offline: "The reader is not ready. Connect once so the app can get it, then try again." with buttons "Try again" and "Save without reading" (outlined: saves the pages, no values, wording as the Photos case).
+- Reader failed mid-way: "We could not read this report. You can save it without reading it, or try again." Buttons "Try again" (main), "Save without reading".
+- Scan or photo with no values found: UP-7 card "The app found no test values in this report. It will be saved so you can open it any time." (not "you can add values by hand": that is not built).
+- O2-B, scans and photos: the result card reads "Saved at its original size." plus the removed-pages counts. The chip "Not optimised" is never shown for this case (it means a failure, UP-11).
+- Values read from a scan always wait for review (existing rule); UP-9 uses the lines above.
+
+### S6-A2 camera: scanner check to record before build (TL-11 asked for it in slice 1; no result exists)
+NOT RUN. The mobile-designer cannot run it here; it needs a real phone. Before S6-A2 starts, the android-developer runs the ML Kit Document Scanner on a real phone and records the result in the S6-A2 acceptance contract (`docs/testing/s6/S6-A2.md`), with what we cannot fix. Checklist (each a pass or fail with the phone model and Android version):
+1. Every button has a visible word or a spoken label (TalkBack on).
+2. Shutter, retake, crop handles, finish: touch targets at least 48 dp.
+3. System font at 200%: nothing clipped; the finish button reachable.
+4. TalkBack can take a photo, retake it and finish without sight.
+5. Page limit: is it fixed or can we set it, and what the finish screen says about it.
+6. Does it need the camera permission or does Play services hold it (UNVERIFIED, DOCUMENT_PIPELINE).
+Pass rule: items 1, 2 and 4 pass. If they fail for Calm users, S6-A2 ships with our one-line instruction before opening ("Take a photo of each page. Tap the scanner's finish button when you have them all."), "Scan more pages" in UP-5, and the written list of what fails, shown to the design-manager.
+Camera refused: UP-3 existing copy "The camera is off for this app." with "Open phone settings" and "Choose files instead".
+"Unfinished scan" Home card has its slot from S5-0b (NAVIGATION 11.1): "Unfinished scan: 3 pages", buttons "Continue" and "Discard" (Undo snackbar).
+
+### S6-A3 share to the app, built right after S5-A7
+As specified in UP-10. Interim facts: the locked and signed-out cases follow STORY-003 AC6 and AC7 (lock screen first; signed-out keeps the file only in app-private storage). The receiving screen is the first thing a parent meets from WhatsApp, so it carries the person's reassurance: under "<n> file(s) received" the line "Nothing is saved yet." (true until Save on UP-7).

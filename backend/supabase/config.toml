@@ -533,6 +533,12 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/list-invites/index.ts"
 
+# Slice 4: the owner removes a member (STORY-069). Checks the session token itself.
+[functions.remove-member]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/remove-member/index.ts"
+
 [functions.save-about-you]
 enabled = true
 verify_jwt = false

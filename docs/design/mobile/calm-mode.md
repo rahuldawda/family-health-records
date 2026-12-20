@@ -89,3 +89,45 @@ TalkBack: tabs read "Home, tab, selected, 1 of 3"; Show Doctor reads "Show Docto
 - OD-020 (decided 19 Dec 2026): record screens are marked secure (FLAG_SECURE), so recents thumbnails are blank; the visit summary is the way to share.
 - App lock default (B-Q18, not an owner decision): offered at setup, on by default when the phone has a screen lock. Lock on Android only; Calm Mode on both apps (B-Q13).
 - Device test, not a decision: Calm chrome at 200% font (see Shell).
+
+## Interim (slice 5-6) (added 20 Dec 2026; S5-0b, S5-B4, S5-B8, S6-B1)
+
+### Home slots and what shows (S5-0b, S5-B8)
+Home is built as fixed slots; each renders nothing until its PR (NAVIGATION 11.1). Final order, top to bottom:
+1. Update banner slot (STORY-089), above the person button, dismissible; Calm: 64 dp "Download" button.
+2. Person button.
+3. Show Doctor (S6-B1).
+4. Out of range and Latest results (S5-B8) or the waiting panel (NAVIGATION 11.4).
+5. Values to check card (S5-A11).
+6. Unfinished scan card slot (S6-A2): "Unfinished scan: 3 pages", "Continue", "Discard".
+7. Emergency card button (S5-B3).
+8. Standard: Add a report. Calm: Add a report outlined, 64 dp. "Visit summary" and "Medicines" are not shown before slice 7.
+9. Footer (NAVIGATION 11.3).
+The five Home slots of S5-0b are 4 to 8 above plus the update banner; the unfinished-scan card has its own slot so S6-A2 does not edit `HomeScreen.tsx`.
+
+Home in S5-B8: "Out of range" shows every out-of-range key test as a card, but at most 5 at once; a 56 dp button "Show all 9 out of range" expands the rest in place (no new level). "Latest results" shows the key tests that have a value, at most 6 at once, with "Show all 14" in place. The numbers 5 and 6 are design limits for one screen of calm reading, not clinical; the key-test list itself comes from the clinical-data-specialist (A-Q14). Until the list is accepted, S5-B8 does not build region 4's "Latest results" cards from a guessed list; it shows only "Out of range" and the waiting or empty states. "Up 12 since 14 Jun 2026" and "First result" are the only change words. No interpretation words anywhere.
+
+### CM-4 Whose reports? (S5-B4), complete
+Screens it opens from: Home, Reports and Trends (the person button), and Show Doctor never opens it.
+- **"Everyone"**: appears as the first row, above the people, **only when CM-4 is opened from Reports** (DF-1; the filter sheet also has "Person"). Row: icon groups, "Everyone", line "Reports of all of you, newest first". On Home, Trends, Doctor Mode, the emergency card and the Add a report flow there is no "Everyone": those screens always show one person.
+- Two stored choices, both **stored on the account** (team-lead ruling, 20 Dec 2026, the same on Android and the web; the stored thing is a person id, not health data), so they follow the person to every device: the person for Home, Trends, Show Doctor and the emergency card; and, for Reports only, a person or Everyone. Picking a person on Home also sets Reports to that person; picking Everyone on Reports does not change the person on the other tabs.
+- When Reports shows "Everyone": the button reads "Showing: Everyone"; each row names its person (DF-1 existing). Show Doctor on that tab (Calm) reads "Show Doctor for Asha" (the person of the other tabs), so it can never open for an unclear person. Add a report on that tab opens UP-2 (choose a person) as usual.
+- Rows 72 dp, own person first with "(you)", names with initials in a circle; at most 15 people so no search field.
+- The sheet lists everyone the user can see. The rule that it is hidden with one person stays (the person button is then not shown, and Reports needs no "Everyone").
+States:
+| State | Behaviour |
+|---|---|
+| Loading | The sheet opens at once with the people already known from Home; if the list is still loading, "Loading people..." |
+| Error | "We could not load the people. Try again." with "Try again"; the current person stays chosen |
+| Offline | Interim (NAVIGATION 11.2): the current person stays selectable; every other row is disabled with "Needs a connection" because choosing them would load their data. "Everyone" the same |
+| Locked | CM-6 first; the sheet is not restored |
+| No permission | None: every role can choose any person to look at |
+| Choice cannot be saved | The screen switches anyway for this session; line under the person button "We could not remember your choice." (one string with the web, `w.person.notSaved` becomes shared) |
+| Chosen person no longer available (hidden, withdrawn, removed) | The app falls back to the user's own person and shows one snackbar "Asha is not available any more. Showing you." (the same words whatever the reason, so nothing about why is revealed). If the chosen person was one of several in a stored choice for Reports, it falls back to Everyone. A family that shrinks to one person drops the choice silently. |
+Storage: decided, on the account for both platforms (team-lead ruling, 20 Dec 2026).
+
+### Calm chrome at 200% font (open item for S6-B1)
+Needs a device screenshot and the design-manager's ruling before S6-B1 builds. NOT TESTED. What the build must provide for the ruling: screenshots of Home, Reports and Trends at 360 x 640 dp and at 360 x 800 dp, system font 200%, display size default and large, with the pinned Show Doctor and the tab bar, measured chrome height and the content height left. Proposal for the ruling (not in force): if chrome (top bar + pinned button + tab bar) is more than 40 percent of the window height, the tab bar keeps its words and the pinned Show Doctor becomes a 72 dp row at the start of the scrolling content on all three tabs, followed in focus order by the content. The button is then not visible without scrolling at 200%, which the "always visible" rule (NAVIGATION section 5) does not allow, so this is the design-manager's call. The alternative is to keep it pinned and cut the chrome elsewhere (for example a one-line top bar). The tab labels are already one word each, so wrapping is not the problem; the heights are.
+
+### Show Doctor and other Home items offline (interim)
+NAVIGATION 11.2 rules apply. "Show Doctor" opens from a memory-only copy when one is ready, otherwise it needs a connection (see `doctor-mode.md`, Interim). With no phone screen lock it is replaced by the row "Show Doctor needs a screen lock". The person sheet, trends and reports show "Needs a connection" and "Try again" when a load is needed.

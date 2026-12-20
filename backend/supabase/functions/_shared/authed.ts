@@ -29,6 +29,9 @@ export const DB_STATUS: Record<string, number> = {
   invalid_email: 400,
   not_withdrawn: 409,
   undo_expired: 409,
+
+  deployment_full: 409,
+  invite_not_allowed: 403,
 };
 
 /** The verified account id of the caller, or null for no, malformed, expired or publishable-key-only bearer tokens. */
