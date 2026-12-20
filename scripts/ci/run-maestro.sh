@@ -165,6 +165,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       --format junit \
       --output "${MAESTRO_OUT}/${name}.xml" \
       --debug-output "${dbg}" \
+      -e "STANDIN_URL=${STANDIN_URL:-}" \
       "$@" \
       "${FLOW_DIR}/${name}.yaml" || rc=$?
     [ "${rc}" -eq 0 ] && break
@@ -194,7 +195,9 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
 # Harness for the slice 2 flows (SLICE2_ACCEPTANCE.md section 7). The database is shared and every seed resets it, so the order
 # matters (table in docs/CI.md): 095 needs sister already joined (seed_joined); 091 and 067 need her NOT joined and a fresh invite
 # (seed_invites); 067 leaves her joined, which 085 and 078 need; the pseudo boot re-seeds her joined.
-set_identity() { curl -fsS -X POST "${STANDIN_URL}/__identity" -d "{\"name\":\"$1\"}" > /dev/null; }
+# The identity is switched from the host, before the flow starts: one synchronous call that must answer {"ok":true}, so no tap can race it.
+# (Switching inside a flow, between two sign-ins, is the part still done by the app link: see docs/CI.md "Identity switching".)
+set_identity() { curl -fsS --max-time 10 -X POST "${STANDIN_URL}/__identity" -d "{\"name\":\"$1\"}" | grep -q '"ok":true'; }
 seed_joined() { # sister is a joined member with consent records, made by the real join flow (nothing printed)
   node scripts/ci/maestro-seed.ts seed-joined
 }

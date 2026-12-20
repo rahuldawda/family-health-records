@@ -39,3 +39,6 @@ export { buildLeave, countLeave } from './leave-view.ts';
 export type { DocumentLite, LeaveCounts, LeaveRequestRow, LeaveRequestView, LeaveStatus, LeaveView } from './leave-view.ts';
 export { syncGroupMembership } from './group-sync.ts';
 export type { GroupState, GroupSyncOutcome, GroupSyncPorts, KnownGroup } from './group-sync.ts';
+
+export { createUiMode } from './ui-mode.ts';
+export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mode.ts';

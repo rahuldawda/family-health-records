@@ -85,6 +85,7 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | FS-8 | Leave requests | standard | 3 | family-setup |
 | FS-9 | Leave the family | both | 3 | family-setup |
 | FS-10 | Transfer ownership (Owner only) | standard | 3 | family-setup |
+| FS-11 | Withdraw consent | standard | 3 | family-setup |
 | CM-1 | How would you like the app to look? | both | 0 / 3 | calm-mode |
 | CM-2 | Lock the app? | both | 0 | calm-mode |
 | CM-3 | Home | both | T | calm-mode |

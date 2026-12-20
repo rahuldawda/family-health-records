@@ -34,7 +34,7 @@ describe('STORY-069 remove a member over the real API', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(await db.rows(`select count(*) from public.memberships where account_id = '${m.userId}' and group_id = '${w.g1}'`)).toEqual([['0']]);
-    expect(await db.rows(`select role, own_profile_id = '${profile}', group_id <> '${w.g1}' from public.memberships where account_id = '${m.userId}'`)).toEqual([['owner', 't', 't']]);
+    expect(await db.rows(`select role, own_profile_id = '${profile}', group_id <> '${w.g1}' from public.memberships where account_id = '${m.userId}'`)).toEqual([['owner', 'true', 'true']]);
     expect(await db.rows(`select object_key from public.documents where profile_id = '${profile}'`)).toEqual(keys);
     expect(await rest(w.C, `profiles?id=eq.${profile}`)).toEqual([]);
     expect(await rest(w.O, `documents?profile_id=eq.${profile}`)).toEqual([]);
@@ -98,7 +98,7 @@ describe('STORY-069 remove a member over the real API', () => {
     const other = (await db.rows(`select id from public.profiles where account_id = '${w.V.userId}'`))[0]![0]!;
     const docId = (await db.rows(`insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes) values ('${other}', '${m.userId}', repeat('9', 64), repeat('a', 64), 'application/pdf', 10) returning id`))[0]![0]!;
     await remove(w.O, m.userId);
-    expect(await db.rows(`select profile_id = '${other}', uploaded_by = '${m.userId}' from public.documents where id = '${docId}'`)).toEqual([['t', 't']]);
+    expect(await db.rows(`select profile_id = '${other}', uploaded_by = '${m.userId}' from public.documents where id = '${docId}'`)).toEqual([['true', 'true']]);
     expect((await rest(w.O, `documents?id=eq.${docId}`)).length).toBe(1);
   });
 });

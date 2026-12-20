@@ -44,6 +44,17 @@ pnpm test            # unit tests: no network, no Docker
 pnpm --filter @fhr/web dev
 ```
 
+In the cloud sandbox (Docker, no KVM) one command runs the database, integration and Chromium e2e tests
+without waiting for CI, with the same stack, functions env and stand-in as CI:
+
+```sh
+pnpm test:local int                  # Edge Function and ops integration tests (starts a MinIO S3 stand-in too: docs/CI.md)
+pnpm test:local web --grep STORY-067 # Chromium e2e, one story (add --keep to leave the stack up for re-runs)
+pnpm test:local unit db int web      # or: all
+```
+
+Android, Firefox and WebKit stay CI-only. Details, safety checks and flags: [docs/CI.md](docs/CI.md), "Local fast loop".
+
 The full list is in the "Commands" section of [CLAUDE.md](CLAUDE.md): the database and Edge
 Function tests (they need Docker and the Supabase CLI), web e2e in three browsers, and the
 Android build and Maestro smoke. CI runs the same commands as eight required checks:

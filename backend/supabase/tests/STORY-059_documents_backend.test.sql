@@ -1,6 +1,6 @@
 -- Backend self-check for PR S4-3: the role matrix on documents, document_pages and lab_values (STORY-059 cells 1-8, 18, 20, 21; STORY-058 cells 1-11 and
 -- 14-16 on the new tables; STORY-092 AC3), plus the delete paths. The qa-lead's acceptance files are separate (STORY-059_rls_upload_edit and
--- STORY-058_rls_view); this file pins what migration 20261220170000_slice4_documents.sql promises. Shared fixture, synthetic data only.
+-- STORY-058_rls_view); this file pins what migration 20261220185000_slice4_documents.sql promises. Shared fixture, synthetic data only.
 -- Profiles by suffix: c1 P_O, c2 P_C, c3 P_M, c4 P_V, c7 P_X, c8 P_Y (consent withdrawn), c9 P_K (child waiting), ca P_K2 (child approved); c5 P_O2 (other family).
 begin;
 select plan(59);

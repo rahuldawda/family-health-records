@@ -243,3 +243,15 @@ e2e/web/STORY-068-leave-group.spec.ts
 e2e/mobile/STORY-068-leave-group.yaml
 docs/testing/s4-protected-amendments/amend-s45-approve-confirm.mjs
 docs/testing/s4-protected-amendments/amend-068-bool.mjs
+docs/testing/s4-protected-amendments/amend-069-bool.mjs
+# Slice 4 PR S4-1 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
+backend/supabase/tests/STORY-072_ui_mode.test.sql
+backend/supabase/functions/tests/STORY-072.ui-mode.int.test.ts
+packages/core/test/STORY-072.ui-mode-preference.test.ts
+apps/web/test/STORY-072.look-choice.test.tsx
+apps/mobile/test/STORY-072.calm-mode-toggle.test.tsx
+e2e/web/STORY-072-calm-mode-setup.spec.ts
+e2e/web/support/look.ts
+e2e/mobile/STORY-072-calm-mode-setup.yaml
+apps/mobile/test/helpers/rn-stub-s4.tsx
+docs/testing/s4-protected-amendments/amend-look-harness.mjs
