@@ -61,3 +61,36 @@ Each section is a heading plus content; TalkBack reads blood group and allergies
 - OD-007 (decided 19 Dec 2026): offline, the own profile is cached, and the emergency card (only) of profiles the user manages. Nothing else of other people is cached. The web caches nothing.
 - Two-taps counting (B-Q10) is a team-lead position: counted from the unlocked Home, no lock-screen access in the MVP.
 - Compliance wording for the "I have told them" tick when editing for someone else is still to be supplied by compliance-reviewer (not an owner decision).
+
+## Interim (slice 5-6) (added 20 Dec 2026; S5-B2, S5-B3)
+
+Team-lead ruling, 20 Dec 2026: the card's offline copy is pulled forward into S5-B3 (STORY-051 AC2 and AC3), so the EC-4 sentence "It is saved on your phone so it works without internet." is true when the card ships and stays as written. Everything else in slice 5 is offline-limited (NAVIGATION 11.2); the card is the one exception, because it is the screen opened in a hurry with no signal. This section is written on that basis; if the pull-forward does not happen, the team lead tells the design-manager and EC-4 and the Offline row change before S5-B3 builds.
+
+### What is saved on the phone
+- The card of the person's own profile, and the cards of profiles they manage (OD-007). Nothing else of other people (their cards read "Available when online").
+- The copy is written when the app has a connection and the card is first opened, on every later online open, and right after the person saves an edit (EC-3). It is replaced as a whole or not at all; a half-written copy is never shown.
+- It is removed on sign out, on removal from the family, and when the person is no longer managed (existing wipe rules, SI-6).
+- The copy is not shown when the app is locked (CM-6 first).
+
+### EC-2 states in S5-B3
+| State | What is on screen |
+|---|---|
+| Online, loaded | Header "Last updated 19 Dec 2026" (the card's own date, STORY-051 AC2). No other line. |
+| Offline, copy saved | Same card, plus the offline banner (the Android interim banner does not apply here: on this screen the banner reads "Offline. This card is saved on your phone." key `m.emergency.offlineBanner`). "Last updated 19 Dec 2026" is the date of the saved copy, so a doctor can see how old it is. |
+| Offline, nothing saved yet | "This card is not saved on your phone yet." and "Connect to the internet once and open it, then it will work without internet." No button except Back. (Replaces "Not available offline yet".) |
+| Saved copy damaged or unreadable | "This card could not be opened from your phone. Connect to the internet and try again." with "Try again". Never partial data. |
+| Could not write the copy (storage full, error) | Small line under the header, `type.bodySmall` plus icon info: "This card could not be saved on your phone. It will not open without internet." with "Try again". The online card is shown normally. This line is the only way the "saved" promise is ever withdrawn on screen. |
+| Another person, offline | EC-1 row disabled, line "Available when online". |
+| Card edited on another phone | This phone shows its older copy offline, with its date; online it refreshes. No message. |
+
+### EC-4 copy
+Mobile EC-4 keeps the C7 text unchanged. The web variant says the card is not stored on the computer (the web caches nothing; web-designer's file). The tick for editing another person's card ("<Asha> knows I added this contact") is still pending compliance (S5-B2).
+
+### EC-1 and the Home entry in S5-B3
+- Home "Emergency card" button (outlined, 64 dp, icon emergency) shows in both looks and every role. It opens EC-1, or EC-2 directly when only one person can be reached.
+- The Calm entry is the same button; level 2.
+- "Call <name>" is the main action of EC-2 and works offline (the dialler needs no data).
+
+### EC-3 Edit (S5-B2) interim
+Standard only, as before. Offline: "Needs a connection to save." under the disabled Save (NAVIGATION 11.2) and what was typed stays while the screen is open. After a successful save the saved copy is replaced (above) before the screen closes, so "Last updated" is correct at once.
+"Not recorded" shows for every empty field, never "None" or "No allergies".

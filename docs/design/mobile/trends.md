@@ -68,3 +68,10 @@ The chart is one focus stop with the summary line; "Show as list" gives the tabl
 - OD-006 (decided 19 Dec 2026): only confident digital values skip review; they are `auto_accepted` and drawn hollow "Unverified" until confirmed; pending and rejected values are never drawn.
 - A-Q11 (not an owner decision): High/Low from the printed flag, else the printed range, else "No range on report". A-Q13: same-unit tests only on one chart.
 - Design choice approved by design-manager: horizontally scrolling chart at 56 dp per year.
+
+## Interim (slice 5-6) (added 20 Dec 2026; S5-B6, S5-B7)
+
+Waiting state (O1): while values exist but none is checked, TR-1 shows the panel of NAVIGATION 11.4 ("<n> values from your reports are waiting to be checked." with "Check them" for people who may confirm, else "Waiting for <name> to check them."), never "No results yet". Presets and search appear once a test has a checked value; then "<n> values are still waiting to be checked." stays under the list. TR-2 with only waiting values: "<n> values for <test> are waiting to be checked."
+Offline (NAVIGATION 11.2): a drawn chart stays; a test not loaded shows "Needs a connection" and "Try again". No "saved copy" wording.
+ADR-011 must support: a pattern per line and a direct end label; marker shapes (circle, triangles, diamond, hollow, link_off badge); a stepped band per report with dashed edges and labels; offset markers for one date; sideways scroll at 56 dp per year with a fixed value axis; 48 dp (Calm 56) touch targets; real text labels; per-marker screen-reader access; no animation; Doctor sizes (24 sp labels, 20 dp markers, 3 dp lines); no network. Anything it cannot do returns to the designers before acceptance.
+Copy: "You can show up to 8 tests on one chart"; "<test> uses a different unit and cannot be drawn on this chart. Open it on its own."; O5-A would only change the word of `status.noRange` to "No flag on report".
