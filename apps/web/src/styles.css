@@ -172,10 +172,15 @@ body { overflow-wrap: anywhere; }
 .look-card-on { border-color: var(--color-primary); background: var(--color-primary-container); }
 .look-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .look-card:focus-within { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
-.look-picture { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; width: 7rem; height: 5rem; padding: var(--space-2); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); background: var(--color-surface); }
-.look-picture span { display: block; flex: 1; border-radius: var(--radius-xs); background: var(--color-primary-container); }
-.look-picture-calm span:nth-child(n+4), .look-picture-standard span:nth-child(n+1) { flex: 0 0 0.6rem; }
-.look-picture-calm span:nth-child(4) { display: none; }
+.look-picture { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2); box-sizing: border-box; width: 7rem; height: 5.5rem; padding: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); }
+.look-picture span { display: block; border-radius: var(--radius-xs); background: var(--color-outline); }
+/* One shape for both looks: a bar of tab blocks along the bottom; Calm has 3 large tabs and one big button above them, Standard has 4 small tabs. */
+.look-picture .look-pic-button { flex: 1; }
+.look-picture .look-pic-bar { display: flex; gap: var(--space-1); background: none; }
+.look-picture .look-pic-bar span { flex: 1; }
+.look-picture-calm .look-pic-bar span { height: 1.5rem; }
+.look-picture-standard .look-pic-bar span { height: 0.75rem; }
 .look-text { display: flex; flex-direction: column; gap: var(--space-1); }
 .look-name { font-size: var(--type-title-size); line-height: var(--type-title-line); }
 .look-selected { font-weight: 700; color: var(--color-primary); }
+.row-text { display: flex; flex-direction: column; }

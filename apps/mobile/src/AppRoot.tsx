@@ -13,6 +13,7 @@ import {
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
+import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
@@ -128,10 +129,11 @@ export function AppRoot() {
   // After About you: read the look; a person who has not chosen one meets CM-1 (on the gate screen, in the Standard scale) before Home.
   const afterAbout = useCallback(async (u: ReturnType<typeof newUiMode>) => {
     await u.load();
-    if (u.state().needsSetup) { setPick(null); setLookSetup(true); setScreen('gate'); } else setScreen('home');
+    if (u.state().needsSetup) { setPick(null); setLookSetup(true); setScreen('gate'); } else { setLookSetup(false); setScreen('home'); }
   }, []);
 
   const enterApp = useCallback(async () => {
+    setLookSetup(false); setLookOpen(false); setPick(null);
     setGate({ failed: false }); setScreen('gate');
     const token = await accessToken();
     const r = token ? await familyApi.getAboutYou(token) : null;
@@ -191,7 +193,7 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
+      if (event === 'SIGNED_OUT') { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp]);
@@ -308,7 +310,7 @@ export function AppRoot() {
   async function signOut() {
     await supabase.auth.signOut({ scope: 'local' });
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
-    setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false);
+    setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }
 
   async function unlock() {
@@ -369,11 +371,11 @@ export function AppRoot() {
         onClosed={leaveInvite} onAcknowledged={(c) => void runJoin(inviteToken, c)} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack}
       />
     );
-  } else if (screen === 'gate' && lookSetup) {
+  } else if (showLookSetup(screen, lookSetup, gate.failed)) {
     body = (
       <LookChoiceScreen
         variant="setup" selected={pick} onSelect={setPick}
-        onSubmit={() => { if (pick) { void ui.choose(pick); setLookSetup(false); setScreen('home'); } }}
+        onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); setLookSetup(false); setScreen('home'); } }}
       />
     );
   } else if (screen === 'gate') {

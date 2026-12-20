@@ -11,7 +11,7 @@ export function SettingsScreen({ uiMode = 'standard' }: { uiMode?: UiMode } = {}
       <ul className="rows">
         <li>
           <a className="row" href="/settings/look" data-testid="settings-look" onClick={onLinkClick('/settings/look')}>
-            <span>{t('calm.look.row')}</span> <span className="note" data-testid="settings-look-current">{uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard')}</span>
+            <span className="row-text"><span>{t('calm.look.row')}</span><span className="note" data-testid="settings-look-current">{uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard')}</span></span>
           </a>
         </li>
         <li><a className="row" href="/settings/privacy" data-testid="settings-your-privacy" onClick={onLinkClick('/settings/privacy')}>{t('settings.yourPrivacy')}</a></li>

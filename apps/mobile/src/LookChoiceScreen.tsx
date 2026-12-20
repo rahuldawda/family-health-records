@@ -8,6 +8,7 @@ export interface LookChoiceScreenProps {
   /** "setup": the step after About you, Standard scale, no Back and no way out. "settings": the same choice from Settings, with the current look selected. */
   variant: 'setup' | 'settings';
   selected: UiMode | null;
+  /** Kept for the protected STORY-072 test that passes it; the screens never set it. */
   saving?: boolean;
   onSelect: (mode: UiMode) => void;
   onSubmit: () => void;
@@ -31,19 +32,22 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
         key={mode} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`look-choice-${mode}`} onPress={() => p.onSelect(mode)}
         style={{ minHeight: CARD_MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', padding: space[4], marginBottom: space[3], borderRadius: radius.lg, borderWidth: on ? 3 : 2, borderColor: on ? c.primary : c.outline, backgroundColor: on ? c.primaryContainer : 'transparent' }}
       >
-        <View testID={`look-picture-${mode}`} importantForAccessibility="no" style={{ width: 72, height: 96, marginRight: space[4], padding: space[1], borderRadius: radius.md, borderWidth: 1, borderColor: c.outlineVariant, backgroundColor: c.surface, justifyContent: 'space-between' }}>
-          <View style={{ height: 14, borderRadius: radius.xs, backgroundColor: c.primaryContainer }} />
-          <View style={{ height: mode === 'calm' ? 40 : 24, borderRadius: radius.xs, backgroundColor: c.primaryContainer }} />
-          <View style={{ height: mode === 'calm' ? 12 : 24, borderRadius: radius.xs, backgroundColor: c.primaryContainer }} />
-          <View style={{ height: 14, borderRadius: radius.xs, backgroundColor: c.primary }} />
+        <View testID={`look-picture-${mode}`} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 72, height: 96, marginRight: space[4], padding: space[1], borderRadius: radius.md, borderWidth: 2, borderColor: c.outline, backgroundColor: c.surface, justifyContent: 'flex-end' }}>
+          {/* The same shape on web: a bar of tab blocks along the bottom; Calm has 3 large tabs and one big button above them, Standard has 4 small tabs. */}
+          {mode === 'calm' ? <View style={{ flex: 1, marginBottom: space[1], borderRadius: radius.xs, backgroundColor: c.outline }} /> : null}
+          <View style={{ flexDirection: 'row' }}>
+            {(mode === 'calm' ? [0, 1, 2] : [0, 1, 2, 3]).map((i) => (
+              <View key={i} style={{ flex: 1, height: mode === 'calm' ? 24 : 12, marginLeft: i === 0 ? 0 : space[1], borderRadius: radius.xs, backgroundColor: c.outline }} />
+            ))}
+          </View>
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.onSurface, fontSize: STANDARD_SCALE.bodySize, lineHeight: type.body.lineHeight, fontWeight: '700' }}>{name}</Text>
           <Text style={{ color: c.onSurfaceVariant, fontSize: STANDARD_SCALE.bodySize, lineHeight: type.body.lineHeight }}>{hint}</Text>
           {on ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[1] }}>
-              <Text importantForAccessibility="no" style={{ color: c.primary, fontSize: STANDARD_SCALE.bodySize, marginRight: space[2] }}>{t('common.iconTick')}</Text>
-              <Text testID={`look-selected-${mode}`} style={{ color: c.primary, fontSize: STANDARD_SCALE.bodySize, fontWeight: '700' }}>{t('calm.look.selected')}</Text>
+              <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: STANDARD_SCALE.bodySize, marginRight: space[2] }}>{t('common.iconTick')}</Text>
+              <Text testID={`look-selected-${mode}`} importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, fontSize: STANDARD_SCALE.bodySize, fontWeight: '700' }}>{t('calm.look.selected')}</Text>
             </View>
           ) : null}
         </View>
@@ -61,8 +65,10 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
       )}
     >
       <Title testID="look-title">{t('calm.look.title')}</Title>
-      {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'))}
-      {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'))}
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('calm.look.title')}>
+        {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'))}
+        {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'))}
+      </View>
       {setup ? <Body testID="look-note" muted>{t('calm.look.note')}</Body> : null}
     </Screen>
   );

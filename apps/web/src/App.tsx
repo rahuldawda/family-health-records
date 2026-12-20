@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, createUiMode, type UiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, createUiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
   type AuthPort, type Backend, type FamilyApi, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { useOnline } from './useOnline.ts';
+import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
@@ -107,7 +108,7 @@ export function App({ s }: { s: Services }) {
   }), [s]);
   const [ui, setUi] = useState(newUiMode);
   const look = useSyncExternalStore(ui.subscribe, ui.state);
-  const [pick, setPick] = useState<UiMode | null>(null);
+  const [pick, setPick] = useLookPick(ui, route === 'settingsLook');
   useEffect(() => { document.documentElement.dataset.uiMode = look.mode; }, [look.mode]);
   useEffect(() => {
     if (gate.k === 'ok') void ui.load();
@@ -265,11 +266,11 @@ export function App({ s }: { s: Services }) {
   }
   if (look.status === 'loading') return <main className="page"><p role="status"><Loading /></p></main>;
   if (look.needsSetup) {
-    return <LookChoiceScreen variant="setup" selected={pick} onSelect={setPick} onSubmit={() => { if (pick) void ui.choose(pick); }} />;
+    return <LookChoiceScreen variant="setup" selected={pick} onSelect={setPick} onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); } }} />;
   }
   if (route === 'settingsLook') {
     const chosen = pick ?? look.mode;
-    return <LookChoiceScreen variant="settings" selected={chosen} onSelect={setPick} onSubmit={() => { void ui.choose(chosen); setPick(null); navigate('/'); }} />;
+    return <LookChoiceScreen variant="settings" selected={chosen} onSelect={setPick} onBack={() => navigate('/settings')} onSubmit={() => { void ui.choose(chosen); setPick(null); navigate('/'); }} />;
   }
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity') {
