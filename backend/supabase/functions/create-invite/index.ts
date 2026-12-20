@@ -2,7 +2,7 @@
 // The token is 256 random bits made here; only its SHA-256 goes to the database, and neither the token, the hash nor the link is logged.
 // The link is `${WEB_ORIGIN}/join#t=<43 base64url characters>`: the token sits in the fragment, which browsers never send to a server.
 // Who may invite, which roles and the 18-or-older confirmation are decided in public.create_invite. Contract: section 3.4.
-import { authedPost, DB_STATUS, dbCode, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
+import { authedPost, dbCode, fail, isUuid, reply, rpc, statusOf, strictBody } from '../_shared/authed.ts';
 import { tokenHashArg } from '../_shared/invite.ts';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -34,12 +34,16 @@ Deno.serve(authedPost(async (userId, req) => {
   });
   if (error || typeof data !== 'string') {
     const code = dbCode(error);
-    return code && code in DB_STATUS ? fail(DB_STATUS[code]!, code) : fail(500, 'server_error');
+    const status = statusOf(code);
+    return status && code ? fail(status, code) : fail(500, 'server_error');
   }
-  return reply(200, {
+  const res = reply(200, {
     invite_id: data,
     link: `${origin}/join#t=${token}`,
     expires_at: new Date(now.getTime() + SEVEN_DAYS_MS).toISOString(),
     role: body.role,
   });
+  // the body holds the bearer secret (the link): no cache, anywhere (security review L6)
+  res.headers.set('cache-control', 'no-store');
+  return res;
 }));

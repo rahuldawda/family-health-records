@@ -28,6 +28,11 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   signed-in person (Auth verifies it; the account id comes from the session, never from the body) and answer `{"error": "<code>"}` only.
   `create-invite` needs `WEB_ORIGIN` in the functions' environment (the origin put in invite links; it answers 500 without it). A handover
   invite (`claim_profile_id`) is refused with `handover_invalid` until STORY-065 (PR 5).
+- Slice 3 (PR 3): the age gate. `app.group_of` needs live consent and an open gate (`accounts.age_confirmed_at` set, saved date of birth 18 or
+  more on the confirmation day in India); `public.save_about_you` / `get_about_you` and Edge Functions `save-about-you` / `get-about-you`. Under 18 the
+  call returns `under_18` after deleting everything about the person (a handed-over profile is detached, not deleted). Security fixes: invites are
+  limited to 20 an hour per account (429 `rate_limited`) and 20 open per family (409 `too_many_open_invites`); `service_role` can only SELECT and
+  INSERT on `activity_log`; `create-invite` answers with `Cache-Control: no-store`.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row

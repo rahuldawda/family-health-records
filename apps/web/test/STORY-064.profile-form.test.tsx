@@ -41,8 +41,18 @@ describe('STORY-064 AC9 FS-3 the reasons and the field error', () => {
     expect(text(byId(html, 'add-error'))).toContain('Name is needed');
     expect(byId(html, 'add-name')?.attrs['aria-invalid']).toBe('true');
   });
-  it('STORY-064 AC9 both given: Continue is enabled, no reason; the button says "Continue", not "Save" (nothing is saved on this screen)', () => {
+  it('STORY-064 AC9 name and date but no relationship: Continue is disabled with the reason "Choose a relationship" (the server refuses a missing relationship)', () => {
     const html = addP({ initialName: 'Gita Grandma', initialDate: filled });
+    expect(isDisabled(byId(html, 'add-continue'))).toBe(true);
+    expect(text(byId(html, 'add-reason'))).toBe('Choose a relationship');
+  });
+  it('STORY-064 AC9 the reasons come in the order name, date of birth, relationship; offline comes before all of them', () => {
+    expect(text(byId(addP({ initialDate: filled }), 'add-reason'))).toBe('Add a name first');
+    expect(text(byId(addP({ initialName: 'Gita Grandma', relationship: 'parent' }), 'add-reason'))).toBe('Add a date of birth');
+    expect(text(byId(addP({ initialName: 'Gita Grandma', initialDate: filled, online: false }), 'add-reason'))).toBe('Needs a connection');
+  });
+  it('STORY-064 AC9 all three given: Continue is enabled, no reason; the button says "Continue", not "Save" (nothing is saved on this screen)', () => {
+    const html = addP({ initialName: 'Gita Grandma', initialDate: filled, relationship: 'parent' });
     expect(isDisabled(byId(html, 'add-continue'))).toBe(false);
     expect(byId(html, 'add-reason')).toBeNull();
     expect(text(byId(html, 'add-continue'))).toBe('Continue');

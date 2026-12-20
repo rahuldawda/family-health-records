@@ -54,13 +54,16 @@ declare
   v_target_role text;
 begin
   if v_group is null then raise exception 'not_found' using errcode = 'P0001'; end if;
-  -- lock the actor's row first (a transfer by the same owner queues behind this), then re-read the roles
-  select m.role into v_actor_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group for update;
-  select m.role into v_target_role from public.memberships m where m.account_id = p_target and m.group_id = v_group for update;
+  -- lock the actor's and the target's rows in ONE statement, ordered by account id: two calls that touch the same pair (a transfer and a
+  -- role change) then take the locks in the same order and cannot deadlock (security review L1). The roles are read after the lock.
+  perform 1 from public.memberships m where m.group_id = v_group and m.account_id in (p_actor, p_target) order by m.account_id for update;
+  select m.role into v_actor_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group;
+  select m.role into v_target_role from public.memberships m where m.account_id = p_target and m.group_id = v_group;
   if v_target_role is null then raise exception 'not_found' using errcode = 'P0001'; end if;
   if v_actor_role is distinct from 'owner' then raise exception 'forbidden' using errcode = 'P0001'; end if;
   if p_new_role is null or p_new_role not in ('caregiver', 'member', 'viewer') then raise exception 'invalid_role' using errcode = 'P0001'; end if;
-  if v_target_role = 'owner' then raise exception 'invalid_target' using errcode = 'P0001'; end if;
+  -- the owner cannot be targeted, and neither can a member who cannot act yet (consent withdrawn, age not confirmed): security review M1
+  if v_target_role = 'owner' or app.group_of(p_target) is distinct from v_group then raise exception 'invalid_target' using errcode = 'P0001'; end if;
   -- the role the person already has: accepted, changes nothing, and is not a change of role, so it is not logged
   if v_target_role = p_new_role then return; end if;
 
@@ -87,11 +90,14 @@ declare
   v_target_role text;
 begin
   if v_group is null then raise exception 'not_found' using errcode = 'P0001'; end if;
-  select m.role into v_actor_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group for update;
-  select m.role into v_target_role from public.memberships m where m.account_id = p_target and m.group_id = v_group for update;
+  perform 1 from public.memberships m where m.group_id = v_group and m.account_id in (p_actor, p_target) order by m.account_id for update;
+  select m.role into v_actor_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group;
+  select m.role into v_target_role from public.memberships m where m.account_id = p_target and m.group_id = v_group;
   if v_target_role is null then raise exception 'not_found' using errcode = 'P0001'; end if;
   if v_actor_role is distinct from 'owner' then raise exception 'forbidden' using errcode = 'P0001'; end if;
   if p_target = p_actor then raise exception 'invalid_target' using errcode = 'P0001'; end if;
+  -- the new owner must be able to act: not a member who withdrew consent or has not confirmed their age (security review M1)
+  if app.group_of(p_target) is distinct from v_group then raise exception 'invalid_target' using errcode = 'P0001'; end if;
 
   update public.memberships set role = 'caregiver' where account_id = p_actor and group_id = v_group;
   update public.memberships set role = 'owner' where account_id = p_target and group_id = v_group;
@@ -129,11 +135,20 @@ declare
   v_id    uuid;
 begin
   if v_group is null or v_group is distinct from p_group_id then raise exception 'not_found' using errcode = 'P0001'; end if;
-  select m.role into v_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group;
+  -- the owner's row is locked (security review L2): a transfer in flight finishes first, and two invites by one owner queue up, so the cap below holds
+  select m.role into v_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group for update;
   if v_role is distinct from 'owner' then raise exception 'forbidden' using errcode = 'P0001'; end if;
   if p_role is null or p_role not in ('caregiver', 'member', 'viewer') then raise exception 'invalid_role' using errcode = 'P0001'; end if;
   if p_adult_confirmed is distinct from true then raise exception 'adult_not_confirmed' using errcode = 'P0001'; end if;
   if p_claim_profile_id is not null then raise exception 'handover_invalid' using errcode = 'P0001'; end if;
+  -- limits (security review L5, team-lead decision 20 Dec 2026): at most 20 open invites in the family, and 20 created per hour by one account.
+  -- The hour counter is rate_limit_hits, keyed by a hash of the account id (no name or email is stored); a refused call rolls its own count back.
+  if (select count(*) from public.invites i where i.group_id = v_group and i.used_at is null and i.expires_at > p_now) >= 20 then
+    raise exception 'too_many_open_invites' using errcode = 'P0001';
+  end if;
+  if not public.rate_limit_hit(sha256(convert_to('create_invite:' || p_actor::text, 'UTF8')), 20, 3600, p_now) then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
 
   insert into public.invites (group_id, token_hash, role, created_by, created_at, expires_at, adult_confirmed_at)
   values (v_group, p_token_hash, p_role, p_actor, p_now, p_now + interval '7 days', p_now)

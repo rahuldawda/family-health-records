@@ -107,5 +107,6 @@ tags:
     id: consent-next
 - tapOn:
     id: consent-acknowledge
+- runFlow: subflows/about-you.yaml # STORY-100: FS-1 comes first after joining
 - assertVisible:
     id: home-title

@@ -19,6 +19,8 @@ export const DB_STATUS: Record<string, number> = {
   adult_not_confirmed: 400,
   handover_invalid: 409,
   under_18: 403,
+  rate_limited: 429,
+  too_many_open_invites: 409,
 };
 
 /** The verified account id of the caller, or null for no, malformed, expired or publishable-key-only bearer tokens. */
@@ -50,3 +52,6 @@ export function authedPost(handler: (userId: string, req: Request) => Promise<Re
     }
   };
 }
+
+/** The HTTP status for a database code the functions know, else null. Object.hasOwn: a code such as "constructor" is not a status (security review I2). */
+export const statusOf = (code: string | null): number | null => (code !== null && Object.hasOwn(DB_STATUS, code) ? DB_STATUS[code]! : null);
