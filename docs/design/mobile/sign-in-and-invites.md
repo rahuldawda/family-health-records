@@ -59,7 +59,7 @@ Reached from SI-1 and SI-4. Regions: title "Use an invite"; main button "Scan th
 Keys `m.signin.use.*`. Standard sizes as SI-1.
 
 ### SI-5 Sign in again
-When refresh fails (STORY-085 AC-4). Body "Please sign in again. Your saved reports stay on this phone until you sign in." Main button "Continue with Google". Two cases (slice 2 decision): a network failure on refresh keeps the session and the saved copy, and the person stays where they are (offline banner, not this screen). A refresh the server refuses (sign-in no longer valid) wipes the saved copy on the phone first, then shows this screen; the body in that case reads "Please sign in again. For your safety, the reports saved on this phone were removed. They come back when you sign in." (key `m.signin.again.wiped`). Wipe runs before the screen draws (STORY-080).
+When refresh fails (STORY-085 AC-4). Body "Please sign in again. Your saved reports are still on this phone." Main button "Continue with Google". Two cases (slice 2 decision): a network failure on refresh keeps the session and the saved copy, and the person stays where they are (offline banner, not this screen). A refresh the server refuses (sign-in no longer valid) wipes the saved copy on the phone first, then shows this screen; the body in that case reads "Please sign in again. For your safety, the reports saved on this phone were removed. They come back when you sign in." (key `m.signin.again.wiped`). Wipe runs before the screen draws (STORY-080).
 
 ### SI-6 You are no longer in this family
 Shown on the next sync after the owner removes the person (STORY-069 AC-2). Body "The owner removed you from this family. The reports saved on this phone have been removed." Main button "OK" then SI-1. Wipe runs before this screen draws.
