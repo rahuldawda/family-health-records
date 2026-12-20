@@ -1,6 +1,8 @@
 # Status
 
-Slice: 1 (walking skeleton), done 19 Dec 2026. Next: slice 2 (Google sign-in, invite-only sign-up, app lock, consent).
+Slice: 2 (Google sign-in, invite-only sign-up, app lock, consent), merged and deployed 20 Dec 2026 (PR #11). Next: slice 3,
+"the owner sets up the family" (invites with QR, roles and ownership transfer, managed and child profiles, handover,
+activity log); scope in docs/stories/TRACEABILITY.md.
 
 ## Overnight plan (19 to 20 Dec 2026; the owner is away; for whichever session continues)
 Work in this order. Use one branch and one PR each, and merge each PR when all 8 required checks are green (0 approvals).
@@ -36,7 +38,13 @@ owner locks the environment (docs/OWNER_SETUP.md section 0), any merge to `main`
 or `deploy-backend.yml` deploys without approval. The owner said not to block on that, but to keep deploys to a
 minimum. So: batch backend changes into as few merges as possible, merge them only after a security review, and
 record each deploy here with its run link and what changed. Other PRs merge as normal.
-Deploys so far: 1 (above).
+Deploys so far: 2. The second: PR #11 merged 20 Dec 2026, after the owner had looked at the screenshots and said to
+continue before locking the environment.
+[Run 50588631787](https://github.com/rahuldawda/family-health-records/actions/runs/50588631787) applied
+`20261219130000_slice2_accounts_invites_consent.sql` and `20261219130100_slice2_functions_policies.sql` and deployed
+the slice 2 functions, with smoke `ok`. No one can join yet: `RATE_LIMIT_HMAC_KEY` is unset, so the invite functions
+answer 503; the consent texts are not seeded on hosted (seed only), so `redeem_invite` refuses with `consent_missing`;
+and the Google provider and hosted Auth settings (G26) are the owner's steps.
 
 Scheduled jobs, checked by hand after the deploy (19 Dec 2026): keep-alive
 [run 50524380317](https://github.com/rahuldawda/family-health-records/actions/runs/50524380317) printed `ok`, so
@@ -57,13 +65,8 @@ Don't try workarounds for missing access.
    Deployment branches and tags choose Selected branches and tags and add `main`; untick "Allow administrators to
    bypass configured protection rules". When you next renew the deploy token, use the narrower permission list in
    OWNER_SETUP.
-2. **Slice 2 (PR #11) is ready except for the Android screenshots, the final CI run, and these steps.** Merging it
-   is the one batched slice 2 deploy (migrations and Edge Functions). It does not change hosted Auth settings, and no
-   one can join until steps a) to c) are done and the texts are final.
-   a) **Look at the Android screenshots** in the CI run's `maestro-output-and-screens` artefact, against the list
-      in `docs/design/reviews/slice-2-build.md`. The design-manager approves pending these, and this cloud session
-      can't download artefacts. Option: allow the artefact host for this environment, so the team can check them
-      itself next time.
+2. **Slice 2 is merged and deployed (PR #11, 20 Dec 2026); the owner looked at the screenshots.** No one can join
+   until steps b) and c) are done and the texts are final.
    b) **Set `RATE_LIMIT_HMAC_KEY`** as a Supabase function secret (`openssl rand -hex 32`; OWNER_SETUP section 1).
       Without it, the invite functions answer 503 (fail closed).
    c) **Hosted Auth settings (release gate G26, no waiver):** sign-ups allowed; Email, Phone and Anonymous off;
@@ -108,6 +111,10 @@ Don't try workarounds for missing access.
    (item 2a). Both are blocked by this cloud environment's allowlist.
 10. **Commit trailers:** several agent commits say "Claude Sonnet 5.5" because those agents run on Sonnet. That is
     accurate. The earlier question about the qa-lead's slice 1 commit is the same.
+11. **Slice 3 scope question: may the owner cancel an unused invite?** The threat model assumes the owner can revoke
+    one (a link sent to the wrong person on WhatsApp); STORY-066 lists it as not in the PRD. Options: A) add it as a
+    small approved action, like OD-010; B) leave it out and record the risk. Recommendation: A. Until you answer it
+    stays out of slice 3.
 
 For information, decisions the team lead made overnight. Details are in PR #11 and the slice 2 acceptance contract:
 - **Q1:** the slice 1 screen becomes the signed-in Home.
@@ -134,7 +141,7 @@ The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
 | Deploy backend (STORY-097) | merged, deployed | [#8](https://github.com/rahuldawda/family-health-records/pull/8) (replaces [#4](https://github.com/rahuldawda/family-health-records/pull/4)) | 8 of 8 green: [run 50514203729](https://github.com/rahuldawda/family-health-records/actions/runs/50514203729). Unit 244 (ops 173, i18n 49, mobile 18, core 2, web 2). Security (blocked, then approve with follow-ups) and devops (approve). The qa-lead changed the protected deploy test: `cancel-in-progress` false, plus a main-only test. Deploy [run 50517225631](https://github.com/rahuldawda/family-health-records/actions/runs/50517225631): smoke `ok` |
 | Docs: README and STATUS | merged | [#9](https://github.com/rahuldawda/family-health-records/pull/9) | 8 of 8 green: [run 50524982072](https://github.com/rahuldawda/family-health-records/actions/runs/50524982072) (the first warm-cache run: `android` 22.4 min). README rewritten; `check-repo-hygiene` now fails on a stale README |
 | Issue #3 fix (CI) | merged | [#10](https://github.com/rahuldawda/family-health-records/pull/10) | 8 of 8 green: [run 50529198207](https://github.com/rahuldawda/family-health-records/actions/runs/50529198207). The pseudo-locale flow now uses setprop plus a full `adb reboot` (the emulator rejects `-prop`); first clean run `QUARANTINED (issue #3): PASS`. Un-quarantine after 10 clean runs |
-| 2 Sign-in, invites, lock, consent | in review, all 8 checks green | [#11](https://github.com/rahuldawda/family-health-records/pull/11) | First all-green: [run 50565142289](https://github.com/rahuldawda/family-health-records/actions/runs/50565142289). pgTAP 225; integration 110 (all pass in CI); web e2e 270 passed with 99 intended skips (release-only and chromium-only), including an axe matrix of 3 viewports x 3 locales, keyboard and CSP checks; Android flows 095, 091, 067, 085 and 078, plus the quarantined 093 (PASS). Negative proofs: N1 (commit 616382d, job 156032157177) and N2 (commit 6bdcf44, job 156037451085) fail at the intended steps, and both are reverted. Reviews: security, compliance, web-qa and android-qa approve; design approves pending the owner's look at the Android screenshots |
+| 2 Sign-in, invites, lock, consent | merged, deployed | [#11](https://github.com/rahuldawda/family-health-records/pull/11) | First all-green: [run 50565142289](https://github.com/rahuldawda/family-health-records/actions/runs/50565142289). pgTAP 225; integration 110 (all pass in CI); web e2e 270 passed with 99 intended skips (release-only and chromium-only), including an axe matrix of 3 viewports x 3 locales, keyboard and CSP checks; Android flows 095, 091, 067, 085 and 078, plus the quarantined 093 (PASS). Negative proofs: N1 (commit 616382d, job 156032157177) and N2 (commit 6bdcf44, job 156037451085) fail at the intended steps, and both are reverted. Reviews: security, compliance, web-qa and android-qa approve; design approves; the owner looked at the screenshots and chose option B sizes (OD-023), built and re-reviewed before the merge. Final [run 50587110482](https://github.com/rahuldawda/family-health-records/actions/runs/50587110482): 8 of 8 green, android 17.5 min |
 
 Slice 1 test counts (CI run 50493311206): unit 201 (ops 130, i18n 49, mobile 18, core 2, web 2); pgTAP 29
 in 2 files; Edge Function and ops integration 32 (5 files, local Supabase); web e2e 63 (21 tests in each of

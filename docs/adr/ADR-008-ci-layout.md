@@ -20,7 +20,7 @@ per PR.
 ### Workflows
 | File | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | pull request, push to `main` | `lint-types`, `unit`, `db` (local Supabase, migrations, pgTAP), `functions` (Edge Function contract tests), `golden` (extraction golden tests, reports precision and recall), `web-e2e` (Playwright: Chromium, Firefox, WebKit; sharded; axe), `android` (prebuild, Gradle build, 16 KB check, emulator API 36, Maestro), `security` (dependency audit, CodeQL, secret-pattern scan, licence check) |
+| `ci.yml` | pull request, push to `main`, nightly schedule | `lint-types`, `unit`, `db` (local Supabase, migrations, pgTAP), `functions` (Edge Function contract tests), `golden` (extraction golden tests, reports precision and recall), `web-e2e` (Playwright: Chromium, Firefox, WebKit; sharded; axe), `android` (prebuild, Gradle build, 16 KB check, emulator API 36, Maestro), `security` (dependency audit, CodeQL, secret-pattern scan, licence check) |
 | `main.yml` | push to `main` | release-variant APK signed with a CI-only key, as an artifact; web preview deploy to Cloudflare Pages |
 | `release.yml` | tag `v*.*.*` | signed APK and its SHA-256, SBOM, draft GitHub Release (the owner publishes it); production web deploy; production migrations. The last two need approval of the `production` environment |
 | `keep-alive.yml`, `backup.yml`, `restore-test.yml`, `usage.yml`, `purge.yml` | schedules (ADR-005) | as in ADR-005 |
@@ -31,7 +31,7 @@ per PR.
 - No secrets reach `pull_request` jobs, so forks never see them. Signing and deploys run only
   on `push` and tags.
 - Caches: the pnpm store, Turborepo, Gradle and an AVD snapshot.
-- PRs use Turborepo's "affected" filter. A full run happens on `main` and nightly.
+- PRs run only the jobs their change affects (see "Update 2, 20 Dec 2026" below). A full run happens on `main` and nightly.
 - The `android` job is the long pole. It runs in parallel with the rest and uses one emulator
   at API 36. If it can't meet 20 minutes, Maestro shards across two emulator jobs and the
   qa-lead names the smoke subset that blocks PRs; the full suite then runs on `main`.
@@ -85,3 +85,46 @@ Owner decisions of 20 Dec 2026:
 - **PRs build Android for x86_64 only** (the emulator's ABI). `main`, nightly and manual runs keep `x86_64` and `arm64-v8a`. The 16 KB checks run on whatever libraries the APK holds, so on PRs they check the x86_64 libraries. **arm64 problems now surface after merge, on `main` and nightly, not on the PR. This is the owner's decision of 20 Dec 2026**, taken to cut the PR wall clock; it replaces "arm64-v8a for phones and the 16 KB check" on PRs in the decision above.
 - Jobs check that the ports they bind are free before the stack starts (`scripts/ci/check-ports.sh`).
 Details: docs/CI.md, "Update, 20 Dec 2026".
+
+## Update 2, 20 Dec 2026: affected-only PR jobs, nightly full run, warm timing
+Status: proposed by devops-release; qa-lead approves the affected rules; the team lead owns this ADR. It sits on top of the update above (fail-fast, x86_64-only PR builds, port checks), which stays as is.
+
+### Decision
+- **A `changes` job picks the jobs on pull requests.** It uses `turbo ls --affected --output json` (Turborepo 2.11.17, flags confirmed
+  with the installed CLI's `--help` on 20 Dec 2026) with `TURBO_SCM_BASE=HEAD^1` and `TURBO_SCM_HEAD=HEAD` on the PR's merge commit, and maps
+  the affected packages to jobs in `scripts/ci/changes.mjs`. The rules are written out in docs/CI.md, "Affected-only jobs": the lockfile,
+  root config, `.github/`, the protected-test list, `scripts/ci/` and the test harnesses run everything; docs-only PRs run `lint-types`
+  and `security`; an unknown file or package runs everything.
+- **Required checks always report.** All eight jobs keep their names and always start. A job that is not needed runs a single step
+  that writes "not affected" to its summary and passes; every other step is conditional. There is no job-level `if:` skip and no
+  `paths:` filter, so the check is never missing or pending. Rejected: job-level skips, because how GitHub counts a skipped required
+  check could not be verified from the writing session (docs.github.com not reachable, 20 Dec 2026), and a second job sharing a check
+  name, for the same reason.
+- **`fail-fast` ignores `changes`.** If `changes` fails, every job runs; the polling job must not cancel the run for it.
+- **The full suite runs on every push to `main` and nightly** (18:47 UTC; the nightly run takes the design screenshots, owner decision OD-024, by setting `DESIGN_SCREENS=1` for `schedule`). A failure opens an issue, or comments on the open one, from a
+  `report-failure` job with `issues: write` on that job only and the built-in `GITHUB_TOKEN`. No new secret and no new service.
+- **Superseded runs are cancelled on pull requests only.** The existing `cancel-in-progress` expression already did that. One change:
+  the group for non-PR runs was the ref, so a burst of pushes to `main` could replace a queued run (a concurrency group keeps one running
+  and one pending run, and a newer pending run cancels the older pending one: from memory of GitHub's docs, not re-read). The group is now
+  the run id for non-PR runs, so every push to `main` and every nightly run executes.
+- **Dependabot ignores** (`.github/dependabot.yml`): react, react-dom and react-native minor and patch; typescript major; expo* major.
+
+### Consequences
+- A PR that touches only the web app skips the emulator, the databases and the golden run. `packages/core` is used by both apps, so a core change also runs `web-e2e` and `android` through the graph; a migration runs `db`, `functions`, `web-e2e` and `android`, because those jobs start the local backend. The
+  `changes` job adds about 0.5 min before the other jobs start (to be measured on the first runs).
+- The rules have to be kept in step with the repository: a new workspace package without an entry in `PACKAGE_JOBS` runs everything
+  (safe, slow). The nightly run catches anything the rules missed.
+- Maestro is not sharded: that waits for the warm `android` time.
+
+### Cold versus warm `android` timings
+| Run | Gradle cache | Wall clock |
+| --- | --- | --- |
+| PR #2 runs | cold | 15.7 to 20.8 min |
+| `main`, first run (50513097732) | cold | 22.9 min |
+| PR #8 (50514203729), started before `main` saved any cache | cold | 27.4 min |
+| PR #11, run 50587110482 (05:40:30 to 05:57:58), no screenshots | warm | **17.5 min** |
+| PR #11, run 50585445446, with design screenshots | warm | **18.3 min** |
+
+The warm time is under 20 minutes with and without screenshots, so Maestro is not sharded. The runs above were x86_64-only PR builds (the update above).
+If warm runs pass 20 minutes later, the options stay as in the rules above (shard Maestro with no debug builds, or emulator on `main`
+only); sharding stays inside the `android` check so the required name does not change.

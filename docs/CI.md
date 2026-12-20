@@ -19,23 +19,132 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 ## Files
 | File | Purpose |
 | --- | --- |
-| `.github/workflows/ci.yml` | The eight jobs. Triggers: `pull_request` and `push` to `main`. |
+| `.github/workflows/ci.yml` | The `changes` job, the eight required jobs and `report-failure`. Triggers: `pull_request`, `push` to `main`, and a nightly `schedule`. |
 | `.github/actions/setup/action.yml` | Local composite action: pnpm, Node (from `.nvmrc`), pnpm store cache, Turborepo cache, `pnpm install --frozen-lockfile`. |
 | `.github/dependabot.yml` | Weekly grouped updates: npm (root workspace and `fixtures/generator`) and GitHub Actions. |
-| `scripts/ci/` | `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`. |
+| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`. |
 
 ## Rules every job follows
 - `permissions: {}` at the top of the workflow. Each job grants `contents: read` only; `security` also gets
   `security-events: write` (CodeQL upload). Checkout uses `persist-credentials: false`.
 - Every third-party action is pinned to a full commit SHA with its version in a comment (table below).
   Dependabot proposes updates and keeps the pin style.
-- Every job runs on every PR and push to `main`. There are no path filters, so the required checks always report.
-- `concurrency` cancels a superseded run of the same PR; runs on `main` are never cancelled.
+- Every job starts and reports on every PR, push to `main` and nightly run. There are no path filters and no job-level
+  skips: a job that is not needed runs one step that writes "not affected" to its summary (see "Affected-only jobs").
+- `concurrency` cancels a superseded run of the same PR (`cancel-in-progress` is true only for `pull_request`). Runs on
+  `main` and nightly runs are never cancelled: their group is the run id, so they do not queue behind or replace each other.
 - Install is `pnpm install --frozen-lockfile`. The pnpm version comes from `packageManager` (12.30.1), Node from
   `.nvmrc` (26).
 - No retries on PR runs (TEST_STRATEGY section 14).
 - `timeout-minutes` stops a hung job; it is not the budget. The budget is 20 minutes of wall clock per PR,
   which is the longest job, because the jobs run in parallel.
+
+## Affected-only jobs (pull requests)
+Added 20 Dec 2026. Goal: a PR that touches only the web app should not boot an emulator. The rules below are for the
+qa-lead to approve; they are implemented in `scripts/ci/changes.mjs` and self-tested by `scripts/ci/changes.test.mjs`.
+
+### What happens
+1. The `changes` job (not a required check, about 0.5 min) checks out depth 2. On a `pull_request` event `HEAD` is the
+   merge of the PR into the current base, so `HEAD^1..HEAD` is exactly the PR's change. It installs only the root
+   project (`pnpm install --frozen-lockfile --filter family-health-records`, which holds `turbo`), runs the script's
+   self-test, then `node scripts/ci/changes.mjs --base HEAD^1 --head HEAD`.
+2. The script lists the changed files with `git diff`, asks Turborepo for the affected packages
+   (`TURBO_SCM_BASE=HEAD^1 TURBO_SCM_HEAD=HEAD pnpm exec turbo ls --affected --output json`; "affected" includes the
+   dependents of a changed package, so an `@fhr/i18n` change marks `@fhr/web` and `@fhr/mobile`), and writes one
+   output per job plus a table in the `changes` job summary.
+3. Each of the eight jobs has `needs: changes` and `if: ${{ !cancelled() }}` at job level only (so it always starts),
+   and every step has `if: needs.changes.outputs.<job> != 'false'`. When the job is not needed, its first step writes
+   "not affected" plus the reason to the job summary, every other step is skipped, and the job finishes green in a few
+   seconds. The required check therefore always reports a real result. If `changes` itself fails, its outputs are
+   empty, which counts as "run".
+
+### The rules (qa-lead to approve)
+Push to `main` and the nightly run: all eight jobs, always, with no filtering.
+
+On a pull request, classify every changed file. The first matching rule wins, and one file that matches rule 1 to 5 or 11
+is enough to run everything:
+
+| # | Changed file | Effect |
+| --- | --- | --- |
+| 1 | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, root `package.json`, `turbo.json`, `tsconfig.base.json`, `eslint.config.mjs`, `.nvmrc`, `.npmrc`, `.gitignore`, `.gitattributes` | **All 8 jobs** |
+| 2 | anything under `.github/` (workflows, the setup action, Dependabot, CodeQL config) | **All 8 jobs** |
+| 3 | the protected-test list (`.claude/protected-tests.txt`), or any file named in it | **All 8 jobs** |
+| 4 | anything under `scripts/ci/` | **All 8 jobs** |
+| 5 | test harnesses: `vitest*.config.*` anywhere, `playwright*.config.*` anywhere, `test/helpers/**` anywhere, `e2e/package.json` | **All 8 jobs** |
+| 6 | documentation and agent configuration: `docs/**`, any `*.md`, `.claude/**` (except rule 3), `LICENSE*` | counts as docs (see below) |
+| 7 | `fixtures/**` | `unit`, `golden` |
+| 8 | `e2e/web/**` | `web-e2e` |
+| 9 | `e2e/mobile/**` (Maestro flows) | `android` |
+| 9b | `e2e/support/**` (stand-in OIDC provider, seed, flow helpers: used by Playwright, Maestro and the backend contract tests) | `functions`, `web-e2e`, `android` |
+| 10 | a file inside a workspace package | the packages Turborepo reports as affected, mapped as in the next table |
+| 11 | any other file (outside every package, not listed above) | **All 8 jobs** (fail safe) |
+
+- **Docs-only PR** (every changed file is rule 6): only `lint-types` and `security` run. The other six report "not affected".
+- **Any other PR**: `lint-types` and `security` always run in full (cheap and cross-cutting: lint, types, i18n keys,
+  hygiene, secret scan, audit, licences, CodeQL), plus the jobs this table gives:
+
+| Affected package (Turborepo, dependents included) | Jobs it triggers |
+| --- | --- |
+| `@fhr/core` | `unit`, `golden` |
+| `@fhr/i18n` | `unit` (and, through the graph, every app that uses it) |
+| `@fhr/ui` | `unit` (and its dependent apps) |
+| `@fhr/web` | `unit`, `web-e2e` |
+| `@fhr/mobile` | `unit`, `android` |
+| `@fhr/ops` | `unit`, `db` (it runs the backup and restore pipeline), `functions` (ops integration tests) |
+| `@fhr/backend` (`backend/supabase`) | `db`, `functions`, and `web-e2e` and `android` (both start the local backend: migrations, Auth config, Edge Functions) |
+| `@fhr/e2e` | nothing by itself: rules 8 and 9 and the next row pick the job by folder |
+| a package not in this table | **All 8 jobs** (fail safe, and the self-test checks it) |
+
+A job that runs, runs in full (`pnpm test`, not a subset). Affected-only decides whether a job runs, not what is inside it.
+Examples, from the script's self-test: a web-only change runs `lint-types`, `unit`, `web-e2e`, `security`; a `packages/core`
+change runs `lint-types`, `unit`, `golden`, `security` and, because both apps depend on `@fhr/core`, `web-e2e` and `android`; an `@fhr/i18n`
+change runs `unit`, `web-e2e`, `android`; a migration runs `lint-types`, `db`, `functions`, `web-e2e`, `android`, `security`. **When a new workspace package or a new job is added, update `PACKAGE_JOBS` in
+`scripts/ci/changes.mjs` and this table**, or the package runs everything.
+
+### Why the required checks still report
+The workflow uses no job-level `if:` to skip a job and no `paths:` filter. A job whose steps are all skipped except one
+is a normal, successful job, so branch protection sees a green check with the right name. This avoids relying on how GitHub counts
+a skipped or never-created check. Re-checked on 20 Dec 2026 against the ruleset `protect-main` (`gh api repos/<repo>/rules/branches/main`): the required contexts are exactly `lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`, and all eight are jobs of `ci.yml` that always start, so each reports `success` when not affected. `changes`, `fail-fast` and `report-failure` are not required. Not verified against GitHub's documentation on 20 Dec 2026: `docs.github.com` was not reachable
+from the session that wrote this. Before anyone relies on a job-level skip, read "Troubleshooting required status checks" and
+"Skipping workflow runs" in the GitHub docs. This design does not need either page to be right.
+
+### Turborepo facts used
+- `turbo ls --affected --output json` and `turbo run ... --affected` exist in the installed 2.11.17 (checked with `turbo ls --help`
+  and `turbo run --help` on 20 Dec 2026): "Show only packages that are affected by changes between the current branch and `main`".
+- The base can be set with `TURBO_SCM_BASE` (named in turbo's own warning, "Please set with `TURBO_SCM_BASE`"); the script also sets
+  `TURBO_SCM_HEAD`. That name, and the fact that dependents are included, were confirmed by running the script on simulated merge
+  commits (an `@fhr/i18n` change reported `@fhr/i18n, @fhr/mobile, @fhr/web`), not from the docs, which were not reachable from the
+  writing session (`turborepo.dev`). Docs to read: https://turborepo.dev/docs/reference/run (`--affected`) and
+  https://turborepo.dev/docs/reference/ls.
+- Without a resolvable base, turbo warns "unable to detect git range, assuming all files have changed" and lists every package,
+  which here means every job runs. That is the fail-safe direction.
+
+## Nightly and `main`: the full suite
+`ci.yml` runs on every push to `main` and every night at 18:47 UTC (00:17 Asia/Kolkata; the `schedule` trigger). Both run all eight jobs
+and never filter. Superseded-run cancellation is for pull requests only: each `main` and nightly run has its own concurrency group
+(`github.run_id`), so none is cancelled and none replaces another that is waiting.
+
+When any job fails on `main` or nightly, the `report-failure` job opens an issue titled "CI is failing on main or nightly" with the label
+`ci-failure`, or comments on the one already open. The text is the commit, the failed job names and the run link only, never test output.
+That job is the only one with `permissions: issues: write`; it uses the built-in `GITHUB_TOKEN` and no secret, and does not check out the code.
+Close the issue when the cause is fixed; the next failure opens a new one. The nightly run is also a safety net for anything affected-only
+missed on a PR. GitHub disables scheduled workflows in a public repository after 60 days without repository activity (ADR-005, "How a
+missed run is noticed"); that applies to this schedule too.
+
+## Cold versus warm timings (`android` job)
+Wall clock of the `android` job, from each run's Timings summary. Cold means no Gradle cache from `main`.
+
+| Run | Gradle cache | Wall clock |
+| --- | --- | --- |
+| PR #2 runs (slice 1) | cold | 15.7 to 20.8 min |
+| `main`, first run (run 50513097732) | cold (nothing saved yet) | 22.9 min |
+| PR #8, run 50514203729 | cold (it started before `main` had saved any cache) | 27.4 min |
+| PR #11, run 50587110482 (05:40:30 to 05:57:58), no screenshots | warm (Gradle, AVD, pnpm and Turborepo caches from `main`) | **17.5 min** |
+| PR #11, run 50585445446, with design screenshots | warm | **18.3 min** |
+
+The warm number is under 20 minutes with and without screenshots, so Maestro is not sharded (ADR-008: only if warm is over 20). These runs were
+x86_64-only PR builds. With affected-only jobs, a PR that does not touch the mobile
+app, the shared packages the app uses, or the lockfile does not run `android` at all; the full run still happens on `main` and nightly.
 
 ## Jobs
 Wall clock per job, measured on PR #2 (runs 50491120059 and 50491455295). The `android` time is with cold
@@ -130,6 +239,7 @@ and lower the `android` `timeout-minutes` from 25 to 20.
 - A ninth job, `fail-fast`, **not a required check** and **only on `pull_request`** (`if: github.event_name == 'pull_request'`). It has no `needs`, so it starts with the others, no checkout and no secrets, and `permissions: actions: write` and nothing else.
 - Every 20 s it reads `gh api repos/$REPO/actions/runs/$RUN_ID/jobs` with `github.token`. When any other job has `conclusion == failure` it prints which job failed and runs `gh run cancel $RUN_ID`. It exits quietly when every other job has completed without a failure. Its own limit is 30 minutes.
 - `actions: write` is on this job only. The jobs that touch the stand-in or the trust shim keep `permissions: {contents: read}` (the STORY-085 guard test in `ops/test`), and `fail-fast` contains neither.
+- It ignores the `changes` job when it looks for a failure: if `changes` fails, every job runs instead of the run being cancelled.
 - On `main`, nightly and manual runs it does not run, so those runs show the full picture. Fork and Dependabot pull requests get a read-only token: the cancel is refused, the job prints a warning, and the run goes on as before.
 - Cancelling marks the other jobs as cancelled; the run stays red because the job that failed stays failed.
 
@@ -200,7 +310,7 @@ Three of about 14 runs failed the first flow within 2 to 3 s with no `maestro.lo
 - the pull request has the label **`design-screenshots`** (adding the label starts a run: the `pull_request` trigger includes `labeled`; any label starts a run, and a new run replaces one still in progress), or
 - the workflow is run by hand (**Actions, ci, Run workflow**) with the box **"Take the Android design screenshots"** ticked (`workflow_dispatch` input `design_screens`).
 
-The nightly will set it too, but this branch has no `schedule` trigger: the nightly workflow comes with the CI-speed PR, which should set `DESIGN_SCREENS=1` in its nightly android run. Without the switch the script prints `design screenshots not requested`, takes none of the shots below (the `secure-*` blank ones are on the same switch, in both boots) and the `screens/` folder stays empty.
+The nightly run sets it too (owner decision OD-024): `ci.yml` has a `schedule` trigger and the `DESIGN_SCREENS` expression is true for `github.event_name == 'schedule'`. Without the switch the script prints `design screenshots not requested`, takes none of the shots below (the `secure-*` blank ones are on the same switch, in both boots) and the `screens/` folder stays empty.
 
 - Home, Settings, Your privacy and the lock screen are `FLAG_SECURE`, so `adb screencap` returns blank images for them. That is correct security behaviour. The old shots are kept, renamed `secure-home-*.png` (and `secure-home-en-XA.png`), and the log prints `FLAG_SECURE: capture is expected to be blank (<name>)`, so nobody mistakes them for a bug.
 - The readable screens come from `e2e/mobile/design-screens.yaml`: a non-test Maestro flow (tag `design-evidence`, not run by `pnpm e2e:mobile`) that uses `takeScreenshot`. `run-maestro.sh` runs it at the end of the English boot, after all blocking flows, three times: `scale1-light`, `scale2-light` (`font_scale 2.0`) and `scale1-dark` (`cmd uimode night yes`). Font scale and night mode are set back to 1.0 and off afterwards, and again by the exit trap. Each run first seeds a fresh invite, a used invite and the `sister` identity.
@@ -276,6 +386,7 @@ The Gradle APK in the `android` job is an E2E build, so it cannot be the release
 would add 10 to 15 minutes, which is why the PR check uses the Metro bundle and the resolved config instead.
 
 ### Android job time: proposal (not implemented, for the team lead)
+Note, 20 Dec 2026: the affected-only `changes` job ("Affected-only jobs" above) is implemented and is a different mechanism from option 1 below; the warm `android` time is now measured (17.5 min), so this proposal's trigger (over 20 minutes) has not been met.
 Slice 2 adds to the `android` job: `supabase start` with the images pulled, the stand-in, the shim (one extra image, `node:22-alpine`),
 `functions serve`, four more Maestro flows in the English boot (STORY-091, 067, 085, 078, plus the seeding and the sign-in the smoke flow now does) and the second, quarantined pseudo-locale boot (issue #3) that reuses the same backend and stand-in, and the English-boot step limit goes from 10 to 15
 minutes (the pseudo boot step keeps its 6). The job already measured 15.7 to 20.8 min cold before this. My estimate is +3 to +6 min (UNMEASURED: no runner was available
@@ -313,6 +424,12 @@ preference:
 Weekly (Monday 06:00 Asia/Kolkata): npm minor and patch grouped into one PR, majors grouped into another, the fixture
 generator and GitHub Actions each grouped. Dependabot PRs run the same checks; merge only when green. An action
 update must keep a full SHA and a version comment.
+
+Ignored in the root npm entry (each with its reason in a comment in `.github/dependabot.yml`; PRs #5 and #6 were closed for these):
+`react`, `react-dom` and `react-native` minor and patch (Expo SDK 58 pins them, and the web app pins the same React, ADR-001);
+`typescript` major (typescript-eslint 8.76.0 does not accept 7, ADR-001); `expo*` major (moves with the Expo SDK).
+The `expo*` wildcard in `dependency-name` is from memory of Dependabot's option reference, which was not reachable when this was written:
+confirm on the first Monday run that no `expo-*` major PR appears.
 
 ## Not here yet
 `main.yml` (signed APK artifact, preview deploy) and `release.yml` (slice 10). The hosted-pooler run of
