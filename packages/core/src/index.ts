@@ -20,3 +20,6 @@ export { joinWithInvite } from './join-invite.ts';
 export type { BackendResult, JoinPorts, JoinStatus } from './join-invite.ts';
 export { clearInvite, inviteView, noInvite, openInvite, retryInvite, withPreview } from './invite-state.ts';
 export type { InviteState, InviteView, PreviewData, PreviewValue } from './invite-state.ts';
+export { consentKindForNewProfile, eighteenthBirthday, isEighteenOrOver, todayInIndia } from './age.ts';
+export { checkDateOfBirth, parseTypedDate } from './date-of-birth.ts';
+export type { DateOfBirthInput, DateOfBirthResult } from './date-of-birth.ts';
