@@ -34,7 +34,7 @@
 | 20 | Move between profiles | O, C, M each update `profile_id` of a document | denied (STORY-057) |
 | 21 | Role change takes effect | C is changed to viewer, then inserts for P_X | denied in the same session's next statement |
 
-Denied means: INSERT raises an RLS violation; UPDATE affects 0 rows and the row is unchanged.
+Denied means: INSERT raises an RLS violation; a denied UPDATE is refused (an error, or 0 rows) and the row is unchanged; the tests accept either form.
 
 UI: upload and edit controls are hidden where the cell is "denied" (a convenience only; RLS is the rule). *(UI-mobile: `apps/mobile/test/STORY-059.edit-controls.test.tsx`; UI-web: `apps/web/test/STORY-059.edit-controls.test.tsx`)*
 
