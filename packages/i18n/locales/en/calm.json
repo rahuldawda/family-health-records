@@ -28,8 +28,9 @@
       "noResults": "No results yet",
       "noReports": "No reports yet",
       "askFamily": "Ask your family to add one",
-      "otherOffline": "Available when online",
-      "nothingSaved": "Nothing saved on this phone yet"
+      "nothingSaved": "Nothing saved yet",
+      "nothingSavedPhone": "Nothing saved on this phone yet",
+      "otherOffline": "Available when online"
     }
   }
 }

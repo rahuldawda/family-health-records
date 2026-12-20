@@ -53,7 +53,7 @@ Opening Doctor Mode for a person is one "view" entry in Activity (ADR-003). A "L
 
 | State | Behaviour |
 |---|---|
-| Empty | DM-1: name and age, then "No results recorded" in `type.doctor.headline`; the Emergency card row stays; disclaimer footer. DM-2 not reachable |
+| Empty | DM-1: name and age, then the empty text of `slice5-6-addendum.md` S6-B1 (never "No results recorded" while reports exist); the Emergency card row stays; disclaimer footer. DM-2 not reachable |
 | Loading | Header at once; "Loading results..." in large type (static) |
 | Error | "We could not load this person's results." in large type and one big "Try again"; "Back to my app" stays |
 | Offline | Banner in large type `w.common.offlineBanner` ("Offline. This page needs a connection."). A page already shown stays; opening a trend or page not yet loaded shows "Needs a connection". Starting Doctor Mode offline is not possible (the first click shows "Needs a connection" and stays on the page). Differs from Android, where the own person opens offline |

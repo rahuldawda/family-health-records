@@ -33,5 +33,15 @@ export { checkEmail } from './email-check.ts';
 export type { EmailProblem } from './email-check.ts';
 export { approvalInitial, approvalReducer } from './approval-state.ts';
 export type { ApprovalAction, ApprovalState } from './approval-state.ts';
+export { createGroupGuard } from './group-guard.ts';
+export type { GroupGuard, GroupGuardOptions, GroupSyncResult } from './group-guard.ts';
+
+export { chooseProvider, loadStorageConfig } from './storage-config.ts';
+export type { StorageConfig, StorageLimits, StorageProvider } from './storage-config.ts';
+
 export { createUiMode } from './ui-mode.ts';
 export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mode.ts';
+
+export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log } from './logger.ts';
+export * from './extraction/index.ts';
+export * from './insights/index.ts';

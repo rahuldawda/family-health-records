@@ -30,7 +30,7 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
           </Pressable>
         </>
       ) : null}
-      {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSaved')}</Text> : null}
+      {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSavedPhone')}</Text> : null}
       {p.status === 'empty' && otherOffline ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
       {p.status === 'empty' && !otherOffline ? (
         <>

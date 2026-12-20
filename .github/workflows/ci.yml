@@ -47,6 +47,9 @@ env:
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
   SUPABASE_CLI_VERSION: "3.7.0"
+  # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
+  # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54991"
   # Local Supabase Auth (backend/supabase/config.toml reads both with env()). CI-only dummy values, not secrets: the local
   # stack is thrown away with the runner. The client id is the audience the stand-in provider puts in its tokens (OD-019).
   GOOGLE_WEB_CLIENT_ID: "fhr-standin-client"
@@ -130,7 +133,7 @@ jobs:
       - name: Install turbo (root project only)
         run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile --filter family-health-records
       - name: Self-test of the decision script
-        run: node --test scripts/ci/changes.test.mjs
+        run: node --test scripts/ci/changes.test.mjs scripts/ci/reserved-ports.test.mjs
       - name: Decide which jobs run
         id: decide
         env:
@@ -190,7 +193,8 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/test-retry.sh
-          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs
+          bash scripts/ci/test-functions-log-report.sh
+          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs
       - name: i18n key check
         if: needs.changes.outputs.lint_types != 'false'
         run: node packages/i18n/src/check-keys.ts
@@ -294,6 +298,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.db != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.db != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -389,6 +396,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.functions != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.functions != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -459,6 +469,20 @@ jobs:
         run: bash scripts/ci/wait-for-auth.sh
       - if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh mark "stand-in and trust shim"
+      # S3 stand-in for Cloudflare R2 and Backblaze B2 (STORY-063, STORY-099; docs/CI.md, "S3 stand-in: MinIO"): one MinIO, two private buckets, random
+      # keys, no telemetry. It listens on the Supabase network's gateway address (the runner's tests and the edge runtime container both reach it), not on
+      # a public interface. The image is pinned by digest (scripts/ci/minio-image.txt) and cached like the Supabase images.
+      - if: needs.changes.outputs.functions != 'false'
+        uses: ./.github/actions/minio-image
+      - name: Start MinIO (S3 stand-in for R2 and B2)
+        timeout-minutes: 3
+        if: needs.changes.outputs.functions != 'false'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
+          cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
+      - if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/timing.sh mark "minio"
       # The two secrets exist only for this run: random, masked, and written to a file outside the repo.
       - name: Generate throwaway job secrets
         if: needs.changes.outputs.functions != 'false'
@@ -476,6 +500,7 @@ jobs:
         if: needs.changes.outputs.functions != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+          MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
         run: |
           set -euo pipefail
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
@@ -495,9 +520,12 @@ jobs:
       - name: Telemetry trap, check (the CLI sent nothing)
         if: always() && needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/telemetry-trap.sh check
-      - name: Serve log on failure
+      - name: Serve log on failure (counts, first terminations, last 80 lines)
         if: failure() && needs.changes.outputs.functions != 'false'
-        run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
+        run: bash scripts/ci/functions-log-report.sh
+      - name: MinIO log on failure
+        if: failure() && needs.changes.outputs.functions != 'false'
+        run: docker logs --tail 40 fhr-minio-s3 2>&1 | sed 's/\x1b\[[0-9;]*m//g' || true
       - if: always() && needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh summary
 
@@ -558,6 +586,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.web_e2e != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.web_e2e != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -668,9 +699,9 @@ jobs:
         run: pnpm --filter @fhr/web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh mark "playwright tests"
-      - name: Serve log on failure
+      - name: Serve log on failure (counts, first terminations, last 80 lines)
         if: failure() && needs.changes.outputs.web_e2e != 'false'
-        run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
+        run: bash scripts/ci/functions-log-report.sh
       # Reports hold screenshots and traces of the synthetic home screen only.
       - name: Upload Playwright report on failure
         if: failure() && needs.changes.outputs.web_e2e != 'false'
@@ -731,6 +762,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.android != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.android != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1000,9 +1034,9 @@ jobs:
         run: bash scripts/ci/timing.sh mark "emulator shutdown (pseudo-locale boot)"
       # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
       # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
-      - name: Serve log on failure
+      - name: Serve log on failure (counts, first terminations, last 80 lines)
         if: failure() && needs.changes.outputs.android != 'false'
-        run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
+        run: bash scripts/ci/functions-log-report.sh
       - name: Upload Maestro output and screenshots
         if: always() && needs.changes.outputs.android != 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1037,9 +1071,14 @@ jobs:
           persist-credentials: false
       - if: needs.changes.outputs.security != 'false'
         run: bash scripts/ci/timing.sh mark "job start"
-      - name: Repository hygiene (protected tests present, no private-fixtures, env or key files)
+      - name: Repository hygiene (protected tests present, no private-fixtures, env or key files, unique migration versions)
         if: needs.changes.outputs.security != 'false'
-        run: node scripts/ci/check-repo-hygiene.mjs
+        run: |
+          set -euo pipefail
+          # the base for the migration order check: one commit of main, no history needed (the check compares trees)
+          git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main || echo "::warning title=Migration order::could not fetch main; the order check is skipped"
+          node --test scripts/ci/check-migrations.test.mjs
+          node scripts/ci/check-repo-hygiene.mjs
       - name: Secret-pattern scan over the tracked tree
         if: needs.changes.outputs.security != 'false'
         run: node scripts/ci/secret-scan.mjs

@@ -28,6 +28,7 @@
 ## Edge cases
 - Error: denied restore shows "Only the person who uploaded this, or the owner, can restore it".
 - Offline: restore needs a connection.
+- Due for purge (team lead, 20 Dec 2026): once a document has been in Trash for 30 days it can no longer be restored, by anyone including the owner, because the nightly purge may already have deleted its file. At 30 days minus a minute restore still works. Tested in `STORY-061_rls_restore.test.sql`.
 - Older user / Doctor: no trash in Calm Mode tabs or Doctor Mode.
 
 ## Out of scope

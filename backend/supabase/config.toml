@@ -533,6 +533,12 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/list-invites/index.ts"
 
+# Slice 4: the owner removes a member (STORY-069). Checks the session token itself.
+[functions.remove-member]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/remove-member/index.ts"
+
 [functions.save-about-you]
 enabled = true
 verify_jwt = false
@@ -562,3 +568,18 @@ entrypoint = "./functions/decline-child-profile/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/purge-rate-limit-hits/index.ts"
+
+[functions.create-upload]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/create-upload/index.ts"
+
+[functions.complete-upload]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/complete-upload/index.ts"
+
+[functions.sign-download]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/sign-download/index.ts"

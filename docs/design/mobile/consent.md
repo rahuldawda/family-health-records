@@ -74,3 +74,16 @@ Body text at least 18 sp (Calm 22 sp, only after Calm is chosen) at reading age 
 - OD-003 (decided 19 Dec 2026): Owner-only "Export everything I can see" row on CN-5 (SC-6 in `secondary-screens.md`).
 - OD-009 (decided 19 Dec 2026): relatives only until an Indian privacy lawyer reviews; managed adults need recorded consent (FS-6).
 - Compliance work, not owner decisions: change consent copy from "papers", "profile", "group" to "reports", "person", "family" (team lead aligns CONSENT.md); bucket regions and grievance contact placeholders; whether a new policy version forces re-consent.
+
+## Interim (slice 5-6) (added 20 Dec 2026; S5-B5)
+
+### Disclaimer step for people who joined before it existed (CN-4 again)
+Who: anyone whose account has no stored acknowledgement time (STORY-090 AC2 and AC4), on the first open after the update that adds it. New people see CN-4 in the join sequence and never meet this step.
+When: after the lock screen (CM-6) if the app lock is on, and before Home. It shows once; after "I understand" it never returns. It is not part of the three tabs and has no tabs under it.
+Look: it follows the look the person already chose (Calm 22 sp text and a 64 dp button; Standard 18 sp and 56 dp). The rule "screens before a look exists use Standard" applies only to the join sequence.
+Regions: title "Please read"; the CN-4 body and the bold line "Always consult a doctor before making any health decision." unchanged; main "I understand" with the line under it. The line "Next you sign in with Google." is not shown here (the person is already signed in). Text button "Sign out" (48 dp; Calm 64) as the other way out, so the step is never a dead end. No "Not now" (the acknowledgement is required to continue).
+States: Loading: "Saving..." on the button, disabled. Error: "We could not save your answer. Try again." with the step kept. **Offline: the step is skipped for that open** and shows again on the next open that has a connection, because the acknowledgement time is stored on the server. Pending compliance-reviewer: whether skipping while offline is acceptable, or whether the app must block until online (which would lock a family member out of the emergency card; this spec recommends skipping). Locked: lock first. No permission: every role.
+Accessibility: focus starts on the title; the body is one text element; "I understand" is the first button in focus order, "Sign out" the second.
+
+### About and disclaimer (Settings row, SC-5)
+Opens the same text as one scrolling screen with Back, no "I understand" button, then the app name, version and licences. The footer rule does not apply.

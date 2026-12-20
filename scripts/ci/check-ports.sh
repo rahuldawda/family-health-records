@@ -2,16 +2,16 @@
 # Checks that every TCP port the CI jobs bind is free before the local Supabase stack, the stand-in provider or the web preview start
 # (run 50578273138 failed on fresh runners with "address already in use" on 54990, 54324 and the db job's backup step).
 # For each taken port it prints the holder (process name and pid from `ss -ltnp`, nothing else), then:
-#   - stops it only if it is ours: a container whose name starts with supabase_ or fhr-standin, or our stand-in provider process
+#   - stops it only if it is ours: a container whose name starts with supabase_, fhr-standin or fhr-minio, or our stand-in provider process
 #     (a node process whose command line names standin-oidc.ts): `docker rm -f` or kill;
 #   - otherwise fails with an ::error naming the port and the process.
 # Ports: Supabase CLI defaults from backend/supabase/config.toml (api 54321, db 54322, studio 54323, inbucket 54324, shadow db 54320,
-# pooler 54329, analytics 54327, inspector 8083), 54325 and 54326 (inbucket's commented smtp and pop3 ports), the stand-in 54990 and
+# pooler 54329, analytics 54327, inspector 8083), 54325 and 54326 (inbucket's commented smtp and pop3 ports), the stand-in 54990, the S3 stand-in 54991 (scripts/ci/minio.sh) and
 # the web preview 4173, and the backup test's MinIO 19000 and restore database 54399 (ops/test/run-local-pipeline.sh). Keep this list in step with config.toml.
 # usage: check-ports.sh [port...]   (no argument: the list above)
 set -euo pipefail
 
-PORTS=(54320 54321 54322 54323 54324 54325 54326 54327 54329 8083 54990 4173 19000 54399)
+PORTS=(54320 54321 54322 54323 54324 54325 54326 54327 54329 8083 54990 54991 4173 19000 54399)
 if [ "$#" -gt 0 ]; then PORTS=("$@"); fi
 
 if ! command -v ss > /dev/null 2>&1; then
@@ -27,7 +27,8 @@ fi
 # source ports (explicit bind() still works). Needs root; on the runner `sudo -n` works. Not fatal if it does not.
 reserve_ports() {
   local list
-  list="$(printf '%s,' "${PORTS[@]}")"; list="${list%,}"
+  # Writing the sysctl replaces the whole list, so use the one the jobs set at their first step (ci.yml FHR_RESERVED_PORTS), which is a superset of PORTS.
+  list="${FHR_RESERVED_PORTS:-$(printf '%s,' "${PORTS[@]}")}"; list="${list%,}"
   if sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${list}" > /dev/null 2>&1 \
     || sysctl -w "net.ipv4.ip_local_reserved_ports=${list}" > /dev/null 2>&1; then
     echo "reserved ${#PORTS[@]} ports from the ephemeral range: $(cat /proc/sys/net/ipv4/ip_local_reserved_ports 2> /dev/null || echo unknown)"
@@ -51,7 +52,7 @@ our_container_ids() { # $1 port: ids of containers publishing it, only if every 
   lines="$(docker ps --filter "publish=$1" --format '{{.ID}} {{.Names}}' 2> /dev/null || true)"
   [ -n "${lines}" ] || return 0
   while read -r id name; do
-    case "${name}" in supabase_* | fhr-standin*) ids="${ids} ${id}" ;; *) return 0 ;; esac
+    case "${name}" in supabase_* | fhr-standin* | fhr-minio*) ids="${ids} ${id}" ;; *) return 0 ;; esac
   done <<< "${lines}"
   echo "${ids}"
 }
@@ -65,6 +66,14 @@ for port in "${PORTS[@]}"; do
     if [ -n "${conns}" ]; then
       echo "port ${port} is in use as the local port of a connection (not a listener): $(head -n 1 <<< "${conns}" | tr -s ' ' | cut -d' ' -f1,3-5)"
       for _ in $(seq 1 30); do sleep 2; conns="$(busy_connections "${port}")"; [ -n "${conns}" ] || break; done
+      if [ -n "${conns}" ] && grep -q -E 'Runner\.(Worker|Listener)|provisioner' <<< "${conns}"; then
+        # A connection the runner itself opened before the reservation step (run 50624072894: Runner.Worker to GitHub on 54320). It never ends by itself, and an
+        # outgoing socket blocks bind() on that port even with SO_REUSEADDR (tested). Destroy that one socket (`ss -K`, needs CONFIG_INET_DIAG_DESTROY and root);
+        # the runner reconnects and, with the reservation in place, on another port. Not tested on a runner: if the kernel refuses, the error below stands.
+        echo "  the holder is the runner's own connection; closing that socket"
+        (sudo -n ss -K -H -tn "sport = :${port}" || ss -K -H -tn "sport = :${port}") > /dev/null 2>&1 || true
+        sleep 3; conns="$(busy_connections "${port}")"
+      fi
       if [ -n "${conns}" ]; then
         echo "::error title=Port ${port} is in use::a connection still uses TCP port ${port} as its local port after 60 s: $(head -n 1 <<< "${conns}" | tr -s ' ')"
         failed=1
