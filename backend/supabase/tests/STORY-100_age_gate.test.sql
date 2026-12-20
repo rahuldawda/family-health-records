@@ -211,6 +211,8 @@ select is((select full_name from public.profiles where id = '00000000-0000-0000-
 select is((select count(*)::int from public.profiles where account_id = pg_temp.jid(30)), 1, 'STORY-100 AC11 no second profile exists');
 select is(pg_temp.about(30), '{"full_name": "Xavier Xtra Senior", "date_of_birth": "1950-03-12", "confirmed": true}'::jsonb, 'STORY-100 AC11 afterwards get_about_you reports it confirmed');
 select is(pg_temp.mygroup(pg_temp.jid(30)), '00000000-0000-0000-0000-0000000000b1'::uuid, 'STORY-100 AC11 and the gate is open');
+-- S4-4 H2: a withdrawn profile cannot be handed over; P_Y's consent is live again for this cell (test data only)
+update public.consent_records set withdrawn_at = null where subject_profile_id = '00000000-0000-0000-0000-0000000000c8';
 select pg_temp.joiner(31, 'Yara Younger', 'member', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000a2');
 select is(pg_temp.save(31, 'Yara Yonder', '2012-12-12'), 'under_18', 'STORY-100 AC11 the same under-18 rule applies to a corrected date on a handed-over profile');
 select is(pg_temp.traces(31), '', 'STORY-100 AC11 no account, auth user, membership, consent record, claim or entry remains for her');

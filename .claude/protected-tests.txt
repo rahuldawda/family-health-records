@@ -237,3 +237,4 @@ packages/core/test/STORY-101.person-page.test.ts
 docs/testing/s4-protected-amendments/amend-activity-column.mjs
 docs/testing/s4-protected-amendments/amend-handover-live-consent.mjs
 backend/supabase/tests/STORY-101_withdraw_hardening.test.sql
+docs/testing/s4-protected-amendments/amend-age-gate-live-consent.mjs
