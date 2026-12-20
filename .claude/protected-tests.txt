@@ -318,3 +318,4 @@ packages/core/test/STORY-017.loinc.test.ts
 packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
+docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
