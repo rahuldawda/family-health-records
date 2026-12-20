@@ -255,9 +255,6 @@ if [ "${MODE}" = "english" ]; then
   # The lock flows need a device credential: PIN 1234, removed again here and by restore_state.
   adb shell locksettings set-pin 1234
   run_flow "STORY-078-app-lock"
-  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
-    FLOW_TIMEOUT=420 run_flow "STORY-078-lock-after-5-min"
-  fi
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   # Slice 3 flows, English boot, before the design screenshots (they re-seed anyway). Always: the two STORY-100 flows (about 2.5 min together).
   # Nightly tier (RUN_NIGHTLY=1: the nightly run, the PR label full-android, or a manual run with nightly_flows): the other six. Each flow is
@@ -286,6 +283,15 @@ if [ "${MODE}" = "english" ]; then
     run_flow "STORY-065-handover-under-18" -e "HANDOVER_LINK=${HANDOVER_LINK}"
   fi
   bash scripts/ci/timing.sh mark "slice 3 flows"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    # The 5-minute lock flow runs last, so it can never starve the slice 3 flows. It waits 4 min and then 5 min 5 s on the device clock, so it
+    # needs about 10.5 min: CI run 50599074402 killed it at the old 420 s. 720 s leaves margin. It signs in itself (clearState), so sister
+    # only has to be a joined member: the slice 3 seeds wiped her.
+    seed_joined
+    adb shell locksettings set-pin 1234
+    FLOW_TIMEOUT=720 run_flow "STORY-078-lock-after-5-min"
+    adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  fi
   export FLOW_TIMEOUT=120
   # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
   # run with the box ticked, or the nightly (ci.yml sets DESIGN_SCREENS=1). They added about 2.5 min to the PR run.

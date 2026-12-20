@@ -73,9 +73,12 @@ per PR.
 - **Other jobs, measured:** lint-types about 0.5 min, unit 0.4, golden 0.4, security 1 to 1.3,
   db 2.3 (with the real backup and restore run), functions 1.8 to 2.9, web-e2e 1 to 1.7 (63 tests,
   three browsers, one job). The PR wall clock is the `android` job.
-- **Changes from the plan above:** Playwright runs as one `web-e2e` job without sharding (63 tests
-  in about a minute), because a matrix would rename the required check. Turborepo's affected filter
-  is not used on PRs yet: the full run is short enough. Revisit both when the suite grows.
+- **Changes from the plan above:** Playwright first ran as one `web-e2e` job without sharding (63 tests
+  in about a minute), because a matrix would rename the required check. **Update, 20 Dec 2026:** slice 3 made it 849 tests, about 17 a minute
+  with one worker per database (CI run 50599074402: 300 tests in the 20-minute limit; the full suite is about 49 min). It is now a matrix of five
+  jobs `web-e2e (shard i/5)`, each with its own local stack, and a final job named exactly `web-e2e` that needs them and fails if any shard failed,
+  so the required check name is unchanged and the ruleset needs no edit. Estimated 13.5 min per shard (not yet measured); numbers and the
+  choice of five in docs/CI.md, "web-e2e shards". The same run showed the `android` job needs 75 min, not 30 or 45, when the nightly tier runs on a PR.
 - CodeQL analyses application, backend, ops and CI code; test doubles and fixtures are excluded
   (`.github/codeql/codeql-config.yml`).
 

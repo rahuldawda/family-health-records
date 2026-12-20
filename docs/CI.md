@@ -131,6 +131,34 @@ Close the issue when the cause is fixed; the next failure opens a new one. The n
 missed on a PR. GitHub disables scheduled workflows in a public repository after 60 days without repository activity (ADR-005, "How a
 missed run is noticed"); that applies to this schedule too.
 
+## web-e2e shards (slice 3, 20 Dec 2026)
+
+**Why.** Slice 3 grew the Playwright suite to 849 tests (283 tests in each of Chromium, Firefox and WebKit). One worker, one database: CI run 50599074402 (PR #13)
+ran "849 tests using 1 worker" and got through 300 of them in 17.3 min of test time (job start 07:58:03, tests from 08:00:40, cancelled by the 20-minute
+job limit at 08:18:14). Chromium alone, 283 tests, took 16.4 min (08:00:40 to 08:17:03), so about 17 tests per minute, 3.5 s a test, with 58 failing tests
+that wait out 6 s timeouts. The whole suite would take about 49 min. Setup before the first test was 2.6 min.
+
+**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5]`, `fail-fast: false`, named `web-e2e (shard i/5)`. Each shard has its own runner, its own
+local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
+`pnpm --filter @fhr/web exec playwright test --shard=i/5`. A final job named exactly **`web-e2e`** needs all five and fails unless their combined result is
+`success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
+are not required checks and a renamed shard never blocks a merge.
+
+**Why five.** 849 tests / 17 per minute is 49 min; at 20 min per job with 2.6 min of setup and a margin, four shards would run about 12.3 + 2.6 + 1 = 16 min,
+five about 9.8 + 2.6 + 1 = 13.5 min. Playwright shards by test file, not by test, so shards are not equal; five leaves room for that and for the failing tests that
+wait out their timeouts. **These are estimates from one run, not measured shard times: record the real ones here after the first green run** and drop to four if
+every shard is under 12 min.
+
+**Other rules.**
+- `changes.mjs` gates all five: every shard reads `needs.changes.outputs.web_e2e` and prints "not affected" when it is false, so a skipped suite is five green
+  shards and a green `web-e2e`. `changes.mjs` and its test did not change (the job key `web-e2e` is the aggregate).
+- `fail-fast` (the cancel job on pull requests) matches failed jobs by `conclusion == "failure"`, whatever the name, so a failed shard cancels the run.
+- Reports: one artefact per shard on failure, `playwright-report-shard-i`.
+- `playwright.config.ts` `globalTimeout` (20 min) now applies per shard and is far above a shard's run time; its comment about the unsharded suite is stale
+  (the file belongs to the web team, so it is not changed here).
+- Cost: each shard repeats the 2.6 min setup (Supabase start, build, browsers), so the suite uses about 5 x 13.5 = 68 runner-minutes against 49 before. GitHub's
+  documentation on whether Actions minutes are free for public repositories was not checked in this session, so that is **unverified**; do not rely on it.
+
 ## Cold versus warm timings (`android` job)
 Wall clock of the `android` job, from each run's Timings summary. Cold means no Gradle cache from `main`.
 
@@ -157,7 +185,7 @@ Gradle and AVD caches.
 | `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
-| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
+| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/5` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Five shard jobs `web-e2e (shard i/5)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
 | `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
@@ -343,6 +371,13 @@ Slice 3 flows run in the English boot after `STORY-078` and before the design sc
 the seeded owner is the stand-in's `owner` (email `owner@example.test`, confirmed, with an `auth.identities` row for the stand-in's `sub`), so no roles
 are swapped and no trigger is bypassed. It assumes the slice 2 amendment (`docs/testing/s3-protected-amendments/amend.mjs`: every joined member confirms their
 age), which lands with PR 3, so the slice 3 flows are green only once it is in.
+
+**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waits 4 min and then 5 min 5 s, so it needs about 10.5 min.
+Run 50599074402 (PR #13, `full-android`) killed it at its old 420 s limit (exit 124) and the slice 3 flows after it never ran. It now runs **last**,
+with `FLOW_TIMEOUT=720`, after its own seed and PIN, so it cannot starve the slice 3 flows. Labelled-PR worst case, estimated from that run (job start to
+emulator ready 9.6 min, the slice 2 flows 4.5 min, slice 3 always-on flows 2.5 min, six nightly slice 3 flows about 18 min, lock flow 10.5 min, the pseudo boot and
+teardown about 5 min): **about 50 min, over both 30 and the old 45**. A labelled PR is a `pull_request` event, so `ci.yml` now gives the android job 75 min
+when the label `full-android` is set (and on every non-PR run); an unlabelled PR keeps 30. Check the real total after the first green labelled run.
 
 **When to use the nightly tier on a PR.** `RUN_NIGHTLY=1` (the 5-minute lock flow and the six slice 3 flows above) is set by the nightly run, by the PR
 label **`full-android`** (adding it starts a run; the job timeout is then 45 min, not 30) and by a manual run with the box `nightly_flows` ticked. Use it
