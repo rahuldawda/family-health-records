@@ -28,8 +28,17 @@ tags:
 - assertVisible:
     id: leave-title
     text: "Leave the family"
-- assertVisible:
-    id: leave-goes
+# the page scrolls under a pinned footer, so a line below the fold is scrolled to, and must then fit whole on screen (run 50690262371: 320x640 emulator, leave-stays below the fold at font scale 1.0)
+- scrollUntilVisible:
+    element:
+      id: leave-goes
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: leave-stays
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: leave-stays
 - scrollUntilVisible:
