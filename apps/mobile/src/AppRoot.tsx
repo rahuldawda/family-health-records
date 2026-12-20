@@ -10,9 +10,12 @@ import {
   CONSENT_VERSIONS, accountIdFromToken, syncGroupMembership, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
+import { log } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
+import { CalmHost } from './CalmHost.tsx';
+import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
@@ -29,7 +32,7 @@ import { screenAfterSignedOut } from './auth-route.ts';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
-import { SettingsLoading, TabBar } from './kit.tsx';
+import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
 import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, groupStore, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
@@ -69,6 +72,7 @@ export function AppRoot() {
   const [lookSetup, setLookSetup] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [pick, setPick] = useState<UiMode | null>(null);
+  const [calmTab, setCalmTab] = useState<CalmTabName>('home');
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
   const [status, setStatus] = useState<SignInStatus>('idle');
@@ -123,10 +127,9 @@ export function AppRoot() {
   const handleUrl = useCallback((url: string, kind: 'initial' | 'event') => {
     // The literal flag lets Metro drop these branches, and the stand-in code with them, from every build that is not the E2E build.
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') {
+      // The logger keeps a code only: the reason the link was or was not accepted. No origin, path or token reaches the log (STORY-096).
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const line = (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).describeLink(kind, url, inviteOrigins);
-      // eslint-disable-next-line no-console
-      console.log(line);
+      (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logLink(url, inviteOrigins);
     }
     if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
@@ -263,7 +266,7 @@ export function AppRoot() {
     const done = (value: PreviewValue) => { if (live) setInvite((cur) => withPreview(cur, seq, value)); };
     const diag = (result: string, status: number) => {
       // E2E build only (literal flag, stripped from release builds). Never the token.
-      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') console.warn(`invite: preview result=${result} status=${status}`); // eslint-disable-line no-console
+      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') log('invite_preview', { errorCode: result === 'ok' ? 'ok' : result === 'timeout' ? 'timeout' : result === 'network' ? 'network' : result === 'rate_limited' ? 'rate_limited' : 'invite_unusable', count: status });
     };
     // The preview must answer within 10 s; a hang is a failed check, never an offer to join.
     const timeout = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), 10_000));
@@ -299,12 +302,13 @@ export function AppRoot() {
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
       if (screen === 'more') { setScreen('home'); return true; }
+      if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
       if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab]);
 
   async function doSignIn() {
     setStatus('busy');
@@ -419,13 +423,13 @@ export function AppRoot() {
     const chosen = pick ?? look.mode;
     body = (
       <LookChoiceScreen
-        variant="settings" selected={chosen} onSelect={setPick} onBack={() => setLookOpen(false)}
+        variant="settings" calm={look.mode === 'calm'} selected={chosen} onSelect={setPick} onBack={() => setLookOpen(false)}
         onSubmit={() => { void ui.choose(chosen); setPick(null); setLookOpen(false); setScreen('home'); }}
       />
     );
   } else if (screen === 'settings') {
     body = (
-      <SettingsScreen uiMode={look.mode} onOpenLook={() => { setPick(null); setLookOpen(true); }}
+      <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
         onOpenPrivacy={() => { setConsentRec(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
       />
@@ -438,14 +442,19 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
-    body = <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+    body = look.mode === 'calm'
+      ? <CalmHost api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
+      : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   }
 
   return (
     <>
       {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }} /> : null}
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
-      <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>{body}</View>
+      <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
+        {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
+        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy') ? 'calm' : 'standard'}>{body}</ScaleProvider>
+      </View>
     </>
   );
 }

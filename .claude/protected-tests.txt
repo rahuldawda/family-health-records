@@ -266,5 +266,16 @@ e2e/web/support/look.ts
 e2e/mobile/STORY-072-calm-mode-setup.yaml
 apps/mobile/test/helpers/rn-stub-s4.tsx
 docs/testing/s4-protected-amendments/amend-look-harness.mjs
+
+# Slice 4 PR S4-2 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
+apps/web/test/STORY-073.calm-shell.test.tsx
+apps/mobile/test/STORY-073.calm-shell.test.tsx
+e2e/web/STORY-073-calm-shell.spec.ts
+e2e/mobile/STORY-073-calm-shell.yaml
 docs/testing/s4-protected-amendments/amend-063-bool.mjs
 docs/testing/s4-protected-amendments/amend-068-offline-wait.mjs
+
+# S5-0a
+packages/core/test/STORY-096.logger.test.ts
+packages/core/test/STORY-096.no-console.test.ts
+packages/core/test/STORY-096.dependency-denylist.test.ts

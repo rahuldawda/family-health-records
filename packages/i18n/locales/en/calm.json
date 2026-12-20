@@ -19,6 +19,17 @@
         "calm": "Calm",
         "standard": "Standard"
       }
+    },
+    "tab": {
+      "nav": "Main",
+      "home": "Home",
+      "reports": "Reports",
+      "trends": "Trends",
+      "noResults": "No results yet",
+      "noReports": "No reports yet",
+      "askFamily": "Ask your family to add one",
+      "nothingSaved": "Nothing saved yet",
+      "otherOffline": "Available when online"
     }
   }
 }
