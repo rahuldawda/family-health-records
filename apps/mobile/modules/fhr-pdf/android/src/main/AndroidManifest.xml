@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- The one place a hostile PDF is parsed by native code (ADR-010 D3, THREAT_MODEL P-M5). An isolated process has its own throwaway uid, no permission and no access to the app's files
+         or keys; it is not exported, so only this app can bind it. It receives file descriptors and writes only to the descriptor it was given. -->
+    <service
+      android:name="dev.fhr.pdf.PdfiumService"
+      android:isolatedProcess="true"
+      android:exported="false" />
+  </application>
+</manifest>

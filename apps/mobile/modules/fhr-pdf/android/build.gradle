@@ -1,0 +1,50 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.fhr.pdf'
+version = '0.0.0'
+
+// The pinned PDFium build (ADR-010 D3.1): fetched and checked against pdfium.lock.json by scripts/ci/fetch-pdfium.mjs (needs only Node), never committed. The libraries land in build/pdfium/jniLibs,
+// the archives' licences in build/pdfium/assets/pdfium-licenses/ (open-source notices of the app). In CI the archives verified by scripts/ci/verify-pdfium.mjs are reused: -Ppdfium.archives=<folder>.
+def pdfiumLock = file('../pdfium.lock.json')
+def pdfiumOut = layout.buildDirectory.dir('pdfium')
+def pdfiumArchives = findProperty('pdfium.archives')
+
+def fetchPdfium = tasks.register('fetchPdfium', Exec) {
+  group = 'fhr'
+  description = 'Fetches the PDFium build pinned in pdfium.lock.json and checks its hashes'
+  inputs.file(pdfiumLock)
+  outputs.dir(pdfiumOut)
+  def script = file('../../../../../scripts/ci/fetch-pdfium.mjs')
+  inputs.file(script)
+  def args = ['node', script.absolutePath, '--lock', pdfiumLock.absolutePath, '--out', pdfiumOut.get().asFile.absolutePath]
+  if (pdfiumArchives) args += ['--archives', pdfiumArchives.toString()]
+  commandLine args
+}
+
+android {
+  namespace "dev.fhr.pdf"
+  defaultConfig {
+    versionCode 1
+    versionName '0.0.0'
+    ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+  }
+  sourceSets {
+    main {
+      jniLibs.srcDir(layout.buildDirectory.dir('pdfium/jniLibs'))
+      assets.srcDir(layout.buildDirectory.dir('pdfium/assets'))
+    }
+  }
+}
+
+// Our libpdfium.so replaces the AAR's: the app module's packaging (plugins/with-pdfium-packaging.ts) keeps the first one found and this module's libraries come before the dependencies'. That order is
+// UNVERIFIED reading; scripts/ci/check-apk-pdfium.mjs proves it on the built APK on every run.
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(fetchPdfium) }
+tasks.matching { it.name.endsWith('JniLibFolders') || it.name.endsWith('Assets') }.configureEach { dependsOn(fetchPdfium) }
+
+dependencies {
+  // The binding (Apache-2.0): its Kotlin API and JNI glue. Its own libpdfium.so is not used. Exact release, no range (ADR-010 D3).
+  implementation 'io.legere:pdfiumandroid:2.0.3'
+}
