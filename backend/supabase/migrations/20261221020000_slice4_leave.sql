@@ -106,10 +106,15 @@ declare
   v_at        timestamptz := coalesce(p_now, now());
 begin
   if v_group is null or p_request_id is null or p_approve is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  -- LOCK ORDER (security review L19): memberships first, then the request, the same as remove_member (which locks memberships and then, through the move's
+  -- trigger, deletes the pending request). Locking the request first deadlocked against a removal of the same person. So: read the request WITHOUT a lock to
+  -- learn whose it is, lock the two memberships in one statement ordered by account id, then lock the request and check it again, because it may have been
+  -- decided or deleted while we waited for the memberships.
+  select * into v_req from public.leave_requests r where r.id = p_request_id and r.group_id = v_group;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  perform 1 from public.memberships m where m.group_id = v_group and m.account_id in (p_actor, v_req.account_id) order by m.account_id for update;
   select * into v_req from public.leave_requests r where r.id = p_request_id and r.group_id = v_group for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  -- the two membership rows are locked in one statement, ordered by account id, as the other admin functions do
-  perform 1 from public.memberships m where m.group_id = v_group and m.account_id in (p_actor, v_req.account_id) order by m.account_id for update;
   select m.role into v_actor_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group;
   if v_actor_role is distinct from 'owner' then raise exception 'forbidden' using errcode = 'P0001'; end if;
   if v_req.status <> 'pending' then raise exception 'not_pending' using errcode = 'P0001'; end if;
