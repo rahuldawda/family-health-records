@@ -12,7 +12,7 @@
 #                           a stack this run started also stays up
 #           --no-build      reuse the E2E web build of the last run
 #           --grep <text>   Playwright -g
-#           --fresh-stack   stop THIS worktree's Supabase stack and start it again (use when its Auth was not started with the CI dummy Google settings)
+#           --fresh-stack   stop THIS worktree's Supabase stack and start it again (use when its Auth was not started with the CI dummy Google settings); also empties its database volume
 #           --down          stop everything this worktree's earlier runs left: stand-in, shim, functions, preview, MinIO and its own stack; nothing else; exit
 #           --repeat-each N Playwright --repeat-each N (web part)
 #           -- <args>       everything after `--` goes to Playwright unchanged (web part), for example: -- --repeat-each 5 --workers 1
@@ -226,23 +226,49 @@ trap 'exit 130' INT TERM
 stack_up() { supabase status --workdir "${WORK}" -o env > /dev/null 2>&1 && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:${API_PORT}/auth/v1/health" -H "apikey: x" || true)" != "000" ]; }
 auth_has_ci_settings() { docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "${AUTH}" 2> /dev/null | grep -q '^GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID=fhr-standin-client$'; }
 
+# Empties THIS worktree's database: stops its stack with --no-backup (removes the data volumes the CLI made) and removes the volume by its exact name.
+# Only the project id of this worktree is ever named here (family-health-records-l<hash>), never the shared family-health-records stack.
+reset_db_volume() {
+  case "${PROJECT}" in family-health-records-l????????) ;; *) die "refusing to reset a database of project ${PROJECT}: not a worktree project id" ;; esac
+  teardown
+  supabase stop --no-backup --workdir "${WORK}" > /dev/null 2>&1 || true
+  docker volume rm -f "supabase_db_${PROJECT}" > /dev/null 2>&1 || true
+}
+start_stack() {
+  say "starting the Supabase stack (cached images, no registry pulls expected)"
+  # check-ports.sh checks and may stop containers on CI's fixed ports (54321 ...): never here, where the ports are this worktree's own block
+  export START_SUPABASE_PORT_CHECK=true
+  bash scripts/ci/start-supabase.sh --workdir "${WORK}" -x studio,mailpit,imgproxy,realtime,postgres-meta > "${STATE}/logs/supabase-start.log" 2>&1 \
+    || { tail -n 25 "${STATE}/logs/supabase-start.log"; die "supabase start failed (full log: ${STATE}/logs/supabase-start.log)"; }
+  started_stack=true
+}
+# A database made with newer migrations, then a merge that adds older ones, makes `migration up` fail with MigrationMissingRemoteError, and a
+# stopped stack with an old volume is started without any migration at all (stale schema, 500s that look like code bugs). The local data is
+# disposable: on that error the volume is wiped and the stack started from the repository's migrations.
+apply_migrations() {   # sets stack_reset=true when it had to reset
+  local log="${STATE}/logs/migration-up.log"
+  supabase migration up --local --workdir "${WORK}" > "${log}" 2>&1 && return 0
+  if grep -qE 'MigrationMissingRemoteError|MigrationMissingLocalError|Found local migration files to be inserted before the last migration on remote' "${log}"; then
+    say "local database is out of order with this checkout's migrations (an older one was added after newer ones were applied): resetting THIS worktree's database (${PROJECT}), the data is disposable"
+    reset_db_volume; stack_reset=true; return 0
+  fi
+  tail -n 15 "${log}"; die "could not apply the pending migrations (log ${log}); try --fresh-stack"
+}
 ensure_stack() {
+  local stack_reset=false
   if [ "${fresh}" = true ]; then
-    teardown
-    say "--fresh-stack: stopping the stack"
-    supabase stop --workdir "${WORK}" > /dev/null 2>&1 || true
+    say "--fresh-stack: stopping the stack and emptying this worktree's database volume"
+    reset_db_volume
   fi
   if stack_up; then
     say "reusing the running Supabase stack"
     # A kept stack was started with the migrations of its time; apply the ones this checkout added since (a stale schema fails int and pgTAP alike).
-    supabase migration up --local --workdir "${WORK}" > "${STATE}/logs/migration-up.log" 2>&1 || { tail -n 15 "${STATE}/logs/migration-up.log"; die "could not apply the pending migrations to the reused stack (log ${STATE}/logs/migration-up.log); try --fresh-stack"; }
+    apply_migrations
+    [ "${stack_reset}" = true ] && start_stack
   else
-    say "starting the Supabase stack (cached images, no registry pulls expected)"
-    # check-ports.sh checks and may stop containers on CI's fixed ports (54321 ...): never here, where the ports are this worktree's own block
-    export START_SUPABASE_PORT_CHECK=true
-    bash scripts/ci/start-supabase.sh --workdir "${WORK}" -x studio,mailpit,imgproxy,realtime,postgres-meta > "${STATE}/logs/supabase-start.log" 2>&1 \
-      || { tail -n 25 "${STATE}/logs/supabase-start.log"; die "supabase start failed (full log: ${STATE}/logs/supabase-start.log)"; }
-    started_stack=true
+    start_stack
+    apply_migrations   # an old volume is not migrated by `supabase start`
+    [ "${stack_reset}" = true ] && start_stack
   fi
   FHR_STACK_ENV_TMP="${STATE}" bash scripts/ci/export-stack-env.sh --print > "${STATE}/stack.vars" || die "could not read the stack settings"
   set -a; . "${STATE}/stack.vars"; set +a
@@ -346,6 +372,7 @@ ensure_web() {   # E2E build into a folder outside the repository, then the prev
       || { tail -n 25 "${STATE}/logs/web-build.log"; die "the web build failed"; }
     node scripts/ci/check-release-artefacts.mjs --expect-found --web "${out}" > /dev/null || die "positive control failed: the E2E build does not hold the test switch"
   fi
+  export FHR_WEB_DIST="${out}"   # e2e/support/headers-server.ts serves this build with its real _headers (STORY-001 AC9)
   local PREVIEW_PID=""
   [ -f "${UP}" ] && . "${UP}"
   if alive "${PREVIEW_PID}" && curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:${PREVIEW_PORT}/ 2> /dev/null; then say "reusing the preview server"; return 0; fi

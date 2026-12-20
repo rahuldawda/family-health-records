@@ -39,12 +39,18 @@ export type { WithdrawalDates, WithdrawalPreview, WithdrawnProfile } from './fam
 
 export { createGroupGuard } from './group-guard.ts';
 export type { GroupGuard, GroupGuardOptions, GroupSyncResult } from './group-guard.ts';
+export { buildLeave, countLeave } from './leave-view.ts';
+export type { DocumentLite, LeaveCounts, LeaveRequestRow, LeaveRequestView, LeaveStatus, LeaveView } from './leave-view.ts';
+export { syncGroupMembership } from './group-sync.ts';
+export type { GroupState, GroupSyncOutcome, GroupSyncPorts, KnownGroup } from './group-sync.ts';
 
 export { chooseProvider, loadStorageConfig } from './storage-config.ts';
 export type { StorageConfig, StorageLimits, StorageProvider } from './storage-config.ts';
 
 export { createUiMode } from './ui-mode.ts';
 export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mode.ts';
+export { canMoveToTrash, canRestore, daysLeftInTrash, trashAction, TRASH_DAYS } from './trash.ts';
+export type { TrashAction, TrashRole } from './trash.ts';
 
 export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log } from './logger.ts';
 export * from './extraction/index.ts';

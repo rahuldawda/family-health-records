@@ -67,7 +67,8 @@
       "numeric": "decimal number",
       "ordinal": "graded text such as Nil/Trace/1+",
       "text": "free text or range such as \"2-4 /HPF\""
-    }
+    },
+    "context_rules_toplevel": "Top-level context_rules array: { id, names: [bare labels], section_any?: [header phrases], specimen_any?: [specimens], target: marker code, review?: true, sources: [registry ids], description }. A bare label listed in any rule is never matched without a section or specimen cue. A rule fires when the section contains a listed phrase as whole words (any case, longest phrase wins) or the specimen is a listed one. Labels that two markers print and that a unit tells apart (Neut, Lym, WBC) are decided by the entries' disambiguate_by_unit rules and are not listed here."
   },
   "sources": {
     "LOINC_TX": {
@@ -146,6 +147,145 @@
       "accessed": "2026-12-19"
     }
   },
+  "context_rules": [
+    {
+      "id": "ctx-urine-glucose",
+      "names": [
+        "Glucose",
+        "Glucoes",
+        "Sugar"
+      ],
+      "section_any": [
+        "Urine Routine",
+        "Urine Analysis",
+        "Urinalysis",
+        "Urine Examination",
+        "Complete Urine Examination",
+        "CUE"
+      ],
+      "specimen_any": [
+        "Urine"
+      ],
+      "target": "URINE_GLUCOSE",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare glucose or sugar label under a urine routine section, or on a urine specimen, is the urine dipstick glucose. LOINC lists urine glucose (2350-7, 5792-7, 25428-4) apart from serum or plasma glucose (2345-7, 1558-6); the section phrases are the urine entry's own panel and header boosts (authored, not validated on real reports)."
+    },
+    {
+      "id": "ctx-fasting-glucose",
+      "names": [
+        "Glucose",
+        "Glucoes",
+        "Sugar"
+      ],
+      "section_any": [
+        "Fasting Blood Sugar",
+        "Fasting Blood Glucose",
+        "Fasting Plasma Glucose",
+        "Fasting Glucose",
+        "FBS"
+      ],
+      "target": "GLU_FASTING",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare glucose or sugar label under a section that says fasting is the fasting glucose (LOINC 1558-6, Fasting glucose in Serum or Plasma). Only the section can say fasting; a specimen never does. Phrases are the fasting entry's own names."
+    },
+    {
+      "id": "ctx-random-glucose",
+      "names": [
+        "Glucose",
+        "Glucoes",
+        "Sugar"
+      ],
+      "section_any": [
+        "Blood Sugar"
+      ],
+      "specimen_any": [
+        "Serum",
+        "Plasma",
+        "Serum/Plasma"
+      ],
+      "target": "GLU_RANDOM",
+      "review": true,
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare glucose or sugar label under a blood sugar section that does not say fasting, or on a serum or plasma specimen, is the random glucose with a review flag, never silently the fasting one (DICTIONARY_NOTES, bare Glucose). A longer fasting phrase in the section wins."
+    },
+    {
+      "id": "ctx-urine-protein",
+      "names": [
+        "Protein",
+        "Proteins",
+        "Albumin",
+        "Alb",
+        "Albumln"
+      ],
+      "section_any": [
+        "Urine Routine",
+        "Urine Analysis",
+        "Urinalysis",
+        "Urine Examination",
+        "Complete Urine Examination",
+        "CUE"
+      ],
+      "specimen_any": [
+        "Urine"
+      ],
+      "target": "URINE_PROTEIN",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare protein or albumin label under a urine routine section, or on a urine specimen, is the urine dipstick protein (LOINC 2888-6, 5804-0, 20454-5). Whether Indian reports print Albumin for the dipstick protein row is unverified (entry URINE_PROTEIN)."
+    },
+    {
+      "id": "ctx-serum-protein",
+      "names": [
+        "Protein",
+        "Proteins"
+      ],
+      "section_any": [
+        "Liver Function Test",
+        "LFT",
+        "Serum Proteins"
+      ],
+      "specimen_any": [
+        "Serum"
+      ],
+      "target": "PROTEIN_TOTAL",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare protein label under a liver function test section, or on a serum specimen, is the serum total protein (LOINC 2885-2). Phrases are the entry's own panel and header boosts."
+    },
+    {
+      "id": "ctx-serum-albumin",
+      "names": [
+        "Albumin",
+        "Alb",
+        "Albumln"
+      ],
+      "section_any": [
+        "Liver Function Test"
+      ],
+      "specimen_any": [
+        "Serum"
+      ],
+      "target": "ALBUMIN",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare albumin label under a liver function test section, or on a serum specimen, is the serum albumin (LOINC 1751-7)."
+    }
+  ],
   "entries": [
     {
       "tier": "core",
@@ -5759,11 +5899,11 @@
         "(?i)methylmalonic|\\bMMA\\b",
         "(?i)holo",
         "(?i)intrinsic",
-        "(?i)vitamin\\s*b\\s*1\\b(?!\\d)",
+        "(?i)vitamin\\s*b\\s*1(?![\\s-]*\\d)",
         "(?i)vitamin\\s*b\\s*6"
       ],
       "unverified": [
-        "\"Vitamin B1\" (thiamine) is excluded by the b1(?!\\d) negative pattern: untested"
+        "\"Vitamin B1\" (thiamine) is excluded by the negative pattern vitamin\\s*b\\s*1(?![\\s-]*\\d): \"Vitamin B1\" and \"Vitamin B 1\" match, \"Vitamin B12\", \"Vitamin B 12\" and the misspelling \"Vitamin B 1 2\" do not (checked against this entry's own names by STORY-016.dictionary-schema, 20 Dec 2026). Labels printed with other punctuation, such as \"Vitamin B-1\", are not excluded: untested on real reports"
       ],
       "sources": [
         "LOINC_TX",

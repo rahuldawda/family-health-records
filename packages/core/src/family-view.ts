@@ -30,6 +30,8 @@ export interface FamilyView {
   members: RoleMemberView[];
   /** People with no account (handover candidates and the invite picker). */
   managed: { id: string; name: string; age: number }[];
+  /** The own profile of an account the reader can see, or null. */
+  ownProfileOf: (accountId: string) => string | null;
   /** The name of an account the reader can see, or null. */
   nameOfAccount: (accountId: string) => string | null;
   /** Name of the account that added a profile, for the approval dialog. */
@@ -65,6 +67,7 @@ export function buildFamily(rows: { memberships: MembershipRow[]; profiles: Prof
   const managed = rows.profiles.filter((p) => p.account_id === null).map((p) => ({ id: p.id, name: p.full_name, age: ageInYears(p.date_of_birth, today) }));
   return {
     groupId: mine.group_id, accountId, role: mine.role, ownProfileId: mine.own_profile_id, people, members, managed,
+    ownProfileOf: (id) => rows.memberships.find((m) => m.account_id === id)?.own_profile_id ?? null,
     nameOfAccount: (id) => nameOfAccount.get(id) ?? null,
     addedByName: (profileId) => nameOfAccount.get(byId.get(profileId)?.managed_by ?? '') ?? '',
   };

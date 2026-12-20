@@ -82,7 +82,7 @@ describe('STORY-073 the empty, error and loading states of each tab (web)', () =
     const html = render(<CalmTab tab="home" status="empty" role="owner" />);
     expect(all(html, (e) => e.tag === 'h1').map(text)).toEqual(['Home']);
     expect(pageText(html)).toContain('No results yet');
-    expect(text(byId(html, 'disclaimer-footer'))).toBe('Not a medical device; consult a doctor.');
+    expect(text(byId(html, 'disclaimer-footer'))).toBe(createI18n({ locale: 'en-IN' }).t('disclaimer.footer'));
   });
 
   it('STORY-073 empty Trends says "No results yet" under the heading Trends', () => {
