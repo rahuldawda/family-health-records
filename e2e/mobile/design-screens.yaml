@@ -23,6 +23,8 @@ tags:
 - tapOn:
     id: invite-link-input
 - inputText: "this is not a link"
+# the on-screen keyboard covers the fixed footer: close it before tapping the footer button
+- hideKeyboard
 - tapOn:
     id: invite-link-use
 - assertVisible:
