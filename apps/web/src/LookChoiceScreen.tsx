@@ -6,9 +6,12 @@ export interface LookChoiceScreenProps {
   /** "setup": the step after About you, Standard scale, no way out. "settings": the same choice from Settings, with the current look selected. */
   variant: 'setup' | 'settings';
   selected: UiMode | null;
+  /** Kept for the protected STORY-072 test that passes it; the screens never set it. */
   saving?: boolean;
   onSelect: (mode: UiMode) => void;
   onSubmit: () => void;
+  /** Settings variant only: leave without changing. */
+  onBack?: () => void;
 }
 
 /** CM-1 How would you like the app to look? (STORY-072). Two radio cards in one fieldset; nothing is chosen until the person chooses; the choice only ever changes their own look. */
@@ -21,11 +24,11 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
   const card = (mode: UiMode, name: string, hint: string, selected: string) => (
     <label className={p.selected === mode ? 'look-card look-card-on' : 'look-card'}>
       <input type="radio" name="look" value={mode} data-testid={`look-choice-${mode}`} checked={p.selected === mode} onChange={() => p.onSelect(mode)} />
-      <span className={`look-picture look-picture-${mode}`} data-testid={`look-picture-${mode}`} aria-hidden="true"><span /><span /><span /><span /></span>
+      <span className={`look-picture look-picture-${mode}`} data-testid={`look-picture-${mode}`} aria-hidden="true">{mode === 'calm' ? <span className="look-pic-button" /> : null}<span className="look-pic-bar">{(mode === 'calm' ? [0, 1, 2] : [0, 1, 2, 3]).map((i) => <span key={i} />)}</span></span>
       <span className="look-text">
         <strong className="look-name">{name}</strong>
         <span className="look-hint">{hint}</span>
-        {p.selected === mode ? <span className="look-selected"><span aria-hidden="true">{t('common.iconTick')}</span> <span data-testid={`look-selected-${mode}`}>{selected}</span></span> : null}
+        {p.selected === mode ? <span className="look-selected"><span aria-hidden="true">{t('common.iconTick')}</span> <span aria-hidden="true" data-testid={`look-selected-${mode}`}>{selected}</span></span> : null}
       </span>
     </label>
   );
@@ -47,6 +50,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
       >
         {p.saving ? t('family.saving') : setup ? t('common.continue') : t('calm.look.save')}
       </button>
+      {!setup && p.onBack ? <button type="button" className="btn btn-text" data-testid="look-back" onClick={p.onBack}>{t('common.back')}</button> : null}
     </main>
   );
 }
