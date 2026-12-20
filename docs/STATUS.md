@@ -134,7 +134,7 @@ The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
 | Deploy backend (STORY-097) | merged, deployed | [#8](https://github.com/rahuldawda/family-health-records/pull/8) (replaces [#4](https://github.com/rahuldawda/family-health-records/pull/4)) | 8 of 8 green: [run 50514203729](https://github.com/rahuldawda/family-health-records/actions/runs/50514203729). Unit 244 (ops 173, i18n 49, mobile 18, core 2, web 2). Security (blocked, then approve with follow-ups) and devops (approve). The qa-lead changed the protected deploy test: `cancel-in-progress` false, plus a main-only test. Deploy [run 50517225631](https://github.com/rahuldawda/family-health-records/actions/runs/50517225631): smoke `ok` |
 | Docs: README and STATUS | merged | [#9](https://github.com/rahuldawda/family-health-records/pull/9) | 8 of 8 green: [run 50524982072](https://github.com/rahuldawda/family-health-records/actions/runs/50524982072) (the first warm-cache run: `android` 22.4 min). README rewritten; `check-repo-hygiene` now fails on a stale README |
 | Issue #3 fix (CI) | merged | [#10](https://github.com/rahuldawda/family-health-records/pull/10) | 8 of 8 green: [run 50529198207](https://github.com/rahuldawda/family-health-records/actions/runs/50529198207). The pseudo-locale flow now uses setprop plus a full `adb reboot` (the emulator rejects `-prop`); first clean run `QUARANTINED (issue #3): PASS`. Un-quarantine after 10 clean runs |
-| 2 Sign-in, invites, lock, consent | in review | [#11](https://github.com/rahuldawda/family-health-records/pull/11) | See the PR. pgTAP 225; integration 100 of 110 locally (the 10 are sandbox TLS, and all pass in CI); `web-e2e` 150 passed, with 3 release-only skips; unit 293 |
+| 2 Sign-in, invites, lock, consent | in review, all 8 checks green | [#11](https://github.com/rahuldawda/family-health-records/pull/11) | First all-green: [run 50565142289](https://github.com/rahuldawda/family-health-records/actions/runs/50565142289). pgTAP 225; integration 110 (all pass in CI); web e2e 270 passed with 99 intended skips (release-only and chromium-only), including an axe matrix of 3 viewports x 3 locales, keyboard and CSP checks; Android flows 095, 091, 067, 085 and 078, plus the quarantined 093 (PASS). Negative proofs: N1 (commit 616382d, job 156032157177) and N2 (commit 6bdcf44, job 156037451085) fail at the intended steps, and both are reverted. Reviews: security, compliance, web-qa and android-qa approve; design approves pending the owner's look at the Android screenshots |
 
 Slice 1 test counts (CI run 50493311206): unit 201 (ops 130, i18n 49, mobile 18, core 2, web 2); pgTAP 29
 in 2 files; Edge Function and ops integration 32 (5 files, local Supabase); web e2e 63 (21 tests in each of
@@ -176,6 +176,29 @@ Known issues and follow-ups (next ops PR unless noted):
 - Deploy follow-up (security F2): add a test that a `db push` cut off between two migration files recovers on a
   re-run (local Supabase), before the first non-trivial migration. Still to confirm on a real run: the dashboard
   labels for the token's permissions, and how a run waiting for approval behaves under concurrency (docs/CI.md).
+- Slice 2 follow-ups, not blocking (from the PR #11 reviews):
+  - android-qa:
+    - negative proofs N3 to N9;
+    - a hostname for the emulator's invite origin, so links skip Android's app chooser (`10.0.2.2` can't be
+      selected as an app link; this needs an E2E-only manifest change too);
+    - 067: Join absent on the problem screen, and `assert-joined` after the join;
+    - schedule the nightly 078 five-minute flow, which has never run;
+    - a decline-only Android flow (the gap is recorded in the slice 2 acceptance contract).
+  - web-qa: a real 200% zoom run, per-viewport projects, a check of the CSP headers Cloudflare actually serves,
+    and more keyboard flows.
+  - security:
+    - L2: check which client-address header the hosted gateway sets;
+    - L4: tie the app lock to the Android Keystore (v1.1, residual risk);
+    - L8: decide whether consent may use any published text version or only the current one (compliance);
+    - L11: the release workflow must scan the real APK and `dist/`, and set `FHR_RELEASE_GATES=1`;
+    - check the screen lock again when "Sign in again" is tapped;
+    - the full cache wipe on sign-out, once the offline cache exists.
+  - design: R2, replace the text symbols with Material Symbols before release.
+  - CI:
+    - cache the Supabase Docker images (one run hit the public registry's "Data limit exceeded");
+    - one run hit "port already in use".
+  - Issue #3: clean runs of the setprop-and-reboot design so far are PR #10 run 50529198207 and PR #11 runs
+    50565142289 and later; count to 10 with no harness retries before the qa-lead decides.
 - Issue #3: the pseudo-locale flow failed again on the merged head (run 50510006509). "Emulator not ready" appeared
   after both restarts even though the locale had changed both times, so the readiness probe is the likely fault.
   The quarantine stays; the fix is slice 2 work.
