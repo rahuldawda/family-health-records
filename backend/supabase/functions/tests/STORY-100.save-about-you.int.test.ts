@@ -17,7 +17,7 @@ let db: Awaited<ReturnType<typeof openDb>>;
 let w: World;
 beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); }, 120_000);
 afterAll(async () => { await db?.close(); });
-afterEach(async () => { await db.exec(`delete from public.profiles where full_name like 'Age Person%' or full_name = 'Renamed Person'; delete from auth.users where email like 'age-%@example.test'`); });
+afterEach(async () => { await db.exec(`delete from public.profiles where full_name like 'Age Person%' or full_name = 'Renamed Person'; delete from auth.users where email like 'age-%@example.test'; delete from public.invites where refused_reason is not null`); });
 
 let n = 0;
 /** A person who has joined (real flow) but has not done FS-1. */
