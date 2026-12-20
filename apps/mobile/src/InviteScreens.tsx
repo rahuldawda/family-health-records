@@ -34,6 +34,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       ) : (
         <Body testID="invite-preview-pending">{t('signin.invite.loading')}</Body>
       )}
+      {p.preview ? <Body testID="invite-adult-only">{t('signin.invite.adultOnly')}</Body> : null}
       {p.error ? <Banner error>{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Banner> : null}
       {p.preview ? <Body muted>{t('signin.invite.next')}</Body> : null}
     </Screen>
