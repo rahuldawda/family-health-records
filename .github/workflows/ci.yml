@@ -1140,10 +1140,7 @@ jobs:
       contents: read
       pull-requests: read
       issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GITHUB_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+    # The token is set only on the two steps that call the API, so checkout and the setup action never see it (security review).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1153,8 +1150,13 @@ jobs:
           install: "false"
       - name: List branches without a PR, idle PRs and old PRs
         id: ledger
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci/branch-ledger.mjs --body-file "${RUNNER_TEMP}/branch-ledger.md"
       - name: Open or update the branch-ledger issue (close it when the ledger is clean)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           label="branch-ledger"
@@ -1182,8 +1184,7 @@ jobs:
       contents: read
       actions: read
       checks: read
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
+    # The token is set only on the step that calls the API (security review).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1192,4 +1193,6 @@ jobs:
         with:
           install: "false"
       - name: Count the retries and the infrastructure failures of the last 24 hours
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci/flake-ledger.mjs --hours 24

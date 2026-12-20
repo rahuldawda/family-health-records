@@ -754,7 +754,10 @@ container of the same image that trusts `/root/.ccr/ca-bundle.crt` (`warm_functi
 
 Measured here (20 Dec 2026): `pnpm test:local int`: 22 backend files, 233 tests, plus 2 ops files, 10 tests, 48 s in total from a running stack. `pnpm test:local web`: 286 Chromium specs in 7.4 min. One story with `--grep` and a warm `--keep` set: 13 to 20 s.
 
-### Sandbox mode of the CI-only shim (security-engineer to approve before it is relied on)
+### Sandbox mode of the CI-only shim (approved by the security-engineer, 20 Dec 2026: docs/security/reviews/infra-sandbox-mode.md)
+
+**Rule: never save a Supabase management token, Cloudflare token, Backblaze B2 key or signing key as a network secret on the cloud sandbox environment.**
+The sandbox guard checks only environment variable names. The proxy injects network secrets into requests, so they never appear in the environment, and the guard cannot see them.
 
 `backend/supabase/scripts/ci-only/guard.sh` still accepts `CI=true` with `GITHUB_ACTIONS=true`. It now also accepts a second, explicit mode. `CI` and `GITHUB_ACTIONS` are never faked: in sandbox mode they must be **unset**.
 

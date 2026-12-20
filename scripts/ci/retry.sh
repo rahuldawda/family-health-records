@@ -4,7 +4,8 @@
 # Runs the command. If it fails AND its output matches the class's transient-error patterns, waits --delay (default 15 s) and runs it ONCE
 # more. Any other failure, and a failure of the second try, is returned as it is (same exit code). A retry that happens is counted:
 #   - a workflow annotation  "::warning title=fhr-flake::label=<l> class=<c> ..."  (read by scripts/ci/flake-ledger.mjs)
-#   - a line in $FHR_LEDGER_FILE (default $RUNNER_TEMP/fhr-flake.jsonl, else /tmp) with the label, class and the matching pattern.
+#   - a line in $FHR_LEDGER_FILE (default $RUNNER_TEMP/fhr-flake.jsonl, else /tmp) with the label, class and a short sanitised form of the match
+#     (no URL, no query string, at most 48 characters).
 # Output is passed through unchanged. The patterns are about the network and the registries, not about what a tool is asked to do.
 set -uo pipefail
 label=""; class="network"; delay="${RETRY_DELAY:-15}"
@@ -33,10 +34,12 @@ if [ -z "${hit}" ]; then
   echo "retry.sh: ${label} failed (exit ${rc}) and the output does not look like a transient ${class} error: no retry"
   exit "${rc}"
 fi
-hit="${hit//\"/}"
+# The annotation and the ledger are public: keep only a short sanitised form of the match (security review, infra-sandbox-mode.md).
+# URLs become <url>, query strings and anything else outside a small character set go, and the result is cut to 48 characters.
+hit="$(printf '%s' "${hit}" | sed -E 's#[A-Za-z][A-Za-z0-9+.-]*://[^ ]*#<url>#g; s#\?[^ ]*##g' | tr -cd 'A-Za-z0-9 _:().<>-' | cut -c1-48)"
 echo "::warning title=fhr-flake::label=${label} class=${class} matched=${hit} (exit ${rc}); retrying once after ${delay} s"
 ledger="${FHR_LEDGER_FILE:-${RUNNER_TEMP:-/tmp}/fhr-flake.jsonl}"
-printf '{"label":"%s","class":"%s","matched":"%s","exit":%s}\n' "${label}" "${class}" "${hit//\\/}" "${rc}" >> "${ledger}" 2> /dev/null || true
+printf '{"label":"%s","class":"%s","matched":"%s","exit":%s}\n' "${label}" "${class}" "${hit}" "${rc}" >> "${ledger}" 2> /dev/null || true
 sleep "${delay}"
 "$@"
 exit "$?"

@@ -16,6 +16,7 @@ fail=0
 check() { # name message failing_calls expected_exit expected_calls [class]
   rm -f "${tmp}/n"
   bash "${here}/retry.sh" --label "$1" --class "${6:-network}" -- "${tmp}/flaky.sh" "$2" "$3" > "${tmp}/out" 2>&1; rc=$?
+  grep '^::warning' "${tmp}/out" >> "${tmp}/out-annotation" || true
   calls="$(cat "${tmp}/n" 2> /dev/null || echo 0)"
   if [ "${rc}" = "$4" ] && [ "${calls}" = "$5" ]; then echo "ok   $1"; else echo "FAIL $1: exit ${rc} (want $4), calls ${calls} (want $5)"; fail=1; fi
 }
@@ -29,9 +30,11 @@ check "a plain failure is never retried" "npm ERR! missing script" 1 7 1
 check "404 is not transient" "The requested URL returned error: 404" 1 7 1
 check "registry class: data limit, then ok" "error from registry: Data limit exceeded" 1 0 2 registry
 check "registry class ignores a network-only message" "ETIMEDOUT" 1 7 1 registry
+check "a URL in the match is not copied" "Failed to fetch https://example.invalid/a/b?token=SECRETVALUE Bad Gateway" 1 0 2
+if grep -q "SECRETVALUE\|example.invalid" "${FHR_LEDGER_FILE}" "${tmp}/out-annotation" 2> /dev/null; then echo "FAIL the ledger or the annotation holds the URL"; fail=1; else echo "ok   the ledger and the annotation hold no URL"; fi
 [ -n "${DUMP:-}" ] && cat "${FHR_LEDGER_FILE}"
 n="$(wc -l < "${FHR_LEDGER_FILE}" 2> /dev/null || echo 0)"
-if [ "${n}" = "5" ]; then echo "ok   ledger has one line per retry that happened (${n})"; else echo "FAIL ledger lines ${n}, want 5"; fail=1; fi
+if [ "${n}" = "6" ]; then echo "ok   ledger has one line per retry that happened (${n})"; else echo "FAIL ledger lines ${n}, want 6"; fail=1; fi
 bash "${here}/retry.sh" --label x > /dev/null 2>&1; [ "$?" = 2 ] && echo "ok   usage error exits 2" || { echo "FAIL usage"; fail=1; }
 [ "${fail}" = 0 ] && echo "retry.sh: all cases pass"
 exit "${fail}"
