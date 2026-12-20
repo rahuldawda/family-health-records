@@ -126,3 +126,25 @@ docs/testing/s3-protected-amendments/amend.mjs
 e2e/mobile/subflows/about-you.yaml
 packages/core/test/STORY-092.age-check.test.ts
 packages/core/test/STORY-100.date-of-birth.test.ts
+# Slice 3 screen tests and UI contract, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE3_UI_CONTRACT.md)
+apps/web/test/STORY-058.profile-switcher.test.tsx
+apps/web/test/STORY-062.admin-menu.test.tsx
+apps/web/test/STORY-064.profile-form.test.tsx
+apps/web/test/STORY-066.invite-screen.test.tsx
+apps/web/test/STORY-071.activity-screen.test.tsx
+apps/web/test/STORY-092.child-approval.test.tsx
+apps/web/test/STORY-100.about-you-screen.test.tsx
+apps/web/test/helpers/html.ts
+apps/web/test/helpers/consent-text.ts
+apps/mobile/test/STORY-058.profile-switcher.test.tsx
+apps/mobile/test/STORY-062.admin-menu.test.tsx
+apps/mobile/test/STORY-064.profile-form.test.tsx
+apps/mobile/test/STORY-066.invite-screen.test.tsx
+apps/mobile/test/STORY-071.activity-screen.test.tsx
+apps/mobile/test/STORY-092.child-approval.test.tsx
+apps/mobile/test/STORY-100.about-you-screen.test.tsx
+apps/mobile/test/helpers/html.ts
+apps/mobile/test/helpers/consent-text.ts
+backend/supabase/tests/STORY-100_handover_refusal.test.sql
+docs/testing/SLICE3_UI_CONTRACT.md
+docs/testing/s3-protected-amendments/amend-doc.mjs
