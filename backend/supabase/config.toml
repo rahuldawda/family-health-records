@@ -532,3 +532,13 @@ entrypoint = "./functions/create-invite/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/list-invites/index.ts"
+
+[functions.save-about-you]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/save-about-you/index.ts"
+
+[functions.get-about-you]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/get-about-you/index.ts"
