@@ -506,3 +506,9 @@ entrypoint = "./functions/prepare-invite/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/redeem-invite/index.ts"
+
+# Slice 3 functions. The job authenticates with x-job-secret; the others check the session token themselves (Auth verifies it).
+[functions.purge-activity-log]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/purge-activity-log/index.ts"
