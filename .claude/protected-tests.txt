@@ -308,3 +308,18 @@ packages/core/test/STORY-017.loinc.test.ts
 packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
+
+# S5-A2 parser, confidence, routing, goldens (STORY-012, 013, 015, 016, 017, 018, 096)
+packages/core/test/STORY-012.row-parse.test.ts
+packages/core/test/STORY-012.value-shape.test.ts
+packages/core/test/STORY-012.confidence-model.test.ts
+packages/core/test/STORY-013.routing.test.ts
+packages/core/test/helpers/page.ts
+packages/core/test/golden/harness.ts
+packages/core/test/golden/STORY-012.extraction.test.ts
+packages/core/test/golden/STORY-012.confidence-calibration.test.ts
+packages/core/test/golden/STORY-016.marker-matching.test.ts
+packages/core/test/golden/STORY-017.units.test.ts
+packages/core/test/golden/STORY-018.context-matching.test.ts
+packages/core/test/golden/STORY-015.source-location.test.ts
+packages/core/test/golden/STORY-096.log-capture.test.ts
