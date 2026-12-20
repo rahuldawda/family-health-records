@@ -72,15 +72,21 @@ same shared files, test fixtures changed under other branches, and review rounds
   `fast-explorer`. Continue the agent that already knows the code (SendMessage) instead of starting a new one. The team lead
   relays decisions, not whole reports. No speculative agents.
 
-## Report template (every agent's final report)
+## Report template (every agent's final message, at most 10 lines)
+The full report (evidence, log excerpts, every finding, what passed) goes in a file:
+`/tmp/claude-0/s/574278411399/scratchpad/reports/<agent-role>-<task>.md` (create the folder; one file per task, overwrite on a
+re-run). Reviewers' full notes go in the repo review docs as before. The message to the team lead is only:
 ```
-Result: <one line: done / blocked / changes requested>
+Result: <one line: done / blocked / approved / changes requested>
 Decision needed: <question, options, recommendation> (or "none")
 SHAs: <branch @ sha, pushed or not>
-Changed: <3-6 bullets>
-Tests: <command -> one-line real result, per command>
-Not run: <what and why>
+Tests: <one line: what ran, pass/fail counts; failing case only if any>
+Not run: <one line>
+Report: <path to the full report>
 ```
+Do not restate the brief, list what passed item by item, or repeat findings already written to the repo. The team lead
+reads the report file only when a decision needs it. CI log triage goes to `fast-explorer`, which answers in about three lines
+(failing test, cause, infra or code).
 
 ## Brief template
 ```
