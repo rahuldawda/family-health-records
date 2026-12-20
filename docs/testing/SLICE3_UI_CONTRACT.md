@@ -66,6 +66,19 @@ Backend counterpart: `backend/supabase/tests/STORY-100_handover_refusal.test.sql
 ## 5. What these tests cannot see (left to the flows and the designers)
 Real focus order and first focus in dialogs (only DOM order is checked); 200% text and reflow; the 56 px and 56 dp sizes on Android; axe; navigation and what Back does; typing, ticking and pressing; the QR decoding to the link (the flow scans it with the library); the pagination at 50 entries; offline caching. Each is a Playwright or Maestro check in `docs/testing/SLICE3_ACCEPTANCE.md` section 12.
 
+## 5a. Navigation ids, Back, the transfer confirmation, paging and URLs (decided by the team lead, 20 Dec 2026, for the Playwright and Maestro flows)
+| Id | Where | What it is |
+| --- | --- | --- |
+| `nav-more` | web, the main navigation | the link or button that opens "More" |
+| `tab-more` | Android, the tab bar | the "More" tab |
+| `more-family` | web and Android, inside More | the row "Family" (opens FS-2) |
+| `more-activity` | web and Android, inside More | the row "Activity" (opens the activity screen) |
+| `agree-back` | FS-6, web and Android | the Back control of "<Name>'s agreement" (leaving without saving shows `agree-notsaved`, section 3) |
+| `transfer-done` | FS-10, after a successful transfer | the line "<Name> is now the owner." that replaces the form; the former owner can then leave or delete the account |
+| `activity-more` | the activity screen, web and Android | "Show more" at the end of the list, while `hasMore` is true (on Android it is also the way to page; it was already listed under SC-4) |
+URLs (web): every owner-only screen (People and roles, Transfer ownership, Leave requests, Invite someone) and FS-3 "Add a person" has its own address, because the stale-link specs open them directly and expect "Only the owner can do this" or "Only the owner or a caregiver can add a person" with Back (`owner-only`, `not-allowed`). The route names are the react-developer's, in `apps/web/src/router.ts`; the specs read them from there. Android has no addresses: the Maestro flows reach those screens through `tab-more`, `more-family` and the rows of FS-2.
+The screen tests do not cover these ids (they belong to the app shell and the flows); the pieces they point to are covered: `transfer-confirm-*` and `transfer-banner` in section 3, `owner-only` and `not-allowed` in section 3.
+
 ## 6. Questions this work raised
 1. **FS-3 relationship has no default and no reason line in the design.** The server refuses a missing relationship (`invalid_relationship`). Either the list starts on one value or the reason line gains a third case. The tests pin neither; the designers decide.
 2. **"31 February" has no design text.** The core check returns `not_a_date`; the tests accept any non-empty message. The designer adds the words.
