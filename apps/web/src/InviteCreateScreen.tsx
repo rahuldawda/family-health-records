@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { checkEmail } from '@fhr/core';
 import { roleMeaningKey, roleNameKey } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
 import { RadioRows } from './RadioRows.tsx';
@@ -24,6 +26,11 @@ export interface InviteCreateScreenProps {
   onCreate: () => void;
   /** Turns the "someone already in the app" switch on or off. */
   onHandover?: (on: boolean) => void;
+  /** The Google email of the person being handed over (STORY-065). Held in memory only; never shown again after the invite is made. */
+  email?: string;
+  onEmail?: (v: string) => void;
+  /** The server said the email is not valid (400 invalid_email): shows the same line as a malformed one. */
+  emailRejected?: boolean;
 }
 
 /** SI-7 Invite someone (owner). Roles never include Owner. The age tick sits directly above the button. */
@@ -32,10 +39,14 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
   const online = p.online ?? true;
   const creating = p.status === 'creating';
   const adults = p.people.filter((x) => x.age >= 18);
+  const [touched, setTouched] = useState(false);
+  const person = p.handover ? adults.find((x) => x.id === p.forPersonId) : undefined;
+  const emailProblem = person ? (checkEmail(p.email ?? '') ?? (p.emailRejected ? 'invalid' : null)) : null;
   const reason = !online ? t('family.needsConnection')
     : !p.role ? t('signin.new.reasonRole')
-      : !p.adultTicked ? t('signin.new.reasonAdult')
-        : p.handover && !p.forPersonId ? t('family.transfer.reasonChoose') : null;
+      : p.handover && !p.forPersonId ? t('family.transfer.reasonChoose')
+        : emailProblem ? t('signin.new.reason.email')
+          : !p.adultTicked ? t('signin.new.reasonAdult') : null;
   const disabled = reason !== null || creating;
   return (
     <main className="page">
@@ -60,13 +71,25 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
           onPick={p.onForPerson}
         />
       ) : null}
+      {person ? (
+        <>
+          <label className="field-label" htmlFor="invite-email-input">{t('signin.new.email.label')}</label>
+          <p id="invite-email-help" className="note">{t('signin.new.email.help', { name: person.name })}</p>
+          <input
+            id="invite-email-input" data-testid="invite-email" className="field" type="email" inputMode="email" autoComplete="off" required value={p.email ?? ''}
+            aria-invalid={touched && emailProblem ? true : undefined} aria-describedby={touched && emailProblem ? 'invite-email-help invite-email-error' : 'invite-email-help'}
+            onChange={(e) => p.onEmail?.(e.target.value)} onBlur={() => setTouched(true)}
+          />
+          {touched && emailProblem ? <p id="invite-email-error" className="error-text" role="alert" data-testid="invite-email-error">{emailProblem === 'empty' ? t('signin.new.email.error.empty') : t('signin.new.email.error.invalid')}</p> : null}
+        </>
+      ) : null}
       <label className="check-row" data-testid="invite-adult">
         <input type="checkbox" checked={p.adultTicked ?? false} onChange={(e) => p.onTick(e.target.checked)} />
         <span>{t('signin.new.adult')}</span>
       </label>
       {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="invite-banner">{t('signin.new.failed')}</p> : null}
       {reason ? <p id="invite-reason-text" className="note" data-testid="invite-reason">{reason}</p> : null}
-      <button type="button" className="btn btn-primary" data-testid="invite-create" aria-disabled={disabled} aria-describedby={reason ? 'invite-reason-text' : undefined} onClick={() => { if (!disabled) p.onCreate(); }}>
+      <button type="button" className="btn btn-primary" data-testid="invite-create" aria-disabled={disabled} aria-describedby={reason ? 'invite-reason-text' : undefined} onClick={() => { setTouched(true); if (!disabled) p.onCreate(); }}>
         {creating ? t('signin.new.creating') : t('signin.new.cta')}
       </button>
     </main>

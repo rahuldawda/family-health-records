@@ -29,3 +29,5 @@ export { ageInYears, buildActivity, buildFamily } from './family-view.ts';
 export type { ActivityActorView, ActivityEntryView, ActivityRowRaw, FamilyView, FamilyPersonView, MembershipRow, ProfileRow, RoleMemberView, RoleWord } from './family-view.ts';
 export { accountIdFromToken } from './account-id.ts';
 export { darkRuns, qrMatrix } from './qr-matrix.ts';
+export { checkEmail } from './email-check.ts';
+export type { EmailProblem } from './email-check.ts';
