@@ -21,6 +21,7 @@ import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } 
 import { LockScreen } from './LockScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
+import { screenAfterSignedOut } from './auth-route.ts';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
@@ -47,6 +48,7 @@ export function AppRoot() {
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
+  const refusedRef = useRef(false);
   const [status, setStatus] = useState<SignInStatus>('idle');
   // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
   const [invite, setInvite] = useState<InviteState>(noInvite);
@@ -123,6 +125,8 @@ export function AppRoot() {
     if (r.ok && r.status === 'saved') { setScreen('home'); return; }
     if (r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
+      // The flag goes up first, so the sign-out event below cannot carry the person away from the refusal; only OK goes to sign-in.
+      refusedRef.current = true;
       await supabase.auth.signOut({ scope: 'local' });
       setIn(false);
       setAbout({ name: '', handover: false, status: 'under_18' });
@@ -161,7 +165,7 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => (SECURE_SCREENS.has(s) ? 'signin' : s)); }
+      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp]);
@@ -336,7 +340,7 @@ export function AppRoot() {
     body = (
       <AboutYouScreen
         key={about.status === 'under_18' ? 'refused' : 'form'} initialName={about.name} initialDate={about.date} handover={about.handover} status={about.status}
-        today={todayInIndia(new Date())} onContinue={(v) => void saveAbout(v)} onOk={() => { setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); }}
+        today={todayInIndia(new Date())} onContinue={(v) => void saveAbout(v)} onOk={() => { refusedRef.current = false; setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); }}
       />
     );
   } else if (screen === 'more') {
