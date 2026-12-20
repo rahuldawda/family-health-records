@@ -104,3 +104,8 @@ The edge runtime supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the 
   `auth.audit_log_entries` (email, name, IP); a refused founder's profile (no manager) is deleted, a caregiver-managed one is detached;
   `app.my_age_gate_open()` replaces the client-callable `app.age_gate_open(uuid)`; `public.purge_rate_limit_hits` (Edge Function
   `purge-rate-limit-hits`, `x-job-secret`, nightly) removes rate-limit windows older than a day.
+- Slice 3 (R13): a handover invite is bound to one email. `create-invite` takes `handover_email` for a handover invite (required, else
+  `invalid_email`; refused on an ordinary invite) and stores only `HMAC-SHA256(RATE_LIMIT_HMAC_KEY, 'handover-email:' || lower(trim(email)))` in
+  `invites.handover_email_hmac` through `public.create_handover_invite`; `prepare-invite` asks `public.invite_email_matches` with the hash of Google's
+  verified email and answers a mismatch as `invite_unusable`. The hash is cleared when the invite is used or refused (trigger) and, for an invite that
+  expired unused, by `public.clear_expired_handover_emails`, run by the nightly `purge-rate-limit-hits` function (its `processed` is the sum).
