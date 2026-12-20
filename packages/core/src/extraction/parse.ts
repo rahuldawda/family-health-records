@@ -13,6 +13,8 @@ export interface ParsedRow {
   value_text: string; value: number | null; qualifier: '<' | '>' | '<=' | '>=' | null;
   unit_text: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null;
   flag_printed: 'H' | 'L' | null; page: number; bbox: Box; value_bbox: Box; panel: string | null;
+  /** a value was printed but could not be read as a number (a decimal comma, a typo): value_text holds what was printed, value is null, and the row is for review */
+  value_unreadable: boolean;
   /** how the name matched (matching.ts `reason` and whether the printed name is a listed misspelling): used by the confidence score */
   match: { reason: string; review: boolean; misspelling: boolean; suggestion: string | null };
 }
@@ -21,8 +23,12 @@ export interface PageState { title: string | null; panel: string | null; reportN
 export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [] });
 
 // ---------- shapes (formatting only: no medical value is written here)
-// digit grouping: Western (120,000) or Indian lakh and crore (1,20,000, 12,34,567); a comma anywhere else (5,5, 1,23) is not a number here, so the row is not read and nothing is guessed
-const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)`;
+// digit grouping: Western (120,000) or Indian lakh and crore (1,20,000, 12,34,567); the first group never starts with 0 (so "0,200" is a decimal comma, not 200), and a comma anywhere
+// else (5,5, 1,23) is not a number here: the row is surfaced for review with what was printed, never read as a guessed value
+const NUM = String.raw`(?:[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?|[1-9]\d?(?:,\d{2})+,\d{3}(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)`;
+/** a token that has a comma between digits but is not valid grouping: a decimal comma or a typo, to be shown for review, not read */
+const RE_BAD_COMMA = /^(?:<=|>=|<|>|\u2264|\u2265)?\d[\d,.]*,\d[\d,.]*$/;
+const RE_QUALIFIER_TOKEN = /^(?:<=|>=|<|>|\u2264|\u2265)$/;
 const RE_NUM = new RegExp(`^${NUM}$`);
 const RE_QUALIFIED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s?(${NUM})$`);
 const RE_TEXT_RANGE = new RegExp(`^\\d+(?:\\.\\d+)?\\s?-\\s?\\d+(?:\\.\\d+)?$`);
@@ -43,6 +49,8 @@ const isOrdinal = (t: string): boolean => ORDINALS.has(t.toLowerCase()) || /^\d\
 const KNOWN_UNITS = new Set<string>();
 for (const e of dictEntries) for (const u of e.accepted_units) if (u.unit !== '') KNOWN_UNITS.add(foldUnit(u.unit));
 const isUnitSpan = (s: string): boolean => KNOWN_UNITS.has(foldUnit(s)) || (!/\s/.test(s) && RE_UNIT_SHAPE.test(s));
+const KNOWN_PANELS = new Set<string>();
+for (const e of dictEntries) for (const pn of ((e as unknown as { panels?: string[] }).panels ?? [])) KNOWN_PANELS.add(nameKey(pn));
 const num = (s: string): number => Number(s.replace(/,/g, ''));
 
 type ValueKind = 'number' | 'ordinal' | 'textrange';
@@ -99,14 +107,14 @@ function toBox(rects: Rect[], page: PositionedText): Box {
 interface Structure {
   name: string; value_text: string; value: number | null; qualifier: ParsedRow['qualifier'];
   unit_text: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null;
-  flag: 'H' | 'L' | '*' | null; items: TextItem[]; valueRects: Rect[]; rects: Rect[];
+  flag: 'H' | 'L' | '*' | null; items: TextItem[]; valueRects: Rect[]; rects: Rect[]; unreadable: boolean;
 }
 interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null } | null }
 
 function parseRange(text: string): { low: number | null; high: number | null } | null {
   const t = text.trim();
   let m = RE_RANGE_BETWEEN.exec(t);
-  if (m) return { low: num(m[1]!), high: num(m[2]!) };
+  if (m) { const lo = num(m[1]!); const hi = num(m[2]!); return lo <= hi ? { low: lo, high: hi } : null; } // a reversed range is not guessed at: kept as text
   m = RE_RANGE_ONE_SIDED.exec(t);
   if (m) return m[1] === '<' || m[1] === '<=' || m[1] === '\u2264' ? { low: null, high: num(m[2]!) } : { low: num(m[2]!), high: null };
   if (isOrdinal(t)) return { low: null, high: null };
@@ -142,27 +150,44 @@ function structureOf(items: TextItem[]): Structure | null {
   const toks = tokenize(items);
   if (toks.length < 2) return null;
   const single = items.length === 1;
+  const atItemStart = (t: Tok): boolean => single || (t.start === 0 && t.item !== 0);
   for (let i = 1; i < toks.length; i++) {
     const t = toks[i]!;
-    if (!(single || t.start === 0)) continue;
-    if (!single && t.item === 0) continue;
-    const kind = valueKind(t.text);
+    if (!atItemStart(t)) continue;
+    if (toks.slice(1, i).some((x) => RE_BAD_COMMA.test(x.text))) continue; // an unreadable number sits in the name part: this is not a result row, the second pass shows it for review
+    // a spaced qualifier ("< 0.5", ">= 13.5") is a qualifier on the number after it, as "<0.5" is; it needs a unit after it, or "Total Cholesterol < 200" (a range) would read as a result
+    const spaced = RE_QUALIFIER_TOKEN.test(t.text) && i + 1 < toks.length && RE_NUM.test(toks[i + 1]!.text);
+    const kind = spaced ? 'number' : valueKind(t.text);
     if (kind === null) continue;
+    const name = spanText(items, toks, 0, i);
+    if (name === '' || name.endsWith(':') || !/[A-Za-z\u00c0-\uffff]/.test(name) || name.length > 90) continue;
+    const tail = parseTail(items, toks, spaced ? i + 2 : i + 1);
+    if (!tail || (spaced && tail.unit === null)) continue;
+    let value: number | null = null; let qualifier: Structure['qualifier'] = null; let valueText = t.text;
+    if (spaced) {
+      qualifier = (t.text === '\u2264' ? '<=' : t.text === '\u2265' ? '>=' : t.text) as Structure['qualifier']; value = num(toks[i + 1]!.text); valueText = spanText(items, toks, i, i + 2);
+    } else if (kind === 'number') {
+      const q = RE_QUALIFIED.exec(t.text);
+      if (q) { qualifier = (q[1] === '\u2264' ? '<=' : q[1] === '\u2265' ? '>=' : q[1]) as Structure['qualifier']; value = num(q[2]!); } else value = num(t.text);
+    }
+    return {
+      name, value_text: valueText, value, qualifier, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
+      ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null,
+      flag: flagOf(tail.flag), items, valueRects: spanRects(items, toks, i, spaced ? i + 2 : i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: false,
+    };
+  }
+  // a printed result that is not a number ("5,5", "0,200"): kept as a row of what was printed, for review, so the person can see a value is there
+  for (let i = 1; i < toks.length; i++) {
+    const t = toks[i]!;
+    if (!atItemStart(t) || !RE_BAD_COMMA.test(t.text)) continue;
     const name = spanText(items, toks, 0, i);
     if (name === '' || name.endsWith(':') || !/[A-Za-z\u00c0-\uffff]/.test(name) || name.length > 90) continue;
     const tail = parseTail(items, toks, i + 1);
     if (!tail) continue;
-    let value: number | null = null; let qualifier: Structure['qualifier'] = null;
-    if (kind === 'number') {
-      const q = RE_QUALIFIED.exec(t.text);
-      if (q) { qualifier = (q[1] === '\u2264' ? '<=' : q[1] === '\u2265' ? '>=' : q[1]) as Structure['qualifier']; value = num(q[2]!); } else value = num(t.text);
-    }
-    const flag = flagOf(tail.flag);
-    const rects: Rect[] = items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h }));
     return {
-      name, value_text: t.text, value, qualifier, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
+      name, value_text: t.text, value: null, qualifier: null, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
       ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null,
-      flag, items, valueRects: spanRects(items, toks, i, i + 1), rects,
+      flag: flagOf(tail.flag), items, valueRects: spanRects(items, toks, i, i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: true,
     };
   }
   return null;
@@ -280,7 +305,11 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
           return;
         }
         if (text.length > 60 || /[.]$/.test(text) || RE_PAGE_FOOTER.test(text) || line.y > page.height * 0.9 || /[|]/.test(text)) return;
-        if (text === text.toUpperCase() && /[A-Z]/.test(text)) state.title = text;
+        // a section cue only from a real section header: all capitals, a line the table's column header ("Test | Result | ...") follows, or a panel name the dictionary lists. Any other short
+        // line (a stray note such as "Urine sample collected separately") is not a header: it steers nothing, and a bare name under it is left for review.
+        const caps = text === text.toUpperCase() && /[A-Z]/.test(text);
+        if (!caps && !headers.some((h) => h.y > line.y + 1 && h.y - line.y <= 28) && !KNOWN_PANELS.has(nameKey(text))) return;
+        if (caps) state.title = text;
         panels[s] = text;
         lastRow[s] = null;
       });
@@ -294,9 +323,11 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       const m = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names });
       const code = m.marker_code;
       const entry = code ? entryOf(code) : undefined;
-      // the gate (DOCUMENT_PIPELINE 6.6): a marker, or a unit with a printed range; a numeric marker also needs a unit or a range
-      if (code === null && !(s.unit_text !== null && s.ref_range_text !== null)) continue;
-      if (entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null) continue;
+      // the gate (DOCUMENT_PIPELINE 6.6): a marker, or a unit with a printed range; a numeric marker also needs a unit or a range. A name the dictionary knows but cannot decide (a bare
+      // "Glucose" with no section cue, "Neut" with no unit) is kept with marker_code null, so it reaches review and does not vanish.
+      const undecided = code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict)$/.test(m.reason);
+      if (code === null && !undecided && !(s.unit_text !== null && s.ref_range_text !== null)) continue;
+      if (entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null && !s.unreadable) continue;
       let flag: 'H' | 'L' | null = null;
       if (s.flag === 'H' || s.flag === 'L') flag = s.flag;
       else if (s.flag === '*' && s.value !== null) flag = s.ref_high !== null && s.value > s.ref_high ? 'H' : s.ref_low !== null && s.value < s.ref_low ? 'L' : null;
@@ -304,7 +335,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       const misspelling = !!entry && entry.misspellings.some((x) => nameKey(x) === key) && !entry.synonyms.some((x) => nameKey(x) === key);
       rows.push({
         raw_text: s.items.map((i) => i.text).join(' '), raw_name: s.name, marker_code: code, value_text: s.value_text, value: s.value, qualifier: s.qualifier,
-        unit_text: s.unit_text, ref_range_text: s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, page: page.page,
+        unit_text: s.unit_text, ref_range_text: s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, value_unreadable: s.unreadable, page: page.page,
         bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
       });

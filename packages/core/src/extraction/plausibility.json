@@ -1,0 +1,6 @@
+{
+  "_ownerQuestion": "OPEN, owner and clinical decision: this rule is a conservative default, not a verified medical fact. A white cell count printed in a single-cell unit (/cumm, /uL, cells/cumm, ...) with a value below the dictionary's thousand factor for the marker is probably a count in thousands, which would be read 1000 times too small, so it goes to review. Sending a row to review is always safe. The dictionary may later carry the cut-off itself.",
+  "rules": [
+    { "id": "wbc-thousands-in-single-cell-unit", "marker": "WBC", "unitFamilyOf": "/cumm" }
+  ]
+}
