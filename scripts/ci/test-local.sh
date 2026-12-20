@@ -234,6 +234,8 @@ ensure_stack() {
   fi
   if stack_up; then
     say "reusing the running Supabase stack"
+    # A kept stack was started with the migrations of its time; apply the ones this checkout added since (a stale schema fails int and pgTAP alike).
+    supabase migration up --local --workdir "${WORK}" > "${STATE}/logs/migration-up.log" 2>&1 || { tail -n 15 "${STATE}/logs/migration-up.log"; die "could not apply the pending migrations to the reused stack (log ${STATE}/logs/migration-up.log); try --fresh-stack"; }
   else
     say "starting the Supabase stack (cached images, no registry pulls expected)"
     # check-ports.sh checks and may stop containers on CI's fixed ports (54321 ...): never here, where the ports are this worktree's own block
@@ -382,7 +384,25 @@ if want unit; then
     done
   fi
 fi
-if want db; then run_part "db (pgTAP)" db supabase test db --workdir "${WORK}" || overall=1; fi
+# pgTAP starts from a known state. A reused stack holds what earlier int and web runs left (the sign-in stand-in's invites made the "no invite exists" checks
+# of the invite pgTAP files fail), so empty every table of the public schema except the seeded consent_text_versions, delete the auth users and drop the web
+# harness's test-only trigger. Same idea as resetSql in e2e/support/seed.ts, for all tables; fast (no `supabase db reset`, which restarts Auth and loses the trust shim).
+reset_for_pgtap() {
+  docker exec -i "supabase_db_${PROJECT}" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q > "${STATE}/logs/db-reset.log" 2>&1 <<'SQL'
+do $$ declare t text; begin
+  for t in select quote_ident(tablename) from pg_tables where schemaname = 'public' and tablename <> 'consent_text_versions' loop
+    execute 'truncate table public.' || t || ' cascade';
+  end loop;
+end $$;
+delete from auth.users;
+drop trigger if exists e2e_choose_look on public.accounts;
+drop schema if exists e2e cascade;
+SQL
+}
+if want db; then
+  reset_for_pgtap || { cat "${STATE}/logs/db-reset.log"; die "could not reset the database before pgTAP (log ${STATE}/logs/db-reset.log)"; }
+  run_part "db (pgTAP)" db supabase test db --workdir "${WORK}" || overall=1
+fi
 if want int; then
   if [ "${#files[@]}" -eq 0 ] || [ "${#f_int_backend[@]}" -gt 0 ]; then
     rel=(); for f in "${f_int_backend[@]}"; do rel+=("${f#backend/supabase/}"); done
