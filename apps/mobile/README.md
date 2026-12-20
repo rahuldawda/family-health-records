@@ -12,7 +12,7 @@ page dated 17 Nov 2026, read 19 Dec 2026). `metro.config.cjs` is the stock Expo 
 ## Target API 36
 `app.config.ts` sets compileSdk 36 and targetSdk 36 through `expo-build-properties` (STORY-095). ADR-002 item 4 says the
 SDK 58 default compileSdk is 37; we pin 36 because the acceptance test requires it. R8 minify and resource shrinking are on.
-`android.allowBackup` is false. Only `android.permission.INTERNET` is declared; every other permission a library might merge
+`android.allowBackup` is false. `android.permission.INTERNET` and `android.permission.ACCESS_NETWORK_STATE` (offline banner, `src/online.ts`) are declared (plus USE_BIOMETRIC for the lock); every other permission a library might merge
 in is listed in `blockedPermissions` (the allowlist is `docs/compliance/DATA_INVENTORY.md`, "Android permissions").
 Per-app locales are enabled for `en-US`, `en-IN`, `en-XA`, `hi`.
 
@@ -39,7 +39,7 @@ Per-app locales are enabled for `en-US`, `en-IN`, `en-XA`, `hi`.
    Add `-PreactNativeArchitectures=x86_64` if you want a faster emulator-only build; the 16 KB check should use the full build.
 6. APK: `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
 7. 16 KB page check: `zipalign -c -P 16 -v 4 apps/mobile/android/app/build/outputs/apk/release/app-release.apk` (fail the job on non-zero).
-8. `pnpm --filter @fhr/mobile check:apk` (target 36, permissions = INTERNET only plus the app's own signature permission).
+8. `pnpm --filter @fhr/mobile check:apk` (target 36, permissions = the DATA_INVENTORY.md allowlist plus the app's own signature permission).
 9. Emulator API 36 (KVM; API 34 only by OD-017): `adb install -r <apk>`, then `pnpm --filter @fhr/mobile e2e`.
    For the pseudo-locale flow: `adb shell cmd locale set-app-locales dev.fhr.app --locales en-XA` before it and
    `adb shell cmd locale set-app-locales dev.fhr.app --locales ""` after. Run the STORY-095 flow with an English device locale.
