@@ -4,10 +4,11 @@
 - **Goal:** new documents go to Cloudflare R2 until about 9 GB is used, then to Backblaze B2 `documents-overflow`; I am warned when total use reaches 70% of all free storage, backups included; a bucket made public by mistake is caught within a day.
 - **Reason:** PRD cross-cutting items; owner decision on document storage; threat model SR-23. Two cross-cutting items share one story because both need the same storage-usage measure (ID range had 10 slots for 11 items).
 - **Linked:** XC-storage-routing, XC-storage-alert, REQ-022, REQ-023 (signed links in STORY-063), SR-23
+- **Slice:** the daily job, alert and bucket check (AC6-8) in slice 1; AC1-5 in slice 4, PR S4-7, which also adds the documents total to `ops-usage`.
 - **Size:** one PR for routing (signing Edge Function), one for the daily `ops-usage` job (alert and bucket check).
 
 ## Acceptance criteria
-1. **Given** (R2 bytes in use + incoming file size) <= the routing threshold, **when** an upload link is requested, **then** the link is for R2 and the document row records `storage_provider` = r2. Tested at exactly the threshold. *(contract: `backend/supabase/functions/tests/STORY-099.storage-routing.test.ts`)*
+1. **Given** (R2 bytes in use + incoming file size) <= the routing threshold, **when** an upload link is requested, **then** the link is for R2 and the document row records `storage_provider` = r2. Tested at exactly the threshold. *(contract: `backend/supabase/functions/tests/STORY-099.storage-routing.int.test.ts`)*
 2. **Given** (R2 bytes in use + incoming file size) > the threshold (tested at threshold + 1 byte), **then** the link is for B2 bucket `documents-overflow` and the row records `storage_provider` = b2. *(contract: same file)*
 3. **Given** documents on both providers, **when** download links are requested, **then** each is signed for the provider recorded on its row. *(contract: same file)*
 4. **Given** the threshold, **then** it is a single config value (default 9 GB, the owner decision) not hard-coded in logic, and the provider limits it is compared with are config values to be re-verified on the providers' pricing pages. *(unit: `packages/core/test/STORY-099.storage-config.test.ts`)*
