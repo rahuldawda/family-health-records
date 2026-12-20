@@ -291,3 +291,6 @@ backend/supabase/functions/tests/STORY-087.sign-export-cap.int.test.ts
 e2e/web/STORY-087-owner-export.spec.ts
 e2e/web/support/export-world.ts
 e2e/web/support/zip-read.ts
+
+# S4-9 sign-export empty family (STORY-087)
+backend/supabase/functions/tests/STORY-087.sign-export-empty.int.test.ts
