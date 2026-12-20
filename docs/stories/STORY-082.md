@@ -4,7 +4,7 @@
 - **Goal:** documents in Trash for 30 days are permanently deleted, file and row, keeping confirmed and `auto_accepted` values.
 - **Reason:** REQ-031 (30-day trash), REQ-032, and the owner decision that documents have no other backup.
 - **Linked:** REQ-031, REQ-032, REQ-035
-- **Slice:** wiring in slice 1; AC1-8 in slice 4, PR S4-8, with STORY-070 AC4 and AC5. AC3 needs `lab_values` (pending S4-Q1). Trash is set directly in the tests: the trash and restore cells (STORY-060, STORY-061) are not placed.
+- **Slice:** wiring in slice 1; AC1-8 in slice 4, PR S4-8, with STORY-070 AC4 and AC5. AC3 uses `lab_values` from PR S4-3 (S4-Q1 = A, team lead, 20 Dec 2026). Trash is set directly in the tests: the trash and restore cells (STORY-060, STORY-061) are not placed.
 - **Size:** one PR (scheduled job in `ops/` calling a `JOB_SECRET`-gated purge Edge Function; integration tests).
 
 ## Acceptance criteria (integration: `backend/supabase/functions/tests/STORY-082.purge.int.test.ts`; pgTAP: `backend/supabase/tests/STORY-082_purge.test.sql`)

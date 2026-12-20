@@ -4,7 +4,7 @@
 - **Goal:** see only Home, Reports and Trends, plus one big "Show Doctor" button.
 - **Reason:** fewer choices; showing the doctor must be one obvious tap.
 - **Linked:** REQ-027, REQ-017 (Doctor Mode, other analyst), REQ-028
-- **Slice:** 4, PR S4-2, for AC1, AC3 and AC4 and the empty, error and offline states (team lead brief, 20 Dec 2026). AC2 opens Doctor Mode, which is slice 7, and AC5 needs the emergency card (STORY-051, not placed): both pending S4-Q2. The Reports and Trends tabs show their empty states until documents and trends have screens. The shell reads `accounts.ui_mode`, which clients can already read, so it does not wait for PR S4-1.
+- **Slice:** 4, PR S4-2, for AC1, AC3 and AC4 and the empty, error and offline states (team lead brief, 20 Dec 2026). AC2 opens Doctor Mode, which is slice 7, and AC5 needs the emergency card (STORY-051, not placed). S4-Q2 = A, team lead, 20 Dec 2026: in slice 4 the shell shows neither the Show Doctor button nor the Emergency card entry; AC2 is built with Doctor Mode in slice 7 and AC5 with STORY-051. The Reports and Trends tabs show their empty states until documents and trends have screens. The shell reads `accounts.ui_mode`, which clients can already read, so it does not wait for PR S4-1.
 - **Size:** one PR (Calm Mode navigation shell on mobile and web).
 
 ## Acceptance criteria

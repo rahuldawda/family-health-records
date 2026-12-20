@@ -4,7 +4,7 @@
 - **Goal:** remove someone from the family group.
 - **Reason:** the role matrix gives the owner "remove members"; a removed person must lose access at once.
 - **Linked:** REQ-023, REQ-025, REQ-030
-- **Slice:** moved to slice 4 (team lead, 20 Dec 2026): removal is handled like an approved leave (STORY-068), which moves documents that arrive in slice 4. Built in PR S4-6, reusing the move of PR S4-5, with STORY-058 cell 12. A removed member's own profile, including one they took over by handover, is handled like a leave (working assumption, pending S4-Q4).
+- **Slice:** moved to slice 4 (team lead, 20 Dec 2026): removal is handled like an approved leave (STORY-068), which moves documents that arrive in slice 4. Built in PR S4-6, reusing the move of PR S4-5, with STORY-058 cell 12. A removed member's own profile, including one they took over by handover, goes with the person like a leave (S4-Q4, team lead, 20 Dec 2026).
 - **Size:** one PR (remove-member Edge Function; contract and pgTAP).
 
 ## Acceptance criteria
