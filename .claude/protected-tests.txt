@@ -259,3 +259,14 @@ e2e/mobile/STORY-072-calm-mode-setup.yaml
 apps/mobile/test/helpers/rn-stub-s4.tsx
 docs/testing/s4-protected-amendments/amend-look-harness.mjs
 docs/testing/s4-protected-amendments/amend-063-bool.mjs
+
+# S4-8
+backend/supabase/tests/STORY-060_rls_trash.test.sql
+backend/supabase/tests/STORY-061_rls_restore.test.sql
+backend/supabase/tests/STORY-070_trash_log.test.sql
+backend/supabase/tests/STORY-083_source_deleted.test.sql
+backend/supabase/tests/STORY-082_purge.test.sql
+backend/supabase/tests/fixtures/trash_docs.psql
+backend/supabase/functions/tests/STORY-082.purge-sequence.int.test.ts
+backend/supabase/functions/tests/STORY-082.purge.int.test.ts
+packages/core/test/STORY-061.trash-rights.test.ts
