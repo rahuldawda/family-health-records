@@ -197,3 +197,7 @@ backend/supabase/functions/tests/STORY-064.create-profile-limits.int.test.ts
 backend/supabase/tests/STORY-065_handover_email.test.sql
 backend/supabase/functions/tests/STORY-065.handover-email.int.test.ts
 docs/testing/s3-protected-amendments/amend-handover-email.mjs
+
+# Slice 3 CI run 1 follow-ups, proposed by qa-lead 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-ci-run-1.mjs
+backend/supabase/tests/STORY-065_profile_delete_audit_purge.test.sql
