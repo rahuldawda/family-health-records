@@ -11,6 +11,8 @@ Every file here is the exact text a person saw when they agreed. `consent_record
 | `privacy_notice` | `privacy-<8 hex>` | CN-1 "What we keep" and CN-3 "Where your data lives" (the screens before Google), the public page `/privacy`, the delete-account page, Settings > Your privacy |
 | `family_visibility` | `family-<8 hex>` | CN-2 "Your family can see this" (the one with the tick box) |
 
+Planned for slice 3 (not yet drafted; the server function refuses a version that has no row in `consent_text_versions`): `parental` with label `parental` (screen C10, FS-4) and `managed_adult` with label `managed` (read-aloud script of C2, C3, C4, C6, FS-6). Both need counsel review like the others.
+
 The disclaimer (CN-4, STORY-090) is an acknowledgement, not a consent record, and has its own catalogue text. It is not in these files.
 
 ## File format
