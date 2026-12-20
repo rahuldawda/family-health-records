@@ -35,3 +35,6 @@ export { approvalInitial, approvalReducer } from './approval-state.ts';
 export type { ApprovalAction, ApprovalState } from './approval-state.ts';
 export { createGroupGuard } from './group-guard.ts';
 export type { GroupGuard, GroupGuardOptions, GroupSyncResult } from './group-guard.ts';
+
+export { createUiMode } from './ui-mode.ts';
+export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mode.ts';

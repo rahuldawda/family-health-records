@@ -21,8 +21,9 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 | --- | --- |
 | `.github/workflows/ci.yml` | The `changes` job, the eight required jobs and `report-failure`. Triggers: `pull_request`, `push` to `main`, and a nightly `schedule`. |
 | `.github/actions/setup/action.yml` | Local composite action: pnpm, Node (from `.nvmrc`), pnpm store cache, Turborepo cache, `pnpm install --frozen-lockfile`. |
+| `.github/actions/minio-image/action.yml` | Local composite action: restores or builds the cache of the pinned MinIO image ("S3 stand-in: MinIO"). |
 | `.github/dependabot.yml` | Weekly grouped updates: npm (root workspace and `fixtures/generator`) and GitHub Actions. |
-| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof). |
+| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof), `minio.sh`, `minio-image.txt` and `s3-sigv4.mjs` (the S3 stand-in). |
 
 ## Rules every job follows
 - `permissions: {}` at the top of the workflow. Each job grants `contents: read` only; `security` also gets
@@ -306,8 +307,8 @@ and lower the `android` `timeout-minutes` from 25 to 20.
 
 ### `scripts/ci/check-ports.sh`: ports before the stack starts
 Run 50578273138 failed on fresh `ubuntu-latest` runners with "address already in use" (the stand-in on 54990 in `web-e2e`, Supabase's inbucket on 54324 in `functions` and `db`). `scripts/ci/start-supabase.sh` (used by `db`, `functions`, `web-e2e` and `android` instead of a bare `supabase start`) runs this check first.
-- Ports: 54320 to 54327 and 54329 (Supabase CLI defaults in `backend/supabase/config.toml`, including 54325 and 54326, the commented inbucket mail ports), 8083 (function inspector), 54990 (the stand-in), 4173 (web preview), 19000 and 54399 (the backup test's MinIO and restore database). Keep the list in step with `config.toml` and the scripts.
-- For each taken port it prints the holder from `ss -ltnp` (process name and pid, nothing else). It stops the holder only if it is ours: a container named `supabase_*` or `fhr-standin*` (`docker rm -f`), or a process whose command line names `standin-oidc.ts` (kill). Anything else fails the job with `::error title=Port <n> is in use::` naming the port and the process. It re-checks after stopping something, and fails if `ss` is missing. Tested here with a stub `ss` for the "not ours" path; the container and kill paths and real `ss` output are untested (no `ss` or Docker in this session).
+- Ports: 54320 to 54327 and 54329 (Supabase CLI defaults in `backend/supabase/config.toml`, including 54325 and 54326, the commented inbucket mail ports), 8083 (function inspector), 54990 (the stand-in), 54991 (the S3 stand-in, MinIO), 4173 (web preview), 19000 and 54399 (the backup test's MinIO and restore database). Keep the list in step with `config.toml` and the scripts.
+- For each taken port it prints the holder from `ss -ltnp` (process name and pid, nothing else). It stops the holder only if it is ours: a container named `supabase_*`, `fhr-standin*` or `fhr-minio*` (`docker rm -f`), or a process whose command line names `standin-oidc.ts` (kill). Anything else fails the job with `::error title=Port <n> is in use::` naming the port and the process. It re-checks after stopping something, and fails if `ss` is missing. Tested here with a stub `ss` for the "not ours" path; the container and kill paths and real `ss` output are untested (no `ss` or Docker in this session).
 - **Cause found (run 50584763651, `web-e2e`):** the check ran at 05:13:40 and found all 14 ports free; at 05:14:36, 11 s after "Starting database...", `supabase start` failed with `failed to bind host port 0.0.0.0:54322/tcp: address already in use`. Every port we bind (54320 to 54329, 54990, 4173, 19000, 54399) lies inside Linux's ephemeral source-port range (default `net.ipv4.ip_local_port_range` 32768 to 60999). While the stack's images are pulled and its containers start, an outgoing connection can be given one of these as its local port, and `bind()` then fails for as long as that connection lives. A check of listening sockets cannot see that, which is why the check passed. The earlier failures fit: 54324 and 54990 in run 50578273138, both within seconds of "Starting containers...". This is the most likely cause from the logs; the connection that held 54322 was not captured, so it is not proven.
 - **Fix:** `check-ports.sh` now reserves our ports with `sysctl net.ipv4.ip_local_reserved_ports` (the kernel then never picks them as source ports; an explicit `bind()` still works), and also waits up to 60 s for a connection that already uses one of them as its local port. `start-supabase.sh` adds diagnostics after a failed start (`docker ps -a`, `ss -tanp` for our ports, the port range) and **one** retry, only when the output has the exact `failed to bind host port ...: address already in use` error (`supabase stop --no-backup`, remove `supabase_*` leftovers, check the ports, start again). Any other failure, and a second bind failure, fails the job. Tested here with stub `supabase`, `docker` and `ss` programs for the retry, the second failure, another error and success; the reservation was set and read back with real `sysctl`. Not tested on a runner.
 
@@ -724,3 +725,193 @@ Result of the spike: **local session pooler: PASS** (CI run 50491120059: `ok` fr
 restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOLER_URL` in `ops`).
 
 **Hosted function secret `WEB_ORIGIN`.** The hosted `create-invite` needs `WEB_ORIGIN` (the production web origin, `https`, no trailing slash) as an Edge Function secret, or it answers 500. This is not a GitHub secret: the owner sets it with `supabase secrets set WEB_ORIGIN=https://<web origin>` (see docs/OWNER_SETUP.md).
+
+## Local fast loop and robust infrastructure (devops-release, 20 Dec 2026)
+
+Two owner complaints: agents wait 15 to 25 minutes per CI run, and the test infrastructure fails in new ways every run. This section is the answer to both.
+
+### Local fast loop: `pnpm test:local`
+
+One command for the cloud sandbox (Docker works, no `/dev/kvm`, Chromium preinstalled at `/opt/pw-browsers/chromium`, no Firefox or WebKit download).
+
+```
+pnpm test:local <part>... [files] [--keep] [--no-build] [--grep <text>] [--fresh-stack] [--down]
+parts: unit | db | int | web | all     (web is Chromium only)
+files: a path picks its part: an *.int.test.ts file under backend/supabase/functions/tests or ops/test runs `int`,
+       a *.spec.ts file under e2e/web runs `web`, any other *.test.ts runs `unit`
+```
+
+What it does (`scripts/ci/test-local.sh`): takes a lock (one run at a time, because the stack and its database are shared; `FHR_LOCK_WAIT` seconds, default 900);
+reuses the running Supabase stack or starts it with `start-supabase.sh`; for `int` and `web` it starts the stand-in provider, applies the trust shim, serves the Edge Functions with
+`serve-functions.sh` and the same env file layout as CI (random `JOB_SECRET`, `WATCHDOG_SECRET`, `RATE_LIMIT_HMAC_KEY`, `FHR_TEST_OIDC_JWKS_URL`), builds the E2E web app **outside the repository** (`$FHR_SANDBOX_TMP/web-dist`),
+serves it on 4173 and runs Playwright with `FHR_CHROMIUM_PATH` pointing at the preinstalled Chromium. Every start waits on a real readiness signal with a bound. It prints one summary table and exits non-zero on any failure.
+Without `--keep` it then stops what it started (by pid), removes the CA from the Auth container and stops a stack it started itself; a stack that was already up stays up.
+`--keep` leaves the stand-in, shim, functions and preview up: the next run reuses them (13 to 20 s for one story's specs); `pnpm test:local --down` stops them.
+Logs: `/tmp/fhr-local-<uid>/logs/`. The release-artefact check (`check-no-standin-in-artefacts` on `apps/web/dist`) runs at the end when that folder exists.
+
+Sandbox-only plumbing it handles: the egress proxy re-signs HTTPS, so the edge runtime container cannot download `npm:@supabase/supabase-js` (every function would answer 502 `UnknownIssuer`). The runner fills the edge runtime's Deno cache volume once with a throw-away
+container of the same image that trusts `/root/.ccr/ca-bundle.crt` (`warm_functions_cache`); CI runners need none of this.
+`ss` is not installed in the sandbox, so `check-ports.sh` is skipped there (`START_SUPABASE_PORT_CHECK=true`); its reason, kernel-chosen source ports during registry pulls, does not apply with cached images.
+
+Measured here (20 Dec 2026): `pnpm test:local int`: 22 backend files, 233 tests, plus 2 ops files, 10 tests, 48 s in total from a running stack. `pnpm test:local web`: 286 Chromium specs in 7.4 min. One story with `--grep` and a warm `--keep` set: 13 to 20 s.
+
+### Sandbox mode of the CI-only shim (approved by the security-engineer, 20 Dec 2026: docs/security/reviews/infra-sandbox-mode.md)
+
+**Rule: never save a Supabase management token, Cloudflare token, Backblaze B2 key or signing key as a network secret on the cloud sandbox environment.**
+The sandbox guard checks only environment variable names. The proxy injects network secrets into requests, so they never appear in the environment, and the guard cannot see them.
+
+`backend/supabase/scripts/ci-only/guard.sh` still accepts `CI=true` with `GITHUB_ACTIONS=true`. It now also accepts a second, explicit mode. `CI` and `GITHUB_ACTIONS` are never faked: in sandbox mode they must be **unset**.
+
+All of these must hold. Every failure is listed and the script exits 78.
+
+| Check | Why it is a sound signal |
+| --- | --- |
+| `FHR_SANDBOX_E2E=1` | Explicit opt-in: nothing happens by accident. |
+| `CI` and `GITHUB_ACTIONS` both unset | A fake of one or both is refused instead of imitated. |
+| Linux and uid 0 | A developer laptop is not Linux-as-root in practice; the sandbox is. |
+| `IS_SANDBOX=1`, `CLAUDE_CODE_REMOTE=true`, and `/root/.ccr/ca-bundle.crt` is a root-owned regular file not writable by others | The first two are set by the sandbox runner. The file is the runner's egress CA, which only root can have put there: a variable can be typed by anyone, that file cannot be made without root. |
+| No `DISPLAY`, `WAYLAND_DISPLAY`, or x11 or wayland `XDG_SESSION_TYPE` | No desktop session: not somebody's workstation. |
+| No deploy, backup, store or signing credential in the environment (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_POOLER_URL`, `B2_*`, `R2_*`, `CLOUDFLARE_*`, `AGE_*`, `EXPO_TOKEN`, `EAS_*`, `GOOGLE_PLAY_*`, `*KEYSTORE*`, `ANDROID_KEY*`; only names are checked, values are never read), no `*.keystore` or `*.jks` within three levels of `$HOME`, no `backend/supabase/.temp/project-ref` (project not linked to a remote) | Not a release or deploy machine. |
+| `DOCKER_HOST` unset or a unix socket | `docker cp` and `docker restart` can only touch this machine's containers, not a remote daemon. |
+| `FHR_SANDBOX_TMP` is an existing directory of ours with mode 700 | The PKI and the env files live in a private throw-away directory. |
+
+After the mode check the old guards still run: the target must be the `family-health-records` Supabase CLI Auth container (label and image) and its network.
+
+Guarantees, the same as CI:
+- The shim touches only the Auth container's own root bundle and one extra container on the stack's network. No host trust store, no `/etc/hosts`.
+- The CA is name-constrained to `accounts.google.com`, valid one day, `pathlen:0`, and its private key is deleted straight after signing the leaf.
+- `untrust-standin.sh` removes the CA block, the name container and the PKI at the end of every run (and on `--down` after a crash). The stand-in listens only on the stack's Docker bridge gateway (for example `172.18.0.1:54990`), not on `0.0.0.0`, which is narrower than CI.
+- The E2E web build never goes to `apps/web/dist` (it is built into the throw-away directory). The runner runs the positive control on it, and `check-no-standin-in-artefacts` on `apps/web/dist` at the end. The protected guard test `ops/test/STORY-085.standin-not-in-prod.test.ts` passes unchanged.
+
+What this does not prove: a root user who sets every variable and plants the CA file can still run it. The threat modelled is a mistake (a laptop, a release machine), not an attacker who already is root in the sandbox, where the shim adds nothing.
+
+### Readiness: what starts, and what says it is up
+
+| Started by | What | Ready when (bound) | On timeout |
+| --- | --- | --- | --- |
+| `start-supabase.sh` | the stack | `supabase start` returns; `export-stack-env.sh` then reads `status` | error with `docker ps`, `ss`, port range |
+| `wait-for-auth.sh` | Auth after the shim restart | `/auth/v1/health` is 200 (120 s) | error plus the last 30 Auth log lines |
+| ci.yml, step "Start the CI-only stand-in" | stand-in | discovery document answers (30 s) | error plus its log |
+| `serve-functions.sh` | Edge Functions | `ops-status` answers other than 000, 502, 503 or 504 (120 s), then every function answers an `OPTIONS` warm-up (30 s each) | error plus the serve log |
+| `trust-standin.sh` | name container | Auth fetches `https://accounts.google.com/...` (30 s) | error plus the container log |
+| `telemetry-trap.sh` | trap listener | the log says `listening` (10 s) | error |
+| `test-local.sh` | stand-in, preview server, Auth, functions | `wait_http`: a bounded poll of a real endpoint | error naming the endpoint and the last HTTP code |
+| `playwright.config.ts` | web server (CI) | the URL answers (`webServer.timeout` 120 s) | Playwright error |
+| `run-maestro.sh` | emulator, Maestro driver, app | `sys.boot_completed`, the driver warm-up, `launchApp` in the flow | warnings, then the start-retry rule |
+
+Polling loops sleep between polls of a real endpoint. The only fixed sleeps left are in `run-maestro.sh`: 5 s before `wait-for-device` after `adb reboot` (adb has no event for "device left"), 10 s driver settle after the reboot (the `warm_up_driver` call is the real signal and runs first), 3 s before a screenshot.
+
+### Retries (`scripts/ci/retry.sh`): one classified retry, never for a test
+
+`retry.sh --label <name> [--class network|registry] -- <command>` retries exactly once, after 15 s, and only when the failed command's output matches the class's transient patterns (resets, timeouts, DNS, 429 and 5xx, truncated downloads, a registry data limit). Anything else is returned at once. Each retry writes `::warning title=fhr-flake::label=... class=...` and a line to `$FHR_LEDGER_FILE`. `bash scripts/ci/test-retry.sh` is the self-test (it runs in `lint-types`).
+
+| Dependency | Where | Handling |
+| --- | --- | --- |
+| npm registry (pnpm) | `.github/actions/setup`, `changes` job | `retry.sh --label pnpm-install` |
+| GitHub release downloads: age, Maestro | `db`, `android` | `retry.sh`; Maestro's silent `curl --retry 3` is replaced so the retry is counted, and the SHA-256 check stays after it |
+| apt (PGDG key, `apt-get update`, install) | `db` | `retry.sh` per command |
+| Android SDK (`sdkmanager --install`) | `android` | `retry.sh --label sdkmanager-install` |
+| Gradle and Maven dependencies | `android` | `retry.sh --label gradle-build`; only network patterns match, a compile error is never retried |
+| Playwright browser download | `web-e2e` shards | `retry.sh --label playwright-install` |
+| ECR and Docker Hub image pulls | `start-supabase.sh` | already: one retry for a port bind, two with backoff for the registry data limit; counted by their warning titles |
+| GitHub-hosted actions (`checkout`, `setup-*`, cache), `supabase/setup-cli`, the emulator-runner's own SDK download | all | not ours to wrap; GitHub's re-run is the remedy. The AVD, pnpm and Supabase image caches keep most runs off the network |
+
+### Timeouts (measured on 17 runs of PR #13 and main, 20 Dec 2026, `gh api`; limit about 3 times the slowest run)
+
+| Job | Median / p90 / max, min | Limit, min | Note |
+| --- | --- | --- | --- |
+| changes | 0.4 / 0.4 / 0.4 | 5 | |
+| lint-types | 0.6 / 0.6 / 0.7 | 6 | was 10 |
+| unit | 0.4 / 0.5 / 0.6 | 6 | was 10 |
+| golden | 0.3 / 0.5 / 0.5 | 6 | was 10 |
+| security | 1.5 / 1.7 / 2.0 | 8 | was 15 |
+| db | 2.4 / 3.3 / 3.6 | 12 | was 15 |
+| functions | 2.5 / 3.6 / 3.8 | 12 | was 15 |
+| supabase-images | 0.2 / 2.5 / 2.5 | 15 | cold pull plus two backoffs (60 s, 180 s) |
+| web-e2e shard | 6.6 / 7.7 / 8.1 | 20 | per shard |
+| web-e2e (gate) | | 5 | |
+| android, pull request | 17.5 / 23.6 / 24.6 (all events) | 30 | |
+| android, nightly or `full-android` | | 75 | |
+| fail-fast | 17.8 / 20.1 / 20.1 | 80 | was 30: a `full-android` PR runs about 50 min, so the watcher would have timed out and turned red |
+| branch-ledger, flake-ledger, report-failure | | 5 | |
+
+Steps are bounded too: Start local Supabase 10 (max seen 3.0), Playwright shard 12 (max 5.0), Contract tests backend 8 and ops 6, serve functions 4, shim 4, Auth wait 4, stand-in start 2, E2E web build 5, Playwright install 8,
+Expo prebuild 8, Maestro install 5, Android SDK 10, Gradle 20 (max 13.3), emulator English flows 15 on a PR and 45 on the nightly set (max seen 15.0 on a PR run: that step is at its limit, watch it), pseudo-locale boot 6, AVD creation 8.
+Not verified: the lower job limits have not yet run in CI; if a cold-cache run trips one, raise it and record the measured time here.
+
+### Flake ledger (nightly)
+
+The `flake-ledger` job (schedule only; `contents`, `actions` and `checks: read`) reads the last 24 hours of `ci` runs and writes to the job summary: the retries that were absorbed, by label (from `fhr-flake` annotations and the three named supabase and Maestro warnings), and the failed jobs whose failure annotations match an infrastructure class (registry limit, port bind, network, runner lost, function cold start, stand-in or Auth start, Maestro driver, emulator boot). A failed job that matches none is listed as not classified and treated as real. Self-test: `node --test scripts/ci/flake-ledger.test.mjs`.
+A label that keeps appearing is a thing to fix, not to keep absorbing.
+
+### Branch ledger (nightly)
+
+The `branch-ledger` job (schedule only; `contents: read`, `pull-requests: read`, and `issues: write` for the one issue, the permission `report-failure` has) lists every branch other than the default with no open PR, every open PR with no commit for more than 2 days and every open PR older than 3 days (`scripts/ci/branch-ledger.mjs`: read-only REST calls with `GITHUB_TOKEN`, no PR number hard-coded). It writes the job summary and opens or updates one issue labelled `branch-ledger`, and closes it when the ledger is clean. Rules: `docs/team/TEAM_LEAD.md`, "Branches and PRs". Self-test: `node --test scripts/ci/branch-ledger.test.mjs`.
+
+### Identity switching on Android (proposal for android-qa; not applied)
+
+Web is already deterministic: the specs call the stand-in from the test process. On Android the harness switches before a flow with one synchronous host call (`set_identity`, which now fails unless the stand-in answers `{"ok":true}`) and passes `-e STANDIN_URL` to every flow. What still races is `subflows/sign-in-as.yaml`: `openLink: fhr-e2e://identity?name=${WHO}` makes the app POST to the stand-in asynchronously, and `tapOn: signin-google` can run first. Proposed replacement, which switches from the Maestro process itself (Maestro's JavaScript has an `http` object; **not verified here, there is no emulator in the sandbox**: check it on Maestro 2.14.0 first):
+
+```yaml
+# e2e/mobile/subflows/sign-in-as.yaml: replace the openLink step with
+- runScript:
+    file: set-identity.js
+    env:
+      WHO: ${WHO}
+      STANDIN_URL: ${STANDIN_URL}
+```
+```js
+// e2e/mobile/subflows/set-identity.js
+const r = http.post(STANDIN_URL + '/__identity', { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: WHO }) })
+if (!r.ok) throw new Error('stand-in refused the identity switch: HTTP ' + r.status)
+```
+The identity is then set before the tap, with no app link and no race. `fhr-e2e://identity` stays for the STORY-085 flow that tests the link handler itself.
+
+## S3 stand-in: MinIO (devops-release, 20 Dec 2026; for STORY-063 signed links and STORY-099 routing between R2 and B2)
+
+The storage tests (S4-7, contract in `docs/testing/SLICE4B_ACCEPTANCE.md`) need an S3-compatible server behind both providers. CI and the local loop start one MinIO with two buckets. `scripts/ci/minio.sh` does it; the `functions` job calls it, and `pnpm test:local int` calls the same script.
+
+### Commands
+```
+bash scripts/ci/minio.sh start --functions-env <file> --test-env <file>   # needs the Supabase stack up; prints the endpoint
+bash scripts/ci/minio.sh stop                                              # removes the container and its data volume
+bash scripts/ci/minio.sh seed <tar> | load <tar>                           # the CI image cache
+pnpm test:local int                                                        # starts and stops it with the rest (and --keep leaves it up; --down stops it)
+node scripts/ci/s3-sigv4.mjs presign PUT|GET <endpoint> <bucket> <key> [seconds]   # a presigned URL by hand (S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY from the env)
+```
+
+### What it starts
+- **Image:** `scripts/ci/minio-image.txt`, pinned by digest: `bitnamilegacy/minio:2025.7.23-debian-12-r5@sha256:6dabb4a2...`. **Not the official image:** `minio/minio` is gone from Docker Hub (`GET hub.docker.com/v2/repositories/minio/minio/` answers 404, checked 20 Dec 2026), and the upstream README now says "THIS REPOSITORY IS NO LONGER MAINTAINED" and that the community edition is source-only (https://raw.githubusercontent.com/minio/minio/master/README.md, read 20 Dec 2026). The official registry for legacy images, `quay.io`, is not reachable from the cloud sandbox (proxy answers 403), so I could not verify a digest there. The digest above was read from Docker Hub's registry API today (`GET https://registry-1.docker.io/v2/bitnamilegacy/minio/manifests/2025.7.23-debian-12-r5`, header `docker-content-digest`, manifest list) and is the same image `ops/test/run-local-pipeline.sh` already pins; change both together. It is a frozen, unpatched build used only as a throw-away test server on a bridge address with random keys. A replacement (Garage, SeaweedFS, RustFS) is a decision for the team lead.
+- **Network:** published on the Supabase Docker network's gateway address (for example `172.18.0.1:54991`), not on `0.0.0.0` and not on a public interface. `127.0.0.1` is wrong for this purpose: in the edge runtime container it is the container itself, and a presigned URL names the host it was signed for, so the runner's tests and the functions must use one address. Checked here: the gateway answers from the host and from a container on the Supabase network; `127.0.0.1:54991` from that container is refused.
+- **Credentials:** `MINIO_ROOT_USER` (`fhr` plus 12 hex) and `MINIO_ROOT_PASSWORD` (32 hex) are random per run, masked in the log, written only to a mode-600 file outside the repository (`$RUNNER_TEMP/minio-functions.env`) that `serve-functions.sh` appends to the functions env file (`MINIO_ENV_FILE`). The test process gets no key.
+- **Buckets:** `fhr-test-r2-docs` (stands for R2) and `fhr-test-b2-docs` (B2 `documents-overflow`), created by `s3-sigv4.mjs create-bucket` (a 90-line SigV4 signer; no `mc` image). Private: the script fails if an anonymous GET of a bucket or an object does not answer 403. The data volume is anonymous and is removed with the container.
+- **Readiness:** the Bitnami entrypoint starts MinIO in the background for its own setup and stops it about 5 s later; the script waits for the log line `** Starting MinIO **` and then for `/minio/health/live`, bound 60 s. About 8 s in total on a warm image.
+- **Cache and pulls:** `.github/actions/minio-image` restores a tarball (key `minio-image-v1-<hash of minio-image.txt>`); on a miss it pulls through `scripts/ci/retry.sh --class registry` and saves the cache (`actions/cache/restore` and `save`, the SHAs the Supabase image cache uses). Any failure there is a warning only: `minio.sh start` pulls for itself.
+- **Telemetry:** none, and I checked the source (https://raw.githubusercontent.com/minio/minio/master, `cmd/common-main.go`, `cmd/server-main.go`, `internal/config/callhome/callhome.go`, `internal/config/constants.go`, read 20 Dec 2026). The server checks for updates against `dl.min.io` at start unless `MINIO_UPDATE=off`; call-home is off by default (`enable` default `off`, needs a SUBNET registration) and is set off explicitly with `MINIO_CALLHOME_ENABLE=off`; `MINIO_BROWSER=off` serves no console. All three are set. Observed here: the container had no established outbound TCP connection after start and the log shows no outbound request. The CLI telemetry trap does not cover this container (it only redirects names on the runner).
+- **Presign check (here, real MinIO, 20 Dec 2026):** a presigned PUT answered 200, a presigned GET returned the bytes, the same URL with the other bucket's name 403, an anonymous GET 403, and the GET URL after its 3-second expiry 403.
+
+### Names the functions and tests use
+The functions read these from their env file (`minio.sh --functions-env`). The names are the nine ADR-004 secrets plus `R2_ROUTING_THRESHOLD_BYTES`, `SIGNED_URL_TTL_SECONDS` and the two CI-only overrides `R2_S3_ENDPOINT` (replaces the host derived from `R2_ACCOUNT_ID`) and `R2_REGION`, as the backend's `docs/adr/ADR-004-addendum-slice4-storage.md` and `_shared/s3.ts` on `origin/feat/s4-7-storage-links-be` @ 7e5b229 define them (checked against that branch). Links are path-style (`http://host:port/<bucket>/<key>`).
+
+| Name | Value in CI and the local loop | Who reads it |
+| --- | --- | --- |
+| `R2_ACCOUNT_ID` | `minio-local` (unused when `R2_S3_ENDPOINT` is set) | functions |
+| `R2_S3_ENDPOINT` | `http://<gateway>:54991` | functions |
+| `R2_REGION` | `us-east-1` (MinIO accepts any region while none is configured) | functions |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the random MinIO user and password | functions |
+| `R2_BUCKET` | `fhr-test-r2-docs` | functions and tests |
+| `B2_S3_ENDPOINT`, `B2_REGION` | `http://<gateway>:54991`, `us-east-1` | functions |
+| `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY` | the same random user and password | functions |
+| `B2_DOCS_BUCKET` | `fhr-test-b2-docs` | functions and tests |
+| `R2_ROUTING_THRESHOLD_BYTES` | `5000000` (any value works for the tests; override with `FHR_R2_ROUTING_THRESHOLD_BYTES`) | functions and tests |
+| `SIGNED_URL_TTL_SECONDS` | `3` | functions and tests |
+| `FUNCTIONS_LOG_FILE` | `$RUNNER_TEMP/functions-serve.log` (CI), `/tmp/fhr-local-<uid>/logs/functions-serve.log` (local) | tests |
+
+The test process gets `R2_BUCKET`, `B2_DOCS_BUCKET`, `R2_ROUTING_THRESHOLD_BYTES`, `SIGNED_URL_TTL_SECONDS` (`$RUNNER_TEMP/minio-test.env` into `GITHUB_ENV`; sourced by `test-local.sh`) and `FUNCTIONS_LOG_FILE` (`serve-functions.sh` also writes it to `GITHUB_ENV`). MinIO's keys never appear in `.github` secrets: the repository holds none for this.
+
+### Where it sits in the `functions` job
+After the stand-in and trust shim, before the throwaway job secrets and `serve-functions.sh`, so the Supabase network exists and the functions start with the S3 settings. A failed job prints the last 40 lines of the MinIO log. Cost: about 8 s on a warm image plus the image pull on a cold cache (not yet measured on a runner).
+
+### Not verified
+- The CI wiring has not run on a runner (no PR yet). The script was run against the real image here with the host on `127.0.0.1` and with the Supabase network's gateway; `pnpm test:local int` end to end was not run, because another session's stack was up and the loop's lock is shared.
+- Whether the backend's presigner works against MinIO (path-style, region, `X-Amz-Expires` of 3 s) is for the S4-7 tests to show.

@@ -4,7 +4,7 @@
 - **Goal:** see every profile in my group and nothing from any other group.
 - **Reason:** owner decision: access is per group, per profile, never per document.
 - **Linked:** REQ-023 (matrix row "View every profile in the group"), REQ-022, XC-consent (CONSENT.md 4.1)
-- **Slice:** 3, PR 6 (team lead, 20 Dec 2026), for the tables that exist in slice 3. Cell 13 shipped in slice 1. Cell 12 moves to slice 4 with STORY-069. Each later slice adds the profile-scoped tables it creates to cells 1-11, in the same test file.
+- **Slice:** 3, PR 6 (team lead, 20 Dec 2026), for the tables that exist in slice 3. Cell 13 shipped in slice 1. Cell 12 moves to slice 4 with STORY-069 (PR S4-6). PR S4-3 adds the documents tables it creates to cells 1-11 and 14-16. Each later slice adds the profile-scoped tables it creates to cells 1-11, in the same test file.
 - **Size:** one PR (SELECT policies on the group-scoped tables; pgTAP). STORY-059 to STORY-063 reuse the fixture below.
 
 ## Shared RLS fixture (used by STORY-058 to STORY-063)
@@ -55,4 +55,4 @@ Also: the app's profile list shows exactly the profiles the server returns for e
 
 ## Out of scope
 - Per-document visibility (owner decision: not offered). Doctor share links (REQ-103).
-- Withdrawing a managed person's consent from the app (slice 4, team lead, 20 Dec 2026; in slice 3 the fixture sets `withdrawn_at` directly).
+- Withdrawing a managed person's consent from the app (slice 4, team lead, 20 Dec 2026): STORY-101. In slice 3 the fixture sets `withdrawn_at` directly.

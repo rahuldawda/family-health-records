@@ -1,0 +1,24 @@
+{
+  "calm": {
+    "look": {
+      "title": "How would you like the app to look?",
+      "calm": {
+        "name": "Calm (simple, large)",
+        "hint": "Three big buttons and large writing."
+      },
+      "standard": {
+        "name": "Standard",
+        "hint": "More on each screen, normal-size writing."
+      },
+      "selected": "Selected",
+      "note": "You can change this later in Settings.",
+      "reason": "Choose one to continue",
+      "save": "Save",
+      "row": "How the app looks",
+      "current": {
+        "calm": "Calm",
+        "standard": "Standard"
+      }
+    }
+  }
+}

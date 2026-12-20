@@ -1,0 +1,38 @@
+name: Restore the MinIO image
+description: >
+  Restores the cached tarball of the pinned MinIO image (scripts/ci/minio-image.txt) and loads it into Docker; on a miss pulls it once through
+  scripts/ci/retry.sh and saves the cache (docs/CI.md, the MinIO section). Never fails the job: if anything goes wrong scripts/ci/minio.sh start
+  pulls the image itself. Run after actions/checkout.
+
+outputs:
+  hit:
+    description: "true when the cache entry existed"
+    value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    # The key is the pinned reference: a new digest in minio-image.txt is a new key. `v1` forces a rebuild.
+    - id: key
+      shell: bash
+      run: echo "key=minio-image-v1-${{ hashFiles('scripts/ci/minio-image.txt') }}" >> "${GITHUB_OUTPUT}"
+    - id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/minio-image.tar
+        key: ${{ steps.key.outputs.key }}
+    - if: steps.restore.outputs.cache-hit == 'true'
+      shell: bash
+      continue-on-error: true
+      run: bash scripts/ci/minio.sh load "${RUNNER_TEMP}/minio-image.tar"
+    - id: seed
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      continue-on-error: true
+      run: bash scripts/ci/minio.sh seed "${RUNNER_TEMP}/minio-image.tar"
+    - if: steps.restore.outputs.cache-hit != 'true' && steps.seed.outcome == 'success'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/minio-image.tar
+        key: ${{ steps.key.outputs.key }}

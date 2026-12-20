@@ -13,6 +13,7 @@
     "test": "turbo run test",
     "test:changed": "turbo run test --filter=...[origin/main]",
     "test:int": "turbo run test:int --concurrency=1",
+    "test:local": "bash scripts/ci/test-local.sh",
     "test:golden": "pnpm --filter @fhr/core run test:golden",
     "db:test": "pnpm --filter @fhr/backend run db:test",
     "e2e:web": "pnpm --filter @fhr/web run e2e",

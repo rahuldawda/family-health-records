@@ -1,5 +1,5 @@
 -- Backend self-check for PR S4-3 (STORY-057 AC1-4, STORY-070 AC1, the table guards). The qa-lead's acceptance files for the same stories are separate
--- (STORY-057_document_uploader_profile, STORY-070_activity_log); this file pins what the migration 20261220170000_slice4_documents.sql promises.
+-- (STORY-057_document_uploader_profile, STORY-070_activity_log); this file pins what the migration 20261220185000_slice4_documents.sql promises.
 -- Uses the shared fixture (synthetic data only). Run with `supabase test db`.
 begin;
 select plan(42);

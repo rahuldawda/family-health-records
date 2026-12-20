@@ -48,6 +48,45 @@ put blocking questions at the top of their final report, and you resolve or esca
   updated at every merge, and the nightly CI summary lists every branch with no open PR or no commit for more than 2 days.
   An open PR older than 3 days is either finished, split, or closed with a reason.
 - **Agents may push** to their own branches. Only the team lead merges, and nobody pushes to `main`.
+- **One agent per worktree.** Two agents in one worktree mix their work into each other's commits (S4-4, 20 Dec 2026). Each
+  agent gets its own worktree and branch; combine branches by merging, not by sharing a working tree.
+
+## Balanced flow (owner, 20 Dec 2026: "too much parallel work is leading to rework ... save tokens too")
+Slice 4 showed where parallel work turns into rework: branches cut before their base merged, several branches editing the
+same shared files, test fixtures changed under other branches, and review rounds after the build. These rules win over
+"Speed rules" where they conflict.
+- **Work-in-progress limit.** At most 2 feature PRs in build at a time, plus small `ci/` and `docs/` PRs. A new feature
+  branch starts only when one of the two has merged or is approved and waiting on CI. Reviewers are started when a PR is ready.
+- **Branch from `main` after the dependency merged.** No cherry-picks between feature branches. Stacking is allowed one level
+  deep, and only on a PR that is already approved; the stacked branch merges `main` the moment its base lands.
+- **One writer per shared file.** The team lead edits `docs/STATUS.md` (branch ledger included) only on `main`, batched after
+  merges, not inside feature PRs. Each PR puts its acceptance contract in its own file (`docs/testing/s<slice>/S<slice>-<n>.md`),
+  not in a section of a shared file. Migration timestamp ranges are assigned when the work starts.
+- **Shared fixtures change in their own small PR**, run against the full pgTAP suite and merged first, so no open branch is
+  surprised by them. A fix that changes shared behaviour (RLS, a trigger, a definer function others call) runs the whole local
+  db suite (`pnpm test:local db`) before it is pushed, not just the files it touches.
+- **Review early, once.** Security reads the migration and ADR draft before UI work starts; design-manager signs off copy and
+  states before the build. Each review is one round with every finding; the fix check is a short verification by the same
+  reviewer. A further full round only for a new High or Critical finding.
+- **Tokens.** Agent reports follow the report template below (about 25 lines). Log triage and file searches go to
+  `fast-explorer`. Continue the agent that already knows the code (SendMessage) instead of starting a new one. The team lead
+  relays decisions, not whole reports. No speculative agents.
+
+## Report template (every agent's final message, at most 10 lines)
+The full report (evidence, log excerpts, every finding, what passed) goes in a file:
+`<session scratchpad>/reports/<agent-role>-<task>.md`, a folder the team lead names in every brief (create it; one file per
+task, overwrite on a re-run). Reviewers' full notes go in the repo review docs as before. The message to the team lead is only:
+```
+Result: <one line: done / blocked / approved / changes requested>
+Decision needed: <question, options, recommendation> (or "none")
+SHAs: <branch @ sha, pushed or not>
+Tests: <one line: what ran, pass/fail counts; failing case only if any>
+Not run: <one line>
+Report: <path to the full report>
+```
+Do not restate the brief, list what passed item by item, or repeat findings already written to the repo. The team lead
+reads the report file only when a decision needs it. CI log triage goes to `fast-explorer`, which answers in about three lines
+(failing test, cause, infra or code).
 
 ## Brief template
 ```
