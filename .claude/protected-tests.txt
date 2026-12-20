@@ -270,3 +270,8 @@ docs/testing/s4-protected-amendments/amend-063-bool.mjs
 packages/core/test/STORY-096.logger.test.ts
 packages/core/test/STORY-096.no-console.test.ts
 packages/core/test/STORY-096.dependency-denylist.test.ts
+
+# S4-9 sign-export (STORY-087)
+backend/supabase/functions/tests/STORY-087.sign-export.int.test.ts
+packages/core/test/STORY-087.sign-client.test.ts
+apps/web/test/STORY-087.csp-storage.test.ts
