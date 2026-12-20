@@ -68,9 +68,11 @@ create index activity_log_actor_idx on public.activity_log (actor_account_id) wh
 
 alter table public.activity_log enable row level security;
 alter table public.activity_log force row level security;
-revoke all on table public.activity_log from public, anon, authenticated;
--- service_role writes entries and the retention function deletes them; nobody gets TRUNCATE
-grant select, insert, update, delete on table public.activity_log to service_role;
+-- Supabase's default privileges hand a new table to service_role in full (update, delete, truncate, references, trigger): take them all back, then
+-- give only what is needed (security review L3). Entries are written by service-role functions and never changed; the retention function is
+-- SECURITY DEFINER (it runs as the table owner), so it needs no DELETE grant.
+revoke all on table public.activity_log from public, anon, authenticated, service_role;
+grant select, insert on table public.activity_log to service_role;
 grant select on table public.activity_log to authenticated;
 
 -- every role reads the whole log of its own family and nobody else's; app.my_group_id() is null without live consent
