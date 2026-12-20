@@ -1,6 +1,6 @@
 # ADR-003 addendum: slice 4 leaving and removal (STORY-068, STORY-069)
 
-Status: **Proposed** (draft by backend-engineer, 21 Dec 2026; the team lead accepts) · Migrations: `20261221050000`, `20261221050100` (S4-6), `20261221020000` to `20261221020110` (S4-5).
+Status: **Proposed** (draft by backend-engineer, 21 Dec 2026; the team lead accepts) · Migrations: `20261221050000`, `20261221050100` (S4-6), `20261221060000` to `20261221060200` (S4-5).
 
 ## Decision
 - One move, `app.move_member_to_new_group`: the person's own profile (with its documents, pages and values, by `profile_id`) leaves the family, they own a new group ("My family"), object keys
