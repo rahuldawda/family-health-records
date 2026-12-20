@@ -1,7 +1,7 @@
 name: Restore the MinIO image
 description: >
   Restores the cached tarball of the pinned MinIO image (scripts/ci/minio-image.txt) and loads it into Docker; on a miss pulls it once through
-  scripts/ci/retry.sh and saves the cache (docs/CI.md, "S3 stand-in: MinIO"). Never fails the job: if anything goes wrong scripts/ci/minio.sh start
+  scripts/ci/retry.sh and saves the cache (docs/CI.md, the MinIO section). Never fails the job: if anything goes wrong scripts/ci/minio.sh start
   pulls the image itself. Run after actions/checkout.
 
 outputs:
