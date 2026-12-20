@@ -4,13 +4,13 @@
 // independent checks, that nothing is left. A kept stream that happens to hold a forbidden name fails closed. Nothing in a result carries text of the file.
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
 import { Unzlib } from 'fflate';
+import { DEFAULT_LIMITS, type Limits } from './limits.ts';
 
 /** What the engine (PDF.js on the web) says about a file, supplied by the app: the strip function asks it about the source and about the exact bytes it returns. */
 export interface Inspected { pageCount: number; pageTexts: string[]; hasJSActions: boolean; attachments: number }
 export type Inspect = (bytes: Uint8Array) => Promise<Inspected>;
-export interface Limits { maxPages: number; maxObjects: number; maxInputBytes: number; maxInflatedBytes: number; timeoutMs: number }
-// Interim values (ADR-010 open question 1): they limit the engine, they are not the upload cap (TL-7). They are relaxed only with evidence from the golden run and the Android measurements.
-export const DEFAULT_LIMITS: Limits = { maxPages: 200, maxObjects: 100_000, maxInputBytes: 64 * 1024 * 1024, maxInflatedBytes: 50 * 1024 * 1024, timeoutMs: 30_000 };
+export type { Limits };
+export { DEFAULT_LIMITS };
 export type StripReason = 'encrypted' | 'unreadable' | 'too_many_pages' | 'too_many_objects' | 'too_large' | 'timeout' | 'verification_failed' | 'bad_pages';
 export type StripResult = { ok: true; bytes: Uint8Array; pageCount: number; keptPages: number[] } | { ok: false; reason: StripReason };
 export interface StripOptions { inspect: Inspect; keepPages?: number[]; limits?: Partial<Limits>; signal?: AbortSignal }
@@ -60,6 +60,19 @@ function scanText(bytes: Uint8Array, cap: number, tick: () => void): string[] {
   texts.push(text.slice(last));
   return texts;
 }
+/** Before the source is parsed: the object streams (/ObjStm) are inflated within the budget, so one that inflates without end is refused instead of loaded (a bomb in the parser itself). */
+function objectStreamBudget(bytes: Uint8Array, cap: number, tick: () => void): void {
+  const text = latin1(bytes); let inflated = 0;
+  const re = /(?<!end)stream\r?\n/g; let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    tick();
+    const start = m.index + m[0].length; const end = text.indexOf('endstream', start);
+    if (end < 0) break;
+    re.lastIndex = end + 9;
+    if (!/\/ObjStm/.test(decodeNames(text.slice(Math.max(0, m.index - 400), m.index)))) continue;
+    try { const z = new Unzlib((chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); }); z.push(bytes.subarray(start, end), true); } catch (e) { if (e instanceof Refuse) throw e; }
+  }
+}
 const hasForbiddenName = (texts: string[]): boolean => texts.some((t) => NAME_RE.test(decodeNames(t)));
 
 /** Every object of a document, reached from the root only (the swept set), as a visitor over the parsed graph. */
@@ -87,6 +100,7 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
     if (input.length > limits.maxInputBytes) throw new Refuse('too_large');
     if (latin1(input.subarray(0, 1024)).indexOf('%PDF-') < 0) throw new Refuse('unreadable');
 
+    objectStreamBudget(input, limits.maxInflatedBytes, tick);
     let src: PDFDocument;
     try { src = await PDFDocument.load(input.slice(), { updateMetadata: false }); } catch (e) { throw new Refuse(e instanceof Error && /encrypt/i.test(e.name + e.message) ? 'encrypted' : 'unreadable'); }
     tick();

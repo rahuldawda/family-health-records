@@ -101,8 +101,11 @@ function plainWorkerStarts(): Plugin {
           else if (c === ',' && depth === 1 && comma < 0) comma = j;
         }
         const first = comma < 0 ? '' : code.slice(from, comma);
-        if (depth !== 0 || comma < 0 || !first.includes('(')) { out += code.slice(i, from); i = from; continue; }
-        out += `${code.slice(i, at)}((u)=>new Worker(u,${code.slice(comma + 1, j - 1).replace(/`([^`$\\]*)`/g, '"$1"')}))(${first})`;
+        if (depth !== 0 || comma < 0) throw new Error('fhr-plain-worker-starts: cannot read a worker start in the build output');
+        if (!first.includes('(')) { out += code.slice(i, from); i = from; continue; }
+        // only plain templates are turned into double-quoted strings: one that holds a quote, a backslash or a placeholder fails the build (until the dist scan reads the output with a real parser)
+        const options = code.slice(comma + 1, j - 1).replace(/`([^`]*)`/g, (_m, inner: string) => { if (/["\\$]/.test(inner)) throw new Error('fhr-plain-worker-starts: a worker option cannot be rewritten safely'); return `"${inner}"`; });
+        out += `${code.slice(i, at)}((u)=>new Worker(u,${options}))(${first})`;
         i = j; changed = true;
       }
       return changed ? out : null;

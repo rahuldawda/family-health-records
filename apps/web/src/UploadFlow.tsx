@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { processFile, type Refusal } from './engines/pipeline.ts';
 
 // S5-A3: the smallest "add a report" flow that runs a picked PDF through the two engine workers (STORY-001 AC9 and AC10, STORY-006 AC8): choose a file (UP-1), who is it for (UP-2), getting ready (UP-6),
@@ -29,6 +30,7 @@ export function UploadFlow() {
   const run = async (): Promise<void> => {
     const f = file.current;
     if (!f) return;
+    if (f.size > DEFAULT_LIMITS.maxInputBytes) { file.current = null; setPhase({ k: 'refused', reason: 'too_large' }); return; } // before the whole file is read into memory
     setPhase({ k: 'working' });
     let bytes: Uint8Array;
     try { bytes = new Uint8Array(await f.arrayBuffer()); } catch { setPhase({ k: 'refused', reason: 'unreadable' }); return; }
