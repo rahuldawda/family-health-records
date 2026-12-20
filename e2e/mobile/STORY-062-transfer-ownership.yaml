@@ -137,6 +137,7 @@ tags:
     env:
       WHO: owner
 - runFlow: subflows/open-family.yaml
+- assertVisible: ".*Olive Owner.*\\(you\\).*"
 - assertVisible:
     id: family-add
 # absence on a list that scrolls: look at the top, scroll to the end, look again
@@ -165,6 +166,7 @@ tags:
     env:
       WHO: sister
 - runFlow: subflows/open-family.yaml
+- assertVisible: ".*Sita Sister.*\\(you\\).*"
 - scrollUntilVisible:
     element:
       id: family-invite
