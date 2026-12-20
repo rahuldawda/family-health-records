@@ -11,7 +11,28 @@
 -- Errors are fixed words. An integrity violation inside the move is caught and re-raised as `move_failed`, so a constraint's "Failing row contains ..." detail (which
 -- would carry a name or a date of birth) never reaches the client or the log.
 
-create function app.move_member_to_new_group(p_target uuid)
+-- D2 (b), team-lead interim default pending the owner: a group created by a REMOVAL cannot create invites (groups.can_invite = false; the trigger below refuses
+-- with invite_not_allowed), so a removed person cannot use their new group to fill the deployment's accounts. An approved voluntary leave keeps it true.
+-- How such a group gets unlocked is the owner's later decision; for now it stays locked.
+alter table public.groups add column can_invite boolean not null default true;
+
+create function app.invites_guard_can_invite()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not coalesce((select g.can_invite from public.groups g where g.id = new.group_id), true) then
+    raise exception 'invite_not_allowed' using errcode = 'P0001';
+  end if;
+  return new;
+end
+$$;
+revoke all on function app.invites_guard_can_invite() from public, anon, authenticated, service_role;
+create trigger invites_can_invite before insert on public.invites for each row execute function app.invites_guard_can_invite();
+
+create function app.move_member_to_new_group(p_target uuid, p_can_invite boolean default true)
 returns uuid
 language plpgsql
 volatile
@@ -32,7 +53,7 @@ begin
     if v_role = 'owner' then raise exception 'invalid_target' using errcode = 'P0001'; end if;
 
     -- a neutral name: the person renames it later; it holds nothing about the old family or the person
-    insert into public.groups (name, created_by) values ('My family', p_target) returning id into v_new;
+    insert into public.groups (name, created_by, can_invite) values ('My family', p_target, p_can_invite) returning id into v_new;
     -- the person's own profile: found by its id on the membership OR by its account (security review L23), so a membership with no own_profile_id cannot
     -- leave the profile behind. managed_by is cleared: the manager stays in the old family, and a profile with a login of its own is read by its own consent.
     update public.profiles set group_id = v_new, managed_by = null
@@ -42,8 +63,9 @@ begin
       raise exception 'move_failed' using errcode = 'P0001';
     end if;
     -- profiles of the old family that name the person as their manager (the managed people they created) stay, but no longer anchor any right to someone
-    -- who is outside the family (L24)
-    update public.profiles set managed_by = null where group_id = v_old and managed_by = p_target;
+    -- who is outside the family (L24). Only profiles WITHOUT a login: one with an account is read by its own consent, and save_about_you tells detach from delete by
+    -- managed_by (L25)
+    update public.profiles set managed_by = null where group_id = v_old and managed_by = p_target and account_id is null;
     -- invites the person created in the old family stop working now, and the claims on them go (L22): a former owner could otherwise pass the links on
     update public.invites set expires_at = least(expires_at, now()) where group_id = v_old and created_by = p_target and used_at is null;
     delete from public.invite_claims where invite_id in (select i.id from public.invites i where i.group_id = v_old and i.created_by = p_target and i.used_at is null);
@@ -54,7 +76,7 @@ begin
   end;
 end
 $$;
-revoke all on function app.move_member_to_new_group(uuid) from public, anon, authenticated, service_role;
+revoke all on function app.move_member_to_new_group(uuid, boolean) from public, anon, authenticated, service_role;
 
 -- ---------- remove_member (STORY-069; matrix cells 7-12)
 -- Order of checks: the actor's group (not_found), the target is a member of it (not_found, whatever the actor's role: another family's member is 404 for everyone),
@@ -81,7 +103,11 @@ begin
   if v_actor_role is distinct from 'owner' then raise exception 'forbidden' using errcode = 'P0001'; end if;
   if p_actor = p_target then raise exception 'invalid_target' using errcode = 'P0001'; end if;
 
-  perform app.move_member_to_new_group(p_target);
+  -- at most 10 removals an hour per owner, after every check (security review M7): one owner cannot churn groups; over the limit nothing is written
+  if not public.rate_limit_hit(sha256(convert_to('remove_member:' || p_actor::text, 'UTF8')), 10, 3600, coalesce(p_now, now())) then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
+  perform app.move_member_to_new_group(p_target, false);
   insert into public.activity_log (group_id, actor_account_id, action, target_account_id, at)
   values (v_group, p_actor, 'remove', p_target, coalesce(p_now, now()));
 end
