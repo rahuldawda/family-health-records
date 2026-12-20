@@ -572,3 +572,13 @@ entrypoint = "./functions/withdraw-consent/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/undo-consent-withdrawal/index.ts"
+
+[functions.withdraw-consent-preview]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/withdraw-consent-preview/index.ts"
+
+[functions.list-withdrawn-profiles]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/list-withdrawn-profiles/index.ts"

@@ -1,7 +1,7 @@
 -- Backend self-check for PR S4-4 (STORY-101 AC1-8, AC10, AC11, AC14 and the dates). The qa-lead's acceptance file for the same story is separate
 -- (STORY-101_withdraw_managed_consent). Shared fixture; synthetic people only. Run with `supabase test db`.
 begin;
-select plan(45);
+select plan(54);
 \ir fixtures/rls_fixture.psql
 
 -- a second caregiver C2 in G1 who recorded nothing
@@ -99,6 +99,24 @@ select is(pg_temp.u(:'o', :'pk2', 'oral', true, '2026-12-21 10:00:00+00'), 'cons
 select is(pg_temp.u(:'o', :'pk2', 'button', true, '2026-12-21 10:00:00+00'), 'ok', 'STORY-101 AC11 the owner undoes the child''s withdrawal');
 select is((select approved_at is not null and approved_by = :'o'::uuid from public.profiles where id = :'pk2'), true, 'STORY-101 AC11 the owner''s earlier approval stands');
 select is(pg_temp.seen(:'m', :'pk2'), 1, 'STORY-101 AC11 every member reads the child again');
+
+-- ---------- the two read-only helpers for the screens (nothing personal, nothing changed)
+insert into public.invites (id, group_id, token_hash, role, claim_profile_id, created_by, expires_at, adult_confirmed_at)
+  values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000b1', sha256(convert_to('tok-px2', 'UTF8')), 'member', :'px', :'o', '2027-01-30 00:00:00+00', '2026-12-22 00:00:00+00');
+select is(public.withdraw_managed_consent_preview(:'o', :'px', '2026-12-28 10:00:00+00'),
+  '{"undo_until": "2027-01-04T10:00:00+00:00", "delete_by": "2027-01-20T10:00:00+00:00", "backups_gone_by": "2027-01-27T10:00:00+00:00", "has_open_invite": true}'::jsonb,
+  'STORY-101 AC9 the preview answers the dates a withdrawal now would have, and that an open handover invite exists');
+select is(pg_temp.err($$select public.withdraw_managed_consent_preview('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000c7', '2026-12-28 10:00:00+00')$$), 'forbidden', 'STORY-101 AC9 the preview has the same authorisation: M is refused');
+select is(pg_temp.err($$select public.withdraw_managed_consent_preview('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000c7', '2026-12-28 10:00:00+00')$$), 'not_found', 'STORY-101 AC9 and another family gets not_found');
+select is((select count(*)::int from public.consent_records where subject_profile_id = :'px' and withdrawn_at is null) || ',' || (select count(*)::int from public.invites where id = '00000000-0000-0000-0000-0000000000d3'), '1,1', 'STORY-101 AC9 the preview changed nothing: the consent is live and the invite exists');
+select public.withdraw_managed_consent(:'o', :'px', '2026-12-28 10:00:00+00');
+select is((select jsonb_agg(e) from jsonb_array_elements(public.list_withdrawn_managed_profiles(:'o', '2026-12-29 10:00:00+00') -> 'profiles') e where e ->> 'profile_id' = :'px'),
+  '[{"profile_id": "00000000-0000-0000-0000-0000000000c7", "undo_until": "2027-01-04T10:00:00+00:00", "delete_by": "2027-01-20T10:00:00+00:00", "backups_gone_by": "2027-01-27T10:00:00+00:00", "can_undo": true}]'::jsonb,
+  'STORY-101 the owner''s list has the profile withdrawn now (P_Y, withdrawn by the fixture, is listed too) with its dates and can_undo true');
+select is((public.list_withdrawn_managed_profiles(:'o', '2027-01-05 10:00:00+00') -> 'profiles' -> 0 ->> 'can_undo'), 'false', 'STORY-101 from t + 7 days can_undo is false ("Being deleted")');
+select is((public.list_withdrawn_managed_profiles(:'c', '2026-12-29 10:00:00+00') -> 'profiles') @> '[{"profile_id": "00000000-0000-0000-0000-0000000000c7"}]'::jsonb, true, 'STORY-101 the creator sees it too');
+select is(public.list_withdrawn_managed_profiles(:'c2', '2026-12-29 10:00:00+00'), '{"profiles": []}'::jsonb, 'STORY-101 a caregiver who is neither the owner nor the creator sees none');
+select is(public.list_withdrawn_managed_profiles(:'m', '2026-12-29 10:00:00+00') || public.list_withdrawn_managed_profiles(:'o2', '2026-12-29 10:00:00+00'), '{"profiles": []}'::jsonb, 'STORY-101 a member and the other family''s owner see none');
 
 select * from finish();
 rollback;
