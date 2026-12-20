@@ -236,6 +236,17 @@ backend/supabase/tests/STORY-069_remove_member.test.sql
 backend/supabase/functions/tests/STORY-069.remove-member.int.test.ts
 apps/mobile/test/STORY-069.removed-member-wipe.test.ts
 docs/testing/s4-protected-amendments/amend-069-bool.mjs
+# Slice 4 PR S4-7 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4B_ACCEPTANCE.md)
+backend/supabase/functions/tests/STORY-063.signed-urls.int.test.ts
+backend/supabase/functions/tests/STORY-070.view-logged.int.test.ts
+backend/supabase/functions/tests/STORY-099.ops-usage-documents.int.test.ts
+backend/supabase/functions/tests/STORY-099.storage-routing.int.test.ts
+backend/supabase/functions/tests/helpers/storage.ts
+backend/supabase/tests/STORY-099_storage_usage.test.sql
+packages/core/test/STORY-099.storage-config.test.ts
+docs/testing/s4-protected-amendments/amend-ops-usage-keys.mjs
+docs/testing/s4-protected-amendments/amend-s47-magic.mjs
+docs/testing/s4-protected-amendments/amend-s47-headers.mjs
 # Slice 4 PR S4-1 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
 backend/supabase/tests/STORY-072_ui_mode.test.sql
 backend/supabase/functions/tests/STORY-072.ui-mode.int.test.ts
@@ -247,3 +258,4 @@ e2e/web/support/look.ts
 e2e/mobile/STORY-072-calm-mode-setup.yaml
 apps/mobile/test/helpers/rn-stub-s4.tsx
 docs/testing/s4-protected-amendments/amend-look-harness.mjs
+docs/testing/s4-protected-amendments/amend-063-bool.mjs

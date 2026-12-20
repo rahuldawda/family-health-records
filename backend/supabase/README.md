@@ -52,6 +52,9 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   and values, moves into it (`app.move_member_to_new_group`, shared with the approved leave of S4-5; object keys are untouched; what they uploaded for others and the
   managed profiles they created stay). One `remove` entry in the old group, ids only. Integrity errors inside the move surface as `move_failed`, never a row. The move also expires the open invites the person created (and deletes their claims), clears `managed_by` on old-family profiles that name them, and fails closed if their profile would stay behind. `20261221010100`: `app.deployment_limits()` holds the deployment-wide caps (60 accounts and a sanity bound of 1000 groups, team-lead default pending the owner; a removal never depends on a group cap); triggers on `accounts` and `groups` answer `deployment_full` (409) above them. `remove_member` is limited to 10 an hour per owner (429). A group created by a removal has `groups.can_invite = false`: `invite_not_allowed` (403) on any invite (interim, owner decides the unlock; ADR-003 addendum slice4 leave/remove).
 
+- Slice 4 (S4-7): `create-upload`, `complete-upload`, `sign-download` (caller's JWT, presigned links of at most 300 s, R2 then B2 by `public.storage_bytes_in_use`), a real `expire-uploads`,
+  `ops-usage` with `r2_bytes` and `b2_docs_bytes`. Environment and CI emulator needs: `docs/adr/ADR-004-addendum-slice4-storage.md`.
+
 - Slice 4 (S4-1): `public.set_my_ui_mode(text)` (authenticated only, acts on the caller's own account, `calm` or `standard`, idempotent, no activity entry) and
   `accounts.ui_mode_chosen_at` (null until the person has chosen at setup; the first call sets it, later calls keep it).
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
