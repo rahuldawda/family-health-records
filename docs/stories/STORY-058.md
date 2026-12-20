@@ -8,7 +8,7 @@
 - **Size:** one PR (SELECT policies on the group-scoped tables; pgTAP). STORY-059 to STORY-063 reuse the fixture below.
 
 ## Shared RLS fixture (used by STORY-058 to STORY-063)
-Seeded by `backend/supabase/tests/fixtures/rls_fixture.sql` (synthetic data only). Every account in the fixture has live `privacy_notice` and `family_visibility` consent and an own profile with a saved date of birth of 18 or more (STORY-100).
+Seeded by `backend/supabase/tests/fixtures/rls_fixture.psql` (synthetic data only), included by each test with `\ir fixtures/rls_fixture.psql`. It is `.psql`, not `.sql`, because `supabase test db` runs every `.sql` file under `tests/` as a test. Every account in the fixture has live `privacy_notice` and `family_visibility` consent and an own profile with a saved date of birth of 18 or more (STORY-100).
 - Group **G1**: accounts **O** (owner, own profile P_O), **C** (caregiver, P_C), **M** (member, P_M), **V** (viewer, P_V).
 - Managed profiles in G1 (no account, `managed_by` = C):
   - **P_X**, an adult with a live `managed_adult` consent (STORY-064);
