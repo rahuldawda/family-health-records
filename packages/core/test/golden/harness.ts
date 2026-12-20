@@ -34,7 +34,7 @@ export const digitalFixtures = (): Fixture[] => loadFixtures().filter((f) => f.e
 
 /** The text layer of every page, in points, origin top-left (`y` is the top of the item). The only code in the repo that knows PDF.js. */
 export async function textLayer(fx: Fixture): Promise<PositionedText[]> {
-  const task = pdfjs.getDocument({ data: new Uint8Array(readFileSync(fx.pdf!)), isEvalSupported: false, useSystemFonts: false, verbosity: 0 });
+  const task = pdfjs.getDocument({ data: new Uint8Array(readFileSync(fx.pdf!)), useSystemFonts: false, verbosity: 0 });
   const doc = await task.promise;
   const pages: PositionedText[] = [];
   try {

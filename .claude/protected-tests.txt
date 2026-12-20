@@ -323,3 +323,4 @@ packages/core/test/golden/STORY-017.units.test.ts
 packages/core/test/golden/STORY-018.context-matching.test.ts
 packages/core/test/golden/STORY-015.source-location.test.ts
 packages/core/test/golden/STORY-096.log-capture.test.ts
+docs/testing/s5-protected-amendments/amend-a2-harness-eval-option.mjs
