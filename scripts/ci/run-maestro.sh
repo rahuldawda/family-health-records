@@ -259,21 +259,15 @@ design_screens() {
   echo "design screens ${prefix}: ${found} file(s) in ${MAESTRO_OUT#"${root}/"}/screens"
   bash scripts/ci/timing.sh mark "design screens ${prefix}"
 }
-# Font-scale screenshots and checks (STORY-068, 087, 090). Opt-in with the design screenshots (DESIGN_SCREENS=1). Each flow runs at font scale 1.0 and 2.0 and
+# Font-scale checks (STORY-068, 087, 090). Opt-in with the design screenshots (DESIGN_SCREENS=1). Each flow runs at font scale 1.0 and 2.0 and
 # asserts that its key control is whole and on screen. Unlike design_screens these ARE checks: a failed flow fails the job, after every flow has run.
-# A flow whose screen is not in the tree yet is skipped with a notice, never failed. Screens behind FLAG_SECURE (Settings, the leave page, Home) give BLANK
-# screenshots: the assertions still hold, because Maestro reads the accessibility tree (see docs/CI.md). Synthetic data only.
-font_flow() { # $1: flow name, $2: file name prefix (scale1 or scale2)
-  local name="$1" shot="$2" root rc=0 marker f
-  root="$(pwd)"
-  marker="$(mktemp)"
+# A flow whose screen is not in the tree yet is skipped with a notice, never failed. These screens are FLAG_SECURE, so NO screenshots are taken (they would be blank);
+# the assertions read the accessibility tree (see docs/CI.md). Synthetic data only.
+font_flow() { # $1: flow name, $2: scale label (scale1 or scale2)
+  local name="$1" shot="$2" rc=0
   rm -f "${MAESTRO_OUT}/${name}-${shot}.xml"
-  (cd "${MAESTRO_OUT}/screens" && timeout 180 maestro test --format junit --output "${MAESTRO_OUT}/${name}-${shot}.xml" \
-    --debug-output "${MAESTRO_OUT}/${name}-${shot}-debug" -e "SHOT=${shot}" -e "STANDIN_URL=${STANDIN_URL:-}" "${root}/${FLOW_DIR}/${name}.yaml") || rc=$?
-  while IFS= read -r -d '' f; do # files that landed outside screens/ (where a relative takeScreenshot goes is not certain)
-    case "$f" in "${MAESTRO_OUT}/screens/"*) ;; *) mv "$f" "${MAESTRO_OUT}/screens/" ;; esac
-  done < <(find "${root}" "${HOME}/.maestro" -name "${shot}-*.png" -newer "${marker}" -print0 2> /dev/null)
-  rm -f "${marker}"
+  timeout 180 maestro test --format junit --output "${MAESTRO_OUT}/${name}-${shot}.xml" \
+    --debug-output "${MAESTRO_OUT}/${name}-${shot}-debug" -e "STANDIN_URL=${STANDIN_URL:-}" "${FLOW_DIR}/${name}.yaml" || rc=$?
   if [ "${rc}" -ne 0 ]; then
     dump_diagnostics "${name}-${shot}"
     echo "::error title=Font-scale flow failed::${name} at ${shot} (maestro exit ${rc})"
@@ -409,7 +403,7 @@ if [ "${MODE}" = "english" ]; then
     else
       echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
     fi
-    # Font-scale flows (STORY-068, 087, 090): checks, so a failure fails the job (after the screenshots above are taken).
+    # Font-scale flows (STORY-068, 087, 090): checks, so a failure fails the job. Also run by the nightly (DESIGN_SCREENS is 1 there).
     font_scale_shots
   else
     echo "design screenshots not requested (DESIGN_SCREENS is not 1)"

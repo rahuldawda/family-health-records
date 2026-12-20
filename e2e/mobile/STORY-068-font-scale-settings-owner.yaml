@@ -1,8 +1,8 @@
 # STORY-068 Calm Settings at font scale 1.0 and 2.0, owner: the controls are whole; the owner has no leave row on main (the owner transfers instead)
-# FONT-SCALE EVIDENCE AND CHECK. Run by scripts/ci/run-maestro.sh (font_scale_shots) once at font scale 1.0 and once at 2.0, only on a run that has
-# DESIGN_SCREENS=1 (label design-screenshots). Env: SHOT (file name prefix, scale1 or scale2). Data: `seed-calm-family` (synthetic: owner, sister
+# FONT-SCALE CHECK (no screenshots: every screen here is FLAG_SECURE, so a capture is blank). Run by scripts/ci/run-maestro.sh (font_scale_shots) once at font scale 1.0 and once at 2.0, only on a run that has
+# DESIGN_SCREENS=1 (label design-screenshots). Data: `seed-calm-family` (synthetic: owner, sister
 # member, brother caregiver; owner and sister in Calm). UNRUN when written (no emulator on the authoring machine); CI is the test.
-# The assertions read the accessibility tree, so they work although the screen is FLAG_SECURE. The screenshots of a FLAG_SECURE screen are BLANK.
+# The assertions read the accessibility tree, so they work although the screen is FLAG_SECURE.
 # The owner does not get the "Leave the family" row in Settings (AppRoot.tsx passes onLeave only for a non-owner), so this flow asserts it is ABSENT and
 # that the other controls are whole. If the row is meant to show for the owner, that is a product decision: change the last assertion with it.
 appId: dev.fhr.app
@@ -32,4 +32,3 @@ tags:
     id: settings-privacy
 - assertNotVisible:
     id: settings-leave
-- takeScreenshot: ${SHOT}-068-settings-owner
