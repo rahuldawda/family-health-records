@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { cspFor, parseStorageOrigins, supabaseOrigin } from './csp.ts';
+import { cspFor, parseStorageOrigins, renderHeaders, supabaseOrigin } from './csp.ts';
 
 // Strict CSP: no inline script or style, no third-party origin. Same policy as public/_headers,
 // which adds frame-ancestors (only valid in a header). The meta tag is injected for builds only,
@@ -28,8 +28,7 @@ function headersFile(csp: string): Plugin {
     configResolved: (c) => { outDir = c.build.outDir; },
     closeBundle() {
       const file = `${outDir}/_headers`;
-      const text = readFileSync(file, 'utf8').replace(/Content-Security-Policy: .*/, `Content-Security-Policy: ${csp}; frame-ancestors 'none'`);
-      writeFileSync(file, text);
+      writeFileSync(file, renderHeaders(readFileSync(file, 'utf8'), csp));
     },
   };
 }
