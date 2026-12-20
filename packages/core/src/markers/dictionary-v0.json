@@ -50,10 +50,10 @@
       "AUTHORED"
     ],
     "context_rule_types": {
-      "require_any_token": "label must contain at least one token (whole word, case-insensitive)",
+      "require_any_token": "documentation of the cue the label usually carries (whole word, case-insensitive); NOT enforced on names the dictionary prints, because printed misspellings such as \"Fee T3\" or \"TCHOL\" lack the token",
       "forbid_any_token": "label containing any token is rejected for this marker",
       "boost_by_panel_header": "raise confidence when the nearest panel header contains one of these",
-      "disambiguate_by_unit": "unit narrows the candidate marker",
+      "disambiguate_by_unit": "unit narrows the candidate marker; a unit listed here stands for every accepted unit of the entry with the same factor (or formula)",
       "method_select_loinc": "method words choose among LOINC codes without changing the marker",
       "ambiguous_label": "mandatory review flag",
       "default_for_bare_label": "weak default with review",
@@ -1527,9 +1527,11 @@
           "id": "plt-lakh",
           "type": "disambiguate_by_unit",
           "units": [
-            "lakhs/cumm"
+            "lakhs/cumm",
+            "/cumm",
+            "/uL"
           ],
-          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review."
+          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review. A count printed in /cumm or /uL (factor 1, for example 120000 /cumm) is also in this rule. Every accepted unit with the same factor as a listed unit stands for it."
         }
       ],
       "negative_patterns": [

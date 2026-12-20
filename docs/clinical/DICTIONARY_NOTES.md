@@ -114,3 +114,8 @@ as above) name urine versus serum or plasma. Section phrases are the target entr
 Not re-verified on 20 Dec 2026: tx.fhir.org was blocked from this session's network, so no live lookup was possible. "Chemical Examination" (a header boost of the urine
 entries) is left out of the urine rules because it is not specific to urine. "LFT" is not a trigger for albumin because the ALBUMIN entry does not list it.
 D1 (vitamin D3 labels) is unchanged and keeps its review flag.
+
+### Unit rules and token rules (S5-A2, 20 Dec 2026)
+- PLT: `plt-lakh` listed only `lakhs/cumm`, so a platelet count printed in /cumm (factor 1, for example "1,20,000 /cumm") was outside the rule. Units are now `lakhs/cumm`, `/cumm`, `/uL`. No new factor: `/cumm` and `/uL` were already accepted with factor 1 (1 cumm = 1 mm3 = 1 uL, `UNIT_IDENTITY`, accessed 2026-12-19). Grouped digits such as "1,20,000" are a value-parsing matter for the parser, not the dictionary.
+- A unit in `disambiguate_by_unit` stands for every accepted unit of the entry with the same factor (or formula), so only one spelling per conversion is listed.
+- `require_any_token` documents the cue a label usually carries. It is not enforced on names the dictionary prints: 49 printed names (for example "Fee T3", "TCHOL", "HDLC") lack their entry's token.
