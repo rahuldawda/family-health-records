@@ -20,8 +20,8 @@ while [ "$#" -gt 0 ]; do
 done
 [ -n "${label}" ] && [ "$#" -gt 0 ] || { echo "usage: retry.sh --label <name> [--class network|registry] [--delay <s>] -- <command...>" >&2; exit 2; }
 case "${class}" in
-  # connection and DNS failures, timeouts, resets, 429 and 5xx from a server, truncated downloads (curl, apt, pnpm, gradle, sdkmanager, playwright)
-  network) pattern='ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|EPIPE|socket hang up|Connection (reset|timed out|refused)|Read timed out|Remote host terminated|Premature end of Content-Length|Temporary failure in name resolution|Could not resolve host|Could not (GET|HEAD) .*(Received status code (429|5[0-9][0-9])|timed out)|curl: \((6|7|18|28|35|52|55|56)\)|The requested URL returned error: (429|5[0-9][0-9])|ERR_PNPM_(FETCH_5[0-9][0-9]|FETCH_429|META_FETCH_FAIL)|HTTP/[0-9.]+ (429|50[0-9])|Hash Sum mismatch|Failed to fetch .* (Connection|Temporary|Bad Gateway|Service Unavailable)|Bad Gateway|Service Unavailable|Gateway Time-?out|unexpected EOF|Network is unreachable|TLS handshake timeout|download failed|Unable to download' ;;
+  # connection and DNS failures, timeouts, resets, 429 and 5xx from a server, an apt 403 / "no longer signed" (after disable-ms-apt.sh), truncated downloads (curl, apt, pnpm, gradle, sdkmanager, playwright)
+  network) pattern='ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|EPIPE|socket hang up|Connection (reset|timed out|refused)|Read timed out|Remote host terminated|Premature end of Content-Length|Temporary failure in name resolution|Could not resolve host|Could not (GET|HEAD) .*(Received status code (429|5[0-9][0-9])|timed out)|curl: \((6|7|18|28|35|52|55|56)\)|The requested URL returned error: (429|5[0-9][0-9])|ERR_PNPM_(FETCH_5[0-9][0-9]|FETCH_429|META_FETCH_FAIL)|HTTP/[0-9.]+ (429|50[0-9])|Hash Sum mismatch|Failed to fetch .* (Connection|Temporary|Bad Gateway|Service Unavailable)|Bad Gateway|Service Unavailable|Gateway Time-?out|unexpected EOF|Network is unreachable|TLS handshake timeout|download failed|Unable to download|Failed to fetch [^ ]+ +403 +Forbidden|The repository .* is no longer signed' ;;
   registry) pattern='error from registry: Data limit exceeded|toomanyrequests|rate limit|429 Too Many Requests|TLS handshake timeout|unexpected EOF|connection reset by peer' ;;
   *) echo "retry.sh: unknown class ${class}" >&2; exit 2 ;;
 esac
@@ -40,6 +40,8 @@ hit="$(printf '%s' "${hit}" | sed -E 's#[A-Za-z][A-Za-z0-9+.-]*://[^ ]*#<url>#g;
 echo "::warning title=fhr-flake::label=${label} class=${class} matched=${hit} (exit ${rc}); retrying once after ${delay} s"
 ledger="${FHR_LEDGER_FILE:-${RUNNER_TEMP:-/tmp}/fhr-flake.jsonl}"
 printf '{"label":"%s","class":"%s","matched":"%s","exit":%s}\n' "${label}" "${class}" "${hit}" "${rc}" >> "${ledger}" 2> /dev/null || true
+# An apt 403 / "no longer signed" comes from a preinstalled third-party source (the Microsoft one): disable it, then the retry can pass.
+case "${hit}" in *403*|*"no longer signed"*) bash "$(dirname "${BASH_SOURCE[0]}")/disable-ms-apt.sh" || true ;; esac
 sleep "${delay}"
 "$@"
 exit "$?"
