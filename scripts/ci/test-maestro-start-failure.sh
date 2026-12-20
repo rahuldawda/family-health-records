@@ -32,5 +32,17 @@ expect "XML missing, 2 s (driver never started)"           retry    "${d}/missin
 expect "XML missing, 30 s"                                 no-retry "${d}/missing.xml" 30
 expect "XML without any failure element, 2 s (unclear)"    no-retry "${d}/no-failure.xml" 2
 expect "unreadable duration (unclear)"                     no-retry "${d}/empty-body.xml" abc
+# third rule: the foreground app at failure (CI run 50609486724)
+launcher="topResumedActivity=ActivityRecord{66251261 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}"
+ours="topResumedActivity=ActivityRecord{1a2b3c u0 dev.fhr.app/.MainActivity t12}"
+expect "message in the attribute, 3 s, launcher in front"  retry    "${d}/reason-attr.xml" 3 "${launcher}"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="2"><failure>Unable to launch app dev.fhr.app</failure></testcase></testsuite></testsuites>\n' > "${d}/early-body.xml"
+expect "message in the text, 2 s, launcher in front"       retry    "${d}/early-body.xml" 2 "${launcher}"
+expect "message in the text, 2 s, our app in front"        no-retry "${d}/early-body.xml" 2 "${ours}"
+expect "real early assertion failure, our app in front"    no-retry "${d}/reason-attr.xml" 3 "${ours}"
+expect "early failure with a message, foreground unknown"  no-retry "${d}/reason-attr.xml" 3 ""
+expect "launcher in front but the flow ran 56 s"           no-retry "${d}/reason-body.xml" 56 "${launcher}"
+expect "launcher in front, no failure element (unclear)"   no-retry "${d}/no-failure.xml" 2 "${launcher}"
+expect "no message, our app in front, 2 s (driver never started)" retry "${d}/empty-body.xml" 2 "${ours}"
 [ "${fails}" -eq 0 ] && echo "maestro start-failure decision: all cases pass"
 exit "${fails}"

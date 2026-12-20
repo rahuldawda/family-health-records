@@ -127,6 +127,12 @@ dump_diagnostics() { # $1: flow name
     adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'START .*(10\.0\.2\.2|ResolverActivity)' | redact_link_line | tail -n 10
     echo "--- resumed activity and its intent"
     adb shell dumpsys activity activities 2> /dev/null | grep -E -A4 'mResumedActivity|topResumedActivity' | redact_link_line | head -n 20
+    echo "--- JUnit <failure> element (message and type), redacted"
+    if [ -r "${MAESTRO_OUT}/${1}.xml" ]; then
+      tr '\r\n' '  ' < "${MAESTRO_OUT}/${1}.xml" | grep -oE '<failure[^>]*>' | head -n 3 | redact_link_line | grep -v -E 'eyJ|Bearer' | cut -c1-400
+    else
+      echo "(no JUnit file for this flow)"
+    fi
     echo "--- Maestro's own log, last 40 lines"
     local f
     f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
@@ -157,11 +163,14 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       "$@" \
       "${FLOW_DIR}/${name}.yaml" || rc=$?
     [ "${rc}" -eq 0 ] && break
+    # The resumed activity at the moment of the failure, before the diagnostics change anything: the start-retry rule uses it (a flow that failed
+    # early with the launcher in front never launched the app, whatever message Maestro gave).
+    fg="$(adb shell dumpsys activity activities 2> /dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 | tr -d '\r' || true)"
     dump_diagnostics "${name}"
     # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
     # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
     # an assertion, is never retried (TEST_STRATEGY 14), so a real failure cannot be hidden by this. Unclear means no retry.
-    if [ "${attempt}" = "1" ] && maestro_never_started "${MAESTRO_OUT}/${name}.xml" "$((SECONDS - started))"; then
+    if [ "${attempt}" = "1" ] && maestro_never_started "${MAESTRO_OUT}/${name}.xml" "$((SECONDS - started))" "${fg}"; then
       echo "::warning title=Maestro did not start::retrying ${name} once"
       START_RETRIES="${START_RETRIES} ${name}"
       echo "start-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
