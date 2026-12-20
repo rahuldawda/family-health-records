@@ -219,3 +219,6 @@ docs/testing/s3-protected-amendments/amend-android-run-1.mjs
 
 # Slice 3 android run 2 follow-up, proposed by android-qa 20 Dec 2026
 docs/testing/s3-protected-amendments/amend-android-run-2.mjs
+
+# Slice 3 android run 4 follow-up, proposed by android-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-android-run-4.mjs
