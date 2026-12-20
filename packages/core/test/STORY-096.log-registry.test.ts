@@ -16,12 +16,13 @@ async function ids(path: string, code: string): Promise<string[]> {
   return (r?.messages ?? []).map((m) => m.ruleId ?? `fatal:${m.message}`);
 }
 const PRODUCT = 'apps/web/src/other.ts';
+const IMP = "import { log } from '@fhr/core';\n";
 const FN = 'backend/supabase/functions/some-function/index.ts';
 
 describe('STORY-096 AC2 only registered literals reach log()', () => {
   it('STORY-096 AC2 a registered event and errorCode pass, with numbers as fields', async () => {
-    expect(await ids(PRODUCT, "log('view_log_failed', { errorCode: 'rate_limited', count: 2, durationMs: 5 });\n")).not.toContain('fhr/log-registry');
-    expect(await ids(PRODUCT, "log('invite_preview', { errorCode: a ? 'ok' : 'timeout' });\n")).not.toContain('fhr/log-registry');
+    expect(await ids(PRODUCT, IMP + "log('view_log_failed', { errorCode: 'rate_limited', count: 2, durationMs: 5 });\n")).not.toContain('fhr/log-registry');
+    expect(await ids(PRODUCT, IMP + "log('invite_preview', { errorCode: a ? 'ok' : 'timeout' });\n")).not.toContain('fhr/log-registry');
   });
   it.each([
     ['a template event', 'log(`ldl_${value}`);\n'],
@@ -35,12 +36,12 @@ describe('STORY-096 AC2 only registered literals reach log()', () => {
     ['fields from a variable', "log('view_log_failed', fields);\n"],
     ['a conditional with one bad branch', "log('view_log_failed', { errorCode: a ? 'ok' : v });\n"],
   ])('STORY-096 AC2 %s is a lint error in an app and in an Edge Function', async (_what, code) => {
-    expect(await ids(PRODUCT, code)).toContain('fhr/log-registry');
-    expect(await ids(FN, code)).toContain('fhr/log-registry');
+    expect(await ids(PRODUCT, IMP + code)).toContain('fhr/log-registry');
+    expect(await ids(FN, IMP + code)).toContain('fhr/log-registry');
   });
   it('STORY-096 AC2 the logger modules and tests are not checked (they take any string, by contract)', async () => {
-    expect(await ids('packages/core/test/some.test.ts', 'log(`x_${v}`);\n')).not.toContain('fhr/log-registry');
-    expect(await ids('packages/core/src/logger.ts', 'log(`x_${v}`);\n')).not.toContain('fhr/log-registry');
+    expect(await ids('packages/core/test/some.test.ts', IMP + 'log(`x_${v}`);\n')).not.toContain('fhr/log-registry');
+    expect(await ids('packages/core/src/logger.ts', IMP + 'log(`x_${v}`);\n')).not.toContain('fhr/log-registry');
   });
   it('STORY-096 AC2 every registered code is one the logger keeps as written', () => {
     for (const e of codes.events) expect(JSON.parse(formatLogLine(e)).event, e).toBe(e);
