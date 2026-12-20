@@ -25,6 +25,40 @@
       "year": "Enter a year",
       "future": "Date of birth cannot be in the future",
       "notADate": "This date does not exist. Check the day and month."
-    }
+    },
+    "nothingChanged": "Nothing was changed. Try again.",
+    "list": {
+      "title": "Family",
+      "you": "(you)",
+      "age": "Age {{age}}",
+      "signIn": "Has a sign-in",
+      "noPhone": "No phone",
+      "waiting": "Waiting for the owner to approve",
+      "empty": "Only you are here so far",
+      "invite": "Invite someone",
+      "roles": "People and roles",
+      "requests": "Leave requests {{n}}",
+      "add": "Add a person",
+      "leave": "Leave the family"
+    },
+    "roles": {
+      "title": "People and roles",
+      "empty": "No other members",
+      "transfer": "Transfer ownership",
+      "sheetTitle": "Role for {{name}}",
+      "close": "Close"
+    },
+    "transfer": {
+      "title": "Transfer ownership",
+      "body": "{{name}} will become the Owner. You will become a Caregiver.",
+      "control": "This gives {{name}} control of the whole family.",
+      "cta": "Transfer ownership",
+      "working": "Transferring...",
+      "reasonChoose": "Choose a person first",
+      "confirm": "Make {{name}} the owner? Only {{name}} can undo this.",
+      "confirmYes": "Make owner",
+      "empty": "No one else can take over yet. Invite someone first."
+    },
+    "ownerOnly": "Only the owner can do this"
   }
 }

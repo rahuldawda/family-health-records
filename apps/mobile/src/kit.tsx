@@ -1,7 +1,7 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type TextStyle } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, type } from '@fhr/ui';
@@ -61,9 +61,9 @@ export function Body({ children, testID, muted, live }: { children: ReactNode; t
   return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
 }
 
-export function Heading({ children }: { children: ReactNode }) {
+export function Heading({ children, testID }: { children: ReactNode; testID?: string }) {
   const c = useColors();
-  return <Text accessibilityRole="header" style={[styles.heading, { color: c.onSurface }]}>{children}</Text>;
+  return <Text accessibilityRole="header" testID={testID} style={[styles.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
 export function Banner({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
@@ -119,6 +119,56 @@ export function Field(p: {
   );
 }
 
+/** Decorative marks for the choice rows (hidden from TalkBack; the checked state is in accessibilityState). */
+const MARK = { radioOn: '\u25C9', radioOff: '\u25CB', checkOn: '\u2611', checkOff: '\u2610' } as const;
+
+/** One row of a radio list: bold title, optional one-line meaning, 72 dp tall. A press target that is not a button, so a screen reader reads it as a radio. */
+export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
+  const c = useColors();
+  return (
+    <TouchableWithoutFeedback accessibilityRole="radio" accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+      <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
+        <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[3] }]}>{checked ? MARK.radioOn : MARK.radioOff}</Text>
+        <View style={styles.flex}>
+          <Text style={[styles.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
+          {meaning ? <Text style={[styles.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
+        </View>
+      </View>
+    </TouchableWithoutFeedback>
+  );
+}
+
+/** A tick row (checkbox or switch): the words beside a mark, 56 dp tall. */
+export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }: { label: string; checked: boolean; onPress: () => void; testID?: string; kind?: 'checkbox' | 'switch' }) {
+  const c = useColors();
+  return (
+    <TouchableWithoutFeedback accessibilityRole={kind} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+      <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
+        <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[3] }]}>{checked ? MARK.checkOn : MARK.checkOff}</Text>
+        <Text style={[styles.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+      </View>
+    </TouchableWithoutFeedback>
+  );
+}
+
+/** A small label in a pill (a chip). */
+export function Chip({ children, testID }: { children: ReactNode; testID?: string }) {
+  const c = useColors();
+  return <Text testID={testID} style={[styles.chip, { backgroundColor: c.surfaceContainer, color: c.onSurface }]}>{children}</Text>;
+}
+
+/** A bottom sheet over the screen. Content stays in the same React tree, so the screen's state and test ids carry over. */
+export function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const c = useColors();
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+        <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>{children}</View>
+      </View>
+    </Modal>
+  );
+}
+
 type Kind = 'primary' | 'outlined' | 'text';
 export function Button({ kind, label, onPress, testID, disabled, icon }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string }) {
   const c = useColors();
@@ -148,6 +198,8 @@ const styles = StyleSheet.create({
     minHeight: MAIN_BUTTON_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2,
     paddingHorizontal: space[5], marginTop: space[4],
   },
+  rowBox: { flexDirection: 'row', alignItems: 'center', minHeight: 72, padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  chip: { alignSelf: 'flex-start', marginTop: space[1], marginRight: space[2], paddingHorizontal: space[3], borderRadius: radius.full, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
 });
 

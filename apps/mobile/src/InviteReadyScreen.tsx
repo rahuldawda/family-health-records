@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { formatDate } from '@fhr/i18n';
+import { type } from '@fhr/ui';
+import { Body, Button, Screen, Title, useColors } from './kit.tsx';
+
+export interface InviteReadyScreenProps {
+  link: string;
+  /** 'YYYY-MM-DD'. */
+  expiresOn: string;
+  /** Draws the QR for exactly the value it is given (the link that is shown). */
+  renderQr: (value: string) => ReactNode;
+  /** Opens the system share sheet with `inviteShareText(link, t)`. */
+  onShare: () => void;
+  onSeeOpen: () => void;
+}
+
+/** SI-8 Invite ready (Android): the QR, the link, when it expires, "Works once", "Share". */
+export function InviteReadyScreen(p: InviteReadyScreenProps) {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <Screen
+      footer={(
+        <>
+          <Button kind="primary" testID="invite-share" label={t('signin.ready.share')} onPress={p.onShare} />
+          <Button kind="text" testID="invite-see-open" label={t('signin.ready.seeOpen')} onPress={p.onSeeOpen} />
+        </>
+      )}
+    >
+      <Title>{t('signin.ready.title')}</Title>
+      <View testID="invite-qr" accessibilityRole="image" accessibilityLabel={t('signin.ready.qrAlt')} style={{ alignSelf: 'center', minWidth: 240, minHeight: 240, padding: 16, backgroundColor: '#FFFFFF', marginBottom: 16 }}>{p.renderQr(p.link)}</View>
+      <Text testID="invite-link" selectable style={{ color: c.onSurface, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight, marginBottom: 16 }}>{p.link}</Text>
+      <Body testID="invite-expires">{t('signin.ready.expires', { date: formatDate(p.expiresOn) })}</Body>
+      <Body testID="invite-once">{t('signin.ready.once')}</Body>
+    </Screen>
+  );
+}

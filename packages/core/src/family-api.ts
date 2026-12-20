@@ -1,6 +1,7 @@
 // The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
 // Nothing here logs, and no name, date or id is put in an error.
+import { todayInIndia } from './age.ts';
 import type { BackendOptions } from './backend-api.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -14,6 +15,13 @@ export type SaveAboutYouResult =
   | { ok: true; status: 'saved' }
   | { ok: true; status: 'under_18' }
   | FamilyFailure;
+
+export type InviteRoleWord = 'caregiver' | 'member' | 'viewer';
+export interface CreatedInvite { inviteId: string; link: string; expiresOn: string; role: string }
+export interface OpenInviteRow { id: string; role: 'owner' | 'caregiver' | 'member' | 'viewer'; forName: string | null; expiresOn: string; status: 'open' | 'refused_under_18' }
+
+/** The day an instant falls on in India, as 'YYYY-MM-DD' (the date the owner sees, S3-Q2). An unreadable value gives ''. */
+const dayInIndia = (iso: string): string => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : todayInIndia(d); };
 
 export function createFamilyApi(o: BackendOptions) {
   let end = o.url.length;
@@ -50,6 +58,39 @@ export function createFamilyApi(o: BackendOptions) {
       if (r.ok) return { ok: true, status: 'saved' };
       if (r.status === 403 && r.json.error === 'under_18') return { ok: true, status: 'under_18' };
       return fail(r);
+    },
+    /** `change-role` (owner only): applies at once. Codes: forbidden, not_found, invalid_role, invalid_target. */
+    async changeRole(accessToken: string, i: { targetAccountId: string; role: InviteRoleWord }): Promise<FamilyResult<object>> {
+      const r = await post('change-role', accessToken, { target_account_id: i.targetAccountId, role: i.role });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `transfer-ownership` (owner only). Codes: forbidden, not_found, invalid_target. */
+    async transferOwnership(accessToken: string, i: { targetAccountId: string }): Promise<FamilyResult<object>> {
+      const r = await post('transfer-ownership', accessToken, { target_account_id: i.targetAccountId });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `create-invite` (owner only). The age confirmation is always sent as true: the screen does not let the owner press without the tick.
+     *  Codes: forbidden, not_found, invalid_role, adult_not_confirmed, handover_invalid, under_18. */
+    async createInvite(accessToken: string, i: { groupId: string; role: InviteRoleWord; claimProfileId?: string }): Promise<FamilyResult<{ invite: CreatedInvite }>> {
+      const body: Record<string, unknown> = { group_id: i.groupId, role: i.role, confirmed_adult: true };
+      if (i.claimProfileId) body.claim_profile_id = i.claimProfileId;
+      const r = await post('create-invite', accessToken, body);
+      if (!r.ok) return fail(r);
+      return { ok: true, invite: { inviteId: str(r.json.invite_id), link: str(r.json.link), expiresOn: dayInIndia(str(r.json.expires_at)), role: str(r.json.role) } };
+    },
+    /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
+    async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
+      const r = await post('list-invites', accessToken, { group_id: i.groupId });
+      if (!r.ok) return fail(r);
+      const rows = Array.isArray(r.json.invites) ? r.json.invites : [];
+      const roles = ['owner', 'caregiver', 'member', 'viewer'] as const;
+      return {
+        ok: true,
+        invites: rows.filter(isRecord).map((x) => ({
+          id: str(x.id), role: roles.find((w) => w === x.role) ?? 'member', forName: typeof x.for_name === 'string' ? x.for_name : null,
+          expiresOn: dayInIndia(str(x.expires_at)), status: x.status === 'refused_under_18' ? 'refused_under_18' : 'open',
+        })),
+      };
     },
   };
 }
