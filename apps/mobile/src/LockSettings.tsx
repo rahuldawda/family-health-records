@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { radius, space, type } from '@fhr/ui';
-import { Banner, Body, Button, Heading, Screen, useColors } from './kit.tsx';
+import { radius, space } from '@fhr/ui';
+import { Banner, Body, Button, Heading, Screen, useColors, useScale } from './kit.tsx';
 
 export interface LockSettingsProps {
   enabled: boolean;
@@ -24,6 +24,7 @@ export interface LockSettingsProps {
 export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children, top, first, header }: LockSettingsProps) {
   const { t } = useTranslation();
   const c = useColors();
+  const sc = useScale();
   return (
     <Screen header={header}>
       {top}
@@ -32,9 +33,9 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
       <Body muted>{t('lock.desc')}</Body>
       <Pressable
         testID="lock-toggle" accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} onPress={() => onToggle(!enabled)}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: Math.max(72, sc.buttonMin), marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
       >
-        <Text style={{ fontSize: type.body.size, lineHeight: type.body.lineHeight, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
+        <Text style={{ ...sc.body, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
         {/* The row is the one switch for TalkBack and for tests; this one only draws the state. */}
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
           <Switch value={enabled} trackColor={{ true: c.primary, false: c.outline }} thumbColor={c.surface} />

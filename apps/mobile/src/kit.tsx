@@ -1,15 +1,35 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, radius, size, space, type ColorScheme, type } from '@fhr/ui';
+import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
 
 // tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
 const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
 /** The Standard scale (OD-023): every slice 3 screen uses it until a person has chosen a look. */
 export const STANDARD_SCALE = { bodySize: type.body.size, mainButtonMinHeight: size.targetMain, fieldMinHeight: size.targetMain } as const;
+
+/** Which text scale the screens below use. Standard until a person has chosen Calm; CM-1 itself always stays Standard (OD-023). */
+export type Scale = 'standard' | 'calm';
+const ScaleContext = createContext<Scale>('standard');
+export function ScaleProvider({ scale, children }: { scale: Scale; children: ReactNode }) {
+  return <ScaleContext.Provider value={scale}>{children}</ScaleContext.Provider>;
+}
+/** Text styles and the main button height for the current scale (Calm: type.calm, 64 dp buttons). */
+export function useScale() {
+  const calm = useContext(ScaleContext) === 'calm';
+  const t = calm ? typeCalm : type;
+  return {
+    calm,
+    title: { fontSize: t.headline.size, lineHeight: t.headline.lineHeight },
+    heading: { fontSize: t.title.size, lineHeight: t.title.lineHeight },
+    body: { fontSize: t.body.size, lineHeight: t.body.lineHeight },
+    label: { fontSize: t.label.size, lineHeight: t.label.lineHeight },
+    buttonMin: calm ? size.targetCalm : size.targetMain,
+  } as const;
+}
 
 export function useColors(): ColorScheme {
   return color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -48,22 +68,25 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
 
 export function Title({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
   const c = useColors();
+  const sc = useScale();
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text accessibilityRole="header" testID={testID} style={[styles.title, styles.flex, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text accessibilityRole="header" testID={testID} style={[styles.title, styles.flex, sc.title, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }
 
 export function Body({ children, testID, muted, live }: { children: ReactNode; testID?: string; muted?: boolean; live?: boolean }) {
   const c = useColors();
-  return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
+  const sc = useScale();
+  return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, sc.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
 }
 
 export function Heading({ children, testID }: { children: ReactNode; testID?: string }) {
   const c = useColors();
-  return <Text accessibilityRole="header" testID={testID} style={[styles.heading, { color: c.onSurface }]}>{children}</Text>;
+  const sc = useScale();
+  return <Text accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
 export function Banner({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
@@ -89,10 +112,11 @@ function ErrorIcon() {
 export function BackButton({ onPress, testID }: { onPress: () => void; testID?: string }) {
   const { t } = useTranslation();
   const c = useColors();
+  const sc = useScale();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} testID={testID} onPress={onPress} style={[styles.button, { borderColor: 'transparent', flexDirection: 'row', alignSelf: 'flex-start' }]}>
-      <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[2] }]}>{t('common.iconBack')}</Text>
-      <Text style={[styles.buttonText, { color: c.primary }]}>{t('common.back')}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} testID={testID} onPress={onPress} style={[styles.button, { minHeight: sc.buttonMin, borderColor: 'transparent', flexDirection: 'row', alignSelf: 'flex-start' }]}>
+      <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: c.primary, marginRight: space[2] }]}>{t('common.iconBack')}</Text>
+      <Text style={[styles.buttonText, sc.label, { color: c.primary }]}>{t('common.back')}</Text>
     </Pressable>
   );
 }
@@ -167,6 +191,7 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 type Kind = 'primary' | 'outlined' | 'text';
 export function Button({ kind, label, onPress, testID, disabled, icon, danger }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean }) {
   const c = useColors();
+  const sc = useScale();
   const accent = danger ? c.error : c.primary;
   const bg = kind === 'primary' ? accent : 'transparent';
   const fg = kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
@@ -174,10 +199,10 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger }:
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled ? undefined : onPress}
-      style={[styles.button, { flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent, opacity: disabled ? 0.7 : 1 }]}
+      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent, opacity: disabled ? 0.7 : 1 }]}
     >
-      {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
-      <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+      {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
+      <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }
