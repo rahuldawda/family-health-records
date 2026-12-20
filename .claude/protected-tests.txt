@@ -196,3 +196,4 @@ backend/supabase/tests/STORY-064_managed_visibility_security.test.sql
 backend/supabase/functions/tests/STORY-064.create-profile-limits.int.test.ts
 backend/supabase/tests/STORY-065_handover_email.test.sql
 backend/supabase/functions/tests/STORY-065.handover-email.int.test.ts
+docs/testing/s3-protected-amendments/amend-handover-email.mjs
