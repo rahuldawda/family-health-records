@@ -228,6 +228,11 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('rest/v1/rpc/set_my_ui_mode', accessToken, { p_mode: mode });
       return r.ok;
     },
+    /** `record_export` (SR-17, backend migration 20261221110000): logs the owner's family export. No parameters, returns void; 42501 means the caller is not an owner. Any failure is `false`, and the export is then refused. */
+    async recordExport(accessToken: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/record_export', accessToken, {});
+      return r.ok;
+    },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
       const r = await post('list-invites', accessToken, { group_id: i.groupId });

@@ -113,6 +113,7 @@ dd { margin-inline-start: 0; }
 .btn-back { width: auto; margin-top: 0; }
 .btn-back::before { content: '\2190\00a0' / ''; }
 .row-info::before { content: '\2139\00a0\00a0' / ''; }
+.row-download::before { content: '\2193\00a0\00a0' / ''; }
 
 /* Long words (and the en-XA padding) wrap instead of widening the page (WCAG 1.4.10 reflow). */
 body { overflow-wrap: anywhere; }
