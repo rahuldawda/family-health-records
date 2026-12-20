@@ -48,7 +48,7 @@ repeating the four steps.
 | B2 | Turning the lock off failed silently | Resolved. `decideLockToggleWithReason` gives `needs_screen_lock` and `not_confirmed` (tested in `STORY-078.lock-reason.test.ts`). The 72 dp row is one switch target. The description and "Then come back and turn this on." are added |
 | B3 | No on-screen Back, screens not wired in | Resolved. `AppRoot.tsx` wires every screen. A labelled `BackButton` is on Settings, Your privacy, Policy and Use an invite |
 | B4 | "I have an invite link or QR code" with no scanner | Resolved in `502556f`. The button and the SI-4 how-to say "I have an invite link". The SI-10 title is "Use an invite" |
-| B5 | Web sign-in pages not at the Calm scale | Resolved. `.page-calm` gives 22 px text and 64 px targets on SI-1, SI-2, sign-in-again, SI-3 and SI-4. Confirmed in the screenshots |
+| B5 | Web sign-in pages not at the Calm scale | Resolved. `.page-calm` gives 22 px text and 64 px targets on SI-1, SI-2, sign-in-again, SI-3 and SI-4. Confirmed in the screenshots (superseded 20 Dec 2026 by the owner's option B: `.page-calm` is removed, these pages are Standard; see the fourth pass) |
 
 ## Findings
 
@@ -102,7 +102,7 @@ repeating the four steps.
 8. **Android Settings lock row, `LockSettings.tsx`.**
    - The inner `Switch` keeps its own `accessibilityLabel`, so TalkBack may focus the row and the switch separately.
      Hide it with `importantForAccessibility="no-hide-descendants"` on the wrapper.
-   - "On"/"Off" use a hard-coded `fontSize: 22`. Use `typeCalm.body`.
+   - "On"/"Off" use a hard-coded `fontSize: 22`. Use `typeCalm.body`. (Since 20 Dec 2026, option B: `type.body`.)
 9. **Both apps, Your privacy loading state.** `HomeBlank` (Android) and `PrivacySettingsPage` (web) show
    "Checking your invite..." (`signin.invite.loading`) while the consent record loads. Wrong words in the wrong place.
    Add `common.loading` "Loading...". Hurts: anyone opening Your privacy.
@@ -138,7 +138,7 @@ repeating the four steps.
 
 ## Consistency (Android vs web)
 - Screen IDs, titles, keys and order match.
-- Both use the Calm scale on the sign-in and invite screens.
+- Both use the Calm scale on the sign-in and invite screens. (Superseded 20 Dec 2026: both now use the Standard scale there, owner decision option B; see the fourth pass.)
 - Both offer "Not now" on a failed invite check.
 - Both keep consent after a failed join: Android stays on CN-4; web resumes from SI-2.
 - Differences still open: findings 4, 7 and 11.
@@ -196,3 +196,37 @@ Phone 360 x 640 dp, light theme, at font scale 1.0 unless marked. Marked [2.0] m
 
 Copy that must wait for compliance is unchanged from the second pass: the 8 placeholders, the G25 promise keys, and the
 Gemini Nano sentence.
+
+## Fourth pass, 20 Dec 2026: owner decision "option B" supersedes the Calm-for-everyone approval
+
+The owner chose option B (20 Dec 2026, "Go with option B") over my recommendation C. Every screen shown before a person
+has chosen a look uses the Standard scale (body 18 sp, `type.*`, 56 dp main buttons); the Calm scale applies only after
+Calm is chosen at setup (CM-1). This supersedes my earlier approvals of the Calm scale on the pre-choice screens: B5 above,
+finding 8's `typeCalm.body`, the "Calm scale" consistency line, and finding 3 of the sign-in spec review
+(`reviews/sign-in-and-invites.md`). The owner's decision is fixed; I do not re-open it.
+
+Reviewed: `13b03c8` (code), `f524d7c`, `9a2bb94`, `c774f7f` (specs), on `int/s2` at `af37b3a`. `pnpm typecheck` and
+`pnpm lint` pass at `af37b3a`. New Android screenshots (label design-screenshots) were not yet available to me.
+
+Verdict: code APPROVED. Specs: CHANGES NEEDED, 1 item (D1), a one-line doc fix.
+
+| # | Screen | Finding | Hurts | State |
+|---|---|---|---|---|
+| D1 | Web FS-1, `web/family-setup.md` "Calm Mode on web" | Still says "FS-1 at `type.calm.*` with 64 px buttons, date boxes 64 px high". Mobile FS-1 (`9a2bb94`) now says Standard before a look is chosen. The last Calm-for-everyone line in docs/design; web and mobile disagree (check 4) | The developer who builds FS-1 on web | Blocking for the docs (web designer) |
+| D2 | Mobile SI-5 and SI-6, `mobile/sign-in-and-invites.md` | Calls SI-5 and SI-6 pre-choice screens, but a person who chose Calm also sees them (session ended; removed). The web line "a Calm user who lands on SI-5 still sees Standard, because the page is outside the app" is accepted; mobile should say the same, and both should name SI-6 too | Developers (ambiguous for a Calm user) | Non-blocking (both designers) |
+| D3 | Both, button labels | Android `Button` uses `type.label` (16 sp); web `.btn` inherits body (18 px). Same token on both: `type.label` per tokens.md 5.2, unless the designers change the token | Consistency | Non-blocking (react-developer) |
+| D4 | Both, 56 dp main buttons and fields | No token: `kit.tsx` has a local `MAIN_BUTTON_MIN_HEIGHT = 56`, two more literal 56s on Android and three `56px` on web. Add `size.targetMain: 56` to `packages/ui/src/tokens.ts`, publish `--size-target-main`, replace the six literals, and add the row to tokens.md 6 (`size.target.main`). Follow-up in slice 2, not this PR: pixels do not change, and the screenshots now running stay valid | Drift between apps | Non-blocking, before slice 2 closes |
+| D5 | Android `kit.tsx` `BackButton` comment | Still says "64 dp"; it is 56 now | Readers of the code | Non-blocking |
+| D6 | `e2e/mobile/STORY-067-accept-invite.yaml`, `STORY-091-consent.yaml` comments | Say "Calm sizes" on the CI emulator. Comment only; protected files (qa-lead) | None | Non-blocking |
+| D7 | `docs/OWNER_DECISIONS.md` | Has no entry for the 20 Dec 2026 option B decision that five specs now cite (team lead) | Traceability | Non-blocking |
+
+Checked and passing:
+- 48 dp minimum holds: main buttons, fields and the CN-2 tick row are 56; the lock row is 72; web links keep
+  `--size-target` (48). Text still follows the phone's font scale and browser zoom to 200%.
+- Nothing else in `docs/design`, `apps` or `packages` still says Calm for everyone. `typeCalm`, `targetCalm` and the
+  `--type-calm-*` CSS variables stay, for Calm Mode after CM-1.
+- Lock screen (CM-6): Standard today, "follows the chosen look" once CM-1 exists. Consistent with tokens.md.
+- Consent: first join Standard on both; re-consent and CN-5 to CN-7 in the chosen look on both.
+- Public pages: signed-out visitors Standard; a signed-in Calm reader gets Calm. Consistent with web calm-mode.md.
+- Mobile screenshots: the list above still applies, now at the Standard scale. Finding 13 (buttons scroll at 200%) is
+  decided from those screenshots as before.
