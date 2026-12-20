@@ -264,6 +264,9 @@ export async function expectNoHorizontalOverflow(page: Page, label: string): Pro
 /** Every word of 3+ letters on the screen is accented in en-XA, so a plain-ASCII word is a string that bypassed the catalogue. `allow` lists synthetic names shown on purpose. */
 export async function expectNoPlainEnglish(page: Page, label: string, allow: string[] = []): Promise<void> {
   let text = (await page.locator('main, [role="dialog"], [role="alertdialog"]').allInnerTexts()).join(' ');
+  // the invite link on SI-8 is data too: a URL and a random token, not a catalogue string (everything else stays strict)
+  for (const link of await page.getByTestId('invite-link').allInnerTexts()) if (link.trim() !== '') text = text.replaceAll(link.trim(), ' ');
+  text = text.replace(/\bhttps?:\/\/\S+/g, ' ');
   for (const a of allow) text = text.replaceAll(a, ' ');
   // dates are data, not catalogue strings: en-XA transforms templates only, and the month names come from Intl (packages/i18n formatDate)
   text = text.replace(/\b\d{1,2} [A-Z][a-z]{2,4} \d{4}\b/g, ' ');
