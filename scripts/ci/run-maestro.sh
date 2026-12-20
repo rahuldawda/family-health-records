@@ -61,6 +61,35 @@ select_app_links() {
 }
 select_app_links
 
+# Maestro driver warm-up (both boots). Three runs in about 14 failed within 2 to 3 s with no maestro.log, no crash and the launcher in front,
+# some with "adb: device offline": the on-device driver never started. Start it once, harmlessly, before the first real flow, after
+# the device is online and has finished booting. This only warms up and REPORTS: a failure is a warning, never a job failure.
+warm_up_driver() {
+  local t0=$SECONDS up=0
+  adb wait-for-device
+  for _ in $(seq 1 60); do
+    if [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; then up=1; break; fi
+    sleep 2
+  done
+  [ "${up}" = "1" ] || echo "::warning title=Maestro warm-up::sys.boot_completed was not 1 after 120 s; trying the warm-up anyway"
+  if timeout 60 maestro hierarchy > /dev/null 2>&1; then
+    echo "Maestro driver warm-up: maestro hierarchy ok in $((SECONDS - t0)) s"
+  else
+    # `maestro hierarchy` may not exist or may fail: a one-step flow that only opens the Settings app does the same job.
+    local flow="${RUNNER_TEMP:-/tmp}/maestro-warmup.yaml"
+    printf 'appId: com.android.settings\n---\n- launchApp\n' > "${flow}"
+    if timeout 60 maestro test "${flow}" > /dev/null 2>&1; then
+      echo "Maestro driver warm-up: inline flow ok in $((SECONDS - t0)) s"
+    else
+      echo "::warning title=Maestro warm-up failed::neither maestro hierarchy nor a one-step flow worked within 60 s each (${MODE} boot, $((SECONDS - t0)) s)."
+    fi
+    rm -f "${flow}"
+  fi
+  adb shell input keyevent 3 > /dev/null 2>&1 || true # back to the launcher, so the first flow starts from a known screen
+  bash scripts/ci/timing.sh mark "maestro driver warm-up (${MODE}, $((SECONDS - t0)) s)"
+}
+warm_up_driver
+
 current_locale() { # the locale the framework applied, as "en-rXA"
   adb shell am get-config 2> /dev/null | tr -d '\r' | grep -m1 -oE '(^|[-: ])[a-z]{2}-r[A-Z]{2}($|-)' | grep -oE '[a-z]{2}-r[A-Z]{2}' || true
 }
@@ -96,16 +125,35 @@ dump_diagnostics() { # $1: flow name
   } || true
 }
 
+START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
-  local rc=0
-  timeout "${FLOW_TIMEOUT:-120}" maestro test \
-    --format junit \
-    --output "${MAESTRO_OUT}/${name}.xml" \
-    --debug-output "${MAESTRO_OUT}/${name}-debug" \
-    "$@" \
-    "${FLOW_DIR}/${name}.yaml" || rc=$?
-  if [ "${rc}" -ne 0 ]; then dump_diagnostics "${name}"; return "${rc}"; fi
+  local rc=0 attempt dbg="${MAESTRO_OUT}/${name}-debug"
+  for attempt in 1 2; do
+    rc=0
+    timeout "${FLOW_TIMEOUT:-120}" maestro test \
+      --format junit \
+      --output "${MAESTRO_OUT}/${name}.xml" \
+      --debug-output "${dbg}" \
+      "$@" \
+      "${FLOW_DIR}/${name}.yaml" || rc=$?
+    [ "${rc}" -eq 0 ] && break
+    dump_diagnostics "${name}"
+    # Retry only a flow that never started: Maestro wrote no maestro.log for it. A flow that started and failed is never retried
+    # (TEST_STRATEGY 14), so a real failure cannot be hidden by this.
+    if [ "${attempt}" = "1" ] && ! find "${dbg}" -name maestro.log -size +0 2> /dev/null | grep -q .; then
+      echo "::warning title=Maestro did not start::retrying ${name} once"
+      START_RETRIES="${START_RETRIES} ${name}"
+      echo "start-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
+      if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        printf '\n**Maestro did not start for %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
+      fi
+      rm -rf "${dbg}"
+      adb wait-for-device
+      continue
+    fi
+    return "${rc}"
+  done
   bash scripts/ci/timing.sh mark "flow ${name}"
 }
 
@@ -262,6 +310,8 @@ else
     quarantine_result="FAIL (HARNESS): could not set the identity or seed member sister"
   elif run_flow "STORY-093-pseudo-locale"; then
     quarantine_result="PASS"
+    # A pass after a start-retry is a pass, but it must not count towards the 10 clean runs that un-quarantine this flow.
+    case "${START_RETRIES}" in *STORY-093-pseudo-locale*) quarantine_result="PASS (after a Maestro start-retry: NOT a clean run, do not count)" ;; esac
   elif grep -q "Assertion" "${MAESTRO_OUT}/STORY-093-pseudo-locale.xml" 2> /dev/null; then
     quarantine_result="FAIL (FLOW)"
     echo "::warning title=Pseudo-locale assertion failed::STORY-093 on Android failed an assertion (not the harness). Open an issue (see issue #3)."
