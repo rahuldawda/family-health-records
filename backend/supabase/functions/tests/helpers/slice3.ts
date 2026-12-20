@@ -98,7 +98,7 @@ export async function restoreWorld(db: Db, w: World): Promise<void> {
     update public.memberships set role = 'viewer' where account_id = '${w.V.userId}';
     update public.memberships set role = 'owner' where account_id = '${w.O.userId}';
     delete from public.activity_log;
-    delete from public.invites where used_at is null;`);
+    delete from public.invites where used_at is null or refused_reason is not null;`);
 }
 
 /** POST to an Edge Function with an actor's access token (or none). */

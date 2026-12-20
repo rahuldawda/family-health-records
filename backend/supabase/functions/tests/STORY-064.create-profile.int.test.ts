@@ -42,7 +42,7 @@ describe('STORY-064 managed adult (AC1-AC5, AC10)', () => {
     expect(body.status).toBe('active');
     expect(await db.rows(`select account_id is null, managed_by, relationship, full_name, date_of_birth::text, group_id from public.profiles where id = '${body.profile_id}'`)).toEqual([['true', w.O.userId, 'grandparent', 'Ganga Grandma', adultDob, w.g1]]);
     expect(await db.rows(`select kind, capacity, account_id, method, text_version, withdrawn_at is null, evidence_document_id is null from public.consent_records where subject_profile_id = '${body.profile_id}'`)).toEqual([['managed_adult', 'caregiver_on_behalf', w.O.userId, 'oral', ADULT_TEXT, 'true', 'true']]);
-    expect(await db.rows(`select count(*) from public.activity_log`)).toEqual([['0']]);
+    expect(await db.rows(`select count(*) from public.activity_log where action not in ('join', 'handover')`)).toEqual([['0']]); // buildWorld's own join entries are there
   });
 
   it('STORY-064 AC1 signed_form is accepted too', async () => {

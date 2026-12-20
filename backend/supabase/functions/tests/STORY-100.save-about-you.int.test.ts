@@ -106,7 +106,8 @@ describe('STORY-100 AC5 an adult date of birth', () => {
     const other = await save(a, { full_name: 'Age Person Twice', date_of_birth: '2015-01-01' });
     expect(other.status).toBe(409);
     expect(await other.json()).toEqual({ error: 'already_saved' });
-    expect((await traces(a)).every((c) => c >= 1)).toBe(true);
+    const t = await traces(a);
+    expect(t.filter((_, i) => i !== 5).every((c) => c >= 1), `rows per table: ${t.join(',')} (index 5, the invite claim, is deleted at redeem)`).toBe(true);
   });
 
   it('STORY-100 no, garbage or publishable-key-only bearer is 401 and writes nothing; a non-member is 404', async () => {
@@ -150,7 +151,8 @@ describe('STORY-100 AC1 AC11 get-about-you prefills FS-1', () => {
 describe('STORY-100 AC8 under 18: nothing is kept', () => {
   it('STORY-100 AC8 the answer is 403 under_18 and no row about the person remains, in any of the tables', async () => {
     const a = await joiner();
-    expect((await traces(a)).every((c) => c >= 1), 'setup: the joiner has rows everywhere').toBe(true);
+    const t = await traces(a);
+    expect(t.filter((_, i) => i !== 5).every((c) => c >= 1), `setup: the joiner has rows everywhere; per table: ${t.join(',')} (index 5, the invite claim, is deleted at redeem)`).toBe(true);
     const res = await save(a, { full_name: 'Age Person Young', date_of_birth: '2012-05-17' });
     expect(res.status).toBe(403);
     const text = await res.text();

@@ -76,7 +76,7 @@ describe('R13 creating a handover invite needs the person\'s email', () => {
     const noEmail = await invite(w.O, { claim_profile_id: await managed() });
     expect(noEmail.status).toBe(400);
     expect(await noEmail.json()).toEqual({ error: 'invalid_email' });
-    expect(await db.rows(`select count(*) from public.invites where claim_profile_id is not null`)).toEqual([['0']]);
+    expect(await db.rows(`select count(*) from public.invites where claim_profile_id is not null and used_at is null`)).toEqual([['0']]);
   });
 
   it('R13 the other checks still come with it: a member is 403, another family 404, a child 403 under_18, a profile with an account 409, and a good email does not change that', async () => {
@@ -89,7 +89,7 @@ describe('R13 creating a handover invite needs the person\'s email', () => {
     expect(await r.json()).toEqual({ error: 'handover_invalid' });
     const kid = (await db.rows(`select id from public.profiles where full_name = 'Bound Kid'`))[0]?.[0] ?? (await db.rows(`insert into public.profiles (group_id, full_name, date_of_birth, managed_by, relationship) values ('${w.g1}', 'Bound Kid', current_date - interval '5 years', '${w.C.userId}', 'child') returning id`))[0]![0]!;
     expect((await handover(kid, 'a@example.test')).status).toBe(403);
-    expect(await db.rows(`select count(*) from public.invites where claim_profile_id is not null`)).toEqual([['0']]);
+    expect(await db.rows(`select count(*) from public.invites where claim_profile_id is not null and used_at is null`)).toEqual([['0']]);
   });
 });
 

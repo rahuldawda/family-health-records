@@ -29,6 +29,7 @@ describe('L6 the link is never cached', () => {
 
 describe('L5 the hourly limit', () => {
   it('L5 the owner can create 20 invites in an hour; the 21st is 429 rate_limited and writes nothing', async () => {
+    const base = Number((await db.rows(`select count(*) from public.invites`))[0]![0]); // the world's own invites are already there
     for (let i = 1; i <= 20; i++) {
       const res = await create(w.O);
       expect(res.status, `invite ${i}`).toBe(200);
@@ -37,7 +38,7 @@ describe('L5 the hourly limit', () => {
     const res = await create(w.O);
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: 'rate_limited' });
-    expect(await db.rows(`select count(*) from public.invites`)).toEqual([['20']]);
+    expect(await db.rows(`select count(*) from public.invites`)).toEqual([[String(base + 20)]]);
     expect(await db.rows(`select count(*) from public.activity_log where action = 'invite'`)).toEqual([['20']]);
   });
 
