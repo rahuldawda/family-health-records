@@ -1,0 +1,9 @@
+# Slice 3 step: from Home to Activity (SC-4): More tab, Activity row. Words, not ids, as in open-family.yaml.
+appId: dev.fhr.app
+---
+- tapOn: "More"
+- tapOn: "Activity"
+- extendedWaitUntil:
+    visible:
+      id: activity-title
+    timeout: 20000
