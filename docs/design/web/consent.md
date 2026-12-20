@@ -63,7 +63,7 @@ Same two steps as mobile: step 1 body, bullets, outlined "Download my data first
 Re-consent after a policy change (whether a notice is enough instead of re-consent is for the privacy lawyer, CONSENT.md): the same CN-1 to CN-3 pages with the heading "We changed our privacy policy".
 
 ## Calm Mode on web
-Same screens at `type.calm.*`, 64 px buttons, one idea per page; CN-7 uses two plain confirmations (second: "Last check: your own reports will be removed for good. Delete?"). The 1280 step list and summary card are not shown in Calm (single column only), because extra panels are noise for the first-time 70-year-old.
+Consent at first join happens before the person has chosen a look, so it uses the STANDARD scale (`type.body` 18 px, Standard type tokens, 56 px buttons; layouts above), for everyone (owner decision of 20 Dec 2026, option B). The Calm variant below applies only to people who have already chosen Calm at setup (for example CN-5 to CN-7 opened from Settings, or consent shown again later): same screens at `type.calm.*`, 64 px buttons, one idea per page; CN-7 uses two plain confirmations (second: "Last check: your own reports will be removed for good. Delete?"). The 1280 step list and summary card are not shown in Calm (single column only), because extra panels are noise for the first-time 70-year-old.
 
 ## Zoom, motion
 200% zoom: the single column; buttons stack; nothing pinned (the web page scrolls as one document), reasons lines stay next to their buttons. Reduced motion: no transitions between steps; the step change is a page change with focus on the h1. Reading level and text sizes as mobile.
