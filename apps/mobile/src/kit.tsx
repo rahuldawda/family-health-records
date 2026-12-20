@@ -102,14 +102,14 @@ export function BackButton({ onPress, testID }: { onPress: () => void; testID?: 
 /** A labelled text field: the visible label above, the same words for the screen reader, 56 dp tall. */
 export function Field(p: {
   label: string; value: string; onChangeText: (v: string) => void; testID?: string; invalid?: boolean;
-  keyboardType?: 'default' | 'numeric'; autoComplete?: 'name' | 'off'; maxLength?: number;
+  keyboardType?: 'default' | 'numeric' | 'email-address'; autoComplete?: 'name' | 'off'; maxLength?: number; onBlur?: () => void;
 }) {
   const c = useColors();
   return (
     <View>
       <Text style={[styles.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
       <TextInput
-        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength}
+        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onBlur={p.onBlur} autoCapitalize="none" autoCorrect={false}
         style={{
           minHeight: STANDARD_SCALE.fieldMinHeight, fontSize: STANDARD_SCALE.bodySize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
           borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3],

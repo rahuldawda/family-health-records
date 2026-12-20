@@ -52,7 +52,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [reading, setReading] = useState(false);
   const [ticks, setTicks] = useState({ capacity: false, agreed: false, parent: false, agree: false });
   const [method, setMethod] = useState<AgreeMethod | null>(null);
-  const [invite, setInvite] = useState<{ role: InviteRole | null; handover: boolean; forId: string | null; adult: boolean }>({ role: null, handover: false, forId: null, adult: false });
+  const [invite, setInvite] = useState<{ role: InviteRole | null; handover: boolean; forId: string | null; adult: boolean; email: string; rejected: boolean }>({ role: null, handover: false, forId: null, adult: false, email: '', rejected: false });
   const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [doneName, setDoneName] = useState<string | null>(null);
@@ -201,16 +201,16 @@ export function FamilyFlow(p: FamilyFlowProps) {
       <InviteCreateScreen
         people={f.managed} role={invite.role} handover={invite.handover} forPersonId={invite.forId} adultTicked={invite.adult} online={online}
         status={busy === 'working' ? 'creating' : busy === 'failed' ? 'failed' : 'idle'} onBack={toList}
-        onRole={(role) => setInvite({ ...invite, role })} onForPerson={(forId) => setInvite({ ...invite, forId })} onTick={(adult) => setInvite({ ...invite, adult })}
-        onHandover={(handover) => setInvite({ ...invite, handover, forId: handover ? invite.forId : null })}
+        onRole={(role) => setInvite({ ...invite, role })} onForPerson={(forId) => setInvite({ ...invite, forId, email: '', rejected: false })} email={invite.email} emailRejected={invite.rejected} onEmail={(email) => setInvite({ ...invite, email, rejected: false })} onTick={(adult) => setInvite({ ...invite, adult })}
+        onHandover={(handover) => setInvite({ ...invite, handover, forId: handover ? invite.forId : null, email: '', rejected: false })}
         onCreate={() => {
           if (!invite.role) return;
           const role = invite.role;
           setBusy('working');
           void (async () => {
             const token = await getToken();
-            const r = token ? await api.createInvite(token, { groupId: f.groupId, role, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined }) : null;
-            if (r && r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false }); setBusy('idle'); setSub({ k: 'ready', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else setBusy('failed');
+            const r = token ? await api.createInvite(token, { groupId: f.groupId, role, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined, handoverEmail: invite.handover && invite.forId ? invite.email : undefined }) : null;
+            if (r && r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false, email: '', rejected: false }); setBusy('idle'); setSub({ k: 'ready', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else if (r && !r.ok && r.code === 'invalid_email') { setInvite((x) => ({ ...x, rejected: true })); setBusy('idle'); } else setBusy('failed');
           })();
         }}
       />

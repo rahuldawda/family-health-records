@@ -91,10 +91,11 @@ export function createFamilyApi(o: BackendOptions) {
       return r.ok ? { ok: true } : fail(r);
     },
     /** `create-invite` (owner only). The age confirmation is always sent as true: the screen does not let the owner press without the tick.
-     *  Codes: forbidden, not_found, invalid_role, adult_not_confirmed, handover_invalid, under_18. */
-    async createInvite(accessToken: string, i: { groupId: string; role: InviteRoleWord; claimProfileId?: string }): Promise<FamilyResult<{ invite: CreatedInvite }>> {
+     *  Codes: forbidden, not_found, invalid_role, adult_not_confirmed, handover_invalid, invalid_email, under_18. */
+    async createInvite(accessToken: string, i: { groupId: string; role: InviteRoleWord; claimProfileId?: string; handoverEmail?: string }): Promise<FamilyResult<{ invite: CreatedInvite }>> {
       const body: Record<string, unknown> = { group_id: i.groupId, role: i.role, confirmed_adult: true };
-      if (i.claimProfileId) body.claim_profile_id = i.claimProfileId;
+      // The email goes only with a handover (a claimed profile); an ordinary invite sends none. It is never kept or logged here.
+      if (i.claimProfileId) { body.claim_profile_id = i.claimProfileId; body.handover_email = (i.handoverEmail ?? '').trim(); }
       const r = await post('create-invite', accessToken, body);
       if (!r.ok) return fail(r);
       return { ok: true, invite: { inviteId: str(r.json.invite_id), link: str(r.json.link), expiresOn: dayInIndia(str(r.json.expires_at)), role: str(r.json.role) } };

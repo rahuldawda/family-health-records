@@ -60,7 +60,18 @@
       "creating": "Creating invite...",
       "reasonRole": "Choose a role first",
       "reasonAdult": "Tick that this person is 18 or older",
-      "failed": "We could not make the invite. Try again."
+      "failed": "We could not make the invite. Try again.",
+      "email": {
+        "label": "Their Google email",
+        "help": "Use the Google account {{name}} will sign in with.",
+        "error": {
+          "empty": "Their Google email is needed",
+          "invalid": "This does not look like an email. Check it and try again."
+        }
+      },
+      "reason": {
+        "email": "Add their Google email"
+      }
     },
     "ready": {
       "title": "Invite ready",
