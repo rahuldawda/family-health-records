@@ -22,7 +22,7 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 | `.github/workflows/ci.yml` | The `changes` job, the eight required jobs and `report-failure`. Triggers: `pull_request`, `push` to `main`, and a nightly `schedule`. |
 | `.github/actions/setup/action.yml` | Local composite action: pnpm, Node (from `.nvmrc`), pnpm store cache, Turborepo cache, `pnpm install --frozen-lockfile`. |
 | `.github/dependabot.yml` | Weekly grouped updates: npm (root workspace and `fixtures/generator`) and GitHub Actions. |
-| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`. |
+| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof). |
 
 ## Rules every job follows
 - `permissions: {}` at the top of the workflow. Each job grants `contents: read` only; `security` also gets
@@ -158,7 +158,7 @@ Gradle and AVD caches.
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
 | `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
-| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 22.4 min (PR #9, run 50524982072: Gradle, pnpm and AVD caches hit; the Gradle build still 12.6 min, mostly native compilation; emulator and Maestro about 9 min). Both are before the second boot added for issue #3. The long pole; see "Budget risk" |
+| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
@@ -332,7 +332,21 @@ consent), never by direct inserts. `seed_joined` = `maestro-seed.ts seed-joined`
 | 4. `STORY-085-google-signin` | none | joined (from step 3) | signs in as her, then as `stranger` and `cancel` |
 | 5. `STORY-078-app-lock` (PIN 1234 set and cleared around it) | none | joined | needs a signed-in member |
 | 6. `STORY-078-lock-after-5-min` | none | joined | nightly only (`RUN_NIGHTLY=1`) |
+| 6a. `STORY-100-about-you` (slice 3) | `seed-slice3.ts seed-unconfirmed`, then `set_identity sister` | joined, FS-1 not done | always runs. Sets `FLOW_TIMEOUT=240` |
+| 6b. `STORY-100-under-18` | `seed-unconfirmed` again (6a confirmed her), `set_identity sister` | joined, FS-1 not done | always runs; the account is deleted by the flow |
+| 6c. `STORY-062-transfer-ownership`, `STORY-064-add-managed-profile`, `STORY-092-parental-consent` | `seed-owner-family` before each | owner (the stand-in's `owner`), sister, brother, a waiting child | `RUN_NIGHTLY=1` only. The flows sign in themselves (`subflows/sign-in-as.yaml`), so there is no `set_identity` |
+| 6d. `STORY-071-activity-log` | `seed-activity` | as 6c, plus 60 activity entries | `RUN_NIGHTLY=1` only; signs in itself |
+| 6e. `STORY-065-handover`, `STORY-065-handover-under-18` | `seed-handover` before each (prints `HANDOVER_LINK=<INVITE_ORIGIN>/join#t=<token>`, parsed by `seed_handover` like `INVITE_LINK`), then `set_identity sister` | sister has no account yet | `RUN_NIGHTLY=1` only; the flow gets `-e HANDOVER_LINK=...` |
 | 7. `STORY-093-pseudo-locale` (second boot, quarantined) | `seed_joined`, after the reboot | joined, with consent | signs in as her; re-seeded because the English boot leaves the data in whatever state its last flow left; a seeding failure is reported as a harness failure of the quarantined step |
+
+Slice 3 flows run in the English boot after `STORY-078` and before the design screenshots, each blocking. `e2e/support/seed-slice3.ts` seeds them:
+the seeded owner is the stand-in's `owner` (email `owner@example.test`, confirmed, with an `auth.identities` row for the stand-in's `sub`), so no roles
+are swapped and no trigger is bypassed. It assumes the slice 2 amendment (`docs/testing/s3-protected-amendments/amend.mjs`: every joined member confirms their
+age), which lands with PR 3, so the slice 3 flows are green only once it is in.
+
+**When to use the nightly tier on a PR.** `RUN_NIGHTLY=1` (the 5-minute lock flow and the six slice 3 flows above) is set by the nightly run, by the PR
+label **`full-android`** (adding it starts a run; the job timeout is then 45 min, not 30) and by a manual run with the box `nightly_flows` ticked. Use it
+at least once on the slice 3 PR before it merges, and on any PR that changes the Family, Activity or About-you screens; it adds about 20 min.
 
 The "declined leaves nothing" half of STORY-091 AC3 (Not now, No do not join: no auth user, account, profile, membership, claim or consent row) cannot be
 checked separately in the Android run: Maestro cannot query a database, and the flow keeps going to the positive path, so no pause point exists
@@ -414,6 +428,21 @@ preference:
 - **`psql` on the runner:** `scripts/ci/maestro-seed.ts` uses the `psql` that GitHub's ubuntu image ships, as `e2e/support/seed.ts`
   already assumes for `web-e2e`. If it is missing, add the apt install used in the `db` job.
 - **Deploy workflows:** `deploy-backend.yml` runs `check-no-standin-in-artefacts.ts backend/supabase/functions --skip-dir=tests` before it links the project, so a deploy fails if function code carries a test switch. The guard test ignores that literal name (qa-lead, 477717f). A future web deploy or release workflow must do the same on its artefacts.
+
+## CLI telemetry (Supabase CLI 3.7.0)
+
+The CLI bundles `posthog-node`. `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` are set in `ci.yml` (top level) and `deploy-backend.yml`. A blocked
+connection to `eu.i.posthog.com` was seen in the agent sandbox while `supabase functions serve` ran with both set, so either another CLI call ran
+without them or a code path ignores them.
+
+**Proof in the `functions` job** (`scripts/ci/telemetry-trap.sh`, `telemetry-trap.mjs`, test `telemetry-trap.test.mjs`): before `supabase start` the job maps
+five PostHog hostnames (`eu.i`, `us.i`, `eu`, `us`, `app`) to 127.0.0.1 and ::1 in `/etc/hosts` and listens on port 443 there. The last step fails the job
+if anything connected (it prints a count, never the bytes). This holds whatever the CLI does internally, for every CLI call in the job (`start`, `status`,
+`functions serve`). It does not cover other hostnames or a hard-coded IP: a clean result means "no connection to these hosts", nothing more.
+
+**`SUPABASE_TELEMETRY_DEBUG=1` is not used.** I could not read what it prints: the CLI binary and source are not reachable from this sandbox (GitHub access to
+`supabase/cli` is not enabled here), and I did not guess its output format or whether debug mode still sends. If the owner wants it, run one
+`SUPABASE_TELEMETRY_DEBUG=1 supabase status --workdir backend` on a runner, read what it prints, and only then make a check from that text.
 
 ## How to re-run
 - One failed job: on the run page, "Re-run failed jobs" (or `gh run rerun <run-id> --failed`). A flaky pass must be

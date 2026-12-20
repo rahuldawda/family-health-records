@@ -4,7 +4,7 @@
 # Maestro and adb are on PATH. The slice 2 flows (english boot) also need: STANDIN_URL (the stand-in as the runner sees it),
 # SUPABASE_DB_URL, INVITE_ORIGIN, psql, and the local backend, stand-in and E2E APK that the `android` job starts (docs/CI.md).
 # The backend and the stand-in stay up for the pseudo boot too: its flow signs in as member "sister", who the english boot created.
-# RUN_NIGHTLY=1 adds the 5-minute lock flow.
+# RUN_NIGHTLY=1 adds the 5-minute lock flow and six of the eight slice 3 flows (the two STORY-100 flows always run).
 # Two emulator boots (issue #3: the mid-run zygote restart and its home-made readiness probe were flaky):
 #   english: the AVD snapshot boot, English system locale: STORY-095 smoke, then design screenshots.
 #   pseudo:  a second boot (snapshot load is fine; the workflow passes -no-snapshot-save so the en-XA
@@ -177,6 +177,18 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
   [ -n "${INVITE_LINK:-}" ] && [ -n "${USED_INVITE_LINK:-}" ]
 }
 
+# Slice 3 flows (family setup). Seeds come from e2e/support/seed-slice3.ts (needs the same environment as maestro-seed.ts, plus INVITE_ORIGIN for
+# the handover). Order per flow: seed, then set_identity (only where the flow does not sign in itself), then run_flow. The owner-family flows
+# and the activity flow sign in themselves (subflows/sign-in-as.yaml), so no set_identity for them.
+seed_s3() { node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
+seed_handover() { # exports HANDOVER_LINK; the seed prints nothing else on stdout
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in HANDOVER_LINK) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-slice3.ts seed-handover)
+  [ -n "${HANDOVER_LINK:-}" ]
+}
+
 shoot() {
   sleep 3
   adb exec-out screencap -p > "${MAESTRO_OUT}/screens/$1.png" || true
@@ -247,6 +259,33 @@ if [ "${MODE}" = "english" ]; then
     FLOW_TIMEOUT=420 run_flow "STORY-078-lock-after-5-min"
   fi
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  # Slice 3 flows, English boot, before the design screenshots (they re-seed anyway). Always: the two STORY-100 flows (about 2.5 min together).
+  # Nightly tier (RUN_NIGHTLY=1: the nightly run, the PR label full-android, or a manual run with nightly_flows): the other six. Each flow is
+  # blocking, as the slice 2 flows are. Every seed wipes the database, so the order here does not matter to the data.
+  export FLOW_TIMEOUT=240
+  seed_s3 seed-unconfirmed
+  set_identity sister
+  run_flow "STORY-100-about-you"
+  seed_s3 seed-unconfirmed # the first flow confirmed her age: this one needs the gate closed again
+  set_identity sister
+  run_flow "STORY-100-under-18"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    seed_s3 seed-owner-family
+    run_flow "STORY-062-transfer-ownership"
+    seed_s3 seed-owner-family
+    run_flow "STORY-064-add-managed-profile"
+    seed_s3 seed-owner-family
+    run_flow "STORY-092-parental-consent"
+    seed_s3 seed-activity
+    run_flow "STORY-071-activity-log"
+    seed_handover
+    set_identity sister
+    run_flow "STORY-065-handover" -e "HANDOVER_LINK=${HANDOVER_LINK}"
+    seed_handover
+    set_identity sister
+    run_flow "STORY-065-handover-under-18" -e "HANDOVER_LINK=${HANDOVER_LINK}"
+  fi
+  bash scripts/ci/timing.sh mark "slice 3 flows"
   export FLOW_TIMEOUT=120
   # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
   # run with the box ticked, or the nightly (ci.yml sets DESIGN_SCREENS=1). They added about 2.5 min to the PR run.

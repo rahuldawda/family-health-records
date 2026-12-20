@@ -9,7 +9,7 @@ name: ci
 
 on:
   pull_request:
-    # `labeled` so that adding the label design-screenshots starts a run that takes the design screenshots.
+    # `labeled` so that adding the label design-screenshots (or full-android) starts a run that takes the design screenshots (or runs the nightly flows).
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
@@ -20,6 +20,10 @@ on:
     inputs:
       design_screens:
         description: Take the Android design screenshots (adds about 2.5 min to the android job)
+        type: boolean
+        default: false
+      nightly_flows:
+        description: Run the nightly-tier Android flows too (slice 3 family-setup flows, the 5-minute lock flow); adds about 20 min to the android job
         type: boolean
         default: false
 
@@ -343,6 +347,11 @@ jobs:
           version: ${{ env.SUPABASE_CLI_VERSION }}
       - if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh mark "setup and install"
+      # CLI telemetry proof (docs/CI.md): the PostHog hostnames point at a listener on this runner for the rest of the job, and the last step
+      # fails the job if anything connected while DO_NOT_TRACK and SUPABASE_TELEMETRY_DISABLED were set.
+      - name: Telemetry trap, start
+        if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/telemetry-trap.sh start
       - name: Start local Supabase
         if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/start-supabase.sh --workdir backend
@@ -417,6 +426,9 @@ jobs:
         run: pnpm --filter @fhr/ops test:int
       - if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh mark "integration tests"
+      - name: Telemetry trap, check (the CLI sent nothing)
+        if: always() && needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/telemetry-trap.sh check
       - name: Serve log on failure
         if: failure() && needs.changes.outputs.functions != 'false'
         run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
@@ -599,7 +611,7 @@ jobs:
     # net above that for a cold Gradle cache; the job summary shows where the time went.
     # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots and the 5-minute
     # lock flow (about 33 min in all), so they get more room.
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 30 || 45 }}
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 30 || 45 }}
     permissions:
       contents: read
     env:
@@ -607,8 +619,9 @@ jobs:
       # Design screenshots only on request (owner decision 20 Dec 2026): the PR label design-screenshots, or a manual run with the box
       # ticked, and the nightly run (OD-024).
       DESIGN_SCREENS: ${{ ((github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.design_screens) || github.event_name == 'schedule') && '1' || '0' }}
-      # The 5-minute lock flow (STORY-078 AC re-lock) runs only in the nightly run (STATUS follow-up: it had never run).
-      RUN_NIGHTLY: ${{ github.event_name == 'schedule' && '1' || '0' }}
+      # The nightly tier: the 5-minute lock flow (STORY-078 AC re-lock) and the six slice 3 family-setup flows. Runs in the nightly run, on a PR
+      # with the label full-android, and in a manual run with the box nightly_flows ticked.
+      RUN_NIGHTLY: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && '1' || '0' }}
     steps:
       - name: Not affected by this change
         if: needs.changes.outputs.android == 'false'

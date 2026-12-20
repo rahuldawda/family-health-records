@@ -3,7 +3,7 @@
 // in the QA container. Synthetic people only (example.test).
 //
 //   node e2e/support/seed-slice3.ts seed-unconfirmed   sister joined as a member, FS-1 NOT done (the age gate is closed for her)
-//   node e2e/support/seed-slice3.ts seed-owner-family  owner (stand-in identity "owner"), sister (member), brother (caregiver), and one
+//   node e2e/support/seed-slice3.ts seed-owner-family  the seeded owner (the stand-in's "owner"), sister (member), brother (caregiver), and one
 //                                                      child "Kiran Kid" added by brother and waiting for the owner's approval
 //   node e2e/support/seed-slice3.ts seed-handover      owner, plus managed adult "Raj Rao" (no phone) and a handover invite for her new
 //                                                      sign-in; prints HANDOVER_LINK=<origin>/join#t=<token> (nothing else on stdout)
@@ -14,6 +14,7 @@
 // It assumes the amended slice 2 harness (docs/testing/s3-protected-amendments/amend.mjs applied): joinThroughFlow then confirms the member's age.
 import { pathToFileURL } from 'node:url';
 import { joinThroughFlow, requireEnv } from './flow.ts';
+import { IDENTITIES } from './standin-oidc.ts';
 import { IDS, psqlDb, randomToken, resetSql, seedFamilySql, type Db } from './seed.ts';
 
 /** Fixed ids, in the style of the pgTAP fixture (rls_fixture.psql), so nothing here depends on generated values. */
@@ -28,20 +29,15 @@ export const publishManagedTextsSql = () => `
   insert into public.consent_text_versions (kind, text_version) values ('managed_adult', '${TEXT.managed}'), ('parental', '${TEXT.parental}') on conflict do nothing;`;
 
 /**
- * The stand-in identity "owner" cannot be the seeded owner (seeded as owner-seed@example.test, which no identity maps to). So "owner" joins through the
- * real flow as a caregiver, then the roles are swapped. UNVERIFIED: that no trigger blocks a direct role update (session_replication_role = replica
- * is used to be safe; the connection must be a superuser, as the CI database URL is). A cleaner alternative to check first: give the seeded owner
- * the email owner@example.test, email_confirmed_at = now() and an auth.identities row for the stand-in's sub, so that the stand-in sign-in finds the account.
- * The seeded owner stays in the family as "Seed Admin" (a caregiver with no one signing in as them): flows never assert a head count.
+ * The seeded owner IS the stand-in's "owner" (team lead decision, 20 Dec 2026): the seeded auth user gets the stand-in's email, a confirmed email and an
+ * auth.identities row (provider google) for the stand-in's sub, so the real Auth sign-in finds the account. No trigger is bypassed and no roles are swapped.
+ * (resetSql deletes every @example.test auth user, and the identity row goes with it.) The owner's age is already confirmed by seedFamilySql (slice 2 amendment).
  */
-export const promoteOwnerIdentitySql = (ownerAccountId: string) => `
-  begin;
-  set local session_replication_role = replica;
-  update public.memberships set role = 'caregiver' where account_id = '${IDS.owner}';
-  update public.memberships set role = 'owner' where account_id = '${ownerAccountId}';
-  update public.profiles set full_name = 'Seed Admin' where id = '${IDS.ownerProfile}';
-  update public.accounts set display_name = 'Seed Admin' where id = '${IDS.owner}';
-  commit;`;
+export const ownerIdentitySql = () => `
+  update auth.users set email = '${IDENTITIES.owner.email}', email_confirmed_at = now() where id = '${IDS.owner}';
+  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at)
+  values ('${IDENTITIES.owner.sub}', '${IDS.owner}',
+          jsonb_build_object('sub', '${IDENTITIES.owner.sub}', 'email', '${IDENTITIES.owner.email}', 'email_verified', true), 'google', now());`;
 
 /** STORY-100: reopen the age gate for one joined account (the harness's members normally have done FS-1). */
 export const unconfirmAboutYouSql = (accountId: string) => `
@@ -82,11 +78,10 @@ async function ownerFamily(db: Db, withSister = true): Promise<{ owner: string; 
   await db.exec(resetSql());
   await db.exec(seedFamilySql());
   await db.exec(publishManagedTextsSql());
-  const owner = await joinThroughFlow(db, 'owner', 'caregiver');
-  await db.exec(promoteOwnerIdentitySql(owner.userId));
+  await db.exec(ownerIdentitySql());
   const sister = withSister ? (await joinThroughFlow(db, 'sister', 'member')).userId : '';
   const brother = await joinThroughFlow(db, 'brother', 'caregiver');
-  return { owner: owner.userId, sister, brother: brother.userId };
+  return { owner: IDS.owner, sister, brother: brother.userId };
 }
 
 export async function run(cmd: string, db: Db): Promise<void> {
