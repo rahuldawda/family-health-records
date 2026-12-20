@@ -229,3 +229,12 @@ refused refresh goes straight to SI-1 with the "Nothing is saved in this browser
 - `docs/design/web/sign-in-and-invites.md`: the SI-5 row and the Locked state; SI-7 order, reason, picker and the B3 marker; SI-9
   copy and link.
 - `docs/design/tokens.md`: the 6.1 `size.target.main` rule text.
+
+## Answers to web-qa e2e run 1 (20 Dec 2026; specs clarified in the same commit)
+
+1. **FS-4 "Cancel" (STORY-092 AC12).** web-qa's reading is right. "Cancel" never saves. The notice "Ask <child>'s parent or
+   guardian to add them." with "OK" shows only when "I am the parent or legal guardian" is unticked. When it is ticked, "Cancel"
+   goes straight to Family. Written into mobile and web FS-4.
+2. **Offline on web.** Yes. When the browser says it is offline, a screen that cannot load shows its offline wording: Family
+   "Needs a connection" with "Try again"; Activity "Activity is available when online". The load-failed text is only for a request
+   that fails while the browser says it is online. Written into the Offline state of web `family-setup.md`.
