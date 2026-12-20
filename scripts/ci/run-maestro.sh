@@ -30,10 +30,11 @@ adb install -r "${APK_PATH}"
 bash scripts/ci/timing.sh mark "adb install (${MODE})"
 
 # The invite flows open http://10.0.2.2:4173/join#t=... with openLink. Android 12 and later send an unverified http link to the browser
-# (Chrome's first-run screen showed up in run 50541204803's failure) unless the user has selected the app for that host, so select it here.
-# This runs once per boot, right after the install, so the pseudo boot (which reinstalls) gets it too. Nothing in the output is secret.
-# UNVERIFIED: that a bare IP host is accepted. Fallbacks, in order: the verified state with set-app-links, then disabling Chrome for the run
-# (an emulator, so harmless; it only removes the browser that would catch the link).
+# (Chrome's first-run screen showed up in run 50541204803's failure) unless the user has selected the app for that host, so try to select it.
+# Runs once per boot, right after the install, so the pseudo boot (which reinstalls) gets it too. Nothing in the output is secret.
+# UNVERIFIED: that a bare IP host is accepted. This step only tries and REPORTS: Chrome is never disabled (that made runs worse), and which
+# activity the link resolves to is printed so the next failure shows what happened. See the report in the PR for the hostname alternative.
+INVITE_PROBE_URL="${INVITE_ORIGIN:-http://10.0.2.2:4173}/join#t=probe"
 select_app_links() {
   adb shell pm set-app-links-user-selection --user 0 --package "${APP_ID}" true 10.0.2.2 2>&1 | tr -d '\r' || true
   echo "--- pm get-app-links ${APP_ID}"
@@ -43,13 +44,12 @@ select_app_links() {
   if ! grep -q "10.0.2.2" <<< "${links}"; then
     echo "10.0.2.2 is not listed for ${APP_ID}: trying pm set-app-links (verified state)"
     adb shell pm set-app-links --package "${APP_ID}" 2 10.0.2.2 2>&1 | tr -d '\r' || true
-    links="$(adb shell pm get-app-links "${APP_ID}" 2>&1 | tr -d '\r' || true)"
-    echo "${links}"
-    if ! grep -q "10.0.2.2" <<< "${links}"; then
-      echo "still not listed: disabling Chrome for this emulator run so the invite link cannot open in the browser"
-      adb shell pm disable-user --user 0 com.android.chrome 2>&1 | tr -d '\r' || true
-    fi
+    adb shell pm get-app-links "${APP_ID}" 2>&1 | tr -d '\r' || true
   fi
+  echo "--- which activity an http invite link resolves to"
+  adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "${INVITE_PROBE_URL}" 2>&1 | tr -d '\r' || true
+  echo "--- every activity that matches it"
+  adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "${INVITE_PROBE_URL}" 2>&1 | tr -d '\r' || true
 }
 select_app_links
 
@@ -75,6 +75,10 @@ dump_diagnostics() { # $1: flow name
     adb logcat -d -s AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
     echo "--- foreground activity"
     adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
+    echo "--- Maestro's own log, last 40 lines"
+    local f
+    f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
+    if [ -n "${f}" ]; then tail -n 40 "${f}" | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
     echo "--- screen contents (uiautomator): resource-id and text of each node, at most 60"
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
     adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
