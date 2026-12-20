@@ -27,8 +27,11 @@ async function finishSignIn(id: string, nonce: string) {
   return { accessToken: j.access_token, refreshToken: j.refresh_token, userId: j.user.id };
 }
 
+let limiterDb: Db | null = null;
 /** The whole join flow for one person and one raw invite token: prepare-invite, sign-in, redeem-invite. Throws on any failure. */
 export async function joinWithToken(person: Person, token: string, groupId: string): Promise<Actor> {
+  // prepare-invite allows 10 an hour per address and per subject and every test in a run shares one address: start each join from an empty counter table
+  if (limiterDb) await limiterDb.exec('delete from public.rate_limit_hits');
   const nonce = randomToken();
   const id = await mint({ email: person.email, name: person.name, sub: person.sub, nonce: sha256hex(nonce) });
   const p = await prepare(token, id, nonce);
@@ -76,6 +79,7 @@ export interface World {
 }
 /** Two families: G1 with O (owner), C (caregiver), M (member), V (viewer) and G2 with O2 (owner) and M2 (member), all consented and confirmed adult. */
 export async function buildWorld(db: Db): Promise<World> {
+  limiterDb = db;
   const f1 = await newFamily(db, 'Slice three family', PEOPLE.owner);
   const C = await addMember(db, f1, PEOPLE.carol, 'caregiver');
   const M = await addMember(db, f1, PEOPLE.mina, 'member');
@@ -89,11 +93,10 @@ export async function buildWorld(db: Db): Promise<World> {
 /** Puts the world back as built: roles, no log entries, no open invites. Call in beforeEach. */
 export async function restoreWorld(db: Db, w: World): Promise<void> {
   await db.exec(`
-    update public.memberships set role = 'caregiver' where account_id in ('${w.C.userId}', '${w.O.userId}');
-    update public.memberships set role = 'owner' where account_id = '${w.O.userId}';
+    update public.memberships set role = 'caregiver' where account_id = '${w.C.userId}';
     update public.memberships set role = 'member' where account_id = '${w.M.userId}';
     update public.memberships set role = 'viewer' where account_id = '${w.V.userId}';
-    update public.memberships set role = 'caregiver' where account_id = '${w.C.userId}';
+    update public.memberships set role = 'owner' where account_id = '${w.O.userId}';
     delete from public.activity_log;
     delete from public.invites where used_at is null;`);
 }

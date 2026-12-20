@@ -12,17 +12,18 @@ let db: Awaited<ReturnType<typeof openDb>>;
 let w: World;
 beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); }, 120_000);
 afterAll(async () => { await db?.close(); });
-let people = 0;
-const person = (): Person => { people += 1; return { email: `handover-${people}-${Date.now() % 100000}@example.test`, name: `Handover Person ${people}`, sub: `slice3-sub-handover-${people}-${Date.now() % 100000}` }; };
+// R13: a handover invite is bound to one Google email, so the person a test signs in as is one fixed identity (afterEach removes it) and the helper below types that email.
+const HANDOVER_EMAIL = 'handover-person@example.test';
+const person = (): Person => ({ email: HANDOVER_EMAIL, name: 'Handover Person', sub: 'slice3-sub-handover-person' });
 afterEach(async () => {
-  await db.exec(`delete from public.profiles where full_name like 'Handover %' or account_id in (select id from auth.users where email like 'handover-%@example.test'); delete from auth.users where email like 'handover-%@example.test'`);
+  await db.exec(`delete from public.profiles where full_name like 'Handover %' or account_id in (select id from auth.users where email like 'handover-%@example.test'); delete from public.invite_claims where email like 'handover-%@example.test'; delete from auth.users where email like 'handover-%@example.test'`);
   await restoreWorld(db, w);
 });
 
 const managed = async (name = 'Handover Father', dob = '1950-03-12') =>
   (await db.rows(`insert into public.profiles (group_id, full_name, date_of_birth, managed_by, relationship) values ('${w.g1}', '${name}', '${dob}', '${w.C.userId}', 'parent') returning id`))[0]![0]!;
 const handoverInvite = (who: Parameters<typeof call>[1], profileId: unknown, role = 'member', extra: Record<string, unknown> = {}) =>
-  call('create-invite', who, { group_id: w.g1, role, confirmed_adult: true, claim_profile_id: profileId, ...extra });
+  call('create-invite', who, { group_id: w.g1, role, confirmed_adult: true, claim_profile_id: profileId, handover_email: HANDOVER_EMAIL, ...extra });
 const tokenOf = (link: string) => link.split('#t=')[1]!;
 
 describe('STORY-065 handover over the real flow', () => {

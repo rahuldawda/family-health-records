@@ -67,6 +67,7 @@ describe('H1 the orphan purge (slice 2) removes the orphan\'s audit rows too', (
   async function orphan(p: Person, id: string) {
     // a person signs in with a claim but never finishes the join: the real flow stops after Auth's sign-in
     await db.exec(`insert into public.invites (group_id, token_hash, role, created_by, expires_at) values ('${w.g1}', sha256(convert_to('${id}', 'UTF8')), 'member', '${w.O.userId}', now() + interval '7 days')`);
+    await db.exec('delete from public.rate_limit_hits'); // prepare-invite allows 10 an hour per address; the other files of the run share it
     const nonce = randomToken();
     const token = await mint({ email: p.email, name: p.name, sub: p.sub, nonce: sha256hex(nonce) });
     expect((await prepare(id, token, nonce)).status).toBe(200);

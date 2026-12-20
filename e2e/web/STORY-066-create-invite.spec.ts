@@ -198,6 +198,7 @@ test.describe('STORY-066 invite someone (web)', () => {
     await expect(picks).toContainText('Zed Elder');
     for (const other of [WHO.owner.name, WHO.caregiver.name, 'Kiran Kid']) await expect(page.getByText(other)).toHaveCount(0);
     await picks.click();
+    await page.getByTestId('invite-email').fill('zed.elder@example.test'); // R13: the invite is for that Google account only
     const { token } = await makeInvite(page, 'member');
     expect(await db().rows(`select claim_profile_id = '${zed}' from public.invites where token_hash = sha256(convert_to('${token}', 'UTF8'))`)).toEqual([['t']]);
     await page.getByTestId('invite-see-open').click();
