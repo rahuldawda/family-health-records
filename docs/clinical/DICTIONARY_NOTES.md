@@ -23,6 +23,9 @@ they are never shown to users.
 | `sources[]` | IDs into the top-level `sources` registry (URL, title, access date 2026-12-19). `AUTHORED` means "written from specialist knowledge, not yet validated". |
 | `unverified[]` | Facts in this entry that no source backs. |
 
+Top-level `context_rules[]` (added 20 Dec 2026, S5-A1): `{id, names, section_any?, specimen_any?, target, review?, sources, description}`. They decide
+bare labels that two markers print (see "Colliding names" below). Shape and semantics: `conventions.context_rules_toplevel`.
+
 Matching order is in `conventions.matching_order`. Fuzzy matches are suggestions only, never auto-accepted.
 
 ## How facts were verified
@@ -85,3 +88,29 @@ Corpuscular Hemoglobin") contains "Hemoglobin", indirect bilirubin contains "dir
 ## Codes
 
 All 40 core codes match the brief. None were changed.
+
+## S5-A1 changes (20 Dec 2026, clinical-data-specialist)
+
+### VITB12 negative pattern
+`(?i)vitamin\s*b\s*1\b(?!\d)` matched the entry's own misspelling "Vitamin B 1 2" (`b 1` then a word boundary). Now
+`(?i)vitamin\s*b\s*1(?![\s-]*\d)`: a "1" followed by more digits, even after spaces or hyphens, is B12. "Vitamin B1" and "Vitamin B 1" (thiamine) are still excluded.
+No medical fact changed. Checked against all VITB12 names by STORY-016.dictionary-schema.
+
+### Colliding names
+Nine printed names belong to two markers. Six are decided by the new `context_rules`, three by unit (STORY-016 AC-6 pins this list).
+
+| Name(s) | Markers | Decided by |
+|---|---|---|
+| glucose, sugar, glucoes | GLU_RANDOM, URINE_GLUCOSE | `ctx-urine-glucose`, `ctx-fasting-glucose`, `ctx-random-glucose` (section or specimen) |
+| albumin, alb, albumln | ALBUMIN, URINE_PROTEIN | `ctx-serum-albumin`, `ctx-urine-protein` |
+| neut, lym | NEUT_PCT / NEUT_ABS, LYMPH_PCT / LYMPH_ABS | unit: the PCT entry accepts only %, percent; the ABS entry only count units |
+| wbc | WBC, URINE_PUS_CELLS | unit: /HPF family versus /uL, /cumm family |
+
+"Protein" and "Proteins" are printed only by URINE_PROTEIN but are decided by `ctx-urine-protein` and `ctx-serum-protein`, because serum total protein is the other reading.
+
+### Sources of the new rules
+Each rule cites `LOINC_TX` and `AUTHORED`. LOINC_TX backs the specimen split: the target entries' own LOINC codes (checked 2026-12-19 on tx.fhir.org, LOINC v2.83,
+as above) name urine versus serum or plasma. Section phrases are the target entries' own panels, names and `boost_by_panel_header` headers, which are `AUTHORED`.
+Not re-verified on 20 Dec 2026: tx.fhir.org was blocked from this session's network, so no live lookup was possible. "Chemical Examination" (a header boost of the urine
+entries) is left out of the urine rules because it is not specific to urine. "LFT" is not a trigger for albumin because the ALBUMIN entry does not list it.
+D1 (vitamin D3 labels) is unchanged and keeps its review flag.

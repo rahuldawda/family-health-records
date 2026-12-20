@@ -13,11 +13,12 @@ Deno.serve(authedPost(async (userId, req) => {
   let cfg;
   try { cfg = settings(); } catch (e) { return e instanceof StorageConfigError ? fail(503, 'try_again_later') : fail(500, 'server_error'); }
 
-  const got = await asUser<Array<{ id: string; status: string; mime_type: string; storage_provider: string; object_key: string }>>(
-    token, 'GET', `documents?id=eq.${body.document_id}&select=id,status,mime_type,storage_provider,object_key`);
+  const got = await asUser<Array<{ id: string; status: string; deleted_at: string | null; mime_type: string; storage_provider: string; object_key: string }>>(
+    token, 'GET', `documents?id=eq.${body.document_id}&select=id,status,deleted_at,mime_type,storage_provider,object_key`);
   if (got.code !== null) return fail(500, 'server_error');
   const doc = got.data?.[0];
-  if (!doc || doc.status !== 'ready' || !isProvider(doc.storage_provider)) return fail(404, 'not_found');
+  // a document in the trash has no link (team lead, 21 Dec 2026: there is no preview in the Trash screen); it is 404 like any document that is not there
+  if (!doc || doc.status !== 'ready' || doc.deleted_at !== null || !isProvider(doc.storage_provider)) return fail(404, 'not_found');
 
   // 300 links an hour per account (security review M2; THREAT_MODEL F5): each call is an invocation and a log row. Over the limit: 429 and no `view` entry.
   const keyBytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`sign_download:${userId}`)));

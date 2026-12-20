@@ -11,6 +11,8 @@ export interface FamilyScreenProps {
   /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
   people: FamilyPerson[];
   leaveRequests?: number;
+  /** The owner declined this person's last request to leave (STORY-068 AC7): said once on this page, until they ask again. */
+  leaveDeclined?: boolean;
   online?: boolean;
   onOpenPerson: (id: string) => void;
   onApprove: (id: string) => void;
@@ -35,6 +37,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
     <main className="page">
       {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle testId="family-title">{t('family.list.title')}</PageTitle>
+      {p.leaveDeclined ? <p className="banner" role="status" data-testid="leave-declined">{t('family.leave.declined')}</p> : null}
       {people.length === 1 ? <p className="note" data-testid="family-empty">{t('family.list.empty')}</p> : null}
       <ul className="rows">
         {people.map((x) => {

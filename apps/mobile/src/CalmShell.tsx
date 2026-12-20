@@ -35,7 +35,7 @@ export function useLargeText(): boolean {
 }
 
 /** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends. At large text the tabs are rows at the top of the content instead of a bottom bar. */
-export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; largeText?: boolean; children: ReactNode }) {
+export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; offlineWords?: 'phone' | 'page'; largeText?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -53,7 +53,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
           <Text style={{ marginLeft: space[2], color: c.primary, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('home.settings')}</Text>
         </Pressable>
       </View>
-      {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner">{t('common.offlineBannerPhone')}</Banner></View> : null}
+      {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {large ? (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom }}>
           <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
