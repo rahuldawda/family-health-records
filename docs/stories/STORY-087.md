@@ -4,6 +4,7 @@
 - **Goal:** download everything about me in one archive, from the app or the web.
 - **Reason:** REQ-035 "download all my data"; DPDP rights (compliance-reviewer owns the legal wording).
 - **Linked:** REQ-035, OD-003
+- **Slice:** moved from slice 3 to slice 4 (team lead, 20 Dec 2026): the export is mostly documents and their files, which arrive with upload in slice 4. Release gate G25 still blocks the release until this story is done; it is not a slice gate.
 - **Size:** one PR (export built on the device from data the user can read; archive format; UI on mobile and web).
 
 ## Acceptance criteria
