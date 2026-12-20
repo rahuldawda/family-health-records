@@ -298,3 +298,13 @@ packages/core/test/STORY-096.dependency-denylist.test.ts
 
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql
+
+# S5-A1 marker matching and units (STORY-016, 017, 018)
+packages/core/test/STORY-016.marker-matching.test.ts
+packages/core/test/STORY-016.dictionary-schema.test.ts
+packages/core/test/STORY-017.unit-parse.test.ts
+packages/core/test/STORY-017.unit-conversion.test.ts
+packages/core/test/STORY-017.loinc.test.ts
+packages/core/test/STORY-018.context-matching.test.ts
+packages/core/test/STORY-018.context-rules-schema.test.ts
+packages/core/test/helpers/dictionary.ts
