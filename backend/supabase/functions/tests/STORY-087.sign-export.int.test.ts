@@ -263,7 +263,7 @@ describe('STORY-087 SR-21 the links', () => {
     await sign(w.O, [s.dXC, s.dMM]);
     await sign(w.O, [s.dXC]);
     expect(await count(`select count(*) from public.activity_log where action = 'view'`)).toBe(0);
-    expect(await count(`select count(*) from public.activity_log`)).toBe(1);
+    expect(await count(`select count(*) from public.activity_log where action <> 'upload'`)).toBe(1); // seeding writes `upload` entries; signing writes none
   });
 
   it('STORY-087 the links of one call are distinct per document and none points at another document’s object', async () => {

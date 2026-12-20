@@ -282,3 +282,8 @@ apps/mobile/test/STORY-087.owner-export-menu.test.tsx
 backend/supabase/functions/tests/STORY-087.sign-export.int.test.ts
 packages/core/test/STORY-087.sign-client.test.ts
 apps/web/test/STORY-087.csp-storage.test.ts
+docs/testing/s4-protected-amendments/amend-087-sign-log-scope.mjs
+
+# S4-9 sign-export cap and rate limit (STORY-087)
+backend/supabase/tests/STORY-087_rate_limit_take.test.sql
+backend/supabase/functions/tests/STORY-087.sign-export-cap.int.test.ts
