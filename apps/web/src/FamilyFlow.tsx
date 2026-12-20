@@ -58,6 +58,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [doneName, setDoneName] = useState<string | null>(null);
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
@@ -67,7 +68,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const token = await getToken();
     const me = token ? accountIdFromToken(token) : null;
     const r = token && me ? await api.loadFamilyRows(token) : null;
-    if (!r || !r.ok || !me) { setFam('failed'); return; }
+    if (!r || !r.ok || !me) { setLoadOffline(r !== null && !r.ok && r.code === 'offline'); setFam('failed'); return; }
     setFam(buildFamily(r, me, todayInIndia(new Date())));
   }, [api, getToken]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
@@ -77,14 +78,15 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const reset = () => { setBusy('idle'); setLeftWithout(null); setNotParent(false); setReading(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setConfirming(false); setPicked(null); setSub({ k: 'form' }); };
 
   const loadActivity = useCallback(async (f: FamilyView, more: boolean) => {
+    if (!online) { setActivity((a) => ({ ...a, status: 'offline' })); return; }
     const token = await getToken();
     if (!token) { setActivity((a) => ({ ...a, status: 'error' })); return; }
     setActivity((a) => ({ ...a, status: more ? a.status : 'loading' }));
     const r = await api.loadActivityRows(token, { limit: PAGE, before: more ? activity.last : undefined });
     if (!r.ok) { setActivity((a) => ({ ...a, status: r.code === 'offline' ? 'offline' : 'error' })); return; }
     setActivity((a) => ({ entries: [...(more ? a.entries : []), ...buildActivity(r.rows, f.nameOfAccount)], hasMore: r.hasMore, status: 'idle', last: r.rows[r.rows.length - 1]?.at ?? a.last }));
-  }, [api, getToken, activity.last]);
-  useEffect(() => { if (route === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [route, fam]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  }, [api, getToken, online, activity.last]);
+  useEffect(() => { if (route === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [route, fam, online]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(() => {
     if (route !== 'familyInvites' || !fam || fam === 'loading' || fam === 'failed') return;
     let live = true;
@@ -98,7 +100,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
 
   if (fam === 'loading') return <main className="page"><p role="status">{t('family.loading')}</p></main>;
   if (fam === 'failed' || fam === null) {
-    return <main className="page"><p className="banner banner-error" role="alert">{t('family.loadFailed')}</p><button type="button" className="btn btn-primary" onClick={() => { setFam('loading'); void load(); }}>{t('common.tryAgain')}</button></main>;
+    return <main className="page"><p className="banner banner-error" role="alert">{!online || loadOffline ? t('family.needsConnection') : t('family.loadFailed')}</p><button type="button" className="btn btn-primary" onClick={() => { setFam('loading'); void load(); }}>{t('common.tryAgain')}</button></main>;
   }
   const f = fam;
   const isOwner = f.role === 'owner';
@@ -139,7 +141,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         <ChildConsentScreen
           childName={d.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
           onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
-          onAgree={() => void create(d, { textVersion: CONSENT_VERSIONS.parental, method: 'button' })} onCancel={() => setNotParent(true)} onOk={toList}
+          onAgree={() => void create(d, { textVersion: CONSENT_VERSIONS.parental, method: 'button' })} onCancel={() => { if (ticks.parent) toList(); else setNotParent(true); }} onOk={toList}
         />
       );
     }

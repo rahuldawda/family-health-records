@@ -63,6 +63,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [reading, setReading] = useState(false);
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
@@ -73,20 +74,21 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const token = await getToken();
     const me = accountIdFromToken(token);
     const r = await api.loadFamilyRows(token);
-    if (!r.ok || !me) { setFam('failed'); return; }
+    if (!r.ok || !me) { setLoadOffline(!r.ok && r.code === 'offline'); setFam('failed'); return; }
     setFam(buildFamily(r, me, todayInIndia(new Date())));
   }, [api, getToken]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
 
   const loadActivity = useCallback(async (f: FamilyView, more: boolean) => {
+    if (!online) { setActivity((a) => ({ ...a, status: 'offline' })); return; }
     const token = await getToken();
     setActivity((a) => ({ ...a, status: more ? a.status : 'loading' }));
     const r = await api.loadActivityRows(token, { limit: PAGE, before: more ? activity.last : undefined });
     if (!r.ok) { setActivity((a) => ({ ...a, status: r.code === 'offline' ? 'offline' : 'error' })); return; }
     setActivity((a) => ({ entries: [...(more ? a.entries : []), ...buildActivity(r.rows, f.nameOfAccount)], hasMore: r.hasMore, status: 'idle', last: r.rows[r.rows.length - 1]?.at ?? a.last }));
-  }, [api, getToken, activity.last]);
-  useEffect(() => { if (step.k === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [step.k, fam]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  }, [api, getToken, online, activity.last]);
+  useEffect(() => { if (step.k === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [step.k, fam, online]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(() => {
     if (step.k !== 'invites') return;
     let live = true;
@@ -105,11 +107,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (step.k === 'list' || step.k === 'activity') { p.onExit(); return; }
     if (step.k === 'agree' && reading) { setReading(false); return; }
     if (step.k === 'agree') { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
-    if (step.k === 'child') { setNotParent(true); return; }
+    if (step.k === 'child') { if (ticks.parent) toList(); else setNotParent(true); return; }
     if (step.k === 'roles') { if (step.sheet) setStep({ k: 'roles' }); else go({ k: 'list' }); return; }
     if (step.k === 'inviteReady' || step.k === 'invites') { go({ k: 'list' }); return; }
     go({ k: 'list' });
-  }, [step, ticks.capacity, reading, p]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, ticks.capacity, ticks.parent, reading, p]); // eslint-disable-line react-hooks/exhaustive-deps
   const backRef = useRef(back);
   useEffect(() => { backRef.current = back; });
   useEffect(() => {
@@ -118,7 +120,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   }, []);
 
   if (fam === 'loading') return <Screen><Body muted live>{t('family.loading')}</Body></Screen>;
-  if (fam === 'failed' || fam === null) return <Screen footer={<Button kind="primary" label={t('common.tryAgain')} onPress={() => { setFam('loading'); void load(); }} />}><Body>{t('family.loadFailed')}</Body></Screen>;
+  if (fam === 'failed' || fam === null) return <Screen footer={<Button kind="primary" label={t('common.tryAgain')} onPress={() => { setFam('loading'); void load(); }} />}><Body>{!online || loadOffline ? t('family.needsConnection') : t('family.loadFailed')}</Body></Screen>;
   const f = fam;
   const isOwner = f.role === 'owner';
   const canAdd = isOwner || f.role === 'caregiver';
@@ -157,7 +159,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
       <ChildConsentScreen
         childName={step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
         onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
-        onAgree={() => void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' })} onCancel={() => setNotParent(true)} onOk={toList}
+        onAgree={() => void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' })} onCancel={() => { if (ticks.parent) toList(); else setNotParent(true); }} onOk={toList}
       />
     );
   }
