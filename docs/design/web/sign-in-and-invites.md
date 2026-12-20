@@ -1,8 +1,8 @@
 # Web flow: sign-in and invites
 
-Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
+Owner: web-designer. Status: DRAFT for design-manager review, slice 0; updated for slice 3 on 20 Dec 2026 (SI-7, SI-9, cache wording). Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/sign-in-and-invites.md` (same screen IDs SI-1 to SI-9, same copy, same keys). Names and glossary: `docs/design/NAVIGATION.md`. Tokens: `docs/design/tokens.md`. Web-wide rules (breakpoints, shell, focus, zoom, offline): `docs/design/web/calm-mode.md` section "Web-wide rules". Web-only strings use the key prefix `w.signin.*`; every string that is the same as mobile uses the same key as mobile.
-Stories: STORY-085 (AC-1 one button, AC-3 cancel), STORY-086, STORY-066 (AC-2 web copies the link), STORY-067 (AC-8 web: open link, sign in with Google, land in the family), STORY-065, STORY-069, STORY-062.
+Stories: STORY-085 (AC-1 one button, AC-3 cancel), STORY-086, STORY-066 (AC-2 web copies the link; AC-4 no owner invites; AC-5 and AC-7 under 18), STORY-100, STORY-067 (AC-8 web: open link, sign in with Google, land in the family), STORY-065, STORY-069, STORY-062.
 
 Widths used in this file: "360" = 360 to 767 px, "768" = 768 to 1279 px, "1280" = 1280 px and up (see web-wide rules). Desktop adds room, not features.
 
@@ -31,7 +31,7 @@ A Google sign-in with no membership and no invite goes to SI-4 "This app is invi
 | Invite link | App Link opens the app | The same link opens the web route `/join` in the browser. The token is in the URL fragment (ADR-003); the page reads it, then removes it from the address bar with `history.replaceState`, and sends `Referrer-Policy: no-referrer`. Reason: the fragment is not sent to servers or logged, and removing it stops it leaking through the address bar or a screenshot |
 | QR scanner (STORY-067 AC-7) | In-app scanner | None on web. A person with a QR uses their phone camera and opens the link |
 | SI-8 main button | "Share" (system sheet) | "Copy link" (STORY-066 AC-2) |
-| SI-5 copy | "...saved reports stay on this phone until you sign out" | Not true on web (nothing is saved in the browser, ADR-006 item 8). Web copy `w.signin.again.body`: "Please sign in again. Nothing is saved in this browser." |
+| SI-5 copy | "...saved reports stay on this phone until you sign out" | Not true on web: the web caches nothing (OD-007; ADR-006 item 8), so no sentence about saved reports appears anywhere on web. Web copy `w.signin.again.body`: "Please sign in again. Nothing is saved in this browser." |
 | SI-6 copy | "...reports saved on this phone have been removed" | `w.signin.removed.body`: "The owner removed you from this family." (no wipe sentence) |
 | Google button | Native account chooser | One "Continue with Google" button; Google's own sign-in window or page opens. Cancel returns to SI-1 with no error dialog (STORY-085 AC-3). Which web mechanism is used (Google Identity Services ID token, which `prepare-invite` needs per ADR-003, or a redirect) is for ADR-003. The design needs only: one button, no other method |
 | Third-party script | n/a | The Google script loads only on SI-1 and on the last consent screen CN-4 (SI-2 no longer signs in), and on the public pages only after "Continue with Google" is pressed (`public-pages.md`, calm-mode.md W-5b). Reason: a privacy page should not tell Google it was opened. I did not verify Google's branding rules for the button today; react-developer reads them before building (https://developers.google.com/identity/branding-guidelines, not opened) |
@@ -52,6 +52,11 @@ SI-2: title "You are invited"; body from `invite-preview` as above (inviter firs
 
 ### SI-7 Invite someone, SI-8 Invite ready, SI-9 Open invites (owner, standard mode, inside the shell)
 
+Slice 3 additions (all Standard scale, OD-023):
+- SI-7 age confirmation (STORY-066 AC7; CONSENT.md 4.2): a checkbox row "This person is 18 or older", unticked, after the role list. "Create invite" stays `aria-disabled` until it is ticked, reason line "Confirm the person is 18 or older" (also "Choose a role first" when no role; the line names the first thing missing). The server refuses a request without the confirmation. The invite text the link carries says the person must be 18 or older.
+- SI-7 roles: Caregiver, Member and Viewer only. There is no Owner radio and no way to create an owner invite (STORY-066 AC4, L6; owners come only from the bootstrap script). A help-card line at 1280: "There is one owner of the family."
+- SI-9 `under_18` result (STORY-066 AC5; CONSENT.md 4.2): an invite the server marked used with reason `under_18` stays in the list as a row with an alert icon and the words "Could not join: must be 18 or older. You can add them as a child instead." and a link "Add a child" (to FS-4). The row holds no name, date of birth or age (the server kept none). At 768 and up the text sits in the "For" and "Expires" cells as one spanning cell. Other used or expired invites are not listed.
+
 | Width | SI-7 | SI-8 | SI-9 |
 |---|---|---|---|
 | 360 | Roles as a radio list, 72 px rows; optional switch; "Create invite" below, reason line under it | QR (240 px square, white, quiet zone) above the link text; "Copy link" full width; "See open invites" text button | List of rows, each: role, who for, "Expires on <date>" |
@@ -65,7 +70,7 @@ SI-8 details: the QR is an image with no text baked in; alt text "QR code for th
 - Skip link is not shown on SI-1 to SI-6 (no repeated navigation). Inside the shell (SI-7 to SI-9) the first Tab stop is "Skip to main content", then the shell (person button, navigation, account menu), then main.
 - Focus on arrival: the page `h1` (tabindex -1) so a screen reader announces the title first; the visible ring is not drawn on the heading (it is not interactive) but the page title in the tab also changes (`document.title` = screen title + app name).
 - SI-1 order: h1, body, "Continue with Google", "Have an invite?" field and "Use this link", "Read how your data is used". SI-2: h1, body, role line, "Join". SI-3 to SI-6: h1, text, main button.
-- SI-7 order: h1, role radio group (one Tab stop; arrow keys move and select, per WAI-ARIA radio pattern), switch (if shown), "Create invite". Disabled "Create invite" stays focusable (`aria-disabled="true"`) so the reason line "Choose a role first" is reachable and read (it is also `aria-describedby`).
+- SI-7 order: h1, role radio group (one Tab stop; arrow keys move and select, per WAI-ARIA radio pattern), switch (if shown), "This person is 18 or older" checkbox, "Create invite". Disabled "Create invite" stays focusable (`aria-disabled="true"`) so the reason line "Choose a role first" is reachable and read (it is also `aria-describedby`).
 - SI-8 order: h1, link text, "Copy link", "See open invites". The button's accessible name stays "Copy link" (the visible "Copied" is announced by the live region and the name returns on blur), so a second press is announced again. After "Create invite" succeeds, focus moves to the SI-8 h1.
 - Enter and Space activate buttons; Escape does nothing on these pages (no dialogs).
 - Focus ring: tokens section 6 (3 px `color.primary`, 2 px offset, 1 px surface gap, `:focus-visible`). Never removed; in forced-colors mode the system focus colour is used.
@@ -79,7 +84,7 @@ SI-8 details: the QR is an image with no text baked in; alt text "QR code for th
 | Error | No connection: "You need internet to sign in" with "Try again". Google failure or blocked sign-in window: banner (`errorContainer`) "Sign-in did not work. Try again." plus web line "Your browser may be blocking the Google sign-in window." (`w.signin.error.blocked`). Cancelled: back to SI-1, no dialog | Creation fails: no link shown, banner "We could not make the invite. Try again." |
 | Offline | The browser reports offline (`navigator.onLine` false, and any failed request): banner "Offline. This page needs a connection." (`w.common.offlineBanner`; the phone's wording about saved data does not apply). The button stays enabled and fails with "You need internet to sign in" (the browser's flag can be wrong, so we try) | "Needs a connection" on the button, disabled with that reason line |
 | Locked | Not applicable. The web app has no app lock in the MVP (OD-004, decided 19 Dec 2026: lock on Android only). What applies instead: a session that cannot refresh shows SI-5 | Same |
-| No permission | A signed-in person with a valid invite but already in a family: SI-3 "You're already in a family" | Owner sees SI-7 to SI-9. Caregiver, Member, Viewer: the "Invite someone" row is not shown (hidden, not greyed). A stale link to `/family/invite`: "Only the owner can invite people" with "Back" |
+| No permission | A signed-in person with a valid invite but already in a family: SI-3 "You're already in a family" | Owner sees SI-7 to SI-9 (owner invites cannot be created). Caregiver, Member, Viewer: the "Invite someone" row is not shown (hidden, not greyed). A stale link to `/family/invite`: "Only the owner can invite people" with "Back" |
 
 Page-level "no permission" for a signed-out visitor on any app URL: redirect to SI-1; the address is kept and used after sign-in (only the path, never the invite token).
 
