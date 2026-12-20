@@ -135,3 +135,39 @@ dependency install scripts by default (check `pnpm-workspace.yaml` settings in t
   `https://repo1.maven.org/maven2/io/legere/pdfiumandroid/maven-metadata.xml`.
 - React Native 0.88.2 `ReactAndroid/.../views/modal/ReactModalHostView.kt` (in the repository's `node_modules`), lines 236-243 and 338-343.
 - OWASP MASVS (profiles in v2): https://mas.owasp.org/MASVS/ ; ASVS 5.0: https://asvs.owasp.org/ (as cited in THREAT_MODEL [S1]-[S3]).
+
+## Follow-up reads (20 Dec 2026)
+
+### S4-8 trash, restore and purge (`feat/s4-8-trash-be` @ `0b96361`): APPROVED as the answer to P-M2 for trash and restore
+A single BEFORE UPDATE guard (`app.documents_trash_guard`) does what P-M2 asked of definer functions. It applies the rules for any policy that let
+the row through, stamps `deleted_at = now()` and `deleted_by = auth.uid()`, refuses re-dating, and refuses a restore at 30 days or more, the same
+`<=` bound as the purge list. Clients get `UPDATE (deleted_at)` only, effects and log entries come from a definer AFTER trigger in the same
+statement, and `purge_document` re-checks the due date under `FOR UPDATE`. Conditions for S5-A10:
+1. No other trigger on `documents` writes `deleted_at`, `deleted_by`, `status` or `replaced_by`, and S5-A10 grants none of them. Its pgTAP runs the
+   STORY-060 trash and restore cells again with the edit policy in place.
+2. Confirm and reject follow the same pattern: one BEFORE UPDATE guard on `lab_values` for the transitions (P-M2) and for `verified_by` and
+   `verified_at`.
+Low, not blocking: rate-limit trash and restore toggles in the guard, as `app.write_rate_limit` does, because each toggle writes an activity entry
+that is kept 12 months. Question for the team lead: `sign-download` checks `status = 'ready'` and not `deleted_at`, so a trashed document can still
+be downloaded. That is fine if the Trash screen (STORY-081) previews documents; otherwise refuse it.
+
+### S5-0a logger and seams (`feat/s5-0a-seams` @ `2fa6a1a`): no High; fix the first item in this PR
+- Medium: `event` and `errorCode` accept any `[a-z0-9_.]` string, so a call like ``log(`ldl_${value}`)`` passes the checks. Require literal arguments,
+  either with a lint rule (`no-restricted-syntax` on a template literal or a concatenation as an argument of `log`) or with a closed `EventCode` type.
+- Low: `packages/i18n/src/eslint/no-console-bypass.ts` blanks `eslint-disable*` directives but not rule-config comments such as
+  `/* eslint no-console: "off", no-restricted-globals: "off" */`. With an alias (`const c = console`), that also gets past the text scan in the
+  STORY-096 test. Blank config comments that name these rules too, and add that case to the test.
+- Low: the deny-list does not name `expo-insights` (Expo's usage reporting to EAS). It also does not scan the `npm:` and `jsr:` specifiers that Edge
+  Functions import inline (`functions/_shared/http.ts:2`). Add both.
+- S6-A1 note: ML Kit can pull in `com.google.android.datatransport` (Google's telemetry transport). This is **UNVERIFIED**; the ADR-010 addendum
+  checks the resolved dependency tree.
+The field list (`appVersion`, `count`, `durationMs`, `errorCode`) is closed, the two copies match, values are checked by type, and getters and
+Proxies cannot throw through the logger: all good.
+
+### S5-0a fix check (`900ec7e`): the Medium is resolved
+The lint rule `fhr/log-registry` (literal codes from `packages/core/src/log-codes.json`, with any change to the registry reviewed by security) is an
+acceptable answer, and the tests cover templates, variables, concatenation, spreads and one bad conditional branch. The three Lows are fixed.
+New Low: the rule checks only calls whose callee is the identifier `log`. It misses `import { log as l }`, `const l = log`, `core.log(...)`, `log` passed
+as a callback, a product-side `createLogger` or `formatLogLine`, and a computed key that evaluates to `errorCode`. Forbid those outside the logger
+modules and tests (`no-restricted-imports` for the renaming and for `createLogger`/`formatLogLine`, and the rule reporting `log` used as a value).
+This can land in the same PR or the next one; it does not block the merge.
