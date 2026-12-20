@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { RoleWord } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
 import { InShellScroll, type CalmTabName } from './CalmShell.tsx';
+import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { useColors } from './kit.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
@@ -38,8 +39,9 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
           {p.tab === 'reports' && p.role === 'viewer' ? <Text style={[body, { color: c.onSurfaceVariant }]}>{t('calm.tab.askFamily')}</Text> : null}
         </>
       ) : null}
-      {p.tab === 'home' ? <Text testID="disclaimer-footer" style={[body, { color: c.onSurfaceVariant, fontSize: typeCalm.bodySmall.size }]}>{t('disclaimer.footer')}</Text> : null}
+      {/* A short page: the spacer takes the free height, so the footer sits at the bottom (NAVIGATION 11.3, rule 4); a long page has none to take, so the footer follows the content. */}
+      {p.tab === 'home' ? <><View style={{ flex: 1 }} /><DisclaimerFooter mode="calm" /></> : null}
     </>
   );
-  return inShell ? <View style={{ padding: space[4] }}>{content}</View> : <ScrollView contentContainerStyle={{ padding: space[4] }}>{content}</ScrollView>;
+  return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{content}</View> : <ScrollView contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
 }
