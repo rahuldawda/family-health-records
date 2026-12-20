@@ -268,6 +268,8 @@ Standard scale:
 | type.headline | 32 | 2.000 | 40 | 700 | Section headline, big status words |
 | type.value | 36 | 2.250 | 44 | 700 | A lab value in the summary |
 
+Which scale applies: every screen shown before a person has chosen a look (sign-in, invite, first-join consent, lock screen today) uses the Standard scale (body 18 sp, 56 dp main buttons). The Calm scale applies only once Calm is chosen at setup. Owner decision, 20 Dec 2026, option B.
+
 Calm Mode scale (REQ-027; chosen at setup; one step larger throughout):
 
 | Token | sp = px | rem | Line height sp | Weight |
