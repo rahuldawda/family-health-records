@@ -123,6 +123,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await signInAs(page, 'member');
     await openFamily(page);
     await page.getByTestId('family-leave').click();
+    await expect(page.getByTestId('leave-confirm')).toBeVisible(); // loaded before going offline (readiness wait)
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await expect(page.getByTestId('leave-confirm')).toHaveAttribute('aria-disabled', 'true');
