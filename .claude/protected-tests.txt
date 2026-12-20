@@ -235,3 +235,4 @@ backend/supabase/tests/fixtures/rls_documents.psql
 backend/supabase/tests/STORY-069_remove_member.test.sql
 backend/supabase/functions/tests/STORY-069.remove-member.int.test.ts
 apps/mobile/test/STORY-069.removed-member-wipe.test.ts
+docs/testing/s4-protected-amendments/amend-069-bool.mjs
