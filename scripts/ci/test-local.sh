@@ -4,7 +4,8 @@
 #
 #   parts   unit            pnpm test (Turborepo), or vitest on the files you name
 #           db              pgTAP: supabase test db
-#           int             Edge Function and ops integration tests (*.int.test.ts); name files to run only those
+#           int             Edge Function and ops integration tests (*.int.test.ts); name files to run only those. Also starts the S3 stand-in
+#                           (MinIO, scripts/ci/minio.sh) behind both storage providers, for the storage tests (STORY-063, STORY-099)
 #           web             Playwright, Chromium only, against the E2E web build; name spec files, or use --grep
 #           all             unit db int web
 #   flags   --keep          leave the stand-in, the shim, the functions server and the preview server up for the next run (fast re-runs);
@@ -111,7 +112,7 @@ kill_tree() { [ -n "${1:-}" ] || return 0; pkill -TERM -P "$1" 2> /dev/null || t
 
 # ---------------------------------------------------------------- teardown of what a --keep run (or a crashed run) left
 teardown() {
-  local STANDIN_PID="" FUNCTIONS_PID="" PREVIEW_PID="" SHIM=""
+  local STANDIN_PID="" FUNCTIONS_PID="" PREVIEW_PID="" SHIM="" MINIO=""
   [ -f "${UP}" ] && . "${UP}"
   if alive "${PREVIEW_PID}"; then kill_tree "${PREVIEW_PID}"; fi
   if alive "${FUNCTIONS_PID}"; then kill_tree "${FUNCTIONS_PID}"; fi
@@ -120,10 +121,11 @@ teardown() {
     docker rm -f supabase_edge_runtime_family-health-records > /dev/null 2>&1 || true
   fi
   if alive "${STANDIN_PID}"; then kill_tree "${STANDIN_PID}"; fi
+  if [ "${MINIO}" = "1" ]; then bash scripts/ci/minio.sh stop > /dev/null 2>&1 || true; fi
   if [ "${SHIM}" = "1" ] || docker inspect fhr-standin-tls > /dev/null 2>&1; then
     bash "${GUARD_DIR}/untrust-standin.sh" || say "WARNING: could not undo the trust shim; 'supabase stop' removes it"
   fi
-  rm -f "${UP}" "${STATE}/functions.env" "${STATE}/stack.env" "${STATE}/stack.vars"
+  rm -f "${UP}" "${STATE}/functions.env" "${STATE}/stack.env" "${STATE}/stack.vars" "${STATE}/minio-functions.env" "${STATE}/minio-test.env"
   rm -rf "${STATE}/web-dist"
 }
 
@@ -180,6 +182,7 @@ ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing
     . "${UP}"
     if alive "${STANDIN_PID}" && alive "${FUNCTIONS_PID}" \
        && curl -fsS --max-time 2 -o /dev/null "http://${GATEWAY}:54990/.well-known/openid-configuration" 2> /dev/null \
+       && curl -fsS --max-time 2 -o /dev/null "http://${GATEWAY}:54991/minio/health/live" 2> /dev/null \
        && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X OPTIONS "${SUPABASE_URL}/functions/v1/ops-status" || true)" != "000" ]; then
       say "reusing the stand-in, shim and functions of the earlier --keep run"
       load_up; return 0
@@ -204,11 +207,19 @@ ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing
   echo "SHIM=1" >> "${UP}"
   wait_http "Auth after the restart" "${SUPABASE_URL}/auth/v1/health" 90 -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" || die "Auth did not come back"
 
+  # The S3 stand-in for R2 and B2 (same script and image as CI). It listens on the stack's bridge gateway, like the stand-in provider.
+  # The image is pulled through retry.sh when it is not cached locally (needs Docker Hub, the sandbox allows it).
+  say "starting the S3 stand-in (MinIO, two private buckets) on ${gw}:54991"
+  bash scripts/ci/minio.sh start --functions-env "${STATE}/minio-functions.env" --test-env "${STATE}/minio-test.env" > "${STATE}/logs/minio.log" 2>&1 9>&- \
+    || { tail -n 20 "${STATE}/logs/minio.log"; echo "MINIO=1" >> "${UP}"; die "MinIO did not start (log: ${STATE}/logs/minio.log)"; }
+  echo "MINIO=1" >> "${UP}"
+  tail -n 1 "${STATE}/logs/minio.log"
+
   warm_functions_cache
   say "serving the Edge Functions with the CI env file"
   local jobs watch; jobs="$(openssl rand -hex 32)"; watch="$(openssl rand -hex 32)"
   ( umask 077; printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${jobs}" "${watch}" > "${STATE}/functions.env" )
-  RUNNER_TEMP="${STATE}" FUNCTIONS_ENV_FILE="${STATE}/functions.env" FUNCTIONS_LOG_FILE="${STATE}/logs/functions-serve.log" FUNCTIONS_PID_FILE="${STATE}/functions.pid" \
+  RUNNER_TEMP="${STATE}" FUNCTIONS_ENV_FILE="${STATE}/functions.env" MINIO_ENV_FILE="${STATE}/minio-functions.env" FUNCTIONS_LOG_FILE="${STATE}/logs/functions-serve.log" FUNCTIONS_PID_FILE="${STATE}/functions.pid" \
     FHR_TEST_OIDC_JWKS_URL="http://${gw}:54990/jwks.json" bash scripts/ci/serve-functions.sh > "${STATE}/logs/serve.log" 2>&1 9>&- \
     || { tail -n 30 "${STATE}/logs/serve.log"; [ -f "${STATE}/functions.pid" ] && echo "FUNCTIONS_PID=$(cat "${STATE}/functions.pid")" >> "${UP}"; die "functions did not come up (log: ${STATE}/logs/serve.log)"; }
   echo "FUNCTIONS_PID=$(cat "${STATE}/functions.pid")" >> "${UP}"
@@ -239,6 +250,7 @@ load_up() {
   . "${UP}"
   set -a
   . "${STATE}/functions.env"
+  . "${STATE}/minio-test.env"     # R2_BUCKET, B2_DOCS_BUCKET, R2_ROUTING_THRESHOLD_BYTES, SIGNED_URL_TTL_SECONDS (no key, no secret)
   STANDIN_URL="http://${GATEWAY}:54990"
   FHR_TEST_OIDC_JWKS_URL="http://${GATEWAY}:54990/jwks.json"
   FUNCTIONS_LOG_FILE="${STATE}/logs/functions-serve.log"

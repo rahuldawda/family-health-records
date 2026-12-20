@@ -2,16 +2,16 @@
 # Checks that every TCP port the CI jobs bind is free before the local Supabase stack, the stand-in provider or the web preview start
 # (run 50578273138 failed on fresh runners with "address already in use" on 54990, 54324 and the db job's backup step).
 # For each taken port it prints the holder (process name and pid from `ss -ltnp`, nothing else), then:
-#   - stops it only if it is ours: a container whose name starts with supabase_ or fhr-standin, or our stand-in provider process
+#   - stops it only if it is ours: a container whose name starts with supabase_, fhr-standin or fhr-minio, or our stand-in provider process
 #     (a node process whose command line names standin-oidc.ts): `docker rm -f` or kill;
 #   - otherwise fails with an ::error naming the port and the process.
 # Ports: Supabase CLI defaults from backend/supabase/config.toml (api 54321, db 54322, studio 54323, inbucket 54324, shadow db 54320,
-# pooler 54329, analytics 54327, inspector 8083), 54325 and 54326 (inbucket's commented smtp and pop3 ports), the stand-in 54990 and
+# pooler 54329, analytics 54327, inspector 8083), 54325 and 54326 (inbucket's commented smtp and pop3 ports), the stand-in 54990, the S3 stand-in 54991 (scripts/ci/minio.sh) and
 # the web preview 4173, and the backup test's MinIO 19000 and restore database 54399 (ops/test/run-local-pipeline.sh). Keep this list in step with config.toml.
 # usage: check-ports.sh [port...]   (no argument: the list above)
 set -euo pipefail
 
-PORTS=(54320 54321 54322 54323 54324 54325 54326 54327 54329 8083 54990 4173 19000 54399)
+PORTS=(54320 54321 54322 54323 54324 54325 54326 54327 54329 8083 54990 54991 4173 19000 54399)
 if [ "$#" -gt 0 ]; then PORTS=("$@"); fi
 
 if ! command -v ss > /dev/null 2>&1; then
@@ -52,7 +52,7 @@ our_container_ids() { # $1 port: ids of containers publishing it, only if every 
   lines="$(docker ps --filter "publish=$1" --format '{{.ID}} {{.Names}}' 2> /dev/null || true)"
   [ -n "${lines}" ] || return 0
   while read -r id name; do
-    case "${name}" in supabase_* | fhr-standin*) ids="${ids} ${id}" ;; *) return 0 ;; esac
+    case "${name}" in supabase_* | fhr-standin* | fhr-minio*) ids="${ids} ${id}" ;; *) return 0 ;; esac
   done <<< "${lines}"
   echo "${ids}"
 }
