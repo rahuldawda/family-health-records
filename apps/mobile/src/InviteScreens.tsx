@@ -10,16 +10,18 @@ export interface InvitePreview { familyName: string; inviterFirstName: string; m
 /** SI-2 You are invited. Only family name, inviter's first name and the count are shown; "Join" starts consent, not Google. */
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
+  // "Join" is offered only once the preview has loaded and confirmed the invite. While it loads there is only "Not now"; if it could not be
+  // checked there is "Try again" and "Not now".
   return (
     <Screen
-      footer={p.failed ? (
+      footer={p.preview ? (
         <>
-          <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} />
+          <Button kind="primary" testID="invite-join" onPress={p.onJoin} label={t('signin.invite.cta')} />
           <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
         </>
       ) : (
         <>
-          <Button kind="primary" testID="invite-join" disabled={!p.preview} onPress={p.onJoin} label={t('signin.invite.cta')} />
+          {p.failed ? <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} /> : null}
           <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
         </>
       )}
@@ -27,15 +29,13 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       <Title>{t('signin.invite.title')}</Title>
       {p.preview ? (
         <Body testID="invite-preview">{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })} {t('signin.invite.people', { count: p.preview.memberCount })}</Body>
-      ) : p.loading ? (
-        <Body testID="invite-preview-pending">{t('signin.invite.loading')}</Body>
       ) : p.failed ? (
         <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
       ) : (
-        <Body testID="invite-preview-pending">{t('signin.invite.unknownBody')}</Body>
+        <Body testID="invite-preview-pending">{t('signin.invite.loading')}</Body>
       )}
       {p.error ? <Banner error>{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Banner> : null}
-      {p.failed ? null : <Body muted>{t('signin.invite.next')}</Body>}
+      {p.preview ? <Body muted>{t('signin.invite.next')}</Body> : null}
     </Screen>
   );
 }

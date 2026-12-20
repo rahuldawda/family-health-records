@@ -28,7 +28,6 @@
       "body": "{{inviter}} invited you to join {{family}}.",
       "people_one": "There is {{count}} person in this family.",
       "people_other": "There are {{count}} people in this family.",
-      "unknownBody": "You have been invited to join a family on this app.",
       "cta": "Join",
       "next": "Next: a few short pages about your privacy, then you sign in with Google. We only see your name and email.",
       "loading": "Checking your invite...",

@@ -160,9 +160,20 @@ export function AppRoot() {
     if (screen !== 'invite' || !inviteToken || preview) return;
     let live = true;
     const done = (value: Preview) => { if (live) setPreviewResult({ token: inviteToken, value }); };
-    backend.invitePreview(inviteToken).then(
-      (r) => done(r.ok ? { kind: 'ok', preview: { familyName: r.familyName, inviterFirstName: r.inviterFirstName, memberCount: r.memberCount } } : r.code === 'rate_limited' ? { kind: 'failed' } : { kind: 'unusable' }),
-      () => done({ kind: 'failed' }),
+    const diag = (result: string, status: number) => {
+      // E2E build only (literal flag, stripped from release builds). Never the token.
+      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') console.warn(`invite: preview result=${result} status=${status}`); // eslint-disable-line no-console
+    };
+    // The preview must answer within 10 s; a hang is a failed check, never an offer to join.
+    const timeout = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), 10_000));
+    Promise.race([backend.invitePreviewDetailed(inviteToken), timeout]).then(
+      (r) => {
+        if (r === 'timeout') { diag('timeout', 0); done({ kind: 'failed' }); return; }
+        const x = r.result;
+        diag(x.ok ? 'ok' : x.code, r.status);
+        done(x.ok ? { kind: 'ok', preview: { familyName: x.familyName, inviterFirstName: x.inviterFirstName, memberCount: x.memberCount } } : x.code === 'rate_limited' ? { kind: 'failed' } : { kind: 'unusable' });
+      },
+      () => { diag('network', 0); done({ kind: 'failed' }); },
     );
     return () => { live = false; };
   }, [screen, inviteToken, preview]);
@@ -262,6 +273,8 @@ export function AppRoot() {
     body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
   } else if (screen === 'useInvite') {
     body = <UseInviteScreen allowedOrigins={inviteOrigins} onBack={() => setScreen('signin')} onToken={(tok) => { setInviteToken(tok); setScreen('invite'); }} />;
+  } else if (screen === 'problem' || unusable) {
+    body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
   } else if (screen === 'invite') {
     body = (
       <InviteScreen
@@ -269,8 +282,6 @@ export function AppRoot() {
         onJoin={() => setScreen('consent')} onNotNow={leaveInvite} onRetry={() => setPreviewResult(null)}
       />
     );
-  } else if (screen === 'problem' || unusable) {
-    body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
   } else if (screen === 'consent' && inviteToken) {
     body = (
       <ConsentFlowScreen

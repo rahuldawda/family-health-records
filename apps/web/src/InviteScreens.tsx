@@ -20,9 +20,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
           <p role="status">{t('signin.invite.loading')}</p>
         ) : p.failed ? (
           <p role="alert" className="error-text">{t('signin.invite.previewFailed')}</p>
-        ) : (
-          <p>{t('signin.invite.unknownBody')}</p>
-        )}
+        ) : null}
       </div>
       {p.error ? <p role="alert" className="banner banner-error">{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</p> : null}
       {p.failed ? (
@@ -30,12 +28,15 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
           <button type="button" className="btn btn-primary" onClick={p.onRetry}>{t('common.tryAgain')}</button>
           <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
         </>
-      ) : (
+      ) : p.preview ? (
         <>
-          <button type="button" className="btn btn-primary" data-testid="invite-join" aria-disabled={!p.preview} onClick={() => { if (p.preview) p.onJoin(); }}>{p.resume ? t('common.tryAgain') : t('signin.invite.cta')}</button>
+          <button type="button" className="btn btn-primary" data-testid="invite-join" onClick={p.onJoin}>{p.resume ? t('common.tryAgain') : t('signin.invite.cta')}</button>
           <p className="note">{t('signin.invite.next')}</p>
           <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
         </>
+      ) : (
+        // Still checking: no "Join" until the preview has confirmed the invite.
+        <button type="button" className="btn btn-text" data-testid="invite-not-now" onClick={p.onNotNow}>{t('common.notNow')}</button>
       )}
     </main>
   );

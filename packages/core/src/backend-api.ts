@@ -69,12 +69,16 @@ export function createBackend(o: BackendOptions) {
     async logout(accessToken: string): Promise<void> {
       await call('POST', '/auth/v1/logout?scope=local', {}, accessToken);
     },
-    async invitePreview(token: string): Promise<PreviewResult> {
+    /** The preview with the HTTP status, for the E2E diagnostic line. */
+    async invitePreviewDetailed(token: string): Promise<{ result: PreviewResult; status: number }> {
       const r = await call('POST', '/functions/v1/invite-preview', { token });
       if (r.ok && isRecord(r.json)) {
-        return { ok: true, familyName: str(r.json.family_name), inviterFirstName: str(r.json.inviter_first_name), memberCount: Number(r.json.member_count) || 0 };
+        return { status: r.status, result: { ok: true, familyName: str(r.json.family_name), inviterFirstName: str(r.json.inviter_first_name), memberCount: Number(r.json.member_count) || 0 } };
       }
-      return { ok: false, code: r.status === 429 ? 'rate_limited' : 'invite_unusable' };
+      return { status: r.status, result: { ok: false, code: r.status === 429 ? 'rate_limited' : 'invite_unusable' } };
+    },
+    async invitePreview(token: string): Promise<PreviewResult> {
+      return (await this.invitePreviewDetailed(token)).result;
     },
     async prepareInvite(i: { token: string; googleIdToken: string; nonce: string }): Promise<BackendResult> {
       const r = await call('POST', '/functions/v1/prepare-invite', { token: i.token, google_id_token: i.googleIdToken, nonce: i.nonce });
