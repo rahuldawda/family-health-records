@@ -30,6 +30,8 @@ export function ActivityScreen(p: ActivityScreenProps) {
     if (e.action === 'invite') return t('activity.invite', { actor });
     if (e.action === 'join') return t('activity.join', { actor });
     if (e.action === 'handover') return t('activity.handover', { actor });
+    if (e.action === 'leave') return t('activity.leave', { actor });
+    if (e.action === 'remove') return t('activity.remove', { actor });
     if (e.action === 'role_change' && e.role) {
       return { owner: t('activity.role.owner', { actor, name: subject }), caregiver: t('activity.role.caregiver', { actor, name: subject }), member: t('activity.role.member', { actor, name: subject }), viewer: t('activity.role.viewer', { actor, name: subject }) }[e.role];
     }

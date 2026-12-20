@@ -173,7 +173,9 @@
       "caregiver": "{{actor}} made {{name}} a caregiver",
       "member": "{{actor}} made {{name}} a member",
       "viewer": "{{actor}} made {{name}} a viewer"
-    }
+    },
+    "leave": "{{actor}} left the family",
+    "remove": "{{actor}} removed a member"
   },
   "nav": {
     "home": "Home",
