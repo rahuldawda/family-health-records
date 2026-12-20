@@ -85,7 +85,7 @@ describe('STORY-068 request and decide over the real API', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'approved' });
     expect(await db.rows(`select status, decided_by from public.leave_requests where id = '${id}'`)).toEqual([['approved', w.O.userId]]);
-    expect(await db.rows(`select role, own_profile_id = '${profile}', group_id <> '${w.g1}' from public.memberships where account_id = '${m.userId}'`)).toEqual([['owner', 't', 't']]);
+    expect(await db.rows(`select role, own_profile_id = '${profile}', group_id <> '${w.g1}' from public.memberships where account_id = '${m.userId}'`)).toEqual([['owner', 'true', 'true']]);
     expect(await db.rows(`select object_key from public.documents where profile_id = '${profile}'`)).toEqual(keys);
     expect(await rest(w.C, `profiles?id=eq.${profile}`)).toEqual([]);
     expect(await rest(w.O, `documents?profile_id=eq.${profile}`)).toEqual([]);
@@ -100,7 +100,7 @@ describe('STORY-068 request and decide over the real API', () => {
     const res = await decide(w.O, id, false);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'declined' });
-    expect(await db.rows(`select group_id = '${w.g1}' from public.memberships where account_id = '${v.userId}'`)).toEqual([['t']]);
+    expect(await db.rows(`select group_id = '${w.g1}' from public.memberships where account_id = '${v.userId}'`)).toEqual([['true']]);
     expect((await rest(v, `leave_requests?id=eq.${id}`))[0]!.status).toBe('declined');
   });
 
