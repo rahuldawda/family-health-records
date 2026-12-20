@@ -1,5 +1,5 @@
 -- STORY-101 / security review M5: a person who recorded a managed adult's or a child's consent can still WITHDRAW it after they have left or been removed from the
--- family (public.withdraw_managed_consent, 20261221020200), but cannot read the profile, undo the withdrawal, or read their old records about the profiles. Not a protected test.
+-- family (public.withdraw_managed_consent, 20261221070000), but cannot read the profile, undo the withdrawal, or read their old records about the profiles. Not a protected test.
 -- The leaving itself is simulated with plain updates (the move is S4-5 and S4-6): C (a2, who recorded consent for P_X, P_K and P_K2) now owns a new family b3.
 begin;
 select plan(16);
