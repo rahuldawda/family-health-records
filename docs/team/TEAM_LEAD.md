@@ -33,6 +33,20 @@ put blocking questions at the top of their final report, and you resolve or esca
   Anything that removes, loosens or changes an assertion or an expected value still needs the qa-lead first. The
   qa-lead reviews fast-path edits afterwards, in batch.
 
+## Branches and PRs (owner, 20 Dec 2026: blanket approval for many branches, "nothing gets forgotten")
+- **One branch, one PR, one purpose.** Name it `feat/s<slice>-<topic>`, `fix/<topic>`, `ci/<topic>`, `docs/<topic>` or `test/<topic>`.
+  Branch from the latest `main` and open the PR to `main` as soon as the first commit is pushed (a draft is fine). A pushed branch
+  without a PR is a bug.
+- **Small and short-lived.** Aim for a PR that merges within a day. Merge `main` into an open branch at least daily and before
+  asking for review; never force-push, never rewrite pushed history. Stacked PRs (a branch based on another open branch) only when
+  the second truly needs the first, and say so in the PR body.
+- **Merge as soon as it's green and approved.** The team lead merges (merge commit), then deletes the branch. A PR that touches
+  `backend/supabase/**` deploys on merge: batch those so deploys stay few, as the STATUS deploy rule says.
+- **Nothing forgotten.** The branch ledger in STATUS lists every open PR with its owner and what it waits for. It is
+  updated at every merge, and the nightly CI summary lists every branch with no open PR or no commit for more than 2 days.
+  An open PR older than 3 days is either finished, split, or closed with a reason.
+- **Agents may push** to their own branches. Only the team lead merges, and nobody pushes to `main`.
+
 ## Brief template
 ```
 Goal: <one sentence>
