@@ -1059,6 +1059,8 @@ jobs:
         if: needs.changes.outputs.security != 'false'
         run: |
           set -euo pipefail
+          # the base for the migration order check: one commit of main, no history needed (the check compares trees)
+          git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main || echo "::warning title=Migration order::could not fetch main; the order check is skipped"
           node --test scripts/ci/check-migrations.test.mjs
           node scripts/ci/check-repo-hygiene.mjs
       - name: Secret-pattern scan over the tracked tree

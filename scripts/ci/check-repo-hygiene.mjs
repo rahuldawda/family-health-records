@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { checkMigrations } from './check-migrations.mjs';
+import { checkAgainstBase, checkMigrations } from './check-migrations.mjs';
 
 const LIST = '.claude/protected-tests.txt';
 const rootArg = process.argv.indexOf('--root');
@@ -44,6 +44,9 @@ for (const f of tracked) {
 }
 
 errors.push(...checkMigrations(tracked.filter((f) => /^backend\/supabase\/migrations\/[^/]+$/.test(f))));
+const order = checkAgainstBase(root, execFileSync);
+errors.push(...order.errors);
+for (const w of order.warnings) console.warn(`::warning title=Migration order::${w}`);
 
 // Docs consistency rather than security, but cheap, and this job runs on every PR.
 const readmePath = resolve(root, 'README.md');
