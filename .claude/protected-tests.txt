@@ -329,3 +329,8 @@ packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
 docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
+
+# S5-B1 disclaimer footer (STORY-090)
+packages/i18n/test/STORY-090.disclaimer-string.test.ts
+apps/web/test/STORY-090.disclaimer-footer.test.tsx
+apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
