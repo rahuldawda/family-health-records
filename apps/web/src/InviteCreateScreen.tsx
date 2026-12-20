@@ -8,6 +8,8 @@ const ROLES: InviteRole[] = ['caregiver', 'member', 'viewer'];
 export interface InvitePerson { id: string; name: string; age: number }
 
 export interface InviteCreateScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   role?: InviteRole | null;
   handover?: boolean;
   forPersonId?: string | null;
@@ -37,6 +39,7 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
   const disabled = reason !== null || creating;
   return (
     <main className="page">
+      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle testId="invite-title">{t('signin.new.title')}</PageTitle>
       <h2 className="block-title">{t('signin.new.role')}</h2>
       <RadioRows

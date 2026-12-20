@@ -1,0 +1,252 @@
+// The family screens wired to the server (FS-2 to FS-10, SI-7 to SI-9, SC-4). No decisions of its own: what a role may do, who is under 18, the
+// reasons and the messages are core's and the screens'. This holds which screen is open and calls the functions through core's family client.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Share } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import {
+  CONSENT_VERSIONS, accountIdFromToken, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
+  type ActivityEntryView, type FamilyApi, type FamilyView, type OpenInviteRow,
+} from '@fhr/core';
+import { ActivityScreen } from './ActivityScreen.tsx';
+import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
+import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
+import { ChildConsentScreen } from './ChildConsentScreen.tsx';
+import { FamilyScreen } from './FamilyScreen.tsx';
+import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
+import { inviteShareText } from './invite-share.ts';
+import { InviteReadyScreen } from './InviteReadyScreen.tsx';
+import { Button, Body, Screen } from './kit.tsx';
+import { NotAllowedNotice } from './NotAllowedNotice.tsx';
+import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
+import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
+import { PeopleAndRolesScreen } from './PeopleAndRolesScreen.tsx';
+import { RecordAgreementScreen, type AgreeMethod } from './RecordAgreementScreen.tsx';
+import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
+import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
+
+type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
+type Step =
+  | { k: 'list' } | { k: 'roles'; sheet?: string } | { k: 'transfer' } | { k: 'invite' } | { k: 'inviteReady'; link: string; expiresOn: string } | { k: 'invites' }
+  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'approval'; id: string } | { k: 'activity' };
+
+export interface FamilyFlowProps {
+  api: FamilyApi;
+  token: () => Promise<string>;
+  online?: boolean;
+  /** Which screen to open first: the Family list or Activity. */
+  start: 'family' | 'activity';
+  /** Leaving the flow (Back from its first screen). */
+  onExit: () => void;
+  /** Draws a QR for exactly this value. Until a QR library is chosen the app passes nothing and the link alone is shown. */
+  renderQr?: (value: string) => React.ReactNode;
+}
+
+const PAGE = 50;
+
+export function FamilyFlow(p: FamilyFlowProps) {
+  const { t } = useTranslation();
+  const { api, token: getToken } = p;
+  const today = todayInIndia(new Date());
+  const [fam, setFam] = useState<FamilyView | null | 'loading' | 'failed'>('loading');
+  const [step, setStep] = useState<Step>(p.start === 'activity' ? { k: 'activity' } : { k: 'list' });
+  const [busy, setBusy] = useState<'idle' | 'working' | 'failed'>('idle');
+  const [leftWithout, setLeftWithout] = useState<'capacity' | 'other' | null>(null);
+  const [notParent, setNotParent] = useState(false);
+  const [ticks, setTicks] = useState({ capacity: false, agreed: false, parent: false, agree: false });
+  const [method, setMethod] = useState<AgreeMethod | null>(null);
+  const [invite, setInvite] = useState<{ role: InviteRole | null; handover: boolean; forId: string | null; adult: boolean }>({ role: null, handover: false, forId: null, adult: false });
+  const [picked, setPicked] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [doneName, setDoneName] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
+  const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
+  const online = p.online ?? true;
+
+  const load = useCallback(async () => {
+    const token = await getToken();
+    const me = accountIdFromToken(token);
+    const r = await api.loadFamilyRows(token);
+    if (!r.ok || !me) { setFam('failed'); return; }
+    setFam(buildFamily(r, me, todayInIndia(new Date())));
+  }, [api, getToken]);
+  // Loads once on mount (the data comes from the server; the first state is 'loading').
+  useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
+
+  const loadActivity = useCallback(async (f: FamilyView, more: boolean) => {
+    const token = await getToken();
+    setActivity((a) => ({ ...a, status: more ? a.status : 'loading' }));
+    const r = await api.loadActivityRows(token, { limit: PAGE, before: more ? activity.last : undefined });
+    if (!r.ok) { setActivity((a) => ({ ...a, status: r.code === 'offline' ? 'offline' : 'error' })); return; }
+    setActivity((a) => ({ entries: [...(more ? a.entries : []), ...buildActivity(r.rows, f.nameOfAccount)], hasMore: r.hasMore, status: 'idle', last: r.rows[r.rows.length - 1]?.at ?? a.last }));
+  }, [api, getToken, activity.last]);
+  useEffect(() => { if (step.k === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [step.k, fam]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  useEffect(() => {
+    if (step.k !== 'invites') return;
+    let live = true;
+    void (async () => {
+      if (fam === 'loading' || fam === 'failed' || fam === null) return;
+      const r = await api.listInvites(await getToken(), { groupId: fam.groupId });
+      if (live) setInvites(r.ok ? r.invites : []);
+    })();
+    return () => { live = false; };
+  }, [step.k, fam, api, getToken]);
+
+  const reset = () => { setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
+  const go = (s: Step) => { reset(); setStep(s); };
+  const toList = () => { go({ k: 'list' }); void load(); };
+  const back = useCallback(() => {
+    if (step.k === 'list' || step.k === 'activity') { p.onExit(); return; }
+    if (step.k === 'agree' && reading) { setReading(false); return; }
+    if (step.k === 'agree') { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
+    if (step.k === 'child') { setNotParent(true); return; }
+    if (step.k === 'roles') { if (step.sheet) setStep({ k: 'roles' }); else go({ k: 'list' }); return; }
+    if (step.k === 'inviteReady' || step.k === 'invites') { go({ k: 'list' }); return; }
+    go({ k: 'list' });
+  }, [step, ticks.capacity, reading, p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const backRef = useRef(back);
+  useEffect(() => { backRef.current = back; });
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { backRef.current(); return true; });
+    return () => sub.remove();
+  }, []);
+
+  if (fam === 'loading') return <Screen><Body muted live>{t('family.loading')}</Body></Screen>;
+  if (fam === 'failed' || fam === null) return <Screen footer={<Button kind="primary" label={t('common.tryAgain')} onPress={() => { setFam('loading'); void load(); }} />}><Body>{t('family.loadFailed')}</Body></Screen>;
+  const f = fam;
+  const isOwner = f.role === 'owner';
+  const canAdd = isOwner || f.role === 'caregiver';
+  const ownerStep = step.k === 'roles' || step.k === 'transfer' || step.k === 'invite' || step.k === 'inviteReady' || step.k === 'invites' || step.k === 'approval';
+  const addStep = step.k === 'add' || step.k === 'agree' || step.k === 'child';
+  if (ownerStep && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
+  if (addStep && !canAdd) return <NotAllowedNotice onBack={toList} />;
+
+  const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => fn(await getToken());
+  const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
+    setBusy('working');
+    const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
+    if (r.ok) toList(); else setBusy('failed');
+  };
+
+  if (step.k === 'add') {
+    return (
+      <AddPersonScreen
+        key="add" today={today} online={online} initialName={step.draft?.full_name}
+        onBack={toList}
+        onContinue={(d) => go(consentKindForNewProfile(d.date_of_birth, todayInIndia(new Date())) === 'parental' ? { k: 'child', draft: d } : { k: 'agree', draft: d })}
+      />
+    );
+  }
+  if (step.k === 'agree') {
+    return (
+      <RecordAgreementScreen
+        name={step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} capacityTicked={ticks.capacity} agreedTicked={ticks.agreed} method={method} notSaved={leftWithout}
+        showText={reading} onRead={() => setReading(true)} onCloseText={() => setReading(false)} onCapacity={(on) => setTicks({ ...ticks, capacity: on })} onAgreed={(on) => setTicks({ ...ticks, agreed: on })}
+        onMethod={setMethod} onSave={() => method && void create(step.draft, { textVersion: CONSENT_VERSIONS.managed_adult, method })} onBack={back} onOk={toList}
+      />
+    );
+  }
+  if (step.k === 'child') {
+    return (
+      <ChildConsentScreen
+        childName={step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
+        onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
+        onAgree={() => void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' })} onCancel={() => setNotParent(true)} onOk={toList}
+      />
+    );
+  }
+  if (step.k === 'approval') {
+    const child = f.people.find((x) => x.id === step.id);
+    if (!child) return <FamilyScreen role={f.role} people={f.people} online={online} onBack={p.onExit} {...noopHandlers} />;
+    const act = async (fn: (tk: string) => Promise<{ ok: boolean }>, after: () => void) => {
+      setBusy('working');
+      const r = await withToken(fn);
+      if (r.ok) after(); else setBusy('failed');
+    };
+    return (
+      <ChildApprovalDialog
+        name={child.name} age={child.age} addedBy={f.addedByName(child.id)} online={online} confirming={confirming} result={declined ? 'declined' : null}
+        status={busy === 'working' ? (confirming ? 'declining' : 'approving') : busy === 'failed' ? 'failed' : 'idle'}
+        onApprove={() => void act((tk) => api.approveChild(tk, child.id), toList)}
+        onDecline={() => setConfirming(true)} onCancel={() => { if (declined) toList(); else if (confirming) setConfirming(false); else toList(); }}
+        onConfirmDecline={() => void act((tk) => api.declineChild(tk, child.id), () => { setDeclined(true); setConfirming(false); setBusy('idle'); void load(); })}
+      />
+    );
+  }
+  if (step.k === 'roles') {
+    const target = step.sheet ? f.members.find((m) => m.id === step.sheet) : undefined;
+    return (
+      <>
+        <PeopleAndRolesScreen members={f.members} onOpen={(id) => setStep({ k: 'roles', sheet: id })} onTransfer={() => go({ k: 'transfer' })} onBack={toList} />
+        {target && target.role !== 'owner' ? (
+          <RoleSheet
+            name={target.name} current={target.role as ChangeableRole} onClose={() => setStep({ k: 'roles' })}
+            onPick={(role) => { setStep({ k: 'roles' }); void withToken((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then(() => load()); }}
+          />
+        ) : null}
+      </>
+    );
+  }
+  if (step.k === 'transfer') {
+    const candidates = f.members.filter((m) => m.role !== 'owner');
+    return (
+      <TransferOwnershipScreen
+        candidates={candidates} selectedId={picked} confirming={confirming} online={online} doneName={doneName} onBack={toList}
+        status={busy === 'working' ? 'working' : busy === 'failed' ? 'failed' : 'idle'}
+        onSelect={setPicked} onTransfer={() => setConfirming(true)} onCancel={() => setConfirming(false)} onInvite={() => go({ k: 'invite' })}
+        onConfirm={() => {
+          const target = candidates.find((c) => c.id === picked);
+          if (!target) return;
+          setBusy('working');
+          void withToken((tk) => api.transferOwnership(tk, { targetAccountId: target.id })).then((r) => {
+            if (r.ok) { setDoneName(target.name); setConfirming(false); setBusy('idle'); void load(); } else setBusy('failed');
+          });
+        }}
+      />
+    );
+  }
+  if (step.k === 'invite') {
+    return (
+      <InviteCreateScreen
+        people={f.managed} role={invite.role} handover={invite.handover} forPersonId={invite.forId} adultTicked={invite.adult} online={online}
+        status={busy === 'working' ? 'creating' : busy === 'failed' ? 'failed' : 'idle'} onBack={toList}
+        onRole={(role) => setInvite({ ...invite, role })} onForPerson={(forId) => setInvite({ ...invite, forId })} onTick={(adult) => setInvite({ ...invite, adult })}
+        onHandover={(handover) => setInvite({ ...invite, handover, forId: handover ? invite.forId : null })}
+        onCreate={() => {
+          if (!invite.role) return;
+          setBusy('working');
+          void withToken((tk) => api.createInvite(tk, { groupId: f.groupId, role: invite.role as InviteRole, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined })).then((r) => {
+            if (r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false }); go({ k: 'inviteReady', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else setBusy('failed');
+          });
+        }}
+      />
+    );
+  }
+  if (step.k === 'inviteReady') {
+    const link = step.link;
+    return (
+      <InviteReadyScreen
+        link={link} expiresOn={step.expiresOn} renderQr={p.renderQr ?? (() => null)} onBack={toList}
+        onShare={() => { void Share.share({ message: inviteShareText(link, t) }); }} onSeeOpen={() => go({ k: 'invites' })}
+      />
+    );
+  }
+  if (step.k === 'invites') {
+    const rows = (invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }));
+    return <OpenInvitesScreen invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} />;
+  }
+  if (step.k === 'activity') {
+    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} />;
+  }
+  return (
+    <FamilyScreen
+      role={f.role} people={f.people} online={online} onBack={p.onExit}
+      onOpenPerson={() => {}} onApprove={(id) => go({ k: 'approval', id })} onAdd={() => go({ k: 'add' })} onInvite={() => go({ k: 'invite' })}
+      onRoles={() => go({ k: 'roles' })} onRequests={() => {}} onLeave={() => {}}
+    />
+  );
+}
+
+const noop = () => {};
+const noopHandlers = { onOpenPerson: noop, onApprove: noop, onAdd: noop, onInvite: noop, onRoles: noop, onRequests: noop, onLeave: noop };

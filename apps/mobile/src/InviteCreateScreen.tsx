@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { roleMeaningKey, roleNameKey } from '@fhr/ui';
-import { Banner, Body, Button, CheckRow, Heading, RadioRow, Screen, Title } from './kit.tsx';
+import { Banner, Body, Button, CheckRow, Heading, RadioRow, Screen, Title, BackButton } from './kit.tsx';
 
 export type InviteRole = 'caregiver' | 'member' | 'viewer';
 const ROLES: InviteRole[] = ['caregiver', 'member', 'viewer'];
 export interface InvitePerson { id: string; name: string; age: number }
 
 export interface InviteCreateScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   role?: InviteRole | null;
   handover?: boolean;
   forPersonId?: string | null;
@@ -36,6 +38,7 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
   const disabled = reason !== null || creating;
   return (
     <Screen
+      header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}
       footer={(
         <>
           <CheckRow testID="invite-adult" label={t('signin.new.adult')} checked={p.adultTicked ?? false} onPress={() => p.onTick(!p.adultTicked)} />

@@ -1,11 +1,13 @@
 import { Pressable, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Body, Button, Chip, Screen, Title, useColors } from './kit.tsx';
+import { Body, Button, Chip, Screen, Title, useColors, BackButton } from './kit.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean }
 
 export interface FamilyScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   role: FamilyRole;
   /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
   people: FamilyPerson[];
@@ -31,7 +33,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
   const needsOnline = (fn: () => void) => () => { if (online) fn(); };
 
   return (
-    <Screen footer={canAdd ? (
+    <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined} footer={canAdd ? (
       <>
         {!online ? <Body muted live>{t('family.needsConnection')}</Body> : null}
         <Button kind="primary" testID="family-add" label={t('family.list.add')} disabled={!online} onPress={needsOnline(p.onAdd)} />

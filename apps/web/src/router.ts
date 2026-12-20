@@ -2,10 +2,14 @@
 // (or Home when signed in).
 import { useEffect, useState } from 'react';
 
-export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy';
+export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy'
+  | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'activity';
 const PATHS: Record<string, RouteName> = {
   '/': 'home', '/join': 'join', '/privacy': 'privacy', '/delete-account': 'deleteAccount', '/settings': 'settings', '/settings/privacy': 'settingsPrivacy',
+  '/more': 'more', '/family': 'family', '/family/add': 'familyAdd', '/family/roles': 'familyRoles', '/family/transfer': 'familyTransfer',
+  '/family/invite': 'familyInvite', '/family/invites': 'familyInvites', '/activity': 'activity',
 };
+export const pathOf = (r: RouteName): string => Object.entries(PATHS).find(([, v]) => v === r)?.[0] ?? '/';
 export const routeOf = (pathname: string): RouteName => PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home';
 
 const EVENT = 'fhr:navigate';

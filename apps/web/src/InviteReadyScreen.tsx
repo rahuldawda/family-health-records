@@ -4,6 +4,8 @@ import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
 
 export interface InviteReadyScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   link: string;
   /** 'YYYY-MM-DD'. */
   expiresOn: string;
@@ -21,6 +23,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
   const press = async () => { setCopy((await p.onShare()) === false ? 'failed' : 'copied'); };
   return (
     <main className="page">
+      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle>{t('signin.ready.title')}</PageTitle>
       <div className="invite-qr" role="img" data-testid="invite-qr" aria-label={t('signin.ready.qrAltWeb')}>{p.renderQr(p.link)}</div>
       <p className="invite-link" data-testid="invite-link">{p.link}</p>

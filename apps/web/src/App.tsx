@@ -2,8 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
-  type AuthPort, type Backend, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
+  type AuthPort, type Backend, type FamilyApi, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
+import { AboutYouScreen } from './AboutYouScreen.tsx';
+import { AppNav } from './AppNav.tsx';
+import { FamilyFlow } from './FamilyFlow.tsx';
+import { MoreScreen } from './MoreScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle } from './Heading.tsx';
@@ -18,6 +22,7 @@ import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 
 export interface Services {
   backend: Backend;
+  family: FamilyApi;
   manager: SessionManager;
   google: { forIntent(i: Intent): GooglePort };
   /** The invite token read from the address on load (already removed from the address bar), or null. */
@@ -48,6 +53,44 @@ export function App({ s }: { s: Services }) {
   const [resuming, setResuming] = useState(false);
   // After a Google redirect that fails, the consent the person already gave is kept, so they do not repeat the four steps.
   const [savedConsent, setSavedConsent] = useState<ConsentResult | null>(null);
+
+  // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
+  // page with a retry. Nothing of the family is drawn until it is done.
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' };
+  const [gate, setGate] = useState<Gate>({ k: 'checking' });
+  const [gateTry, setGateTry] = useState(0);
+  useEffect(() => {
+    // A new sign-in starts the check again; the refusal screen is kept until its OK.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (auth !== 'in') { setGate((g) => (g.k === 'under_18' ? g : { k: 'checking' })); return; }
+    let live = true;
+    void (async () => {
+      const token = await s.manager.getAccessToken();
+      const r = token ? await s.family.getAboutYou(token) : null;
+      if (!live) return;
+      if (!r || !r.ok) { setGate({ k: 'failed' }); return; }
+      if (r.about.confirmed) { setGate({ k: 'ok' }); return; }
+      const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
+      setGate({ k: 'form', name: r.about.fullName, handover: parts !== null, status: 'idle', date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined });
+    })();
+    return () => { live = false; };
+  }, [auth, gateTry, s]);
+  async function saveAbout(v: { full_name: string; date_of_birth: string }) {
+    setGate((g) => (g.k === 'form' ? { ...g, status: 'saving' } : g));
+    const token = await s.manager.getAccessToken();
+    const r = token ? await s.family.saveAboutYou(token, v) : null;
+    if (r && r.ok && r.status === 'saved') { setGate({ k: 'ok' }); return; }
+    if (r && r.ok) {
+      // Under 18: the server has already deleted the account. Clear the sign-in in the browser first, then draw the refusal (nothing typed is kept).
+      await s.manager.signOut();
+      setGate({ k: 'under_18' }); setAuth('out'); setInvite(clearInvite);
+      return;
+    }
+    if (r && !r.ok && r.code === 'already_saved') { setGate({ k: 'ok' }); return; }
+    setGate((g) => (g.k === 'form' ? { ...g, status: 'failed' } : g));
+  }
+
+  const getToken = useCallback(() => s.manager.getAccessToken(), [s]);
 
   const authPort: AuthPort = useMemo(() => ({
     async signInWithIdToken(i) {
@@ -136,6 +179,9 @@ export function App({ s }: { s: Services }) {
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;
   if (auth === 'loading') return null;
+  if (gate.k === 'under_18') {
+    return <AboutYouScreen initialName="" today={todayInIndia(new Date())} status="under_18" onContinue={() => {}} onOk={() => { setGate({ k: 'checking' }); navigate('/', true); }} />;
+  }
 
   if (route === 'join') {
     if (auth === 'in' && !joinBusy) return <InviteProblemScreen kind="member" onBack={leaveInvite} />;
@@ -170,9 +216,41 @@ export function App({ s }: { s: Services }) {
     );
   }
 
+  if (gate.k === 'checking' || gate.k === 'failed') {
+    return (
+      <main className="page">
+        {gate.k === 'failed' ? <><p className="banner banner-error" role="alert" data-testid="gate-failed">{<FamilyLoadFailed />}</p><button type="button" className="btn btn-primary" data-testid="gate-retry" onClick={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }}><TryAgain /></button></> : <p role="status"><Loading /></p>}
+      </main>
+    );
+  }
+  if (gate.k === 'form') {
+    return (
+      <AboutYouScreen
+        key="about" initialName={gate.name} initialDate={gate.date} handover={gate.handover} status={gate.status} today={todayInIndia(new Date())}
+        onContinue={(v) => void saveAbout(v)} onOk={() => {}}
+      />
+    );
+  }
+  if (route === 'more') return <AppNav route={route}><MoreScreen /></AppNav>;
+  if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity') {
+    return <AppNav route={route}><FamilyFlow key={route} api={s.family} route={route} token={getToken} /></AppNav>;
+  }
   if (route === 'settings') return <SettingsScreen />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
-  return <HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} />;
+  return <AppNav route={route}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
+}
+
+function FamilyLoadFailed() {
+  const { t } = useTranslation();
+  return <>{t('family.loadFailed')}</>;
+}
+function TryAgain() {
+  const { t } = useTranslation();
+  return <>{t('common.tryAgain')}</>;
+}
+function Loading() {
+  const { t } = useTranslation();
+  return <>{t('common.loading')}</>;
 }
 
 function JoiningText() {

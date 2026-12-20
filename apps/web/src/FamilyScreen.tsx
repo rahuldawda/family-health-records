@@ -5,6 +5,8 @@ export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean }
 
 export interface FamilyScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   role: FamilyRole;
   /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
   people: FamilyPerson[];
@@ -31,6 +33,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
 
   return (
     <main className="page">
+      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle testId="family-title">{t('family.list.title')}</PageTitle>
       {people.length === 1 ? <p className="note" data-testid="family-empty">{t('family.list.empty')}</p> : null}
       <ul className="rows">

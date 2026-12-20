@@ -147,3 +147,14 @@ body { overflow-wrap: anywhere; }
 .invite-qr { display: inline-block; padding: var(--space-4); background: #fff; }
 .invite-link { user-select: all; overflow-wrap: anywhere; font-size: var(--type-body-small-size); }
 .row-link { display: block; width: 100%; box-sizing: border-box; min-height: var(--size-target); text-align: start; font: inherit; background: transparent; border: 0; color: var(--color-primary); text-decoration: underline; padding: var(--space-3) 0; cursor: pointer; }
+
+/* App navigation (NAVIGATION section 4): a bottom bar below 768 px, a left rail from 768 px. Only the destinations that exist in this build. */
+.appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
+.appnav-item { flex: 1; min-height: 56px; font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; }
+.appnav-item[aria-current='page'] { color: var(--color-primary); font-weight: 700; }
+.has-nav { padding-bottom: 64px; }
+@media (min-width: 48rem) {
+  .appnav { top: 0; right: auto; width: 9rem; flex-direction: column; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
+  .appnav-item { flex: none; text-align: start; padding: 0 var(--space-4); }
+  .has-nav { padding-bottom: 0; padding-inline-start: 9rem; }
+}

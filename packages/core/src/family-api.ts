@@ -2,6 +2,7 @@
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
 // Nothing here logs, and no name, date or id is put in an error.
 import { todayInIndia } from './age.ts';
+import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -48,6 +49,19 @@ export function createFamilyApi(o: BackendOptions) {
       return { ok: res.ok, status: res.status, json: isRecord(json) ? json : {} };
     } catch {
       return { ok: false, status: 0, json: {} };
+    }
+  }
+  /** GET /rest/v1/<query> with the person's token (RLS decides what comes back). */
+  async function get(query: string, accessToken: string): Promise<{ ok: boolean; status: number; json: unknown }> {
+    try {
+      const res = await doFetch(`${base}/rest/v1/${query}`, {
+        method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` },
+      });
+      let json: unknown = null;
+      try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+      return { ok: res.ok, status: res.status, json };
+    } catch {
+      return { ok: false, status: 0, json: null };
     }
   }
   const fail = (r: { status: number; json: Record<string, unknown> }): FamilyFailure => ({ ok: false, status: r.status, code: r.status === 0 ? 'offline' : str(r.json.error) || 'failed' });
@@ -103,6 +117,21 @@ export function createFamilyApi(o: BackendOptions) {
     async declineChild(accessToken: string, profileId: string): Promise<FamilyResult<object>> {
       const r = await post('decline-child-profile', accessToken, { profile_id: profileId });
       return r.ok ? { ok: true } : fail(r);
+    },
+    /** The caller's family as RLS shows it: memberships and profiles. Nothing is filtered here. */
+    async loadFamilyRows(accessToken: string): Promise<FamilyResult<{ memberships: MembershipRow[]; profiles: ProfileRow[] }>> {
+      const m = await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken);
+      const p = await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at', accessToken);
+      if (!m.ok || !p.ok || !Array.isArray(m.json) || !Array.isArray(p.json)) return { ok: false, status: m.ok ? p.status : m.status, code: m.status === 0 || p.status === 0 ? 'offline' : 'failed' };
+      return { ok: true, memberships: m.json as MembershipRow[], profiles: p.json as ProfileRow[] };
+    },
+    /** One page of the activity log, newest first. Asks for one more than `limit` to know whether there is more. `before` is the `at` of the last entry already shown. */
+    async loadActivityRows(accessToken: string, i: { limit: number; before?: string }): Promise<FamilyResult<{ rows: ActivityRowRaw[]; hasMore: boolean }>> {
+      const cursor = i.before ? `&at=lt.${encodeURIComponent(i.before)}` : '';
+      const r = await get(`activity_log?select=id,at,action,actor_account_id,target_account_id,new_role&order=at.desc&limit=${i.limit + 1}${cursor}`, accessToken);
+      if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
+      const all = r.json as ActivityRowRaw[];
+      return { ok: true, rows: all.slice(0, i.limit), hasMore: all.length > i.limit };
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {

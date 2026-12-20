@@ -87,7 +87,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
       <button type="button" className="btn btn-primary" data-testid="agree-save" aria-disabled={disabled} aria-describedby={reason ? 'agree-reason-text' : undefined} onClick={() => { if (!disabled) p.onSave(); }}>
         {saving ? t('family.saving') : t('family.agree.save')}
       </button>
-      <button type="button" className="btn btn-text" onClick={p.onBack}>{t('common.back')}</button>
+      <button type="button" className="btn btn-text" data-testid="agree-back" onClick={p.onBack}>{t('common.back')}</button>
       {notSaved}
     </main>
   );

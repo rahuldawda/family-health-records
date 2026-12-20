@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { todayInIndia } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
-import { Body, Button, Screen, Title } from './kit.tsx';
+import { Body, Button, Screen, Title, BackButton } from './kit.tsx';
 
 export type ActivityActor = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
 export type ActivitySubject = { name: string } | { hidden: true } | null;
@@ -10,6 +10,8 @@ export interface ActivityEntry {
   id: string; at: string; action: string; actor: ActivityActor; subject?: ActivitySubject; role?: 'owner' | 'caregiver' | 'member' | 'viewer';
 }
 export interface ActivityScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   entries: ActivityEntry[];
   status?: 'idle' | 'loading' | 'error' | 'offline';
   hasMore?: boolean;
@@ -34,7 +36,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     return t('activity.other', { actor });
   };
   return (
-    <Screen>
+    <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}>
       <Title testID="activity-title">{t('activity.title')}</Title>
       {status === 'loading' ? <Body muted live>{t('common.loading')}</Body> : null}
       {status === 'offline' ? <Body muted live>{t('activity.offline')}</Body> : null}

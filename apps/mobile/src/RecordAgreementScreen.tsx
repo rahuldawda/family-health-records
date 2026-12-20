@@ -57,7 +57,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   }
   return (
     <Screen
-      header={<BackButton onPress={p.onBack} />}
+      header={<BackButton testID="agree-back" onPress={p.onBack} />}
       footer={(
         <>
           {reason ? <Body testID="agree-reason" muted live>{reason}</Body> : null}
