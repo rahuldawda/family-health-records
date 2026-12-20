@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Self-test of maestro_never_started: it must say "retry" only for the driver-start failure.
+set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/maestro-start-failure.sh"
+d="$(mktemp -d)"; trap 'rm -rf "${d}"' EXIT
+fails=0
+expect() { # $1 label, $2 expected (retry|no-retry), then the function arguments
+  local label="$1" want="$2" got="no-retry"; shift 2
+  if maestro_never_started "$@"; then got="retry"; fi
+  if [ "${got}" = "${want}" ]; then echo "ok   ${label}: ${got}"; else echo "FAIL ${label}: wanted ${want}, got ${got}"; fails=$((fails + 1)); fi
+}
+printf '<testsuites><testsuite name="s"><testcase id="STORY-091" time="56"><failure>No visible element found: ".*18 or over.*"</failure></testcase></testsuite></testsuites>\n' > "${d}/reason-body.xml"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="2"><failure message="Assertion is false: home-title is visible"/></testcase></testsuite></testsuites>\n' > "${d}/reason-attr.xml"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="2"><failure></failure></testcase></testsuite></testsuites>\n' > "${d}/empty-body.xml"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="2"><failure message=""/></testcase></testsuite></testsuites>\n' > "${d}/empty-attr.xml"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="2"><failure message=""><![CDATA[  ]]></failure></testcase></testsuite></testsuites>\n' > "${d}/empty-cdata.xml"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="2"/></testsuite></testsuites>\n' > "${d}/no-failure.xml"
+expect "failure with a reason in the element, 56 s"        no-retry "${d}/reason-body.xml" 56
+expect "failure with a reason in the element, 2 s"         no-retry "${d}/reason-body.xml" 2
+expect "failure with a reason in the attribute, 2 s"       no-retry "${d}/reason-attr.xml" 2
+expect "failure with no message, 2 s (driver never started)" retry  "${d}/empty-body.xml" 2
+expect "failure with an empty message attribute, 2 s"      retry    "${d}/empty-attr.xml" 2
+expect "failure with only an empty CDATA, 2 s"             retry    "${d}/empty-cdata.xml" 2
+expect "failure with no message but 10 s long"             no-retry "${d}/empty-body.xml" 10
+expect "failure with no message but 56 s long"             no-retry "${d}/empty-body.xml" 56
+expect "XML missing, 2 s (driver never started)"           retry    "${d}/missing.xml" 2
+expect "XML missing, 30 s"                                 no-retry "${d}/missing.xml" 30
+expect "XML without any failure element, 2 s (unclear)"    no-retry "${d}/no-failure.xml" 2
+expect "unreadable duration (unclear)"                     no-retry "${d}/empty-body.xml" abc
+[ "${fails}" -eq 0 ] && echo "maestro start-failure decision: all cases pass"
+exit "${fails}"

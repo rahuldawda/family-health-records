@@ -54,6 +54,8 @@ jobs:
       - name: Type check (all packages, test files included)
         run: pnpm typecheck
       - run: bash scripts/ci/timing.sh mark "typecheck"
+      - name: Maestro start-failure decision self-test
+        run: bash scripts/ci/test-maestro-start-failure.sh
       - name: i18n key check
         run: node packages/i18n/src/check-keys.ts
       - name: iOS prebuild smoke check (ADR-002 item 8)

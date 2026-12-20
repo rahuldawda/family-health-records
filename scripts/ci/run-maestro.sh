@@ -125,12 +125,16 @@ dump_diagnostics() { # $1: flow name
   } || true
 }
 
+# shellcheck source=scripts/ci/maestro-start-failure.sh
+. scripts/ci/maestro-start-failure.sh
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
-  local rc=0 attempt dbg="${MAESTRO_OUT}/${name}-debug"
+  local rc=0 attempt started dbg="${MAESTRO_OUT}/${name}-debug"
   for attempt in 1 2; do
     rc=0
+    started=$SECONDS
+    rm -f "${MAESTRO_OUT}/${name}.xml" # a stale file must not be read as this attempt's result
     timeout "${FLOW_TIMEOUT:-120}" maestro test \
       --format junit \
       --output "${MAESTRO_OUT}/${name}.xml" \
@@ -139,9 +143,10 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       "${FLOW_DIR}/${name}.yaml" || rc=$?
     [ "${rc}" -eq 0 ] && break
     dump_diagnostics "${name}"
-    # Retry only a flow that never started: Maestro wrote no maestro.log for it. A flow that started and failed is never retried
-    # (TEST_STRATEGY 14), so a real failure cannot be hidden by this.
-    if [ "${attempt}" = "1" ] && ! find "${dbg}" -name maestro.log -size +0 2> /dev/null | grep -q .; then
+    # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
+    # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
+    # an assertion, is never retried (TEST_STRATEGY 14), so a real failure cannot be hidden by this. Unclear means no retry.
+    if [ "${attempt}" = "1" ] && maestro_never_started "${MAESTRO_OUT}/${name}.xml" "$((SECONDS - started))"; then
       echo "::warning title=Maestro did not start::retrying ${name} once"
       START_RETRIES="${START_RETRIES} ${name}"
       echo "start-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
