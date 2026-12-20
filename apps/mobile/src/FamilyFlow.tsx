@@ -41,7 +41,7 @@ export interface FamilyFlowProps {
   token: () => Promise<string>;
   online?: boolean;
   /** Which screen to open first: the Family list or Activity. */
-  start: 'family' | 'activity';
+  start: 'family' | 'activity' | 'leave';
   /** Leaving the flow (Back from its first screen). */
   onExit: () => void;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
@@ -55,7 +55,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const { api, token: getToken } = p;
   const today = todayInIndia(new Date());
   const [fam, setFam] = useState<FamilyView | null | 'loading' | 'failed'>('loading');
-  const [step, setStep] = useState<Step>(p.start === 'activity' ? { k: 'activity' } : { k: 'list' });
+  const [step, setStep] = useState<Step>(p.start === 'activity' ? { k: 'activity' } : p.start === 'leave' ? { k: 'leave' } : { k: 'list' });
   const [busy, setBusy] = useState<'idle' | 'working' | 'failed'>('idle');
   const [leftWithout, setLeftWithout] = useState<'capacity' | 'other' | null>(null);
   const [notParent, setNotParent] = useState(false);
@@ -123,11 +123,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
 
   const reset = () => { setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
   const go = (s: Step) => { reset(); setStep(s); };
-  const toList = () => { go({ k: 'list' }); void load(); };
+  // Opened from Calm Settings (start 'leave'): Back and Cancel return there, not to the Family list.
+  const toList = () => { if (p.start === 'leave') { p.onExit(); return; } go({ k: 'list' }); void load(); };
   const back = useCallback(() => {
     if (appr.id || appr.declined) { dispatch({ t: 'cancel' }); return; }
     if (undoNotice) { void load(); go({ k: 'person', id: undoNotice.id }); return; }
-    if (step.k === 'list' || step.k === 'activity') { p.onExit(); return; }
+    if (step.k === 'list' || step.k === 'activity' || (step.k === 'leave' && p.start === 'leave')) { p.onExit(); return; }
     if ((step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) && reading) { setReading(false); return; }
     if (step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
     if (step.k === 'undo') { setNotParent(true); return; }
