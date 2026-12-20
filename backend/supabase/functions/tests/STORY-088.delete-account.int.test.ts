@@ -88,7 +88,8 @@ describe('STORY-088 AC1, AC2 the request', () => {
 
   it('STORY-088 asking twice answers the same dates and keeps one request', async () => {
     const a = (await (await request(w.M)).json()) as { requested_at: string };
-    const b = (await (await request(w.M)).json()) as { requested_at: string };
+    const again = await signInAgain(PEOPLE.mina); // the first request signed the person out everywhere (AC3): the second one is made from a new session
+    const b = (await (await request(again)).json()) as { requested_at: string };
     expect(b.requested_at).toBe(a.requested_at);
     expect(await count(`select count(*) from public.deletion_requests where account_id = '${w.M.userId}'`)).toBe(1);
   });

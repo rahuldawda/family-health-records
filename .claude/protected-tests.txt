@@ -319,3 +319,4 @@ docs/testing/s4/amend-s4-10-backdate.mjs
 backend/supabase/tests/STORY-088_purge_leaves_no_id.test.sql
 backend/supabase/functions/tests/STORY-101.purge-undo-race.int.test.ts
 docs/testing/s4/amend-s4-10-audit-scope.mjs
+docs/testing/s4/amend-s4-10-ask-twice.mjs
