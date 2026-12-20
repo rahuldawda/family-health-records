@@ -57,3 +57,4 @@ export type { SignLink } from './export/sources.ts';
 export type { ExportView } from './export/view.ts';
 export { exportIsDue, throttleProgress } from './export/view.ts';
 export type { ExportErrorCode } from './export/index.ts';
+export { exportLog } from './export/log.ts';

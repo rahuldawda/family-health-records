@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExportError, log, runExport, throttleProgress, type ArchiveWriter, type ExportScope, type ExportView, type FamilyApi, type createExportSource } from '@fhr/core';
+import { ExportError, exportLog, runExport, throttleProgress, type ArchiveWriter, type ExportScope, type ExportView, type FamilyApi, type createExportSource } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
 import { Button, Heading, Sheet } from './kit.tsx';
 import { createSafSink, type SafApi } from './export-sink.ts';
@@ -59,7 +59,7 @@ export function ExportFlow({ scope, source, family, token, saf, online, backRef,
         onProgress: announce,
         onTotal: (total) => { setView({ k: 'running', done: 0, total }); },
         recordExport: async () => { if (!(await family.recordExport(await token()))) throw new Error('record_failed'); },
-        log,
+        log: exportLog,
       });
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id) });
       if (scope === 'family') setLast(new Date().toISOString());

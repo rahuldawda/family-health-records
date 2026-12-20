@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExportError, log, runExport, throttleProgress, type ExportScope, type ExportView } from '@fhr/core';
+import { ExportError, exportLog, runExport, throttleProgress, type ExportScope, type ExportView } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { DISK_THRESHOLD_BYTES, canStreamToDisk, createBrowserSink } from './export-sink.ts';
@@ -60,7 +60,7 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
         onProgress: announce,
         onTotal: (total) => { setView({ k: 'running', done: 0, total }); },
         recordExport: async () => { if (!(await s.family.recordExport((await s.manager.getAccessToken()) ?? ''))) throw new Error('record_failed'); },
-        log,
+        log: exportLog,
       });
       sink.save();
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id) });
