@@ -20,7 +20,7 @@ per PR.
 ### Workflows
 | File | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | pull request, push to `main` | `lint-types`, `unit`, `db` (local Supabase, migrations, pgTAP), `functions` (Edge Function contract tests), `golden` (extraction golden tests, reports precision and recall), `web-e2e` (Playwright: Chromium, Firefox, WebKit; sharded; axe), `android` (prebuild, Gradle build, 16 KB check, emulator API 36, Maestro), `security` (dependency audit, CodeQL, secret-pattern scan, licence check) |
+| `ci.yml` | pull request, push to `main`, nightly schedule | `lint-types`, `unit`, `db` (local Supabase, migrations, pgTAP), `functions` (Edge Function contract tests), `golden` (extraction golden tests, reports precision and recall), `web-e2e` (Playwright: Chromium, Firefox, WebKit; sharded; axe), `android` (prebuild, Gradle build, 16 KB check, emulator API 36, Maestro), `security` (dependency audit, CodeQL, secret-pattern scan, licence check) |
 | `main.yml` | push to `main` | release-variant APK signed with a CI-only key, as an artifact; web preview deploy to Cloudflare Pages |
 | `release.yml` | tag `v*.*.*` | signed APK and its SHA-256, SBOM, draft GitHub Release (the owner publishes it); production web deploy; production migrations. The last two need approval of the `production` environment |
 | `keep-alive.yml`, `backup.yml`, `restore-test.yml`, `usage.yml`, `purge.yml` | schedules (ADR-005) | as in ADR-005 |
@@ -31,7 +31,7 @@ per PR.
 - No secrets reach `pull_request` jobs, so forks never see them. Signing and deploys run only
   on `push` and tags.
 - Caches: the pnpm store, Turborepo, Gradle and an AVD snapshot.
-- PRs use Turborepo's "affected" filter. A full run happens on `main` and nightly.
+- PRs run only the jobs their change affects (see "Update, 20 Dec 2026" below). A full run happens on `main` and nightly.
 - The `android` job is the long pole. It runs in parallel with the rest and uses one emulator
   at API 36. If it can't meet 20 minutes, Maestro shards across two emulator jobs and the
   qa-lead names the smoke subset that blocks PRs; the full suite then runs on `main`.
@@ -78,3 +78,43 @@ per PR.
   is not used on PRs yet: the full run is short enough. Revisit both when the suite grows.
 - CodeQL analyses application, backend, ops and CI code; test doubles and fixtures are excluded
   (`.github/codeql/codeql-config.yml`).
+
+## Update, 20 Dec 2026: affected-only PR jobs, nightly full run, cold and warm timings
+Status: proposed by devops-release; qa-lead approves the affected rules; the team lead owns this ADR.
+
+### Decision
+- **A `changes` job picks the jobs on pull requests.** It uses `turbo ls --affected --output json` (Turborepo 2.11.17, flags confirmed
+  with the installed CLI's `--help` on 20 Dec 2026) with `TURBO_SCM_BASE=HEAD^1` and `TURBO_SCM_HEAD=HEAD` on the PR's merge commit, and maps
+  the affected packages to jobs in `scripts/ci/changes.mjs`. The rules are written out in docs/CI.md, "Affected-only jobs": the lockfile,
+  root config, `.github/`, the protected-test list, `scripts/ci/` and the test harnesses run everything; docs-only PRs run `lint-types`
+  and `security`; an unknown file or package runs everything.
+- **Required checks always report.** All eight jobs keep their names and always start. A job that is not needed runs a single step
+  that writes "not affected" to its summary and passes; every other step is conditional. There is no job-level `if:` skip and no
+  `paths:` filter, so the check is never missing or pending. Rejected: job-level skips, because how GitHub counts a skipped required
+  check could not be verified from the writing session (docs.github.com not reachable, 20 Dec 2026), and a second job sharing a check
+  name, for the same reason.
+- **The full suite runs on every push to `main` and nightly** (18:47 UTC). A failure opens an issue, or comments on the open one, from a
+  `report-failure` job with `issues: write` on that job only and the built-in `GITHUB_TOKEN`. No new secret and no new service.
+- **Superseded runs are cancelled on pull requests only.** The existing `cancel-in-progress` expression already did that. One change:
+  the group for non-PR runs was the ref, so a burst of pushes to `main` could replace a queued run (a concurrency group keeps one running
+  and one pending run, and a newer pending run cancels the older pending one: from memory of GitHub's docs, not re-read). The group is now
+  the run id for non-PR runs, so every push to `main` and every nightly run executes.
+- **Dependabot ignores** (`.github/dependabot.yml`): react, react-dom and react-native minor and patch; typescript major; expo* major.
+
+### Consequences
+- A PR that touches only the web app or only `packages/core` skips the emulator, the databases and the other browsers' work. The
+  `changes` job adds about 0.5 min before the other jobs start (to be measured on the first runs).
+- The rules have to be kept in step with the repository: a new workspace package without an entry in `PACKAGE_JOBS` runs everything
+  (safe, slow). The nightly run catches anything the rules missed.
+- Maestro is not sharded: that waits for the warm `android` time.
+
+### Cold versus warm `android` timings
+| Run | Gradle cache | Wall clock |
+| --- | --- | --- |
+| PR #2 runs | cold | 15.7 to 20.8 min |
+| `main`, first run (50513097732) | cold | 22.9 min |
+| PR #8 (50514203729), started before `main` saved any cache | cold | 27.4 min |
+| PR #9, first warm run | warm | **PLACEHOLDER: the team lead fills in the measured number** |
+
+If the warm number is over 20 minutes, the options stay as in the rules above (shard Maestro with no debug builds, or emulator on `main`
+only); sharding stays inside the `android` check so the required name does not change.
