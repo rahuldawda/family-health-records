@@ -92,8 +92,9 @@ begin
      where account_id = v_uid and kind in ('privacy_notice', 'family_visibility') and withdrawn_at is null;
     insert into public.deletion_requests (account_id, requested_at, due_by, channel) values (v_uid, now(), now() + interval '30 days', p_channel) returning * into v_req;
   end if;
-  -- signed out on every device: the refresh tokens go, so no session can be renewed (the access token in hand dies within the hour and, with the consent withdrawn, reads nothing meanwhile)
+  -- signed out on every device: the sessions and their refresh tokens go (writing auth.* from this function is the assumption of the under-18 refusal too; UNVERIFIED on hosted, fallback: the Auth Admin API)
   delete from auth.refresh_tokens where user_id::text = v_uid::text;
+  delete from auth.sessions where user_id = v_uid;                   -- the access token in hand stops working with its session (security review L-62-3)
   return jsonb_build_object('requested_at', v_req.requested_at, 'cancel_until', v_req.requested_at + interval '7 days',
                             'delete_by', v_req.requested_at + interval '23 days', 'backups_gone_by', v_req.requested_at + interval '30 days');
 end
@@ -206,6 +207,7 @@ begin
   select lower(u.email) into v_email from auth.users u where u.id = p_account;
   if v_email is not null then delete from public.invite_claims where email = v_email; end if;
   if v_profile is not null then delete from public.profiles where id = v_profile; end if;
+  update public.activity_log set target_account_id = null where target_account_id = p_account;   -- the log keeps the entry, not the person (security review M-62-1)
   delete from auth.audit_log_entries where payload->>'actor_id' = p_account::text or payload->'traits'->>'user_id' = p_account::text;
   delete from auth.users where id = p_account;                       -- sessions, identities, the account and the membership cascade
   update public.deletion_requests set completed_at = p_now, account_id = null where id = v_req.id;
@@ -251,11 +253,14 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_at    timestamptz := app.profile_withdrawn_at(p_profile);
+  v_at    timestamptz;
   v_group uuid;
 begin
-  if v_at is null or v_at + interval '7 days' > p_now then return false; end if;
+  -- the profile row is locked FIRST, then the withdrawal is read: an undo (which locks the same row) either finishes before this look or waits for it (security review L-62-2)
   select p.group_id into v_group from public.profiles p where p.id = p_profile for update;
+  if not found then return false; end if;
+  v_at := app.profile_withdrawn_at(p_profile);
+  if v_at is null or v_at + interval '7 days' > p_now then return false; end if;
   delete from public.lab_values where profile_id = p_profile;
   delete from public.documents where profile_id = p_profile;
   delete from public.invites where claim_profile_id = p_profile and used_at is null;

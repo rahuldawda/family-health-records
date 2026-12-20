@@ -595,6 +595,8 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 
 ### Scheduled workflows (all in GitHub environment `ops`)
 
+**Order (STORY-088, security review L-62-1).** `purge.yml` (04:27 UTC, which runs `process-deletions`) must stay later than `backup.yml` (02:05 UTC) by more than the backup takes: a deletion writes its tombstone and purges the account after that night's dump, so no dump taken after a tombstone exists still holds the account. Keep it so when either cron changes. The tombstone lives 30 days (a lifecycle rule scoped to `tombstones/`, UNVERIFIED, OWNER_SETUP); if the rule cannot be scoped, the bucket-wide rule deletes it about 6 days later, which still outlives the 7-day dumps except by hours, so ask the team lead first.
+
 | Workflow | Cron (UTC) | What it does | Heartbeat | Story |
 | --- | --- | --- | --- | --- |
 | `keep-alive.yml` | `17 3 * * *` | `node ops/keepalive.ts`: POST `rpc/ping` with the publishable key, then the keep-alive heartbeat | `keep-alive` | STORY-097 |
