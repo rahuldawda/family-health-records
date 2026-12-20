@@ -9,7 +9,8 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
   const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
   return (
     <section className="calm-content">
-      <PageTitle testId={p.tab === 'home' ? 'home-title' : undefined}>{title}</PageTitle>
+      {/* Keyed by the tab: a tab change remounts the h1, so the tab title is set and focus moves to it (W-2) while the family data stays loaded. */}
+      <PageTitle key={p.tab} testId={p.tab === 'home' ? 'home-title' : undefined}>{title}</PageTitle>
       {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {p.status === 'error' ? (
         <div role="alert">

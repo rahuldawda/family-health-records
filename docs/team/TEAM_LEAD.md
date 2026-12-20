@@ -48,6 +48,8 @@ put blocking questions at the top of their final report, and you resolve or esca
   updated at every merge, and the nightly CI summary lists every branch with no open PR or no commit for more than 2 days.
   An open PR older than 3 days is either finished, split, or closed with a reason.
 - **Agents may push** to their own branches. Only the team lead merges, and nobody pushes to `main`.
+- **One agent per worktree.** Two agents in one worktree mix their work into each other's commits (S4-4, 20 Dec 2026). Each
+  agent gets its own worktree and branch; combine branches by merging, not by sharing a working tree.
 
 ## Brief template
 ```
