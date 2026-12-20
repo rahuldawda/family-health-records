@@ -40,6 +40,7 @@ put blocking questions at the top of their final report, and you resolve or esca
 - **Small and short-lived.** Aim for a PR that merges within a day. Merge `main` into an open branch at least daily and before
   asking for review; never force-push, never rewrite pushed history. Stacked PRs (a branch based on another open branch) only when
   the second truly needs the first, and say so in the PR body.
+- Each slice PR gets its own migration timestamp range; the team lead assigns it when the work starts.
 - **Merge as soon as it's green and approved.** Once every required reviewer has approved, the team lead turns on auto-merge
   (`gh api -X PUT repos/{owner}/{repo}/pulls/{n}/ccr/auto_merge -f merge_method=merge`), so the PR merges the moment its required
   checks pass; the repository deletes the merged branch itself (`delete_branch_on_merge`). Never turn auto-merge on before review. A PR that touches

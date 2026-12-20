@@ -1007,9 +1007,12 @@ jobs:
           persist-credentials: false
       - if: needs.changes.outputs.security != 'false'
         run: bash scripts/ci/timing.sh mark "job start"
-      - name: Repository hygiene (protected tests present, no private-fixtures, env or key files)
+      - name: Repository hygiene (protected tests present, no private-fixtures, env or key files, unique migration versions)
         if: needs.changes.outputs.security != 'false'
-        run: node scripts/ci/check-repo-hygiene.mjs
+        run: |
+          set -euo pipefail
+          node --test scripts/ci/check-migrations.test.mjs
+          node scripts/ci/check-repo-hygiene.mjs
       - name: Secret-pattern scan over the tracked tree
         if: needs.changes.outputs.security != 'false'
         run: node scripts/ci/secret-scan.mjs
