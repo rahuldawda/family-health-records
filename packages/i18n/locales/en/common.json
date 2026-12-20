@@ -12,7 +12,8 @@
     "iconTick": "✓",
     "iconInfo": "ℹ",
     "loading": "Loading...",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "ok": "OK"
   },
   "disclaimer": {
     "footer": "Not a medical device; consult a doctor."

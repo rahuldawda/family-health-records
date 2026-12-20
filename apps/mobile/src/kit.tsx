@@ -119,16 +119,13 @@ export function Field(p: {
   );
 }
 
-/** Decorative marks for the choice rows (hidden from TalkBack; the checked state is in accessibilityState). */
-const MARK = { radioOn: '\u25C9', radioOff: '\u25CB', checkOn: '\u2611', checkOff: '\u2610' } as const;
-
 /** One row of a radio list: bold title, optional one-line meaning, 72 dp tall. A press target that is not a button, so a screen reader reads it as a radio. */
 export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
   const c = useColors();
   return (
     <TouchableWithoutFeedback accessibilityRole="radio" accessibilityState={{ checked }} testID={testID} onPress={onPress}>
       <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
-        <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[3] }]}>{checked ? MARK.radioOn : MARK.radioOff}</Text>
+        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <View style={styles.flex}>
           <Text style={[styles.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
           {meaning ? <Text style={[styles.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
@@ -144,7 +141,7 @@ export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }:
   return (
     <TouchableWithoutFeedback accessibilityRole={kind} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
       <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
-        <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[3] }]}>{checked ? MARK.checkOn : MARK.checkOff}</Text>
+        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <Text style={[styles.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
       </View>
     </TouchableWithoutFeedback>
@@ -199,6 +196,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5], marginTop: space[4],
   },
   rowBox: { flexDirection: 'row', alignItems: 'center', minHeight: 72, padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  mark: { width: 24, height: 24, borderWidth: 2, marginRight: space[3] },
   chip: { alignSelf: 'flex-start', marginTop: space[1], marginRight: space[2], paddingHorizontal: space[3], borderRadius: radius.full, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
 });

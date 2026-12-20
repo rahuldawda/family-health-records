@@ -57,8 +57,54 @@
       "reasonChoose": "Choose a person first",
       "confirm": "Make {{name}} the owner? Only {{name}} can undo this.",
       "confirmYes": "Make owner",
-      "empty": "No one else can take over yet. Invite someone first."
+      "empty": "No one else can take over yet. Invite someone first.",
+      "done": "{{name}} is now the owner"
     },
-    "ownerOnly": "Only the owner can do this"
+    "ownerOnly": "Only the owner can do this",
+    "nothingSaved": "Nothing was saved. Try again.",
+    "notAllowed": "Only the owner or a caregiver can add a person",
+    "add": {
+      "title": "Add a person",
+      "name": "Name",
+      "relationship": "Relationship to you",
+      "note": "This person does not need a phone. You can hand their reports over later.",
+      "rel": {
+        "parent": "Parent",
+        "spouse_or_partner": "Spouse or partner",
+        "child": "Child",
+        "sibling": "Sibling",
+        "grandparent": "Grandparent",
+        "other": "Other"
+      },
+      "reason": {
+        "name": "Add a name first",
+        "date": "Add a date of birth",
+        "relationship": "Choose a relationship"
+      }
+    },
+    "agree": {
+      "title": "{{name}}'s agreement",
+      "method": "How did {{name}} agree?",
+      "oral": "They told me, out loud",
+      "form": "They signed a paper form",
+      "save": "Save",
+      "reasonMethod": "Choose how they agreed",
+      "notSaved": "Nothing was saved. {{name}} was not added.",
+      "notSavedCapacity": "This app can add {{name}} only if they can decide for themselves.",
+      "backToText": "Back to {{name}}'s agreement"
+    },
+    "child": {
+      "agree": "I agree",
+      "cancel": "Cancel",
+      "addedBy": "Added by {{name}}",
+      "approve": "Approve",
+      "decline": "Decline",
+      "approving": "Approving...",
+      "declining": "Declining...",
+      "declineConfirm": "Decline and delete? {{name}}'s profile and the parent's agreement will be deleted. Nothing is kept. This cannot be undone.",
+      "notTold": "{{name}} will not be told.",
+      "declineYes": "Decline and delete",
+      "declined": "Declined. Nothing was kept."
+    }
   }
 }

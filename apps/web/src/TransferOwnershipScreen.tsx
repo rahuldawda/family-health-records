@@ -14,6 +14,8 @@ export interface TransferOwnershipProps {
   onTransfer: () => void;
   onConfirm: () => void;
   onCancel: () => void;
+  /** After a transfer: the name of the new owner, for the banner "<Name> is now the owner" (`transfer-done`). */
+  doneName?: string | null;
   /** Opens Invite someone (the empty state's link). */
   onInvite?: () => void;
 }
@@ -46,6 +48,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
         onPick={p.onSelect}
       />
       {chosen ? <p data-testid="transfer-body">{t('family.transfer.body', { name: chosen.name })} {t('family.transfer.control', { name: chosen.name })}</p> : null}
+      {p.doneName ? <p className="banner" role="status" data-testid="transfer-done">{t('family.transfer.done', { name: p.doneName })}</p> : null}
       {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="transfer-banner">{t('family.nothingChanged')}</p> : null}
       {reason ? <p id="transfer-reason-text" className="note" data-testid="transfer-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="transfer-cta" aria-disabled={disabled} aria-describedby={reason ? 'transfer-reason-text' : undefined} onClick={() => { if (!disabled) p.onTransfer(); }}>

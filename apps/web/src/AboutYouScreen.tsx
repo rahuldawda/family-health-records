@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { checkDateOfBirth, type DateOfBirthInput } from '@fhr/core';
+import { DateFields } from './DateFields.tsx';
 import { PageTitle } from './Heading.tsx';
 
 export interface AboutYouScreenProps {
@@ -55,28 +56,13 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
     setTried(true);
     if (check && check.ok) p.onContinue({ full_name: name.trim(), date_of_birth: check.iso });
   };
-  const box = (f: 'day' | 'month' | 'year', len: number, label: string) => (
-    <div className={`date-part date-${f}`}>
-      <label className="field-label" htmlFor={`about-${f}-input`}>{label}</label>
-      <input
-        id={`about-${f}-input`} data-testid={`about-${f}`} className="field" type="text" inputMode="numeric" maxLength={len} autoComplete="off"
-        value={date[f]} aria-invalid={invalid(f) ? true : undefined} aria-describedby={invalid(f) ? 'about-error-text' : undefined}
-        onChange={(e) => setDate({ ...date, [f]: e.target.value.replace(/\D/g, '') })}
-      />
-    </div>
-  );
-
   return (
     <main className="page">
       <PageTitle testId="about-you-title">{t('family.about.title')}</PageTitle>
       {p.handover ? <p className="note" data-testid="about-handover-hint">{t('family.about.handover')}</p> : null}
       <label className="field-label" htmlFor="about-name-input">{t('family.about.name')}</label>
       <input id="about-name-input" data-testid="about-name" className="field" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-      <fieldset className="date-set">
-        <legend className="field-label">{t('family.about.dob')}</legend>
-        <p className="note date-hint">{t('family.about.hint')}</p>
-        <div className="date-row">{box('day', 2, t('family.about.day'))}{box('month', 2, t('family.about.month'))}{box('year', 4, t('family.about.year'))}</div>
-      </fieldset>
+      <DateFields prefix="about" value={date} onChange={setDate} invalid={invalid} errorId="about-error-text" />
       {showError ? <p id="about-error-text" className="error-text" role="alert" data-testid="about-error">{errorText}</p> : null}
       {reason ? <p id="about-reason-text" className="note" data-testid="about-reason">{reason}</p> : null}
       {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="about-banner">{t('family.about.failed')}</p> : null}

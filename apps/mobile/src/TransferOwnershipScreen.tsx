@@ -13,6 +13,8 @@ export interface TransferOwnershipProps {
   onTransfer: () => void;
   onConfirm: () => void;
   onCancel: () => void;
+  /** After a transfer: the name of the new owner, for the banner "<Name> is now the owner" (`transfer-done`). */
+  doneName?: string | null;
   /** Opens Invite someone (the empty state's link). */
   onInvite?: () => void;
 }
@@ -48,6 +50,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
       <Title>{t('family.transfer.title')}</Title>
       {p.candidates.map((c) => <RadioRow key={c.id} testID={`transfer-option-${c.id}`} title={c.name} meaning={t(roleNameKey[c.role])} checked={c.id === p.selectedId} onPress={() => p.onSelect(c.id)} />)}
       {chosen ? <Body testID="transfer-body">{t('family.transfer.body', { name: chosen.name })} {t('family.transfer.control', { name: chosen.name })}</Body> : null}
+      {p.doneName ? <Banner testID="transfer-done">{t('family.transfer.done', { name: p.doneName })}</Banner> : null}
       {status === 'failed' ? <Banner testID="transfer-banner" error>{t('family.nothingChanged')}</Banner> : null}
       {p.confirming && chosen ? (
         <Sheet onClose={p.onCancel}>

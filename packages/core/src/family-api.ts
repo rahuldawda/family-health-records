@@ -23,6 +23,13 @@ export interface OpenInviteRow { id: string; role: 'owner' | 'caregiver' | 'memb
 /** The day an instant falls on in India, as 'YYYY-MM-DD' (the date the owner sees, S3-Q2). An unreadable value gives ''. */
 const dayInIndia = (iso: string): string => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : todayInIndia(d); };
 
+export type AgreementMethod = 'oral' | 'signed_form' | 'button';
+export interface NewProfile {
+  groupId: string; fullName: string; dateOfBirth: string; relationship: string;
+  /** The versions the person saw: CONSENT_VERSIONS.managed_adult (methods oral, signed_form) or CONSENT_VERSIONS.parental (method button). */
+  consent: { textVersion: string; method: AgreementMethod; attested: boolean };
+}
+
 export function createFamilyApi(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
@@ -77,6 +84,25 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('create-invite', accessToken, body);
       if (!r.ok) return fail(r);
       return { ok: true, invite: { inviteId: str(r.json.invite_id), link: str(r.json.link), expiresOn: dayInIndia(str(r.json.expires_at)), role: str(r.json.role) } };
+    },
+    /** `create-profile`: the profile and its consent in one call. `waiting_for_approval` is a child added by a caregiver. Codes: invalid_name, invalid_date, invalid_relationship, consent_missing, forbidden, not_found. */
+    async createProfile(accessToken: string, i: NewProfile): Promise<FamilyResult<{ profileId: string; status: 'active' | 'waiting_for_approval' }>> {
+      const r = await post('create-profile', accessToken, {
+        group_id: i.groupId, full_name: i.fullName, date_of_birth: i.dateOfBirth, relationship: i.relationship,
+        consent: { text_version: i.consent.textVersion, method: i.consent.method, attested: i.consent.attested },
+      });
+      if (!r.ok) return fail(r);
+      return { ok: true, profileId: str(r.json.profile_id), status: r.json.status === 'waiting_for_approval' ? 'waiting_for_approval' : 'active' };
+    },
+    /** `approve-child-profile` (owner only). */
+    async approveChild(accessToken: string, profileId: string): Promise<FamilyResult<object>> {
+      const r = await post('approve-child-profile', accessToken, { profile_id: profileId });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `decline-child-profile` (owner only): deletes the profile and the parent's agreement; nothing is kept. */
+    async declineChild(accessToken: string, profileId: string): Promise<FamilyResult<object>> {
+      const r = await post('decline-child-profile', accessToken, { profile_id: profileId });
+      return r.ok ? { ok: true } : fail(r);
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
