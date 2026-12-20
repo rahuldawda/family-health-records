@@ -3,6 +3,7 @@
 // in the QA container. Synthetic people only (example.test).
 //
 //   node e2e/support/seed-slice3.ts seed-unconfirmed   sister joined as a member, FS-1 NOT done (the age gate is closed for her)
+//   node e2e/support/seed-slice3.ts seed-unchosen-look  as seed-unconfirmed, and her look (ui_mode_chosen_at) is not chosen: CM-1 follows FS-1 (STORY-072)
 //   node e2e/support/seed-slice3.ts seed-owner-family  the seeded owner (the stand-in's "owner"), sister (member), brother (caregiver), and one
 //                                                      child "Kiran Kid" added by brother and waiting for the owner's approval
 //   node e2e/support/seed-slice3.ts seed-handover      owner, plus managed adult "Raj Rao" (no phone) and a handover invite for her new
@@ -103,6 +104,14 @@ export async function run(cmd: string, db: Db): Promise<void> {
     await db.exec(seedFamilySql());
     const sister = await joinThroughFlow(db, 'sister', 'member');
     await db.exec(unconfirmAboutYouSql(sister.userId));
+  } else if (cmd === 'seed-unchosen-look') {
+    // STORY-072: like seed-unconfirmed, and her look has not been chosen either (the harness trigger of amend-look-harness.mjs sets it on creation)
+    requireEnv();
+    await db.exec(resetSql());
+    await db.exec(seedFamilySql());
+    const sister = await joinThroughFlow(db, 'sister', 'member');
+    await db.exec(unconfirmAboutYouSql(sister.userId));
+    await db.exec(`update public.accounts set ui_mode = 'standard', ui_mode_chosen_at = null where id = '${sister.userId}'`);
   } else if (cmd === 'seed-owner-family') {
     const f = await ownerFamily(db);
     await db.exec(waitingChildSql(f.brother));
@@ -118,7 +127,7 @@ export async function run(cmd: string, db: Db): Promise<void> {
     const f = await ownerFamily(db);
     await db.exec(activitySql(f.owner, f.sister));
   } else {
-    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-owner-family | seed-handover | seed-activity');
+    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-unchosen-look | seed-owner-family | seed-handover | seed-activity');
   }
 }
 

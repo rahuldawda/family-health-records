@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WithdrawalDates } from '@fhr/core';
-import { indiaDate } from './indiaDate.ts';
+import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
 export interface WithdrawConsentDialogProps {
   name: string;
@@ -14,6 +14,10 @@ export interface WithdrawConsentDialogProps {
   online?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  /** The caller may undo (the owner or the person who added the profile). False: the copy says who can undo instead of promising it. Default true. */
+  mayUndo?: boolean;
+  /** Load the dates again after they failed to load. */
+  onRetry?: () => void;
   /** After success (OK) and from the not-allowed notice (Back): back to Family. */
   onDone: () => void;
 }
@@ -24,13 +28,24 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   // A real modal: the page behind is inert, Tab stays inside, Escape closes it like "Cancel".
   useEffect(() => { const d = ref.current; if (d && !d.open && typeof d.showModal === 'function') d.showModal(); }, []);
+  // Closing hands focus back to what opened the dialog (the Withdraw row). The caller unmounts the dialog, so close it explicitly first.
+  useLayoutEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const d = ref.current;
+    return () => {
+      if (d && d.open) d.close();
+      if (opener && opener.isConnected) opener.focus();
+    };
+  }, []);
+  const mayUndo = p.mayUndo ?? true;
   const online = p.online ?? true;
   const saving = p.state === 'saving';
   const d = p.dates;
   const disabled = !d || saving || !online;
   const reasonId = 'withdraw-offline-reason-text';
+  const describedBy = p.state === 'ready' || p.state === 'saving' || p.state === 'error' ? 'withdraw-body' : p.state === 'done' ? 'withdraw-done' : undefined;
   const shell = (children: React.ReactNode) => (
-    <dialog ref={ref} className="dialog-card dialog-native" aria-modal="true" aria-labelledby="withdraw-title" onCancel={(e) => { e.preventDefault(); if (!saving) (p.state === 'done' || p.state === 'not_allowed' ? p.onDone : p.onCancel)(); }}>
+    <dialog ref={ref} className="dialog-card dialog-native" aria-modal="true" aria-labelledby="withdraw-title" aria-describedby={describedBy} onCancel={(e) => { e.preventDefault(); if (!saving) (p.state === 'done' || p.state === 'not_allowed' ? p.onDone : p.onCancel)(); }}>
       {children}
     </dialog>
   );
@@ -43,24 +58,29 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
   if (p.state === 'done') {
     return shell(<>
       <h2 id="withdraw-title" data-testid="withdraw-title">{t('family.withdraw.title', { name: p.name })}</h2>
-      <p role="status" data-testid="withdraw-done">{t('family.withdraw.done', { name: p.name, date: d ? indiaDate(d.undoUntil) : '' })}</p>
+      <p role="status" data-testid="withdraw-done">{(mayUndo ? t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }) : t('family.withdraw.doneNoUndo', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }))}</p>
       <button type="button" className="btn btn-primary" data-testid="withdraw-ok" autoFocus onClick={p.onDone}>{t('common.ok')}</button>
     </>);
   }
   return shell(<>
     <h2 id="withdraw-title" data-testid="withdraw-title">{t('family.withdraw.title', { name: p.name })}</h2>
-    <div data-testid="withdraw-body">
+    <div id="withdraw-body" data-testid="withdraw-body">
       <p>{p.kind === 'child' ? t('family.withdraw.askedChild', { name: p.name }) : t('family.withdraw.askedAdult', { name: p.name })}</p>
-      <p>{t('family.withdraw.hidden', { name: p.name })}</p>
+      {mayUndo ? <p>{t('family.withdraw.hidden', { name: p.name })}</p> : null}
       {d ? (
         <>
-          <p>{t('family.withdraw.undoUntil', { date: indiaDate(d.undoUntil) })}</p>
+          <p>{mayUndo ? t('family.withdraw.undoUntil', { date: indiaDateTime(d.undoUntil, t) }) : t('family.withdraw.confirmNoUndo', { name: p.name, date: indiaDateTime(d.undoUntil, t) })}</p>
           <p>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</p>
         </>
+      ) : p.state === 'error' ? (
+        <div role="alert" data-testid="withdraw-loadfailed">
+          <p className="banner banner-error">{t('common.loadFailed')}</p>
+          <button type="button" className="btn btn-outlined" data-testid="withdraw-retry" onClick={() => p.onRetry?.()}>{t('common.tryAgain')}</button>
+        </div>
       ) : <p role="status">{t('common.loading')}</p>}
       {p.hasOpenInvite ? <p>{t('family.withdraw.invite', { name: p.name })}</p> : null}
     </div>
-    {p.state === 'error' ? <p className="banner banner-error" role="alert" data-testid="withdraw-banner">{t('family.nothingChanged')}</p> : null}
+    {p.state === 'error' && d ? <p className="banner banner-error" role="alert" data-testid="withdraw-banner">{t('family.nothingChanged')}</p> : null}
     {!online ? <p id={reasonId} className="note" data-testid="withdraw-offline-reason">{t('family.needsConnection')}</p> : null}
     <button type="button" className="btn btn-outlined" data-testid="withdraw-cancel" autoFocus onClick={p.onCancel}>{t('common.cancel')}</button>
     <button type="button" className="btn btn-primary btn-danger" data-testid="withdraw-confirm" aria-disabled={disabled} aria-describedby={!online ? reasonId : undefined} onClick={() => { if (!disabled) p.onConfirm(); }}>

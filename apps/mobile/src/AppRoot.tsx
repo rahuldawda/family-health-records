@@ -2,23 +2,25 @@
 // No decisions of its own: sign-in, joining, consent order, lock timing and the lock toggle are @fhr/core's. This file only connects the
 // screens to the adapters (src/services.ts). Links (https invite links, the E2E debug link) are read here through expo-linking, because
 // +native-intent.ts keeps Expo Router on "/".
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, todayInIndia, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
+import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
+import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
@@ -31,6 +33,19 @@ import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, inviteOrigins,
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
+
+/** The look of the app (STORY-072): one controller per sign-in, over the account's own row and the set_my_ui_mode function. */
+const newUiMode = () => createUiMode({
+  async read() {
+    const token = await accessToken();
+    const me = token ? accountIdFromToken(token) : null;
+    return token && me ? familyApi.readUiMode(token, me) : null;
+  },
+  async write(mode) {
+    const token = await accessToken();
+    return token ? familyApi.writeUiMode(token, mode) : false;
+  },
+});
 
 const accessToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? '';
 const authPort: AuthPort = {
@@ -48,6 +63,13 @@ export function AppRoot() {
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const refusedRef = useRef(false);
+  const [ui, setUi] = useState(newUiMode);
+  const look = useSyncExternalStore(ui.subscribe, ui.state);
+  const [lookSetup, setLookSetup] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
+  const [pick, setPick] = useState<UiMode | null>(null);
+  const uiRef = useRef(ui);
+  useEffect(() => { uiRef.current = ui; });
   const [status, setStatus] = useState<SignInStatus>('idle');
   // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
   const [invite, setInvite] = useState<InviteState>(noInvite);
@@ -104,24 +126,31 @@ export function AppRoot() {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed lands on "About you" before anything else. If the check fails the person stays
   // on the waiting screen with a retry; nothing of the family is drawn.
+  // After About you: read the look; a person who has not chosen one meets CM-1 (on the gate screen, in the Standard scale) before Home.
+  const afterAbout = useCallback(async (u: ReturnType<typeof newUiMode>) => {
+    await u.load();
+    if (u.state().needsSetup) { setPick(null); setLookSetup(true); setScreen('gate'); } else { setLookSetup(false); setScreen('home'); }
+  }, []);
+
   const enterApp = useCallback(async () => {
+    setLookSetup(false); setLookOpen(false); setPick(null);
     setGate({ failed: false }); setScreen('gate');
     const token = await accessToken();
     const r = token ? await familyApi.getAboutYou(token) : null;
     if (!r || !r.ok) { setGate({ failed: true }); return; }
-    if (r.about.confirmed) { setScreen('home'); return; }
+    if (r.about.confirmed) { await afterAbout(uiRef.current); return; }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
     setAbout({
       name: r.about.fullName, handover: parts !== null, status: 'idle',
       date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
     });
     setScreen('aboutYou');
-  }, []);
+  }, [afterAbout]);
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
     const r = await familyApi.saveAboutYou(await accessToken(), v);
-    if (r.ok && r.status === 'saved') { setScreen('home'); return; }
+    if (r.ok && r.status === 'saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     if (r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
       // The flag goes up first, so the sign-out event below cannot carry the person away from the refusal; only OK goes to sign-in.
@@ -131,7 +160,7 @@ export function AppRoot() {
       setAbout({ name: '', handover: false, status: 'under_18' });
       return;
     }
-    if (r.code === 'already_saved') { setScreen('home'); return; }
+    if (r.code === 'already_saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     setAbout((a) => ({ ...a, status: 'failed' }));
   }
 
@@ -164,10 +193,18 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
+      if (event === 'SIGNED_OUT') { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp]);
+
+  // A look that was not saved (offline or a failed save) is sent again when the app comes back and every 15 seconds while it waits.
+  useEffect(() => {
+    const again = () => { void ui.retry(); };
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') again(); });
+    const id = look.sync === 'pending' ? setInterval(again, 15_000) : undefined;
+    return () => { sub.remove(); if (id) clearInterval(id); };
+  }, [ui, look.sync]);
 
   // The app lock follows the app going to the background and coming back (core decides: 5 minutes).
   useEffect(() => {
@@ -237,6 +274,7 @@ export function AppRoot() {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
+      if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
       if (screen === 'more') { setScreen('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
@@ -244,7 +282,7 @@ export function AppRoot() {
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen]);
 
   async function doSignIn() {
     setStatus('busy');
@@ -272,7 +310,7 @@ export function AppRoot() {
   async function signOut() {
     await supabase.auth.signOut({ scope: 'local' });
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
-    setIn(false); setStatus('idle'); setScreen('signin');
+    setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }
 
   async function unlock() {
@@ -333,6 +371,13 @@ export function AppRoot() {
         onClosed={leaveInvite} onAcknowledged={(c) => void runJoin(inviteToken, c)} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack}
       />
     );
+  } else if (showLookSetup(screen, lookSetup, gate.failed)) {
+    body = (
+      <LookChoiceScreen
+        variant="setup" selected={pick} onSelect={setPick}
+        onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); setLookSetup(false); setScreen('home'); } }}
+      />
+    );
   } else if (screen === 'gate') {
     body = <GateWaiting failed={gate.failed} onRetry={() => void enterApp()} />;
   } else if (screen === 'aboutYou') {
@@ -346,9 +391,17 @@ export function AppRoot() {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
     body = <FamilyFlow key={screen} api={familyApi} token={accessToken} start={screen} onExit={() => setScreen('more')} />;
+  } else if (screen === 'settings' && lookOpen) {
+    const chosen = pick ?? look.mode;
+    body = (
+      <LookChoiceScreen
+        variant="settings" selected={chosen} onSelect={setPick} onBack={() => setLookOpen(false)}
+        onSubmit={() => { void ui.choose(chosen); setPick(null); setLookOpen(false); setScreen('home'); }}
+      />
+    );
   } else if (screen === 'settings') {
     body = (
-      <SettingsScreen
+      <SettingsScreen uiMode={look.mode} onOpenLook={() => { setPick(null); setLookOpen(true); }}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
         onOpenPrivacy={() => { setConsentRec(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
       />

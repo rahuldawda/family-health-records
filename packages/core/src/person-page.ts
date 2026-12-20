@@ -7,6 +7,8 @@ export interface PersonPage {
   canWithdraw: boolean;
   /** The withdrawn banner with "Undo withdrawal": only the owner and the creator, and only while the server says there is time. */
   canUndo: boolean;
+  /** The caller is the owner or the person who added this profile: only they can undo, so the confirm step must not promise an undo to anyone else. */
+  mayUndo: boolean;
   /** Withdrawn, and there is no time left to undo: the late line. */
   late: boolean;
   withdrawn: boolean;
@@ -22,8 +24,21 @@ export function personPage(fam: FamilyView, person: FamilyPersonView, recorded: 
   return {
     canWithdraw: managed && mayWithdraw && !isWithdrawn,
     canUndo: isWithdrawn && mayUndo && withdrawn?.canUndo === true,
+    mayUndo,
     late: isWithdrawn && !(mayUndo && withdrawn?.canUndo === true),
     withdrawn: isWithdrawn,
     ownLogin: person.hasSignIn,
   };
+}
+
+/** The server refused: not allowed (403) or the profile is not there for this person (404). Pure. */
+export function isDenied(r: { status: number; code: string }): boolean {
+  return r.status === 403 || r.status === 404 || r.code === 'forbidden' || r.code === 'not_found';
+}
+
+/** Why an undo failed, in the words the screen shows: too late, not allowed, or already undone. Anything else is null (the generic "Nothing was saved. Try again."). */
+export function undoFailureReason(r: { status: number; code: string }): 'expired' | 'not_allowed' | 'already' | null {
+  if (r.code === 'undo_expired') return 'expired';
+  if (r.code === 'not_withdrawn') return 'already';
+  return isDenied(r) ? 'not_allowed' : null;
 }
