@@ -140,6 +140,7 @@ tags:
 - assertVisible:
     id: agree-text
     text: ".*Gita Grandma.*"
+- tapOn: "Back"
 - scrollUntilVisible:
     element:
       id: agree-capacity

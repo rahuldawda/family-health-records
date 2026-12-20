@@ -1,8 +1,10 @@
-# Slice 3 step: from Home to Activity (SC-4): More tab, Activity row. Words, not ids, as in open-family.yaml.
+# Slice 3 step: from Home to Activity (SC-4): the More tab (`tab-more`), then the Activity row (`more-activity`); ids from the UI contract section 5a.
 appId: dev.fhr.app
 ---
-- tapOn: "More"
-- tapOn: "Activity"
+- tapOn:
+    id: tab-more
+- tapOn:
+    id: more-activity
 - extendedWaitUntil:
     visible:
       id: activity-title

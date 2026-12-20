@@ -1,9 +1,10 @@
-# Slice 3 step: from Home to Family (FS-2): More tab, Family row (docs/design/NAVIGATION.md "More" tab). There are no test ids for the tab or the row in
-# docs/testing/SLICE3_UI_CONTRACT.md, so this taps their visible words; proposed ids: tab-more, more-family, more-activity (see the report).
+# Slice 3 step: from Home to Family (FS-2): the More tab (`tab-more`), then the Family row (`more-family`); ids from docs/testing/SLICE3_UI_CONTRACT.md section 5a.
 appId: dev.fhr.app
 ---
-- tapOn: "More"
-- tapOn: "Family"
+- tapOn:
+    id: tab-more
+- tapOn:
+    id: more-family
 - extendedWaitUntil:
     visible:
       id: family-title

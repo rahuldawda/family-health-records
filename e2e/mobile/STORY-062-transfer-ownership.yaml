@@ -2,7 +2,7 @@
 # after "Make owner" the former owner is a caregiver (no Invite, People and roles, Leave requests; has Leave) and the new owner has the owner rows.
 # UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-2, FS-7, FS-10.
 # Harness (proposed, e2e/support/seed-slice3.ts): `seed-owner-family` = owner (stand-in identity owner, "Olive Owner"), sister "Sita Sister" (member),
-# brother "Bhanu Brother" (caregiver), all past FS-1. The family also holds a seeded "Seed Admin" caregiver, so no head count is asserted.
+# brother "Bhanu Brother" (caregiver), all past FS-1. The seeded owner is the stand-in's owner (e2e/support/seed-slice3.ts, ownerIdentitySql).
 # Nightly: it signs in three times (about 3 minutes); see the report.
 appId: dev.fhr.app
 name: STORY-062 transfer ownership
@@ -16,10 +16,25 @@ tags:
       WHO: owner
 - runFlow: subflows/open-family.yaml
 # the owner's rows (FS-2): Invite someone, People and roles, Leave requests, Add a person; no Leave
+- scrollUntilVisible:
+    element:
+      id: family-invite
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: family-invite
+- scrollUntilVisible:
+    element:
+      id: family-roles
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: family-roles
+- scrollUntilVisible:
+    element:
+      id: family-requests
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: family-requests
 - scrollUntilVisible:
@@ -96,7 +111,8 @@ tags:
     id: transfer-confirm-cancel
 - assertNotVisible:
     id: transfer-confirm-text
-- assertNotVisible: ".*is now the owner.*"
+- assertNotVisible:
+    id: transfer-done
 - scrollUntilVisible:
     element:
       id: transfer-cta
@@ -107,14 +123,19 @@ tags:
 - tapOn:
     id: transfer-confirm-yes
 - extendedWaitUntil:
-    visible: ".*Sita Sister is now the owner.*"
+    visible:
+      id: transfer-done
     timeout: 30000
+- assertVisible:
+    id: transfer-done
+    text: ".*Sita Sister is now the owner.*"
 - assertNotVisible:
     id: transfer-banner
 # the former owner, signed in again from the server's state: a caregiver
-- launchApp
-- assertVisible:
-    id: home-title
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
 - runFlow: subflows/open-family.yaml
 - assertVisible:
     id: family-add
@@ -144,10 +165,25 @@ tags:
     env:
       WHO: sister
 - runFlow: subflows/open-family.yaml
+- scrollUntilVisible:
+    element:
+      id: family-invite
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: family-invite
+- scrollUntilVisible:
+    element:
+      id: family-roles
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: family-roles
+- scrollUntilVisible:
+    element:
+      id: family-requests
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: family-requests
 - scroll

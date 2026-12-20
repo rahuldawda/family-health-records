@@ -66,22 +66,7 @@ tags:
 - assertVisible:
     id: child-reason
     text: "Tick both boxes to continue"
-- scrollUntilVisible:
-    element:
-      id: child-tick-parent
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: child-tick-parent
-- scrollUntilVisible:
-    element:
-      id: child-agree
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    id: child-agree
-    enabled: false
-# Cancel: nothing is saved, and the person who is not the parent is told what to do
+# Cancel with nothing ticked: nothing is saved, and the person who is not the parent is told what to do
 - scrollUntilVisible:
     element:
       id: child-cancel
@@ -120,6 +105,14 @@ tags:
     timeout: 20000
 - tapOn:
     id: child-tick-parent
+- scrollUntilVisible:
+    element:
+      id: child-agree
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: child-agree
+    enabled: false
 - scrollUntilVisible:
     element:
       id: child-tick-agree
@@ -220,7 +213,19 @@ tags:
 - extendedWaitUntil:
     notVisible: ".*Tara Child.*"
     timeout: 20000
-# Kiran is approved: no child is waiting any more
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: family-title
+    timeout: 30000
+- assertNotVisible: ".*Tara Child.*"
+# Kiran is approved: no child is waiting any more (look at the top, scroll to the end, look again)
+- assertNotVisible:
+    id: "family-waiting-.*"
+- assertNotVisible:
+    id: "family-approve-.*"
+- scroll
+- scroll
 - assertNotVisible:
     id: "family-waiting-.*"
 - assertNotVisible:

@@ -2,7 +2,7 @@
 # ISO date or "null"; with more than 50 entries the next page loads when the list is scrolled to its end (the 10 oldest entries are only on page 2).
 # UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md SC-4.
 # Harness (proposed, e2e/support/seed-slice3.ts): `seed-activity`: the family of `seed-owner-family`, plus 50 entries "Olive Owner invited someone"
-# (newest) and 10 entries "Olive Owner made Sita Sister a Caregiver" two days older. Stand-in identity sister (a member). The contract does not say
+# (newest) and 10 entries "Olive Owner made Sita Sister a caregiver" two days older. Stand-in identity sister (a member). The contract does not say
 # whether the Android list loads page 2 by scrolling or by the "activity-more" button: this flow handles both (taps the button if it is shown).
 # Nightly (about 2 minutes): the seed makes 60 rows and the list needs about ten swipes.
 appId: dev.fhr.app
@@ -19,6 +19,15 @@ tags:
 # AC1: newest first; the actor and the action; the date as "20 Dec 2026", never an ISO string; no raw words
 - assertVisible:
     id: activity-title
+- extendedWaitUntil:
+    visible:
+      id: "activity-entry-.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: ".*Olive Owner invited someone.*"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: ".*Olive Owner invited someone.*"
 - assertVisible: ".*[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}.*"
 - assertNotVisible: ".*[0-9]{4}-[0-9]{2}-[0-9]{2}.*"
@@ -42,10 +51,10 @@ tags:
           id: activity-more
 - scrollUntilVisible:
     element:
-      text: ".*Olive Owner made Sita Sister a Caregiver.*"
+      text: ".*Olive Owner made Sita Sister a caregiver.*"
     direction: DOWN
     timeout: 90000
-- assertVisible: ".*Olive Owner made Sita Sister a Caregiver.*"
+- assertVisible: ".*Olive Owner made Sita Sister a caregiver.*"
 # the end of the list: the retention footer, and no "more" button once everything is loaded
 - scrollUntilVisible:
     element:
