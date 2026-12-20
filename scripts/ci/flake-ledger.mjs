@@ -16,6 +16,8 @@ export const FAILURE_CLASSES = [
   ['port-bind', /address already in use|failed to bind host port/i],
   ['network', /ECONNRESET|ETIMEDOUT|EAI_AGAIN|Could not resolve host|Connection (reset|timed out)|Read timed out|returned error: (429|5\d\d)|ERR_PNPM_FETCH|TLS handshake timeout/i],
   ['runner-lost', /runner has received a shutdown signal|lost communication with the server|The operation was canceled|No space left on device/i],
+  // functions-log-report.sh writes this annotation only when the functions server log holds such a line (an isolate cut short, usually a runner stall; main run 50623788845)
+  ['edge-runtime-stall', /Edge runtime workers terminated|WorkerAlreadyRetired/i],
   ['function-cold-start', /did not answer within|worker boot error|HTTP 50[234]/i],
   ['stand-in-or-auth-start', /stand-in provider did not start|stand-in not reachable|Auth did not become healthy/i],
   ['maestro-driver', /Maestro did not start|driver never started|adb: device offline/i],
