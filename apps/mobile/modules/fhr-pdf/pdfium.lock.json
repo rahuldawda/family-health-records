@@ -1,0 +1,85 @@
+{
+  "_comment": "ADR-010 D3.1. Pinned PDFium build for the Android document engines. Changed only by a chore/pdfium-<NNNN> PR with the security review. Checked by scripts/ci/check-pdfium-lock.mjs, verify-pdfium.mjs and check-apk-pdfium.mjs.",
+  "tag": "chromium/8218",
+  "pdfiumCommit": "5eeb6e4bd09f3bc1823edf9e27b3ef61bfb31025",
+  "wrapperCommit": "018c58ea758f39421fddb5cde54adc22e3645a1b",
+  "release": {
+    "repo": "bblanchon/pdfium-binaries",
+    "attestation": "pdfium-attestation.json",
+    "urlPattern": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8218/<archive>"
+  },
+  "abis": {
+    "arm64-v8a": {
+      "archive": "pdfium-android-arm64.tgz",
+      "tgzSha256": "a6c7d074a41e049d61b6ca748fa87baed9da92db2e70f66e84cfd371db425aa3",
+      "soSha256": "42c0c8a165aa161ced8e867f2c3c61a3280c311fee64afee546f90deb4ad353d",
+      "soSha256AfterAgp": null,
+      "loadAlign": 16384,
+      "shipped": true
+    },
+    "armeabi-v7a": {
+      "archive": "pdfium-android-arm.tgz",
+      "tgzSha256": "36aa19abd66cdb79d13bb3f4f836a761c97fde44868840e77b5f2ada3785dbb3",
+      "soSha256": "7f563010ae104edd619d16c7ddd63e8b775631b239cd1df48c71cc91c74228b3",
+      "soSha256AfterAgp": null,
+      "loadAlign": 4096,
+      "shipped": true
+    },
+    "x86_64": {
+      "archive": "pdfium-android-x64.tgz",
+      "tgzSha256": "938d8a941e280c494900a64c81e9b3bb184a71774c02db9973d0040ac38c03b2",
+      "soSha256": "540b3a1f633766efb8ca2a59b5e842101ea6c9a7b319f07b3b99a7440fd9a020",
+      "soSha256AfterAgp": null,
+      "loadAlign": 16384,
+      "shipped": true
+    },
+    "x86": {
+      "archive": "pdfium-android-x86.tgz",
+      "tgzSha256": "cbd620f108854678d309d062837eb0b8114bfb0376971573f1b935f921cfd037",
+      "soSha256": "466a855cb50861d5446efb7725225970c59c2ae14c5b7939a38a574605f6b392",
+      "soSha256AfterAgp": null,
+      "loadAlign": 4096,
+      "shipped": false
+    }
+  },
+  "aarSoSha256": {
+    "arm64-v8a": "ebbc6aaa2c37c3d54041bf2e14c2bb21946d212ed38bf2c860bb09fcf79d91b9",
+    "armeabi-v7a": "dbe87889b12b861585edd505c45eb91c67a70aa941a8b2d98eef0c46ece3b024",
+    "x86": "828960dda5e6e9a118d19e7e0861ea23e08f7861870e122ef2bf47cfe4492f1a",
+    "x86_64": "5f98a1b298d0c1d6558aa656cf92ee11f4f0f8df0371f871948af1c003ce1784"
+  },
+  "argsGn": "clang_use_chrome_plugins = false\ndefault_min_sdk_version = 23\nenable_rust = true\nis_component_build = false\nis_debug = false\npdf_enable_v8 = false\npdf_enable_xfa = false\npdf_is_standalone = true\npdf_use_partition_alloc = false\ntarget_os = \"android\"\ntreat_warnings_as_errors = false\nuse_mold = false\n",
+  "argsGnNote": "The archives differ only in the target_cpu line (arm64, arm, x64, x86), which verify-pdfium checks against the ABI and leaves out of this text.",
+  "patches": [
+    {
+      "path": "shared_library.patch",
+      "sha256": "0fbc6207a5c9da8528914418598a494a3ed358ccb8ee91c8b3f8c1f95ab84057"
+    },
+    {
+      "path": "public_headers.patch",
+      "sha256": "50dfb2a601087ad923ab843fcaaaceef64f41fcfa2a9c2706bd4354752db46a8"
+    },
+    {
+      "path": "clang_rt.patch",
+      "sha256": "45a4f7b5796c381bbf4cd74c54d613d63b8644df96ab3fa32ad7d9132b21f151"
+    },
+    {
+      "path": "patches/android/build.patch",
+      "sha256": "1da025a029897b8b36af687463ad93bf75c4d93e9dcade79f65d8ec10cf8c224"
+    }
+  ],
+  "patchesNote": "Paths are under patches/ of the wrapper repository at wrapperCommit; they are the patches steps/03-patch.sh applies for a shared, V8-off Android build.",
+  "patchReview": {
+    "by": "android-engineer (read all four in full; security-engineer review of this record is pending)",
+    "on": "2026-12-20",
+    "result": "They change only BUILD.gn (component to shared_library), the FPDF_EXPORT macro and include paths of the public headers, clang runtime lookup asserts in the build config, and the Android symbol-visibility default (hide_all_but_jni_onload removed so FPDF_* is exported). No file of PDFium's parsing, rendering or text code is touched."
+  },
+  "forbiddenSymbolPatterns": [
+    "^_ZN2v8",
+    "^v8",
+    "^_ZN5cppgc",
+    "CXFA",
+    "CFXJS_"
+  ],
+  "forbiddenSymbolPatternsNote": "Confirmed on the real symbol lists of the four chromium/8218 libraries, 20 Dec 2026 (686, 685, 686 and 682 exported symbols; the same list from nm and from check-apk-pdfium.mjs): none matches. The provisional pattern 'XFA' was dropped because the libraries export four public C entry points, FPDF_LoadXFA, FPDF_GetXFAPacketCount, FPDF_GetXFAPacketName and FPDF_GetXFAPacketContent, in a build with pdf_enable_xfa = false; they are part of PDFium's public API, not the XFA engine. The XFA engine and V8 are kept out by the build arguments (argsGn, checked by verify-pdfium). Only the C API is exported, so a pattern for the engine's C++ classes (CXFA, CFXJS_, cppgc, v8) is a tripwire for a different library, not proof."
+}
