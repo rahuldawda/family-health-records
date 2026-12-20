@@ -27,10 +27,6 @@ import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { SettingsLoading, TabBar } from './kit.tsx';
 import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
 
-/** The screens of this file: the shared names plus the slice 3 ones. The new ones draw the person's family, so they use the secure window of 'home'. */
-type Where = ScreenName | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity';
-const secureKey = (w: Where): ScreenName => (w === 'gate' || w === 'aboutYou' || w === 'more' || w === 'family' || w === 'activity' ? 'home' : w);
-
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
 
@@ -46,7 +42,7 @@ const authPort: AuthPort = {
 
 export function AppRoot() {
   const { t } = useTranslation();
-  const [screen, setScreen] = useState<Where>('boot');
+  const [screen, setScreen] = useState<ScreenName>('boot');
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   const [signedIn, setSignedIn] = useState(false);
@@ -75,7 +71,7 @@ export function AppRoot() {
   const snap = lock?.snapshot();
   const locked = signedIn && (snap?.locked ?? true);
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
-  const effective: Where = locked ? 'lock' : unusable ? 'problem' : screen;
+  const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
   const leaveInvite = useCallback(() => { setInvite(clearInvite); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
@@ -165,7 +161,7 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => (SECURE_SCREENS.has(secureKey(s)) ? 'signin' : s)); }
+      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => (SECURE_SCREENS.has(s) ? 'signin' : s)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp]);
@@ -193,7 +189,7 @@ export function AppRoot() {
   // FLAG_SECURE: a secure screen draws only once the window is secure (fail closed).
   useEffect(() => {
     let live = true;
-    void security.show(secureKey(effective)).then((ok) => { if (live) setWindowSecure(SECURE_SCREENS.has(secureKey(effective)) ? ok : false); });
+    void security.show(effective).then((ok) => { if (live) setWindowSecure(SECURE_SCREENS.has(effective) ? ok : false); });
     return () => { live = false; };
   }, [effective]);
 
@@ -307,7 +303,7 @@ export function AppRoot() {
   }
 
   if (screen === 'boot' || !lock) return null;
-  if (SECURE_SCREENS.has(secureKey(effective)) && !windowSecure) return null;
+  if (SECURE_SCREENS.has(effective) && !windowSecure) return null;
 
   let body;
   if (locked) {
