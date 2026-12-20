@@ -27,13 +27,29 @@ describe('STORY-087 CN-6 and SC-6 export screen (Android)', () => {
   it('STORY-087 AC6 progress in words and numbers', () => {
     expect(render({ view: { k: 'running', done: 12, total: 200 } })).toContain('Adding report 12 of 200');
   });
-  it('STORY-087 offline: Needs a connection is shown before anything starts', () => {
+  it('STORY-087 CN-6 running: the button says it is working and is off; Back is hidden', () => {
+    const html = render({ view: { k: 'running', done: 1, total: 3 } });
+    expect(html).toContain('Making your file...');
+    expect(html).not.toMatch(/data-testid="export-back"/);
+  });
+  it('STORY-087 CN-6 done: Saved, then the main button is Done and there is no second Download', () => {
+    const html = render({ view: { k: 'done', files: 3, missing: 0 } });
+    expect(html).toContain('Saved.');
+    expect(html).toMatch(/data-testid="export-finish"/);
+    expect(html).not.toMatch(/data-testid="export-start"/);
+  });
+  it('STORY-087 offline: Needs a connection is shown before anything starts, and a failed-offline run says it once', () => {
     expect(render({ online: false })).toContain('Needs a connection');
     expect(render({})).not.toContain('Needs a connection');
+    expect(render({ view: { k: 'failed', code: 'offline' } }).match(/Needs a connection/g)).toHaveLength(1);
   });
-  it('STORY-087 partial and failed states offer Try again, with plain words', () => {
+  it('STORY-087 SC-6 the quarterly line', () => {
+    expect(render({ scope: 'family', lastExport: new Date(Date.now() - 100 * 86_400_000).toISOString() })).toContain('It has been 3 months. Time for a new export.');
+  });
+  it('STORY-087 partial: saved, but N reports could not be added, with the retry sentence; failed uses plain words', () => {
     const p = render({ view: { k: 'done', files: 2, missing: 2 } });
-    expect(p).toContain('2 files could not be added. Try again.');
+    expect(p).toContain('Saved, but 2 reports could not be added. The rest is in your file.');
+    expect(p).toContain('Try again to make a new file with all of them.');
     expect(p).toMatch(/data-testid="export-retry"/);
     expect(render({ view: { k: 'failed', code: 'failed' } })).toContain('We could not finish. Nothing was saved. Try again.');
   });

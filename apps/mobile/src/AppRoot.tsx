@@ -92,6 +92,7 @@ export function AppRoot() {
   // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
   const [role, setRole] = useState<'owner' | 'caregiver' | 'member' | 'viewer' | undefined>(undefined);
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
+  const exportBack = useRef<(() => boolean) | null>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
   const consentBack = useRef<(() => void) | null>(null);
@@ -283,7 +284,7 @@ export function AppRoot() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
-      if (screen === 'settingsPrivacy' && exportScope) { setExportScope(null); return true; }
+      if (screen === 'settingsPrivacy' && exportScope) { if (!exportBack.current?.()) setExportScope(null); return true; } // a running export asks "Stop making your file?" first
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
@@ -420,7 +421,7 @@ export function AppRoot() {
     );
   } else if (screen === 'settingsPrivacy') {
     body = exportScope ? (
-      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} onBack={() => setExportScope(null)} />
+      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} backRef={exportBack} onBack={() => setExportScope(null)} />
     ) : consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
         agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} role={role} onDownloadMine={() => setExportScope('mine')} onExportFamily={() => setExportScope('family')} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}

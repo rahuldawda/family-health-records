@@ -22,8 +22,8 @@ export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine,
       <Title>{t('privacy.title')}</Title>
       <Body testID="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt), version: policyVersion })}</Body>
       <Button kind="outlined" testID="consent-open-policy" onPress={onOpenPolicy} icon={t('common.iconInfo')} label={t('privacy.read')} />
-      {onDownloadMine ? <Button kind="outlined" testID="export-mine" onPress={onDownloadMine} label={t('privacy.exportMine')} /> : null}
-      {onExportFamily && role === 'owner' ? <Button kind="outlined" testID="export-family" onPress={onExportFamily} label={t('privacy.exportFamily')} /> : null}
+      {onDownloadMine ? <Button kind="outlined" testID="export-mine" onPress={onDownloadMine} icon={t('common.iconDownload')} label={t('privacy.exportMine')} /> : null}
+      {onExportFamily && role === 'owner' ? <Button kind="outlined" testID="export-family" onPress={onExportFamily} icon={t('common.iconDownload')} label={t('privacy.exportFamily')} /> : null}
       <Button kind="outlined" testID="consent-delete-account" onPress={onDeleteAccount} label={t('privacy.delete')} />
       <Heading>{t('privacy.complain')}</Heading>
       <Body>{t('privacy.complainBody')}</Body>

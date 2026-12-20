@@ -1,17 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExportError, log, runExport, type ExportScope, type ExportView, type FamilyApi, type createExportSource } from '@fhr/core';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ExportError, log, runExport, throttleProgress, type ArchiveWriter, type ExportScope, type ExportView, type FamilyApi, type createExportSource } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
+import { Button, Heading, Sheet } from './kit.tsx';
 import { createSafSink, type SafApi } from './export-sink.ts';
 
 const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Runs one export on the phone: the person picks a folder, the archive is written into it as it is built. The app lock rules apply: this screen sits under Your privacy. */
-export function ExportFlow({ scope, source, family, token, saf, online, onBack }: {
-  scope: ExportScope; source: (scope: ExportScope) => ReturnType<typeof createExportSource>; family: FamilyApi; token: () => Promise<string>; saf: SafApi; online?: boolean; onBack: () => void;
+/** Runs one export on the phone: the person picks a folder, the archive is written into it as it is built. The app lock rules apply: this screen sits under Your privacy.
+ *  `backRef` is the hardware Back button's way in: while the export runs it asks "Stop making your file?" and returns true (Back consumed). */
+export function ExportFlow({ scope, source, family, token, saf, online, backRef, onBack }: {
+  scope: ExportScope; source: (scope: ExportScope) => ReturnType<typeof createExportSource>; family: FamilyApi; token: () => Promise<string>; saf: SafApi; online?: boolean;
+  backRef?: MutableRefObject<(() => boolean) | null>; onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<ExportView>({ k: 'idle' });
   const [last, setLast] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const running = useRef(false);
+  const stopped = useRef(false);
+  const writer = useRef<ArchiveWriter | null>(null);
   const fresh = useRef(source);
 
   useEffect(() => {
@@ -21,25 +29,54 @@ export function ExportFlow({ scope, source, family, token, saf, online, onBack }
     return () => { live = false; };
   }, [scope]);
 
+  useEffect(() => {
+    if (!backRef) return;
+    backRef.current = () => { if (!running.current) return false; setAsking(true); return true; };
+    return () => { backRef.current = null; };
+  }, [backRef]);
+
+  const stop = useCallback(async () => {
+    setAsking(false);
+    stopped.current = true;
+    try { await writer.current?.abort(); } catch { /* the partial file may already be gone */ }
+    onBack();
+  }, [onBack]);
+
   const start = useCallback(async () => {
     if (running.current) return;
     running.current = true;
+    stopped.current = false;
     try {
+      // "Needs a connection" before the folder picker opens: a small read as the account, the same kind the export starts with.
+      try { await source(scope).source.me(); } catch (e) { if (e instanceof TypeError) { setView({ k: 'failed', code: 'offline' }); return; } }
       const sink = await createSafSink(saf, `family-health-records-${scope}-${dayOf(new Date())}.zip`);
       if (sink.k === 'cancelled') return;
+      writer.current = sink.writer;
       setView({ k: 'running', done: 0, total: 0 });
+      const announce = throttleProgress((p) => { setView({ k: 'running', ...p }); });
       const result = await runExport(scope, {
         ...source(scope), writer: sink.writer, now: () => new Date(),
-        onProgress: (p) => { setView({ k: 'running', ...p }); },
+        onProgress: announce,
         recordExport: async () => { if (!(await family.recordExport(await token()))) throw new Error('record_failed'); },
         log,
       });
       setView({ k: 'done', files: result.files, missing: result.missing.length });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {
-      setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });
-    } finally { running.current = false; }
+      if (!stopped.current) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });
+    } finally { running.current = false; writer.current = null; }
   }, [scope, source, family, token, saf]);
 
-  return <ExportScreen scope={scope} view={view} lastExport={last} online={online} onStart={() => void start()} onBack={onBack} />;
+  return (
+    <>
+      <ExportScreen scope={scope} view={view} lastExport={last} online={online} onStart={() => void start()} onBack={onBack} />
+      {asking ? (
+        <Sheet onClose={() => setAsking(false)}>
+          <Heading testID="export-stop-title">{t('export.stopTitle')}</Heading>
+          <Button kind="primary" testID="export-stop-keep" label={t('export.stopNo')} onPress={() => setAsking(false)} />
+          <Button kind="outlined" testID="export-stop-yes" label={t('export.stopYes')} onPress={() => void stop()} />
+        </Sheet>
+      ) : null}
+    </>
+  );
 }

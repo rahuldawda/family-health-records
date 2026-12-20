@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import type { ExportView } from '@fhr/core';
-import { BackButton, Banner, Body, Button, Screen, Title } from './kit.tsx';
+import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
+import { BackButton, Banner, Body, Button, Screen, Title } from './kit.tsx';
 
 export interface ExportScreenProps {
   scope: 'mine' | 'family';
   view: ExportView;
   /** The owner's last family export, ISO time; null when there is none or it is not known. Family only. */
   lastExport?: string | null;
-  /** Whether the phone is online (the app's online state). Undefined counts as online. Offline: "Needs a connection" and the button is off, before anything starts. */
+  /** Whether the phone is online. Undefined counts as online. Offline: "Needs a connection" and the button is off, before the folder picker opens. */
   online?: boolean;
   onStart: () => void;
   onBack: () => void;
@@ -19,19 +19,34 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
   const { t } = useTranslation();
   const running = view.k === 'running';
   const partial = view.k === 'done' && view.missing > 0;
-  const retry = view.k === 'failed' || partial;
+  const finished = view.k === 'done' && view.missing === 0;
+  const noRetry = view.k === 'failed' && (view.code === 'owner_only' || view.code === 'archive_too_large');
+  const retry = (view.k === 'failed' && !noRetry) || partial;
+  const offline = (!online && !running) || (view.k === 'failed' && view.code === 'offline');
+  const off = running || (!online && !running);
+  const label = running ? t('export.working') : finished ? t('export.doneButton') : noRetry ? t('common.back') : retry ? t('export.retry') : scope === 'family' ? t('export.startFamily') : t('export.start');
+  const testID = finished ? 'export-finish' : noRetry ? 'export-back-main' : retry ? 'export-retry' : 'export-start';
   return (
     <Screen
       header={running ? undefined : <BackButton testID="export-back" onPress={onBack} />}
-      footer={<Button kind="primary" testID={retry ? 'export-retry' : 'export-start'} disabled={running || !online} onPress={onStart} label={retry ? t('export.retry') : scope === 'family' ? t('export.startFamily') : t('export.start')} />}
+      footer={(
+        <>
+          {offline ? <Body testID="export-offline" muted live>{t('family.needsConnection')}</Body> : null}
+          <Button kind="primary" testID={testID} disabled={off} onPress={finished || noRetry ? onBack : onStart} label={label} />
+        </>
+      )}
     >
       <Title>{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</Title>
       <Body>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>
-      {scope === 'family' ? <Body testID="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : t('export.lastNever')}</Body> : <Body muted>{t('export.noteMine')}</Body>}
-      {!online && !running ? <Banner testID="export-offline">{t('export.offline')}</Banner> : null}
-      {view.k === 'failed' ? (
+      {scope === 'family' ? (
+        <>
+          <Body testID="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : t('export.lastNever')}</Body>
+          {exportIsDue(lastExport, new Date()) ? <Body testID="export-due">{t('export.due')}</Body> : null}
+        </>
+      ) : <Body muted>{t('export.noteMine')}</Body>}
+      {view.k === 'failed' && view.code !== 'offline' ? (
         <Banner error testID="export-error">
-          {view.code === 'offline' ? t('export.offline') : view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'log_failed' ? t('export.logFailed') : view.code === 'archive_too_large' ? t('export.tooLarge') : view.code === 'unavailable' ? t('export.unavailable') : t('export.error')}
+          {view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'archive_too_large' ? t('export.tooLarge') : view.code === 'unavailable' ? t('export.unavailable') : t('export.error')}
         </Banner>
       ) : null}
       {running ? (
@@ -43,10 +58,15 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
       {view.k === 'done' ? (
         <>
           <Body testID="export-done" live>{t('export.done')}</Body>
-          <Body>{view.files === 0 && view.missing === 0 ? t('export.doneEmpty') : t('export.doneWherePhone')}</Body>
+          <Body>{view.files === 0 && view.missing === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWherePhone')}</Body>
         </>
       ) : null}
-      {partial ? <Banner error testID="export-partial">{t('export.partial', { count: view.missing })}</Banner> : null}
+      {partial ? (
+        <>
+          <Banner testID="export-partial">{t('export.partial', { count: view.missing })}</Banner>
+          <Body>{t('export.partialRetry')}</Body>
+        </>
+      ) : null}
     </Screen>
   );
 }

@@ -20,24 +20,47 @@ describe('STORY-087 CN-6 and SC-6 export screen (web)', () => {
     expect(render({ scope: 'family', lastExport: '2026-09-12T10:00:00Z' })).toMatch(/Last export: 12 Sep/);
     expect(render({ scope: 'family', lastExport: null })).toContain('You have not exported yet.');
   });
-  it('STORY-087 AC6 progress in words and numbers, with the keep-open line, and the button disabled', () => {
+  it('STORY-087 AC6 progress in words and numbers, with the keep-open line; the main button says it is working and is aria-disabled, not disabled (focus stays)', () => {
     const html = render({ view: { k: 'running', done: 12, total: 200 } });
     expect(html).toContain('Adding report 12 of 200');
     expect(html).toContain('Keep this page open.');
-    expect(html).toMatch(/data-testid="export-start"[^>]*disabled|disabled=""[^>]*data-testid="export-start"/);
+    expect(html).toContain('Making your file...');
+    expect(html).toMatch(/data-testid="export-start"[^>]*aria-disabled="true"/);
+    expect(html).not.toMatch(/<button[^>]*\sdisabled/);
+    expect(html).toMatch(/data-testid="export-back"[^>]*aria-disabled="true"/);
   });
-  it('STORY-087 done: Saved, and where to look; a partial result lists the count and offers Try again', () => {
-    expect(render({ view: { k: 'done', files: 3, missing: 0 } })).toContain('Look in your browser');
-    const p = render({ view: { k: 'done', files: 2, missing: 1 } });
-    expect(p).toContain('1 file could not be added. Try again.');
+  it('STORY-087 done: Saved and where to look, and the main button is Done (no second Download)', () => {
+    const html = render({ view: { k: 'done', files: 3, missing: 0 } });
+    expect(html).toContain('Look in your browser');
+    expect(html).toMatch(/data-testid="export-finish"[^>]*>Done</);
+    expect(html).not.toMatch(/data-testid="export-start"/);
+  });
+  it('STORY-087 partial: saved, but N reports could not be added, in a neutral banner (not an alert), with Try again', () => {
+    const p = render({ view: { k: 'done', files: 2, missing: 2 } });
+    expect(p).toContain('Saved, but 2 reports could not be added. The rest is in your file.');
+    expect(p).toContain('Try again to make a new file with all of them.');
+    expect(p).not.toMatch(/role="alert"/);
     expect(p).toMatch(/data-testid="export-retry"/);
+    expect(render({ view: { k: 'done', files: 2, missing: 1 } })).toContain('Saved, but 1 report could not be added.');
   });
-  it('STORY-087 offline: Needs a connection and the button is disabled', () => {
+  it('STORY-087 offline: the reason sits by the button and is described by it; the button is aria-disabled', () => {
     const html = render({ online: false });
     expect(html).toContain('Needs a connection');
-    expect(html).toMatch(/disabled/);
+    expect(html).toMatch(/aria-describedby="export-reason-text"/);
+    expect(html).toMatch(/id="export-reason-text"/);
   });
-  it('STORY-087 SR-17 failure to record the export is said plainly', () => {
-    expect(render({ view: { k: 'failed', code: 'log_failed' } })).toContain('was not made');
+  it('STORY-087 failed offline says it once; failures that retrying cannot fix offer no Try again', () => {
+    expect(render({ view: { k: 'failed', code: 'offline' } }).match(/Needs a connection/g)).toHaveLength(1);
+    const o = render({ scope: 'family', view: { k: 'failed', code: 'owner_only' } });
+    expect(o).not.toMatch(/export-retry/);
+    expect(o).toMatch(/export-back-main/);
+  });
+  it('STORY-087 SC-6 the quarterly line appears once 3 months have passed since the last export', () => {
+    const old = new Date(Date.now() - 100 * 86_400_000).toISOString();
+    expect(render({ scope: 'family', lastExport: old })).toContain('It has been 3 months. Time for a new export.');
+    expect(render({ scope: 'family', lastExport: new Date().toISOString() })).not.toContain('It has been 3 months');
+  });
+  it('STORY-087 SR-17 failure is said in plain words, with nothing about recording', () => {
+    expect(render({ view: { k: 'failed', code: 'log_failed' } })).toContain('We could not finish. Nothing was saved. Try again.');
   });
 });

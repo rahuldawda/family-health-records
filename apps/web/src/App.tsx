@@ -14,6 +14,8 @@ import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ExportPage } from './ExportPage.tsx';
+import { useExportRunning } from './export-run.ts';
+import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
@@ -112,6 +114,7 @@ export function App({ s }: { s: Services }) {
   }), [s]);
   const [ui, setUi] = useState(newUiMode);
   const look = useSyncExternalStore(ui.subscribe, ui.state);
+  const exportRunning = useExportRunning();
   const [pick, setPick] = useLookPick(ui, route === 'settingsLook');
   useEffect(() => { document.documentElement.dataset.uiMode = look.mode; }, [look.mode]);
   useEffect(() => {
@@ -274,6 +277,8 @@ export function App({ s }: { s: Services }) {
   if (look.needsSetup) {
     return <LookChoiceScreen variant="setup" selected={pick} onSelect={setPick} onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); } }} />;
   }
+  // A running export keeps its screen when the browser's Back is pressed: the export carries on and its progress stays in view.
+  if (exportRunning && route !== 'exportMine' && route !== 'exportFamily') return <ExportPage s={s} scope={exportRunning} />;
   if (route === 'settingsLook') {
     const chosen = pick ?? look.mode;
     return <LookChoiceScreen variant="settings" selected={chosen} onSelect={setPick} onBack={() => navigate('/settings')} onSubmit={() => { void ui.choose(chosen); setPick(null); navigate('/'); }} />;
@@ -322,10 +327,8 @@ function PrivacySettingsPage({ s }: { s: Services }) {
     void (async () => {
       const token = await s.manager.getAccessToken();
       const r = token ? await s.backend.myPrivacyConsent(token).catch(() => null) : null;
-      const fam = token ? await s.family.loadFamilyRows(token).catch(() => null) : null;
-      const me = token ? accountIdFromToken(token) : null;
-      const mine = fam && fam.ok ? fam.memberships.find((m) => m.account_id === me)?.role : undefined;
-      if (live) { setRole(mine === 'owner' || mine === 'caregiver' || mine === 'member' || mine === 'viewer' ? mine : undefined); setRec(r ?? 'failed'); }
+      const mine = await loadRole(s);
+      if (live) { setRole(mine); setRec(r ?? 'failed'); }
     })();
     return () => { live = false; };
   }, [s, again]);

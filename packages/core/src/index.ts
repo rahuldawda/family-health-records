@@ -51,4 +51,5 @@ export type { ArchiveWriter, ExportMe, ExportPorts, ExportResult, ExportScope } 
 export { bodyChunks, createExportSource, createSignExport, SIGN_EXPORT_BATCH } from './export/sources.ts';
 export type { SignLink } from './export/sources.ts';
 export type { ExportView } from './export/view.ts';
+export { exportIsDue, throttleProgress } from './export/view.ts';
 export type { ExportErrorCode } from './export/index.ts';

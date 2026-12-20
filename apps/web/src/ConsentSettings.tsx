@@ -26,8 +26,8 @@ export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine,
       <p data-testid="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt), version: policyVersion })}</p>
       <ul className="rows">
         <li><a className="row row-info" href="/privacy" data-testid="consent-open-policy" onClick={onLinkClick('/privacy')}>{t('privacy.read')}</a></li>
-        {onDownloadMine ? <li><button type="button" className="row row-button" data-testid="export-mine" onClick={onDownloadMine}>{t('privacy.exportMine')}</button></li> : null}
-        {onExportFamily && role === 'owner' ? <li><button type="button" className="row row-button" data-testid="export-family" onClick={onExportFamily}>{t('privacy.exportFamily')}</button></li> : null}
+        {onDownloadMine ? <li><button type="button" className="row row-button row-download" data-testid="export-mine" onClick={onDownloadMine}>{t('privacy.exportMine')}</button></li> : null}
+        {onExportFamily && role === 'owner' ? <li><button type="button" className="row row-button row-download" data-testid="export-family" onClick={onExportFamily}>{t('privacy.exportFamily')}</button></li> : null}
         <li>
           <a className="row row-delete" href="/delete-account" data-testid="consent-delete-account" onClick={(e) => { e.preventDefault(); onDeleteAccount(); }}>{t('privacy.delete')}</a>
         </li>
