@@ -4,7 +4,7 @@
 - **Goal:** an append-only record of actions with actor, report and person.
 - **Reason:** REQ-026; trust inside a family that shares everything.
 - **Linked:** REQ-026, REQ-023
-- **Slice:** 3, PR 1, with STORY-056 (team lead, 20 Dec 2026): the table, the membership events of the slice 3 actions, the client restrictions and the 12-month retention, plus STORY-067 AC12. **AC1-5 moved to slice 4** (team lead, 20 Dec 2026): they log document actions, and the document tables arrive with upload in slice 4. AC3 also needs Doctor Mode, which SLICE2_ACCEPTANCE places in slice 7 (S3-Q6).
+- **Slice:** 3, PR 1, with STORY-056 (team lead, 20 Dec 2026): the table, the membership events of the slice 3 actions, the client restrictions and the 12-month retention, plus STORY-067 AC12. **AC1-5 moved to slice 4** (team lead, 20 Dec 2026): they log document actions, and the document tables arrive with upload in slice 4. AC3 needs Doctor Mode, so it is slice 7 (S3-Q6, team lead, 20 Dec 2026); AC1, 2, 4 and 5 are slice 4.
 - **Size:** one PR (`activity_log` table in a new migration, writes inside the admin functions, retention function; pgTAP and contract).
 
 Team-lead position (ADR-003): actions are `upload`, `view`, `edit`, `confirm`, `delete`, `restore`, `purge`, `invite`, `join`, `leave`, `remove`, `role_change`, `handover`. `actor_account_id` null means "system". "view" = opening a document (signed download) or opening Doctor Mode for a profile, one entry each; viewing individual values is not logged. Retention: 12 months (OD-021, decided 19 Dec 2026).
@@ -12,7 +12,7 @@ Team-lead position (ADR-003): actions are `upload`, `view`, `edit`, `confirm`, `
 ## Acceptance criteria (pgTAP: `backend/supabase/tests/STORY-070_activity_log.test.sql` unless stated)
 1. **(Slice 4.) Given** a document insert, **then** one `upload` entry is written: actor, document id, profile id, group id, timestamp.
 2. **(Slice 4.) Given** a signed download link is issued (STORY-063), **then** one `view` entry is written for the requesting account and document. *(contract: `backend/supabase/functions/tests/STORY-070.view-logged.int.test.ts`)*
-3. **(Slice 4; needs Doctor Mode, S3-Q6.) Given** Doctor Mode is opened for a profile, **then** one `view` entry is written for that profile with no document id; opening trends or single values writes nothing. *(contract: same file)*
+3. **(Slice 7, with Doctor Mode; S3-Q6.) Given** Doctor Mode is opened for a profile, **then** one `view` entry is written for that profile with no document id; opening trends or single values writes nothing. *(contract: same file)*
 4. **(Slice 4.) Given** an edit of document metadata or a value, and a value confirmed or rejected, **then** one `edit` or `confirm` entry is written per action.
 5. **(Slice 4.) Given** a move to Trash, a restore and a purge, **then** `delete`, `restore` and `purge` entries are written; the purge entry has `actor_account_id` null (system).
 6. **Given** membership events, **then** entries are written for `invite` (STORY-066), `join` (STORY-067 AC12), `role_change` (STORY-062) and `handover` (STORY-065) in slice 3, and for `leave` (STORY-068) and `remove` (STORY-069) in slice 4. Each is written in the same transaction as its action.
