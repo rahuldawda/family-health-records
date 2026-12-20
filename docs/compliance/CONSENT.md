@@ -176,6 +176,25 @@ The app cannot reliably tell that the signed-in adult is the parent, and Google 
 
 **Decision (OD-009): a managed adult needs their recorded consent.** The caregiver reads C2, C3, C4, C6 aloud in a language the person understands and records it in `consent_records` (`kind` `managed_adult`, `capacity` `caregiver_on_behalf`, `method` oral or signed form, optional photographed signed form as `evidence_document_id`). Until a consent is recorded, the app shows the person as "consent not recorded" and the caregiver must acknowledge before saving reports. Considered and not chosen: treating the caregiver as nominee under Rule 14(4) (nomination exercises rights, it does not give first consent). If the person lacks capacity (for example dementia) this is Rule 11 guardian territory: stop and ask counsel.
 
+### 4.1 Update 20 Dec 2026 (slice 3 review): no visible managed profile without a recorded consent
+
+The "visible gap" in section 4 (chip "Consent not recorded" plus a tick before each report) is replaced by a rule the database enforces:
+
+- **One transaction.** Creating a managed profile and its consent record happen together in one server function. If the consent is missing or invalid the profile is not created. The consent is `kind` `managed_adult` with `capacity` `caregiver_on_behalf` and `method` `oral` or `signed_form` (never `button`: a button press by the caregiver is not the person's agreement), or, for an under-18 profile, `kind` `parental` with `capacity` `parent` and `method` `button` (section 3.2, screen C10).
+- **RLS.** A profile with no login is visible to other members only while a live (not withdrawn) consent record of the right kind exists for it. The creator and the owner may still see it, so a withdrawn or failed record can be fixed or the profile removed.
+- **Capacity.** FS-6 asks the caregiver to confirm "<Name> can understand this and decide for themselves". If not, nothing is saved: Rule 11 (guardian of a person with disability) is counsel territory, not something the app decides.
+- **Withdrawal.** The person (through the caregiver) or the parent can withdraw. The profile then disappears for other members and deletion follows OD-012. Until STORY-088 exists the owner removes it by hand (OPEN: Q8 in the PRD, profile deletion; compliance position is that a withdrawal path must exist before friends' families are invited).
+- **Text.** The managed-adult text (the read-aloud script of C2, C3, C4, C6) and the parental text (C10) must each exist as a file in `docs/compliance/consent-texts/` and as a row in `consent_text_versions` before the server function accepts them. Drafted by the compliance-reviewer, then reviewed by counsel like the others.
+- **What stays honest.** Nobody can verify that the caregiver really asked, or that a parent is a parent. This is attestation plus owner approval (OD-009). Counsel decides whether it is enough.
+
+### 4.2 Update 20 Dec 2026: nobody under 18 gets an account (age gate at FS-1)
+
+- The owner confirms when creating an invite that the person is 18 or older (design to add to SI-7). The invite text says so.
+- FS-1 asks the date of birth. The server function that saves it rejects a date under 18 and, in the same call, deletes the new account, its profile, membership and consent records, and the Supabase sign-in (service role). The 24-hour orphan job (DATA_INVENTORY row 26) is only a backstop.
+- Until the date of birth is saved and is 18 or more, the account sees no group data (the group helper returns null). Otherwise the age question could be skipped by calling the API directly.
+- A handover invite (STORY-065) for a profile whose date of birth is under 18 is refused.
+- **Record of the refusal:** keep nothing about the person: no date of birth, no age, no consent rows, no activity-log entry. The only trace is the invite row, marked used with the reason code `under_18`, so the owner sees "This person could not join. They must be 18 or older. You can add them as a child instead." The invite row follows DATA_INVENTORY row 14 retention. Do not write the email, name or date of birth into any log, error or analytics.
+
 ## 5. Withdrawal, deletion and exercising rights
 
 - **Withdraw consent:** Settings, Privacy, "Withdraw consent / delete my account". One tap to start, one confirmation (as easy as C3). Effect: leaving the group and deleting data per DATA_INVENTORY.md section 3. Partial withdrawal (for example "keep my account but hide my papers from my cousin") is not offered because whole-group visibility is fixed by the owner; the text says so (C3).

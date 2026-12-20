@@ -4,6 +4,7 @@
 - **Goal:** ask for account deletion from the app or the website and be told when it is done.
 - **Reason:** REQ-035 "Deletion completes within 30 days and is confirmed"; store rules require in-app and web deletion; threat model SR-70.
 - **Linked:** REQ-035, REQ-030, REQ-032, XC-backup-restore, SR-70
+- **Slice:** moved from slice 3 to slice 4 (team lead, 20 Dec 2026): deletion removes documents and storage objects, which arrive with upload in slice 4. Release gate G25 still blocks the release until this story is done; it is not a slice gate. The final confirmation email (OD-012) and the restore replay of tombstones (STORY-098 AC8-9) stay in slice 9.
 - **Size:** one PR (`deletion_requests`, request screens on mobile and a web page, scheduled `process-deletions` job; contract and pgTAP).
 
 Timeline (OD-012, decided 19 Dec 2026): the account's live data is purged within 23 days of the request. B2 lifecycle on `db-backups` hides a dump 5 days after upload and deletes it 1 day after hiding, and rules run once a day, so every dump is gone at most 7 days after upload. Everything, backups included, is gone within 30 days of the request. Confirmation is shown at request time with the completion date, in the app and on the web; a final email is sent only if a free sender is verified in slice 9 (team lead's call).

@@ -4,6 +4,7 @@
 - **Goal:** remove someone from the family group.
 - **Reason:** the role matrix gives the owner "remove members"; a removed person must lose access at once.
 - **Linked:** REQ-023, REQ-025, REQ-030
+- **Slice:** moved to slice 4 (team lead, 20 Dec 2026): removal is handled like an approved leave (STORY-068), which moves documents that arrive in slice 4.
 - **Size:** one PR (remove-member Edge Function; contract and pgTAP).
 
 ## Acceptance criteria
@@ -12,7 +13,18 @@
 3. **Given** the owner tries to remove themself, **then** refused. *(contract: `backend/supabase/functions/tests/STORY-069.remove-member.test.ts`)*
 4. **Given** removal, **then** an `activity_log` entry "<name> was removed" is written. *(pgTAP: same file)*
 5. **Given** removal, **then** M's profile and documents are handled the same way as an approved leave (STORY-068) - working assumption, pending Q15. *(pgTAP: same file)*
-6. **Given** a caregiver, member or viewer, **then** removal is denied (STORY-062 cells 6-8). *(contract: same file)*
+6. **Given** a caregiver, member or viewer, **then** removal is denied (cells 8-10 below). *(contract: same file)*
+
+### Matrix cells: Remove (moved from STORY-062 by A9, 20 Dec 2026)
+pgTAP: `backend/supabase/tests/STORY-069_remove_member.test.sql`. Contract: `backend/supabase/functions/tests/STORY-069.remove-member.int.test.ts`. Fixture: STORY-058.
+| # | Cell | Expected |
+| --- | --- | --- |
+| 7 | Remove - Owner (removes M) | allowed |
+| 8 | Remove - Caregiver (removes M) | denied (403) |
+| 9 | Remove - Member (removes V) | denied (403) |
+| 10 | Remove - Viewer (removes M) | denied (403) |
+| 11 | Cross-group: O removes M2; C, M, V remove M2; O2 removes M | denied with 404 |
+| 12 | Audit | an allowed removal writes a `remove` entry, ids only (STORY-070 AC12) |
 
 ## Edge cases
 - Error: failure leaves the membership in place.
