@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, createUiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
-  type AuthPort, type Backend, type FamilyApi, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
+  type AuthPort, type Backend, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
@@ -13,6 +13,7 @@ import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
+import { ExportPage } from './ExportPage.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
@@ -27,6 +28,8 @@ import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 export interface Services {
   backend: Backend;
   family: FamilyApi;
+  /** STORY-087: the reads, signed links and file download of the data export. */
+  exportSource: ReturnType<typeof createExportSource>;
   manager: SessionManager;
   google: { forIntent(i: Intent): GooglePort };
   /** The invite token read from the address on load (already removed from the address bar), or null. */
@@ -277,7 +280,7 @@ export function App({ s }: { s: Services }) {
   }
   // Calm: the three-tab shell replaces the Standard frame (STORY-073). Reports and Trends have no Standard page yet, so Standard shows Home for them.
   // Calm has no More, Family or Activity: an address to one of them opens Calm Home. Settings stays reachable from the top bar.
-  const calmTab = route === 'settings' || route === 'settingsPrivacy' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
+  const calmTab = route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   if (look.mode === 'calm' && calmTab) return <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} />;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity') {
@@ -285,6 +288,8 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'settings') return <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
+  if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
+  if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
   return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
 }
 
@@ -310,16 +315,21 @@ function PrivacySettingsPage({ s }: { s: Services }) {
   const { t } = useTranslation();
   const [rec, setRec] = useState<ConsentRecord | null | 'failed'>(null);
   const [again, setAgain] = useState(0);
+  // The role comes from the server (the membership row). Until it is known, or if it cannot be read, no family export is offered.
+  const [role, setRole] = useState<'owner' | 'caregiver' | 'member' | 'viewer' | undefined>(undefined);
   useEffect(() => {
     let live = true;
     void (async () => {
       const token = await s.manager.getAccessToken();
       const r = token ? await s.backend.myPrivacyConsent(token).catch(() => null) : null;
-      if (live) setRec(r ?? 'failed');
+      const fam = token ? await s.family.loadFamilyRows(token).catch(() => null) : null;
+      const me = token ? accountIdFromToken(token) : null;
+      const mine = fam && fam.ok ? fam.memberships.find((m) => m.account_id === me)?.role : undefined;
+      if (live) { setRole(mine === 'owner' || mine === 'caregiver' || mine === 'member' || mine === 'viewer' ? mine : undefined); setRec(r ?? 'failed'); }
     })();
     return () => { live = false; };
   }, [s, again]);
-  if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} onDeleteAccount={() => navigate('/delete-account')} onBack={() => navigate('/settings')} />;
+  if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} role={role} onDownloadMine={() => navigate('/settings/privacy/download')} onExportFamily={() => navigate('/settings/privacy/export-family')} onDeleteAccount={() => navigate('/delete-account')} onBack={() => navigate('/settings')} />;
   return (
     <main className="page">
       <PageTitle>{t('privacy.title')}</PageTitle>

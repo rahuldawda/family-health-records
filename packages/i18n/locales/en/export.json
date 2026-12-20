@@ -1,0 +1,26 @@
+{
+  "export": {
+    "titleMine": "Download my data",
+    "titleFamily": "Export everything I can see",
+    "bodyMine": "You will get one file with everything we keep about you: your details, your reports and your test results. It is made in this browser and not stored on our servers.",
+    "bodyFamily": "One file with every person's reports and test results that you can see. Keep it somewhere private; it holds the whole family's health records. It is made in this browser and not stored on our servers.",
+    "noteMine": "Reports you added for other people are not in your file; only their date, type and the person's name are listed.",
+    "last": "Last export: {{date}}",
+    "lastNever": "You have not exported yet.",
+    "start": "Download",
+    "startFamily": "Export",
+    "progress": "Adding report {{done}} of {{total}}",
+    "keepOpen": "Keep this page open.",
+    "done": "Saved.",
+    "doneWhere": "Look in your browser's downloads.",
+    "doneEmpty": "Your file has your details only.",
+    "partial_one": "1 file could not be added. Try again.",
+    "partial_other": "{{count}} files could not be added. Try again.",
+    "retry": "Try again",
+    "offline": "Needs a connection",
+    "error": "We could not finish. Nothing was saved. Try again.",
+    "ownerOnly": "Only the owner can export the whole family.",
+    "tooLarge": "There are too many files for one download.",
+    "logFailed": "We could not record this export, so it was not made. Try again."
+  }
+}

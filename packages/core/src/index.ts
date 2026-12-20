@@ -48,3 +48,4 @@ export * from './insights/index.ts';
 
 export { createZipArchive, ExportError, ownerExportOffered, runExport, ZipError } from './export/index.ts';
 export type { ArchiveWriter, ExportMe, ExportPorts, ExportResult, ExportScope } from './export/index.ts';
+export { bodyChunks, createExportSource } from './export/sources.ts';
