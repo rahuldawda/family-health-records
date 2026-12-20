@@ -133,6 +133,11 @@ dump_diagnostics() { # $1: flow name
     else
       echo "(no JUnit file for this flow)"
     fi
+    # A sign-in that fails on the server shows on screen like a network problem (run 50609486724): Auth's own log says why. Redacted like the
+    # link lines (tokens, long ids, emails); JWT and Bearer lines are dropped.
+    echo "--- Auth (GoTrue) log, last 40 lines, redacted"
+    docker ps --format '{{.Names}}' 2> /dev/null | grep -E '^supabase_auth' | head -n 1 \
+      | xargs -r -I{} docker logs --tail 40 {} 2>&1 | grep -v -E 'eyJ|Bearer' | redact_link_line | cut -c1-400
     echo "--- Maestro's own log, last 40 lines"
     local f
     f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
