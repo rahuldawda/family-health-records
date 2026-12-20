@@ -1,13 +1,15 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, radius, space, type ColorScheme, type } from '@fhr/ui';
+import { color, radius, size, space, type ColorScheme, type } from '@fhr/ui';
 
-// tokens.md section 6: main buttons and input fields are 56 dp tall (no token in packages/ui yet; size.target is the 48 dp minimum).
-const MAIN_BUTTON_MIN_HEIGHT = 56;
+// tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
+const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
+/** The Standard scale (OD-023): every slice 3 screen uses it until a person has chosen a look. */
+export const STANDARD_SCALE = { bodySize: type.body.size, mainButtonMinHeight: size.targetMain, fieldMinHeight: size.targetMain } as const;
 
 export function useColors(): ColorScheme {
   return color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -66,10 +68,13 @@ export function Heading({ children }: { children: ReactNode }) {
 
 export function Banner({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
   const c = useColors();
+  // The mark sits beside the words, outside the element that carries the test id and the alert role, so the alert's text is the words alone.
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
+    <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : null}
-      <Text style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
+      <View testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={styles.flex}>
+        <Text style={[styles.body, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
+      </View>
     </View>
   );
 }
@@ -91,6 +96,26 @@ export function BackButton({ onPress, testID }: { onPress: () => void; testID?: 
       <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[2] }]}>{t('common.iconBack')}</Text>
       <Text style={[styles.buttonText, { color: c.primary }]}>{t('common.back')}</Text>
     </Pressable>
+  );
+}
+
+/** A labelled text field: the visible label above, the same words for the screen reader, 56 dp tall. */
+export function Field(p: {
+  label: string; value: string; onChangeText: (v: string) => void; testID?: string; invalid?: boolean;
+  keyboardType?: 'default' | 'numeric'; autoComplete?: 'name' | 'off'; maxLength?: number;
+}) {
+  const c = useColors();
+  return (
+    <View>
+      <Text style={[styles.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
+      <TextInput
+        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength}
+        style={{
+          minHeight: STANDARD_SCALE.fieldMinHeight, fontSize: STANDARD_SCALE.bodySize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
+          borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3],
+        }}
+      />
+    </View>
   );
 }
 

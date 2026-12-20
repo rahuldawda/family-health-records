@@ -119,3 +119,14 @@ body { overflow-wrap: anywhere; }
 .page > *, .home > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
 .btn { white-space: normal; }
 .field { box-sizing: border-box; }
+
+/* Slice 3 forms (FS-1, FS-3): the date is three numeric boxes in one fieldset. Standard scale: the 56 px .field and .btn above. */
+.date-set { border: 0; margin: var(--space-4) 0 0; padding: 0; min-width: 0; }
+.date-set legend { padding: 0; }
+.date-hint { margin: 0 0 var(--space-1); }
+.date-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.date-part { flex: none; }
+.date-day, .date-month { width: 4rem; }
+.date-year { width: 6rem; }
+.field[aria-invalid='true'] { border-color: var(--color-error); }
+@media (min-width: 48rem) { .page form, .page .form-col { max-width: 38rem; } }

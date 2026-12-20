@@ -1,0 +1,30 @@
+{
+  "family": {
+    "saving": "Saving...",
+    "needsConnection": "Needs a connection",
+    "nameNeeded": "Name is needed",
+    "about": {
+      "title": "About you",
+      "name": "Your name",
+      "dob": "Date of birth",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "hint": "For example 12 3 1954",
+      "reasonDate": "Add your date of birth",
+      "failed": "We could not save. Try again.",
+      "handover": "These are the details your family saved. Check them and fix anything that is wrong.",
+      "under18": {
+        "title": "You need to be 18 to have your own sign-in. Ask a parent to add you.",
+        "ok": "OK"
+      }
+    },
+    "dob": {
+      "day": "Enter a day from 1 to 31",
+      "month": "Enter a month from 1 to 12",
+      "year": "Enter a year",
+      "future": "Date of birth cannot be in the future",
+      "notADate": "This date does not exist. Check the day and month."
+    }
+  }
+}
