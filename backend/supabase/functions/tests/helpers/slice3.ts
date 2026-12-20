@@ -16,7 +16,7 @@ export const PEOPLE = {
   newbie: { email: 'nina.newcomer@example.test', name: 'Nina Newcomer', sub: 'slice3-sub-nina' },
 } as const satisfies Record<string, Person>;
 
-export interface Actor extends Person { userId: string; accessToken: string; groupId: string }
+export interface Actor extends Person { userId: string; accessToken: string; refreshToken: string; groupId: string }
 export const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const sqlLit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
@@ -36,7 +36,7 @@ export async function joinWithToken(person: Person, token: string, groupId: stri
   const s = await finishSignIn(id, nonce);
   const r = await redeem(s.accessToken, token);
   if (r.status !== 200) throw new Error(`redeem-invite answered ${r.status} for ${person.name}`);
-  return { ...person, userId: s.userId, accessToken: s.accessToken, groupId };
+  return { ...person, userId: s.userId, accessToken: s.accessToken, refreshToken: s.refreshToken, groupId };
 }
 
 const insertInviteSql = (token: string, groupId: string, role: string, createdBy: string | null, claimProfile: string | null) => `
@@ -102,3 +102,5 @@ export async function restoreWorld(db: Db, w: World): Promise<void> {
 export const call = (name: string, actor: Pick<Actor, 'accessToken'> | null, body: unknown) =>
   fn(name, body, actor ? { authorization: `Bearer ${actor.accessToken}` } : {});
 export const readJson = async (r: Response): Promise<Record<string, unknown>> => (await r.json()) as Record<string, unknown>;
+/** The first family of a world, in the shape addMember takes. */
+export const familyOne = (w: World) => ({ groupId: w.g1, owner: w.O });
