@@ -11,12 +11,13 @@
     "iconError": "!",
     "iconTick": "✓",
     "iconInfo": "ℹ",
-    "iconLook": "◐",
     "loading": "Loading...",
     "cancel": "Cancel",
     "ok": "OK",
     "undo": "Undo",
-    "offlineBanner": "Offline. This page needs a connection."
+    "offlineBanner": "Offline. This page needs a connection.",
+    "loadFailed": "We could not load this. Try again.",
+    "offlineBannerPhone": "Offline. Showing what is saved on this phone."
   },
   "disclaimer": {
     "footer": "Not a medical device; consult a doctor."
