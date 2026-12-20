@@ -48,4 +48,7 @@ export * from './insights/index.ts';
 
 export { createZipArchive, ExportError, ownerExportOffered, runExport, ZipError } from './export/index.ts';
 export type { ArchiveWriter, ExportMe, ExportPorts, ExportResult, ExportScope } from './export/index.ts';
-export { bodyChunks, createExportSource } from './export/sources.ts';
+export { bodyChunks, createExportSource, createSignExport, SIGN_EXPORT_BATCH } from './export/sources.ts';
+export type { SignLink } from './export/sources.ts';
+export type { ExportView } from './export/view.ts';
+export type { ExportErrorCode } from './export/index.ts';

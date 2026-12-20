@@ -1,15 +1,48 @@
-// STORY-087: where the archive goes in the browser. The ZIP is built chunk by chunk into a Blob (the browser may keep it on disk) and saved with an ordinary
-// download: no third-party script, no service worker, nothing sent anywhere. Browsers without a streamed file API (Firefox, Safari) still work this way.
+// STORY-087: where the archive goes in the browser. Where the browser offers a save dialog that writes straight to disk (`showSaveFilePicker`, Chromium), the ZIP is written
+// to the chosen file chunk by chunk and never held in memory. Elsewhere (Firefox, Safari) it is built into a Blob and saved with an ordinary download, which holds the whole
+// archive in memory until it is saved: the screen warns about that first. No third-party script, no service worker, nothing sent anywhere. The chunks are dropped after saving.
 import { createZipArchive, type ArchiveWriter } from '@fhr/core';
 
-export interface BrowserSink { writer: ArchiveWriter; save(fileName: string): void }
+interface WritableLike { write(chunk: Uint8Array): Promise<void>; close(): Promise<void>; abort(): Promise<void> }
+interface PickerHandle { createWritable(): Promise<WritableLike> }
+type SavePicker = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<PickerHandle>;
+const picker = (): SavePicker | null => {
+  const f = (globalThis as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
+  return typeof f === 'function' ? f.bind(globalThis) : null;
+};
 
-export function createBrowserSink(): BrowserSink {
-  const parts: Uint8Array<ArrayBuffer>[] = [];
+/** True when the archive can be written straight to disk (no whole-archive buffer). */
+export const canStreamToDisk = (): boolean => picker() !== null;
+
+export type BrowserSink = { k: 'ready'; writer: ArchiveWriter; /** Call after `writer.close()`: starts the download on the Blob path; does nothing when the file was written directly. */ save(): void } | { k: 'cancelled' };
+
+/** Call from the click that starts the export: the save dialog needs that gesture. A dismissed dialog is `cancelled` and nothing is made. */
+export async function createBrowserSink(fileName: string): Promise<BrowserSink> {
+  const pick = picker();
+  if (pick) {
+    let w: WritableLike;
+    try {
+      const handle = await pick({ suggestedName: fileName, types: [{ description: 'ZIP', accept: { 'application/zip': ['.zip'] } }] });
+      w = await handle.createWritable();
+    } catch { return { k: 'cancelled' }; }
+    const zip = createZipArchive(async (chunk) => { await w.write(chunk); });
+    return {
+      k: 'ready', save: () => {},
+      writer: {
+        add: (p, d) => zip.add(p, d),
+        close: async () => { await zip.close(); await w.close(); },
+        abort: async () => { await zip.abort(); try { await w.abort(); } catch { /* already closed */ } },
+      },
+    };
+  }
+  let parts: Uint8Array<ArrayBuffer>[] = [];
+  const zip = createZipArchive((chunk) => { parts.push(chunk.slice()); });
   return {
-    writer: createZipArchive((chunk) => { parts.push(chunk.slice()); }),
-    save(fileName) {
+    k: 'ready',
+    writer: { add: (p, d) => zip.add(p, d), close: () => zip.close(), abort: async () => { await zip.abort(); parts = []; } },
+    save() {
       const url = URL.createObjectURL(new Blob(parts, { type: 'application/zip' }));
+      parts = [];
       const a = document.createElement('a');
       a.href = url; a.download = fileName; a.rel = 'noopener'; a.style.display = 'none';
       document.body.append(a); a.click(); a.remove();

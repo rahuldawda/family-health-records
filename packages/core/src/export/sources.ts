@@ -27,11 +27,54 @@ export async function* bodyChunks(res: Pick<Response, 'body'>): AsyncGenerator<U
   } finally { reader.releaseLock?.(); }
 }
 
-export function createExportSource(o: BackendOptions, getToken: () => Promise<string | null>): Pick<ExportPorts, 'source' | 'openFile'> & { lastFamilyExport(): Promise<string | null> } {
+/** Gets one signed link for a stored file, or null when there is none to give. The default asks `sign-download`; a bulk function can replace it without touching the export or the screens. */
+export type SignLink = (documentId: string, ctx: { base: string; token: string; publishableKey: string; fetchFn: typeof fetch; /** The ids still to come, this one first, in the order they will be asked for. */ upcoming: string[] }) => Promise<string | null>;
+
+/** The owner's family export (backend `sign-export`, security design of S4-9): POST `{ document_ids }` (1 to 25), answer `{ links: [{ document_id, url }], expires_in }`. Ids the server will not sign are
+ *  simply absent, so they are listed as missing. A batch is signed just before its files are downloaded, and only after `record_export()` succeeded (runExport records first). Where the function is not
+ *  deployed yet (404), it falls back to one `sign-download` call per file. */
+export const SIGN_EXPORT_BATCH = 10;
+export function createSignExport(): SignLink {
+  const links = new Map<string, string>();
+  const tried = new Set<string>();
+  return async (documentId, ctx) => {
+    const have = links.get(documentId);
+    if (have) { links.delete(documentId); return have; }
+    if (tried.has(documentId)) return null;
+    const ids = ctx.upcoming.filter((id) => !tried.has(id)).slice(0, SIGN_EXPORT_BATCH);
+    if (!ids.includes(documentId)) ids.unshift(documentId);
+    for (const id of ids) tried.add(id);
+    const res = await ctx.fetchFn(`${ctx.base}/functions/v1/sign-export`, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_ids: ids }),
+      headers: { apikey: ctx.publishableKey, authorization: `Bearer ${ctx.token}`, 'content-type': 'application/json' },
+    });
+    if (res.status === 404) return signDownload(documentId, ctx);
+    if (!res.ok) { for (const id of ids) if (id !== documentId) tried.delete(id); return null; }
+    const body: unknown = await res.json().catch(() => null);
+    const list = isRecord(body) && Array.isArray(body.links) ? body.links : [];
+    for (const l of list) if (isRecord(l) && typeof l.document_id === 'string' && typeof l.url === 'string') links.set(l.document_id, l.url);
+    const mine = links.get(documentId) ?? null;
+    links.delete(documentId);
+    return mine;
+  };
+}
+
+const signDownload: SignLink = async (documentId, { base, token, publishableKey, fetchFn }) => {
+  const res = await fetchFn(`${base}/functions/v1/sign-download`, {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_id: documentId }),
+    headers: { apikey: publishableKey, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+  });
+  if (!res.ok) return null;
+  const body: unknown = await res.json().catch(() => null);
+  return isRecord(body) && typeof body.url === 'string' ? body.url : null;
+};
+
+export function createExportSource(o: BackendOptions, getToken: () => Promise<string | null>, signLink: SignLink = signDownload): Pick<ExportPorts, 'source' | 'openFile'> & { lastFamilyExport(): Promise<string | null> } {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
   const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  let order: string[] = [];
   const token = async () => { const t = await getToken(); if (!t) throw new Error('no_session'); return t; };
   const headers = (t: string) => ({ apikey: o.publishableKey, authorization: `Bearer ${t}` });
 
@@ -62,22 +105,21 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
         return { accountId: id, role: m.role, groupId: m.group_id, ownProfileId: typeof m.own_profile_id === 'string' ? m.own_profile_id : null, displayName: typeof a?.display_name === 'string' ? a.display_name : '', email: claim(t, 'email') };
       },
       profiles: async () => (await rows('profiles?select=*&order=id')) as never,
-      documents: async () => (await rows('documents?select=*&order=id')) as never,
+      documents: async () => {
+        const all = await rows('documents?select=*&order=id');
+        order = all.filter((d) => !d['deleted_at'] && typeof d['id'] === 'string').map((d) => d['id'] as string);
+        return all as never;
+      },
       labValues: async () => (await rows('lab_values?select=*&order=id')) as never,
       activity: async () => (await rows('activity_log?select=*&order=at.desc,id')) as never,
       /** A signed link for one stored file, or null when the server has none to give (not found, rate limited, storage unavailable): the file is then listed as missing. */
       async fileLink(documentId: string): Promise<string | null> {
-        const t = await token();
-        const res = await doFetch(`${base}/functions/v1/sign-download`, {
-          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_id: documentId }), headers: { ...headers(t), 'content-type': 'application/json' },
-        });
-        if (!res.ok) return null;
-        const body: unknown = await res.json().catch(() => null);
-        return isRecord(body) && typeof body.url === 'string' ? body.url : null;
+        const at = order.indexOf(documentId);
+        return signLink(documentId, { base, token: await token(), publishableKey: o.publishableKey, fetchFn: doFetch, upcoming: at >= 0 ? order.slice(at) : [documentId] });
       },
     },
     async openFile(url: string) {
-      const res = await doFetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const res = await doFetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
       if (!res.ok) throw new Error('download_failed');
       return bodyChunks(res);
     },

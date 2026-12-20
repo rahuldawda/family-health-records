@@ -29,7 +29,7 @@ export interface Services {
   backend: Backend;
   family: FamilyApi;
   /** STORY-087: the reads, signed links and file download of the data export. */
-  exportSource: ReturnType<typeof createExportSource>;
+  exportSource: (scope: 'mine' | 'family') => ReturnType<typeof createExportSource>;
   manager: SessionManager;
   google: { forIntent(i: Intent): GooglePort };
   /** The invite token read from the address on load (already removed from the address bar), or null. */

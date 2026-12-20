@@ -21,6 +21,11 @@
     "error": "We could not finish. Nothing was saved. Try again.",
     "ownerOnly": "Only the owner can export the whole family.",
     "tooLarge": "There are too many files for one download.",
-    "logFailed": "We could not record this export, so it was not made. Try again."
+    "logFailed": "We could not record this export, so it was not made. Try again.",
+    "bodyMinePhone": "You will get one file with everything we keep about you: your details, your reports and your test results. It is made on your phone and not stored on our servers. You choose the folder to save it in.",
+    "bodyFamilyPhone": "One file with every person's reports and test results that you can see. Keep it somewhere private; it holds the whole family's health records. It is made on your phone and not stored on our servers. You choose the folder to save it in.",
+    "keepOpenPhone": "Keep the app open.",
+    "doneWherePhone": "It is in the folder you chose.",
+    "bufferWarning": "This browser keeps the whole file in memory until it is saved. A large export can fail here; if it does, use a computer with Chrome or Edge."
   }
 }

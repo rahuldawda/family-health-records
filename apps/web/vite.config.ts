@@ -2,27 +2,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { cspFor, parseStorageOrigins, supabaseOrigin } from './csp.ts';
 
 // Strict CSP: no inline script or style, no third-party origin. Same policy as public/_headers,
 // which adds frame-ancestors (only valid in a header). The meta tag is injected for builds only,
 // because the dev server's React Refresh preamble is an inline script.
-// connect-src also allows the Supabase project (Auth, Edge Functions, REST), read from VITE_SUPABASE_URL at build time.
-const supabaseOrigin = (url: string | undefined): string | null => {
-  try { return url ? new URL(url).origin : null; } catch { return null; }
-};
-const cspFor = (supabase: string | null) => [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  `connect-src 'self'${supabase ? ` ${supabase}` : ''}`,
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "base-uri 'none'",
-  "form-action 'none'",
-].join('; ');
-
+// connect-src also allows the Supabase project (Auth, Edge Functions, REST), read from VITE_SUPABASE_URL at build time, and the document storage origins
+// (VITE_STORAGE_ORIGINS, exact https origins, at most two; required for the real production build) that the data export downloads signed links from.
 function cspMeta(csp: string): Plugin {
   return {
     name: 'fhr-csp-meta',
@@ -49,7 +35,10 @@ function headersFile(csp: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  const csp = cspFor(supabaseOrigin(loadEnv(mode, process.cwd(), 'VITE_')['VITE_SUPABASE_URL']));
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // A real production build (not CI, not the E2E stand-in build, not a test run) must name the storage origins.
+  const production = mode === 'production' && !process.env['CI'] && !env['VITE_E2E_STANDIN'];
+  const csp = cspFor(supabaseOrigin(env['VITE_SUPABASE_URL']), parseStorageOrigins(env['VITE_STORAGE_ORIGINS'], { production }));
   return {
   plugins: [react(), cspMeta(csp), headersFile(csp)],
   build: { target: 'es2023', sourcemap: false },

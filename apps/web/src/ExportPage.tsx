@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExportError, log, runExport, type ExportScope } from '@fhr/core';
-import { ExportScreen, type ExportView } from './ExportScreen.tsx';
-import { createBrowserSink } from './export-sink.ts';
+import { ExportError, log, runExport, type ExportScope, type ExportView } from '@fhr/core';
+import { ExportScreen } from './ExportScreen.tsx';
+import { canStreamToDisk, createBrowserSink } from './export-sink.ts';
 import { navigate } from './router.ts';
 import { useOnline } from './useOnline.ts';
 import type { Services } from './App.tsx';
@@ -14,14 +14,13 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
   const [view, setView] = useState<ExportView>({ k: 'idle' });
   const [last, setLast] = useState<string | null>(null);
   const running = useRef(false);
-  const source = useRef(s.exportSource);
 
   useEffect(() => {
     if (scope !== 'family') return;
     let live = true;
-    void source.current.lastFamilyExport().then((at) => { if (live) setLast(at); });
+    void s.exportSource(scope).lastFamilyExport().then((at) => { if (live) setLast(at); });
     return () => { live = false; };
-  }, [scope]);
+  }, [scope, s]);
 
   useEffect(() => {
     if (view.k !== 'running') return;
@@ -33,16 +32,18 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
   const start = useCallback(async () => {
     if (running.current) return;
     running.current = true;
-    setView({ k: 'running', done: 0, total: 0 });
-    const sink = createBrowserSink();
     try {
+      // The save dialog first (it needs this click); a dismissed dialog makes nothing.
+      const sink = await createBrowserSink(`family-health-records-${scope}-${dayOf(new Date())}.zip`);
+      if (sink.k === 'cancelled') return;
+      setView({ k: 'running', done: 0, total: 0 });
       const result = await runExport(scope, {
-        ...source.current, writer: sink.writer, now: () => new Date(),
+        ...s.exportSource(scope), writer: sink.writer, now: () => new Date(),
         onProgress: (p) => { setView({ k: 'running', ...p }); },
         recordExport: async () => { if (!(await s.family.recordExport((await s.manager.getAccessToken()) ?? ''))) throw new Error('record_failed'); },
         log,
       });
-      sink.save(`family-health-records-${scope === 'family' ? 'family' : 'mine'}-${dayOf(new Date())}.zip`);
+      sink.save();
       setView({ k: 'done', files: result.files, missing: result.missing.length });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {
@@ -50,5 +51,5 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
     } finally { running.current = false; }
   }, [s, scope]);
 
-  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} onStart={() => void start()} onBack={() => navigate('/settings/privacy')} />;
+  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} onStart={() => void start()} onBack={() => navigate('/settings/privacy')} bufferWarning={!canStreamToDisk()} />;
 }
