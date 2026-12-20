@@ -24,6 +24,21 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
   const retry = (view.k === 'failed' && !noRetry) || partial;
   const offline = (!online && !running) || (view.k === 'failed' && view.code === 'offline');
   const off = running || (!online && !running);
+  const typeName = (type: string): string => {
+    switch (type) {
+      case 'lab_report': return t('export.type.lab_report');
+      case 'prescription': return t('export.type.prescription');
+      case 'imaging_report': return t('export.type.imaging_report');
+      case 'discharge_summary': return t('export.type.discharge_summary');
+      case 'consultation_note': return t('export.type.consultation_note');
+      case 'vaccination': return t('export.type.vaccination');
+      case 'bill': return t('export.type.bill');
+      case 'insurance_policy': return t('export.type.insurance_policy');
+      default: return t('export.type.other');
+    }
+  };
+  /** "Lab report, 14 Mar 2026": what the reader can recognise. No lab name, doctor or person. */
+  const missingLine = (m: { docType: string; docDate: string | null } | undefined): string => (m?.docDate ? t('export.missingItem', { what: typeName(m.docType), date: formatDate(m.docDate) }) : t('export.missingItemNoDate', { what: typeName(m?.docType ?? 'other') }));
   const label = running ? t('export.working') : finished ? t('export.doneButton') : noRetry ? t('common.back') : retry ? t('export.retry') : scope === 'family' ? t('export.startFamily') : t('export.start');
   const testID = finished ? 'export-finish' : noRetry ? 'export-back-main' : retry ? 'export-retry' : 'export-start';
   return (
@@ -64,6 +79,7 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
       {partial ? (
         <>
           <Banner testID="export-partial">{t('export.partial', { count: view.missing })}</Banner>
+          {(view.missingIds ?? []).map((id) => <Body key={id} testID={`export-missing-${id}`}>{missingLine(view.missingInfo?.[id])}</Body>)}
           <Body>{t('export.partialRetry')}</Body>
         </>
       ) : null}

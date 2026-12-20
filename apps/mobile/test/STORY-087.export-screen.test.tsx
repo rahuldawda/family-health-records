@@ -38,6 +38,12 @@ describe('STORY-087 CN-6 and SC-6 export screen (Android)', () => {
     expect(html).toMatch(/data-testid="export-finish"/);
     expect(html).not.toMatch(/data-testid="export-start"/);
   });
+  it('STORY-087 partial: each missing report is named by its type and date, as on the web', () => {
+    const html = render({ view: { k: 'done', files: 1, missing: 2, missingIds: ['d1', 'd2'], missingInfo: { d1: { docType: 'lab_report', docDate: '2026-03-14' }, d2: { docType: 'prescription', docDate: null } } } });
+    expect(html).toContain('Lab report, 14 Mar 2026');
+    expect(html).toContain('Prescription');
+    expect(html).toMatch(/data-testid="export-missing-d1"/);
+  });
   it('STORY-087 offline: Needs a connection is shown before anything starts, and a failed-offline run says it once', () => {
     expect(render({ online: false })).toContain('Needs a connection');
     expect(render({})).not.toContain('Needs a connection');

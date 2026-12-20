@@ -49,6 +49,9 @@ export function ExportFlow({ scope, source, family, token, saf, online, backRef,
     try {
       // "Needs a connection" before the folder picker opens: a small read as the account, the same kind the export starts with.
       try { await source(scope).source.me(); } catch (e) { if (e instanceof TypeError) { setView({ k: 'failed', code: 'offline' }); return; } }
+      // Type and date of each report, from the rows the export reads anyway (on screen only, never logged), to name any report that could not be added.
+      const rows = await source(scope).source.documents().catch(() => []);
+      const info = Object.fromEntries(rows.filter((x) => !x.deleted_at).map((x) => [x.id, { docType: x.doc_type, docDate: x.doc_date }]));
       const sink = await createSafSink(saf, `family-health-records-${scope}-${dayOf(new Date())}.zip`);
       if (sink.k === 'cancelled') return;
       writer.current = sink.writer;
@@ -61,7 +64,7 @@ export function ExportFlow({ scope, source, family, token, saf, online, backRef,
         recordExport: async () => { if (!(await family.recordExport(await token()))) throw new Error('record_failed'); },
         log: exportLog,
       });
-      setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id) });
+      setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {
       if (!stopped.current) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });
