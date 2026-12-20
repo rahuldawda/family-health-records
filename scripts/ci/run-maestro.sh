@@ -316,7 +316,10 @@ if [ "${MODE}" = "english" ]; then
     # The 5-minute lock flow runs last, so it can never starve the slice 3 flows. It waits 4 min and then 5 min 5 s on the device clock, so it
     # needs about 10.5 min: CI run 50599074402 killed it at the old 420 s. 720 s leaves margin. It signs in itself (clearState), so sister
     # only has to be a joined member: the slice 3 seeds wiped her.
+    # The flows before it leave the stand-in on another person (run 50614466440 signed in as the handover joiner and met invite-only):
+    # point it back at sister, the member seed_joined makes.
     seed_joined
+    set_identity sister
     adb shell locksettings set-pin 1234
     FLOW_TIMEOUT=720 run_flow "STORY-078-lock-after-5-min"
     adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
