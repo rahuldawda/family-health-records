@@ -68,6 +68,11 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `B2_REGION` | `us-west-004` (yours may differ) | The middle part of the endpoint | Slice 4 |
 | `R2_ROUTING_THRESHOLD_BYTES` | `9000000000` | You type it exactly: new documents go to R2 until about 9 GB is used, then to the B2 bucket. It must be at most 10000000000 (the R2 free tier). **Until it and the eight R2 and B2 values above are set, every upload and download answers 503 "try again later"** (the functions refuse to run on a guess). Optional, leave unset for now: `MAX_UPLOAD_BYTES` (largest file allowed; unset means no limit) | Slice 4 |
 
+**The nightly purge deletes files with these same keys (slice 4, `purge-trash`).** Deleting a document that has been in the Trash for 30 days needs a key that can delete objects:
+- **B2:** the `B2_DOCS_KEY_ID` key made above is **Read and Write** on `documents-overflow`, which includes delete (ADR-004 decision 7).
+- **R2:** the token made above is **Object Read & Write** on the documents bucket, which Cloudflare lists as covering delete as well (**UNVERIFIED**: the R2 token-permission page could not be opened on 21 Dec 2026; if the first purge answers 500 `purge_incomplete` with failures, check this first).
+- A separate delete-only key for the purge job is not set up: the job would need its own secret names and a code change, and the same storage secrets already carry the delete right. The purge runs as an Edge Function, with the Supabase secrets only; no storage key goes into GitHub.
+
 ### 1a. Bucket CORS rule (both document buckets; slice 4)
 
 Without this, uploads from the **web app** fail in the browser (the Android app is not subject to CORS). Do it once on each of the R2 bucket (`R2_BUCKET`) and the B2 bucket (`B2_DOCS_BUCKET`).

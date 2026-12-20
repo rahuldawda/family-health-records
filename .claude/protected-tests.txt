@@ -300,6 +300,16 @@ e2e/web/STORY-073-calm-shell.spec.ts
 e2e/mobile/STORY-073-calm-shell.yaml
 docs/testing/s4-protected-amendments/amend-068-offline-wait.mjs
 
+# S4-8
+backend/supabase/tests/STORY-060_rls_trash.test.sql
+backend/supabase/tests/STORY-061_rls_restore.test.sql
+backend/supabase/tests/STORY-070_trash_log.test.sql
+backend/supabase/tests/STORY-083_source_deleted.test.sql
+backend/supabase/tests/STORY-082_purge.test.sql
+backend/supabase/tests/fixtures/trash_docs.psql
+backend/supabase/functions/tests/STORY-082.purge-sequence.int.test.ts
+backend/supabase/functions/tests/STORY-082.purge.int.test.ts
+packages/core/test/STORY-061.trash-rights.test.ts
 # S5-0a
 packages/core/test/STORY-096.logger.test.ts
 packages/core/test/STORY-096.no-console.test.ts
@@ -334,3 +344,4 @@ packages/core/test/helpers/dictionary.ts
 docs/testing/s5-protected-amendments/amend-001-report-fixtures.mjs
 docs/testing/s5-protected-amendments/amend-a3-dist-scan-parser.mjs
 docs/testing/s5-protected-amendments/amend-artefact-marker-canary.mjs
+docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
