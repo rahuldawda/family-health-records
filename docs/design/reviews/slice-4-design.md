@@ -84,3 +84,10 @@ Verdict: APPROVED, with these edits made in this commit:
 P1 is met by unpinned rows and a measured bar padding, P2 by `keep-all`/no hyphenation and the one-line test, and P3 by nav
 before main. Still open: measure "Reports" (the 4.5 em estimate) in three browsers and on a device at 1.0, 1.15, 1.3 and 2.0;
 check the View-drawn icons against web at 32 dp on a device.
+
+### Addendum 2: PR #20 build questions (design-manager, 20 Dec 2026)
+1. 768 x 800 at 200% shows the bar (24 rem is between the two triggers); the spec example said rows and is corrected.
+2. Android 360 dp at font scale 1.13 and 1.14 shows rows (the width rule); the hook-test example is corrected.
+3. The rail is 14 rem, as built; the text is corrected.
+4. Above 200% text, tab words stay on one line and may be clipped (option c). Supported in full up to 200% from 320 px,
+   measured in Chromium; see "Supported range" in `docs/design/web/calm-mode.md`.
