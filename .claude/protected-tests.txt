@@ -283,3 +283,4 @@ docs/testing/s4-protected-amendments/amend-look-harness.mjs
 docs/testing/s4-protected-amendments/amend-101-bool.mjs
 docs/testing/s4-protected-amendments/amend-101-l17.mjs
 docs/testing/s4-protected-amendments/amend-063-bool.mjs
+docs/testing/s4-protected-amendments/amend-101-offline-wait.mjs
