@@ -35,3 +35,29 @@ States as CM-5 (see `calm-mode.md`). No permission: all rows exist for every rol
 
 ## SC-6 Export everything I can see (Owner only; OD-003, decided 19 Dec 2026)
 Purpose: the owner makes an offline copy of the family's data every quarter (document loss protection). Entry: Settings, Your privacy, row "Export everything I can see" (icon download, Owner only; hidden for other roles). It does not widen who sees what: it contains only what the owner can already see. Regions: body "One file with every person's reports, test results, medicines, insurance and emergency cards that you can see. Keep it somewhere private; it holds the whole family's health records." plus the line "Last export: 12 Sep 2026" (words) and, once a quarter has passed, "It has been 3 months. Time for a new export." as plain text (no nagging notification); main button "Export" opens the system Save-to picker (no default shared folder); progress "Adding report 12 of 200" in words and number; done "Saved. Open the folder"; partial failures listed with "Try again". Built on the phone from signed links (as CN-6); needs a connection and the app lock rules apply; the file is not stored by us. Activity logs the export. States: Empty (no reports): the file holds people and details only. Loading as progress. Error "We could not finish. Files added so far are listed. Try again." Offline "Needs a connection". Locked: lock screen first. No permission: not shown to Caregiver, Member or Viewer. Same section on the web via a download. Stories to be written: requirements-analyst.
+
+## Interim (slice 5-6) (added 20 Dec 2026)
+
+### SC-1 Trash: full spec (S6-B5; backend from S4-8)
+Purpose: bring back a report moved to Trash by mistake. One main action per row: Restore.
+Where: Standard: More, Trash. Calm: Settings, Trash (level 3). Title "Trash". Not shown anywhere before this PR (NAVIGATION 11.1); "Move to Trash" on DF-3 and "Open Trash" in the repeat warning arrive with it.
+Regions:
+1. Intro: "Reports stay here for 30 days. After that they are deleted permanently. While a report is here, its test values stay on your charts marked Source deleted."
+2. List, most recently deleted first. Row 96 dp or more, one group: type and date ("Lab report, 14 Jun 2026", `type.title`), "for Asha", lab if known, "3 pages", "Deleted by Ravi on 18 Dec 2026" (former member: "Deleted by a former member"), "Deleted permanently in 22 days" ("in 1 day", "today"). Rows open nothing (keeps Calm at level 3).
+3. Per row either outlined "Restore" (56 dp; Calm 64) for people allowed (Owner anything; Caregiver and Member their own uploads, OD-011), or a plain line "Only <Ravi> or the owner can restore this" (Viewer: "Viewers cannot restore reports"), no button. The reason is shown, not hidden.
+4. No disclaimer footer (no values on the rows).
+Behaviour: Restore removes the row at once with snackbar "Restored. Undo" (8 s; 15 s with TalkBack; 64 dp Undo in Calm). Undo returns the report to Trash with its original deletion date (backend to confirm; else the 30 days restart and the team lead is told). After restore, its values stop showing "Source deleted" and "See on report" works again. Refused by the server (role changed): the row shows the "Only <Ravi> or the owner" line instead of the button.
+| State | Behaviour |
+|---|---|
+| Empty | icon delete, "Trash is empty", "Reports you move to Trash wait here for 30 days." |
+| Loading | placeholders and "Loading Trash..." |
+| Error | `common.loadFailed` and "Try again"; a failed restore keeps the row with "We could not restore this. Try again." |
+| Offline | "Needs a connection", "Connect to the internet, then try again.", "Try again"; a list already on screen stays with Restore disabled and "Needs a connection to restore." |
+| Locked | CM-6 first |
+| No permission | everyone sees the family's Trash rows; Restore per matrix; Viewer none |
+Calm: 22 sp text, "Restore" under the text, full width, 64 dp. At 200% nothing truncates.
+Accessibility: each row one focus group, label "<type>, <date>, for <person>, deleted by <name>, deleted permanently in 22 days"; button "Restore <type>, <date>, for <person>"; after a restore focus moves to the next row, or the heading when none is left; snackbar announced.
+Keys `m.more.trash.*`. Web layout and focus order: web-designer.
+
+### SC-4 Activity: rows for deleted reports (S5-B9; STORY-071 AC3)
+A row about a report now in Trash or deleted shows "a report of Asha" with the chip "Deleted" (icon delete plus word), no chevron, not a link, read by TalkBack as text. A row about a report that still exists opens DF-3. A restored report turns its older rows back into links.
