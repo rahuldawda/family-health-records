@@ -3,8 +3,8 @@
 -- Two functions are replaced (create or replace, same signatures and grants): create_invite takes a real claim_profile_id, and redeem_invite refuses
 -- a claimed profile that is under 18 and writes the `handover` entry. A profile with no date of birth is not "under 18" here: the bootstrap
 -- founder's pre-made profile has none, and FS-1 asks for the date and applies the age gate (STORY-100).
--- The decision on a person who then types an under-18 date at FS-1 (compliance decision B) is in save_about_you (20261220120000): the profile is
--- detached, not deleted.
+-- What happens to a person who then types an under-18 date at FS-1 is in save_about_you (20261220150000): a profile a caregiver manages is detached
+-- (decision B), the bootstrap founder's profile (no manager) is deleted with the account (M2).
 
 -- ---------- create_invite (STORY-066 + STORY-065 AC1, AC5, AC9)
 -- Order: the group is the actor's (not_found), the actor is the owner (forbidden), the role (invalid_role), the 18-or-older confirmation

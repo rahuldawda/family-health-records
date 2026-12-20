@@ -30,5 +30,7 @@ Deno.serve(authedPost(async (userId, req) => {
     return status && code ? fail(status, code) : fail(500, 'server_error');
   }
   const st = await rpc<string>('managed_profile_status', { p_profile: data });
-  return reply(200, { profile_id: data, status: st.data === 'waiting_for_approval' ? 'waiting_for_approval' : 'active' });
+  // never answer 'active' for a profile whose state could not be read (security review I13)
+  if (st.error || (st.data !== 'active' && st.data !== 'waiting_for_approval')) return fail(500, 'server_error');
+  return reply(200, { profile_id: data, status: st.data });
 }));
