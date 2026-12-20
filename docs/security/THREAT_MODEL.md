@@ -172,7 +172,7 @@ that is fixed.
 | O2 | I | Object keys reveal PHI (names, dates, profile) | Random UUID keys only; no metadata headers with names; generic `Content-Disposition` (ADR-004, SR-22) | Low |
 | O3 | I | Bucket made public by mistake | Private buckets, no custom domain (R2 presigned URLs don't work on custom domains anyway [S9]); usage job also checks that an unsigned GET returns 403 (SR-23) | Low |
 | O4 | I | Provider-side breach of data at rest | R2 encrypts all objects and metadata with AES-256-GCM [S10]; B2 encrypts new uploads with SSE-B2 by default since 14 Sep 2026 [S13]. Provider holds the keys: v1.1 on-device encryption (ADR) closes this | Medium (accepted for MVP, owner decision) |
-| O5 | T | Client uploads a different file than declared | PUT signed with content type and length; `complete-upload` HEADs and checks size and hash (ADR-004) | Low |
+| O5 | T | Client uploads a different file than declared | PUT signed with content type and length; `complete-upload` HEADs and checks size, type, first bytes and hash (ADR-004, ADR-004 addendum slice 4). Accepted residual (20 Dec 2026, team lead): within the link's life (300 s or less) the uploader can replace the object with other bytes of the same length and type; revisit after the first hosted upload. Accepted gap: no antivirus scan (ASVS 5.4.3, level 2) | Low |
 | O6 | D | Account suspension or purge bug destroys documents | No document backup (owner decision); quarterly owner export to an offline drive (OD-003); E1 | **Medium** |
 | O7 | E | Storage credentials over-scoped | R2 token Object Read & Write on the documents bucket only [S11]; B2 keys restricted to one bucket each [S14] (ADR-004) | Low |
 
