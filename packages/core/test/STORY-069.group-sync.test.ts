@@ -61,4 +61,26 @@ describe('STORY-069 AC2 the phone asks which family the person is in', () => {
     expect(await s.out()).toBe('signed_out');
     expect(s.calls).toEqual([]);
   });
+  it('STORY-069 AC2 a read the server refused (401 or 403) is a removal: wipe and sign out, once', async () => {
+    for (const status of [401, 403]) {
+      const s = setup({ known: KNOWN, state: async () => { throw Object.assign(new Error('refused'), { status }); } });
+      expect(await s.out(), String(status)).toBe('removed');
+      expect(s.calls, String(status)).toEqual(['wipe', 'signOut']);
+    }
+  });
+  it('STORY-069 AC2 a 500, a 404 or a network error is offline: nothing is wiped', async () => {
+    for (const err of [Object.assign(new Error('x'), { status: 500 }), Object.assign(new Error('x'), { status: 404 }), new Error('network'), Object.assign(new Error('x'), { status: 0 })]) {
+      const s = setup({ known: KNOWN, state: async () => { throw err; } });
+      expect(await s.out()).toBe('offline');
+      expect(s.calls).toEqual([]);
+    }
+  });
+  it('STORY-069 AC2 a refusal with nothing recorded, or for another account\'s record, wipes nothing', async () => {
+    const refuse = async (): Promise<never> => { throw Object.assign(new Error('r'), { status: 401 }); };
+    const none = setup({ known: null, state: refuse });
+    expect(await none.out()).toBe('offline');
+    const other = setup({ known: { ...KNOWN, accountId: 'someone-else' }, state: refuse });
+    expect(await other.out()).toBe('offline');
+    expect(none.calls.concat(other.calls)).toEqual([]);
+  });
 });

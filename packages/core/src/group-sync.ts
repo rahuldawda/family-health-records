@@ -14,7 +14,7 @@ export interface GroupSyncPorts {
   clear(): Promise<void>;
   /** The signed-in account, or null when there is no session. */
   accountId(): Promise<string | null>;
-  /** The group the server says the person belongs to now, and their approved leaves. Throws when there is no connection. */
+  /** The group the server says the person belongs to now, and their approved leaves. A refused read must throw an error with `status` 401 or 403 (carried from the HTTP answer); every other error is read as offline. */
   readState(): Promise<GroupState>;
   /** Signs out of the group view; the app draws "You are no longer in this family". */
   signOut(): Promise<void>;
@@ -26,8 +26,19 @@ export async function syncGroupMembership(ports: GroupSyncPorts): Promise<GroupS
   const me = await ports.accountId();
   if (!me) return 'signed_out';
   let state: GroupState;
-  try { state = await ports.readState(); } catch { return 'offline'; }
+  let refused = false;
+  try {
+    state = await ports.readState();
+  } catch (e) {
+    // A read the server REFUSED (401 or 403: a revoked session, a deleted account) is the guard's "left" case; anything else is just no connection.
+    const status = typeof e === 'object' && e !== null ? (e as { status?: unknown }).status : undefined;
+    if (status !== 401 && status !== 403) return 'offline';
+    refused = true;
+    state = { groupId: null, approvedLeaves: [] };
+  }
   let known = await ports.load();
+  // Refused with nothing recorded for this account: there is nothing to compare or wipe.
+  if (refused && (!known || known.accountId !== me)) return 'offline';
   // Another person on this phone, or nothing recorded yet: start again from what the server says now.
   if (!known || known.accountId !== me) {
     if (state.groupId) await ports.save({ accountId: me, groupId: state.groupId, since: ports.now() });

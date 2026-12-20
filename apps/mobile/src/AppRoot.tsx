@@ -84,7 +84,7 @@ export function AppRoot() {
       accountId: async () => { const tk = await accessToken(); return tk ? accountIdFromToken(tk) : null; },
       readState: async () => {
         const r = await familyApi.loadGroupState(await accessToken());
-        if (!r.ok) throw new Error('not read');
+        if (!r.ok) throw Object.assign(new Error('not read'), { status: r.status }); // the status lets a 401 or 403 reach the guard
         return r.state;
       },
       signOut: async () => { await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('removed'); },
