@@ -47,6 +47,9 @@ env:
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
   SUPABASE_CLI_VERSION: "3.7.0"
+  # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
+  # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54991"
   # Local Supabase Auth (backend/supabase/config.toml reads both with env()). CI-only dummy values, not secrets: the local
   # stack is thrown away with the runner. The client id is the audience the stand-in provider puts in its tokens (OD-019).
   GOOGLE_WEB_CLIENT_ID: "fhr-standin-client"
@@ -130,7 +133,7 @@ jobs:
       - name: Install turbo (root project only)
         run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile --filter family-health-records
       - name: Self-test of the decision script
-        run: node --test scripts/ci/changes.test.mjs
+        run: node --test scripts/ci/changes.test.mjs scripts/ci/reserved-ports.test.mjs
       - name: Decide which jobs run
         id: decide
         env:
@@ -294,6 +297,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.db != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.db != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -389,6 +395,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.functions != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.functions != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -576,6 +585,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.web_e2e != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.web_e2e != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -749,6 +761,9 @@ jobs:
           REASON: ${{ needs.changes.outputs.reason }}
         run: |
           printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Reserve the stack's ports from the ephemeral range
+        if: needs.changes.outputs.android != 'false'
+        run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - if: needs.changes.outputs.android != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
