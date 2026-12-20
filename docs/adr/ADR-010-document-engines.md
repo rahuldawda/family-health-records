@@ -79,7 +79,7 @@ What E2 measured is the copy, the removal of annotations and `/AA`, the sweep, t
 | `Hasher` | `expo-crypto` | |
 
 **Not yet known, and the reason this ADR is Proposed:**
-- (a) Whether `@cantoo/pdf-lib` runs acceptably in Hermes (time, peak memory, and that it loads at all with its `culori`, `fflate` and `node-html-better-parser` imports) is UNVERIFIED and cannot be measured here.
+- (a) Whether `@cantoo/pdf-lib` runs acceptably in Hermes (time, peak memory, and that it loads at all with its `culori`, `fflate` and `node-html-better-parser` imports) is UNVERIFIED and cannot be measured here. **This is a gate in S5-A5:** the D4 measurements decide between this design and the fallback below, and S5-A5 does not merge on the pdf-lib path without them.
 - (b) The PDFium revision inside the binding, and how security fixes reach us, are UNVERIFIED: the maintainer's build files were not readable. The security-engineer decides whether an unnamed revision is acceptable behind the isolated process, or whether S5-A5 must first obtain the revision from the maintainer or build PDFium from a named revision ourselves. The update path is "bump the library version in a `chore/` PR"; the isolated process limits what a parser bug can reach but does not remove it.
 - (c) Reference-phone numbers wait for O3 (still open with the owner).
 
@@ -110,7 +110,7 @@ Pass line for the pipeline: REQ-001, a 5-page paper report in under a minute, on
 - Size: on the web the PDF.js worker is about 378 KB gzip and pdf-lib about 253 KB gzip; on Android about 5.2 MB of native libraries per ABI.
 
 ## Open questions (for the team lead; the owner only where noted)
-1. **Maximum file size and page count** at intake: none was found in the documents I read. The hasher, the strip and the memory budget depend on it. Recommendation: set it with the security-engineer from the D4 results. It goes to the owner only if it limits what a family member can upload.
+1. **Maximum file size and page count** at intake: left open here on purpose. TL-7 in docs/stories/SLICE5_6_PLAN.md settles how it is set (from optimised sizes measured on the local, gitignored real-report folder, sizes only), and the number goes in S5-A6's plan. The hasher, the strip and the memory budget depend on it.
 2. HEIC on the web (D1, file picking).
 3. O3 (reference phones), owner, for the Android numbers.
 4. Security-engineer: the PDFium revision question and the isolated-process design in D3.
