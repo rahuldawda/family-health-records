@@ -90,6 +90,8 @@ export const radius = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, full: 999 } as con
 export const size = {
   /** Minimum touch target. */
   target: 48,
+  /** Main buttons and input fields: 56 dp/px (tokens.md section 6). */
+  targetMain: 56,
   targetCalm: 64,
   /** Minimum supported screen width. */
   minWidth: 360,

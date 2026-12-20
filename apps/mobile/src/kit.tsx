@@ -4,10 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, radius, space, type ColorScheme, type } from '@fhr/ui';
-
-// tokens.md section 6: main buttons and input fields are 56 dp tall (no token in packages/ui yet; size.target is the 48 dp minimum).
-const MAIN_BUTTON_MIN_HEIGHT = 56;
+import { color, radius, size, space, type ColorScheme, type } from '@fhr/ui';
 
 export function useColors(): ColorScheme {
   return color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -120,7 +117,7 @@ const styles = StyleSheet.create({
   body: { fontSize: type.body.size, lineHeight: type.body.lineHeight, fontWeight: weight(type.body.weight), marginBottom: space[4] },
   banner: { padding: space[4], borderRadius: radius.md, marginBottom: space[4] },
   button: {
-    minHeight: MAIN_BUTTON_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2,
+    minHeight: size.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2,
     paddingHorizontal: space[5], marginTop: space[4],
   },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },

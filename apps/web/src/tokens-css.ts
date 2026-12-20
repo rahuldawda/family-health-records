@@ -21,6 +21,7 @@ export function applyTokens(root: HTMLElement, scheme: 'light' | 'dark'): void {
     set(`--type-calm-${kebab(k)}-weight`, String(v.weight));
   }
   set('--size-target', `${size.target}px`);
+  set('--size-target-main', `${size.targetMain}px`);
   set('--size-target-calm', `${size.targetCalm}px`);
   for (const [k, v] of Object.entries(space)) set(`--space-${k}`, `${v}px`);
   for (const [k, v] of Object.entries(radius)) set(`--radius-${k}`, `${v}px`);
