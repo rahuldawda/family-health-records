@@ -194,9 +194,13 @@ Known issues and follow-ups (next ops PR unless noted):
     - check the screen lock again when "Sign in again" is tapped;
     - the full cache wipe on sign-out, once the offline cache exists.
   - design: R2, replace the text symbols with Material Symbols before release.
+  - design (option B review, OD-023): D4, add `size.targetMain: 56` to `packages/ui/src/tokens.ts` and
+    `--size-target-main`, and replace the six 56 literals on Android and the web; D6, the comments in the protected
+    flows 067 and 091 still say "Calm sizes" (qa-lead).
   - CI:
     - cache the Supabase Docker images (one run hit the public registry's "Data limit exceeded");
-    - one run hit "port already in use".
+    - "port already in use": cause most likely our ports inside the kernel's ephemeral range; fixed by reserving
+      them and one bind-error retry (`scripts/ci/start-supabase.sh`); reservation confirmed on run 50585445446.
   - Issue #3: clean runs of the setprop-and-reboot design so far are PR #10 run 50529198207 and PR #11 runs
     50565142289 and later; count to 10 with no harness retries before the qa-lead decides.
 - Issue #3: the pseudo-locale flow failed again on the merged head (run 50510006509). "Emulator not ready" appeared
