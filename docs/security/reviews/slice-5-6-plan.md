@@ -163,3 +163,11 @@ be downloaded. That is fine if the Trash screen (STORY-081) previews documents; 
   checks the resolved dependency tree.
 The field list (`appVersion`, `count`, `durationMs`, `errorCode`) is closed, the two copies match, values are checked by type, and getters and
 Proxies cannot throw through the logger: all good.
+
+### S5-0a fix check (`900ec7e`): the Medium is resolved
+The lint rule `fhr/log-registry` (literal codes from `packages/core/src/log-codes.json`, with any change to the registry reviewed by security) is an
+acceptable answer, and the tests cover templates, variables, concatenation, spreads and one bad conditional branch. The three Lows are fixed.
+New Low: the rule checks only calls whose callee is the identifier `log`. It misses `import { log as l }`, `const l = log`, `core.log(...)`, `log` passed
+as a callback, a product-side `createLogger` or `formatLogLine`, and a computed key that evaluates to `errorCode`. Forbid those outside the logger
+modules and tests (`no-restricted-imports` for the renaming and for `createLogger`/`formatLogLine`, and the rule reporting `log` used as a value).
+This can land in the same PR or the next one; it does not block the merge.
