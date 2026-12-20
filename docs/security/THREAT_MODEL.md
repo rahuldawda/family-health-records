@@ -1,6 +1,6 @@
 # Threat model (MVP: Android APK + web app)
 
-Status: Approved with discovery (OD-001 to OD-021, 19 Dec 2026) · Date: 19 Dec 2026 · Owner: security-engineer ·
+Status: Approved with discovery (OD-001 to OD-021, 19 Dec 2026) · Date: 19 Dec 2026, updated 20 Dec 2026 (S8, F12 and open item 1, from `docs/security/reviews/slice-3-pr1-2.md`) · Owner: security-engineer ·
 Reviewers: team lead, backend-engineer, android-developer, react-developer, devops-release
 
 Companion: `docs/adr/ADR-encryption-readiness.md` (encryption now and in v1.1, plus **backup
@@ -143,7 +143,7 @@ that is fixed.
 | S5 | S | T3 creates an account without an invite | The Before User Created hook (listed for Free and Pro [S8]) allows sign-up only for an email with a live `invite_claims` row written by `prepare-invite`. `accounts` and membership rows are created only by `redeem-invite`. An auth user without an `accounts` row still sees nothing, and orphan auth users are purged after 24 h (REQ-034, ADR-003, section 6.2). | Low |
 | S6 | S | Stolen refresh token used indefinitely | Refresh tokens do not expire; reuse outside the 10 s interval revokes the whole session [S5]. Session time-box and inactivity timeout are **Pro plan only** [S5], so they are not available at $0. Mitigations: keep reuse detection on; app lock; sign-out revokes; owner can remove a member (RLS blocks immediately) | Medium |
 | S7 | I | Account enumeration (who is a member) | No public endpoint returns membership; `redeem-invite` gives one generic error for invalid/expired/used | Low |
-| S8 | T | Member rewrites or deletes activity log | `activity_log`: no `update`/`delete` grant to anyone; inserts by triggers/definer functions only (SR-41) | Low |
+| S8 | T | Member rewrites or deletes activity log | `activity_log`: RLS enabled and forced; `authenticated` has SELECT only (own group, `app.my_group_id()`), `anon` nothing; no role has UPDATE, DELETE or TRUNCATE, `service_role` included (SELECT and INSERT only, all its other privileges revoked explicitly because Supabase's default privileges grant it ALL on new `public` tables); entries are written only by `SECURITY DEFINER` functions in the same transaction as the action, and deleted only by `purge_activity_log`, which refuses a `p_now` in the future (SR-41; slice 3 review L3, L4, decided 20 Dec 2026). A holder of the secret key can still delete a family's group and its entries with it (S10) | Low |
 | S9 | D | T3 floods the API to exhaust the free tier (0.5 GB DB, egress) | RLS returns nothing to non-members; inserts need membership; size caps on text columns; usage alert at 70% (ADR-005) | Medium |
 | S10 | I | Leaked secret key or DB password = RLS bypass | Secret key only in Edge Function secrets [S4]; DB pooler URL only in the `ops` environment and `SUPABASE_DB_PASSWORD` only in `production` (canonical table, ADR B8); never in the app or repo; secret scanning (section 8); rotate on suspicion. Prefer new `sb_publishable_`/`sb_secret_` keys over the legacy `anon`/`service_role` JWTs, which Supabase is deprecating in early 2027 [S4] (SR-05) | Low-Med |
 
@@ -162,6 +162,7 @@ that is fixed.
 | F9 | E | A signed-in member redeems a second invite to join another group | Refused: one group per person (unique `memberships.account_id`, ADR-003) | Low |
 | F10 | I | Invite enumeration through the pre-auth `invite-preview(token)` (shown before consent and sign-in, ADR-003) | 256-bit tokens make guessing infeasible. Rate limits apply per IP and per token (proposal: 20 an hour per IP, 10 an hour per token; values OPEN, backend). Expired, used, revoked and unknown tokens all get **one generic error** with the same status and body, and no response says why. Logs carry an error code only, never the token. | Low |
 | F11 | I | A leaked invite link reveals family details before sign-in | The preview returns only the family display name, the inviter's first name and the member count. It never returns member names, profiles, roles or health data. Expiry (7 days) and single use limit the window, and the owner can revoke the link. Residual: a person holding a live link learns that the family exists, one first name and its size. | Low |
+| F12 | D/T | A stolen owner session or a script floods `create-invite` (rows in `invites` and `activity_log`, database size, invocations) | Owner only; **20 invites an hour per account** (the HMAC-keyed limiter of slice 2, fails closed, 429 `rate_limited`) and **at most 20 open invites per group** (`create_invite`, error `too_many_open_invites`). Values decided by the team lead on 20 Dec 2026 (slice 3 review L5) | Low |
 
 ### B4 Object storage (R2, B2)
 
@@ -476,7 +477,7 @@ Each SR becomes acceptance criteria in stories (requirements-analyst) and tests 
 | R12 | Activity log holds who viewed what for 12 months | Low (ids and action words only) | OD-021 |
 
 ## 10. Open items (security view; none of these were owner decisions)
-1. Rate limits for `prepare-invite`, `invite-preview` (F8, F10) and functions (F5): values for backend.
+1. Rate limits for `prepare-invite`, `invite-preview` (F8, F10; implemented at the proposed values, 10/10 and 20/10 an hour, not yet confirmed) and the other functions (F5): values for backend. Decided 20 Dec 2026: `create-invite` 20 an hour per account and 20 open invites per group (F12).
 2. Supabase's nonce handling in `signInWithIdToken` (verify in slice 2).
 3. Tombstones in B2 or an owner-kept list (6.12).
 4. Read-only backup role on Supabase (6.11): feasibility not verified.
