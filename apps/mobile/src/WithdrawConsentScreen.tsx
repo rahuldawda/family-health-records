@@ -1,0 +1,66 @@
+import { useTranslation } from 'react-i18next';
+import type { WithdrawalDates } from '@fhr/core';
+import { Banner, Body, Button, Screen, Title } from './kit.tsx';
+import { indiaDate } from './indiaDate.ts';
+
+export interface WithdrawConsentProps {
+  name: string;
+  kind: 'adult' | 'child';
+  /** The server's dates; null while they load (the button waits and no date is shown). */
+  dates: WithdrawalDates | null;
+  /** A handover invite is open for this person and will stop working. */
+  hasOpenInvite: boolean;
+  state: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed';
+  online?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  /** After success (OK) and from the not-allowed notice (Back): back to Family. */
+  onDone: () => void;
+}
+
+/** FS-11 Withdraw consent, a full screen on Android (STORY-101 AC9). Standard sizes. The dates are the server's. "Cancel" comes first; the destructive button is last. */
+export function WithdrawConsentScreen(p: WithdrawConsentProps) {
+  const { t } = useTranslation();
+  const online = p.online ?? true;
+  const saving = p.state === 'saving';
+  const d = p.dates;
+  const disabled = !d || saving || !online;
+  if (p.state === 'not_allowed') {
+    return (
+      <Screen footer={<Button kind="primary" testID="withdraw-back" label={t('common.back')} onPress={p.onDone} />}>
+        <Title testID="withdraw-title">{t('family.withdraw.cannot', { name: p.name })}</Title>
+      </Screen>
+    );
+  }
+  if (p.state === 'done') {
+    return (
+      <Screen footer={<Button kind="primary" testID="withdraw-ok" label={t('common.ok')} onPress={p.onDone} />}>
+        <Title testID="withdraw-title">{t('family.withdraw.title', { name: p.name })}</Title>
+        <Body testID="withdraw-done" live>{t('family.withdraw.done', { name: p.name, date: d ? indiaDate(d.undoUntil) : '' })}</Body>
+      </Screen>
+    );
+  }
+  return (
+    <Screen
+      footer={(
+        <>
+          {!online ? <Body testID="withdraw-offline-reason" muted live>{t('family.needsConnection')}</Body> : null}
+          <Button kind="outlined" testID="withdraw-cancel" label={t('common.cancel')} onPress={p.onCancel} />
+          <Button kind="primary" danger testID="withdraw-confirm" label={saving ? t('family.withdraw.working') : t('family.withdraw.cta')} disabled={disabled} onPress={p.onConfirm} />
+        </>
+      )}
+    >
+      <Title testID="withdraw-title">{t('family.withdraw.title', { name: p.name })}</Title>
+      <Body>{p.kind === 'child' ? t('family.withdraw.askedChild', { name: p.name }) : t('family.withdraw.askedAdult', { name: p.name })}</Body>
+      <Body>{t('family.withdraw.hidden', { name: p.name })}</Body>
+      {d ? (
+        <>
+          <Body>{t('family.withdraw.undoUntil', { date: indiaDate(d.undoUntil) })}</Body>
+          <Body>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</Body>
+        </>
+      ) : <Body muted live>{t('common.loading')}</Body>}
+      {p.hasOpenInvite ? <Body>{t('family.withdraw.invite', { name: p.name })}</Body> : null}
+      {p.state === 'error' ? <Banner testID="withdraw-banner" error>{t('family.nothingChanged')}</Banner> : null}
+    </Screen>
+  );
+}

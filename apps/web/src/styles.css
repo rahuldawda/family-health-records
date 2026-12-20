@@ -162,3 +162,9 @@ body { overflow-wrap: anywhere; }
 .snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
+
+/* FS-11 and FS-5 (STORY-101): the destructive action is in the error colour. */
+.btn-danger { color: var(--color-error); border-color: var(--color-error); }
+.btn-primary.btn-danger { background: var(--color-error); color: var(--color-on-error, #fff); border-color: var(--color-error); }
+.dialog-native { border: 0; padding: var(--space-5); max-width: 32rem; width: calc(100% - 2 * var(--space-4)); }
+.dialog-native::backdrop { background: rgba(0, 0, 0, 0.4); }

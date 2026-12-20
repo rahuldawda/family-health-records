@@ -15,7 +15,8 @@
     "cancel": "Cancel",
     "ok": "OK",
     "undo": "Undo",
-    "offlineBanner": "Offline. This page needs a connection."
+    "offlineBanner": "Offline. This page needs a connection.",
+    "loadFailed": "We could not load this. Try again."
   },
   "disclaimer": {
     "footer": "Not a medical device; consult a doctor."

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Body, Button, Chip, Screen, Title, useColors, BackButton } from './kit.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
-export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean }
+export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
 
 export interface FamilyScreenProps {
   /** Labelled Back, for a screen that is not a tab root. */
@@ -52,6 +52,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
             <Text style={{ color: c.onSurface, fontSize: 18, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
             <Text style={{ color: c.onSurfaceVariant, fontSize: 16 }}>{t('family.list.age', { age: x.age })}</Text>
             <Chip>{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>
+            {x.withdrawn ? <Chip testID={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip> : null}
             {x.waiting ? <Chip testID={`family-waiting-${x.id}`}>{t('family.list.waiting')}</Chip> : null}
           </Pressable>
         );
