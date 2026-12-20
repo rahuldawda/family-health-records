@@ -64,7 +64,7 @@ create trigger s410_block before delete on auth.users for each row execute funct
 select is(pg_temp.svc($$select public.purge_account('00000000-0000-0000-0000-0000000000a2', now())$$) like 'err:%', true, 'STORY-088 AC4 if a step fails the whole purge fails');
 select is(pg_temp.n($$select count(*)::int from public.documents where profile_id = '00000000-0000-0000-0000-0000000000c2'$$), 2, 'STORY-088 AC4 and the own documents are still there (nothing is half deleted)');
 select is(pg_temp.n($$select count(*)::int from public.deletion_requests where account_id = '00000000-0000-0000-0000-0000000000a2' and completed_at is null$$), 1, 'STORY-088 AC4 and the request is not marked complete');
-select is(pg_temp.n($$select count(*)::int from auth.audit_log_entries where payload::text like '%a2%'$$), 2, 'STORY-088 AC4 and the audit rows are still there');
+select is(pg_temp.n($$select count(*)::int from auth.audit_log_entries where payload->>'actor_id' = '00000000-0000-0000-0000-0000000000a2' or payload->'traits'->>'user_id' = '00000000-0000-0000-0000-0000000000a2'$$), 2, 'STORY-088 AC4 and the audit rows are still there');
 drop trigger s410_block on auth.users;
 
 -- ---------- the purge

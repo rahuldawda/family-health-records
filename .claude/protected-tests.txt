@@ -318,3 +318,4 @@ docs/testing/s4/amend-s4-10-backdate.mjs
 # S4-10 security fixes (STORY-088, 101)
 backend/supabase/tests/STORY-088_purge_leaves_no_id.test.sql
 backend/supabase/functions/tests/STORY-101.purge-undo-race.int.test.ts
+docs/testing/s4/amend-s4-10-audit-scope.mjs
