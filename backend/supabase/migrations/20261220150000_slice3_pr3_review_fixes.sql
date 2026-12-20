@@ -120,6 +120,18 @@ begin
     delete from auth.users u using orphans o where u.id = o.id returning 1
   )
   select count(*)::int into v_removed from gone_users;
+
+  -- L12: Auth can write a row for a token refresh at the same moment as an under-18 refusal, after the refusal has deleted that person's rows. Any audit
+  -- row older than an hour whose user id (the actor of a sign-in, or traits.user_id of a row made through the admin API) is no longer in auth.users is
+  -- removed here. The all-zero id (service-role actions) and anything that is not a uuid are not user ids and are left alone; a live user is never touched.
+  delete from auth.audit_log_entries l
+   where l.created_at < p_now - interval '1 hour'
+     and exists (
+       select 1
+         from (values (l.payload->>'actor_id'), (l.payload->'traits'->>'user_id')) as ids (id)
+        where ids.id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          and ids.id <> '00000000-0000-0000-0000-000000000000'
+          and not exists (select 1 from auth.users u where u.id::text = ids.id));
   return v_removed;
 end
 $$;
