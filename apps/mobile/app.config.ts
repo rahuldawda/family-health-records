@@ -5,7 +5,9 @@ import withE2eNetwork from './plugins/with-e2e-network.ts';
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
 // scripts/check-target-sdk.ts verifies the built APK. Add to this list when a library adds another.
 const BLOCKED_PERMISSIONS = [
-  'android.permission.ACCESS_NETWORK_STATE',
+  // ACCESS_NETWORK_STATE is allowed for the offline banner (netinfo, STORY-073). ACCESS_WIFI_STATE, which netinfo also merges, stays out:
+  // netinfo checks it at run time and skips the Wi-Fi details without it.
+  'android.permission.ACCESS_WIFI_STATE',
   'android.permission.SYSTEM_ALERT_WINDOW',
   'android.permission.VIBRATE',
   'android.permission.READ_EXTERNAL_STORAGE',
@@ -40,8 +42,9 @@ const config: ExpoConfig = {
     // never sign it with the release key; the real id replaces it before slice 10.
     package: 'dev.fhr.app',
     allowBackup: false,
-    // INTERNET, plus USE_BIOMETRIC for the app lock (docs/compliance/DATA_INVENTORY.md, "Android permissions"; USE_FINGERPRINT stays blocked).
-    permissions: ['android.permission.INTERNET', 'android.permission.USE_BIOMETRIC'],
+    // INTERNET, USE_BIOMETRIC for the app lock, and ACCESS_NETWORK_STATE for the offline banner (docs/compliance/DATA_INVENTORY.md,
+    // "Android permissions"; USE_FINGERPRINT stays blocked).
+    permissions: ['android.permission.INTERNET', 'android.permission.USE_BIOMETRIC', 'android.permission.ACCESS_NETWORK_STATE'],
     blockedPermissions: BLOCKED_PERMISSIONS,
   },
   ios: {

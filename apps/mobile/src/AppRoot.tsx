@@ -15,6 +15,7 @@ import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { CalmHost } from './CalmHost.tsx';
+import { useOnline } from './useOnline.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -60,6 +61,7 @@ const authPort: AuthPort = {
 
 export function AppRoot() {
   const { t } = useTranslation();
+  const online = useOnline();
   const [screen, setScreen] = useState<ScreenName>('boot');
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
@@ -387,14 +389,14 @@ export function AppRoot() {
   } else if (screen === 'aboutYou') {
     body = (
       <AboutYouScreen
-        key={about.status === 'under_18' ? 'refused' : 'form'} initialName={about.name} initialDate={about.date} handover={about.handover} status={about.status}
+        online={online} key={about.status === 'under_18' ? 'refused' : 'form'} initialName={about.name} initialDate={about.date} handover={about.handover} status={about.status}
         today={todayInIndia(new Date())} onContinue={(v) => void saveAbout(v)} onOk={() => { refusedRef.current = false; setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); }}
       />
     );
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={screen} api={familyApi} token={accessToken} start={screen} onExit={() => setScreen('more')} />;
+    body = <FamilyFlow key={screen} online={online} api={familyApi} token={accessToken} start={screen} onExit={() => setScreen('more')} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -419,7 +421,7 @@ export function AppRoot() {
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
     body = look.mode === 'calm'
-      ? <CalmHost api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
+      ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
       : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   }
 
