@@ -1,8 +1,13 @@
 # Status
 
-Slice: 2 (Google sign-in, invite-only sign-up, app lock, consent), merged and deployed 20 Dec 2026 (PR #11). Next: slice 3,
-"the owner sets up the family" (invites with QR, roles and ownership transfer, managed and child profiles, handover,
-activity log); scope in docs/stories/TRACEABILITY.md.
+Slice: 3 ("the owner sets up the family": invites with QR, roles and ownership transfer, managed and child profiles,
+handover bound to the person's Google email, the under-18 age gate, activity log), merged and deployed 20 Dec 2026 (PR #13).
+Next: slice 4 as small PRs that merge one by one; plan in docs/stories/TRACEABILITY.md.
+
+## Branch ledger (open PRs; update at every merge, see docs/team/TEAM_LEAD.md "Branches and PRs")
+| PR | Branch | Owner | Waiting for |
+| --- | --- | --- | --- |
+| (this PR) | `docs/team-rules-and-status` | team lead | merge: team rules and STATUS after slice 3 |
 
 ## Overnight plan (19 to 20 Dec 2026; the owner is away; for whichever session continues)
 Work in this order. Use one branch and one PR each, and merge each PR when all 8 required checks are green (0 approvals).
@@ -38,7 +43,10 @@ owner locks the environment (docs/OWNER_SETUP.md section 0), any merge to `main`
 or `deploy-backend.yml` deploys without approval. The owner said not to block on that, but to keep deploys to a
 minimum. So: batch backend changes into as few merges as possible, merge them only after a security review, and
 record each deploy here with its run link and what changed. Other PRs merge as normal.
-Deploys so far: 2. The second: PR #11 merged 20 Dec 2026, after the owner had looked at the screenshots and said to
+Deploys so far: 3. The third: PR #13 (slice 3) merged 20 Dec 2026; [run 50623385968](https://github.com/rahuldawda/family-health-records/actions/runs/50623385968)
+applied the 7 slice 3 migrations (`20261220100000` to `20261220160000`) and deployed the slice 3 functions, smoke `ok`. Invites
+need the `WEB_ORIGIN` function secret on hosted (OWNER_SETUP); joining limits are 30 an hour per address (OD-025).
+Earlier: 2. The second: PR #11 merged 20 Dec 2026, after the owner had looked at the screenshots and said to
 continue before locking the environment.
 [Run 50588631787](https://github.com/rahuldawda/family-health-records/actions/runs/50588631787) applied
 `20261219130000_slice2_accounts_invites_consent.sql` and `20261219130100_slice2_functions_policies.sql` and deployed
