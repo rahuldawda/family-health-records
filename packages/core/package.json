@@ -19,6 +19,7 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "qr": "0.7.2"
   }
 }
