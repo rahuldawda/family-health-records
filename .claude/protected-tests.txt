@@ -162,3 +162,10 @@ e2e/mobile/subflows/sign-in-as.yaml
 e2e/mobile/subflows/open-family.yaml
 e2e/mobile/subflows/open-activity.yaml
 e2e/mobile/subflows/add-person-form.yaml
+
+# Slice 3 security-fix tests, proposed by qa-lead 20 Dec 2026 (security review slice-3-pr1-2)
+backend/supabase/tests/STORY-062_admin_security.test.sql
+backend/supabase/tests/STORY-066_invite_limits.test.sql
+backend/supabase/functions/tests/STORY-062.admin-security.int.test.ts
+backend/supabase/functions/tests/STORY-066.create-invite-security.int.test.ts
+docs/testing/s3-protected-amendments/amend-security.mjs
