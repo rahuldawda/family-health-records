@@ -3,6 +3,7 @@
 // The link is a presigned GET for the provider recorded on the row, valid for SIGNED_URL_TTL_SECONDS (at most 300), with a generic file name. One `view` entry is written
 // for each link issued, ids only; if that write fails the link is still issued (STORY-070 edge case) and nothing with an id is logged. A document still `uploading` has no file to give.
 import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
+import { log } from '../_shared/log.ts';
 import { asUser, extensionFor, isProvider, link, settings, StorageConfigError } from '../_shared/storage.ts';
 
 Deno.serve(authedPost(async (userId, req) => {
@@ -36,7 +37,6 @@ Deno.serve(authedPost(async (userId, req) => {
 
   const logged = await rpc('log_document_view', { p_actor: userId, p_document_id: doc.id });
   // A fixed word only: no ids, no row data (STORY-070 edge case; the view is still served and the failure is counted in the function log).
-  // eslint-disable-next-line no-console
-  if (logged.error) console.error('view_log_failed');
+  if (logged.error) log('view_log_failed');
   return reply(200, { url, expires_in: cfg.ttl });
 }));

@@ -43,3 +43,7 @@ export { createUiMode } from './ui-mode.ts';
 export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mode.ts';
 export { canMoveToTrash, canRestore, daysLeftInTrash, trashAction, TRASH_DAYS } from './trash.ts';
 export type { TrashAction, TrashRole } from './trash.ts';
+
+export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log } from './logger.ts';
+export * from './extraction/index.ts';
+export * from './insights/index.ts';

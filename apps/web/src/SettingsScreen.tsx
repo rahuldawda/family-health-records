@@ -3,7 +3,7 @@ import type { UiMode } from '@fhr/core';
 import { PageTitle } from './Heading.tsx';
 import { navigate, onLinkClick } from './router.ts';
 
-export function SettingsScreen({ uiMode = 'standard' }: { uiMode?: UiMode } = {}) {
+export function SettingsScreen({ uiMode = 'standard', onSignOut }: { uiMode?: UiMode; onSignOut?: () => void } = {}) {
   const { t } = useTranslation();
   return (
     <main className="page">
@@ -15,6 +15,7 @@ export function SettingsScreen({ uiMode = 'standard' }: { uiMode?: UiMode } = {}
           </a>
         </li>
         <li><a className="row" href="/settings/privacy" data-testid="settings-your-privacy" onClick={onLinkClick('/settings/privacy')}>{t('settings.yourPrivacy')}</a></li>
+        {onSignOut ? <li><button type="button" className="row row-button" data-testid="signout-button" onClick={onSignOut}>{t('home.signOut')}</button></li> : null}
       </ul>
       <button type="button" className="btn btn-text" onClick={() => navigate('/')}>{t('common.back')}</button>
     </main>

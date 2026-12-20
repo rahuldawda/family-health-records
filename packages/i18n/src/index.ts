@@ -7,12 +7,22 @@ import lock from '../locales/en/lock.json' with { type: 'json' };
 import policy from '../locales/en/policy.json' with { type: 'json' };
 import family from '../locales/en/family.json' with { type: 'json' };
 import calm from '../locales/en/calm.json' with { type: 'json' };
+import upload from '../locales/en/upload.json' with { type: 'json' };
+import review from '../locales/en/review.json' with { type: 'json' };
+import trends from '../locales/en/trends.json' with { type: 'json' };
+import summary from '../locales/en/summary.json' with { type: 'json' };
+import reports from '../locales/en/reports.json' with { type: 'json' };
+import doctor from '../locales/en/doctor.json' with { type: 'json' };
+import emergency from '../locales/en/emergency.json' with { type: 'json' };
+import disclaimer from '../locales/en/disclaimer.json' with { type: 'json' };
+import trash from '../locales/en/trash.json' with { type: 'json' };
+import person from '../locales/en/person.json' with { type: 'json' };
 import { pseudoLocalize } from './pseudo.ts';
 
 export { pseudoLocalize };
 
 export const PSEUDO_LOCALE = 'en-XA';
-export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...calm } } };
+export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...upload, ...review, ...trends, ...summary, ...reports, ...doctor, ...emergency, ...disclaimer, ...trash, ...person, ...calm } } };
 
 export interface I18nOptions {
   locale: string;
