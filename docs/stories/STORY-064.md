@@ -18,14 +18,14 @@ Rule (A1, team lead and compliance, 20 Dec 2026; CONSENT.md 4.1): **one server f
 6. **Visibility (CONSENT.md 4.1; new, 20 Dec 2026). Given** a managed profile, **then** other members can read it only while a live (not withdrawn) consent record of the right kind exists for it: `managed_adult` for an adult, `parental` for a child (plus the owner's approval, STORY-092). The creator and the owner can always read it. *(pgTAP: same file, using the STORY-058 fixture; also STORY-058 cells 14-16)*
 7. **Given** a saved managed adult with live consent, **then** it appears in every member's Family list (FS-2). *(UI-mobile: `e2e/mobile/STORY-064-add-managed-profile.yaml`; UI-web: `e2e/web/STORY-064-add-managed-profile.spec.ts`)* That owner and caregiver can upload for it is tested with uploads in slice 4 (STORY-059 cells 2 and 4).
 8. **Given** a date of birth under 18, **then** the flow goes to the child step (FS-4, STORY-092) before anything is saved. *(UI-mobile, UI-web: same e2e files)*
-9. **Given** the form, **when** the name is empty, **then** "Save" is disabled with the reason "Add a name first" and the field says "Name is needed"; with no date of birth the reason is "Add a date of birth". *(UI-mobile: `apps/mobile/test/STORY-064.profile-form.test.tsx`; UI-web: `apps/web/test/STORY-064.profile-form.test.tsx`)*
+9. **Given** the FS-3 form, **then** its main button is "Continue", not "Save": nothing is saved until FS-6 records the consent (AC1, AC5; design review N1, 20 Dec 2026). **When** the name is empty, **then** "Continue" is disabled with the reason "Add a name first" and the field says "Name is needed"; with no date of birth the reason is "Add a date of birth". *(UI-mobile: `apps/mobile/test/STORY-064.profile-form.test.tsx`; UI-web: `apps/web/test/STORY-064.profile-form.test.tsx`)*
 10. **Given** the create request, **then** it carries only name, date of birth, relationship and the consent fields. Any other field (for example sex) is refused. *(contract: same file)*
 11. **Given** the function logs, **then** they contain no name, date of birth or relationship. *(contract: same file)*
 
 ## Edge cases
 - Empty: a new profile shows "No reports yet".
 - Error: a save failure keeps the typed data; server side, nothing is half-saved (no profile without its consent, no consent without its profile).
-- Offline: needs a connection; "Save" is disabled with "Needs a connection".
+- Offline: needs a connection; "Save" on FS-6 is disabled with "Needs a connection".
 - Permissions: "Add a person" is hidden for member and viewer.
 - Older user (Calm Mode): not in Calm Mode tabs.
 - Doctor: managed profiles open in Doctor Mode like any profile (Doctor Mode is slice 7).
