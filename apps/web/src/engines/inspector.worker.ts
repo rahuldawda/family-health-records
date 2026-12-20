@@ -5,9 +5,6 @@ import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
 import { PDFJS_DOCUMENT_OPTIONS } from './pdfjs-config.ts';
 import type { InspectorReply, InspectorRequest } from './messages.ts';
 
-// PDF.js starts its own worker from this file of ours, which the build copies next to the app (apps/web/vite.config.ts); it only has to be a non-empty address here
-pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
-
 async function inspect(bytes: ArrayBuffer) {
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), ...PDFJS_DOCUMENT_OPTIONS });
   const doc = await task.promise;

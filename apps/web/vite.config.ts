@@ -76,11 +76,10 @@ function pdfjsData(): Plugin {
 }
 
 // Worker starts in the built output are plain (e2e/web/STORY-001-dist-scan.spec.ts parses every script): the first argument of every `new Worker(...)` is a string literal, or `new URL("<literal>",
-// import.meta.url)`, of a file of ours, with `{type:"module"}`. Two things make that so. (1) PDF.js picks its worker file through a function call; the two starts in its source are pointed at fixed files
-// of ours (`/pdf.worker.mjs`, copied from the package by `pdfjsData`; the renderer start is never reached, since no page is ever rendered through PDF.js's own renderer worker). (2) The bundler writes
+// import.meta.url)`, of a file of ours, with `{type:"module"}`. Two things make that so. (1) PDF.js picks its worker file through a function call; its worker start is pointed at a fixed file
+// of ours (`/pdf.worker.mjs`, copied from the package by `pdfjsData`) and the renderer start, which is never reached, throws. (2) The bundler writes
 // our own worker URLs as template strings; they are written back as plain strings. Anything else that starts a worker fails the build.
 const PDFJS_WORKER = '/pdf.worker.mjs';
-const PDFJS_RENDERER = '/pdf.renderer.mjs';
 function literalWorkerStarts(): Plugin[] {
   return [
     {
@@ -89,9 +88,12 @@ function literalWorkerStarts(): Plugin[] {
       transform(code, id) {
         if (!/pdfjs-dist[\\/]build[\\/]pdf\.mjs$/.test(id.split('?')[0]!)) return null;
         const out = code
-          .replace(/new Worker\(getWorkerSrc\(rendererSrc\),/, `new Worker(${JSON.stringify(PDFJS_RENDERER)},`)
+          // the renderer worker is never used (no page is rendered by PDF.js's own renderer worker): its start fails loudly instead of pointing at a file that is not shipped
+          .replace(/new Worker\(getWorkerSrc\(rendererSrc\),\s*\{\s*type:\s*"module"\s*\}\)/, '(() => { throw new Error("renderer_disabled"); })()')
+          // the one worker start is a file of ours; `workerSrc` is not read, so the loader needs no worker address set
+          .replace(/const\s*\{\s*workerSrc\s*\}\s*=\s*PDFWorker;/, '')
           .replace(/new Worker\(getWorkerSrc\(workerSrc\),/, `new Worker(${JSON.stringify(PDFJS_WORKER)},`);
-        if (out === code || /new Worker\(getWorkerSrc/.test(out)) throw new Error('fhr-pdfjs-worker-files: the worker starts of PDF.js are not as expected; check the pinned version');
+        if (out === code || /getWorkerSrc\((?:workerSrc|rendererSrc)\)/.test(out)) throw new Error('fhr-pdfjs-worker-files: the worker starts of PDF.js are not as expected; check the pinned version');
         return { code: out, map: null };
       },
     },
