@@ -110,13 +110,6 @@ dd { margin-inline-start: 0; }
 /* Error words carry a mark; it is generated content with empty alternative text, so it is neither selected nor read. */
 .banner-error::before, .error-text::before, .page-title-error::before { content: '\26A0\00a0'; content: '\26A0\00a0' / ''; }
 
-/* Calm scale for SI-1, SI-2, the sign-in-again state, SI-3 and SI-4 (design: web/sign-in-and-invites.md, Calm Mode on web). */
-.page-calm { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
-.page-calm .page-title { font-size: var(--type-calm-headline-size); line-height: var(--type-calm-headline-line); }
-.page-calm .block-title { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
-.page-calm .btn, .page-calm .field { min-height: var(--size-target-calm); }
-.page-calm .btn { font-size: var(--type-calm-label-size); }
-.page-calm .link { min-height: var(--size-target-calm); }
 .btn-back { width: auto; margin-top: 0; }
 .btn-back::before { content: '\2190\00a0' / ''; }
 .row-info::before { content: '\2139\00a0\00a0' / ''; }

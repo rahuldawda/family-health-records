@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { radius, space, typeCalm } from '@fhr/ui';
+import { radius, space, type } from '@fhr/ui';
 import { Banner, Body, Button, Heading, Screen, useColors } from './kit.tsx';
 
 export interface LockSettingsProps {
@@ -31,7 +31,7 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
         testID="lock-toggle" accessibilityRole="switch" accessibilityLabel={t('lock.setting')} accessibilityState={{ checked: enabled }} onPress={() => onToggle(!enabled)}
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, marginBottom: space[4], paddingHorizontal: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
       >
-        <Text style={{ fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
+        <Text style={{ fontSize: type.body.size, lineHeight: type.body.lineHeight, color: c.onSurface }}>{enabled ? t('lock.on') : t('lock.off')}</Text>
         {/* The row is the one switch for TalkBack and for tests; this one only draws the state. */}
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
           <Switch value={enabled} trackColor={{ true: c.primary, false: c.outline }} thumbColor={c.surface} />
