@@ -298,3 +298,14 @@ packages/core/test/STORY-096.dependency-denylist.test.ts
 
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql
+
+# S4-10 delete my account (STORY-088, 083, 101)
+apps/mobile/test/STORY-088.delete-account-screen.test.tsx
+apps/web/test/STORY-088.delete-account-screen.test.tsx
+backend/supabase/functions/tests/STORY-088.delete-account.int.test.ts
+backend/supabase/functions/tests/STORY-088.deletion-sequence.int.test.ts
+backend/supabase/tests/STORY-083_source_deleted_account_deletion.test.sql
+backend/supabase/tests/STORY-088_delete_account.test.sql
+backend/supabase/tests/STORY-088_purge_account.test.sql
+backend/supabase/tests/STORY-101_withdrawn_profile_purge.test.sql
+packages/core/test/STORY-088.request-flow.test.ts
