@@ -59,22 +59,22 @@ Reached from SI-1 and SI-4. Regions: title "Use an invite"; main button "Scan th
 Keys `m.signin.use.*`. Standard sizes as SI-1.
 
 ### SI-5 Sign in again
-When refresh fails (STORY-085 AC-4). Body "Please sign in again. Your saved reports stay on this phone until you sign out." Main button "Continue with Google". Cache is kept until sign-out (STORY-080).
+When refresh fails (STORY-085 AC-4). Body "Please sign in again. Your saved reports are still on this phone." Main button "Continue with Google". Two cases (slice 2 decision): a network failure on refresh keeps the session and the saved copy, and the person stays where they are (offline banner, not this screen). A refresh the server refuses (sign-in no longer valid) wipes the saved copy on the phone first, then shows this screen; the body in that case reads "Please sign in again. For your safety, the reports saved on this phone were removed. They come back when you sign in." (key `m.signin.again.wiped`). Wipe runs before the screen draws (STORY-080).
 
 ### SI-6 You are no longer in this family
 Shown on the next sync after the owner removes the person (STORY-069 AC-2). Body "The owner removed you from this family. The reports saved on this phone have been removed." Main button "OK" then SI-1. Wipe runs before this screen draws.
 
 ### SI-7 Invite someone (owner only; standard mode; More, Family, "Invite someone")
-Regions: (1) "Who is joining?" radio list of roles (Caregiver, Member, Viewer; Owner not offered because there is one owner), each row shows role and its one-line meaning, 72 dp rows; default none selected. (2) Optional switch "This is for someone already in the app without a phone" shows a picker of managed people with no account (STORY-065), hidden when none exist. (3) Main button "Create invite", disabled until a role is chosen, with a reason line "Choose a role first" beneath (tokens section 2.2).
+Regions: (1) "Who is joining?" radio list of roles (Caregiver, Member, Viewer; Owner not offered because there is one owner), each row shows role and its one-line meaning, 72 dp rows; default none selected. (2) Required tick, above the button: "This person is 18 or older" (unticked by default; `m.signin.new.adult`). The invite text says the person must be 18 or older. A child is not invited; a child is added with "Add a person" (FS-3). (3) Optional switch "This is for someone already in the app without a phone" shows a picker of managed people with no account (STORY-065), hidden when none exist. (4) Main button "Create invite", disabled until a role is chosen and the tick is set, with a reason line "Choose a role first" or "Tick that this person is 18 or older" beneath (tokens section 2.2).
 Keys `m.signin.new.title|role|forPerson|cta|reason`.
-Rules: handover invite for a person who already has an account is not offered (rejected server-side, STORY-065 AC-5).
+Rules: an invite for the Owner role cannot be created (L6, STORY-066 AC4); the list shows no Owner row. Handover invite for a person who already has an account is not offered (rejected server-side, STORY-065 AC-5).
 
 ### SI-8 Invite ready
 Regions: QR code (min 240 dp square on white with a quiet zone, decodes to exactly the link); the link text (selectable, `type.bodySmall`); lines "Expires on 26 Dec 2026" and "Works once" (STORY-066 AC-3); main button "Share" (system share sheet; web: "Copy link"). Secondary text button "See open invites". The QR is an image with no text baked in; its `contentDescription` is "QR code for the invite link; use Share to send the link instead".
 Keys `m.signin.ready.expires` ("Expires on {date}"), `.once` ("Works once"), `.share`.
 
 ### SI-9 Open invites
-Read-only list, each row: role, who it is for (name or "New person"), "Expires on <date>". Empty: "No open invites". Used or expired invites are not listed. Cancelling an invite is not in the PRD (STORY-066 out of scope): no cancel control; open question O3.
+Read-only list, each row: role, who it is for (name or "New person"), "Expires on <date>". Empty: "No open invites". Expired invites and ones used normally are not listed. An invite that was used but refused because the person is under 18 stays listed as "Could not join: must be 18 or older. You can add them as a child instead." (key `m.signin.open.under18`; the owner sees only this reason, never a name, date of birth or age; STORY-100 AC8, CONSENT.md 4.2). The row has no button; "add them as a child" points to Family, Add a person. Cancelling an invite is not in the PRD (STORY-066 out of scope): no cancel control; open question O3.
 
 ## States (all six)
 

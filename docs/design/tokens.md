@@ -356,6 +356,7 @@ on web, and keep the bottom action bar out of scrolling content on Android.
 
 | Token | Value | Rule |
 |---|---|---|
+| size.target.main | 56 (dp, px) | Main button height in Standard mode: every screen before a look is chosen and every slice 3 screen (OD-023). Code token `size.targetMain` (D4). Calm keeps `size.target.calm` = 64; 48 stays the minimum for any tappable item |
 | size.target.pointer | 40 (px) | Only for rows inside data tables in Standard mode at 768 px and wider. Never in Calm, never for buttons; 48 stays the default |
 | chart.height.sm / md / lg | 280 / 360 / 420 px web; Android 280 dp minimum | Calm 320 / 360 / 360 |
 | chart.yearSlot.min | 56 | Width per year on the scrolling time axis (dp or px) |
