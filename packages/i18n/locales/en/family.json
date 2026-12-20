@@ -106,5 +106,25 @@
       "declineYes": "Decline and delete",
       "declined": "Declined. Nothing was kept."
     }
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No activity yet",
+    "offline": "Activity is available when online",
+    "more": "Show more",
+    "footer": "Older entries are removed after 12 months.",
+    "former": "Former member",
+    "system": "System",
+    "someone": "someone",
+    "invite": "{{actor}} invited someone",
+    "join": "{{actor}} joined",
+    "handover": "{{actor}} took over their own profile",
+    "other": "{{actor}} made a change",
+    "role": {
+      "owner": "{{actor}} made {{name}} an owner",
+      "caregiver": "{{actor}} made {{name}} a caregiver",
+      "member": "{{actor}} made {{name}} a member",
+      "viewer": "{{actor}} made {{name}} a viewer"
+    }
   }
 }
