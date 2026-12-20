@@ -101,6 +101,12 @@ restore_state() {
 }
 trap restore_state EXIT
 
+# Redacts what an invite link or a person could leave in a diagnostic line: the token form our links use (#t=<43 base64url characters>, and any
+# t= value of 20 or more), any other run of 40 or more base64url characters, and anything shaped like an email address.
+redact_link_line() {
+  sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g; s/[A-Za-z0-9_-]{40,}/<redacted>/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g'
+}
+
 # On a failed flow, show why the screen was empty or wrong: crashes, JS and native errors, and the foreground activity. The app only holds
 # synthetic test data in CI; lines with a JWT (eyJ) or a Bearer header are still dropped, so no token reaches the log. Never fails the script.
 dump_diagnostics() { # $1: flow name
@@ -112,6 +118,15 @@ dump_diagnostics() { # $1: flow name
     adb logcat -d -s AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
     echo "--- foreground activity"
     adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
+    # Invite-link diagnostics (STORY-091 flake, run 50606328952). Every line goes through redact_link_line first.
+    echo "--- link lines the E2E build logged (no token)"
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E 'link: received' | redact_link_line | tail -n 20
+    echo "--- how long the app took to start"
+    adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'Displayed dev\.fhr\.app' | redact_link_line | tail -n 5
+    echo "--- activity starts for the invite link"
+    adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'START .*(10\.0\.2\.2|ResolverActivity)' | redact_link_line | tail -n 10
+    echo "--- resumed activity and its intent"
+    adb shell dumpsys activity activities 2> /dev/null | grep -E -A4 'mResumedActivity|topResumedActivity' | redact_link_line | head -n 20
     echo "--- Maestro's own log, last 40 lines"
     local f
     f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
