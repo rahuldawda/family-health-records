@@ -4,7 +4,7 @@
 - **Goal:** a child's records are only stored after a parent or guardian has given recorded consent and the owner has approved the profile.
 - **Reason:** PRD cross-cutting item "verifiable parental consent for under-18 profiles" (DPDP); OD-009 (decided 19 Dec 2026): no accounts under 18; child profiles need a parent attestation and the owner's approval.
 - **Linked:** XC-parental-consent (part of XC-consent), REQ-024
-- **Slice:** 3, PR 4, with STORY-064 (team lead, 20 Dec 2026). **AC3 moved to slice 4** (team lead, 20 Dec 2026): it blocks document inserts, and the documents table arrives with upload in slice 4.
+- **Slice:** 3, PR 4, with STORY-064 (team lead, 20 Dec 2026). **AC3 moved to slice 4** (team lead, 20 Dec 2026): it blocks document inserts, and the documents table arrives with upload in slice 4. Built in PR S4-3 with the documents insert policy.
 - **Size:** one PR (FS-4 on mobile and web; the child path of the STORY-064 server function; owner approval; pgTAP and contract).
 
 Decisions (20 Dec 2026): **A2** the record is `kind` = `parental`, `capacity` = `parent`, `method` = `button`, `subject_profile_id` = the child, `account_id` = the parent (the signed-in adult who ticks "I am the parent or legal guardian"), and the `text_version` of C10. **A3** only the owner or a caregiver can add a child. **A5** owner approval is an ADR-003 addition drafted by the backend-engineer; the columns and function names come from that ADR. **A1** applies too: profile and consent are created in one transaction (STORY-064).
@@ -33,5 +33,5 @@ Decisions (20 Dec 2026): **A2** the record is `kind` = `parental`, `capacity` = 
 
 ## Out of scope
 - Document-based identity verification of the parent (not required by OD-009; counsel decides whether attestation plus owner approval is enough, CONSENT.md 4.1).
-- Withdrawing parental consent from the app (slice 4, team lead, 20 Dec 2026; see STORY-064 out of scope).
+- Withdrawing parental consent from the app (slice 4, team lead, 20 Dec 2026): STORY-101.
 - Activity-log entries for child approval (not in the STORY-070 action list).
