@@ -27,8 +27,11 @@ tags:
 - hideKeyboard
 - tapOn:
     id: invite-link-use
-- assertVisible:
-    id: invite-link-error
+- scrollUntilVisible:
+    element:
+      id: invite-link-error
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: ${PREFIX}-si10-invalid-link
 - tapOn:
     id: use-invite-back
@@ -36,19 +39,28 @@ tags:
 - openLink: "fhr-e2e://identity?name=stranger"
 - tapOn:
     id: signin-google
-- assertVisible:
-    id: invite-only-title
+- scrollUntilVisible:
+    element:
+      id: invite-only-title
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: ${PREFIX}-si4-invite-only
 - tapOn:
     id: invite-only-back
 # SI-3 the problem screen (used link), then SI-2 the preview (valid link)
 - openLink: ${USED_INVITE_LINK}
-- assertVisible:
-    id: invite-problem
+- scrollUntilVisible:
+    element:
+      id: invite-problem
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: ${PREFIX}-si3-problem
 - openLink: ${INVITE_LINK}
-- assertVisible:
-    id: invite-preview
+- scrollUntilVisible:
+    element:
+      id: invite-preview
+    direction: DOWN
+    timeout: 15000
 - takeScreenshot: ${PREFIX}-si2-preview
 # CN-1
 - tapOn:

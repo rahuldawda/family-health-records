@@ -197,13 +197,22 @@ design_screens() {
     echo "::warning title=Design screens skipped::could not seed the invites for ${prefix}"
     return 0
   fi
-  # Maestro writes a relative takeScreenshot path into the current folder, so run it from the screens folder.
+  # Where Maestro writes a relative takeScreenshot path is not certain (run 50580103024 uploaded none of them), so mark the time and
+  # afterwards collect this run's files from wherever they landed.
+  local marker
+  marker="$(mktemp)"
   if ! (cd "${MAESTRO_OUT}/screens" && timeout 240 maestro test -e "PREFIX=${prefix}" -e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}" \
     "${root}/e2e/mobile/design-screens.yaml"); then
     echo "::warning title=Design screens incomplete::design-screens.yaml (${prefix}) did not finish; the screenshots taken before the failure are kept."
   fi
-  # A Maestro version that ignores the working folder leaves the files in the repository root: move them.
-  find "${root}" -maxdepth 1 -name "${prefix}-*.png" -exec mv {} "${MAESTRO_OUT}/screens/" \; 2> /dev/null || true
+  local found=0 f
+  while IFS= read -r -d '' f; do
+    case "$f" in "${MAESTRO_OUT}/screens/"*) found=$((found + 1)); continue ;; esac
+    echo "design screenshot found at ${f#"${root}/"}"
+    mv "$f" "${MAESTRO_OUT}/screens/" && found=$((found + 1))
+  done < <(find "${root}" "${HOME}/.maestro" "${MAESTRO_OUT}" -name "${prefix}-*.png" -newer "${marker}" -print0 2> /dev/null)
+  rm -f "${marker}"
+  echo "design screens ${prefix}: ${found} file(s) in ${MAESTRO_OUT#"${root}/"}/screens"
   bash scripts/ci/timing.sh mark "design screens ${prefix}"
 }
 relaunch() {
