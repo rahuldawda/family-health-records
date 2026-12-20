@@ -84,7 +84,10 @@ first, then the documents (files before rows), then the profile, then the accoun
   (the value, unit, marker, range, flag, row text, position, date and `source_summary`).
 - Not health data, so they may appear in the activity log and in counters: `id`, `profile_id`, `document_id`, `uploaded_by`, `status`, `storage_provider`,
   `encryption_version`, `created_at`, the action word.
-Errors from these tables are SQLSTATE codes and fixed words (`42501`, `23514`, `23503`, `23505`); no function here puts a row, a value or a hash into a message.
+**Errors.** Postgres leaves the "Failing row contains (...)" detail out of a check or not-null error when the caller is subject to RLS on the table, so a client's
+error carries the constraint name only. A role that bypasses RLS, `service_role` included, gets the whole row in that detail and the server log records it. Rules for S4-7 and S4-8:
+inserts stay on the caller's JWT (never the service role), and every service-role update (`complete-upload` setting `ready`, the leave and handover moves) is validated before
+it can reach a check constraint. No function here puts a row, a value or a hash into a message; the fixed codes are `42501`, `23514`, `23503`, `23505` and `rate_limited`.
 
 ## Consequences
 - The upload functions in S4-7 insert through the caller's JWT, so a refused insert (`42501`) is the whole authorisation answer; the function maps it to the
@@ -92,6 +95,21 @@ Errors from these tables are SQLSTATE codes and fixed words (`42501`, `23514`, `
 - `documents` has two hash indexes beside the timeline index; at 5,000 rows they are well under 1 MB. The page text (about 60 MB for the family, ADR-003) is the
   only table that matters for the 0.5 GB limit.
 - Deleting profiles that have documents needs a purge step first (S4-5, S4-10).
+
+## Security review of PR #15 (docs/security/reviews/slice-4-s4-3.md): decisions
+- **M3.** Pages are inserted only into a document that is still `uploading`, by someone `can_write_profile` allows (the owner may add pages to a caregiver's upload: the role
+  matrix, and the protected STORY-059 test). Nothing can be added to a `ready` document. Values are inserted only into an `uploading` document of the value's own profile
+  (`app.is_open_upload`); `auto_accepted` only with origin `parser`; a Gemini Nano value is `pending`; **manual values are refused until STORY-060** (the smaller choice: no log
+  trigger now). A client cannot insert `confirmed` or `rejected`.
+- **M4.** `lab_values.source_summary` is at most 8,192 bytes of text; `page_no` is 1 to 1000 on both tables (THREAT_MODEL 6.8 has no page limit yet; a longer document is several
+  documents). Per-account hourly limits, through `rate_limit_hit` in BEFORE INSERT triggers for signed-in callers: 50 documents, 2,000 pages, 5,000 values (team lead, 20 Dec 2026).
+  Over the limit the insert raises P0001 `rate_limited`, no row data. A refused statement rolls its own count back, so only inserts that go through are counted.
+- **L13.** For a signed-in caller the insert trigger sets `object_key` to a fresh random UUID; what the client sent is discarded (S4-7 reads the key back from the insert's answer).
+  **`storage_provider` stays client-supplied**, because S4-7 routing inserts `b2` as the caller. Condition: `complete-upload` must check that the object exists in the provider
+  recorded on the row, and that its size, hash and type match the row, before it sets `ready`; and `sign-download` signs for the recorded provider only (STORY-099 AC3).
+- **L14.** `app.document_is_of_profile` answers only for profiles of the caller's family.
+- **For S4-7.** `sha256`, `source_sha256`, `size_bytes` and `mime_type` are what the client claims. An `upload` entry is written when the `uploading` row is inserted, before any file
+  exists; whether `expire-uploads` removes it is decided in S4-7.
 - The qa-lead's acceptance files may seed more columns than listed here; every column other than `profile_id`, `sha256`, `source_sha256`, `mime_type` and
   `size_bytes` is nullable or defaulted on `documents`, and every column other than `profile_id` and `raw_text` on `lab_values`.
 
