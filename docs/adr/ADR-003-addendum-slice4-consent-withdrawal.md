@@ -20,7 +20,6 @@ Migration: `20261220190000_slice4_consent_withdrawal.sql` (PR S4-4) · Not here:
   so the entry outlives the record, like the other ids). An entry holds actor, group, `profile_id`, `consent_record_id`, `at` and the word, nothing else. The STORY-070 AC8 column
   whitelist test must list the new column. S4-10 deletes these entries with the profile (AC13), by `profile_id`.
 
-## Open point for the team lead
-STORY-101 AC6 says the caregivers still see a withdrawn profile. The existing rule (STORY-058 cell 14, `app.managed_profile_visible`) shows it only to the owner and the creator
-(`managed_by`). A second caregiver who withdraws or must undo cannot see the profile afterwards, though the API still lets them undo. Either AC6 means "the creating caregiver" (no change), or
-the policy widens to every caregiver (a change to a protected STORY-058 cell). Not decided here.
+## Decided (team lead, 20 Dec 2026)
+A withdrawn profile stays visible only to the owner and its creator (`managed_by`; STORY-058 cell 14 unchanged). The owner, any caregiver, or whoever recorded the consent may **withdraw**.
+**Undo is limited to the owner and the creator**, so nobody undoes what they cannot see; any other caller gets `forbidden`. STORY-101 AC6 reads "the caregivers" as the creating caregiver.

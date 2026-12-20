@@ -90,7 +90,7 @@ grant execute on function public.withdraw_managed_consent(uuid, uuid, timestampt
 -- ---------- undo (AC10, AC11, AC14). Within 7 days of the withdrawal, writes a fresh consent record: same kind, capacity and text version, recorded again by
 -- the person who undoes it, under the creation rules (an adult: method oral or signed_form and the attestation; a child: method button and the attestation;
 -- the text version still published). The withdrawn record keeps its withdrawn_at. The profile row is not touched, so a child keeps the owner's approval.
--- Order after the shared checks: not_withdrawn (a live record exists, nothing to undo), undo_expired (at or after t + 7 days), consent_missing.
+-- Only the owner and the profile's creator (managed_by) may undo: they are the only ones who can still see it. Order after the shared checks: forbidden, not_withdrawn (a live record exists, nothing to undo), undo_expired (at or after t + 7 days), consent_missing.
 -- One `consent_undo` entry with the new record's id.
 create function public.undo_managed_consent_withdrawal(
   p_actor     uuid,
@@ -111,6 +111,11 @@ declare
   v_new   uuid;
   v_group uuid;
 begin
+  -- team-lead decision, 20 Dec 2026: a withdrawn profile is visible only to the owner and its creator (STORY-058 cell 14), so only they may undo
+  if not exists (select 1 from public.profiles p where p.id = p_profile_id and p.managed_by = p_actor)
+     and not exists (select 1 from public.memberships m where m.account_id = p_actor and m.role = 'owner' and m.group_id = app.group_of(p_actor)) then
+    raise exception 'forbidden' using errcode = 'P0001';
+  end if;
   if exists (select 1 from public.consent_records c where c.subject_profile_id = p_profile_id and c.kind = v_kind and c.withdrawn_at is null) then
     raise exception 'not_withdrawn' using errcode = 'P0001';
   end if;

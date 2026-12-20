@@ -1,7 +1,7 @@
 -- Backend self-check for PR S4-4 (STORY-101 AC1-8, AC10, AC11, AC14 and the dates). The qa-lead's acceptance file for the same story is separate
 -- (STORY-101_withdraw_managed_consent). Shared fixture; synthetic people only. Run with `supabase test db`.
 begin;
-select plan(43);
+select plan(45);
 \ir fixtures/rls_fixture.psql
 
 -- a second caregiver C2 in G1 who recorded nothing
@@ -77,6 +77,9 @@ select is(pg_temp.w(:'m', :'pk2'), 'forbidden', 'STORY-101 AC4 another member st
 select is((select withdrawn_at from public.consent_records where subject_profile_id = :'pk2'), '2026-12-20 10:00:00+00'::timestamptz, 'STORY-101 AC2 the parental record is withdrawn');
 select is(pg_temp.seen(:'m', :'pk2'), 0, 'STORY-101 AC6 and the child is hidden from M');
 
+-- AC10: undo is for the owner and the creator only (decision 20 Dec 2026)
+select is(pg_temp.u(:'c2', :'px', 'oral', true, '2026-12-21 10:00:00+00'), 'forbidden', 'STORY-101 AC10 a caregiver who is neither the owner nor the creator cannot undo');
+select is((select count(*)::int from public.consent_records where subject_profile_id = :'px'), 1, 'STORY-101 AC10 and nothing was written');
 -- AC10: undo
 select is(pg_temp.u(:'m', :'px', 'oral', true, '2026-12-21 10:00:00+00'), 'forbidden', 'STORY-101 AC10 M cannot undo');
 select is(pg_temp.u(:'o2', :'px', 'oral', true, '2026-12-21 10:00:00+00'), 'not_found', 'STORY-101 AC10 nor another family (404)');
