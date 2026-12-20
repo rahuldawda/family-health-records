@@ -1,4 +1,4 @@
-// STORY-070 AC10 (ops side): the daily job calls purge-activity-log, and the deploy smoke checks the eight slice 3 functions.
+// STORY-070 AC10 (ops side): the daily job calls purge-activity-log, and the deploy smoke checks the eleven slice 3 functions.
 // Written by devops next to the protected STORY-082 and STORY-097 tests, which pin the original four purges and seven smoke functions.
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -94,11 +94,11 @@ describe('STORY-070 deploy smoke covers the slice 3 functions', () => {
   }) as any;
 
   it('STORY-070 the seven slice 3 functions are listed, and the smoke POSTs to each without any secret', async () => {
-    expect([...SLICE3_FUNCTIONS]).toEqual(['purge-activity-log', 'change-role', 'transfer-ownership', 'create-invite', 'list-invites', 'save-about-you', 'get-about-you', 'purge-rate-limit-hits']);
+    expect([...SLICE3_FUNCTIONS]).toEqual(['purge-activity-log', 'change-role', 'transfer-ownership', 'create-invite', 'list-invites', 'save-about-you', 'get-about-you', 'purge-rate-limit-hits', 'create-profile', 'approve-child-profile', 'decline-child-profile']);
     const f = healthy();
     expect(await runDeploySmoke({ baseUrl: base, publishableKey: 'sb_publishable_test', fetch: f }, SLICE3_FUNCTIONS)).toEqual({ ok: true });
     const calls = f.mock.calls as [string, RequestInit][];
-    expect(calls).toHaveLength(1 + 7 + 8);
+    expect(calls).toHaveLength(1 + 7 + 11);
     for (const name of SLICE3_FUNCTIONS) {
       const c = calls.find(([u]) => u.endsWith(`/functions/v1/${name}`));
       expect(c, name).toBeDefined();
