@@ -218,6 +218,8 @@ tags:
     visible:
       id: family-title
     timeout: 30000
+- assertNotVisible:
+    id: approval-snackbar
 - assertNotVisible: ".*Tara Child.*"
 # Kiran is approved: no child is waiting any more (look at the top, scroll to the end, look again)
 - assertNotVisible:
