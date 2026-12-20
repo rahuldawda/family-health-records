@@ -1,10 +1,10 @@
 // The family screens wired to the server (FS-2 to FS-10, SI-7 to SI-9, SC-4). No decisions of its own: what a role may do, who is under 18, the
 // reasons and the messages are core's and the screens'. This holds which screen is open and calls the functions through core's family client.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { BackHandler, Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
+  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
   type ActivityEntryView, type FamilyApi, type FamilyView, type OpenInviteRow,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
@@ -29,7 +29,7 @@ import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
 type Step =
   | { k: 'list' } | { k: 'roles'; sheet?: string } | { k: 'transfer' } | { k: 'invite' } | { k: 'inviteReady'; link: string; expiresOn: string } | { k: 'invites' }
-  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'approval'; id: string } | { k: 'activity' };
+  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'activity' };
 
 export interface FamilyFlowProps {
   api: FamilyApi;
@@ -65,7 +65,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
-  const [declined, setDeclined] = useState(false);
+  const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
   const online = p.online ?? true;
@@ -100,10 +100,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return () => { live = false; };
   }, [step.k, fam, api, getToken]);
 
-  const reset = () => { setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
+  const reset = () => { dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
   const go = (s: Step) => { reset(); setStep(s); };
   const toList = () => { go({ k: 'list' }); void load(); };
   const back = useCallback(() => {
+    if (appr.id || appr.declined) { dispatch({ t: 'cancel' }); return; }
     if (step.k === 'list' || step.k === 'activity') { p.onExit(); return; }
     if (step.k === 'agree' && reading) { setReading(false); return; }
     if (step.k === 'agree') { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
@@ -111,7 +112,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (step.k === 'roles') { if (step.sheet) setStep({ k: 'roles' }); else go({ k: 'list' }); return; }
     if (step.k === 'inviteReady' || step.k === 'invites') { go({ k: 'list' }); return; }
     go({ k: 'list' });
-  }, [step, ticks.capacity, ticks.parent, reading, p]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, ticks.capacity, ticks.parent, reading, appr.id, appr.declined, p]); // eslint-disable-line react-hooks/exhaustive-deps
   const backRef = useRef(back);
   useEffect(() => { backRef.current = back; });
   useEffect(() => {
@@ -124,7 +125,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const f = fam;
   const isOwner = f.role === 'owner';
   const canAdd = isOwner || f.role === 'caregiver';
-  const ownerStep = step.k === 'roles' || step.k === 'transfer' || step.k === 'invite' || step.k === 'inviteReady' || step.k === 'invites' || step.k === 'approval';
+  const ownerStep = step.k === 'roles' || step.k === 'transfer' || step.k === 'invite' || step.k === 'inviteReady' || step.k === 'invites';
   const addStep = step.k === 'add' || step.k === 'agree' || step.k === 'child';
   if (ownerStep && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
   if (addStep && !canAdd) return <NotAllowedNotice onBack={toList} />;
@@ -160,24 +161,6 @@ export function FamilyFlow(p: FamilyFlowProps) {
         childName={step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
         onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
         onAgree={() => void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' })} onCancel={() => { if (ticks.parent) toList(); else setNotParent(true); }} onOk={toList}
-      />
-    );
-  }
-  if (step.k === 'approval') {
-    const child = f.people.find((x) => x.id === step.id);
-    if (!child) return <FamilyScreen role={f.role} people={f.people} online={online} onBack={p.onExit} {...noopHandlers} />;
-    const act = async (fn: (tk: string) => Promise<{ ok: boolean }>, after: () => void) => {
-      setBusy('working');
-      const r = await withToken(fn);
-      if (r.ok) after(); else setBusy('failed');
-    };
-    return (
-      <ChildApprovalDialog
-        name={child.name} age={child.age} addedBy={f.addedByName(child.id)} online={online} confirming={confirming} result={declined ? 'declined' : null}
-        status={busy === 'working' ? (confirming ? 'declining' : 'approving') : busy === 'failed' ? 'failed' : 'idle'}
-        onApprove={() => void act((tk) => api.approveChild(tk, child.id), toList)}
-        onDecline={() => setConfirming(true)} onCancel={() => { if (declined) toList(); else if (confirming) setConfirming(false); else toList(); }}
-        onConfirmDecline={() => void act((tk) => api.declineChild(tk, child.id), () => { setDeclined(true); setConfirming(false); setBusy('idle'); void load(); })}
       />
     );
   }
@@ -252,17 +235,27 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (step.k === 'activity') {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} />;
   }
+  const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
   return (
     <>
     <FamilyScreen
       role={f.role} people={f.people} online={online} onBack={p.onExit}
-      onOpenPerson={() => {}} onApprove={(id) => go({ k: 'approval', id })} onAdd={() => go({ k: 'add' })} onInvite={() => go({ k: 'invite' })}
+      onOpenPerson={() => {}} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => go({ k: 'add' })} onInvite={() => go({ k: 'invite' })}
       onRoles={() => go({ k: 'roles' })} onRequests={() => setNotice(t('family.list.leaveRequests.soon'))} onLeave={() => setNotice(t('family.list.leave.soon'))}
     />
     {notice ? <Snackbar testID="family-notice" message={notice} onDismiss={() => setNotice(null)} /> : null}
+    {isOwner && (waitingChild || appr.declined) ? (
+      <ChildApprovalDialog
+        name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}
+        result={appr.declined ? 'declined' : null}
+        status={appr.busy === 'working' ? (appr.confirming ? 'declining' : 'approving') : appr.busy === 'failed' ? 'failed' : 'idle'}
+        onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.approveChild(tk, waitingChild.id)).then((r) => { if (r.ok) { dispatch({ t: 'approved' }); void load(); } else dispatch({ t: 'fail' }); }); }}
+        onDecline={() => dispatch({ t: 'askDecline' })}
+        onCancel={() => dispatch({ t: 'cancel' })}
+        onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.declineChild(tk, waitingChild.id)).then((r) => { if (r.ok) { dispatch({ t: 'declined' }); void load(); } else dispatch({ t: 'fail' }); }); }}
+      />
+    ) : null}
     </>
   );
 }
 
-const noop = () => {};
-const noopHandlers = { onOpenPerson: noop, onApprove: noop, onAdd: noop, onInvite: noop, onRoles: noop, onRequests: noop, onLeave: noop };

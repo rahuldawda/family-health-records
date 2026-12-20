@@ -1,10 +1,10 @@
 // The family screens wired to the server (FS-2 to FS-10, SI-7 to SI-9, SC-4), web. The owner-only screens and Add a person have addresses of their own
 // (/family/roles, /family/transfer, /family/invite, /family/invites, /family/add), so a stale link shows the notice for a role that may not use them.
 // No decisions of its own: roles, age rules, reasons and messages are core's and the screens'.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
+  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
   type ActivityEntryView, type FamilyApi, type FamilyView, type OpenInviteRow,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
@@ -27,7 +27,7 @@ import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
-type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'ready'; link: string; expiresOn: string } | { k: 'approval'; id: string } | { k: 'sheet'; id: string };
+type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
 const PAGE = 50;
 
 export interface FamilyFlowProps {
@@ -60,7 +60,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
-  const [declined, setDeclined] = useState(false);
+  const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
 
@@ -75,7 +75,6 @@ export function FamilyFlow(p: FamilyFlowProps) {
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
 
   // The caller gives this component `key={route}`, so a new address starts from a clean state.
-  const reset = () => { setBusy('idle'); setLeftWithout(null); setNotParent(false); setReading(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setConfirming(false); setPicked(null); setSub({ k: 'form' }); };
 
   const loadActivity = useCallback(async (f: FamilyView, more: boolean) => {
     if (!online) { setActivity((a) => ({ ...a, status: 'offline' })); return; }
@@ -108,7 +107,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const toList = () => { void load(); navigate('/family'); };
   const toMore = () => navigate('/more');
   const ownerRoute = route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites';
-  if ((ownerRoute || sub.k === 'approval') && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
+  if (ownerRoute && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
   if (route === 'familyAdd' && !canAdd) return <NotAllowedNotice onBack={toList} />;
 
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
@@ -225,26 +224,26 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (route === 'activity') {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={toMore} />;
   }
-  const waitingChild = sub.k === 'approval' ? f.people.find((x) => x.id === sub.id) : undefined;
+  const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
   return (
     <>
       <FamilyScreen
         role={f.role} people={f.people} online={online} onBack={toMore}
-        onOpenPerson={() => {}} onApprove={(id) => setSub({ k: 'approval', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
+        onOpenPerson={() => {}} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
         onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => setNotice(t('family.list.leaveRequests.soon'))} onLeave={() => setNotice(t('family.list.leave.soon'))}
       />
       <p className="note family-notice" role="status" data-testid="family-notice">{notice ?? ''}</p>
-      {waitingChild ? (
+      {isOwner && (waitingChild || appr.declined) ? (
         <ChildApprovalDialog
-          name={waitingChild.name} age={waitingChild.age} addedBy={f.addedByName(waitingChild.id)} online={online} confirming={confirming} result={declined ? 'declined' : null}
-          status={busy === 'working' ? (confirming ? 'declining' : 'approving') : busy === 'failed' ? 'failed' : 'idle'}
-          onApprove={() => { setBusy('working'); void run((tk) => api.approveChild(tk, waitingChild.id)).then((ok) => { if (ok) { reset(); void load(); } else setBusy('failed'); }); }}
-          onDecline={() => setConfirming(true)}
-          onCancel={() => { if (declined) { setDeclined(false); reset(); } else if (confirming) setConfirming(false); else reset(); }}
-          onConfirmDecline={() => { setBusy('working'); void run((tk) => api.declineChild(tk, waitingChild.id)).then((ok) => { if (ok) { setDeclined(true); setConfirming(false); setBusy('idle'); void load(); } else setBusy('failed'); }); }}
+          name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}
+          result={appr.declined ? 'declined' : null}
+          status={appr.busy === 'working' ? (appr.confirming ? 'declining' : 'approving') : appr.busy === 'failed' ? 'failed' : 'idle'}
+          onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void run((tk) => api.approveChild(tk, waitingChild.id)).then((ok) => { if (ok) { dispatch({ t: 'approved' }); void load(); } else dispatch({ t: 'fail' }); }); }}
+          onDecline={() => dispatch({ t: 'askDecline' })}
+          onCancel={() => dispatch({ t: 'cancel' })}
+          onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void run((tk) => api.declineChild(tk, waitingChild.id)).then((ok) => { if (ok) { dispatch({ t: 'declined' }); void load(); } else dispatch({ t: 'fail' }); }); }}
         />
       ) : null}
-      {declined && !waitingChild ? <ChildApprovalDialog name="" age={0} addedBy="" result="declined" onApprove={() => {}} onDecline={() => {}} onConfirmDecline={() => {}} onCancel={() => setDeclined(false)} /> : null}
     </>
   );
 }

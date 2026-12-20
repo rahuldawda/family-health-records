@@ -31,3 +31,5 @@ export { accountIdFromToken } from './account-id.ts';
 export { darkRuns, qrMatrix } from './qr-matrix.ts';
 export { checkEmail } from './email-check.ts';
 export type { EmailProblem } from './email-check.ts';
+export { approvalInitial, approvalReducer } from './approval-state.ts';
+export type { ApprovalAction, ApprovalState } from './approval-state.ts';
