@@ -31,7 +31,6 @@ const good = () => ({
   patchReview: { by: 'security-engineer', on: '2026-12-21', result: 'read in full; no parsing code changed' },
   forbiddenSymbolPatterns: ['^_ZN2v8', '^v8', 'XFA'],
 });
-const without = (path, lock = good()) => { const keys = path.split('.'); let o = lock; for (const k of keys.slice(0, -1)) o = o[k]; delete o[keys.at(-1)]; return lock; };
 
 test('a complete lock has no problem', () => { assert.deepEqual(checkLock(good()), []); });
 

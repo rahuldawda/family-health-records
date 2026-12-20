@@ -11,7 +11,7 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const yml = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8');
 const job = (name) => { const m = new RegExp(`\\n  ${name}:\\n([\\s\\S]*?)(?=\\n  [A-Za-z0-9_-]+:\\n|$)`).exec(yml); assert.ok(m, `job ${name} not found`); return m[1]; };
 /** the steps of a job as text blocks, in order */
-const steps = (text) => text.split(/\n      - (?=name:|uses:|run:|id:|if:)/).slice(1).map((s) => `- ${s}`);
+const steps = (text) => text.split(/\n {6}- (?=name:|uses:|run:|id:|if:)/).slice(1).map((s) => `- ${s}`);
 const android = steps(job('android'));
 const at = (re) => android.findIndex((s) => re.test(s));
 const BUILD = /gradlew|assembleRelease|expo run:android|expo prebuild|eas build/;
