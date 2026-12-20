@@ -10,7 +10,7 @@
     "start": "Download",
     "startFamily": "Export",
     "progress": "Adding report {{done}} of {{total}}",
-    "keepOpen": "Keep this page open.",
+    "keepOpen": "Keep this page open",
     "done": "Saved.",
     "doneWhere": "Look in your browser's downloads.",
     "doneEmpty": "Your file has your details only.",
@@ -34,6 +34,7 @@
     "stopTitle": "Stop making your file?",
     "stopYes": "Stop",
     "stopNo": "Keep going",
-    "failedTitle": "We could not finish"
+    "failedTitle": "We could not finish",
+    "missingItem": "Report {{n}} could not be added"
   }
 }

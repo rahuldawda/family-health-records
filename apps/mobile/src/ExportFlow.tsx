@@ -57,10 +57,11 @@ export function ExportFlow({ scope, source, family, token, saf, online, backRef,
       const result = await runExport(scope, {
         ...source(scope), writer: sink.writer, now: () => new Date(),
         onProgress: announce,
+        onTotal: (total) => { setView({ k: 'running', done: 0, total }); },
         recordExport: async () => { if (!(await family.recordExport(await token()))) throw new Error('record_failed'); },
         log,
       });
-      setView({ k: 'done', files: result.files, missing: result.missing.length });
+      setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id) });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {
       if (!stopped.current) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });

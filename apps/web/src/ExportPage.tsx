@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ExportError, log, runExport, throttleProgress, type ExportScope, type ExportView } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
-import { canStreamToDisk, createBrowserSink } from './export-sink.ts';
+import { DISK_THRESHOLD_BYTES, canStreamToDisk, createBrowserSink } from './export-sink.ts';
 import { setExportRunning } from './export-run.ts';
 import { loadRole, type Role } from './role.ts';
 import { navigate, pathOf } from './router.ts';
@@ -47,8 +47,10 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
     if (running.current) return;
     running.current = true;
     try {
-      // The save dialog first (it needs this click); a dismissed dialog makes nothing.
-      const sink = await createBrowserSink(`family-health-records-${scope}-${dayOf(new Date())}.zip`);
+      // A small export is an ordinary download. A large one is written straight to disk where the browser can: that save dialog needs this click, so it comes first,
+      // and a dismissed dialog makes nothing.
+      const stored = await s.exportSource(scope).source.documents().then((d) => d.filter((x) => !x.deleted_at).reduce((n, x) => n + (typeof x['size_bytes'] === 'number' ? x['size_bytes'] : 0), 0), () => 0);
+      const sink = await createBrowserSink(`${scope === 'family' ? 'fhr-family' : 'fhr-my-data'}-${dayOf(new Date())}.zip`, { bigExport: stored > DISK_THRESHOLD_BYTES });
       if (sink.k === 'cancelled') return;
       setExportRunning(scope);
       setView({ k: 'running', done: 0, total: 0 });
@@ -56,11 +58,12 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
       const result = await runExport(scope, {
         ...s.exportSource(scope), writer: sink.writer, now: () => new Date(),
         onProgress: announce,
+        onTotal: (total) => { setView({ k: 'running', done: 0, total }); },
         recordExport: async () => { if (!(await s.family.recordExport((await s.manager.getAccessToken()) ?? ''))) throw new Error('record_failed'); },
         log,
       });
       sink.save();
-      setView({ k: 'done', files: result.files, missing: result.missing.length });
+      setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id) });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {
       setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });

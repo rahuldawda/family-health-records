@@ -21,9 +21,9 @@ describe('STORY-087 CN-6 and SC-6 export screen (web)', () => {
     expect(render({ scope: 'family', lastExport: null })).toContain('You have not exported yet.');
   });
   it('STORY-087 AC6 progress in words and numbers, with the keep-open line; the main button says it is working and is aria-disabled, not disabled (focus stays)', () => {
-    const html = render({ view: { k: 'running', done: 12, total: 200 } });
+    const html = render({ view: { k: 'running', done: 11, total: 200 } });
     expect(html).toContain('Adding report 12 of 200');
-    expect(html).toContain('Keep this page open.');
+    expect(html).toContain('Keep this page open');
     expect(html).toContain('Making your file...');
     expect(html).toMatch(/data-testid="export-start"[^>]*aria-disabled="true"/);
     expect(html).not.toMatch(/<button[^>]*\sdisabled/);

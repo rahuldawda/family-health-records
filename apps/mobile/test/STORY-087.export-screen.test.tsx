@@ -25,7 +25,7 @@ describe('STORY-087 CN-6 and SC-6 export screen (Android)', () => {
     expect(render({ scope: 'family', lastExport: '2026-09-12T10:00:00Z' })).toMatch(/Last export: 12 Sep/);
   });
   it('STORY-087 AC6 progress in words and numbers', () => {
-    expect(render({ view: { k: 'running', done: 12, total: 200 } })).toContain('Adding report 12 of 200');
+    expect(render({ view: { k: 'running', done: 11, total: 200 } })).toContain('Adding report 12 of 200');
   });
   it('STORY-087 CN-6 running: the button says it is working and is off; Back is hidden', () => {
     const html = render({ view: { k: 'running', done: 1, total: 3 } });

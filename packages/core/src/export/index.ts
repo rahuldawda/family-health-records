@@ -36,6 +36,8 @@ export interface ExportPorts {
   openFile(url: string): Promise<AsyncIterable<Uint8Array>> | AsyncIterable<Uint8Array>;
   writer: ArchiveWriter;
   onProgress(p: { done: number; total: number }): void;
+  /** Optional: the number of files that will be fetched, known once the scope is applied and before the first file (so a screen can say "Adding report 1 of N" at once). */
+  onTotal?(total: number): void;
   recordExport(scope: 'family'): Promise<void>;
   log(event: string, fields?: Record<string, unknown>): void;
   now(): Date;
@@ -126,6 +128,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     await writer.add('activity.json', json(activity));
 
     let done = 0;
+    ports.onTotal?.(docs.length);
     for (const d of docs) {
       const ext = EXT[d.mime_type];
       let stream: AsyncIterable<Uint8Array> | null = null;

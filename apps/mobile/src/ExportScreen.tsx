@@ -51,7 +51,7 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
       ) : null}
       {running ? (
         <>
-          <Body testID="export-progress" live>{view.total === 0 ? t('common.loading') : t('export.progress', { done: view.done, total: view.total })}</Body>
+          <Body testID="export-progress" live>{view.total === 0 ? t('common.loading') : t('export.progress', { done: Math.min(view.done + 1, view.total), total: view.total })}</Body>
           <Body>{t('export.keepOpenPhone')}</Body>
         </>
       ) : null}

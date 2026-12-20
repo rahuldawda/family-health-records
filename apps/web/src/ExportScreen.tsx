@@ -39,21 +39,25 @@ export function ExportScreen({ scope, view, online, lastExport, bufferWarning, o
   const label = running ? t('export.working') : finished ? t('export.doneButton') : retry ? t('export.retry') : scope === 'family' ? t('export.startFamily') : t('export.start');
   const testId = finished ? 'export-finish' : noRetry ? 'export-back-main' : retry ? 'export-retry' : 'export-start';
   const act = () => { if (mainDisabled) return; if (finished || noRetry) onBack(); else onStart(); };
-  const headline = running ? t('export.working') : view.k === 'done' ? t('export.done') : null;
+  const reason = offline || offlineFailure;
+  const main = (
+    <button type="button" className="btn btn-primary" data-testid={testId} aria-disabled={mainDisabled} aria-describedby={reason ? 'export-reason-text' : undefined} onClick={act}>{noRetry ? t('common.back') : label}</button>
+  );
 
   return (
-    <main className="page">
+    <main className="page" data-testid="export-screen" data-scope={scope}>
+      {online ? null : <p className="banner banner-error" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p>}
       <button type="button" className="btn btn-text btn-back" data-testid="export-back" aria-disabled={running} onClick={() => { if (!running) onBack(); }}>{t('common.back')}</button>
-      <PageTitle>{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</PageTitle>
+      <PageTitle testId="export-title">{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</PageTitle>
       <p>{scope === 'family' ? t('export.bodyFamily') : t('export.bodyMine')}</p>
       {scope === 'family' ? (
         <>
-          <p data-testid="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : t('export.lastNever')}</p>
+          {lastExport ? <p data-testid="export-last">{t('export.last', { date: formatDate(lastExport) })}</p> : <p>{t('export.lastNever')}</p>}
           {exportIsDue(lastExport, new Date()) ? <p data-testid="export-due">{t('export.due')}</p> : null}
         </>
-      ) : <p className="note">{t('export.noteMine')}</p>}
+      ) : <p className="note" data-testid="export-note-others">{t('export.noteMine')}</p>}
       {bufferWarning ? <p className="note" data-testid="export-buffer-warning">{t('export.bufferWarning')}</p> : null}
-      {headline ? <h2 ref={heading} tabIndex={-1} className="block-title" data-testid="export-status">{headline}</h2> : null}
+      {running ? <h2 ref={heading} tabIndex={-1} className="block-title" data-testid="export-status">{t('export.working')}</h2> : null}
       {view.k === 'failed' ? (
         <>
           <h2 ref={heading} tabIndex={-1} className="block-title" data-testid="export-status">{t('export.failedTitle')}</h2>
@@ -66,19 +70,25 @@ export function ExportScreen({ scope, view, online, lastExport, bufferWarning, o
       ) : null}
       {running ? (
         <>
-          <p role="status" data-testid="export-progress">{view.total === 0 ? t('common.loading') : t('export.progress', { done: view.done, total: view.total })}</p>
+          <p role="status" data-testid="export-progress">{view.total === 0 ? t('common.loading') : t('export.progress', { done: Math.min(view.done + 1, view.total), total: view.total })}</p>
           <p data-testid="export-keep-open">{t('export.keepOpen')}</p>
         </>
       ) : null}
-      {view.k === 'done' ? <p data-testid="export-done">{view.files === 0 && view.missing === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWhere')}</p> : null}
+      {view.k === 'done' ? (
+        <div data-testid="export-done">
+          <h2 ref={heading} tabIndex={-1} className="block-title">{t('export.done')}</h2>
+          <p>{view.files === 0 && view.missing === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWhere')}</p>
+        </div>
+      ) : null}
+      {reason ? <p id="export-reason-text" role="status" data-testid="export-reason">{t('family.needsConnection')}</p> : null}
       {partial ? (
         <div className="banner" role="status" data-testid="export-partial">
           <p>{t('export.partial', { count: view.missing })}</p>
+          <ul>{(view.missingIds ?? []).map((id, i) => <li key={id} data-testid={`export-missing-${id}`}>{t('export.missingItem', { n: i + 1 })}</li>)}</ul>
           <p>{t('export.partialRetry')}</p>
+          {main}
         </div>
-      ) : null}
-      {offline || offlineFailure ? <p id="export-reason-text" role="status" data-testid="export-offline">{t('family.needsConnection')}</p> : null}
-      <button type="button" className="btn btn-primary" data-testid={testId} aria-disabled={mainDisabled} aria-describedby={offline || offlineFailure ? 'export-reason-text' : undefined} onClick={act}>{label}</button>
+      ) : main}
     </main>
   );
 }

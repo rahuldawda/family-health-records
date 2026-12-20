@@ -16,9 +16,12 @@ export const canStreamToDisk = (): boolean => picker() !== null;
 
 export type BrowserSink = { k: 'ready'; writer: ArchiveWriter; /** Call after `writer.close()`: starts the download on the Blob path; does nothing when the file was written directly. */ save(): void } | { k: 'cancelled' };
 
-/** Call from the click that starts the export: the save dialog needs that gesture. A dismissed dialog is `cancelled` and nothing is made. */
-export async function createBrowserSink(fileName: string): Promise<BrowserSink> {
-  const pick = picker();
+/** Above this many bytes (the stored size of the reports) the archive is written straight to disk where the browser can; below it an ordinary download is used (no dialog, and the Blob is small). */
+export const DISK_THRESHOLD_BYTES = 200_000_000;
+
+/** Call from the click that starts the export: the save dialog needs that gesture. A dismissed dialog is `cancelled` and nothing is made. `bigExport` says the archive is large. */
+export async function createBrowserSink(fileName: string, o: { bigExport?: boolean } = {}): Promise<BrowserSink> {
+  const pick = (o.bigExport ?? true) ? picker() : null;
   if (pick) {
     let w: WritableLike;
     let handle: PickerHandle;
