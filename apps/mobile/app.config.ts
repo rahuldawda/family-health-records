@@ -1,5 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 import withE2eNetwork from './plugins/with-e2e-network.ts';
+import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
+import withPdfiumPackaging from './plugins/with-pdfium-packaging.ts';
 
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
@@ -53,6 +55,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-dev-client',
+    // The pinned PDFium library, not the binding's own, ships (ADR-010 D3.1; proved on the APK by scripts/ci/check-apk-pdfium.mjs). A function entry, so no `mods` appear on the exported config.
+    withPdfiumPackaging as unknown as string, // Expo accepts a plugin function here; the cast is only for the narrow type of ExpoConfig.plugins
     [
       'expo-build-properties',
       {
@@ -71,4 +75,5 @@ const config: ExpoConfig = {
 };
 
 // Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
-export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withE2eNetwork(config) : config;
+// The engine self-test link is for the E2E build only (the pinned PDFium packaging is in `plugins` above and ships in every build).
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eNetwork(config)) : config;

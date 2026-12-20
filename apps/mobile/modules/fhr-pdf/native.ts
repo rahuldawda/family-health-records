@@ -54,7 +54,7 @@ export function nativeDeps(): Omit<EngineDeps, 'timeoutMs'> {
     readFile: async (path) => decodeBase64(await native().readFile(path)),
     writeTemp: async (bytes): Promise<TempFile> => { const path = await native().createTemp(encodeBase64(bytes)); return { path, remove: () => native().removeTemp(path) }; },
     digest: async (bytes) => {
-      const out = new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as unknown as ArrayBuffer));
+      const out = new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>));
       let hex = ''; for (const b of out) hex += b.toString(16).padStart(2, '0');
       return hex;
     },

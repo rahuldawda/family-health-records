@@ -65,6 +65,7 @@ export function AppRoot() {
   const { t } = useTranslation();
   const online = useOnline();
   const [screen, setScreen] = useState<ScreenName>('boot');
+  const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   const [signedIn, setSignedIn] = useState(false);
@@ -137,6 +138,7 @@ export function AppRoot() {
       (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logLink(url, inviteOrigins);
     }
     if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
+    if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://engines-selftest')) { setEngineSelfTest(true); return; }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       void (require('./google-standin.ts') as typeof import('./google-standin.ts')).handleStandinLink(url);
@@ -374,6 +376,12 @@ export function AppRoot() {
     bump();
   }
 
+  // The literal flag lets Metro drop the self-test, and the module code it pulls in, from every build that is not the E2E build.
+  if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && engineSelfTest) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { EnginesSelfTest } = require('./EnginesSelfTest.tsx') as typeof import('./EnginesSelfTest.tsx');
+    return <EnginesSelfTest />;
+  }
   if (screen === 'boot' || !lock) return null;
   if (SECURE_SCREENS.has(effective) && !windowSecure) return null;
 

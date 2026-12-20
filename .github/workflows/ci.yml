@@ -195,6 +195,7 @@ jobs:
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs
+          node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
       - name: i18n key check
         if: needs.changes.outputs.lint_types != 'false'
         run: node packages/i18n/src/check-keys.ts
@@ -893,6 +894,23 @@ jobs:
           } >> "${GITHUB_ENV}"
       - if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
+      # S5-A5 (ADR-010 D3.1). The lock must be complete and the four pinned PDFium archives must be the locked bytes with a valid build attestation from the upstream project, before anything is built from them.
+      - name: PDFium lock check (S5-A5 gate 4)
+        if: needs.changes.outputs.android != 'false'
+        run: node scripts/ci/check-pdfium-lock.mjs apps/mobile/modules/fhr-pdf/pdfium.lock.json
+      - name: Verify the four PDFium archives and their attestations (S5-A5 gate 1)
+        timeout-minutes: 5
+        if: needs.changes.outputs.android != 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir "${RUNNER_TEMP}/pdfium" --download
+      # The engine self-test of the E2E build runs these synthetic files; the web code's decisions for the same files are what its report is compared with (gate 3).
+      - name: Engine self-test fixtures and the web decisions (S5-A5 gate 3)
+        if: needs.changes.outputs.android != 'false'
+        run: |
+          set -euo pipefail
+          node scripts/ci/write-engine-fixtures.mjs
+          node scripts/ci/engine-decisions.mjs --out "${RUNNER_TEMP}/web-decisions.json"
       - name: Expo prebuild (Android)
         timeout-minutes: 8
         if: needs.changes.outputs.android != 'false'
@@ -913,7 +931,7 @@ jobs:
           set -euo pipefail
           echo "native architectures: ${NATIVE_ARCHITECTURES}"
           cd apps/mobile/android
-          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}"
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}" "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
       - name: Locate the APK
         if: needs.changes.outputs.android != 'false'
         run: |
@@ -927,6 +945,15 @@ jobs:
           echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
       - if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/timing.sh mark "gradle build"
+      # S5-A5 gate 2: our pinned libpdfium.so is in the APK on every ABI this run built, the AAR's copy is nowhere, 64-bit libraries are 16 KB aligned, no V8 or XFA symbol. The ABI list is the build step's (keep in step).
+      - name: Lock for the ABIs this run built
+        if: needs.changes.outputs.android != 'false'
+        env:
+          NATIVE_ARCHITECTURES: ${{ github.event_name == 'pull_request' && 'x86_64' || 'x86_64,arm64-v8a' }}
+        run: node scripts/ci/lock-for-abis.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --abis "${NATIVE_ARCHITECTURES}" --out "${RUNNER_TEMP}/built-abis"
+      - name: APK gate, the pinned PDFium on every ABI built (S5-A5 gate 2)
+        if: needs.changes.outputs.android != 'false'
+        run: node scripts/ci/check-apk-pdfium.mjs --apk "${APK_PATH}" --lock "${RUNNER_TEMP}/built-abis/pdfium.lock.json"
       - name: 16 KB page-size alignment (ADR-002 item 4)
         if: needs.changes.outputs.android != 'false'
         run: zipalign -c -P 16 -v 4 "${APK_PATH}"
@@ -1050,6 +1077,33 @@ jobs:
           printf '\n**QUARANTINED (issue #3):** second emulator boot failed or timed out; see the step log.\n' >> "${GITHUB_STEP_SUMMARY}"
       - if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/timing.sh mark "emulator shutdown (pseudo-locale boot)"
+      # S5-A5 gate 3 (ADR-010 D3, D4a): the engine self-test of the E2E build on the emulator (release build, Hermes). Its report is uploaded even when the check fails, then checked against the web code's
+      # decisions and the thresholds, which must be confirmed (no --allow-provisional): the first run is expected to fail that one gate until the qa-lead confirms H3 and H4 from this artefact.
+      - name: Boot the emulator and run the engine self-test (S5-A5 gate 3)
+        if: needs.changes.outputs.android != 'false'
+        timeout-minutes: 20
+        env:
+          ENGINES_REPORT: ${{ runner.temp }}/engines-report/engines-report.json
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          disable-animations: true
+          script: bash scripts/ci/run-engines-selftest.sh
+      - name: Upload engines-report
+        if: always() && needs.changes.outputs.android != 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engines-report
+          path: ${{ runner.temp }}/engines-report
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Check the engines report (S5-A5 gate 3)
+        if: needs.changes.outputs.android != 'false'
+        run: node scripts/ci/check-engines-report.mjs --report "${RUNNER_TEMP}/engines-report/engines-report.json" --expected "${RUNNER_TEMP}/web-decisions.json" --thresholds apps/mobile/modules/fhr-pdf/hermes-thresholds.json
       # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
       # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
       - name: Serve log on failure (counts, first terminations, last 80 lines)
