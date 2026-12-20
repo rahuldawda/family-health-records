@@ -3,6 +3,9 @@
 // UNVERIFIED reading of the merge order: scripts/ci/check-apk-pdfium.mjs proves on every CI run that the built APK holds the locked library on each ABI and no copy of the AAR's.
 import { withAppBuildGradle, type ConfigPlugin } from 'expo/config-plugins';
 
+// guava comes in through the binding (io.legere:pdfiumandroid 2.0.3 asks for 33.6.0-android, which has GHSA-xxph-c9ww-hj94, CVSS 8.2, fixed in 33.7.2-android; Gradle audit, 20 Dec 2026). The binding uses only
+// com.google.common.cache from it, which is stable across 33.x. The pin is forced for every project and every configuration, so the APK holds the fixed version.
+export const GUAVA_PIN = 'com.google.guava:guava:33.7.2-android';
 export const PACKAGING_MARKER = '// fhr-pdf: pinned libpdfium.so (ADR-010 D3.1)';
 export const PACKAGING_BLOCK = `
 ${PACKAGING_MARKER}
@@ -13,6 +16,11 @@ android {
             keepDebugSymbols.add('**/libpdfium.so')
             excludes.add('lib/x86/**')
         }
+    }
+}
+rootProject.allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force('${GUAVA_PIN}')
     }
 }
 `;

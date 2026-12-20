@@ -83,5 +83,13 @@
     "^CJS_",
     "FXJS"
   ],
-  "forbiddenSymbolPatternsNote": "Confirmed on the real symbol lists of the four chromium/8218 libraries, 20 Dec 2026 (686, 685, 686 and 682 exported symbols; the same list from nm and from check-apk-pdfium.mjs): none matches. The provisional pattern 'XFA' was dropped because the libraries export four public C entry points, FPDF_LoadXFA, FPDF_GetXFAPacketCount, FPDF_GetXFAPacketName and FPDF_GetXFAPacketContent, in a build with pdf_enable_xfa = false; they are part of PDFium's public API, not the XFA engine. The XFA engine and V8 are kept out by the build arguments (argsGn, checked by verify-pdfium). Only the C API is exported, so a pattern for the engine's C++ classes (CXFA, CFXJS_, cppgc, v8) is a tripwire for a different library, not proof. ^CJS_ and FXJS were added on the security review (20 Dec 2026): the fxjs bindings, which cannot match an FPDF export."
+  "forbiddenSymbolPatternsNote": "Confirmed on the real symbol lists of the four chromium/8218 libraries, 20 Dec 2026 (686, 685, 686 and 682 exported symbols; the same list from nm and from check-apk-pdfium.mjs): none matches. The provisional pattern 'XFA' was dropped because the libraries export four public C entry points, FPDF_LoadXFA, FPDF_GetXFAPacketCount, FPDF_GetXFAPacketName and FPDF_GetXFAPacketContent, in a build with pdf_enable_xfa = false; they are part of PDFium's public API, not the XFA engine. The XFA engine and V8 are kept out by the build arguments (argsGn, checked by verify-pdfium). Only the C API is exported, so a pattern for the engine's C++ classes (CXFA, CFXJS_, cppgc, v8) is a tripwire for a different library, not proof. ^CJS_ and FXJS were added on the security review (20 Dec 2026): the fxjs bindings, which cannot match an FPDF export.",
+  "dependencyPins": {
+    "com.google.guava:guava": {
+      "version": "33.7.2-android",
+      "replaces": "33.6.0-android (the binding's POM)",
+      "reason": "GHSA-xxph-c9ww-hj94, CVSS 8.2, fixed in 33.7.2-android (Gradle audit, 20 Dec 2026). Forced for all configurations by apps/mobile/plugins/with-pdfium-packaging.ts. Version checked on Maven Central 20 Dec 2026 (https://repo1.maven.org/maven2/com/google/guava/guava/maven-metadata.xml). The binding imports only com.google.common.cache; compile and link against 33.7.2 are UNVERIFIED until CI.",
+      "allowListEntry": false
+    }
+  }
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeBase64, encodeBase64 } from '../modules/fhr-pdf/base64.ts';
 import { parseInspect } from '../modules/fhr-pdf/inspect-format.ts';
 import { bigFile, manyObjects } from '../modules/fhr-pdf/many-objects.ts';
-import { PACKAGING_BLOCK, PACKAGING_MARKER, addPackaging } from '../plugins/with-pdfium-packaging.ts';
+import { GUAVA_PIN, PACKAGING_BLOCK, PACKAGING_MARKER, addPackaging } from '../plugins/with-pdfium-packaging.ts';
 import { SELFTEST_HOST, selfTestIntentFilter } from '../plugins/with-engines-selftest-link.ts';
 
 describe('STORY-006 base64 for the native bridge', () => {
@@ -41,6 +41,7 @@ describe('STORY-006 synthetic PDFs for the measurements', () => {
 describe('STORY-006 the config plugins', () => {
   it('STORY-006 D3.1 the packaging block keeps the first libpdfium.so, does not strip it and ships no x86 library; adding it twice changes nothing', () => {
     expect(PACKAGING_BLOCK).toContain("pickFirsts.add('**/libpdfium.so')"); expect(PACKAGING_BLOCK).toContain("keepDebugSymbols.add('**/libpdfium.so')"); expect(PACKAGING_BLOCK).toContain("excludes.add('lib/x86/**')");
+    expect(GUAVA_PIN).toBe('com.google.guava:guava:33.7.2-android'); expect(PACKAGING_BLOCK).toContain(`resolutionStrategy.force('${GUAVA_PIN}')`);
     const once = addPackaging('android {\n}\n'); expect(once).toContain(PACKAGING_MARKER); expect(addPackaging(once)).toBe(once);
   });
   it('STORY-006 the self-test link opens the E2E scheme with the self-test host only', () => {
