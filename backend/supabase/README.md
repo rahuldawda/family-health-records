@@ -43,6 +43,9 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   account; `under_18` for a date of birth under 18 in India; no date of birth is allowed, FS-1 asks for it). `redeem_invite` refuses a claimed profile that
   is now under 18 (403 `under_18`, nothing created) and writes a `handover` entry besides `join`. A handed-over person who types an under-18 date at FS-1
   is deleted as in STORY-100, but the managed profile is detached (account_id null), not deleted.
+- Slice 4 (S4-4): `public.withdraw_managed_consent` and `undo_managed_consent_withdrawal` (service role; Edge Functions `withdraw-consent`, `undo-consent-withdrawal`), activity actions
+  `consent_withdraw` and `consent_undo`, column `activity_log.consent_record_id`. Design: `docs/adr/ADR-003-addendum-slice4-consent-withdrawal.md`.
+
 - Slice 4 (S4-3): `documents`, `document_pages`, `lab_values` (design: `docs/adr/ADR-003-addendum-slice4-documents.md`). Readable by every member for the
   profiles they can read; INSERT only, for owner and caregiver (any profile with live consent) and member (own profile); no client UPDATE or DELETE yet.
   `documents.uploaded_by` is set by a trigger, `encryption_version` is 0, and each insert writes one `upload` entry to `activity_log` (ids only).

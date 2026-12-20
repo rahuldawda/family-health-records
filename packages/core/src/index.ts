@@ -33,6 +33,10 @@ export { checkEmail } from './email-check.ts';
 export type { EmailProblem } from './email-check.ts';
 export { approvalInitial, approvalReducer } from './approval-state.ts';
 export type { ApprovalAction, ApprovalState } from './approval-state.ts';
+export { personPage, isDenied, undoFailureReason } from './person-page.ts';
+export type { PersonPage } from './person-page.ts';
+export type { WithdrawalDates, WithdrawalPreview, WithdrawnProfile } from './family-api.ts';
+
 export { createGroupGuard } from './group-guard.ts';
 export type { GroupGuard, GroupGuardOptions, GroupSyncResult } from './group-guard.ts';
 

@@ -262,6 +262,15 @@ Note: the 72-hour clock is for the Board's detailed report; user notice has no f
 | 8.6 | "Delete within 30 days" vs one-year log retention | Rule 6(1)(e) and Rule 8(3) say logs and some personal data are kept a year; our deletion promise is 23 days for live data and 30 days including backups | Keep only pseudonymous access logs for one year (DATA_INVENTORY row 25) | Adopt; disclose |
 | 8.7 | Owner as data fiduciary | If the owner runs the service for several families, the personal/domestic exclusion probably does not protect them; the owner may have personal liability under the Act | Run as family-only (relatives) while counsel reviews; add friends' families only after sign-off | Decided OD-009: relatives only until an Indian privacy lawyer reviews; adding friends' families waits for that review |
 
+### 8.9 Withdrawal of a managed person's consent: points for counsel (added 20 Dec 2026, STORY-101 review)
+
+Sources are as in section 0: last checked 19 Dec 2026 on the dpdpa.com mirror; not re-verifiable from the sandbox on 20 Dec.
+- Status: S4-4 only hides the profile; deletion arrives with S4-10. No release of a build with the withdraw or undo screens until S4-10 is merged and verified (the screens promise the dates).
+- Who undoes: only the owner and the profile's creator. The caregiver who withdrew at the person's request cannot cancel, and the owner can reverse a withdrawal with only an attestation that the person agreed. Is that enough?
+- Attestation on withdrawal: today the screen says "Only do this if X asked you to" but nothing is recorded. Should the app record an attestation (like creation) as proof that the person or the parent asked?
+- The consent text for a child says "tell the owner", while the code also lets any caregiver and the recorder withdraw. Align the text at the next text_version.
+- Visibility of the withdrawal entry (owner and creator only) and the evidence left after deletion: DATA_INVENTORY section 6 items 8 and 9.
+
 ## 9. Owner actions from this document
 
 1. Provide a grievance/contact email and name for Rule 9 and Rule 14 (a role address, not a personal one if possible).

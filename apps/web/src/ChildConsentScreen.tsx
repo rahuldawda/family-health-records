@@ -14,6 +14,8 @@ export interface ChildConsentProps {
   onAgree: () => void;
   onCancel: () => void;
   onOk: () => void;
+  /** Recording the agreement again to undo a withdrawal (STORY-101 AC10): Cancel says "Nothing was changed. The withdrawal stands." */
+  undo?: boolean;
 }
 
 /** FS-4 You are adding a child's profile (C10). The title and text are the parental consent text, in file order; nothing is saved before "I agree". */
@@ -23,7 +25,7 @@ export function ChildConsentScreen(p: ChildConsentProps) {
   if (p.notParent) {
     return (
       <main className="page">
-        <p data-testid="child-notparent" role="alert">{t('consent.parental.notParent', { name })}</p>
+        <p data-testid="child-notparent" role="alert">{p.undo ? t('family.withdraw.undoLeft') : t('consent.parental.notParent', { name })}</p>
         <button type="button" className="btn btn-primary" data-testid="child-notparent-ok" onClick={p.onOk}>{t('common.ok')}</button>
       </main>
     );
