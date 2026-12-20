@@ -20,6 +20,19 @@ put blocking questions at the top of their final report, and you resolve or esca
 7. Merge when CI is green. Update `docs/STATUS.md` with the PR link and test evidence, and
    README.md if the setup, layout or commands changed.
 
+## Speed rules (owner, 20 Dec 2026: "agents aren't constantly waiting")
+- **Never idle on CI.** After a push, the next work starts at once; CI is watched in the background and its result is
+  batched into the next push. Keep at most one integration push in flight per branch, but agents keep building.
+- **Test locally first.** Run the local loop (`pnpm test:local`, docs/CI.md) for unit, db, int and Chromium e2e before
+  pushing. Only Android (no KVM in the cloud sandbox) and Firefox/WebKit depend on CI.
+- **Small PRs that merge on their own.** A slice is several PRs, each built, tested and merged separately.
+- **Protected-test maintenance, fast path.** The owning QA agent writes an amend script with `--check`; the team lead
+  lifts, applies, restores and protects in one step, with no separate qa-lead approval, when the edit only:
+  adds or lengthens a wait on a real readiness signal; fixes a selector or test id to match the UI contract;
+  changes test data without changing what is asserted; scopes a query to the test's own rows; or edits comments.
+  Anything that removes, loosens or changes an assertion or an expected value still needs the qa-lead first. The
+  qa-lead reviews fast-path edits afterwards, in batch.
+
 ## Brief template
 ```
 Goal: <one sentence>
