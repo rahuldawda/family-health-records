@@ -7,7 +7,7 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, syncGroupMembership, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log } from '@fhr/core';
@@ -15,6 +15,7 @@ import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { CalmHost } from './CalmHost.tsx';
+import { useOnline } from './useOnline.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -26,13 +27,14 @@ import { LockScreen } from './LockScreen.tsx';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
+import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
 import { screenAfterSignedOut } from './auth-route.ts';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
-import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, groupStore, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -60,6 +62,7 @@ const authPort: AuthPort = {
 
 export function AppRoot() {
   const { t } = useTranslation();
+  const online = useOnline();
   const [screen, setScreen] = useState<ScreenName>('boot');
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
@@ -101,6 +104,21 @@ export function AppRoot() {
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
+  // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
+  // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
+  const syncGroup = useCallback(async () => {
+    await syncGroupMembership({
+      load: groupStore.load, save: groupStore.save, clear: groupStore.clear,
+      accountId: async () => { const tk = await accessToken(); return tk ? accountIdFromToken(tk) : null; },
+      readState: async () => {
+        const r = await familyApi.loadGroupState(await accessToken());
+        if (!r.ok) throw Object.assign(new Error('not read'), { status: r.status }); // the status lets a 401 or 403 reach the guard
+        return r.state;
+      },
+      signOut: async () => { await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('removed'); },
+      now: () => new Date().toISOString(),
+    });
+  }, [setIn]);
   const leaveInvite = useCallback(() => { setInvite(clearInvite); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
 
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
@@ -141,14 +159,14 @@ export function AppRoot() {
     const token = await accessToken();
     const r = token ? await familyApi.getAboutYou(token) : null;
     if (!r || !r.ok) { setGate({ failed: true }); return; }
-    if (r.about.confirmed) { await afterAbout(uiRef.current); return; }
+    if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
     setAbout({
       name: r.about.fullName, handover: parts !== null, status: 'idle',
       date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
     });
     setScreen('aboutYou');
-  }, [afterAbout]);
+  }, [afterAbout, syncGroup]);
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
@@ -219,6 +237,12 @@ export function AppRoot() {
     });
     return () => sub.remove();
   }, [lock]);
+
+  // The phone checks its family again whenever the app comes back to the front.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && signedInRef.current) void syncGroup(); });
+    return () => sub.remove();
+  }, [syncGroup]);
 
   // Told before the first tap: when the lock screen opens, check whether the phone still has a screen lock. Only 'none' means it has not;
   // an unknown level is never read as "no lock".
@@ -355,6 +379,8 @@ export function AppRoot() {
     body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
+  } else if (screen === 'removed') {
+    body = <RemovedScreen onOk={() => setScreen('signin')} />;
   } else if (screen === 'inviteOnly') {
     body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
   } else if (screen === 'useInvite') {
@@ -387,14 +413,14 @@ export function AppRoot() {
   } else if (screen === 'aboutYou') {
     body = (
       <AboutYouScreen
-        key={about.status === 'under_18' ? 'refused' : 'form'} initialName={about.name} initialDate={about.date} handover={about.handover} status={about.status}
+        online={online} key={about.status === 'under_18' ? 'refused' : 'form'} initialName={about.name} initialDate={about.date} handover={about.handover} status={about.status}
         today={todayInIndia(new Date())} onContinue={(v) => void saveAbout(v)} onOk={() => { refusedRef.current = false; setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); }}
       />
     );
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={screen} api={familyApi} token={accessToken} start={screen} onExit={() => setScreen('more')} />;
+    body = <FamilyFlow key={screen} online={online} api={familyApi} token={accessToken} start={screen} onExit={() => setScreen('more')} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -419,7 +445,7 @@ export function AppRoot() {
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
     body = look.mode === 'calm'
-      ? <CalmHost api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
+      ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
       : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   }
 

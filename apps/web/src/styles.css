@@ -169,6 +169,17 @@ body { overflow-wrap: anywhere; }
 .dialog-native { border: 0; padding: var(--space-5); max-width: 32rem; width: calc(100% - 2 * var(--space-4)); }
 .dialog-native::backdrop { background: rgba(0, 0, 0, 0.4); }
 
+
+/* STORY-068, STORY-069: error-styled outlined button (Remove), and the two cards of the leave page (side by side from 768) */
+.leave-columns { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+.leave-card { padding: var(--space-4); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); }
+.leave-card h2 { margin-top: 0; }
+.leave-request { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-outline-variant); }
+@media (min-width: 48rem) { .leave-columns { grid-template-columns: 1fr 1fr; } }
+
+/* native modal dialogs (STORY-068, STORY-069, STORY-101) */
+.dialog-native { box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); max-width: 32rem; max-height: 100%; overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-on-surface); }
+.dialog-native h2 { margin-top: 0; }
 /* CM-1 (STORY-072): two choice cards, stacked at 360, side by side from 768; at least 12rem tall; the picture is drawn from shapes, with no words in it. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .look-set { border: 0; margin: 0; padding: 0; min-width: 0; }

@@ -2,7 +2,7 @@
 // EXPO_PUBLIC_* values, which Metro inlines only when read as literal `process.env.EXPO_PUBLIC_*` expressions.
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import { createBackend, createFamilyApi } from '@fhr/core';
+import { createBackend, createFamilyApi, type KnownGroup } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
 import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
@@ -34,4 +34,21 @@ const LOCK_KEY = 'fhr_applock';
 export const lockPreference = {
   async load(): Promise<boolean> { try { return (await SecureStore.getItemAsync(LOCK_KEY)) === '1'; } catch { return true; /* fail closed */ } },
   async save(on: boolean): Promise<void> { await SecureStore.setItemAsync(LOCK_KEY, on ? '1' : '0'); },
+};
+
+// The group this phone knew when the person last used it (STORY-069 AC2): two ids and a time, no names, no health data. The phone compares it with what the server
+// says on the next sync. Unreadable or half-written is "nothing recorded", which only means the next sync records it again.
+const GROUP_KEY = 'fhr_group';
+export const groupStore = {
+  async load(): Promise<KnownGroup | null> {
+    try {
+      const raw = await SecureStore.getItemAsync(GROUP_KEY);
+      const v: unknown = raw ? JSON.parse(raw) : null;
+      if (typeof v !== 'object' || v === null) return null;
+      const { accountId, groupId, since } = v as Record<string, unknown>;
+      return typeof accountId === 'string' && typeof groupId === 'string' && typeof since === 'string' ? { accountId, groupId, since } : null;
+    } catch { return null; }
+  },
+  async save(k: KnownGroup): Promise<void> { await SecureStore.setItemAsync(GROUP_KEY, JSON.stringify(k)); },
+  async clear(): Promise<void> { await SecureStore.deleteItemAsync(GROUP_KEY); },
 };
