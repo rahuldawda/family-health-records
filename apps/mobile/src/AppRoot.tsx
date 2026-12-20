@@ -434,7 +434,7 @@ export function AppRoot() {
     );
   } else if (screen === 'settings') {
     body = (
-      <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
+      <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
         onOpenPrivacy={() => { setConsentRec(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
       />

@@ -9,6 +9,12 @@ import { byId, text } from './helpers/html.ts';
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 
 describe('STORY-068 CM-5 Calm Settings row', () => {
+  it('STORY-068 CM-5 while the role is read, a Loading line takes the place of the rows below, and neither Leave the family nor Sign out is there to be tapped yet', () => {
+    const html = render(<SettingsScreen uiMode="calm" roleLoading showLeave onSignOut={() => {}} />);
+    expect(text(byId(html, 'settings-role-loading'))).toBe('Loading...');
+    expect(byId(html, 'settings-leave')).toBeNull();
+    expect(byId(html, 'signout-button')).toBeNull();
+  });
   it('STORY-068 CM-5 the row says "Leave the family" and opens /family/leave', () => {
     const html = render(<SettingsScreen uiMode="calm" showLeave onSignOut={() => {}} />);
     expect(text(byId(html, 'settings-leave'))).toBe('Leave the family');

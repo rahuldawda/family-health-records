@@ -3,15 +3,15 @@ import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { CalmIcon } from './CalmIcons.tsx';
-import { BackButton, Button, Title, useColors, useScale } from './kit.tsx';
+import { BackButton, Body, Button, Title, useColors, useScale } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
 
 /** Settings (SC-5): a title, Back at the top like every other screen, How the app looks, Lock the app and Your privacy. */
-export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & { onBack: () => void; onOpenPrivacy: () => void; uiMode?: UiMode; onOpenLook?: () => void; onSignOut?: () => void; /** Calm only: "Leave the family" (CM-5, STORY-068), for a role that may leave. */ onLeave?: () => void }) {
+export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & { onBack: () => void; onOpenPrivacy: () => void; uiMode?: UiMode; onOpenLook?: () => void; onSignOut?: () => void; /** Calm only: "Leave the family" (CM-5, STORY-068), for a role that may leave. */ onLeave?: () => void; /** Calm only: the role is still being read. The rows from Leave the family down wait, so nothing moves under a finger once it is known. */ roleLoading?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
-  const { onBack, onOpenPrivacy, uiMode = 'standard', onOpenLook, onSignOut, onLeave, ...lock } = p;
+  const { onBack, onOpenPrivacy, uiMode = 'standard', onOpenLook, onSignOut, onLeave, roleLoading = false, ...lock } = p;
   return (
     <LockSettings
       {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}
@@ -29,8 +29,9 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
       ) : null}
     >
       <Button kind="outlined" testID="settings-privacy" onPress={onOpenPrivacy} icon={t('common.iconInfo')} label={t('settings.yourPrivacy')} />
-      {onLeave ? <Button kind="outlined" testID="settings-leave" onPress={onLeave} label={t('family.list.leave.label')} /> : null}
-      {onSignOut ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
+      {roleLoading ? <Body testID="settings-role-loading" muted live>{t('common.loading')}</Body> : null}
+      {onLeave && !roleLoading ? <Button kind="outlined" testID="settings-leave" onPress={onLeave} icon={t('common.iconLeave')} label={t('family.list.leave.label')} /> : null}
+      {onSignOut && !roleLoading ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
     </LockSettings>
   );
 }

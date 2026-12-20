@@ -287,7 +287,7 @@ export function App({ s }: { s: Services }) {
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
     return <AppNav route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
-  if (route === 'settings') return <SettingsScreen uiMode={look.mode} showLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'owner'} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} />;
+  if (route === 'settings') return <SettingsScreen uiMode={look.mode} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} showLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner'} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
   return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
 }
