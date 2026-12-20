@@ -39,8 +39,16 @@ tags:
       id: leave-stays
     direction: DOWN
     timeout: 20000
+# Whole on screen is not enough: the pinned footer must not sit over the text. "above" compares bounds, so a line under the footer fails here.
+# If this fails at 2.0 the footer overlaps the content: an app defect, to be reported, not worked around.
 - assertVisible:
     id: leave-stays
+    above:
+      id: leave-confirm
+- assertVisible:
+    id: leave-goes
+    above:
+      id: leave-confirm
 - scrollUntilVisible:
     element:
       id: leave-confirm
