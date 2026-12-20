@@ -21,8 +21,11 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 | --- | --- |
 | `.github/workflows/ci.yml` | The `changes` job, the eight required jobs and `report-failure`. Triggers: `pull_request`, `push` to `main`, and a nightly `schedule`. |
 | `.github/actions/setup/action.yml` | Local composite action: pnpm, Node (from `.nvmrc`), pnpm store cache, Turborepo cache, `pnpm install --frozen-lockfile`. |
+| `.github/actions/minio-image/action.yml` | Local composite action: restores or builds the cache of the pinned MinIO image ("S3 stand-in: MinIO"). |
 | `.github/dependabot.yml` | Weekly grouped updates: npm (root workspace and `fixtures/generator`) and GitHub Actions. |
 | `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs` (with `check-migrations.mjs`), `telemetry-trap.sh` (CLI telemetry proof). |
+
+| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof), `minio.sh`, `minio-image.txt` and `s3-sigv4.mjs` (the S3 stand-in). |
 
 ## Rules every job follows
 - `permissions: {}` at the top of the workflow. Each job grants `contents: read` only; `security` also gets
@@ -306,8 +309,8 @@ and lower the `android` `timeout-minutes` from 25 to 20.
 
 ### `scripts/ci/check-ports.sh`: ports before the stack starts
 Run 50578273138 failed on fresh `ubuntu-latest` runners with "address already in use" (the stand-in on 54990 in `web-e2e`, Supabase's inbucket on 54324 in `functions` and `db`). `scripts/ci/start-supabase.sh` (used by `db`, `functions`, `web-e2e` and `android` instead of a bare `supabase start`) runs this check first.
-- Ports: 54320 to 54327 and 54329 (Supabase CLI defaults in `backend/supabase/config.toml`, including 54325 and 54326, the commented inbucket mail ports), 8083 (function inspector), 54990 (the stand-in), 4173 (web preview), 19000 and 54399 (the backup test's MinIO and restore database). Keep the list in step with `config.toml` and the scripts.
-- For each taken port it prints the holder from `ss -ltnp` (process name and pid, nothing else). It stops the holder only if it is ours: a container named `supabase_*` or `fhr-standin*` (`docker rm -f`), or a process whose command line names `standin-oidc.ts` (kill). Anything else fails the job with `::error title=Port <n> is in use::` naming the port and the process. It re-checks after stopping something, and fails if `ss` is missing. Tested here with a stub `ss` for the "not ours" path; the container and kill paths and real `ss` output are untested (no `ss` or Docker in this session).
+- Ports: 54320 to 54327 and 54329 (Supabase CLI defaults in `backend/supabase/config.toml`, including 54325 and 54326, the commented inbucket mail ports), 8083 (function inspector), 54990 (the stand-in), 54991 (the S3 stand-in, MinIO), 4173 (web preview), 19000 and 54399 (the backup test's MinIO and restore database). Keep the list in step with `config.toml` and the scripts.
+- For each taken port it prints the holder from `ss -ltnp` (process name and pid, nothing else). It stops the holder only if it is ours: a container named `supabase_*`, `fhr-standin*` or `fhr-minio*` (`docker rm -f`), or a process whose command line names `standin-oidc.ts` (kill). Anything else fails the job with `::error title=Port <n> is in use::` naming the port and the process. It re-checks after stopping something, and fails if `ss` is missing. Tested here with a stub `ss` for the "not ours" path; the container and kill paths and real `ss` output are untested (no `ss` or Docker in this session).
 - **Cause found (run 50584763651, `web-e2e`):** the check ran at 05:13:40 and found all 14 ports free; at 05:14:36, 11 s after "Starting database...", `supabase start` failed with `failed to bind host port 0.0.0.0:54322/tcp: address already in use`. Every port we bind (54320 to 54329, 54990, 4173, 19000, 54399) lies inside Linux's ephemeral source-port range (default `net.ipv4.ip_local_port_range` 32768 to 60999). While the stack's images are pulled and its containers start, an outgoing connection can be given one of these as its local port, and `bind()` then fails for as long as that connection lives. A check of listening sockets cannot see that, which is why the check passed. The earlier failures fit: 54324 and 54990 in run 50578273138, both within seconds of "Starting containers...". This is the most likely cause from the logs; the connection that held 54322 was not captured, so it is not proven.
 - **Fix:** `check-ports.sh` now reserves our ports with `sysctl net.ipv4.ip_local_reserved_ports` (the kernel then never picks them as source ports; an explicit `bind()` still works), and also waits up to 60 s for a connection that already uses one of them as its local port. `start-supabase.sh` adds diagnostics after a failed start (`docker ps -a`, `ss -tanp` for our ports, the port range) and **one** retry, only when the output has the exact `failed to bind host port ...: address already in use` error (`supabase stop --no-backup`, remove `supabase_*` leftovers, check the ports, start again). Any other failure, and a second bind failure, fails the job. Tested here with stub `supabase`, `docker` and `ss` programs for the retry, the second failure, another error and success; the reservation was set and read back with real `sysctl`. Not tested on a runner.
 
@@ -873,3 +876,52 @@ const r = http.post(STANDIN_URL + '/__identity', { headers: { 'content-type': 'a
 if (!r.ok) throw new Error('stand-in refused the identity switch: HTTP ' + r.status)
 ```
 The identity is then set before the tap, with no app link and no race. `fhr-e2e://identity` stays for the STORY-085 flow that tests the link handler itself.
+
+## S3 stand-in: MinIO (devops-release, 20 Dec 2026; for STORY-063 signed links and STORY-099 routing between R2 and B2)
+
+The storage tests (S4-7, contract in `docs/testing/SLICE4B_ACCEPTANCE.md`) need an S3-compatible server behind both providers. CI and the local loop start one MinIO with two buckets. `scripts/ci/minio.sh` does it; the `functions` job calls it, and `pnpm test:local int` calls the same script.
+
+### Commands
+```
+bash scripts/ci/minio.sh start --functions-env <file> --test-env <file>   # needs the Supabase stack up; prints the endpoint
+bash scripts/ci/minio.sh stop                                              # removes the container and its data volume
+bash scripts/ci/minio.sh seed <tar> | load <tar>                           # the CI image cache
+pnpm test:local int                                                        # starts and stops it with the rest (and --keep leaves it up; --down stops it)
+node scripts/ci/s3-sigv4.mjs presign PUT|GET <endpoint> <bucket> <key> [seconds]   # a presigned URL by hand (S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY from the env)
+```
+
+### What it starts
+- **Image:** `scripts/ci/minio-image.txt`, pinned by digest: `bitnamilegacy/minio:2025.7.23-debian-12-r5@sha256:6dabb4a2...`. **Not the official image:** `minio/minio` is gone from Docker Hub (`GET hub.docker.com/v2/repositories/minio/minio/` answers 404, checked 20 Dec 2026), and the upstream README now says "THIS REPOSITORY IS NO LONGER MAINTAINED" and that the community edition is source-only (https://raw.githubusercontent.com/minio/minio/master/README.md, read 20 Dec 2026). The official registry for legacy images, `quay.io`, is not reachable from the cloud sandbox (proxy answers 403), so I could not verify a digest there. The digest above was read from Docker Hub's registry API today (`GET https://registry-1.docker.io/v2/bitnamilegacy/minio/manifests/2025.7.23-debian-12-r5`, header `docker-content-digest`, manifest list) and is the same image `ops/test/run-local-pipeline.sh` already pins; change both together. It is a frozen, unpatched build used only as a throw-away test server on a bridge address with random keys. A replacement (Garage, SeaweedFS, RustFS) is a decision for the team lead.
+- **Network:** published on the Supabase Docker network's gateway address (for example `172.18.0.1:54991`), not on `0.0.0.0` and not on a public interface. `127.0.0.1` is wrong for this purpose: in the edge runtime container it is the container itself, and a presigned URL names the host it was signed for, so the runner's tests and the functions must use one address. Checked here: the gateway answers from the host and from a container on the Supabase network; `127.0.0.1:54991` from that container is refused.
+- **Credentials:** `MINIO_ROOT_USER` (`fhr` plus 12 hex) and `MINIO_ROOT_PASSWORD` (32 hex) are random per run, masked in the log, written only to a mode-600 file outside the repository (`$RUNNER_TEMP/minio-functions.env`) that `serve-functions.sh` appends to the functions env file (`MINIO_ENV_FILE`). The test process gets no key.
+- **Buckets:** `fhr-test-r2-docs` (stands for R2) and `fhr-test-b2-docs` (B2 `documents-overflow`), created by `s3-sigv4.mjs create-bucket` (a 90-line SigV4 signer; no `mc` image). Private: the script fails if an anonymous GET of a bucket or an object does not answer 403. The data volume is anonymous and is removed with the container.
+- **Readiness:** the Bitnami entrypoint starts MinIO in the background for its own setup and stops it about 5 s later; the script waits for the log line `** Starting MinIO **` and then for `/minio/health/live`, bound 60 s. About 8 s in total on a warm image.
+- **Cache and pulls:** `.github/actions/minio-image` restores a tarball (key `minio-image-v1-<hash of minio-image.txt>`); on a miss it pulls through `scripts/ci/retry.sh --class registry` and saves the cache (`actions/cache/restore` and `save`, the SHAs the Supabase image cache uses). Any failure there is a warning only: `minio.sh start` pulls for itself.
+- **Telemetry:** none, and I checked the source (https://raw.githubusercontent.com/minio/minio/master, `cmd/common-main.go`, `cmd/server-main.go`, `internal/config/callhome/callhome.go`, `internal/config/constants.go`, read 20 Dec 2026). The server checks for updates against `dl.min.io` at start unless `MINIO_UPDATE=off`; call-home is off by default (`enable` default `off`, needs a SUBNET registration) and is set off explicitly with `MINIO_CALLHOME_ENABLE=off`; `MINIO_BROWSER=off` serves no console. All three are set. Observed here: the container had no established outbound TCP connection after start and the log shows no outbound request. The CLI telemetry trap does not cover this container (it only redirects names on the runner).
+- **Presign check (here, real MinIO, 20 Dec 2026):** a presigned PUT answered 200, a presigned GET returned the bytes, the same URL with the other bucket's name 403, an anonymous GET 403, and the GET URL after its 3-second expiry 403.
+
+### Names the functions and tests use
+The functions read these from their env file (`minio.sh --functions-env`). The names are the nine ADR-004 secrets plus `R2_ROUTING_THRESHOLD_BYTES`, `SIGNED_URL_TTL_SECONDS` and the two CI-only overrides `R2_S3_ENDPOINT` (replaces the host derived from `R2_ACCOUNT_ID`) and `R2_REGION`, as the backend's `docs/adr/ADR-004-addendum-slice4-storage.md` and `_shared/s3.ts` on `origin/feat/s4-7-storage-links-be` @ 7e5b229 define them (checked against that branch). Links are path-style (`http://host:port/<bucket>/<key>`).
+
+| Name | Value in CI and the local loop | Who reads it |
+| --- | --- | --- |
+| `R2_ACCOUNT_ID` | `minio-local` (unused when `R2_S3_ENDPOINT` is set) | functions |
+| `R2_S3_ENDPOINT` | `http://<gateway>:54991` | functions |
+| `R2_REGION` | `us-east-1` (MinIO accepts any region while none is configured) | functions |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | the random MinIO user and password | functions |
+| `R2_BUCKET` | `fhr-test-r2-docs` | functions and tests |
+| `B2_S3_ENDPOINT`, `B2_REGION` | `http://<gateway>:54991`, `us-east-1` | functions |
+| `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY` | the same random user and password | functions |
+| `B2_DOCS_BUCKET` | `fhr-test-b2-docs` | functions and tests |
+| `R2_ROUTING_THRESHOLD_BYTES` | `5000000` (any value works for the tests; override with `FHR_R2_ROUTING_THRESHOLD_BYTES`) | functions and tests |
+| `SIGNED_URL_TTL_SECONDS` | `3` | functions and tests |
+| `FUNCTIONS_LOG_FILE` | `$RUNNER_TEMP/functions-serve.log` (CI), `/tmp/fhr-local-<uid>/logs/functions-serve.log` (local) | tests |
+
+The test process gets `R2_BUCKET`, `B2_DOCS_BUCKET`, `R2_ROUTING_THRESHOLD_BYTES`, `SIGNED_URL_TTL_SECONDS` (`$RUNNER_TEMP/minio-test.env` into `GITHUB_ENV`; sourced by `test-local.sh`) and `FUNCTIONS_LOG_FILE` (`serve-functions.sh` also writes it to `GITHUB_ENV`). MinIO's keys never appear in `.github` secrets: the repository holds none for this.
+
+### Where it sits in the `functions` job
+After the stand-in and trust shim, before the throwaway job secrets and `serve-functions.sh`, so the Supabase network exists and the functions start with the S3 settings. A failed job prints the last 40 lines of the MinIO log. Cost: about 8 s on a warm image plus the image pull on a cold cache (not yet measured on a runner).
+
+### Not verified
+- The CI wiring has not run on a runner (no PR yet). The script was run against the real image here with the host on `127.0.0.1` and with the Supabase network's gateway; `pnpm test:local int` end to end was not run, because another session's stack was up and the loop's lock is shared.
+- Whether the backend's presigner works against MinIO (path-style, region, `X-Amz-Expires` of 3 s) is for the S4-7 tests to show.

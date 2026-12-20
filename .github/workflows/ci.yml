@@ -190,7 +190,7 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/test-retry.sh
-          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs
+          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs
       - name: i18n key check
         if: needs.changes.outputs.lint_types != 'false'
         run: node packages/i18n/src/check-keys.ts
@@ -459,6 +459,20 @@ jobs:
         run: bash scripts/ci/wait-for-auth.sh
       - if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh mark "stand-in and trust shim"
+      # S3 stand-in for Cloudflare R2 and Backblaze B2 (STORY-063, STORY-099; docs/CI.md, "S3 stand-in: MinIO"): one MinIO, two private buckets, random
+      # keys, no telemetry. It listens on the Supabase network's gateway address (the runner's tests and the edge runtime container both reach it), not on
+      # a public interface. The image is pinned by digest (scripts/ci/minio-image.txt) and cached like the Supabase images.
+      - if: needs.changes.outputs.functions != 'false'
+        uses: ./.github/actions/minio-image
+      - name: Start MinIO (S3 stand-in for R2 and B2)
+        timeout-minutes: 3
+        if: needs.changes.outputs.functions != 'false'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
+          cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
+      - if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/timing.sh mark "minio"
       # The two secrets exist only for this run: random, masked, and written to a file outside the repo.
       - name: Generate throwaway job secrets
         if: needs.changes.outputs.functions != 'false'
@@ -476,6 +490,7 @@ jobs:
         if: needs.changes.outputs.functions != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+          MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
         run: |
           set -euo pipefail
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
@@ -498,6 +513,9 @@ jobs:
       - name: Serve log on failure
         if: failure() && needs.changes.outputs.functions != 'false'
         run: tail -n 60 "${FUNCTIONS_LOG_FILE}" || true
+      - name: MinIO log on failure
+        if: failure() && needs.changes.outputs.functions != 'false'
+        run: docker logs --tail 40 fhr-minio-s3 2>&1 | sed 's/\x1b\[[0-9;]*m//g' || true
       - if: always() && needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh summary
 
