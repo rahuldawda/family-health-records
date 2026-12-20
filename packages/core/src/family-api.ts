@@ -33,6 +33,15 @@ export interface NewProfile {
   consent: { textVersion: string; method: AgreementMethod; attested: boolean };
 }
 
+/** The three dates of a consent withdrawal, as the server worked them out (OD-012), as the server's timestamps. The app never calculates them; screens only format them (the day in India). */
+export interface WithdrawalDates { undoUntil: string; deleteBy: string; backupsGoneBy: string }
+export interface WithdrawalPreview extends WithdrawalDates { hasOpenInvite: boolean }
+export interface WithdrawnProfile extends WithdrawalDates { profileId: string; canUndo: boolean }
+
+function datesOf(j: Record<string, unknown>): WithdrawalDates {
+  return { undoUntil: str(j.undo_until), deleteBy: str(j.delete_by), backupsGoneBy: str(j.backups_gone_by) };
+}
+
 export function createFamilyApi(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
@@ -166,7 +175,7 @@ export function createFamilyApi(o: BackendOptions) {
     /** The caller's family as RLS shows it: memberships and profiles. Nothing is filtered here. */
     async loadFamilyRows(accessToken: string): Promise<FamilyResult<{ memberships: MembershipRow[]; profiles: ProfileRow[] }>> {
       const m = await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken);
-      const p = await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at', accessToken);
+      const p = await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at,relationship', accessToken);
       if (!m.ok || !p.ok || !Array.isArray(m.json) || !Array.isArray(p.json)) return { ok: false, status: m.ok ? p.status : m.status, code: m.status === 0 || p.status === 0 ? 'offline' : 'failed' };
       return { ok: true, memberships: m.json as MembershipRow[], profiles: p.json as ProfileRow[] };
     },
@@ -177,6 +186,35 @@ export function createFamilyApi(o: BackendOptions) {
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
       const all = r.json as ActivityRowRaw[];
       return { ok: true, rows: all.slice(0, i.limit), hasMore: all.length > i.limit };
+    },
+    /** `withdraw-consent` (STORY-101): hides the profile now; answers the server's three dates. Codes: forbidden, not_found, invalid_target. */
+    async withdrawConsent(accessToken: string, profileId: string): Promise<FamilyResult<{ dates: WithdrawalDates }>> {
+      const r = await post('withdraw-consent', accessToken, { profile_id: profileId });
+      if (!r.ok) return fail(r);
+      return { ok: true, dates: datesOf(r.json) };
+    },
+    /** `withdraw-consent-preview` (STORY-101): the same three dates as of now, and whether an open invite would stop working, without changing anything. */
+    async previewWithdrawal(accessToken: string, profileId: string): Promise<FamilyResult<{ preview: WithdrawalPreview }>> {
+      const r = await post('withdraw-consent-preview', accessToken, { profile_id: profileId });
+      if (!r.ok) return fail(r);
+      return { ok: true, preview: { ...datesOf(r.json), hasOpenInvite: r.json.has_open_invite === true } };
+    },
+    /** `undo-consent-withdrawal` (STORY-101 AC10): the recording steps again. Codes: forbidden, not_withdrawn, undo_expired, consent_missing. */
+    async undoWithdrawal(accessToken: string, i: { profileId: string; method: 'oral' | 'signed_form' | 'button'; attested: boolean }): Promise<FamilyResult<object>> {
+      const r = await post('undo-consent-withdrawal', accessToken, { profile_id: i.profileId, method: i.method, attested: i.attested });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `list-withdrawn-profiles` (STORY-101): the withdrawn profiles the caller may see (the owner and the creator), with the server's dates and whether the caller may still undo. */
+    async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
+      const r = await post('list-withdrawn-profiles', accessToken, {});
+      if (!r.ok) return fail(r);
+      const rows = Array.isArray(r.json.profiles) ? r.json.profiles : [];
+      return { ok: true, withdrawn: rows.filter(isRecord).map((x) => ({ profileId: str(x.profile_id), canUndo: x.can_undo === true, ...datesOf(x) })) };
+    },
+    /** The profile ids this account recorded a managed consent for (RLS shows a person only their own consent rows): the recorder may withdraw whatever their role is now. */
+    async recordedProfiles(accessToken: string): Promise<string[]> {
+      const r = await get('consent_records?select=subject_profile_id&kind=in.(managed_adult,parental)', accessToken);
+      return r.ok && Array.isArray(r.json) ? r.json.filter(isRecord).map((x) => str(x.subject_profile_id)).filter(Boolean) : [];
     },
     /** The account's own look (RLS lets a person read only their own accounts row). Null when it could not be read. */
     async readUiMode(accessToken: string, accountId: string): Promise<{ mode: 'standard' | 'calm'; chosen: boolean } | null> {

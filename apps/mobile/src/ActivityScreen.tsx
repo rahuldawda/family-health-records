@@ -29,6 +29,8 @@ export function ActivityScreen(p: ActivityScreenProps) {
     const subject = e.subject && 'name' in e.subject ? e.subject.name : t('activity.someone');
     if (e.action === 'invite') return t('activity.invite', { actor });
     if (e.action === 'join') return t('activity.join', { actor });
+    if (e.action === 'consent_withdraw') return t('activity.consentWithdraw', { actor });
+    if (e.action === 'consent_undo') return t('activity.consentUndo', { actor });
     if (e.action === 'handover') return t('activity.handover', { actor });
     if (e.action === 'leave') return t('activity.leave', { actor });
     if (e.action === 'remove') return t('activity.remove', { actor });

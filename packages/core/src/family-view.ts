@@ -5,12 +5,20 @@ import { isEighteenOrOver } from './age.ts';
 
 export type RoleWord = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface MembershipRow { account_id: string; group_id: string; role: RoleWord; own_profile_id: string | null }
-export interface ProfileRow { id: string; full_name: string; date_of_birth: string | null; account_id: string | null; managed_by: string | null; approved_at: string | null }
+export interface ProfileRow { id: string; full_name: string; date_of_birth: string | null; account_id: string | null; managed_by: string | null; approved_at: string | null; relationship?: string | null }
 export interface ActivityRowRaw {
   id: string; at: string; action: string; actor_account_id: string | null; target_account_id: string | null; new_role: string | null;
 }
 
-export interface FamilyPersonView { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean }
+export interface FamilyPersonView {
+  id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean;
+  /** The relationship word the server holds (parent, spouse_or_partner, child, sibling, grandparent, other), for the person page. */
+  relationship?: string;
+  /** This account added the profile (managed_by): with the owner, the only people who see a withdrawn profile and may undo it. */
+  createdByYou?: boolean;
+  /** Consent was withdrawn and the profile is waiting to be deleted (only the owner and the creator see it then). Set by the app from the server's list. */
+  withdrawn?: boolean;
+}
 export interface RoleMemberView { id: string; name: string; role: RoleWord; isYou?: boolean }
 export interface FamilyView {
   groupId: string;
@@ -49,7 +57,7 @@ export function buildFamily(rows: { memberships: MembershipRow[]; profiles: Prof
     if (p) nameOfAccount.set(m.account_id, p.full_name);
   }
   const people: FamilyPersonView[] = rows.profiles.map((p) => ({
-    id: p.id, name: p.full_name, age: ageInYears(p.date_of_birth, today), isYou: p.id === mine.own_profile_id || undefined, hasSignIn: p.account_id !== null,
+    id: p.id, name: p.full_name, age: ageInYears(p.date_of_birth, today), isYou: p.id === mine.own_profile_id || undefined, hasSignIn: p.account_id !== null, relationship: p.relationship ?? undefined, createdByYou: p.managed_by === accountId || undefined,
     // A managed profile with no approval stamp is a child waiting for the owner (RLS shows it only to its creator and the owner).
     waiting: p.account_id === null && p.approved_at === null && p.date_of_birth !== null && !isEighteenOrOver(p.date_of_birth, today) || undefined,
   }));

@@ -188,18 +188,18 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   );
 }
 
-type Kind = 'primary' | 'outlined' | 'text' | 'danger';
-/** `danger` is the outlined button in the error colour (Remove from family): never filled, so a filled button stays the safe main action. */
-export function Button({ kind, label, onPress, testID, disabled, icon, hint }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+type Kind = 'primary' | 'outlined' | 'text';
+export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const c = useColors();
   const sc = useScale();
-  const bg = kind === 'primary' ? c.primary : 'transparent';
-  const fg = kind === 'primary' ? c.onPrimary : kind === 'danger' ? c.error : c.primary;
+  const accent = danger ? c.error : c.primary;
+  const bg = kind === 'primary' ? accent : 'transparent';
+  const fg = kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled ? undefined : onPress}
-      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'danger' ? c.error : c.primary, opacity: disabled ? 0.7 : 1 }]}
+      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent, opacity: disabled ? 0.7 : 1 }]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>

@@ -15,7 +15,7 @@ export function RoleSheet({ name, current, onPick, onClose, onRemove, online = t
       {onRemove ? (
         <>
           {!online ? <Body testID="role-remove-reason" muted live>{t('family.needsConnection')}</Body> : null}
-          <Button kind="danger" testID="role-remove" label={t('family.remove.cta')} disabled={!online} onPress={onRemove} />
+          <Button kind="outlined" danger testID="role-remove" label={t('family.remove.cta')} disabled={!online} onPress={onRemove} />
         </>
       ) : null}
       <Button kind="text" label={t('family.roles.close')} onPress={onClose} />

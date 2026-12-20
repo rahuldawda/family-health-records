@@ -29,6 +29,9 @@ export const DB_STATUS: Record<string, number> = {
   invalid_email: 400,
   owner_must_transfer: 409,
   not_pending: 409,
+  not_withdrawn: 409,
+  undo_expired: 409,
+
   deployment_full: 409,
   invite_not_allowed: 403,
 };

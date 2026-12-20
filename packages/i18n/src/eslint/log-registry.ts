@@ -20,17 +20,75 @@ function literals(n: Node | undefined): string[] | null {
   return null;
 }
 
+const LOGGER_SOURCE = /^@fhr\/core$|(?:^|\/)(?:logger|log)(?:\.ts)?$/;
+const LOGGER_ONLY = new Set(['createLogger', 'formatLogLine', 'ALLOWED_LOG_FIELDS']);
+
+interface Variable { defs: { type: string; node: Node; parent?: Node }[]; scope?: unknown }
+interface Scope { set: Map<string, Variable>; upper: Scope | null }
+interface Ctx extends Context { sourceCode: { getScope(n: Node): Scope } }
+
+/** What an identifier is bound to when it is an import: the exported name and the module. Null for anything else (a local `log`, a parameter, a global). */
+function importOf(context: Ctx, id: Node): { imported: string; source: string } | null {
+  let scope: Scope | null = context.sourceCode.getScope(id);
+  while (scope) {
+    const v = scope.set.get(id.name as string);
+    if (v) {
+      const d = v.defs[0];
+      if (!d || d.type !== 'ImportBinding' || d.node.type !== 'ImportSpecifier') return null;
+      const imported = d.node.imported as Node;
+      return { imported: (imported.name ?? imported.value) as string, source: (d.parent?.source as Node | undefined)?.value as string };
+    }
+    scope = scope.upper;
+  }
+  return null;
+}
+const isLoggerLog = (b: { imported: string; source: string } | null): boolean => b !== null && b.imported === 'log' && LOGGER_SOURCE.test(b.source);
+
 export default {
   meta: { type: 'problem', schema: [], messages: {
     event: 'The log event must be a string literal listed in packages/core/src/log-codes.json (got {{what}}).',
     code: 'The errorCode must be a string literal listed in packages/core/src/log-codes.json (got {{what}}).',
-    fields: 'The log fields must be an object literal.',
+    fields: 'The log fields must be an object literal with plain keys.',
+    alias: 'Call log(...) directly: do not rename, copy or pass it around (STORY-096).',
+    only: '{{name}} is for the logger modules and tests only; product code uses log(...).',
+    member: 'Call log(...) as an imported name, not as a member of a module.',
   } },
-  create(context: Context) {
+  create(raw: Context) {
+    const context = raw as Ctx;
     return {
+      ImportDeclaration(node: Node) {
+        if (!LOGGER_SOURCE.test((node.source as Node).value as string)) return;
+        for (const sp of node.specifiers as Node[]) {
+          if (sp.type === 'ImportNamespaceSpecifier') context.report({ node: sp, messageId: 'member' });
+          else if (sp.type === 'ImportSpecifier') {
+            const imported = (sp.imported as Node);
+            const name = (imported.name ?? imported.value) as string;
+            if (LOGGER_ONLY.has(name)) context.report({ node: sp, messageId: 'only', data: { name } });
+            else if (name === 'log' && (sp.local as Node).name !== 'log') context.report({ node: sp, messageId: 'alias' });
+          }
+        }
+      },
+      Identifier(node: Node) {
+        if (node.name !== 'log') return;
+        const parent = (node as unknown as { parent: Node }).parent;
+        if (['ImportSpecifier', 'ImportDefaultSpecifier'].includes(parent.type)) return;
+        if (parent.type === 'CallExpression' && parent.callee === node) return;
+        if ((parent.type === 'Property' || parent.type === 'MemberExpression' || parent.type === 'MethodDefinition' || parent.type === 'PropertyDefinition') && !parent.computed && (parent.key === node || parent.property === node)) return;
+        if (isLoggerLog(importOf(context, node))) context.report({ node, messageId: 'alias' });
+      },
+      MemberExpression(node: Node) {
+        const prop = node.property as Node;
+        const name = node.computed ? prop.value : prop.name;
+        if (name !== 'log') return;
+        const o = node.object as Node;
+        // require('@fhr/core').log(...) and (await import('@fhr/core')).log(...)
+        const via = o.type === 'AwaitExpression' ? (o.argument as Node) : o;
+        const src = via.type === 'ImportExpression' ? (via.source as Node) : via.type === 'CallExpression' && (via.callee as Node).name === 'require' ? (via.arguments as Node[])[0] : undefined;
+        if (src && !(typeof src.value === 'string' && !LOGGER_SOURCE.test(src.value))) context.report({ node, messageId: 'member' });
+      },
       CallExpression(node: Node) {
         const callee = node.callee as Node;
-        if (callee.type !== 'Identifier' || callee.name !== 'log') return;
+        if (callee.type !== 'Identifier' || !isLoggerLog(importOf(context, callee))) return;
         const [event, fields] = node.arguments as Node[];
         const ev = literals(event);
         if (!ev || ev.some((v) => !registry.events.includes(v))) context.report({ node: event ?? node, messageId: 'event', data: { what: ev ? ev.join(', ') : 'a computed value' } });
@@ -38,10 +96,8 @@ export default {
         if (fields.type !== 'ObjectExpression') { context.report({ node: fields, messageId: 'fields' }); return; }
         for (const p of fields.properties as Node[]) {
           const key = p.key as Node | undefined;
-          if (p.type !== 'Property' || !key || (key.name !== 'errorCode' && key.value !== 'errorCode')) {
-            if (p.type !== 'Property') context.report({ node: p, messageId: 'fields' });
-            continue;
-          }
+          if (p.type !== 'Property' || p.computed) { context.report({ node: p, messageId: 'fields' }); continue; }
+          if (!key || (key.name !== 'errorCode' && key.value !== 'errorCode')) continue;
           const codes = literals(p.value as Node);
           if (!codes || codes.some((v) => !registry.errorCodes.includes(v))) context.report({ node: p, messageId: 'code', data: { what: codes ? codes.join(', ') : 'a computed value' } });
         }

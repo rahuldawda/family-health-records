@@ -12,7 +12,7 @@ export function RemoveMemberDialog(p: { name: string; online?: boolean; status?:
       {status === 'failed' ? <Banner testID="remove-banner" error>{t('family.nothingChanged')}</Banner> : null}
       {!online ? <Body testID="remove-reason" muted live>{t('family.needsConnection')}</Body> : null}
       <Button kind="outlined" testID="remove-confirm-cancel" label={t('common.cancel')} onPress={p.onCancel} />
-      <Button kind="danger" testID="remove-confirm-yes" label={status === 'working' ? t('family.remove.working') : t('family.remove.yes')} disabled={!online || status === 'working'} onPress={p.onConfirm} />
+      <Button kind="outlined" danger testID="remove-confirm-yes" label={status === 'working' ? t('family.remove.working') : t('family.remove.yes')} disabled={!online || status === 'working'} onPress={p.onConfirm} />
     </Sheet>
   );
 }

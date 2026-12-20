@@ -6,7 +6,7 @@ import {
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
-import { FamilyFlow } from './FamilyFlow.tsx';
+import { FamilyFlow, clearKnownNames } from './FamilyFlow.tsx';
 import { useOnline } from './useOnline.ts';
 import { CalmHost } from './CalmHost.tsx';
 import { useLookPick } from './useLookPick.ts';
@@ -20,7 +20,7 @@ import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
 import { portFromReturn, type GoogleReturn, type Intent } from './google-redirect.ts';
 import { DeleteAccountPage, PolicyPage } from './PublicPages.tsx';
-import { navigate, useRoute } from './router.ts';
+import { navigate, personIdOf, useRoute } from './router.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 
@@ -87,7 +87,7 @@ export function App({ s }: { s: Services }) {
     if (r && r.ok && r.status === 'saved') { setGate({ k: 'ok' }); return; }
     if (r && r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in in the browser first, then draw the refusal (nothing typed is kept).
-      await s.manager.signOut();
+      await s.manager.signOut(); clearKnownNames();
       setGate({ k: 'under_18' }); setAuth('out'); setInvite(clearInvite);
       return;
     }
@@ -144,7 +144,7 @@ export function App({ s }: { s: Services }) {
       token, consent, google, auth: authPort,
       prepareInvite: (i) => s.backend.prepareInvite(i),
       redeemInvite: async (i) => s.backend.redeemInvite((await s.manager.getAccessToken()) ?? '', i),
-      discardSession: () => s.manager.signOut(),
+      discardSession: () => { clearKnownNames(); return s.manager.signOut(); },
     });
     setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
@@ -208,7 +208,7 @@ export function App({ s }: { s: Services }) {
     setInviteOnly(false); setInvite((cur) => openInvite(cur, p.token)); setProblem(null); setConsentOpen(false); navigate('/join');
     return true;
   };
-  const signOut = async () => { await s.manager.signOut(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
+  const signOut = async () => { await s.manager.signOut(); clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;
@@ -280,8 +280,8 @@ export function App({ s }: { s: Services }) {
   const calmTab = route === 'settings' || route === 'settingsPrivacy' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   if (look.mode === 'calm' && calmTab) return <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} />;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
-  if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity') {
-    return <AppNav route={route} online={online}><FamilyFlow key={route} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
+  if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
+    return <AppNav route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
   if (route === 'settings') return <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;

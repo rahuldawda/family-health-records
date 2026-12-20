@@ -584,6 +584,26 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/purge-rate-limit-hits/index.ts"
 
+[functions.withdraw-consent]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/withdraw-consent/index.ts"
+
+[functions.undo-consent-withdrawal]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/undo-consent-withdrawal/index.ts"
+
+[functions.withdraw-consent-preview]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/withdraw-consent-preview/index.ts"
+
+[functions.list-withdrawn-profiles]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/list-withdrawn-profiles/index.ts"
+
 [functions.create-upload]
 enabled = true
 verify_jwt = false

@@ -6,7 +6,7 @@
 -- at p_now (after handover_invalid; no account, membership or consent record is created and the profile stays managed), and on success writes, besides the
 -- `join` entry, one `handover` entry: actor = the new account, group, profile_id = the claimed profile, invite_id; every other column empty.
 begin;
-select plan(58);
+select plan(59);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.msg(q text) returns text language plpgsql as $$ declare m text; begin execute q; return 'no error'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
@@ -63,6 +63,9 @@ select is(pg_temp.invite_msg('00000000-0000-0000-0000-0000000000a1', '00000000-0
 select is(pg_temp.invite_msg('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'ho-b2', 'member', '00000000-0000-0000-0000-0000000000f2', '2026-12-20 18:30:00+00'), 'under_18', 'STORY-065 AC9 and one whose 18th birthday is tomorrow is refused');
 select is(pg_temp.invite_msg('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'ho-b3', 'member', '00000000-0000-0000-0000-0000000000f1', '2026-12-20 18:29:59+00'), 'under_18', 'STORY-065 AC9 one second earlier the same profile is still a child');
 
+-- STORY-101 H2: a handover invite for a profile whose managed consent is withdrawn (P_Y in the fixture) is refused, and writes nothing
+select is(pg_temp.invite_msg('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'ho-withdrawn', 'member', '00000000-0000-0000-0000-0000000000c8'), 'handover_invalid', 'STORY-101 H2 a handover invite for a withdrawn profile (P_Y) is refused with handover_invalid');
+update public.consent_records set withdrawn_at = null where subject_profile_id = '00000000-0000-0000-0000-0000000000c8';  -- P_Y's consent is live again for the rest of this file (H2: a withdrawn profile cannot be handed over)
 -- a handover invite created earlier for a profile found under 18 at redeem time (its date of birth was edited since)
 select is(pg_temp.invite_msg('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'ho-late', 'member', '00000000-0000-0000-0000-0000000000c8'), 'no error', 'STORY-065 AC9 setup: an invite for P_Y (an adult when created)');
 update public.profiles set date_of_birth = '2015-05-05' where id = '00000000-0000-0000-0000-0000000000c8';
