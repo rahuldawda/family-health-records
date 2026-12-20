@@ -5,8 +5,6 @@
 import { createElement, type ReactNode } from 'react';
 
 const TAGS: Record<string, string> = { Pressable: 'button', TouchableOpacity: 'button', TouchableHighlight: 'button', Button: 'button', TextInput: 'input', Text: 'span', Image: 'img', Switch: 'input' };
-// Slice 4 additions (qa-lead): style is passed through (arrays flattened, so tests can read min-height and font-size), and the props the Calm shell tests need.
-const flat = (v: unknown): Record<string, unknown> => (Array.isArray(v) ? Object.assign({}, ...v.map(flat)) : v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 const ROLE: Record<string, string> = { header: 'heading', button: 'button', link: 'link', checkbox: 'checkbox', switch: 'switch' };
 
 function host(name: string) {
@@ -16,13 +14,7 @@ function host(name: string) {
     if (testID) a['data-testid'] = testID;
     if (accessibilityRole) a.role = ROLE[String(accessibilityRole)] ?? String(accessibilityRole);
     if (accessibilityLabel) a['aria-label'] = accessibilityLabel;
-    const st = accessibilityState as { checked?: boolean; disabled?: boolean; selected?: boolean } | undefined;
-    if (st?.selected !== undefined) a['aria-selected'] = String(st.selected);
-    if (typeof rest.accessibilityHint === 'string') a['aria-description'] = rest.accessibilityHint;
-    if (rest.numberOfLines !== undefined) a['data-number-of-lines'] = String(rest.numberOfLines);
-    if (rest.allowFontScaling === false) a['data-allow-font-scaling'] = 'false';
-    const sty = flat(rest.style);
-    if (Object.keys(sty).length > 0) a.style = sty;
+    const st = accessibilityState as { checked?: boolean; disabled?: boolean } | undefined;
     if (st?.checked !== undefined) a['aria-checked'] = String(st.checked);
     if (st?.disabled !== undefined) a['aria-disabled'] = String(st.disabled);
     if (name === 'Switch' && typeof value === 'boolean') a['aria-checked'] = String(value);
