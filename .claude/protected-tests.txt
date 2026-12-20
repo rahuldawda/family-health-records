@@ -241,3 +241,4 @@ backend/supabase/tests/STORY-068_leave.test.sql
 backend/supabase/functions/tests/STORY-068.leave.int.test.ts
 e2e/web/STORY-068-leave-group.spec.ts
 e2e/mobile/STORY-068-leave-group.yaml
+docs/testing/s4-protected-amendments/amend-s45-approve-confirm.mjs

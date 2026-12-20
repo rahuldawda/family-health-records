@@ -60,6 +60,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await expect(row).toContainText(must(fam, 'member').name);
     await expect(row).toContainText('2 reports');
     await page.getByTestId(`leave-approve-${id}`).click();
+    await page.getByTestId('leave-approve-yes').click();
     await expect(page.getByTestId(`leave-request-${id}`)).toHaveCount(0);
     expect(await leavers()).toEqual([['approved']]);
     // the family no longer lists the member or their page; the member sees only themselves
@@ -69,6 +70,24 @@ test.describe('STORY-068 leave the family (web)', () => {
     await expect(member.getByTestId('home-title')).toBeVisible();
     await openFamily(member);
     await expect(member.getByTestId('family-empty')).toBeVisible();
+    await member.context().close();
+  });
+
+  test('STORY-068 AC3 Cancel in the "Approve and move?" dialog changes nothing: the request stays pending and the person is still in the family', async ({ page, browser, baseURL }) => {
+    const member = await newSessionAs(browser, baseURL, 'member');
+    await openFamily(member);
+    await member.getByTestId('family-leave').click();
+    await member.getByTestId('leave-confirm').click();
+    await expect(member.getByTestId('leave-pending')).toBeVisible();
+    await signInAs(page, 'owner');
+    await openFamily(page);
+    await page.getByTestId('family-requests').click();
+    const [[id]] = (await db().rows(`select id from public.leave_requests`)) as [[string]];
+    await page.getByTestId(`leave-approve-${id}`).click();
+    await expect(page.getByText('Approve and move? This cannot be undone.')).toBeVisible();
+    await page.getByTestId('leave-approve-cancel').click();
+    await expect(page.getByTestId(`leave-request-${id}`)).toBeVisible();
+    expect(await leavers()).toEqual([['pending']]);
     await member.context().close();
   });
 
