@@ -1,0 +1,52 @@
+import { useTranslation } from 'react-i18next';
+import type { UiMode } from '@fhr/core';
+import { PageTitle } from './Heading.tsx';
+
+export interface LookChoiceScreenProps {
+  /** "setup": the step after About you, Standard scale, no way out. "settings": the same choice from Settings, with the current look selected. */
+  variant: 'setup' | 'settings';
+  selected: UiMode | null;
+  saving?: boolean;
+  onSelect: (mode: UiMode) => void;
+  onSubmit: () => void;
+}
+
+/** CM-1 How would you like the app to look? (STORY-072). Two radio cards in one fieldset; nothing is chosen until the person chooses; the choice only ever changes their own look. */
+export function LookChoiceScreen(p: LookChoiceScreenProps) {
+  const { t } = useTranslation();
+  const setup = p.variant === 'setup';
+  const waiting = p.selected === null;
+  const disabled = waiting || (p.saving ?? false);
+  const title = t('calm.look.title');
+  const card = (mode: UiMode, name: string, hint: string, selected: string) => (
+    <label className={p.selected === mode ? 'look-card look-card-on' : 'look-card'}>
+      <input type="radio" name="look" value={mode} data-testid={`look-choice-${mode}`} checked={p.selected === mode} onChange={() => p.onSelect(mode)} />
+      <span className={`look-picture look-picture-${mode}`} data-testid={`look-picture-${mode}`} aria-hidden="true"><span /><span /><span /><span /></span>
+      <span className="look-text">
+        <strong className="look-name">{name}</strong>
+        <span className="look-hint">{hint}</span>
+        {p.selected === mode ? <span className="look-selected"><span aria-hidden="true">{t('common.iconTick')}</span> <span data-testid={`look-selected-${mode}`}>{selected}</span></span> : null}
+      </span>
+    </label>
+  );
+  return (
+    <main className="page" data-testid="look-screen" data-ui-scale={setup ? 'standard' : undefined}>
+      <PageTitle testId="look-title">{title}</PageTitle>
+      <fieldset className="look-set">
+        <legend className="visually-hidden">{title}</legend>
+        <div className="look-cards">
+          {card('calm', t('calm.look.calm.name'), t('calm.look.calm.hint'), t('calm.look.selected'))}
+          {card('standard', t('calm.look.standard.name'), t('calm.look.standard.hint'), t('calm.look.selected'))}
+        </div>
+      </fieldset>
+      {setup ? <p className="note" data-testid="look-note">{t('calm.look.note')}</p> : null}
+      {waiting ? <p id="look-reason-text" className="note" data-testid="look-reason">{t('calm.look.reason')}</p> : null}
+      <button
+        type="button" className="btn btn-primary" data-testid="look-submit" aria-disabled={disabled} aria-describedby={waiting ? 'look-reason-text' : undefined}
+        onClick={() => { if (!disabled) p.onSubmit(); }}
+      >
+        {p.saving ? t('family.saving') : setup ? t('common.continue') : t('calm.look.save')}
+      </button>
+    </main>
+  );
+}

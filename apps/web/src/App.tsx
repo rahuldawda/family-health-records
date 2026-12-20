@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, createUiMode, type UiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
   type AuthPort, type Backend, type FamilyApi, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { useOnline } from './useOnline.ts';
+import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -91,6 +92,35 @@ export function App({ s }: { s: Services }) {
     if (r && !r.ok && r.code === 'already_saved') { setGate({ k: 'ok' }); return; }
     setGate((g) => (g.k === 'form' ? { ...g, status: 'failed' } : g));
   }
+
+  // The look of the app (STORY-072): one controller per sign-in; the layout is applied in place, with no reload, by setting data-ui-mode on <html>.
+  const newUiMode = useCallback(() => createUiMode({
+    async read() {
+      const token = await s.manager.getAccessToken();
+      const me = token ? accountIdFromToken(token) : null;
+      return token && me ? s.family.readUiMode(token, me) : null;
+    },
+    async write(mode) {
+      const token = await s.manager.getAccessToken();
+      return token ? s.family.writeUiMode(token, mode) : false;
+    },
+  }), [s]);
+  const [ui, setUi] = useState(newUiMode);
+  const look = useSyncExternalStore(ui.subscribe, ui.state);
+  const [pick, setPick] = useState<UiMode | null>(null);
+  useEffect(() => { document.documentElement.dataset.uiMode = look.mode; }, [look.mode]);
+  useEffect(() => {
+    if (gate.k === 'ok') void ui.load();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    else if (gate.k === 'checking') setUi((u) => (u.state().status === 'loading' ? u : newUiMode()));
+  }, [gate.k, ui, newUiMode]);
+  // A save that did not go through is tried again when the connection returns, and every 15 seconds while the tab is open (the browser keeps nothing).
+  useEffect(() => {
+    const again = () => { void ui.retry(); };
+    window.addEventListener('online', again);
+    const id = look.sync === 'pending' ? setInterval(again, 15_000) : undefined;
+    return () => { window.removeEventListener('online', again); if (id) clearInterval(id); };
+  }, [ui, look.sync]);
 
   const getToken = useCallback(() => s.manager.getAccessToken(), [s]);
 
@@ -233,11 +263,19 @@ export function App({ s }: { s: Services }) {
       />
     );
   }
+  if (look.status === 'loading') return <main className="page"><p role="status"><Loading /></p></main>;
+  if (look.needsSetup) {
+    return <LookChoiceScreen variant="setup" selected={pick} onSelect={setPick} onSubmit={() => { if (pick) void ui.choose(pick); }} />;
+  }
+  if (route === 'settingsLook') {
+    const chosen = pick ?? look.mode;
+    return <LookChoiceScreen variant="settings" selected={chosen} onSelect={setPick} onSubmit={() => { void ui.choose(chosen); setPick(null); navigate('/'); }} />;
+  }
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity') {
     return <AppNav route={route} online={online}><FamilyFlow key={route} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
-  if (route === 'settings') return <SettingsScreen />;
+  if (route === 'settings') return <SettingsScreen uiMode={look.mode} />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
   return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
 }
