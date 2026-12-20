@@ -16,7 +16,7 @@ const FUNCTIONS = [
 ] as const;
 
 /** Slice 3 functions, checked on top of the seven above: the job function answers 401 without x-job-secret, the others 401 without a session token. */
-export const SLICE3_FUNCTIONS = ['purge-activity-log', 'change-role', 'transfer-ownership', 'create-invite', 'list-invites'] as const;
+export const SLICE3_FUNCTIONS = ['purge-activity-log', 'change-role', 'transfer-ownership', 'create-invite', 'list-invites', 'save-about-you', 'get-about-you'] as const;
 
 /** The 20-character project ref from a bare ref or from https://<ref>.supabase.co; null otherwise. */
 export function projectRefFrom(value: string): string | null {

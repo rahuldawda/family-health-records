@@ -498,7 +498,7 @@ instead, which is safe but slower: approve or reject the older run first.
 
 **Smoke check** (`node ops/deploy-smoke.ts`). It calls `ping()` and checks that every ops function answers 401
 without its secret (deployed and gated). Slice 3 adds `purge-activity-log`, `change-role`, `transfer-ownership`,
-`create-invite` and `list-invites` (`SLICE3_FUNCTIONS`, passed as a second argument so the protected STORY-097 test that pins
+`create-invite`, `list-invites`, `save-about-you` and `get-about-you` (`SLICE3_FUNCTIONS`, passed as a second argument so the protected STORY-097 test that pins
 the original seven still holds): the job function answers 401 without `x-job-secret`, the others 401 without a session token.
 `supabase functions deploy` has no `--only` list, so it deploys every function in `config.toml`. It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
 `functions`, `network`. It sends no secret and prints no response body.
