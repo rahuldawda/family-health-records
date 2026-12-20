@@ -844,12 +844,16 @@ Polling loops sleep between polls of a real endpoint. The only fixed sleeps left
 | --- | --- | --- |
 | npm registry (pnpm) | `.github/actions/setup`, `changes` job | `retry.sh --label pnpm-install` |
 | GitHub release downloads: age, Maestro | `db`, `android` | `retry.sh`; Maestro's silent `curl --retry 3` is replaced so the retry is counted, and the SHA-256 check stays after it |
-| apt (PGDG key, `apt-get update`, install) | `db` | `retry.sh` per command |
+| apt (PGDG key, `apt-get update`, install) | `db` | `retry.sh` per command; an apt `403 Forbidden` or "no longer signed" is retried once, after `disable-ms-apt.sh` (next section) |
 | Android SDK (`sdkmanager --install`) | `android` | `retry.sh --label sdkmanager-install` |
 | Gradle and Maven dependencies | `android` | `retry.sh --label gradle-build`; only network patterns match, a compile error is never retried |
 | Playwright browser download | `web-e2e` shards | `retry.sh --label playwright-install` |
 | ECR and Docker Hub image pulls | `start-supabase.sh` | already: one retry for a port bind, two with backoff for the registry data limit; counted by their warning titles |
 | GitHub-hosted actions (`checkout`, `setup-*`, cache), `supabase/setup-cli`, the emulator-runner's own SDK download | all | not ours to wrap; GitHub's re-run is the remedy. The AVD, pnpm and Supabase image caches keep most runs off the network |
+
+### Microsoft apt source (20 Dec 2026, PR #28)
+
+The `ubuntu-26.04` runner image preinstalls an apt source for `packages.microsoft.com`. It now answers `403 Forbidden` and "is no longer signed", so `apt-get update` exits 100, which also breaks `playwright install --with-deps` (web-e2e shard 5/5, job 156347270776). Nothing here uses that source. `scripts/ci/disable-ms-apt.sh` removes every file under `/etc/apt/sources.list.d/` that mentions `packages.microsoft.com` (found with `grep -rlF`; I could not read the runner-images repository to confirm the file name, so none is assumed). It is idempotent, does nothing outside GitHub Actions, and runs as the first step of `.github/actions/setup` (so every job that uses it, before any apt call) and before `apt-get update` in `backup.yml` and `restore-test.yml`, which do not use that action. `retry.sh` also treats an apt `403 Forbidden` or "no longer signed" as retryable once, and runs the script before the retry.
 
 ### Timeouts (measured on 17 runs of PR #13 and main, 20 Dec 2026, `gh api`; limit about 3 times the slowest run)
 
