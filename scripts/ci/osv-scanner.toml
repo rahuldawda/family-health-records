@@ -1,0 +1,8 @@
+# Allow-list for the Gradle dependency audit (scripts/ci/gradle-audit.sh, docs/CI.md "Gradle dependency audit").
+# Empty on purpose: every known vulnerability in a resolved Android dependency fails the job.
+# To accept a false positive or a risk that cannot be reached, add an entry in a PR that the security-engineer reviews:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"          # the OSV or GHSA id shown in the table
+# ignoreUntil = 2027-03-31             # a date: the entry expires and the job fails again, so it is re-reviewed (our rule, not enforced by the tool: at most 90 days ahead)
+# reason = "why it does not apply here, who reviewed it, link to the PR"

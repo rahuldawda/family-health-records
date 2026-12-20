@@ -914,6 +914,12 @@ jobs:
           echo "native architectures: ${NATIVE_ARCHITECTURES}"
           cd apps/mobile/android
           bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}"
+      # Known-vulnerability audit of the resolved Android dependencies (docs/CI.md, "Gradle dependency audit"): osv-scanner (pinned, SHA-256 checked),
+      # no account. Runs on the dependencies the build above just downloaded, so it adds well under a minute. Allow-list: scripts/ci/osv-scanner.toml.
+      - name: Audit Gradle dependencies (osv-scanner)
+        if: needs.changes.outputs.android != 'false'
+        timeout-minutes: 6
+        run: bash scripts/ci/gradle-audit.sh
       - name: Locate the APK
         if: needs.changes.outputs.android != 'false'
         run: |
