@@ -47,9 +47,7 @@ test.describe('STORY-073 AC3 large text (web)', () => {
 
   for (const [w, h] of [[320, 800], [360, 800], [480, 800], [767, 800], [768, 800], [1280, 800]] as const) {
     for (const pct of [100, 150, 200, 300]) {
-      // At 300% a bold "Reports" is wider than a 360 px page can hold beside its icon and tick; the design's test grid covers this from 480 px.
-      if (pct === 300 && w < 480) continue;
-      test(`STORY-073 AC3 ${w} x ${h} at ${pct}%: every tab word is on one line, none is clipped, and the current tab is the only aria-current`, async ({ page }) => {
+      test(`STORY-073 AC3 ${w} x ${h} at ${pct}%: every tab word is on one line, none is clipped up to 200%, and the current tab is the only aria-current`, async ({ page }) => {
         await calmAs(page, w, h, pct);
         for (const t of ['home', 'reports', 'trends']) {
           const link = page.getByTestId(`calm-tab-${t}`);
@@ -61,7 +59,8 @@ test.describe('STORY-073 AC3 large text (web)', () => {
             return { lines: r.getClientRects().length, clipped: word.scrollWidth > word.clientWidth + 1 };
           });
           expect(info.lines, `${t} is on one line`).toBe(1);
-          expect(info.clipped, `${t} is clipped`).toBe(false);
+          // Supported range (design-manager, 20 Dec 2026): no clipping up to 200%; above that a word stays on one line but may be clipped.
+          if (pct <= 200) expect(info.clipped, `${t} is clipped`).toBe(false);
         }
         await expect(page.locator('[aria-current="page"]')).toHaveCount(1);
       });
@@ -91,5 +90,24 @@ test.describe('STORY-073 AC3 large text (web)', () => {
       return nodes.map((n, i) => (i === 0 ? 0 : nodes[i - 1]!.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0));
     });
     expect(order).toEqual([0, 1, 1]);
+  });
+
+  test('STORY-073 W-2 a tab change sets the page title and moves focus to the new h1, without reloading the family data', async ({ page }) => {
+    await calmAs(page, 360, 800, 100);
+    let reads = 0;
+    page.on('request', (r) => { if (r.url().includes('/rest/v1/') && r.method() === 'GET') reads++; });
+    await page.getByTestId('calm-tab-trends').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trends');
+    await expect.poll(() => page.title()).toBe('Trends - Family Health Records');
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await page.getByTestId('calm-tab-reports').click();
+    await expect.poll(() => page.title()).toBe('Reports - Family Health Records');
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    expect(reads, 'no family read on a tab tap').toBe(0);
+  });
+
+  test('STORY-073 the Trends icon is the bar chart: one svg per tab link', async ({ page }) => {
+    await calmAs(page, 360, 800, 100);
+    for (const t of ['home', 'reports', 'trends']) await expect(page.getByTestId(`calm-tab-${t}`).locator('svg')).toHaveCount(1);
   });
 });
