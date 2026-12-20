@@ -15,6 +15,8 @@ export interface ParsedRow {
   flag_printed: 'H' | 'L' | null; page: number; bbox: Box; value_bbox: Box; panel: string | null;
   /** a value was printed but could not be read as a number (a decimal comma, a typo): value_text holds what was printed, value is null, and the row is for review */
   value_unreadable: boolean;
+  /** the printed range has its bounds the wrong way round (17.0 - 13.0): kept as printed text, no bounds, and the row is for review */
+  range_reversed: boolean;
   /** how the name matched (matching.ts `reason` and whether the printed name is a listed misspelling): used by the confidence score */
   match: { reason: string; review: boolean; misspelling: boolean; suggestion: string | null };
 }
@@ -107,14 +109,14 @@ function toBox(rects: Rect[], page: PositionedText): Box {
 interface Structure {
   name: string; value_text: string; value: number | null; qualifier: ParsedRow['qualifier'];
   unit_text: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null;
-  flag: 'H' | 'L' | '*' | null; items: TextItem[]; valueRects: Rect[]; rects: Rect[]; unreadable: boolean;
+  flag: 'H' | 'L' | '*' | null; items: TextItem[]; valueRects: Rect[]; rects: Rect[]; unreadable: boolean; reversed: boolean;
 }
-interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null } | null }
+interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null; reversed?: boolean } | null }
 
-function parseRange(text: string): { low: number | null; high: number | null } | null {
+function parseRange(text: string): { low: number | null; high: number | null; reversed?: boolean } | null {
   const t = text.trim();
   let m = RE_RANGE_BETWEEN.exec(t);
-  if (m) { const lo = num(m[1]!); const hi = num(m[2]!); return lo <= hi ? { low: lo, high: hi } : null; } // a reversed range is not guessed at: kept as text
+  if (m) { const lo = num(m[1]!); const hi = num(m[2]!); return lo <= hi ? { low: lo, high: hi } : { low: null, high: null, reversed: true }; } // a reversed range is kept as printed, with no bounds, and shown for review
   m = RE_RANGE_ONE_SIDED.exec(t);
   if (m) return m[1] === '<' || m[1] === '<=' || m[1] === '\u2264' ? { low: null, high: num(m[2]!) } : { low: num(m[2]!), high: null };
   if (isOrdinal(t)) return { low: null, high: null };
@@ -172,7 +174,7 @@ function structureOf(items: TextItem[]): Structure | null {
     }
     return {
       name, value_text: valueText, value, qualifier, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
-      ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null,
+      ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null, reversed: !!tail.range?.reversed,
       flag: flagOf(tail.flag), items, valueRects: spanRects(items, toks, i, spaced ? i + 2 : i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: false,
     };
   }
@@ -186,7 +188,7 @@ function structureOf(items: TextItem[]): Structure | null {
     if (!tail) continue;
     return {
       name, value_text: t.text, value: null, qualifier: null, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
-      ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null,
+      ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null, reversed: !!tail.range?.reversed,
       flag: flagOf(tail.flag), items, valueRects: spanRects(items, toks, i, i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: true,
     };
   }
@@ -335,7 +337,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       const misspelling = !!entry && entry.misspellings.some((x) => nameKey(x) === key) && !entry.synonyms.some((x) => nameKey(x) === key);
       rows.push({
         raw_text: s.items.map((i) => i.text).join(' '), raw_name: s.name, marker_code: code, value_text: s.value_text, value: s.value, qualifier: s.qualifier,
-        unit_text: s.unit_text, ref_range_text: s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, value_unreadable: s.unreadable, page: page.page,
+        unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
         bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
       });

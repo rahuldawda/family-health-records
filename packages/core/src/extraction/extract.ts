@@ -12,6 +12,8 @@ export interface ExtractedValue {
   unit_original: string | null; value_normalised: number | null; unit_normalised: string | null;
   ref_range_text: string | null; ref_low: number | null; ref_high: number | null; flag: 'H' | 'L' | null;
   confidence: number; page: number; bbox: Box; value_bbox: Box; panel: string | null;
+  /** why a value needs a person even if its score is high: an unreadable number, a reversed range, a value that looks like a unit slip, or a bound; null otherwise */
+  review_reason: 'value_unreadable' | 'range_reversed' | 'unit_plausibility' | 'qualifier' | null;
   source: Source; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; chart_eligible: boolean; review: boolean; loinc: string | null;
 }
 export interface ExtractOptions { thresholds?: Thresholds; source?: Source }
@@ -53,7 +55,9 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const norm = code && !row.value_unreadable
     ? normaliseValue({ markerCode: code, value: row.value !== null ? String(row.value) : row.value_text, unit: row.unit_text, refLow: row.ref_low, refHigh: row.ref_high })
     : null;
-  const implausible = implausibleByRule(row) || row.value_unreadable;
+  const slip = implausibleByRule(row);
+  const implausible = slip || row.value_unreadable || row.range_reversed;
+  const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';
   const unit = unitFeature(row);
@@ -66,9 +70,9 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const accepted = routed.verification_status === 'auto_accepted' && row.qualifier === null;
   return {
     raw_text: row.raw_text, raw_name: row.raw_name, marker_code: code, value_original: row.value_text, value: row.value, qualifier: row.qualifier,
-    unit_original: row.unit_text, value_normalised: row.qualifier === null ? norm?.value_normalised ?? null : null, unit_normalised: row.qualifier === null ? norm?.unit_normalised ?? null : null,
+    unit_original: row.unit_text, value_normalised: row.qualifier === null && !slip ? norm?.value_normalised ?? null : null, unit_normalised: row.qualifier === null && !slip ? norm?.unit_normalised ?? null : null,
     ref_range_text: row.ref_range_text, ref_low: row.ref_low, ref_high: row.ref_high, flag: row.flag_printed, confidence, page: row.page, bbox: row.bbox, value_bbox: row.value_bbox, panel: row.panel,
-    source, origin: 'parser', verification_status: accepted ? 'auto_accepted' : 'pending', chart_eligible: accepted, review: !accepted, loinc: norm?.loinc ?? (code ? entryOf(code)?.loinc[0]?.code ?? null : null),
+    review_reason: reviewReason, source, origin: 'parser', verification_status: accepted ? 'auto_accepted' : 'pending', chart_eligible: accepted, review: !accepted, loinc: norm?.loinc ?? (code ? entryOf(code)?.loinc[0]?.code ?? null : null),
   };
 }
 
