@@ -22,7 +22,7 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 | `.github/workflows/ci.yml` | The `changes` job, the eight required jobs and `report-failure`. Triggers: `pull_request`, `push` to `main`, and a nightly `schedule`. |
 | `.github/actions/setup/action.yml` | Local composite action: pnpm, Node (from `.nvmrc`), pnpm store cache, Turborepo cache, `pnpm install --frozen-lockfile`. |
 | `.github/dependabot.yml` | Weekly grouped updates: npm (root workspace and `fixtures/generator`) and GitHub Actions. |
-| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`. |
+| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof). |
 
 ## Rules every job follows
 - `permissions: {}` at the top of the workflow. Each job grants `contents: read` only; `security` also gets
@@ -131,6 +131,34 @@ Close the issue when the cause is fixed; the next failure opens a new one. The n
 missed on a PR. GitHub disables scheduled workflows in a public repository after 60 days without repository activity (ADR-005, "How a
 missed run is noticed"); that applies to this schedule too.
 
+## web-e2e shards (slice 3, 20 Dec 2026)
+
+**Why.** Slice 3 grew the Playwright suite to 849 tests (283 tests in each of Chromium, Firefox and WebKit). One worker, one database: CI run 50599074402 (PR #13)
+ran "849 tests using 1 worker" and got through 300 of them in 17.3 min of test time (job start 07:58:03, tests from 08:00:40, cancelled by the 20-minute
+job limit at 08:18:14). Chromium alone, 283 tests, took 16.4 min (08:00:40 to 08:17:03), so about 17 tests per minute, 3.5 s a test, with 58 failing tests
+that wait out 6 s timeouts. The whole suite would take about 49 min. Setup before the first test was 2.6 min.
+
+**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5]`, `fail-fast: false`, named `web-e2e (shard i/5)`. Each shard has its own runner, its own
+local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
+`pnpm --filter @fhr/web exec playwright test --shard=i/5`. A final job named exactly **`web-e2e`** needs all five and fails unless their combined result is
+`success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
+are not required checks and a renamed shard never blocks a merge.
+
+**Why five.** 849 tests / 17 per minute is 49 min; at 20 min per job with 2.6 min of setup and a margin, four shards would run about 12.3 + 2.6 + 1 = 16 min,
+five about 9.8 + 2.6 + 1 = 13.5 min. Playwright shards by test file, not by test, so shards are not equal; five leaves room for that and for the failing tests that
+wait out their timeouts. **These are estimates from one run, not measured shard times: record the real ones here after the first green run** and drop to four if
+every shard is under 12 min.
+
+**Other rules.**
+- `changes.mjs` gates all five: every shard reads `needs.changes.outputs.web_e2e` and prints "not affected" when it is false, so a skipped suite is five green
+  shards and a green `web-e2e`. `changes.mjs` and its test did not change (the job key `web-e2e` is the aggregate).
+- `fail-fast` (the cancel job on pull requests) matches failed jobs by `conclusion == "failure"`, whatever the name, so a failed shard cancels the run.
+- Reports: one artefact per shard on failure, `playwright-report-shard-i`.
+- `playwright.config.ts` `globalTimeout` (20 min) now applies per shard and is far above a shard's run time; its comment about the unsharded suite is stale
+  (the file belongs to the web team, so it is not changed here).
+- Cost: each shard repeats the 2.6 min setup (Supabase start, build, browsers), so the suite uses about 5 x 13.5 = 68 runner-minutes against 49 before. GitHub's
+  documentation on whether Actions minutes are free for public repositories was not checked in this session, so that is **unverified**; do not rely on it.
+
 ## Cold versus warm timings (`android` job)
 Wall clock of the `android` job, from each run's Timings summary. Cold means no Gradle cache from `main`.
 
@@ -157,8 +185,8 @@ Gradle and AVD caches.
 | `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
-| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
-| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 22.4 min (PR #9, run 50524982072: Gradle, pnpm and AVD caches hit; the Gradle build still 12.6 min, mostly native compilation; emulator and Maestro about 9 min). Both are before the second boot added for issue #3. The long pole; see "Budget risk" |
+| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/5` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Five shard jobs `web-e2e (shard i/5)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
+| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
@@ -222,10 +250,42 @@ that as unverified); the first run answers it.
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | lockfile hash |
+| Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>` (bump `v1` to force a rebuild) |
 
 GitHub scopes caches by branch: a PR can read caches written on `main` but not on other PRs. The first run
 after a cache change is cold; the `push` to `main` run seeds the caches the next PRs use. GitHub evicts caches
 after 7 days unused and keeps about 10 GB per repository (not re-verified today); the AVD and Gradle caches are the large ones.
+
+### Supabase image cache (run 50602616290)
+
+**Problem.** `db`, `functions`, the five `web-e2e` shards and `android` each run `supabase start`, so one run pulled the same ten or so images from
+`public.ecr.aws` eight times. Shard 4 of PR #13 failed with `Error response from daemon: error from registry: Data limit exceeded` (exit 78).
+
+**Fix (option a, a pull-once cache).** A job `supabase-images` (not a required check; it runs when any of the four consumers runs) looks up the cache entry. On a miss
+it runs `scripts/ci/supabase-images.sh seed`: a full `supabase start` (with the retry below), `supabase stop`, then `docker save` of every
+`public.ecr.aws/supabase/*` image into one tarball, saved with `actions/cache/save`. Every consumer `needs` that job and, before its own start, runs
+`.github/actions/supabase-images`, which restores the tarball and `docker load`s it, so `supabase start` finds the images locally. The key holds the CLI version (the CLI pins
+the image tags) and the hash of `config.toml` (`db.major_version` picks the postgres image). The tarball holds every image of a full start, which is a superset of
+what the excluded starts (`-x studio,...`) need; extra images only cost load time. The consumers keep `if: ${{ !cancelled() }}`, so a failed or skipped
+`supabase-images` job never blocks them: the seeding step has `continue-on-error`, a cache miss is not an error, and the consumer then pulls as before.
+It adds the seeding job's start-up (about half a minute on a hit) to each consumer's critical path; a cold run adds the one pull.
+
+**Retry.** `scripts/ci/start-supabase.sh` retries up to twice, after 60 s and then 180 s, only when the output has `error from registry: Data limit exceeded`
+(it stops and removes the half-started containers first; layers already pulled stay). Any other error is not retried. The existing single retry for a port bind error is unchanged.
+Self-test: `scripts/ci/test-start-supabase.sh` (a fake `supabase` and `docker`; run in `lint-types`): 7 cases pass.
+
+**Size, and what is not verified.** The image list seen in earlier run logs is: postgres 17.12.0.009, gotrue v2.199.0, postgrest v16.8, storage-api v1.112.4,
+kong 2.8.1, supavisor 2.10.6, studio, logflare 1.50.15, vector 0.58.0-alpine, edge-runtime v1.82.0, realtime v2.191.0, mailpit v1.31.3, postgres-meta v1.1.1. I could
+not pull them or measure a tarball in this session (no registry access), so **the cache size is unmeasured**: the seeding job writes the image list and tarball size to its job summary on
+the first run; record the number here. The repository limit of "about 10 GB" and 7-day eviction quoted under "Caches" is **not re-verified**: docs.github.com is not
+reachable from this session, so I could not cite GitHub's current limit. The Docker images are large next to the AVD and Gradle caches, so check the total
+against the limit after the first run: an evicted entry is only a cache miss.
+`actions/cache/restore` and `actions/cache/save` are used at the same commit as `actions/cache` v6.1.0; that those sub-actions exist at that commit
+was not checked (GitHub was unreachable), so the first run is the proof.
+
+**Option (b), another official registry, is not used.** I looked for a documented way to point CLI 3.7.0 at a different registry and could not verify one:
+supabase.com and the CLI source on GitHub are both unreachable from this session. I did not guess an environment variable.
+**Proposal:** if the cache turns out too big or too fragile, check the CLI's configuration reference for an image-registry setting and re-evaluate.
 
 ## Timings (how to measure the 20-minute budget)
 Each job ends with a "Timings" table in its run summary (Actions run page, "Summary"). The `android` table
@@ -236,6 +296,7 @@ and lower the `android` `timeout-minutes` from 25 to 20.
 ## Update, 20 Dec 2026: fail-fast, port checks, x86_64 only on pull requests (owner approved)
 
 ### `fail-fast`: stop a failing PR run early
+- **Label `no-fail-fast`** (for draft integration PRs while tests are being fixed; remove it before merge): with it on the PR, the `fail-fast` job is skipped, so a failing job cancels nothing and every job in the run reports. Adding the label starts a new run (the `labeled` trigger), and the label is read when the run starts.
 - A ninth job, `fail-fast`, **not a required check** and **only on `pull_request`** (`if: github.event_name == 'pull_request'`). It has no `needs`, so it starts with the others, no checkout and no secrets, and `permissions: actions: write` and nothing else.
 - Every 20 s it reads `gh api repos/$REPO/actions/runs/$RUN_ID/jobs` with `github.token`. When any other job has `conclusion == failure` it prints which job failed and runs `gh run cancel $RUN_ID`. It exits quietly when every other job has completed without a failure. Its own limit is 30 minutes.
 - `actions: write` is on this job only. The jobs that touch the stand-in or the trust shim keep `permissions: {contents: read}` (the STORY-085 guard test in `ops/test`), and `fail-fast` contains neither.
@@ -303,6 +364,7 @@ The pseudo-locale boot (second emulator step, quarantined, unchanged from PR #10
 Three of about 14 runs failed the first flow within 2 to 3 s with no `maestro.log`, no crash, no JS error and the launcher in front, some with `adb: device offline`: Maestro's on-device driver never started. That is a harness flake, not a test result. `run-maestro.sh` handles it in two ways, in both the English and the pseudo boot:
 1. **Warm-up before the first flow** (in the pseudo boot it runs a second time after the reboot, because the reboot kills the driver the first warm-up started) (`warm_up_driver`, after the install and the app-links step): `adb wait-for-device`, wait for `sys.boot_completed=1` (up to 120 s), then `timeout 60 maestro hierarchy`. If that fails (UNVERIFIED that Maestro 2.14.0 has `hierarchy`), a one-step inline flow that only launches `com.android.settings` is tried, also with a 60 s limit. A failure is a `::warning`, never a job failure. The time taken is in the log and in the job's Timings table ("maestro driver warm-up").
 2. **Start-only retry** in `run_flow`. Maestro 2.14.0 leaves **no `maestro.log` even for a real failure** (N1 negative proof, job 156032157177), so the log is not the signal. The signal is the failure **reason** in the JUnit file `run_flow` already writes (`<flow>.xml`): a flow that started and failed has one (`[Failed] STORY-091 ... (No visible element found: ...)`), a driver-start failure has none (`[Failed] STORY-095 ... (2s)`). `maestro_never_started` in `scripts/ci/maestro-start-failure.sh` says "retry" only if the flow ran **under 10 s** (the flow's own time in the JUnit file, not the wall clock, which includes Maestro's 15 to 30 s start-up; run 50581779581 had a 2 s flow in about 30 s of wall clock) and either the XML is missing or its `<failure>` has neither a non-empty `message` attribute nor any text. Anything unclear (a failure with a reason, 10 s or longer, no `<failure>` element, an unreadable duration) means **no retry**. A retry prints `::warning title=Maestro did not start::retrying <flow> once`, runs the flow once more, and is written to the job summary and to `start-retries.txt` in the Maestro output artefact. A flow that failed with a reason is never retried (TEST_STRATEGY 14). The decision has a self-test, `bash scripts/ci/test-maestro-start-failure.sh` (a message in the element, a message in the attribute, empty messages, a missing file, long runs, no `<failure>`), which runs in the `lint-types` job.
+   **Third rule (run 50609486724):** a flow that ran under 10 s, whose JUnit file has a `<failure>` with any message, is also retried once when the resumed activity at the failure is not `dev.fhr.app` (the launcher was in front: the app never launched). An unknown foreground never triggers it, and a failure with our app in front is never retried. `dump_diagnostics` now prints the JUnit `<failure>` element, redacted.
 - **Issue #3 clean-run count:** a pseudo-locale pass that needed a start-retry is reported as `PASS (after a Maestro start-retry: NOT a clean run, do not count)` in the job summary. Count only plain `PASS` lines towards the 10 clean runs that un-quarantine STORY-093.
 
 ### Android design screenshots (evidence, not tests)
@@ -332,7 +394,28 @@ consent), never by direct inserts. `seed_joined` = `maestro-seed.ts seed-joined`
 | 4. `STORY-085-google-signin` | none | joined (from step 3) | signs in as her, then as `stranger` and `cancel` |
 | 5. `STORY-078-app-lock` (PIN 1234 set and cleared around it) | none | joined | needs a signed-in member |
 | 6. `STORY-078-lock-after-5-min` | none | joined | nightly only (`RUN_NIGHTLY=1`) |
+| 6a. `STORY-100-about-you` (slice 3) | `seed-slice3.ts seed-unconfirmed`, then `set_identity sister` | joined, FS-1 not done | always runs. Sets `FLOW_TIMEOUT=240` |
+| 6b. `STORY-100-under-18` | `seed-unconfirmed` again (6a confirmed her), `set_identity sister` | joined, FS-1 not done | always runs; the account is deleted by the flow |
+| 6c. `STORY-062-transfer-ownership`, `STORY-064-add-managed-profile`, `STORY-092-parental-consent` | `seed-owner-family` before each | owner (the stand-in's `owner`), sister, brother, a waiting child | `RUN_NIGHTLY=1` only. The flows sign in themselves (`subflows/sign-in-as.yaml`), so there is no `set_identity` |
+| 6d. `STORY-071-activity-log` | `seed-activity` | as 6c, plus 60 activity entries | `RUN_NIGHTLY=1` only; signs in itself |
+| 6e. `STORY-065-handover`, `STORY-065-handover-under-18` | `seed-handover` before each (prints `HANDOVER_LINK=<INVITE_ORIGIN>/join#t=<token>`, parsed by `seed_handover` like `INVITE_LINK`), then `set_identity sister` | sister has no account yet | `RUN_NIGHTLY=1` only; the flow gets `-e HANDOVER_LINK=...` |
 | 7. `STORY-093-pseudo-locale` (second boot, quarantined) | `seed_joined`, after the reboot | joined, with consent | signs in as her; re-seeded because the English boot leaves the data in whatever state its last flow left; a seeding failure is reported as a harness failure of the quarantined step |
+
+Slice 3 flows run in the English boot after `STORY-078` and before the design screenshots, each blocking. `e2e/support/seed-slice3.ts` seeds them:
+the seeded owner is the stand-in's `owner` (email `owner@example.test`, confirmed, with an `auth.identities` row for the stand-in's `sub`), so no roles
+are swapped and no trigger is bypassed. It assumes the slice 2 amendment (`docs/testing/s3-protected-amendments/amend.mjs`: every joined member confirms their
+age), which lands with PR 3, so the slice 3 flows are green only once it is in.
+
+**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waits 4 min and then 5 min 5 s, so it needs about 10.5 min.
+Run 50599074402 (PR #13, `full-android`) killed it at its old 420 s limit (exit 124) and the slice 3 flows after it never ran. It now runs **last**,
+with `FLOW_TIMEOUT=720`, after its own seed and PIN, so it cannot starve the slice 3 flows. Labelled-PR worst case, estimated from that run (job start to
+emulator ready 9.6 min, the slice 2 flows 4.5 min, slice 3 always-on flows 2.5 min, six nightly slice 3 flows about 18 min, lock flow 10.5 min, the pseudo boot and
+teardown about 5 min): **about 50 min, over both 30 and the old 45**. A labelled PR is a `pull_request` event, so `ci.yml` now gives the android job 75 min
+when the label `full-android` is set (and on every non-PR run); an unlabelled PR keeps 30. Check the real total after the first green labelled run.
+
+**When to use the nightly tier on a PR.** `RUN_NIGHTLY=1` (the 5-minute lock flow and the six slice 3 flows above) is set by the nightly run, by the PR
+label **`full-android`** (adding it starts a run; the job timeout is then 45 min, not 30) and by a manual run with the box `nightly_flows` ticked. Use it
+at least once on the slice 3 PR before it merges, and on any PR that changes the Family, Activity or About-you screens; it adds about 20 min.
 
 The "declined leaves nothing" half of STORY-091 AC3 (Not now, No do not join: no auth user, account, profile, membership, claim or consent row) cannot be
 checked separately in the Android run: Maestro cannot query a database, and the flow keeps going to the positive path, so no pause point exists
@@ -355,7 +438,9 @@ Order in each of those jobs: `supabase start`, `scripts/ci/export-stack-env.sh` 
   The issuer is never overridden.
 - **Env values:** `GOOGLE_WEB_CLIENT_ID=fhr-standin-client` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=ci-dummy-not-a-secret` are set at
   the top of `ci.yml` (workflow level, because `config.toml` reads both with `env()` in every job that runs `supabase start`, `db`
-  included). They are dummy values for a local stack that disappears with the runner; they are not GitHub secrets and the owner adds nothing.
+  included). `WEB_ORIGIN=http://127.0.0.1:4173` is set there too: the origin `create-invite` puts in invite links, which
+  `scripts/ci/serve-functions.sh` writes to the functions env file (it fails if unset) and the `.int` tests read. It is the origin the e2e
+  web app is served on (`apps/web/playwright.config.ts`, port 4173). They are dummy values for a local stack that disappears with the runner; they are not GitHub secrets and the owner adds nothing.
 - **Rate-limit key:** `serve-functions.sh` writes a random `RATE_LIMIT_HMAC_KEY` (`openssl rand -hex 32`, 64 characters, masked, never printed) to the Edge Functions env file, so `functions`, `web-e2e` and `android` all get one (the functions answer 503 without it).
 - **Logs:** `functions serve` writes to `$RUNNER_TEMP/functions-serve.log`, named by `FUNCTIONS_LOG_FILE`, for the STORY-067 AC13 test.
   The "Serve log on failure" step prints the last 60 lines of it (synthetic data only).
@@ -413,6 +498,21 @@ preference:
   already assumes for `web-e2e`. If it is missing, add the apt install used in the `db` job.
 - **Deploy workflows:** `deploy-backend.yml` runs `check-no-standin-in-artefacts.ts backend/supabase/functions --skip-dir=tests` before it links the project, so a deploy fails if function code carries a test switch. The guard test ignores that literal name (qa-lead, 477717f). A future web deploy or release workflow must do the same on its artefacts.
 
+## CLI telemetry (Supabase CLI 3.7.0)
+
+The CLI bundles `posthog-node`. `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` are set in `ci.yml` (top level) and `deploy-backend.yml`. A blocked
+connection to `eu.i.posthog.com` was seen in the agent sandbox while `supabase functions serve` ran with both set, so either another CLI call ran
+without them or a code path ignores them.
+
+**Proof in the `functions` job** (`scripts/ci/telemetry-trap.sh`, `telemetry-trap.mjs`, test `telemetry-trap.test.mjs`): before `supabase start` the job maps
+five PostHog hostnames (`eu.i`, `us.i`, `eu`, `us`, `app`) to 127.0.0.1 and ::1 in `/etc/hosts` and listens on port 443 there. The last step fails the job
+if anything connected (it prints a count, never the bytes). This holds whatever the CLI does internally, for every CLI call in the job (`start`, `status`,
+`functions serve`). It does not cover other hostnames or a hard-coded IP: a clean result means "no connection to these hosts", nothing more.
+
+**`SUPABASE_TELEMETRY_DEBUG=1` is not used.** I could not read what it prints: the CLI binary and source are not reachable from this sandbox (GitHub access to
+`supabase/cli` is not enabled here), and I did not guess its output format or whether debug mode still sends. If the owner wants it, run one
+`SUPABASE_TELEMETRY_DEBUG=1 supabase status --workdir backend` on a runner, read what it prints, and only then make a check from that text.
+
 ## How to re-run
 - One failed job: on the run page, "Re-run failed jobs" (or `gh run rerun <run-id> --failed`). A flaky pass must be
   reported as flaky and quarantined within a working day (TEST_STRATEGY section 14).
@@ -432,6 +532,8 @@ The `expo*` wildcard in `dependency-name` is from memory of Dependabot's option 
 confirm on the first Monday run that no `expo-*` major PR appears.
 
 ## Not here yet
+**Release task (security, slice 3 review I15): third-party licence notices.** Neither app ships them yet. Before the first release, generate a notices
+file from `pnpm licenses list --prod` and link it from Settings > Privacy. Not built; `check-licenses.mjs` only checks the allowed licences in CI.
 `main.yml` (signed APK artifact, preview deploy) and `release.yml` (slice 10). The hosted-pooler run of
 `backup.yml` waits for the owner's secrets ("End-to-end proof" below).
 
@@ -453,7 +555,7 @@ approving.
 - Repository variables: `SUPABASE_PROJECT_REF` (bare ref or project URL; both work), `SUPABASE_PUBLISHABLE_KEY`.
 - `SUPABASE_DB_PASSWORD` is passed only to `db push`. CLI 3.7.0 `link` ignores the database password (it warns if
   one is given), so the Link step does not get it.
-- Job-level `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` switch the CLI's usage reporting off. Both names
+- `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` (job-level here, top-level `env:` in `ci.yml`; `restore-test.yml` and the other scheduled workflows never run the CLI) switch the CLI's usage reporting off. Both names
   are read in the CLI 3.7.0 source (`shared/config/cli-settings.layer.ts`).
 
 **Steps, in order.** Checkout, Node (from `.nvmrc`), Supabase CLI 3.7.0, read the project ref, `supabase link`,
@@ -466,7 +568,10 @@ for the owner's approval counts as waiting or as running here. If it counts as r
 instead, which is safe but slower: approve or reject the older run first.
 
 **Smoke check** (`node ops/deploy-smoke.ts`). It calls `ping()` and checks that every ops function answers 401
-without its secret (deployed and gated). It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
+without its secret (deployed and gated). Slice 3 adds `purge-activity-log`, `change-role`, `transfer-ownership`,
+`create-invite`, `list-invites`, `save-about-you`, `get-about-you` and `purge-rate-limit-hits`, `create-profile`, `approve-child-profile` and `decline-child-profile` (`SLICE3_FUNCTIONS`, passed as a second argument so the protected STORY-097 test that pins
+the original seven still holds): the job function answers 401 without `x-job-secret`, the others 401 without a session token.
+`supabase functions deploy` has no `--only` list, so it deploys every function in `config.toml`. It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
 `functions`, `network`. It sends no secret and prints no response body.
 
 **Timeout.** `timeout-minutes: 15` can still cut a step off. After a timeout, read the run log to see which step
@@ -493,7 +598,7 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 | `backup.yml` | `5 2 * * *` | `bash ops/backup.sh`: `pg_dump` (custom format, session pooler) piped into `age` (public recipients only), upload to B2 `db-backups` as `db-YYYY-MM-DD.dump.age` | `backup` | STORY-098 AC1-4 |
 | `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and starts with the age header, never decrypted), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
 | `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) and `ops/bucket-private.ts` (unsigned GET on each bucket) | `usage` | STORY-099 |
-| `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4) | `purge` | STORY-082 |
+| `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed, then `ops/purge.ts rate-limit` (`purge-rate-limit-hits`, security L9, behind `public.purge_rate_limit_hits(p_now)`) the same way; the heartbeat needs both to succeed | `purge` | STORY-082 |
 
 Rules every one of them follows (checked by `ops/test/*workflow*.test.ts`): triggers are `schedule` and
 `workflow_dispatch` only; top-level `permissions: {}` and least privilege per job; `environment: ops`; a
@@ -617,3 +722,5 @@ and `restore-test.yml` once with `workflow_dispatch` and record the result here.
 
 Result of the spike: **local session pooler: PASS** (CI run 50491120059: `ok` from backup.sh, `PASS` from
 restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOLER_URL` in `ops`).
+
+**Hosted function secret `WEB_ORIGIN`.** The hosted `create-invite` needs `WEB_ORIGIN` (the production web origin, `https`, no trailing slash) as an Edge Function secret, or it answers 500. This is not a GitHub secret: the owner sets it with `supabase secrets set WEB_ORIGIN=https://<web origin>` (see docs/OWNER_SETUP.md).

@@ -101,3 +101,124 @@ apps/web/test/STORY-091.headers-csp.test.ts
 apps/mobile/test/STORY-078.secure-native.test.ts
 apps/mobile/test/STORY-078.device-auth-unavailable.test.ts
 apps/mobile/test/STORY-085.e2e-network-resolve.test.ts
+
+# Slice 3 acceptance tests, proposed by qa-lead 20 Dec 2026, contract docs/testing/SLICE3_ACCEPTANCE.md
+backend/supabase/functions/tests/STORY-062.admin-actions.int.test.ts
+backend/supabase/functions/tests/STORY-065.handover.int.test.ts
+backend/supabase/functions/tests/STORY-064.create-profile.int.test.ts
+backend/supabase/functions/tests/STORY-066.create-invite.int.test.ts
+backend/supabase/functions/tests/STORY-070.retention.int.test.ts
+backend/supabase/functions/tests/STORY-100.save-about-you.int.test.ts
+backend/supabase/functions/tests/helpers/slice3.ts
+backend/supabase/tests/STORY-056_accounts_profiles_memberships.test.sql
+backend/supabase/tests/STORY-058_rls_view.test.sql
+backend/supabase/tests/STORY-062_rls_admin.test.sql
+backend/supabase/tests/STORY-064_managed_profile.test.sql
+backend/supabase/tests/STORY-065_handover.test.sql
+backend/supabase/tests/STORY-066_invites.test.sql
+backend/supabase/tests/STORY-067_join_activity.test.sql
+backend/supabase/tests/STORY-070_activity_log.test.sql
+backend/supabase/tests/STORY-092_parental_consent.test.sql
+backend/supabase/tests/STORY-100_age_gate.test.sql
+backend/supabase/tests/fixtures/rls_fixture.psql
+docs/testing/SLICE3_ACCEPTANCE.md
+docs/testing/s3-protected-amendments/amend.mjs
+e2e/mobile/subflows/about-you.yaml
+packages/core/test/STORY-092.age-check.test.ts
+packages/core/test/STORY-100.date-of-birth.test.ts
+# Slice 3 screen tests and UI contract, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE3_UI_CONTRACT.md)
+apps/web/test/STORY-058.profile-switcher.test.tsx
+apps/web/test/STORY-062.admin-menu.test.tsx
+apps/web/test/STORY-064.profile-form.test.tsx
+apps/web/test/STORY-066.invite-screen.test.tsx
+apps/web/test/STORY-071.activity-screen.test.tsx
+apps/web/test/STORY-092.child-approval.test.tsx
+apps/web/test/STORY-100.about-you-screen.test.tsx
+apps/web/test/helpers/html.ts
+apps/web/test/helpers/consent-text.ts
+apps/mobile/test/STORY-058.profile-switcher.test.tsx
+apps/mobile/test/STORY-062.admin-menu.test.tsx
+apps/mobile/test/STORY-064.profile-form.test.tsx
+apps/mobile/test/STORY-066.invite-screen.test.tsx
+apps/mobile/test/STORY-071.activity-screen.test.tsx
+apps/mobile/test/STORY-092.child-approval.test.tsx
+apps/mobile/test/STORY-100.about-you-screen.test.tsx
+apps/mobile/test/helpers/html.ts
+apps/mobile/test/helpers/consent-text.ts
+backend/supabase/tests/STORY-100_handover_refusal.test.sql
+docs/testing/SLICE3_UI_CONTRACT.md
+docs/testing/s3-protected-amendments/amend-doc.mjs
+
+# Slice 3 Android flows, proposed by android-qa 20 Dec 2026 (unrun until CI)
+e2e/mobile/STORY-062-transfer-ownership.yaml
+e2e/mobile/STORY-064-add-managed-profile.yaml
+e2e/mobile/STORY-065-handover.yaml
+e2e/mobile/STORY-065-handover-under-18.yaml
+e2e/mobile/STORY-071-activity-log.yaml
+e2e/mobile/STORY-092-parental-consent.yaml
+e2e/mobile/STORY-100-about-you.yaml
+e2e/mobile/STORY-100-under-18.yaml
+e2e/mobile/subflows/sign-in-as.yaml
+e2e/mobile/subflows/open-family.yaml
+e2e/mobile/subflows/open-activity.yaml
+e2e/mobile/subflows/add-person-form.yaml
+
+# Slice 3 security-fix tests, proposed by qa-lead 20 Dec 2026 (security review slice-3-pr1-2)
+backend/supabase/tests/STORY-062_admin_security.test.sql
+backend/supabase/tests/STORY-066_invite_limits.test.sql
+backend/supabase/functions/tests/STORY-062.admin-security.int.test.ts
+backend/supabase/functions/tests/STORY-066.create-invite-security.int.test.ts
+docs/testing/s3-protected-amendments/amend-security.mjs
+docs/testing/s3-protected-amendments/amend-fs3-relationship.mjs
+
+# Slice 3 web specs, proposed by web-qa 20 Dec 2026 (unrun until CI)
+e2e/web/support/family.ts
+e2e/web/STORY-058-family-list.spec.ts
+e2e/web/STORY-062-transfer-ownership.spec.ts
+e2e/web/STORY-064-add-managed-profile.spec.ts
+e2e/web/STORY-065-handover.spec.ts
+e2e/web/STORY-066-create-invite.spec.ts
+e2e/web/STORY-071-activity-log.spec.ts
+e2e/web/STORY-092-parental-consent.spec.ts
+e2e/web/STORY-100-about-you.spec.ts
+e2e/web/STORY-100-slice3-a11y-matrix.spec.ts
+docs/testing/s3-protected-amendments/amend-ui-contract-nav.mjs
+
+# Slice 3 PR 3 security tests, proposed by qa-lead 20 Dec 2026 (security review slice-3-pr3)
+backend/supabase/tests/STORY-100_security_pr3.test.sql
+backend/supabase/functions/tests/STORY-100.audit-log.int.test.ts
+docs/testing/s3-protected-amendments/amend-security-pr3.mjs
+docs/testing/s3-protected-amendments/amend-secure-screens.mjs
+
+# Slice 3 PR 4-5 security and R13 tests, proposed by qa-lead 20 Dec 2026 (security review slice-3-pr4-5)
+backend/supabase/tests/STORY-064_profile_limits.test.sql
+backend/supabase/tests/STORY-064_managed_visibility_security.test.sql
+backend/supabase/functions/tests/STORY-064.create-profile-limits.int.test.ts
+backend/supabase/tests/STORY-065_handover_email.test.sql
+backend/supabase/functions/tests/STORY-065.handover-email.int.test.ts
+docs/testing/s3-protected-amendments/amend-handover-email.mjs
+
+# Slice 3 CI run 1 follow-ups, proposed by qa-lead 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-ci-run-1.mjs
+backend/supabase/tests/STORY-065_profile_delete_audit_purge.test.sql
+
+# Slice 3 CI run 2 follow-up, proposed by qa-lead 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-ci-run-2.mjs
+
+# Slice 3 CI run 3 follow-up, proposed by qa-lead 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-ci-run-3.mjs
+
+# Slice 3 web run 1 follow-up, proposed by web-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-web-run-1.mjs
+
+# Slice 3 web run 2 follow-up, proposed by web-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-web-run-2.mjs
+
+# Slice 3 android run 1 follow-up, proposed by android-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-android-run-1.mjs
+
+# Slice 3 android run 2 follow-up, proposed by android-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-android-run-2.mjs
+
+# Slice 3 android run 4 follow-up, proposed by android-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-android-run-4.mjs

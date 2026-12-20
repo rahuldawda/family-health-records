@@ -4,6 +4,7 @@
 - **Goal:** pick Calm Mode during setup and change it later in settings.
 - **Reason:** "Chosen at setup, switchable in settings" (REQ-027).
 - **Linked:** REQ-027
+- **Slice:** moved to slice 4 (team lead, 20 Dec 2026). Until then every screen uses the Standard scale (OD-023).
 - **Size:** one PR (setup step, settings toggle, per-account preference).
 
 ## Acceptance criteria

@@ -1,4 +1,4 @@
-# Nightly maintenance (STORY-082 wiring, ADR-005 item 7): calls the four purge Edge Functions, then a heartbeat.
+# Nightly maintenance (STORY-082 wiring, ADR-005 item 7): calls the four purge Edge Functions, the activity-log and rate-limit retention purges (slice 3), then a heartbeat.
 # The real purge arrives in slice 4. Holds no database credential: the functions check JOB_SECRET.
 name: purge
 
@@ -52,6 +52,21 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           JOB_SECRET: ${{ secrets.JOB_SECRET }}
         run: node ops/purge.ts
+      # STORY-070 AC10: its own step, run even when the step above failed (always()), so one failure never hides the other.
+      # The job still ends red and the heartbeat below is skipped, because it has no status function and so needs success().
+      - name: Purge activity log
+        if: always() && env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: node ops/purge.ts activity-log
+      # Security L9: same independence as the step above.
+      - name: Purge rate-limit hits
+        if: always() && env.FHR_OPS_DEPLOYED == 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+        run: node ops/purge.ts rate-limit
       # Reached only when every step above succeeded.
       - name: Heartbeat
         if: env.FHR_OPS_DEPLOYED == 'true'

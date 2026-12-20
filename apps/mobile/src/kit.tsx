@@ -1,13 +1,15 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, radius, space, type ColorScheme, type } from '@fhr/ui';
+import { color, radius, size, space, type ColorScheme, type } from '@fhr/ui';
 
-// tokens.md section 6: main buttons and input fields are 56 dp tall (no token in packages/ui yet; size.target is the 48 dp minimum).
-const MAIN_BUTTON_MIN_HEIGHT = 56;
+// tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
+const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
+/** The Standard scale (OD-023): every slice 3 screen uses it until a person has chosen a look. */
+export const STANDARD_SCALE = { bodySize: type.body.size, mainButtonMinHeight: size.targetMain, fieldMinHeight: size.targetMain } as const;
 
 export function useColors(): ColorScheme {
   return color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -59,17 +61,18 @@ export function Body({ children, testID, muted, live }: { children: ReactNode; t
   return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
 }
 
-export function Heading({ children }: { children: ReactNode }) {
+export function Heading({ children, testID }: { children: ReactNode; testID?: string }) {
   const c = useColors();
-  return <Text accessibilityRole="header" style={[styles.heading, { color: c.onSurface }]}>{children}</Text>;
+  return <Text accessibilityRole="header" testID={testID} style={[styles.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
 export function Banner({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
   const c = useColors();
+  // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
+    <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : null}
-      <Text style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
+      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
     </View>
   );
 }
@@ -91,6 +94,73 @@ export function BackButton({ onPress, testID }: { onPress: () => void; testID?: 
       <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: c.primary, marginRight: space[2] }]}>{t('common.iconBack')}</Text>
       <Text style={[styles.buttonText, { color: c.primary }]}>{t('common.back')}</Text>
     </Pressable>
+  );
+}
+
+/** A labelled text field: the visible label above, the same words for the screen reader, 56 dp tall. */
+export function Field(p: {
+  label: string; value: string; onChangeText: (v: string) => void; testID?: string; invalid?: boolean;
+  keyboardType?: 'default' | 'numeric' | 'email-address'; autoComplete?: 'name' | 'off'; maxLength?: number; onBlur?: () => void;
+}) {
+  const c = useColors();
+  return (
+    <View>
+      <Text style={[styles.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
+      <TextInput
+        testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onBlur={p.onBlur} autoCapitalize="none" autoCorrect={false}
+        style={{
+          minHeight: STANDARD_SCALE.fieldMinHeight, fontSize: STANDARD_SCALE.bodySize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2,
+          borderColor: p.invalid ? c.error : c.outline, paddingHorizontal: space[3],
+        }}
+      />
+    </View>
+  );
+}
+
+/** One row of a radio list: bold title, optional one-line meaning, 72 dp tall. A press target that is not a button, so a screen reader reads it as a radio. */
+export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
+  const c = useColors();
+  return (
+    <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+      <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
+        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
+        <View style={styles.flex}>
+          <Text style={[styles.body, { color: c.onSurface, fontWeight: weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>
+          {meaning ? <Text style={[styles.body, { color: c.onSurfaceVariant, marginBottom: 0 }]}>{meaning}</Text> : null}
+        </View>
+      </View>
+    </TouchableWithoutFeedback>
+  );
+}
+
+/** A tick row (checkbox or switch): the words beside a mark, 56 dp tall. */
+export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }: { label: string; checked: boolean; onPress: () => void; testID?: string; kind?: 'checkbox' | 'switch' }) {
+  const c = useColors();
+  return (
+    <TouchableWithoutFeedback accessibilityRole={kind} accessibilityLabel={label} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+      <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
+        <View importantForAccessibility="no" style={[styles.mark, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
+        <Text style={[styles.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+      </View>
+    </TouchableWithoutFeedback>
+  );
+}
+
+/** A small label in a pill (a chip). */
+export function Chip({ children, testID }: { children: ReactNode; testID?: string }) {
+  const c = useColors();
+  return <Text testID={testID} style={[styles.chip, { backgroundColor: c.surfaceContainer, color: c.onSurface }]}>{children}</Text>;
+}
+
+/** A bottom sheet over the screen. Content stays in the same React tree, so the screen's state and test ids carry over. */
+export function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const c = useColors();
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+        <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>{children}</View>
+      </View>
+    </Modal>
   );
 }
 
@@ -123,8 +193,60 @@ const styles = StyleSheet.create({
     minHeight: MAIN_BUTTON_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2,
     paddingHorizontal: space[5], marginTop: space[4],
   },
+  rowBox: { flexDirection: 'row', alignItems: 'center', minHeight: 72, padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  mark: { width: 24, height: 24, borderWidth: 2, marginRight: space[3] },
+  chip: { alignSelf: 'flex-start', marginTop: space[1], marginRight: space[2], paddingHorizontal: space[3], borderRadius: radius.full, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
 });
+
+/** A snackbar with Undo: 8 seconds, then it goes. Sits above the bottom bar. */
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string }) {
+  const c = useColors();
+  const done = useRef(onDismiss);
+  useEffect(() => { done.current = onDismiss; });
+  useEffect(() => {
+    const id = setTimeout(() => done.current(), 8000);
+    return () => clearTimeout(id);
+  }, [message]);
+  return (
+    <View style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
+      {onUndo && undoLabel ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+          <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** The bottom navigation bar of Standard mode (NAVIGATION section 4): labelled tabs, 56 dp. Only the destinations that exist in this build are passed in. */
+export function TabBar({ tabs, current }: { tabs: { id: string; label: string; onPress: () => void; testID: string }[]; current: string }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
+      {tabs.map((x) => (
+        <Pressable
+          key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: x.id === current }} testID={x.testID} onPress={x.onPress}
+          style={{ flex: 1, minHeight: STANDARD_SCALE.mainButtonMinHeight, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={[styles.buttonText, { color: x.id === current ? c.primary : c.onSurfaceVariant, fontWeight: x.id === current ? '700' : '500' }]}>{x.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** A labelled row that opens something (56 dp, the word on the left). */
+export function NavRow({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: STANDARD_SCALE.mainButtonMinHeight, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.outlineVariant }}>
+      <Text style={[styles.body, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+    </Pressable>
+  );
+}
 
 /** A settings sub-screen waiting for its data, with a labelled Back. */
 export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string }) {

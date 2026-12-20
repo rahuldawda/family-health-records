@@ -1,0 +1,78 @@
+# STORY-100 AC8 and AC9 on Android: a date of birth under 18 at FS-1 gives the refusal, one button "OK", the sign-in screen, no stored session, and
+# the account is really gone (signing in again is refused as invite-only). The refusal holds no input, no typed text, no age and no sign-out button.
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-1.
+# Harness (proposed, e2e/support/seed-slice3.ts): `seed-unconfirmed`; stand-in identity sister. That nothing about the person is logged (AC10) is the
+# integration test's job (STORY-100.save-about-you.int.test.ts). The server-side deletion is pgTAP (STORY-100_age_gate.test.sql).
+appId: dev.fhr.app
+name: STORY-100 under 18 refusal
+tags:
+  - slice3
+  - pr
+---
+- launchApp:
+    clearState: true
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 30000
+# ten years old, whatever the runner's date is (the India-midnight boundary is tested in core and pgTAP, not here)
+- evalScript: ${output.childYear = String(new Date().getFullYear() - 10)}
+- tapOn:
+    id: about-dob
+- inputText: "5 6 ${output.childYear}"
+- hideKeyboard
+- tapOn:
+    id: about-continue
+# AC9: the refusal text, announced as the screen title
+- extendedWaitUntil:
+    visible:
+      id: about-under18-title
+    timeout: 30000
+- assertVisible:
+    id: about-under18-title
+    text: "You need to be 18 to have your own sign-in. Ask a parent to add you."
+- assertVisible:
+    id: about-under18-ok
+    text: "OK"
+# the screen holds no input, no typed text, no age and no sign-out button
+- assertNotVisible:
+    id: about-dob
+- assertNotVisible:
+    id: about-name
+- assertNotVisible:
+    id: about-continue
+- assertNotVisible: ".*${output.childYear}.*"
+- assertNotVisible: ".*([Yy]ears old|[Aa]ge ).*"
+- assertNotVisible: ".*([Ss]ign out|[Ss]ign-out).*"
+- assertNotVisible:
+    id: home-title
+# OK goes straight to sign-in (SI-1)
+- tapOn:
+    id: about-under18-ok
+- assertVisible:
+    id: signin-google
+# the session was cleared before the refusal was drawn: a cold start is the sign-in screen, never FS-1 or Home
+- launchApp
+- assertVisible:
+    id: signin-google
+- assertNotVisible:
+    id: about-you-title
+- assertNotVisible:
+    id: home-title
+# AC8: the account and its sign-in are gone, so signing in again is the invite-only refusal
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: invite-only-title
+    timeout: 30000
+- assertVisible:
+    id: invite-only-title
+    text: "This app is invite-only"
+- assertNotVisible:
+    id: about-you-title
+- assertNotVisible:
+    id: home-title

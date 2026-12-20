@@ -9,7 +9,8 @@ export default defineConfig({
   // The slice 2 specs (STORY-085, 067, 091) share one local database and reset it per test, so projects and files run one at a time.
   workers: 1,
   // A hang fails the job instead of eating the 20-minute PR budget.
-  globalTimeout: 10 * 60_000,
+  // Per shard: CI runs the suite in 5 shards (docs/CI.md "web-e2e shards"), each well under this; a hang still fails fast.
+  globalTimeout: 20 * 60_000,
   // TEST_STRATEGY section 14: retries are 0 on PRs; at most one on main/nightly (set FHR_RETRIES=1 there).
   retries: Number(process.env.FHR_RETRIES ?? 0),
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',

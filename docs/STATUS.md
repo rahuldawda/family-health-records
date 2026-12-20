@@ -87,7 +87,7 @@ Don't try workarounds for missing access.
    Counsel should also review the DPDP reading in `docs/compliance/` (official sources were blocked from the cloud
    session) and the points compliance listed: is "everyone sees everything, or leave" valid; is a parent's own
    statement enough; who is the data fiduciary; and is storage outside India allowed.
-   Release gate G25 also blocks release until in-app deletion and data download (STORY-087 and STORY-088, slice 3)
+   Release gate G25 also blocks release until in-app deletion and data download (STORY-087 and STORY-088, slice 4)
    exist, because the texts promise them.
 4. **Doctor Mode when the app lock is off** (touches OD-004). Security recommends that leaving Doctor Mode always
    asks for the phone's screen lock, even with the app lock off. Recommendation: yes. The test currently pins
@@ -115,6 +115,13 @@ Don't try workarounds for missing access.
     one (a link sent to the wrong person on WhatsApp); STORY-066 lists it as not in the PRD. Options: A) add it as a
     small approved action, like OD-010; B) leave it out and record the risk. Recommendation: A. Until you answer it
     stays out of slice 3.
+12. **A one-line check on hosted, when convenient (security L7):** in the Supabase SQL editor run
+    `select count(*) from public.invites where claim_profile_id is not null and used_at is null;`. It should be 0.
+    Only an admin script can create such a row, and slice 3 PR 5 closes the path.
+13. **Hosted Auth audit log, advisory (security H1, compliance):** Supabase Auth keeps its own sign-in audit rows
+    (email, Google name, IP). Slice 3 deletes them when an under-18 person is refused and in the orphan purge. If the
+    hosted project lets you stop Auth writing these rows to the database, consider it; neither the team nor compliance
+    has verified that the setting exists. Not a release blocker.
 
 For information, decisions the team lead made overnight. Details are in PR #11 and the slice 2 acceptance contract:
 - **Q1:** the slice 1 screen becomes the signed-in Home.

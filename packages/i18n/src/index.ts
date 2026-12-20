@@ -5,12 +5,13 @@ import signin from '../locales/en/signin.json' with { type: 'json' };
 import consent from '../locales/en/consent.json' with { type: 'json' };
 import lock from '../locales/en/lock.json' with { type: 'json' };
 import policy from '../locales/en/policy.json' with { type: 'json' };
+import family from '../locales/en/family.json' with { type: 'json' };
 import { pseudoLocalize } from './pseudo.ts';
 
 export { pseudoLocalize };
 
 export const PSEUDO_LOCALE = 'en-XA';
-export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy } } };
+export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family } } };
 
 export interface I18nOptions {
   locale: string;

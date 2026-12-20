@@ -5,9 +5,9 @@ import type { SecureWindow } from './secure-window.ts';
 
 export type ScreenName =
   | 'boot' | 'signin' | 'inviteOnly' | 'useInvite' | 'policy' | 'invite' | 'problem' | 'consent' | 'joining'
-  | 'home' | 'settings' | 'settingsPrivacy' | 'lock';
+  | 'home' | 'settings' | 'settingsPrivacy' | 'lock' | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity';
 
-export const SECURE_SCREENS: ReadonlySet<ScreenName> = new Set<ScreenName>(['home', 'settings', 'settingsPrivacy', 'lock']);
+export const SECURE_SCREENS: ReadonlySet<ScreenName> = new Set<ScreenName>(['home', 'settings', 'settingsPrivacy', 'lock', 'gate', 'aboutYou', 'more', 'family', 'activity']);
 
 /** Call show() on every screen change. Returns false when a secure screen could not get a secure window: it must then not draw records. */
 export function createScreenSecurity(win: SecureWindow) {

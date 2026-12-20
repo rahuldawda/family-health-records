@@ -1,0 +1,81 @@
+// Turns what the server returned (memberships, profiles, activity rows) into what the family screens show (STORY-058, STORY-062, STORY-066, STORY-071).
+// Pure: no network, no clock (the caller passes today). It never filters: RLS decided what the reader may see, this only reshapes it. Names and dates
+// are data and are never logged.
+import { isEighteenOrOver } from './age.ts';
+
+export type RoleWord = 'owner' | 'caregiver' | 'member' | 'viewer';
+export interface MembershipRow { account_id: string; group_id: string; role: RoleWord; own_profile_id: string | null }
+export interface ProfileRow { id: string; full_name: string; date_of_birth: string | null; account_id: string | null; managed_by: string | null; approved_at: string | null }
+export interface ActivityRowRaw {
+  id: string; at: string; action: string; actor_account_id: string | null; target_account_id: string | null; new_role: string | null;
+}
+
+export interface FamilyPersonView { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean }
+export interface RoleMemberView { id: string; name: string; role: RoleWord; isYou?: boolean }
+export interface FamilyView {
+  groupId: string;
+  accountId: string;
+  role: RoleWord;
+  ownProfileId: string | null;
+  people: FamilyPersonView[];
+  /** People with a sign-in, by account id (for roles and transfer). */
+  members: RoleMemberView[];
+  /** People with no account (handover candidates and the invite picker). */
+  managed: { id: string; name: string; age: number }[];
+  /** The name of an account the reader can see, or null. */
+  nameOfAccount: (accountId: string) => string | null;
+  /** Name of the account that added a profile, for the approval dialog. */
+  addedByName: (profileId: string) => string;
+}
+
+/** Whole years on `today` (both 'YYYY-MM-DD'). A missing date gives 0. */
+export function ageInYears(dob: string | null, today: string): number {
+  if (!dob) return 0;
+  const y = Number(today.slice(0, 4)) - Number(dob.slice(0, 4));
+  const before = today.slice(5) < dob.slice(5);
+  return Math.max(0, before ? y - 1 : y);
+}
+
+/** The caller's own membership decides the role and the group. Returns null when the caller has no membership row (the age gate is closed or they left). */
+export function buildFamily(rows: { memberships: MembershipRow[]; profiles: ProfileRow[] }, accountId: string, today: string): FamilyView | null {
+  const mine = rows.memberships.find((m) => m.account_id === accountId);
+  if (!mine) return null;
+  const byId = new Map(rows.profiles.map((p) => [p.id, p]));
+  const nameOfAccount = new Map<string, string>();
+  for (const m of rows.memberships) {
+    const p = m.own_profile_id ? byId.get(m.own_profile_id) : undefined;
+    if (p) nameOfAccount.set(m.account_id, p.full_name);
+  }
+  const people: FamilyPersonView[] = rows.profiles.map((p) => ({
+    id: p.id, name: p.full_name, age: ageInYears(p.date_of_birth, today), isYou: p.id === mine.own_profile_id || undefined, hasSignIn: p.account_id !== null,
+    // A managed profile with no approval stamp is a child waiting for the owner (RLS shows it only to its creator and the owner).
+    waiting: p.account_id === null && p.approved_at === null && p.date_of_birth !== null && !isEighteenOrOver(p.date_of_birth, today) || undefined,
+  }));
+  const members: RoleMemberView[] = rows.memberships.map((m) => ({
+    id: m.account_id, name: nameOfAccount.get(m.account_id) ?? '', role: m.role, isYou: m.account_id === accountId || undefined,
+  }));
+  const managed = rows.profiles.filter((p) => p.account_id === null).map((p) => ({ id: p.id, name: p.full_name, age: ageInYears(p.date_of_birth, today) }));
+  return {
+    groupId: mine.group_id, accountId, role: mine.role, ownProfileId: mine.own_profile_id, people, members, managed,
+    nameOfAccount: (id) => nameOfAccount.get(id) ?? null,
+    addedByName: (profileId) => nameOfAccount.get(byId.get(profileId)?.managed_by ?? '') ?? '',
+  };
+}
+
+export type ActivityActorView = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
+export interface ActivityEntryView {
+  id: string; at: string; action: string; actor: ActivityActorView; subject?: { name: string } | { hidden: true } | null; role?: RoleWord;
+}
+const ROLES: RoleWord[] = ['owner', 'caregiver', 'member', 'viewer'];
+
+/** Names come from the accounts the reader can see now (STORY-071 AC5): an actor the reader cannot see is a former member (or System for a purge); a target they cannot see is never named. */
+export function buildActivity(rows: ActivityRowRaw[], nameOfAccount: (accountId: string) => string | null): ActivityEntryView[] {
+  return rows.map((r) => {
+    const actorName = r.actor_account_id ? nameOfAccount(r.actor_account_id) : null;
+    const actor: ActivityActorView = actorName ? { kind: 'member', name: actorName } : r.actor_account_id === null && r.action === 'purge' ? { kind: 'system' } : { kind: 'former' };
+    const targetName = r.target_account_id ? nameOfAccount(r.target_account_id) : null;
+    const subject = r.target_account_id ? (targetName ? { name: targetName } : { hidden: true as const }) : null;
+    const role = ROLES.find((x) => x === r.new_role);
+    return { id: r.id, at: r.at, action: r.action, actor, subject, ...(role ? { role } : {}) };
+  });
+}

@@ -36,9 +36,9 @@ export const resetSql = () => `
 export const seedFamilySql = () => `
   insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', '${TEXT_VERSIONS.privacy_notice}'), ('family_visibility', '${TEXT_VERSIONS.family_visibility}') on conflict do nothing;
   insert into auth.users (id, email) values ('${IDS.owner}', 'owner-seed@example.test');
-  insert into public.accounts (id, display_name) values ('${IDS.owner}', '${FAMILY.ownerDisplayName}');
+  insert into public.accounts (id, display_name, age_confirmed_at) values ('${IDS.owner}', '${FAMILY.ownerDisplayName}', now());
   insert into public.groups (id, name, created_by) values ('${IDS.group}', '${FAMILY.name}', '${IDS.owner}');
-  insert into public.profiles (id, group_id, account_id, full_name) values ('${IDS.ownerProfile}', '${IDS.group}', '${IDS.owner}', '${FAMILY.ownerDisplayName}');
+  insert into public.profiles (id, group_id, account_id, full_name, date_of_birth) values ('${IDS.ownerProfile}', '${IDS.group}', '${IDS.owner}', '${FAMILY.ownerDisplayName}', '1975-04-01');
   insert into public.memberships (account_id, group_id, role, own_profile_id) values ('${IDS.owner}', '${IDS.group}', 'owner', '${IDS.ownerProfile}');
   insert into public.consent_records (account_id, kind, capacity, text_version, method, granted_at) values
     ('${IDS.owner}', 'privacy_notice', 'self', '${TEXT_VERSIONS.privacy_notice}', 'button', now()),
@@ -55,6 +55,11 @@ export const seedInviteSql = (o: InviteSeed) => `
   insert into public.invites (group_id, token_hash, role, created_by, expires_at, used_at, used_by)
   values ('${IDS.group}', sha256(convert_to('${sqlToken(o.token)}', 'UTF8')), '${o.role ?? 'member'}', '${IDS.owner}',
           ${o.expiresAt ?? `now() + interval '7 days'`}, ${o.used ? 'now()' : 'null'}, ${o.used ? `'${IDS.owner}'` : 'null'});`;
+
+/** STORY-100: a joined member who has already done FS-1 (the harness seeds members that way; the flows that test FS-1 itself do not). */
+export const confirmAboutYouSql = (accountId: string) => `
+  update public.profiles set date_of_birth = '1980-01-15' where account_id = '${accountId}';
+  update public.accounts set age_confirmed_at = now() where id = '${accountId}';`;
 
 /** Counts of the rows STORY-091 AC3 says must not exist before consent. `email` filters auth users and claims. */
 export const countsSql = (email: string) => `

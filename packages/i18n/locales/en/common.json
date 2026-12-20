@@ -11,7 +11,11 @@
     "iconError": "!",
     "iconTick": "✓",
     "iconInfo": "ℹ",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "cancel": "Cancel",
+    "ok": "OK",
+    "undo": "Undo",
+    "offlineBanner": "Offline. This page needs a connection."
   },
   "disclaimer": {
     "footer": "Not a medical device; consult a doctor."

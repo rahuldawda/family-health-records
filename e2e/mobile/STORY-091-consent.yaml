@@ -11,7 +11,15 @@ tags:
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
 - openLink: ${INVITE_LINK}
+- extendedWaitUntil:
+    visible:
+      id: invite-preview
+    timeout: 30000
 - assertVisible:
     id: invite-preview
 - tapOn:
@@ -29,6 +37,10 @@ tags:
     id: signin-google
 # second try: CN-1 -> CN-2
 - openLink: ${INVITE_LINK}
+- extendedWaitUntil:
+    visible:
+      id: invite-preview
+    timeout: 30000
 - tapOn:
     id: invite-join
 - tapOn:
@@ -78,6 +90,10 @@ tags:
 # the positive path: the whole flow reaches Home, and the harness then runs assert-joined (see the header). Env: the stand-in identity
 # the harness set (sister).
 - openLink: ${INVITE_LINK}
+- extendedWaitUntil:
+    visible:
+      id: invite-preview
+    timeout: 30000
 - tapOn:
     id: invite-join
 - scrollUntilVisible:
@@ -107,5 +123,6 @@ tags:
     id: consent-next
 - tapOn:
     id: consent-acknowledge
+- runFlow: subflows/about-you.yaml # STORY-100: FS-1 comes first after joining
 - assertVisible:
     id: home-title

@@ -356,6 +356,7 @@ on web, and keep the bottom action bar out of scrolling content on Android.
 
 | Token | Value | Rule |
 |---|---|---|
+| size.target.main | 56 (dp, px) | Main button and input height in Standard mode, which includes every screen shown before a look is chosen (OD-023). Code token `size.targetMain`, to be added to `packages/ui/src/tokens.ts` (today it has `target` 48 and `targetCalm` 64). Calm keeps `size.target.calm` = 64; 48 stays the minimum for any tappable item. Added for slice 3 (mobile-designer, 20 Dec 2026), not one of T-4 and T-5 |
 | size.target.pointer | 40 (px) | Only for rows inside data tables in Standard mode at 768 px and wider. Never in Calm, never for buttons; 48 stays the default |
 | chart.height.sm / md / lg | 280 / 360 / 420 px web; Android 280 dp minimum | Calm 320 / 360 / 360 |
 | chart.yearSlot.min | 56 | Width per year on the scrolling time axis (dp or px) |

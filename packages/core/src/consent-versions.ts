@@ -5,4 +5,6 @@
 export const CONSENT_VERSIONS = {
   privacy_notice: 'privacy-bdd19ab8',
   family_visibility: 'family-2f7d3c75',
+  managed_adult: 'managed-985a8bdb',
+  parental: 'parental-2ce4c48d',
 } as const;

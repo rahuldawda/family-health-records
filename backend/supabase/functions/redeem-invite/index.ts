@@ -16,6 +16,7 @@ const STATUS: Record<string, number> = {
   invite_expired: 410,
   claim_expired: 410,
   claim_mismatch: 403,
+  under_18: 403,
 };
 
 const textVersion = (v: unknown): string | null => {

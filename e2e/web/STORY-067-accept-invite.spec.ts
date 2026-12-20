@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { NOTHING_NEW, counts, freshFamily, joinThroughFlow, newInvite } from '../support/flow.ts';
 import { IDENTITIES } from '../support/standin-oidc.ts';
-import { db, expectNoAxeViolations, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
+import { completeAboutYou, db, expectNoAxeViolations, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeEach(async () => { requireEnv(); await freshFamily(db()); await setIdentity('sister'); });
@@ -15,6 +15,7 @@ async function acceptConsent(page: import('@playwright/test').Page) {
   await page.getByTestId('consent-agree').click();
   await page.getByTestId('consent-next').click();
   await page.getByTestId('consent-acknowledge').click();
+  await completeAboutYou(page); // STORY-100: FS-1 comes first after joining
 }
 
 test.describe('STORY-067 accept an invite (web)', () => {

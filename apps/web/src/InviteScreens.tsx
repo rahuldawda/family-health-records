@@ -22,6 +22,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
           <p role="alert" className="error-text">{t('signin.invite.previewFailed')}</p>
         ) : null}
       </div>
+      {p.preview ? <p data-testid="invite-adult-only">{t('signin.invite.adultOnly')}</p> : null}
       {p.error ? <p role="alert" className="banner banner-error">{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</p> : null}
       {p.failed ? (
         <>

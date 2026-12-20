@@ -10,6 +10,10 @@ Every file here is the exact text a person saw when they agreed. `consent_record
 | --- | --- | --- |
 | `privacy_notice` | `privacy-<8 hex>` | CN-1 "What we keep" and CN-3 "Where your data lives" (the screens before Google), the public page `/privacy`, the delete-account page, Settings > Your privacy |
 | `family_visibility` | `family-<8 hex>` | CN-2 "Your family can see this" (the one with the tick box) |
+| `managed_adult` | `managed-<8 hex>` | FS-6: the caregiver reads it aloud to a managed adult (C2, C3, C4, C6 in one script); keys `consent.managed.*` |
+| `parental` | `parental-<8 hex>` | FS-4 / C10: the parent's two ticks for a child profile; keys `consent.parental.*` |
+
+Slice 3 drafts (20 Dec 2026): `managed-985a8bdb` and `parental-2ce4c48d`. Both contain `[OPEN: ...]` placeholders (grievance contact, bucket regions), so the release gate fails on them on purpose, and both need counsel review. They are not yet in `CONSENT_VERSIONS` or the catalogue: the catalogue key checker fails on unused keys, so the frontend adds the `consent.managed.*` and `consent.parental.*` keys (string equal to the file, `{{name}}` is the person's name) in the PR that uses them. Seed rows go in `backend/supabase/seed.sql` only, never a migration, until the placeholders are filled.
 
 The disclaimer (CN-4, STORY-090) is an acknowledgement, not a consent record, and has its own catalogue text. It is not in these files.
 
@@ -57,6 +61,7 @@ The texts describe the finished product on purpose, so one version can serve fro
 | `consent.where.backup.body`, `policy.keep.p4` | Nightly backup kept 7 days; Trash 30 days | backup and trash jobs |
 | `policy.keep.p3` | Sign-ins that never join removed after 24 hours | `remove-orphan-auth-users` |
 | `policy.keep.p5` | Activity record kept 12 months | activity-log purge |
+| `consent.managed.withdraw`, `consent.parental.withdraw` | Profile hidden and information deleted when consent is withdrawn | owner removes by hand until STORY-088 (team lead decision, 20 Dec 2026); the release gate must cover the gap |
 
 If the gate is dropped, or a feature slips, replace the sentence with wording that is true today and publish a new version before anyone agrees.
 

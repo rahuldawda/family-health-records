@@ -32,7 +32,8 @@
       "next": "Next: a few short pages about your privacy, then you sign in with Google. We only see your name and email.",
       "loading": "Checking your invite...",
       "previewFailed": "We could not check this invite. Try again.",
-      "joining": "Joining..."
+      "joining": "Joining...",
+      "adultOnly": "This invite is for someone 18 or older."
     },
     "problem": {
       "unknown": "This invite can't be used",
@@ -49,6 +50,46 @@
     },
     "use": {
       "title": "Use an invite"
+    },
+    "new": {
+      "title": "Invite someone",
+      "role": "Who is joining?",
+      "forPerson": "This is for someone already in the app without a phone",
+      "adult": "This person is 18 or older",
+      "cta": "Create invite",
+      "creating": "Creating invite...",
+      "reasonRole": "Choose a role first",
+      "reasonAdult": "Tick that this person is 18 or older",
+      "failed": "We could not make the invite. Try again.",
+      "email": {
+        "label": "Their Google email",
+        "help": "Use the Google account {{name}} will sign in with.",
+        "error": {
+          "empty": "Their Google email is needed",
+          "invalid": "This does not look like an email. Check it and try again."
+        }
+      },
+      "reason": {
+        "email": "Add their Google email"
+      }
+    },
+    "ready": {
+      "title": "Invite ready",
+      "qrAltWeb": "QR code for the invite link; use Copy link to send the link instead",
+      "qrAlt": "QR code for the invite link; use Share to send the link instead",
+      "expires": "Expires on {{date}}",
+      "once": "Works once",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "copyFailed": "Your browser would not copy it. Select the link and copy it.",
+      "share": "Share",
+      "seeOpen": "See open invites"
+    },
+    "open": {
+      "title": "Open invites",
+      "forNew": "New person",
+      "under18": "This person could not join. They must be 18 or older. You can add them as a child instead.",
+      "empty": "No open invites"
     }
   }
 }

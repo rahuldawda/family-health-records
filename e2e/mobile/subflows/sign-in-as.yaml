@@ -1,0 +1,19 @@
+# Slice 3 step: sign in as one of the stand-in identities (owner, sister, brother) on a clean app. Env: WHO.
+# Same mechanism as STORY-085-google-signin.yaml: the E2E build handles fhr-e2e://identity?name=<who>, then the sign-in button asks the stand-in.
+# clearState signs the previous person out (nothing of theirs stays on the phone). Only for accounts that have done FS-1 (the harness seeds them so).
+appId: dev.fhr.app
+---
+- launchApp:
+    clearState: true
+# the app has booted when the sign-in screen is drawn; only then does the identity link act at once (a link during boot is held and acted on later)
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=${WHO}"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000

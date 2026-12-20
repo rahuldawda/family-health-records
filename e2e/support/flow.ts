@@ -9,7 +9,7 @@
 // https://accounts.google.com behind a per-run CA and DNS shim (backend-engineer owns the shim).
 import { createHash } from 'node:crypto';
 import { IDENTITIES, mintViaHttp, type MintOptions } from './standin-oidc.ts';
-import { TEXT_VERSIONS, countsSql, randomToken, resetSql, seedFamilySql, seedInviteSql, type Db, type InviteSeed } from './seed.ts';
+import { TEXT_VERSIONS, confirmAboutYouSql, countsSql, randomToken, resetSql, seedFamilySql, seedInviteSql, type Db, type InviteSeed } from './seed.ts';
 
 export const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
 export const DB_URL = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -66,6 +66,7 @@ export async function joinThroughFlow(db: Db, who: keyof typeof IDENTITIES, role
   const session = (await s.json()) as { access_token: string; refresh_token: string; user: { id: string } };
   const r = await redeem(session.access_token, token);
   if (r.status !== 200) throw new Error(`redeem-invite answered ${r.status}`);
+  await db.exec(confirmAboutYouSql(session.user.id)); // STORY-100: the harness's members have already done FS-1
   return { accessToken: session.access_token, refreshToken: session.refresh_token, userId: session.user.id, token };
 }
 

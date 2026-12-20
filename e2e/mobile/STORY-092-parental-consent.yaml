@@ -1,0 +1,256 @@
+# STORY-092 AC1, AC7, AC9 on Android: a caregiver adds a child (date of birth under 18 goes to FS-4, the parent's two ticks); Cancel saves nothing;
+# the child then waits for the owner; the owner approves one child and declines another (decline deletes the profile and keeps nothing, and the
+# person who added the child is told nothing).
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-2, FS-3, FS-4.
+# Harness (proposed, e2e/support/seed-slice3.ts): `seed-owner-family`: owner, sister, brother (caregiver, "Bhanu Brother") and a seeded child "Kiran Kid"
+# added by brother and waiting for the owner. This flow adds a second child, "Tara Child", through the screens.
+# Nightly: three sign-ins and two FS-4 passes (about 4 minutes); see the report.
+appId: dev.fhr.app
+name: STORY-092 parental consent and owner approval
+tags:
+  - slice3
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: brother
+- runFlow: subflows/open-family.yaml
+# the creator sees the waiting child he added (seeded), with the chip, and not a consent chip
+- scrollUntilVisible:
+    element:
+      id: "family-waiting-.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: "family-waiting-.*"
+    text: "Waiting for the owner to approve"
+- assertNotVisible: ".*Consent not recorded.*"
+# AC1: a date of birth under 18 leads to FS-4. Eight years old, whatever the runner's date is.
+- scrollUntilVisible:
+    element:
+      id: family-add
+    direction: DOWN
+    timeout: 20000
+- evalScript: ${output.childYear = String(new Date().getFullYear() - 8)}
+- runFlow:
+    file: subflows/add-person-form.yaml
+    env:
+      NAME: "Tara Child"
+      DOB: "5 6 ${output.childYear}"
+      REL: child
+- extendedWaitUntil:
+    visible:
+      id: child-title
+    timeout: 20000
+- assertVisible:
+    id: child-title
+    text: "You are adding a child's profile"
+- scrollUntilVisible:
+    element:
+      id: child-text
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: child-text
+    text: ".*Tara Child.*"
+# "I agree" does not work until both boxes are ticked, and the reason says so
+- scrollUntilVisible:
+    element:
+      id: child-agree
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: child-agree
+    enabled: false
+- assertVisible:
+    id: child-reason
+    text: "Tick both boxes to continue"
+# Cancel with nothing ticked: nothing is saved, and the person who is not the parent is told what to do
+- scrollUntilVisible:
+    element:
+      id: child-cancel
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: child-cancel
+- extendedWaitUntil:
+    visible:
+      id: child-notparent
+    timeout: 20000
+- assertVisible:
+    id: child-notparent
+    text: ".*Ask Tara.*parent or guardian to add them.*"
+- tapOn:
+    id: child-notparent-ok
+- assertVisible:
+    id: family-title
+- assertNotVisible: ".*Tara Child.*"
+# the real path: both boxes, "I agree"
+- evalScript: ${output.childYear = String(new Date().getFullYear() - 8)}
+- runFlow:
+    file: subflows/add-person-form.yaml
+    env:
+      NAME: "Tara Child"
+      DOB: "5 6 ${output.childYear}"
+      REL: child
+- extendedWaitUntil:
+    visible:
+      id: child-title
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: child-tick-parent
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: child-tick-parent
+- scrollUntilVisible:
+    element:
+      id: child-agree
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: child-agree
+    enabled: false
+- scrollUntilVisible:
+    element:
+      id: child-tick-agree
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: child-tick-agree
+- scrollUntilVisible:
+    element:
+      id: child-agree
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: child-agree
+    enabled: true
+- tapOn:
+    id: child-agree
+# the child is waiting for the owner (STORY-092 AC7)
+- extendedWaitUntil:
+    visible:
+      id: family-title
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "Tara Child.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Tara Child.*"
+# the owner: two waiting children, each with an Approve row (not the person page)
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow: subflows/open-family.yaml
+- scrollUntilVisible:
+    element:
+      id: "family-approve-.*"
+    direction: DOWN
+    timeout: 20000
+# approve Kiran: the sheet names the child, the age and who added it
+- tapOn: "Kiran Kid.*"
+- extendedWaitUntil:
+    visible:
+      id: approval-name
+    timeout: 20000
+- assertVisible:
+    id: approval-name
+    text: ".*Kiran Kid.*"
+- assertVisible:
+    id: approval-age
+- assertVisible:
+    id: approval-by
+    text: ".*Bhanu Brother.*"
+- tapOn:
+    id: approval-approve
+- extendedWaitUntil:
+    visible:
+      id: family-title
+    timeout: 30000
+# decline Tara: a confirmation first, with Cancel before it; Cancel keeps her
+- scrollUntilVisible:
+    element:
+      text: "Tara Child.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Tara Child.*"
+- extendedWaitUntil:
+    visible:
+      id: approval-decline
+    timeout: 20000
+- tapOn:
+    id: approval-decline
+- assertVisible:
+    id: approval-confirm-text
+    text: ".*Decline and delete.*Nothing is kept.*This cannot be undone.*"
+- assertVisible:
+    id: approval-confirm-text
+    text: ".*Bhanu will not be told.*"
+- tapOn:
+    id: approval-confirm-cancel
+- assertNotVisible:
+    id: approval-confirm-text
+- assertVisible:
+    id: approval-name
+    text: ".*Tara Child.*"
+- tapOn:
+    id: approval-decline
+- tapOn:
+    id: approval-confirm-yes
+- extendedWaitUntil:
+    visible:
+      id: approval-snackbar
+    timeout: 20000
+- assertVisible:
+    id: approval-snackbar
+    text: "Declined. Nothing was kept."
+- assertNotVisible: ".*Undo.*"
+- extendedWaitUntil:
+    notVisible: ".*Tara Child.*"
+    timeout: 20000
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: family-title
+    timeout: 30000
+- assertNotVisible:
+    id: approval-snackbar
+- assertNotVisible: ".*Tara Child.*"
+# Kiran is approved: no child is waiting any more (look at the top, scroll to the end, look again)
+- assertNotVisible:
+    id: "family-waiting-.*"
+- assertNotVisible:
+    id: "family-approve-.*"
+- scroll
+- scroll
+- assertNotVisible:
+    id: "family-waiting-.*"
+- assertNotVisible:
+    id: "family-approve-.*"
+- scrollUntilVisible:
+    element:
+      text: "Kiran Kid.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Kiran Kid.*"
+# B2: the person who added the child is told nothing, and Tara is simply gone from his list
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: brother
+- runFlow: subflows/open-family.yaml
+- scrollUntilVisible:
+    element:
+      text: "Kiran Kid.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Kiran Kid.*"
+- assertNotVisible: ".*Tara Child.*"
+- assertNotVisible: ".*([Dd]id not approve|[Dd]eclined|[Dd]eleted).*"
+- assertNotVisible:
+    id: "family-waiting-.*"

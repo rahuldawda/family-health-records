@@ -1,0 +1,15 @@
+# STORY-100 FS-1 "About you" as a reusable step: the first screen after joining. The name is prefilled by the app; this types an adult date of
+# birth in the single typed field ("12 3 1980", the design's typed entry) and presses Continue. Test ids: docs/testing/SLICE3_ACCEPTANCE.md section 6.
+# Used by e2e/mobile/STORY-067-accept-invite.yaml and STORY-091-consent.yaml (after the PR 3 amendment of those protected flows) and by STORY-100-about-you.yaml.
+appId: dev.fhr.app
+---
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 30000
+- tapOn:
+    id: about-dob
+- inputText: "12 3 1980"
+- hideKeyboard
+- tapOn:
+    id: about-continue

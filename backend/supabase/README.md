@@ -17,6 +17,32 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-bdd19ab8` and `family-2f7d3c75`.
 - Rate-limit keys are HMACs made with the function secret `RATE_LIMIT_HMAC_KEY` (at least 32 characters; a random value in the local and CI
   env file, generated and set by the owner on hosted, `docs/OWNER_SETUP.md` section 1). Without it `invite-preview` and `prepare-invite` answer 503.
+- Slice 3 (PR 1): `profiles` loses `sex` and gains `relationship`, `approved_at`, `approved_by` (column list pinned by
+  STORY-056); `accounts.age_confirmed_at` (the age gate, read from PR 3 on); `memberships.own_profile_id` is unique; the table
+  `activity_log` (ids and action words only, readable by the family, written by service-role functions) with
+  `public.purge_activity_log`, called daily by `functions/purge-activity-log` (`x-job-secret`); `redeem_invite` writes the `join` entry.
+  Design: `docs/adr/ADR-003-addendum-slice3.md`.
+- Slice 3 (PR 2): `invites.adult_confirmed_at`, `invites.refused_reason`; `app.group_of(account)` (the one definition of "which group",
+  `app.my_group_id()` is `group_of(auth.uid())`); service-role-only `change_member_role`, `transfer_ownership`, `create_invite`,
+  `list_open_invites`. Edge Functions `change-role`, `transfer-ownership`, `create-invite`, `list-invites` take the bearer token of a
+  signed-in person (Auth verifies it; the account id comes from the session, never from the body) and answer `{"error": "<code>"}` only.
+  `create-invite` needs `WEB_ORIGIN` in the functions' environment (the origin put in invite links; it answers 500 without it). A handover
+  invite (`claim_profile_id`) is checked in `create_invite` (PR 5, below).
+- Slice 3 (PR 3): the age gate. `app.group_of` needs live consent and an open gate (`accounts.age_confirmed_at` set, saved date of birth 18 or
+  more on the confirmation day in India); `public.save_about_you` / `get_about_you` and Edge Functions `save-about-you` / `get-about-you`. Under 18 the
+  call returns `under_18` after deleting everything about the person (a handed-over profile is detached, not deleted). Security fixes: invites are
+  limited to 20 an hour per account (429 `rate_limited`) and 20 open per family (409 `too_many_open_invites`); `service_role` can only SELECT and
+  INSERT on `activity_log`; `create-invite` answers with `Cache-Control: no-store`.
+- Slice 3 (PR 4): people without a login. `public.create_managed_profile` (profile and consent record in one transaction; adult: `managed_adult`,
+  `oral` or `signed_form`; under 18 in India: `parental`, `button`; a child made by the owner is approved at once, by a caregiver it waits),
+  `approve_child_profile`, `decline_child_profile` (deletes the profile and its consent record, nothing else), `managed_profile_status`; the
+  `profiles` SELECT policy through `app.managed_profile_visible` (creator and owner always; others while a live consent exists, a child also needs
+  approval). Edge Functions `create-profile`, `approve-child-profile`, `decline-child-profile`. `seed.sql` now also holds the two draft texts
+  `managed-985a8bdb` and `parental-2ce4c48d` (local and CI only).
+- Slice 3 (PR 5): handover. `create_invite` takes a `claim_profile_id` (`handover_invalid` for a profile that does not exist, is in another family or has an
+  account; `under_18` for a date of birth under 18 in India; no date of birth is allowed, FS-1 asks for it). `redeem_invite` refuses a claimed profile that
+  is now under 18 (403 `under_18`, nothing created) and writes a `handover` entry besides `join`. A handed-over person who types an under-18 date at FS-1
+  is deleted as in STORY-100, but the managed profile is detached (account_id null), not deleted.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
@@ -26,6 +52,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   stand-in sign-in provider; every script there refuses to run outside a GitHub Actions job.
 - Sign-in: `config.toml` has Google as the only provider and `enable_signup = true` because the hook is the gate. `supabase start`
   needs `GOOGLE_WEB_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in the environment (real values never go in git).
+  Also `export DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1` before `supabase start`: the CLI otherwise sends usage reports (PostHog).
 - `tests/*.test.sql`: pgTAP, run by `supabase test db` (protected tests).
 - `functions/`: ops Edge Functions, all `verify_jwt = false`; each checks its own header first, before reading the body.
   `ops-heartbeat`, `ops-usage` and the stubs `purge-trash`, `expire-uploads`, `process-deletions`, `remove-orphan-auth-users`
@@ -62,9 +89,13 @@ runtime environment. Locally they come from an env file passed to `functions ser
 ```
 export JOB_SECRET="$(openssl rand -hex 32)"
 export WATCHDOG_SECRET="$(openssl rand -hex 32)"
-printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "$JOB_SECRET" "$WATCHDOG_SECRET" > backend/supabase/.env.functions.local
+export RATE_LIMIT_HMAC_KEY="$(openssl rand -hex 32)"   # the handover-email contract test computes the same HMAC
+export WEB_ORIGIN="http://127.0.0.1:4173"
+export FUNCTIONS_LOG_FILE="$PWD/functions.log"          # the log-scan tests read the functions' output from here
+export DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1
+printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\nRATE_LIMIT_HMAC_KEY=%s\nWEB_ORIGIN=%s\n' "$JOB_SECRET" "$WATCHDOG_SECRET" "$RATE_LIMIT_HMAC_KEY" "$WEB_ORIGIN" > backend/supabase/.env.functions.local
 pnpm --filter @fhr/backend exec supabase --workdir .. start
-pnpm --filter @fhr/backend exec supabase --workdir .. functions serve --env-file supabase/.env.functions.local &
+pnpm --filter @fhr/backend exec supabase --workdir .. functions serve --env-file supabase/.env.functions.local > "$FUNCTIONS_LOG_FILE" 2>&1 &
 # wait until http://127.0.0.1:54321/functions/v1/ops-status answers (401 is fine), then:
 pnpm --filter @fhr/backend test:int
 ```
@@ -73,3 +104,12 @@ The `--env-file` path is resolved by the CLI; if it is not found, pass an absolu
 Tests read `SUPABASE_URL` (default `http://127.0.0.1:54321`), `SUPABASE_DB_URL`
 (default `postgresql://postgres:postgres@127.0.0.1:54322/postgres`), `JOB_SECRET`, `WATCHDOG_SECRET`.
 The edge runtime supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the functions.
+- Slice 3 (PR 3 security fixes): an under-18 refusal and `remove_orphan_auth_users` also delete the person's rows in Auth's own
+  `auth.audit_log_entries` (email, name, IP); a refused founder's profile (no manager) is deleted, a caregiver-managed one is detached;
+  `app.my_age_gate_open()` replaces the client-callable `app.age_gate_open(uuid)`; `public.purge_rate_limit_hits` (Edge Function
+  `purge-rate-limit-hits`, `x-job-secret`, nightly) removes rate-limit windows older than a day.
+- Slice 3 (R13): a handover invite is bound to one email. `create-invite` takes `handover_email` for a handover invite (required, else
+  `invalid_email`; refused on an ordinary invite) and stores only `HMAC-SHA256(RATE_LIMIT_HMAC_KEY, 'handover-email:' || lower(trim(email)))` in
+  `invites.handover_email_hmac` through `public.create_handover_invite`; `prepare-invite` asks `public.invite_email_matches` with the hash of Google's
+  verified email and answers a mismatch as `invite_unusable`. The hash is cleared when the invite is used or refused (trigger) and, for an invite that
+  expired unused, by `public.clear_expired_handover_emails`, run by the nightly `purge-rate-limit-hits` function (its `processed` is the sum).

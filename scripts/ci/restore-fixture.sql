@@ -14,3 +14,5 @@ insert into public.consent_records (id, account_id, kind, capacity, text_version
   ('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-00000000f001', 'privacy_notice', 'self', 'privacy-00000000', 'button'),
   ('00000000-0000-0000-0000-00000000f007', '00000000-0000-0000-0000-00000000f001', 'family_visibility', 'self', 'family-00000000', 'button') on conflict (id) do nothing;
 insert into public.rate_limit_hits (key_hash, window_start, hits) values (sha256(convert_to('restore-fixture', 'UTF8')), date_trunc('hour', now()), 1) on conflict do nothing;
+-- Slice 3: the activity log (ids and an action word only, as the real entries are).
+insert into public.activity_log (id, group_id, actor_account_id, action, invite_id) values ('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-00000000f002', '00000000-0000-0000-0000-00000000f001', 'join', '00000000-0000-0000-0000-00000000f005') on conflict (id) do nothing;

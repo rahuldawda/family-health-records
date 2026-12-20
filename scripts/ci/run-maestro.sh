@@ -4,7 +4,7 @@
 # Maestro and adb are on PATH. The slice 2 flows (english boot) also need: STANDIN_URL (the stand-in as the runner sees it),
 # SUPABASE_DB_URL, INVITE_ORIGIN, psql, and the local backend, stand-in and E2E APK that the `android` job starts (docs/CI.md).
 # The backend and the stand-in stay up for the pseudo boot too: its flow signs in as member "sister", who the english boot created.
-# RUN_NIGHTLY=1 adds the 5-minute lock flow.
+# RUN_NIGHTLY=1 adds the 5-minute lock flow and six of the eight slice 3 flows (the two STORY-100 flows always run).
 # Two emulator boots (issue #3: the mid-run zygote restart and its home-made readiness probe were flaky):
 #   english: the AVD snapshot boot, English system locale: STORY-095 smoke, then design screenshots.
 #   pseudo:  a second boot (snapshot load is fine; the workflow passes -no-snapshot-save so the en-XA
@@ -101,6 +101,12 @@ restore_state() {
 }
 trap restore_state EXIT
 
+# Redacts what an invite link or a person could leave in a diagnostic line: the token form our links use (#t=<43 base64url characters>, and any
+# t= value of 20 or more), any other run of 40 or more base64url characters, and anything shaped like an email address.
+redact_link_line() {
+  sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g; s/[A-Za-z0-9_-]{40,}/<redacted>/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g'
+}
+
 # On a failed flow, show why the screen was empty or wrong: crashes, JS and native errors, and the foreground activity. The app only holds
 # synthetic test data in CI; lines with a JWT (eyJ) or a Bearer header are still dropped, so no token reaches the log. Never fails the script.
 dump_diagnostics() { # $1: flow name
@@ -112,6 +118,26 @@ dump_diagnostics() { # $1: flow name
     adb logcat -d -s AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
     echo "--- foreground activity"
     adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
+    # Invite-link diagnostics (STORY-091 flake, run 50606328952). Every line goes through redact_link_line first.
+    echo "--- link lines the E2E build logged (no token)"
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E 'link: received' | redact_link_line | tail -n 20
+    echo "--- how long the app took to start"
+    adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'Displayed dev\.fhr\.app' | redact_link_line | tail -n 5
+    echo "--- activity starts for the invite link"
+    adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'START .*(10\.0\.2\.2|ResolverActivity)' | redact_link_line | tail -n 10
+    echo "--- resumed activity and its intent"
+    adb shell dumpsys activity activities 2> /dev/null | grep -E -A4 'mResumedActivity|topResumedActivity' | redact_link_line | head -n 20
+    echo "--- JUnit <failure> element (message and type), redacted"
+    if [ -r "${MAESTRO_OUT}/${1}.xml" ]; then
+      tr '\r\n' '  ' < "${MAESTRO_OUT}/${1}.xml" | grep -oE '<failure[^>]*>' | head -n 3 | redact_link_line | grep -v -E 'eyJ|Bearer' | cut -c1-400
+    else
+      echo "(no JUnit file for this flow)"
+    fi
+    # A sign-in that fails on the server shows on screen like a network problem (run 50609486724): Auth's own log says why. Redacted like the
+    # link lines (tokens, long ids, emails); JWT and Bearer lines are dropped.
+    echo "--- Auth (GoTrue) log, last 40 lines, redacted"
+    docker ps --format '{{.Names}}' 2> /dev/null | grep -E '^supabase_auth' | head -n 1 \
+      | xargs -r -I{} docker logs --tail 40 {} 2>&1 | grep -v -E 'eyJ|Bearer' | redact_link_line | cut -c1-400
     echo "--- Maestro's own log, last 40 lines"
     local f
     f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
@@ -142,11 +168,14 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       "$@" \
       "${FLOW_DIR}/${name}.yaml" || rc=$?
     [ "${rc}" -eq 0 ] && break
+    # The resumed activity at the moment of the failure, before the diagnostics change anything: the start-retry rule uses it (a flow that failed
+    # early with the launcher in front never launched the app, whatever message Maestro gave).
+    fg="$(adb shell dumpsys activity activities 2> /dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 | tr -d '\r' || true)"
     dump_diagnostics "${name}"
     # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
     # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
     # an assertion, is never retried (TEST_STRATEGY 14), so a real failure cannot be hidden by this. Unclear means no retry.
-    if [ "${attempt}" = "1" ] && maestro_never_started "${MAESTRO_OUT}/${name}.xml" "$((SECONDS - started))"; then
+    if [ "${attempt}" = "1" ] && maestro_never_started "${MAESTRO_OUT}/${name}.xml" "$((SECONDS - started))" "${fg}"; then
       echo "::warning title=Maestro did not start::retrying ${name} once"
       START_RETRIES="${START_RETRIES} ${name}"
       echo "start-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
@@ -175,6 +204,18 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
     case "$k" in INVITE_LINK | USED_INVITE_LINK) export "$k=$v" ;; esac
   done < <(node scripts/ci/maestro-seed.ts seed)
   [ -n "${INVITE_LINK:-}" ] && [ -n "${USED_INVITE_LINK:-}" ]
+}
+
+# Slice 3 flows (family setup). Seeds come from e2e/support/seed-slice3.ts (needs the same environment as maestro-seed.ts, plus INVITE_ORIGIN for
+# the handover). Order per flow: seed, then set_identity (only where the flow does not sign in itself), then run_flow. The owner-family flows
+# and the activity flow sign in themselves (subflows/sign-in-as.yaml), so no set_identity for them.
+seed_s3() { node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
+seed_handover() { # exports HANDOVER_LINK; the seed prints nothing else on stdout
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in HANDOVER_LINK) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-slice3.ts seed-handover)
+  [ -n "${HANDOVER_LINK:-}" ]
 }
 
 shoot() {
@@ -243,10 +284,46 @@ if [ "${MODE}" = "english" ]; then
   # The lock flows need a device credential: PIN 1234, removed again here and by restore_state.
   adb shell locksettings set-pin 1234
   run_flow "STORY-078-app-lock"
-  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
-    FLOW_TIMEOUT=420 run_flow "STORY-078-lock-after-5-min"
-  fi
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  # Slice 3 flows, English boot, before the design screenshots (they re-seed anyway). Always: the two STORY-100 flows (about 2.5 min together).
+  # Nightly tier (RUN_NIGHTLY=1: the nightly run, the PR label full-android, or a manual run with nightly_flows): the other six. Each flow is
+  # blocking, as the slice 2 flows are. Every seed wipes the database, so the order here does not matter to the data.
+  export FLOW_TIMEOUT=240
+  seed_s3 seed-unconfirmed
+  set_identity sister
+  run_flow "STORY-100-about-you"
+  seed_s3 seed-unconfirmed # the first flow confirmed her age: this one needs the gate closed again
+  set_identity sister
+  run_flow "STORY-100-under-18"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    seed_s3 seed-owner-family
+    run_flow "STORY-062-transfer-ownership"
+    seed_s3 seed-owner-family
+    run_flow "STORY-064-add-managed-profile"
+    seed_s3 seed-owner-family
+    run_flow "STORY-092-parental-consent"
+    seed_s3 seed-activity
+    run_flow "STORY-071-activity-log"
+    seed_handover
+    set_identity sister
+    run_flow "STORY-065-handover" -e "HANDOVER_LINK=${HANDOVER_LINK}"
+    seed_handover
+    set_identity sister
+    run_flow "STORY-065-handover-under-18" -e "HANDOVER_LINK=${HANDOVER_LINK}"
+  fi
+  bash scripts/ci/timing.sh mark "slice 3 flows"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    # The 5-minute lock flow runs last, so it can never starve the slice 3 flows. It waits 4 min and then 5 min 5 s on the device clock, so it
+    # needs about 10.5 min: CI run 50599074402 killed it at the old 420 s. 720 s leaves margin. It signs in itself (clearState), so sister
+    # only has to be a joined member: the slice 3 seeds wiped her.
+    # The flows before it leave the stand-in on another person (run 50614466440 signed in as the handover joiner and met invite-only):
+    # point it back at sister, the member seed_joined makes.
+    seed_joined
+    set_identity sister
+    adb shell locksettings set-pin 1234
+    FLOW_TIMEOUT=720 run_flow "STORY-078-lock-after-5-min"
+    adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  fi
   export FLOW_TIMEOUT=120
   # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
   # run with the box ticked, or the nightly (ci.yml sets DESIGN_SCREENS=1). They added about 2.5 min to the PR run.

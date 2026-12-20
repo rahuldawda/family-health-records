@@ -1,0 +1,11 @@
+# Slice 3 step: from Home to Family (FS-2): the More tab (`tab-more`), then the Family row (`more-family`); ids from docs/testing/SLICE3_UI_CONTRACT.md section 5a.
+appId: dev.fhr.app
+---
+- tapOn:
+    id: tab-more
+- tapOn:
+    id: more-family
+- extendedWaitUntil:
+    visible:
+      id: family-title
+    timeout: 20000

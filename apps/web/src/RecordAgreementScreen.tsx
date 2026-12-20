@@ -1,0 +1,94 @@
+import { useTranslation } from 'react-i18next';
+import { PageTitle } from './Heading.tsx';
+import { RadioRows } from './RadioRows.tsx';
+
+export type AgreeMethod = 'oral' | 'signed_form';
+export interface RecordAgreementProps {
+  name: string;
+  capacityTicked?: boolean;
+  agreedTicked?: boolean;
+  method?: AgreeMethod | null;
+  showText?: boolean;
+  /** Set when the person left without saving: the dialog says nothing was saved (B1). */
+  notSaved?: 'capacity' | 'other' | null;
+  status?: 'idle' | 'saving' | 'failed';
+  online?: boolean;
+  onRead: () => void;
+  onCapacity: (on: boolean) => void;
+  onAgreed: (on: boolean) => void;
+  onMethod: (m: AgreeMethod) => void;
+  onSave: () => void;
+  /** Leaving without saving (Cancel, Back or closing). */
+  onBack: () => void;
+  onOk: () => void;
+  /** Closes the reading view and returns to the form. */
+  onCloseText?: () => void;
+}
+
+/** FS-6 Record agreement (managed adult). The profile and the agreement are saved together, only with both boxes ticked and a method chosen. */
+export function RecordAgreementScreen(p: RecordAgreementProps) {
+  const { t } = useTranslation();
+  const name = p.name;
+  const online = p.online ?? true;
+  const saving = p.status === 'saving';
+  const reason = !online ? t('family.needsConnection')
+    : !(p.capacityTicked && p.agreedTicked) ? t('consent.managed.reason')
+      : !p.method ? t('family.agree.reasonMethod') : null;
+  const disabled = reason !== null || saving;
+
+  const notSaved = p.notSaved ? (
+    <div className="dialog">
+      <div className="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="agree-notsaved">
+        <p id="agree-notsaved" data-testid="agree-notsaved">
+          {t('family.agree.notSaved', { name })}{p.notSaved === 'capacity' ? <> {t('family.agree.notSavedCapacity', { name })}</> : null}
+        </p>
+        <button type="button" className="btn btn-primary" data-testid="agree-notsaved-ok" autoFocus onClick={p.onOk}>{t('common.ok')}</button>
+      </div>
+    </div>
+  ) : null;
+
+  if (p.showText) {
+    return (
+      <main className="page">
+        <PageTitle testId="agree-read">{t('consent.managed.title', { name })}</PageTitle>
+        <div data-testid="agree-text">
+          <p>{t('consent.managed.intro', { name })}</p><p>{t('consent.managed.keep', { name })}</p><p>{t('consent.managed.promise', { name })}</p>
+          <p>{t('consent.managed.family', { name })}</p><p>{t('consent.managed.where', { name })}</p><p>{t('consent.managed.notDevice', { name })}</p>
+          <p>{t('consent.managed.withdraw', { name })}</p><p>{t('consent.managed.grievance', { name })}</p>
+        </div>
+        <button type="button" className="row-link" onClick={p.onCloseText ?? p.onRead}>{t('family.agree.backToText', { name })}</button>
+        {notSaved}
+      </main>
+    );
+  }
+  return (
+    <main className="page">
+      <PageTitle testId="agree-title">{t('family.agree.title', { name })}</PageTitle>
+      <button type="button" className="btn btn-outlined" data-testid="agree-read" onClick={p.onRead}>{t('consent.managed.title', { name })}</button>
+      <label className="check-row" data-testid="agree-capacity">
+        <input type="checkbox" checked={p.capacityTicked ?? false} onChange={(e) => p.onCapacity(e.target.checked)} />
+        <span>{t('consent.managed.capacity', { name })}</span>
+      </label>
+      <label className="check-row" data-testid="agree-agreed">
+        <input type="checkbox" checked={p.agreedTicked ?? false} onChange={(e) => p.onAgreed(e.target.checked)} />
+        <span>{t('consent.managed.agreed', { name })}</span>
+      </label>
+      <h2 className="block-title" id="agree-method-label">{t('family.agree.method', { name })}</h2>
+      <RadioRows
+        label={t('family.agree.method', { name })}
+        rows={[
+          { id: 'oral', testId: 'agree-method-oral', checked: p.method === 'oral', children: t('family.agree.oral') },
+          { id: 'signed_form', testId: 'agree-method-form', checked: p.method === 'signed_form', children: t('family.agree.form') },
+        ]}
+        onPick={(id) => p.onMethod(id as AgreeMethod)}
+      />
+      {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="agree-banner">{t('family.nothingSaved')}</p> : null}
+      {reason ? <p id="agree-reason-text" className="note" data-testid="agree-reason">{reason}</p> : null}
+      <button type="button" className="btn btn-primary" data-testid="agree-save" aria-disabled={disabled} aria-describedby={reason ? 'agree-reason-text' : undefined} onClick={() => { if (!disabled) p.onSave(); }}>
+        {saving ? t('family.saving') : t('family.agree.save')}
+      </button>
+      <button type="button" className="btn btn-text" data-testid="agree-back" onClick={p.onBack}>{t('common.back')}</button>
+      {notSaved}
+    </main>
+  );
+}
