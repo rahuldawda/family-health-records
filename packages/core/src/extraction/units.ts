@@ -1,0 +1,86 @@
+// S5-A1 (STORY-017): printed units and values -> the dictionary's canonical unit. Pure; every factor, formula and LOINC code is read from the dictionary at run time.
+import { markerDictionary } from '../markers/index.ts';
+
+export interface AcceptedUnit { unit: string; factor_to_canonical: number | null; formula?: string; derivation: string }
+export interface DictEntry {
+  code: string; name: string; value_type: string; specimen: string[]; canonical_unit: string | null;
+  synonyms: string[]; abbreviations: string[]; misspellings: string[]; negative_patterns: string[];
+  accepted_units: AcceptedUnit[]; loinc: { code: string }[];
+  context_rules: { type: string; tokens?: string[]; units?: string[] }[];
+}
+export interface DictRule { id: string; names: string[]; section_any?: string[]; specimen_any?: string[]; target: string; review?: boolean }
+
+export const dictEntries = markerDictionary.entries as unknown as DictEntry[];
+export const dictRules = ((markerDictionary as { context_rules?: DictRule[] }).context_rules ?? []);
+const byCode = new Map(dictEntries.map((e) => [e.code, e] as const));
+export const entryOf = (code: string): DictEntry | undefined => byCode.get(code);
+
+/** Units fold by letter case, white space and the micro sign only (STORY-017 AC-4). */
+export const foldUnit = (s: string): string => s.toLowerCase().replace(/[\u00b5\u03bc]/g, 'u').replace(/\s+/g, '');
+
+const listed = (e: DictEntry, raw: string): AcceptedUnit | null => {
+  const exact = e.accepted_units.find((u) => u.unit === raw);
+  if (exact) return exact;
+  const f = foldUnit(raw);
+  const hits = e.accepted_units.filter((u) => foldUnit(u.unit) === f);
+  const first = hits[0];
+  if (!first) return null;
+  // spellings that fold together must mean the same conversion, or the unit is ambiguous
+  return hits.every((h) => h.factor_to_canonical === first.factor_to_canonical && h.formula === first.formula) ? first : null;
+};
+
+/** The unit string as the marker's entry lists it, or null. */
+export function parseUnit(raw: string, markerCode: string): string | null {
+  const e = byCode.get(markerCode);
+  if (!e || typeof raw !== 'string') return null;
+  return listed(e, raw)?.unit ?? null;
+}
+
+export interface NormaliseInput { markerCode: string; value: string; unit?: string | null; refLow?: number | null; refHigh?: number | null }
+export interface NormalisedValue {
+  value_original: string; unit_original: string | null | undefined;
+  value_normalised: number | null; unit_normalised: string | null;
+  ref_low_normalised: number | null; ref_high_normalised: number | null;
+  loinc: string | null; review: boolean; reason: string;
+}
+
+const PLAIN_NUMBER = /^-?(?:\d+\.?\d*|\.\d+)$/;
+/** "percent = a x unit + b" read from the entry's own text. */
+const FORMULA = /=\s*(\d+(?:\.\d+)?)\s*x\s*[^+-]+?\s*([+-])\s*(\d+(?:\.\d+)?)/;
+
+function converter(u: AcceptedUnit): ((v: number) => number) | null {
+  if (u.factor_to_canonical !== null) { const f = u.factor_to_canonical; return (v) => v * f; }
+  const m = FORMULA.exec(u.formula ?? '');
+  if (!m) return null;
+  const a = Number(m[1]); const b = Number(m[3]); const sign = m[2] === '-' ? -1 : 1;
+  return (v) => a * v + sign * b;
+}
+
+const canonicalRow = (e: DictEntry): AcceptedUnit | undefined =>
+  e.accepted_units.find((u) => u.factor_to_canonical === 1 && /^canonical/.test(u.derivation)) ?? e.accepted_units.find((u) => u.unit === e.canonical_unit && u.factor_to_canonical === 1);
+
+export function normaliseValue(input: NormaliseInput): NormalisedValue {
+  const { markerCode, value, unit } = input;
+  const e = byCode.get(markerCode);
+  const out: NormalisedValue = {
+    value_original: value, unit_original: unit, value_normalised: null, unit_normalised: null,
+    ref_low_normalised: null, ref_high_normalised: null, loinc: e?.loinc[0]?.code ?? null, review: true, reason: '',
+  };
+  if (!e) return { ...out, reason: 'unknown_marker' };
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!PLAIN_NUMBER.test(text) || !Number.isFinite(Number(text))) {
+    // a graded or text result on a graded or text marker is kept as printed and is not a problem
+    return e.value_type !== 'numeric' && text !== '' ? { ...out, review: false, reason: 'kept_as_printed' } : { ...out, reason: 'value_not_numeric' };
+  }
+  const printed = unit === null || unit === undefined ? '' : unit;
+  const row = listed(e, printed);
+  if (!row) return { ...out, reason: printed.trim() === '' ? 'unit_missing' : 'unit_not_listed' };
+  const convert = converter(row);
+  const canon = canonicalRow(e);
+  if (!convert || !canon) return { ...out, reason: convert ? 'no_canonical_unit' : 'formula_unreadable' };
+  const bound = (b: number | null | undefined): number | null => (typeof b === 'number' && Number.isFinite(b) ? convert(b) : null);
+  return {
+    ...out, value_normalised: convert(Number(text)), unit_normalised: canon.unit,
+    ref_low_normalised: bound(input.refLow), ref_high_normalised: bound(input.refHigh), review: false, reason: 'ok',
+  };
+}

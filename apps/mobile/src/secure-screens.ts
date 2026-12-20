@@ -5,7 +5,7 @@ import type { SecureWindow } from './secure-window.ts';
 
 export type ScreenName =
   | 'boot' | 'signin' | 'inviteOnly' | 'useInvite' | 'policy' | 'invite' | 'problem' | 'consent' | 'joining'
-  | 'home' | 'settings' | 'settingsPrivacy' | 'lock' | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity';
+  | 'home' | 'settings' | 'settingsPrivacy' | 'lock' | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity' | 'removed';
 
 export const SECURE_SCREENS: ReadonlySet<ScreenName> = new Set<ScreenName>(['home', 'settings', 'settingsPrivacy', 'lock', 'gate', 'aboutYou', 'more', 'family', 'activity']);
 
