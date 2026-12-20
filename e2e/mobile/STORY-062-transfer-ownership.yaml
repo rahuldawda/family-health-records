@@ -1,0 +1,157 @@
+# STORY-062 on Android: the owner sees the owner-only rows; Transfer ownership asks to choose a person, then confirms (Cancel changes nothing);
+# after "Make owner" the former owner is a caregiver (no Invite, People and roles, Leave requests; has Leave) and the new owner has the owner rows.
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-2, FS-7, FS-10.
+# Harness (proposed, e2e/support/seed-slice3.ts): `seed-owner-family` = owner (stand-in identity owner, "Olive Owner"), sister "Sita Sister" (member),
+# brother "Bhanu Brother" (caregiver), all past FS-1. The family also holds a seeded "Seed Admin" caregiver, so no head count is asserted.
+# Nightly: it signs in three times (about 3 minutes); see the report.
+appId: dev.fhr.app
+name: STORY-062 transfer ownership
+tags:
+  - slice3
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow: subflows/open-family.yaml
+# the owner's rows (FS-2): Invite someone, People and roles, Leave requests, Add a person; no Leave
+- assertVisible:
+    id: family-invite
+- assertVisible:
+    id: family-roles
+- assertVisible:
+    id: family-requests
+- scrollUntilVisible:
+    element:
+      id: family-add
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: family-add
+- scroll
+- scroll
+- assertNotVisible:
+    id: family-leave
+# FS-7: the owner's own row has no control; the other members are listed
+- scrollUntilVisible:
+    element:
+      id: family-roles
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: family-roles
+- assertVisible:
+    id: roles-title
+- assertVisible:
+    id: "roles-owner-.*"
+- scrollUntilVisible:
+    element:
+      text: "Sita Sister.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Sita Sister.*"
+- scrollUntilVisible:
+    element:
+      id: roles-transfer
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: roles-transfer
+# FS-10: nothing chosen yet, so the button is disabled and says why
+- extendedWaitUntil:
+    visible:
+      id: transfer-cta
+    timeout: 20000
+- assertVisible:
+    id: transfer-cta
+    enabled: false
+- assertVisible:
+    id: transfer-reason
+    text: "Choose a person first"
+- tapOn: "Sita Sister.*"
+- scrollUntilVisible:
+    element:
+      id: transfer-body
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: transfer-body
+    text: ".*Sita Sister will become the Owner.*You will become a Caregiver.*"
+- scrollUntilVisible:
+    element:
+      id: transfer-cta
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: transfer-cta
+    enabled: true
+# the confirmation: Cancel first (nothing changes), then confirm
+- tapOn:
+    id: transfer-cta
+- assertVisible:
+    id: transfer-confirm-text
+    text: ".*Make Sita Sister the owner.*Only Sita Sister can undo this.*"
+- tapOn:
+    id: transfer-confirm-cancel
+- assertNotVisible:
+    id: transfer-confirm-text
+- assertNotVisible: ".*is now the owner.*"
+- scrollUntilVisible:
+    element:
+      id: transfer-cta
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: transfer-cta
+- tapOn:
+    id: transfer-confirm-yes
+- extendedWaitUntil:
+    visible: ".*Sita Sister is now the owner.*"
+    timeout: 30000
+- assertNotVisible:
+    id: transfer-banner
+# the former owner, signed in again from the server's state: a caregiver
+- launchApp
+- assertVisible:
+    id: home-title
+- runFlow: subflows/open-family.yaml
+- assertVisible:
+    id: family-add
+# absence on a list that scrolls: look at the top, scroll to the end, look again
+- assertNotVisible:
+    id: family-invite
+- assertNotVisible:
+    id: family-roles
+- assertNotVisible:
+    id: family-requests
+- scrollUntilVisible:
+    element:
+      id: family-leave
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: family-leave
+- assertNotVisible:
+    id: family-invite
+- assertNotVisible:
+    id: family-roles
+- assertNotVisible:
+    id: family-requests
+# the new owner has the owner rows and no Leave
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: sister
+- runFlow: subflows/open-family.yaml
+- assertVisible:
+    id: family-invite
+- assertVisible:
+    id: family-roles
+- assertVisible:
+    id: family-requests
+- scroll
+- scroll
+- scroll
+- assertNotVisible:
+    id: family-leave

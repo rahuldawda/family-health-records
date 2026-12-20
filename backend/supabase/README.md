@@ -37,6 +37,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   stand-in sign-in provider; every script there refuses to run outside a GitHub Actions job.
 - Sign-in: `config.toml` has Google as the only provider and `enable_signup = true` because the hook is the gate. `supabase start`
   needs `GOOGLE_WEB_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in the environment (real values never go in git).
+  Also `export DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1` before `supabase start`: the CLI otherwise sends usage reports (PostHog).
 - `tests/*.test.sql`: pgTAP, run by `supabase test db` (protected tests).
 - `functions/`: ops Edge Functions, all `verify_jwt = false`; each checks its own header first, before reading the body.
   `ops-heartbeat`, `ops-usage` and the stubs `purge-trash`, `expire-uploads`, `process-deletions`, `remove-orphan-auth-users`

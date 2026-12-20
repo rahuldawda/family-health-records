@@ -1,0 +1,29 @@
+# Slice 3 step: Family -> Add a person (FS-3), fill it and press Continue. Env: NAME, DOB (typed as "7 8 1950"), REL (the id suffix: parent,
+# spouse_or_partner, child, sibling, grandparent, other). Ids: docs/testing/SLICE3_UI_CONTRACT.md FS-3. Starts on Family.
+appId: dev.fhr.app
+---
+- tapOn:
+    id: family-add
+- assertVisible:
+    id: add-title
+- tapOn:
+    id: add-name
+- inputText: ${NAME}
+- tapOn:
+    id: add-dob
+- inputText: ${DOB}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: add-relationship-${REL}
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: add-relationship-${REL}
+- scrollUntilVisible:
+    element:
+      id: add-continue
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: add-continue

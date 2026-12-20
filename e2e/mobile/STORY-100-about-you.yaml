@@ -1,0 +1,170 @@
+# STORY-100 AC1, AC2, AC3, AC5 on Android: FS-1 "About you" after joining. Name prefilled and editable, date empty; Continue disabled with a reason;
+# each typed-date error names its problem; a valid adult date saves and opens the app (the gate opens: Family shows "(you)").
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-1.
+# Harness (proposed, e2e/support/seed-slice3.ts): `seed-unconfirmed` = member "sister" (Google name "Sita Sister") joined, FS-1 not done; stand-in identity sister.
+# Not covered here: AC15 (a failed save keeps the typed values) and the offline reason line: they need the network cut, left to the screen tests.
+appId: dev.fhr.app
+name: STORY-100 about you validation and save
+tags:
+  - slice3
+  - pr
+---
+- launchApp:
+    clearState: true
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+# AC1: the first screen after sign-in is FS-1, not Home; the name is the account's, the date is empty
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 30000
+- assertVisible:
+    id: about-you-title
+    text: "About you"
+- assertNotVisible:
+    id: home-title
+- assertVisible:
+    id: about-name
+    text: "Sita Sister"
+# AC2: Continue is disabled and the reason line says why (the form may be longer than the 320x640 screen: scroll to each id first)
+- scrollUntilVisible:
+    element:
+      id: about-reason
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-reason
+    text: "Add your date of birth"
+- assertVisible:
+    id: about-continue
+    enabled: false
+# AC2: a cleared name gives the other reason
+- scrollUntilVisible:
+    element:
+      id: about-name
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: about-name
+- eraseText
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: about-reason
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-reason
+    text: "Name is needed"
+- scrollUntilVisible:
+    element:
+      id: about-name
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: about-name
+- inputText: "Sita Sister"
+- hideKeyboard
+# AC3: each typed-date error. Continue is pressed after each; the typed text is replaced by the next try.
+- scrollUntilVisible:
+    element:
+      id: about-dob
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: about-dob
+- inputText: "32 3 1980"
+- hideKeyboard
+- tapOn:
+    id: about-continue
+- scrollUntilVisible:
+    element:
+      id: about-error
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-error
+    text: "Enter a day from 1 to 31"
+- tapOn:
+    id: about-dob
+- eraseText
+- inputText: "12 13 1980"
+- hideKeyboard
+- tapOn:
+    id: about-continue
+- scrollUntilVisible:
+    element:
+      id: about-error
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-error
+    text: "Enter a month from 1 to 12"
+- tapOn:
+    id: about-dob
+- eraseText
+- inputText: "12 3"
+- hideKeyboard
+- tapOn:
+    id: about-continue
+- scrollUntilVisible:
+    element:
+      id: about-error
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-error
+    text: "Enter a year"
+# a date in the future: next year, computed on the runner's clock so the flow does not age
+- evalScript: ${output.nextYear = String(new Date().getFullYear() + 1)}
+- tapOn:
+    id: about-dob
+- eraseText
+- inputText: "1 1 ${output.nextYear}"
+- hideKeyboard
+- tapOn:
+    id: about-continue
+- scrollUntilVisible:
+    element:
+      id: about-error
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-error
+    text: "Date of birth cannot be in the future"
+# 31 February: the designer's wording is not fixed, so only "some message, never a raw word"
+- tapOn:
+    id: about-dob
+- eraseText
+- inputText: "31 2 1990"
+- hideKeyboard
+- tapOn:
+    id: about-continue
+- scrollUntilVisible:
+    element:
+      id: about-error
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-error
+    text: ".+"
+- assertNotVisible: ".*(null|undefined|NaN).*"
+# nothing was let through by any of the errors
+- assertNotVisible:
+    id: home-title
+# AC5: a valid adult date saves and the app opens
+- tapOn:
+    id: about-dob
+- eraseText
+- inputText: "12 3 1980"
+- hideKeyboard
+- tapOn:
+    id: about-continue
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+# the gate is open: the family is readable and the person is the first row, marked "(you)"
+- runFlow: subflows/open-family.yaml
+- assertVisible: ".*Sita Sister.*\\(you\\).*"

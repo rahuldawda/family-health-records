@@ -1,0 +1,84 @@
+# STORY-065 AC8 (with STORY-100 AC11) on Android: a person who takes over a managed profile ("Raj Rao", added earlier by the owner) joins through the
+# handover invite; FS-1 then shows the SAVED name and date of birth with the line asking them to check, not the Google name and an empty date;
+# confirming without typing saves, and the person's own row in Family is the profile that already existed.
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-1, FS-2.
+# Harness (proposed, e2e/support/seed-slice3.ts): `seed-handover` prints HANDOVER_LINK=<origin>/join#t=<token> (a member invite that claims "Raj Rao",
+# saved date of birth 12 March 1950); stand-in identity sister ("Sita Sister"), who has no account yet. Env: HANDOVER_LINK.
+# The link is opened with openLink as in STORY-067-accept-invite.yaml (the verified App Link is slice 10).
+# Nightly: the join path runs consent, sign-in and FS-1 (about 2.5 minutes); see the report.
+appId: dev.fhr.app
+name: STORY-065 handover shows saved details
+tags:
+  - slice3
+  - nightly
+---
+- launchApp:
+    clearState: true
+- openLink: ${HANDOVER_LINK}
+- scrollUntilVisible:
+    element:
+      id: invite-preview
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: invite-preview
+    text: ".*Olive.*"
+- tapOn:
+    id: invite-join
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-agree
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-acknowledge
+# Google (stand-in) -> claim -> redeem -> FS-1 (the gate is closed for the new account)
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 30000
+- assertNotVisible:
+    id: home-title
+# AC8: the saved values, and the line that asks to check them
+- assertVisible:
+    id: about-name
+    text: "Raj Rao"
+- assertNotVisible: "Sita Sister"
+- scrollUntilVisible:
+    element:
+      id: about-handover-hint
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-handover-hint
+    text: "These are the details your family saved. Check them and fix anything that is wrong."
+- scrollUntilVisible:
+    element:
+      id: about-dob
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-dob
+    text: "12 3 1950"
+# nothing is retyped: Continue is already enabled and confirms what the family saved
+- scrollUntilVisible:
+    element:
+      id: about-continue
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: about-continue
+    enabled: true
+- tapOn:
+    id: about-continue
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+# the person's own row is the profile that already existed, first and marked "(you)" (the ids staying the same is pgTAP, STORY-065 AC3)
+- runFlow: subflows/open-family.yaml
+- assertVisible: ".*Raj Rao.*\\(you\\).*"
+- assertNotVisible: ".*Sita Sister.*"

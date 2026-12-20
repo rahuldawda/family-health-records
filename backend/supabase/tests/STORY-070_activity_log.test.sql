@@ -93,16 +93,16 @@ select is(has_function_privilege('authenticated', 'public.purge_activity_log(tim
 select is(has_function_privilege('service_role', 'public.purge_activity_log(timestamptz)', 'EXECUTE'), true, 'STORY-070 AC10 service_role can');
 delete from public.activity_log;
 insert into public.activity_log (id, group_id, action, at) values
-  ('00000000-0000-0000-0000-0000000001f1', '00000000-0000-0000-0000-0000000000b1', 'join', '2025-12-20 10:00:00+00'::timestamptz - interval '1 second'),
-  ('00000000-0000-0000-0000-0000000001f2', '00000000-0000-0000-0000-0000000000b1', 'join', '2025-12-20 10:00:00+00'::timestamptz + interval '1 day'),
+  ('00000000-0000-0000-0000-0000000001f1', '00000000-0000-0000-0000-0000000000b1', 'join', '2025-12-19 10:00:00+00'::timestamptz - interval '1 second'),
+  ('00000000-0000-0000-0000-0000000001f2', '00000000-0000-0000-0000-0000000000b1', 'join', '2025-12-19 10:00:00+00'::timestamptz + interval '1 day'),
   ('00000000-0000-0000-0000-0000000001f3', '00000000-0000-0000-0000-0000000000b2', 'invite', '2024-01-01 10:00:00+00'),
-  ('00000000-0000-0000-0000-0000000001f4', '00000000-0000-0000-0000-0000000000b1', 'join', '2026-12-19 10:00:00+00');
+  ('00000000-0000-0000-0000-0000000001f4', '00000000-0000-0000-0000-0000000000b1', 'join', '2026-12-18 10:00:00+00');
 set local role service_role;
-select is(public.purge_activity_log('2026-12-20 10:00:00+00'), 2, 'STORY-070 AC10 the purge reports how many entries it deleted: the one 12 months and 1 second old and the one from 2024');
+select is(public.purge_activity_log('2026-12-19 10:00:00+00'), 2, 'STORY-070 AC10 the purge reports how many entries it deleted: the one 12 months and 1 second old and the one from 2024');
 reset role;
 select is((select array_agg(id order by id) from public.activity_log), array['00000000-0000-0000-0000-0000000001f2', '00000000-0000-0000-0000-0000000001f4']::uuid[], 'STORY-070 AC10 an entry 12 months minus 1 day old is kept, and so is a recent one; the older ones are gone, in every group');
 set local role service_role;
-select is(public.purge_activity_log('2026-12-20 10:00:00+00'), 0, 'STORY-070 AC10 a second run deletes nothing more');
+select is(public.purge_activity_log('2026-12-19 10:00:00+00'), 0, 'STORY-070 AC10 a second run deletes nothing more');
 reset role;
 
 select * from finish();

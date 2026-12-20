@@ -355,7 +355,9 @@ Order in each of those jobs: `supabase start`, `scripts/ci/export-stack-env.sh` 
   The issuer is never overridden.
 - **Env values:** `GOOGLE_WEB_CLIENT_ID=fhr-standin-client` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=ci-dummy-not-a-secret` are set at
   the top of `ci.yml` (workflow level, because `config.toml` reads both with `env()` in every job that runs `supabase start`, `db`
-  included). They are dummy values for a local stack that disappears with the runner; they are not GitHub secrets and the owner adds nothing.
+  included). `WEB_ORIGIN=http://127.0.0.1:4173` is set there too: the origin `create-invite` puts in invite links, which
+  `scripts/ci/serve-functions.sh` writes to the functions env file (it fails if unset) and the `.int` tests read. It is the origin the e2e
+  web app is served on (`apps/web/playwright.config.ts`, port 4173). They are dummy values for a local stack that disappears with the runner; they are not GitHub secrets and the owner adds nothing.
 - **Rate-limit key:** `serve-functions.sh` writes a random `RATE_LIMIT_HMAC_KEY` (`openssl rand -hex 32`, 64 characters, masked, never printed) to the Edge Functions env file, so `functions`, `web-e2e` and `android` all get one (the functions answer 503 without it).
 - **Logs:** `functions serve` writes to `$RUNNER_TEMP/functions-serve.log`, named by `FUNCTIONS_LOG_FILE`, for the STORY-067 AC13 test.
   The "Serve log on failure" step prints the last 60 lines of it (synthetic data only).
@@ -453,7 +455,7 @@ approving.
 - Repository variables: `SUPABASE_PROJECT_REF` (bare ref or project URL; both work), `SUPABASE_PUBLISHABLE_KEY`.
 - `SUPABASE_DB_PASSWORD` is passed only to `db push`. CLI 3.7.0 `link` ignores the database password (it warns if
   one is given), so the Link step does not get it.
-- Job-level `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` switch the CLI's usage reporting off. Both names
+- `DO_NOT_TRACK=1` and `SUPABASE_TELEMETRY_DISABLED=1` (job-level here, top-level `env:` in `ci.yml`; `restore-test.yml` and the other scheduled workflows never run the CLI) switch the CLI's usage reporting off. Both names
   are read in the CLI 3.7.0 source (`shared/config/cli-settings.layer.ts`).
 
 **Steps, in order.** Checkout, Node (from `.nvmrc`), Supabase CLI 3.7.0, read the project ref, `supabase link`,
@@ -466,7 +468,10 @@ for the owner's approval counts as waiting or as running here. If it counts as r
 instead, which is safe but slower: approve or reject the older run first.
 
 **Smoke check** (`node ops/deploy-smoke.ts`). It calls `ping()` and checks that every ops function answers 401
-without its secret (deployed and gated). It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
+without its secret (deployed and gated). Slice 3 adds `purge-activity-log`, `change-role`, `transfer-ownership`,
+`create-invite` and `list-invites` (`SLICE3_FUNCTIONS`, passed as a second argument so the protected STORY-097 test that pins
+the original seven still holds): the job function answers 401 without `x-job-secret`, the others 401 without a session token.
+`supabase functions deploy` has no `--only` list, so it deploys every function in `config.toml`. It prints `ok`, or `error:<code>` with `<code>` one of `config`, `ping`,
 `functions`, `network`. It sends no secret and prints no response body.
 
 **Timeout.** `timeout-minutes: 15` can still cut a step off. After a timeout, read the run log to see which step
@@ -493,7 +498,7 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 | `backup.yml` | `5 2 * * *` | `bash ops/backup.sh`: `pg_dump` (custom format, session pooler) piped into `age` (public recipients only), upload to B2 `db-backups` as `db-YYYY-MM-DD.dump.age` | `backup` | STORY-098 AC1-4 |
 | `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and starts with the age header, never decrypted), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
 | `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) and `ops/bucket-private.ts` (unsigned GET on each bucket) | `usage` | STORY-099 |
-| `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4) | `purge` | STORY-082 |
+| `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed; the heartbeat needs both to succeed | `purge` | STORY-082 |
 
 Rules every one of them follows (checked by `ops/test/*workflow*.test.ts`): triggers are `schedule` and
 `workflow_dispatch` only; top-level `permissions: {}` and least privilege per job; `environment: ops`; a
@@ -617,3 +622,5 @@ and `restore-test.yml` once with `workflow_dispatch` and record the result here.
 
 Result of the spike: **local session pooler: PASS** (CI run 50491120059: `ok` from backup.sh, `PASS` from
 restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOLER_URL` in `ops`).
+
+**Hosted function secret `WEB_ORIGIN`.** The hosted `create-invite` needs `WEB_ORIGIN` (the production web origin, `https`, no trailing slash) as an Edge Function secret, or it answers 500. This is not a GitHub secret: the owner sets it with `supabase secrets set WEB_ORIGIN=https://<web origin>` (see docs/OWNER_SETUP.md).

@@ -1,0 +1,93 @@
+# STORY-065 AC9 and STORY-100 AC11 (compliance decision B, 20 Dec 2026) on Android: the person who takes over "Raj Rao" corrects the date of birth at
+# FS-1 to under 18. They get the refusal and no account; the managed profile and its agreement stay exactly as the owner left them, still a person with
+# no phone in the owner's Family; the new sign-in is gone (signing in again is invite-only).
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-1, FS-2.
+# Harness (proposed, e2e/support/seed-slice3.ts): `seed-handover`; env HANDOVER_LINK; stand-in identity sister, then owner.
+# Nightly (about 3.5 minutes); see the report. What the database keeps is pgTAP (STORY-100_handover_refusal.test.sql).
+appId: dev.fhr.app
+name: STORY-065 handover corrected to under 18
+tags:
+  - slice3
+  - nightly
+---
+- launchApp:
+    clearState: true
+- openLink: ${HANDOVER_LINK}
+- scrollUntilVisible:
+    element:
+      id: invite-preview
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: invite-join
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-agree
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-acknowledge
+- extendedWaitUntil:
+    visible:
+      id: about-you-title
+    timeout: 30000
+- assertVisible:
+    id: about-name
+    text: "Raj Rao"
+# the correction: ten years old
+- evalScript: ${output.childYear = String(new Date().getFullYear() - 10)}
+- scrollUntilVisible:
+    element:
+      id: about-dob
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: about-dob
+- eraseText
+- inputText: "5 6 ${output.childYear}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: about-continue
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: about-continue
+- extendedWaitUntil:
+    visible:
+      id: about-under18-title
+    timeout: 30000
+- assertVisible:
+    id: about-under18-title
+    text: "You need to be 18 to have your own sign-in. Ask a parent to add you."
+- assertNotVisible: ".*Raj Rao.*"
+- assertNotVisible: ".*${output.childYear}.*"
+- tapOn:
+    id: about-under18-ok
+- assertVisible:
+    id: signin-google
+# the account is gone
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: invite-only-title
+    timeout: 30000
+# the owner still has the person, as a person with no phone, and the person's saved date was not replaced (the typed year is nowhere)
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow: subflows/open-family.yaml
+- scrollUntilVisible:
+    element:
+      text: "Raj Rao.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Raj Rao.*"
+- assertVisible: ".*No phone.*"
+- assertNotVisible: ".*Sita Sister.*"
+- assertNotVisible: ".*${output.childYear}.*"
