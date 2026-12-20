@@ -1,6 +1,6 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -200,6 +200,25 @@ const styles = StyleSheet.create({
   chip: { alignSelf: 'flex-start', marginTop: space[1], marginRight: space[2], paddingHorizontal: space[3], borderRadius: radius.full, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight },
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
 });
+
+/** A snackbar with Undo: 8 seconds, then it goes. Sits above the bottom bar. */
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID }: { message: string; undoLabel: string; onUndo: () => void; onDismiss: () => void; testID?: string }) {
+  const c = useColors();
+  const done = useRef(onDismiss);
+  useEffect(() => { done.current = onDismiss; });
+  useEffect(() => {
+    const id = setTimeout(() => done.current(), 8000);
+    return () => clearTimeout(id);
+  }, [message]);
+  return (
+    <View testID={testID} accessibilityLiveRegion="polite" style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+        <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 /** The bottom navigation bar of Standard mode (NAVIGATION section 4): labelled tabs, 56 dp. Only the destinations that exist in this build are passed in. */
 export function TabBar({ tabs, current }: { tabs: { id: string; label: string; onPress: () => void; testID: string }[]; current: string }) {

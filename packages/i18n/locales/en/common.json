@@ -13,7 +13,8 @@
     "iconInfo": "ℹ",
     "loading": "Loading...",
     "cancel": "Cancel",
-    "ok": "OK"
+    "ok": "OK",
+    "undo": "Undo"
   },
   "disclaimer": {
     "footer": "Not a medical device; consult a doctor."

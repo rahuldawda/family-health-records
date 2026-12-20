@@ -158,3 +158,6 @@ body { overflow-wrap: anywhere; }
   .appnav-item { flex: none; text-align: start; padding: 0 var(--space-4); }
   .has-nav { padding-bottom: 0; padding-inline-start: 9rem; }
 }
+.qr-svg { display: block; width: 15rem; max-width: 100%; height: auto; }
+.snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
+.snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }

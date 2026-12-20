@@ -15,13 +15,15 @@ import { FamilyScreen } from './FamilyScreen.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { inviteShareText } from './invite-share.ts';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
-import { Button, Body, Screen } from './kit.tsx';
+import { Body, Button, Screen, Snackbar } from './kit.tsx';
 import { NotAllowedNotice } from './NotAllowedNotice.tsx';
 import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { PeopleAndRolesScreen } from './PeopleAndRolesScreen.tsx';
 import { RecordAgreementScreen, type AgreeMethod } from './RecordAgreementScreen.tsx';
 import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
+import { QrCode } from './QrCode.tsx';
+import { roleNameKey } from '@fhr/ui';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
@@ -37,7 +39,7 @@ export interface FamilyFlowProps {
   start: 'family' | 'activity';
   /** Leaving the flow (Back from its first screen). */
   onExit: () => void;
-  /** Draws a QR for exactly this value. Until a QR library is chosen the app passes nothing and the link alone is shown. */
+  /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
 }
 
@@ -59,6 +61,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [confirming, setConfirming] = useState(false);
   const [doneName, setDoneName] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
+  const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [declined, setDeclined] = useState(false);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
@@ -182,7 +185,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
         {target && target.role !== 'owner' ? (
           <RoleSheet
             name={target.name} current={target.role as ChangeableRole} onClose={() => setStep({ k: 'roles' })}
-            onPick={(role) => { setStep({ k: 'roles' }); void withToken((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then(() => load()); }}
+            onPick={(role) => { setStep({ k: 'roles' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void withToken((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then((r) => { if (r.ok) setSnack({ id: target.id, name: target.name, role, prev }); return load(); }); }}
+          />
+        ) : null}
+        {snack ? (
+          <Snackbar
+            testID="role-snackbar" undoLabel={t('common.undo')} message={t('family.roles.changed', { name: snack.name, role: t(roleNameKey[snack.role]) })} onDismiss={() => setSnack(null)}
+            onUndo={() => { const x = snack; setSnack(null); void withToken((tk) => api.changeRole(tk, { targetAccountId: x.id, role: x.prev })).then(() => load()); }}
           />
         ) : null}
       </>
@@ -227,7 +236,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const link = step.link;
     return (
       <InviteReadyScreen
-        link={link} expiresOn={step.expiresOn} renderQr={p.renderQr ?? (() => null)} onBack={toList}
+        link={link} expiresOn={step.expiresOn} renderQr={p.renderQr ?? ((v) => <QrCode value={v} />)} onBack={toList}
         onShare={() => { void Share.share({ message: inviteShareText(link, t) }); }} onSeeOpen={() => go({ k: 'invites' })}
       />
     );

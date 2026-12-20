@@ -20,7 +20,10 @@ import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { PeopleAndRolesScreen } from './PeopleAndRolesScreen.tsx';
 import { RecordAgreementScreen, type AgreeMethod } from './RecordAgreementScreen.tsx';
 import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
+import { roleNameKey } from '@fhr/ui';
 import { navigate, pathOf, type RouteName } from './router.ts';
+import { QrCode } from './QrCode.tsx';
+import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
@@ -32,7 +35,7 @@ export interface FamilyFlowProps {
   token: () => Promise<string | null>;
   route: RouteName;
   online?: boolean;
-  /** Draws a QR for exactly this value. Until a QR library is chosen nothing is passed and the link alone is shown. */
+  /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
 }
 
@@ -53,6 +56,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [doneName, setDoneName] = useState<string | null>(null);
+  const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [declined, setDeclined] = useState(false);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
@@ -152,7 +156,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
         {target && target.role !== 'owner' ? (
           <RoleSheet
             name={target.name} current={target.role as ChangeableRole} onClose={() => setSub({ k: 'form' })}
-            onPick={(role) => { setSub({ k: 'form' }); void run((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then(() => load()); }}
+            onPick={(role) => { setSub({ k: 'form' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void run((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then((ok) => { if (ok) setSnack({ id: target.id, name: target.name, role, prev }); return load(); }); }}
+          />
+        ) : null}
+        {snack ? (
+          <Snackbar
+            testId="role-snackbar" message={t('family.roles.changed', { name: snack.name, role: t(roleNameKey[snack.role]) })} onDismiss={() => setSnack(null)}
+            onUndo={() => { const x = snack; setSnack(null); void run((tk) => api.changeRole(tk, { targetAccountId: x.id, role: x.prev })).then(() => load()); }}
           />
         ) : null}
       </>
@@ -181,7 +191,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
       const link = sub.link;
       return (
         <InviteReadyScreen
-          link={link} expiresOn={sub.expiresOn} renderQr={p.renderQr ?? (() => null)} onBack={toList}
+          link={link} expiresOn={sub.expiresOn} renderQr={p.renderQr ?? ((v) => <QrCode value={v} />)} onBack={toList}
           onShare={() => navigator.clipboard.writeText(link).then(() => true, () => false)} onSeeOpen={() => navigate(pathOf('familyInvites'))}
         />
       );
