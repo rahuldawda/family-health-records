@@ -15,7 +15,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
     setState(fam ? { k: 'ok', role: fam.role } : { k: 'error' });
   }, [api, getToken]);
   // Loads once when the shell opens; the first state is "loading".
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
   // Back online after a failed load: load again by itself, once per return (not in a loop while the server keeps failing).
   const wasOnline = useRef(p.online);
   useEffect(() => {
