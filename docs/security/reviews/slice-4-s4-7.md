@@ -11,7 +11,9 @@ Reviewed branch `origin/feat/s4-7-storage-links-be` at `7e5b229`, diffed against
 
 ## Verdict
 
-**CHANGES REQUESTED.**
+**APPROVED after the re-check of `f4024ad` (section at the end).** H1, M1, M2, L1 to L5, I3, I5, I6 and I8 are fixed; L6 is an accepted residual risk.
+
+First review, against `7e5b229`: **CHANGES REQUESTED.**
 - **H1 (High)** blocks: the upload link signs only `host`. ADR-004 decision 2.5 and THREAT_MODEL O5 both require the content type and length to be signed.
 - **M1 and M2** should be fixed in this PR.
 - **L1 to L6** are Low and can follow.
@@ -262,4 +264,55 @@ P4 view by other-family actor: not_found; unknown actor: not_found; entry = ids 
 P5 mark_upload_ready on a 25 h old upload: true
 P5 delete_expired_uploads(expired upload, ready row): 1 -> row, page, value, upload entry gone; ready row kept
 P6 client update of status / insert as ready: 42501
+```
+
+## Re-check of `f4024ad` (20 Dec 2026): APPROVED
+
+Reviewed `origin/feat/s4-7-storage-links-be` at `f4024ad`, against the first review's `7e5b229`. The fixes are in `bbfb505`; `f4024ad` is the qa-lead's amendment for the first-bytes check, applied under the team lead's lift.
+
+How it was checked:
+- **Database.** All 12 migrations, including the renamed `20261221030000_slice4_storage.sql`, were applied to a fresh scratch `supabase/postgres:17.12.0.009` container. The probes used my own synthetic seed, and `auth.uid()` was changed to read `request.jwt.claims` as before.
+- **Storage.** The branch's own `_shared/storage.ts` (`settings()`, `link()` and the endpoint rules) was run under Node with a stub `Deno.env`, against a scratch MinIO.
+- Both containers were removed afterwards.
+- **Not run:** the functions server, the protected `.int` files, and the new `STORY-063.storage-hardening.int.test.ts`. A hook stops me from reading the protected `rls_fixture.psql` into a command, so `STORY-063_storage_hardening.test.sql` was not run here either; my probes cover the same cells.
+
+| Finding | Result |
+| --- | --- |
+| H1 | **Fixed.** `create-upload` signs `content-length;content-type;host` (read from the URL). On MinIO, through the branch's `link()` called exactly as `create-upload` calls it: a 5 MiB body on a 64-byte link got 403; the right length with `text/html` got 403; the right length with no type got 400; the right body and type got 200. The answer carries `headers: {content-type}`. ADR addendum and THREAT_MODEL O5 updated. |
+| M1 | **Fixed.** `documents_size_bytes_max`: as a member, `2^53+1` and `5 GiB + 1` give 23514, exactly 5 GiB is accepted. `settings()` makes `maxUploadBytes = min(MAX_UPLOAD_BYTES, hash limit)`, which is 64 MiB with nothing set, and `create-upload` answers 400 `too_large` above it before any read or write. |
+| M2 | **Fixed.** `sign-download` calls `rate_limit_hit(sha256('sign_download:' + uid), 300, 3600)` through the service role, after the RLS read and before the link and the `view` entry. Over the limit it answers 429; if the counter fails it answers 500 (fails closed). `rate_limit_hit` is callable by `service_role` and gives 42501 to `authenticated`. Requests that end in 404 are not counted, which is fine: they write nothing. |
+| L1 | **Fixed.** `can_i_complete_upload` returns true for the uploader and the owner, and false for a caregiver, a viewer, another family's owner, and the uploader once demoted to viewer. `can_i_write_document` is gone. It is definer with an empty `search_path`, executable by `authenticated` and not by `anon`. |
+| L2 | **Fixed.** `mark_upload_ready` returns false for a 25-hour-old upload that `list_expired_uploads` lists, true for a fresh one, and false on a second call. `complete-upload` re-reads the row when nothing changed: `ready` gives 200, anything else 409. |
+| L3 | **Fixed.** `startsLike()` checks `%PDF-`, `FF D8 FF`, the 8-byte PNG signature, and `RIFF` at 0 with `WEBP` at 8, before the hash. A mismatch gives 409. |
+| L4 | **Fixed.** With `SUPABASE_URL=https://...`: the `R2_S3_ENDPOINT` override fails with `override`; an `http://` B2 endpoint, in upper or lower case, fails with `cleartext`. An endpoint without a scheme becomes `https:`. The hosted R2 host is `<account>.r2.cloudflarestorage.com`. All of these failures answer 503. |
+| L5 | **Fixed.** A threshold above 10,000,000,000 fails with `threshold`, which answers 503. |
+| L6 | **Accepted residual** (team lead), recorded in the ADR and in THREAT_MODEL O5. Seen on MinIO: other bytes of the same length and type replace the object through the same link (200). |
+| I3, I6, I8 | **Done.** I3: ADR sentence corrected. I6: a HEAD 403 now answers 503. I8: the missing antivirus scan is recorded in O5 and in the ADR's accepted gaps. |
+| I5 | **Done.** `COMPLETE_HASH_MAX_BYTES` above 64 MiB fails with `hash_limit`. The GET's `content-length` must equal the HEAD size before the body is read. A missing header counts as 0, so that case is refused too (fails closed). |
+| Migration | **Holds.** All six functions are definer with `search_path=""`. Execute grants: `authenticated` has `can_i_complete_upload` only; `service_role` has the other five. |
+| Protected tests | **Not weakened.** The amendment changes only the PDF fixtures (`pdfBytes`, which starts with `%PDF-`) and adds one refusal case. The `rate_limit_hits` reset in `beforeEach` comes from the qa-lead's `9fc541e`. |
+
+Still open, none of them blocking:
+- **L7 (Low, new): no integration test covers a wrong hash any more.** In the protected `STORY-063.signed-urls.int.test.ts`, the case "same size, other bytes: the hash differs" PUTs without `content-type`. The signed link now refuses that PUT, so the 409 the test sees comes from the missing object, not from the hash. Backend: add a case to `STORY-063.storage-hardening.int.test.ts` that has the right length, type and first bytes but different bytes, and expects 409 with the row still `uploading`. qa-lead: the protected case's message no longer matches what it exercises.
+- **I1 (unchanged):** trashed documents are still signed. The trash stories decide.
+- **I2 (unchanged):** the duplicate flag also counts failed uploads. A UX issue only.
+- **I4 (unchanged):** a missing threshold also stops completion and downloads. `OWNER_SETUP.md` now says so.
+- **I10 (new): the bucket CORS setting is not in `OWNER_SETUP.md`.** The ADR says the bucket CORS rule must allow the `content-type` header on PUT from the web origin, but `OWNER_SETUP.md` has no CORS step. Without it, web uploads fail. This blocks a feature, not security. Add the rule for both buckets.
+- **Hosted check:** after the first hosted upload, check that R2 and B2 enforce the signed headers and return `Content-Type` and `Content-Length` on HEAD and GET.
+- **CI:** approval assumes CI's `functions` job (MinIO) is green, with the protected `.int` files and the new hardening file. Neither the backend nor I have run them.
+
+Probe output (synthetic data only):
+```
+R0 grants: authenticated:can_i_complete_upload; service_role: can_i_complete_upload, delete_expired_uploads, list_expired_uploads, log_document_view, mark_upload_ready, storage_bytes_in_use
+R0 every function definer, search_path=""
+R1 member insert 2^53+1: 23514 | 5 GiB+1: 23514 | 5 GiB: accepted
+R2 can_i_complete_upload: uploader true, owner true, caregiver false, viewer false, other family false, uploader demoted to viewer false
+R3 mark_upload_ready: fresh true, again false, 25 h old false (and listed for expiry: 1)
+R3 rate_limit_hit: service_role ok, authenticated 42501
+S2 threshold 10000000001: StorageConfigError threshold | S3 missing: threshold | S4 hash limit 64 MiB+1: hash_limit
+S5 MAX_UPLOAD_BYTES 999999999999 -> maxUploadBytes 67108864
+S6 hosted + R2_S3_ENDPOINT: override | S7 hosted + http B2: cleartext | S9 HTTP upper case: cleartext | S10 no scheme: https:
+H1 SignedHeaders content-length;content-type;host
+H1 5 MiB on a 64-byte link 403 | text/html 403 | no content-type 400 | right body and type 200
+L6 same length and type swap within the link's life: 200 (accepted residual)
 ```
