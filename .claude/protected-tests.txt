@@ -309,3 +309,7 @@ backend/supabase/tests/STORY-088_delete_account.test.sql
 backend/supabase/tests/STORY-088_purge_account.test.sql
 backend/supabase/tests/STORY-101_withdrawn_profile_purge.test.sql
 packages/core/test/STORY-088.request-flow.test.ts
+
+# S4-10 managed profiles remain (STORY-088)
+backend/supabase/tests/STORY-088_managed_profiles_remain.test.sql
+docs/testing/s4/amend-s4-10-decisions.mjs
