@@ -370,6 +370,7 @@ ensure_web() {   # E2E build into a folder outside the repository, then the prev
       || { tail -n 25 "${STATE}/logs/web-build.log"; die "the web build failed"; }
     node scripts/ci/check-release-artefacts.mjs --expect-found --web "${out}" > /dev/null || die "positive control failed: the E2E build does not hold the test switch"
   fi
+  export FHR_WEB_DIST="${out}"   # e2e/support/headers-server.ts serves this build with its real _headers (STORY-001 AC9)
   local PREVIEW_PID=""
   [ -f "${UP}" ] && . "${UP}"
   if alive "${PREVIEW_PID}" && curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:${PREVIEW_PORT}/ 2> /dev/null; then say "reusing the preview server"; return 0; fi
