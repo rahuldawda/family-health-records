@@ -7,7 +7,7 @@ import { InShellScroll, type CalmTabName } from './CalmShell.tsx';
 import { useColors } from './kit.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
-export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error'; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void }) {
+export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const inShell = useContext(InShellScroll);
@@ -30,6 +30,7 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
           </Pressable>
         </>
       ) : null}
+      {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSaved')}</Text> : null}
       {p.status === 'empty' && otherOffline ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
       {p.status === 'empty' && !otherOffline ? (
         <>

@@ -89,12 +89,12 @@ export function Heading({ children, testID }: { children: ReactNode; testID?: st
   return <Text accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
-export function Banner({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
+export function Banner({ children, testID, error, icon }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode }) {
   const c = useColors();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
-      {error ? <ErrorIcon /> : null}
+      {error ? <ErrorIcon /> : icon ?? null}
       <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
     </View>
   );
