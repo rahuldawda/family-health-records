@@ -1,0 +1,78 @@
+-- Shared RLS fixture for STORY-058 to STORY-066, STORY-070, STORY-092 and STORY-100 (docs/testing/SLICE3_ACCEPTANCE.md section 4).
+-- Included from inside a pgTAP file with `\ir fixtures/rls_fixture.psql` (psql meta-command), after `begin;` and `plan`.
+-- It is NOT named *.sql on purpose: `supabase test db` runs every .sql file under tests/ as a test, and a fixture has no plan.
+-- Synthetic data only (example.test is a reserved domain). Everything is rolled back with the including test.
+--
+-- Group G1 (b1):  O owner (a1, P_O c1), C caregiver (a2, P_C c2), M member (a3, P_M c3), V viewer (a4, P_V c4)
+--   managed, no account, managed_by = C:  P_X (c7, adult, live managed_adult consent), P_Y (c8, adult, consent withdrawn),
+--   P_K (c9, child, parental consent, waiting for the owner), P_K2 (ca, child, parental consent, approved by O)
+-- Group G2 (b2):  O2 owner (a5, P_O2 c5), M2 member (a6, P_M2 c6)
+-- Every account has live privacy_notice and family_visibility consent, and (from STORY-100 on) a confirmed adult date of birth.
+-- activity_log is left empty: the tests insert what they need.
+create function pg_temp.rejects(q text) returns boolean language plpgsql as $f$
+begin execute q; return false; exception when others then return true; end $f$;
+create function pg_temp.err(q text) returns text language plpgsql as $f$
+declare m text;
+begin execute q; return null; exception when others then get stacked diagnostics m = message_text; return m; end $f$;
+create function pg_temp.state(q text) returns text language plpgsql as $f$
+declare s text;
+begin execute q; return null; exception when others then get stacked diagnostics s = returned_sqlstate; return s; end $f$;
+-- Impersonates an account for row-level security: pg_temp.act('00000000-...-0a1'); undo with `reset role;`.
+create function pg_temp.act(p_account uuid) returns void language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', p_account)::text, true);
+  execute 'set local role authenticated';
+end $f$;
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000a1', 'o@example.test'),
+  ('00000000-0000-0000-0000-0000000000a2', 'c@example.test'),
+  ('00000000-0000-0000-0000-0000000000a3', 'm@example.test'),
+  ('00000000-0000-0000-0000-0000000000a4', 'v@example.test'),
+  ('00000000-0000-0000-0000-0000000000a5', 'o2@example.test'),
+  ('00000000-0000-0000-0000-0000000000a6', 'm2@example.test');
+insert into public.consent_text_versions (kind, text_version) values
+  ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b'),
+  ('managed_adult', 'managed-985a8bdb'), ('parental', 'parental-2ce4c48d') on conflict do nothing;
+insert into public.accounts (id, display_name) values
+  ('00000000-0000-0000-0000-0000000000a1', 'Olive Owner'), ('00000000-0000-0000-0000-0000000000a2', 'Carol Caregiver'),
+  ('00000000-0000-0000-0000-0000000000a3', 'Mina Member'), ('00000000-0000-0000-0000-0000000000a4', 'Vik Viewer'),
+  ('00000000-0000-0000-0000-0000000000a5', 'Ola Owner'), ('00000000-0000-0000-0000-0000000000a6', 'Max Member');
+insert into public.groups (id, name, created_by) values
+  ('00000000-0000-0000-0000-0000000000b1', 'Fixture family one', '00000000-0000-0000-0000-0000000000a1'),
+  ('00000000-0000-0000-0000-0000000000b2', 'Fixture family two', '00000000-0000-0000-0000-0000000000a5');
+insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by) values
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'Olive Owner', '1975-04-01', null),
+  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a2', 'Carol Caregiver', '1980-05-02', null),
+  ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a3', 'Mina Member', '1985-06-03', null),
+  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a4', 'Vik Viewer', '1990-07-04', null),
+  ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a5', 'Ola Owner', '1970-08-05', null),
+  ('00000000-0000-0000-0000-0000000000c6', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000a6', 'Max Member', '1988-09-06', null);
+insert into public.memberships (account_id, group_id, role, own_profile_id) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'owner', '00000000-0000-0000-0000-0000000000c1'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b1', 'caregiver', '00000000-0000-0000-0000-0000000000c2'),
+  ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000b1', 'member', '00000000-0000-0000-0000-0000000000c3'),
+  ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000b1', 'viewer', '00000000-0000-0000-0000-0000000000c4'),
+  ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000b2', 'owner', '00000000-0000-0000-0000-0000000000c5'),
+  ('00000000-0000-0000-0000-0000000000a6', '00000000-0000-0000-0000-0000000000b2', 'member', '00000000-0000-0000-0000-0000000000c6');
+insert into public.consent_records (account_id, kind, capacity, text_version, method, granted_at)
+  select a.id, k.kind, 'self', k.tv, 'button', '2026-12-01 09:00:00+00'
+    from public.accounts a, (values ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b')) k (kind, tv);
+-- managed people (no account), created by C. relationship and the approval columns are STORY-056 AC7 columns.
+insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship, approved_at, approved_by) values
+  ('00000000-0000-0000-0000-0000000000c7', '00000000-0000-0000-0000-0000000000b1', null, 'Xavier Xtra', '1950-03-12', '00000000-0000-0000-0000-0000000000a2', 'parent', null, null),
+  ('00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000b1', null, 'Yara Yonder', '1952-11-30', '00000000-0000-0000-0000-0000000000a2', 'parent', null, null),
+  ('00000000-0000-0000-0000-0000000000c9', '00000000-0000-0000-0000-0000000000b1', null, 'Kiran Kid', '2016-05-05', '00000000-0000-0000-0000-0000000000a2', 'child', null, null),
+  ('00000000-0000-0000-0000-0000000000ca', '00000000-0000-0000-0000-0000000000b1', null, 'Kavi Kid', '2018-06-06', '00000000-0000-0000-0000-0000000000a2', 'child', '2026-12-02 10:00:00+00', '00000000-0000-0000-0000-0000000000a1');
+insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at, withdrawn_at) values
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00', null),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c8', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-12-01 10:00:00+00', '2026-12-05 10:00:00+00'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c9', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00', null),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000ca', 'parental', 'parent', 'parental-2ce4c48d', 'button', '2026-12-01 10:00:00+00', null);
+-- STORY-100: from the age gate on, an account sees nothing until it has confirmed an adult date of birth (accounts.age_confirmed_at).
+-- The column does not exist before STORY-100's migration, so this is conditional and the same fixture serves every PR.
+do $f$ begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'accounts' and column_name = 'age_confirmed_at') then
+    update public.accounts set age_confirmed_at = '2026-12-01 09:00:00+00';
+  end if;
+end $f$;
