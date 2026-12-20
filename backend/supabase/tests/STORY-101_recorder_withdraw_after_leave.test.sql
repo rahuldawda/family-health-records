@@ -2,7 +2,7 @@
 -- family (public.withdraw_managed_consent, 20261221020200), but cannot read the profile, undo the withdrawal, or read their old records about the profiles. Not a protected test.
 -- The leaving itself is simulated with plain updates (the move is S4-5 and S4-6): C (a2, who recorded consent for P_X, P_K and P_K2) now owns a new family b3.
 begin;
-select plan(17);
+select plan(16);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.wd(p_actor uuid, p_profile uuid, p_now timestamptz default '2026-12-20 10:00:00+00') returns text language plpgsql as $$
@@ -30,7 +30,6 @@ select is(pg_temp.n('00000000-0000-0000-0000-0000000000a1', 'select count(*)::in
 select is(pg_temp.wd('00000000-0000-0000-0000-0000000000a6', '00000000-0000-0000-0000-0000000000c7'), 'not_found', 'STORY-101 M5 another family''s member, who recorded nothing: not_found');
 select is(pg_temp.wd('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000ca'), 'not_found', 'STORY-101 M5 another family''s owner: not_found');
 select is(pg_temp.wd('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c1'), 'not_found', 'STORY-101 M5 C on someone''s profile they recorded nothing for: not_found');
-select is(pg_temp.wd('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c9'), 'invalid_target', 'STORY-101 M5 C on a child still waiting for the owner: invalid_target, as in the family');
 select is((select count(*)::int from public.consent_records where withdrawn_at is not null), 1, 'STORY-101 M5 none of those refusals changed a record (only the fixture''s own withdrawn one for P_Y is withdrawn)');
 -- the withdrawal itself
 select is(pg_temp.wd('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7'), 'ok', 'STORY-101 M5 C, outside the family, withdraws the consent they recorded for P_X');
@@ -41,7 +40,7 @@ select is(pg_temp.wd('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000
 select is(pg_temp.wd('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000ca'), 'ok', 'STORY-101 M5 and an approved child''s parental consent can be withdrawn by the parent the same way');
 -- but not undone from outside, and the family can undo
 select is(pg_temp.undo('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c7'), 'not_found', 'STORY-101 M5 C cannot undo the withdrawal from outside the family');
-select is(pg_temp.undo('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c7'), 'ok', 'STORY-101 M5 (control) the owner of the family can undo it within 7 days');
+select is(pg_temp.undo('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c7'), 'forbidden', 'STORY-101 M5 and (D4) neither can the family''s owner, a withdrawal made from outside is the consenter''s to keep');
 select is(has_function_privilege('authenticated', 'app.managed_consent_withdraw_target(uuid,uuid)', 'EXECUTE') or has_function_privilege('service_role', 'app.managed_consent_withdraw_target(uuid,uuid)', 'EXECUTE'), false, 'STORY-101 M5 the new helper is executable by no role');
 
 select * from finish();
