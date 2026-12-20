@@ -279,3 +279,4 @@ docs/testing/s4-protected-amendments/amend-068-offline-wait.mjs
 packages/core/test/STORY-096.logger.test.ts
 packages/core/test/STORY-096.no-console.test.ts
 packages/core/test/STORY-096.dependency-denylist.test.ts
+docs/testing/s4-protected-amendments/amend-068-offline-scope.mjs

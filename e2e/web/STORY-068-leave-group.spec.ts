@@ -127,7 +127,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await expect(page.getByTestId('leave-confirm')).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByText('Needs a connection')).toBeVisible();
+    await expect(page.getByText('Needs a connection', { exact: true })).toBeVisible(); // exact: the shared offline banner also contains the words
     expect(await leavers()).toEqual([]);
   });
 });
