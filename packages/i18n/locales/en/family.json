@@ -135,7 +135,10 @@
       "chip": "Being deleted",
       "banner": "Consent withdrawn. You can undo this until {{date}}.",
       "undo": "Undo withdrawal",
-      "undoInvite": "{{name}}'s old invite no longer works. If {{name}} should sign in, make a new invite.",
+      "confirmNoUndo": "After this you will not see {{name}}'s page. Only the owner or the person who added {{name}} can undo this, until {{date}}.",
+      "doneNoUndo": "{{name}}'s page is hidden. Only the owner or the person who added {{name}} can undo this, until {{date}}.",
+      "undoExpired": "The time to undo has passed. {{name}}'s reports will be deleted.",
+      "undoAlready": "This withdrawal was already undone.",
       "undoLeft": "Nothing was changed. The withdrawal stands.",
       "bannerLate": "Consent withdrawn. Reports will be deleted by {{date}}.",
       "cannot": "You cannot do this for {{name}}"

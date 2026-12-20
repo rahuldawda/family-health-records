@@ -5,7 +5,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
-  type ActivityEntryView, personPage, type FamilyApi, type FamilyView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
+  type ActivityEntryView, personPage, isDenied, undoFailureReason, type FamilyApi, type FamilyView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
 import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
@@ -15,6 +15,7 @@ import { FamilyScreen } from './FamilyScreen.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
 import { NotAllowedNotice } from './NotAllowedNotice.tsx';
+import { PageTitle } from './Heading.tsx';
 import { PersonScreen } from './PersonScreen.tsx';
 import { WithdrawConsentDialog } from './WithdrawConsentDialog.tsx';
 import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
@@ -28,8 +29,10 @@ import { QrCode } from './QrCode.tsx';
 import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 
+/** Names seen on this device in this visit, so a person's page can show the name at once while the rest loads. */
+const knownNames = new Map<string, string>();
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
-type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'withdraw'; preview: WithdrawalPreview | null; status: 'idle' | 'working' | 'failed' | 'done' } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
+type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'withdraw'; preview: WithdrawalPreview | null; status: 'idle' | 'working' | 'failed' | 'done' | 'not_allowed' } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
 const PAGE = 50;
 
 export interface FamilyFlowProps {
@@ -64,6 +67,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<ReadonlySet<string>>(new Set());
   const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
+  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
@@ -79,6 +83,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const list = gone.ok ? gone.withdrawn : [];
     const built = buildFamily(r, me, todayInIndia(new Date()));
     setRecorded(new Set(mine)); setWithdrawn(list);
+    for (const x of built?.people ?? []) knownNames.set(x.id, x.name);
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
   }, [api, getToken]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
@@ -107,6 +112,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return () => { live = false; };
   }, [route, fam, api, getToken]);
 
+  if (route === 'familyPerson' && p.personId && (fam === 'loading' || fam === 'failed' || fam === null)) {
+    // The person's name at once, with "Loading..." or the load failure, through the page's own states.
+    return <PersonScreen person={{ id: p.personId, name: knownNames.get(p.personId) ?? '', age: 0, hasLogin: false }} status={fam === 'loading' ? 'loading' : 'error'} canWithdraw={false} canUndo={false} withdrawal={null} online={online} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={() => navigate('/family')} onRetry={() => { setFam('loading'); void load(); }} />;
+  }
   if (fam === 'loading') return <main className="page"><p role="status">{t('family.loading')}</p></main>;
   if (fam === 'failed' || fam === null) {
     return <main className="page"><p className="banner banner-error" role="alert">{!online || loadOffline ? t('family.needsConnection') : t('family.loadFailed')}</p><button type="button" className="btn btn-primary" onClick={() => { setFam('loading'); void load(); }}>{t('common.tryAgain')}</button></main>;
@@ -132,7 +141,19 @@ export function FamilyFlow(p: FamilyFlowProps) {
     setBusy('working');
     const token = await getToken();
     const u = token ? await api.undoWithdrawal(token, { profileId: id, method, attested: true }) : null;
-    if (u && u.ok) toPerson(id); else setBusy('failed');
+    if (u && u.ok) { toPerson(id); return; }
+    // The server's reason, in plain words: too late, not allowed, or already undone. Anything else is "Nothing was saved. Try again."
+    const why = u && !u.ok ? undoFailureReason(u) : null;
+    if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
+  };
+  // Shows the dialog at once ("Loading...") and fills in the server's dates; a failure shows "Try again" in the dialog, a refusal the not-allowed notice.
+  const loadPreview = (id: string) => {
+    setSub({ k: 'withdraw', preview: null, status: 'idle' });
+    void (async () => {
+      const token = await getToken();
+      const r = token ? await api.previewWithdrawal(token, id) : null;
+      setSub(r && r.ok ? { k: 'withdraw', preview: r.preview, status: 'idle' } : { k: 'withdraw', preview: null, status: r && isDenied(r) ? 'not_allowed' : 'failed' });
+    })();
   };
   const run = async (fn: (token: string) => Promise<{ ok: boolean }>): Promise<boolean> => {
     const token = await getToken();
@@ -160,6 +181,15 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (route === 'familyPerson') {
     const person = p.personId ? f.people.find((x) => x.id === p.personId) : undefined;
     if (!person) return <PersonScreen person={{ id: '', name: '', age: 0, hasLogin: false }} status="no_permission" canWithdraw={false} canUndo={false} withdrawal={null} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={toList} onRetry={() => {}} />;
+    if (undoNotice) {
+      return (
+        <main className="page">
+          <PageTitle testId="undo-notice-title">{person.name}</PageTitle>
+          <p role="alert" data-testid="undo-notice">{undoNotice.reason === 'expired' ? t('family.withdraw.undoExpired', { name: person.name }) : undoNotice.reason === 'already' ? t('family.withdraw.undoAlready') : t('family.withdraw.cannot', { name: person.name })}</p>
+          <button type="button" className="btn btn-primary" data-testid="undo-notice-back" autoFocus onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
+        </main>
+      );
+    }
     if (sub.k === 'undo') return sub.kind === 'child' ? childScreen(sub.name, () => void undo(sub.id, 'button'), sub.id) : agreeScreen(sub.name, (m) => void undo(sub.id, m), sub.id);
     const page = personPage(f, person, recorded, withdrawn.find((w) => w.profileId === person.id));
     const w = withdrawn.find((x) => x.profileId === person.id);
@@ -170,21 +200,15 @@ export function FamilyFlow(p: FamilyFlowProps) {
         <PersonScreen
           person={{ id: person.id, name: person.name, age: person.age, relationship: person.relationship, hasLogin: person.hasSignIn, waiting: person.waiting }} online={online} now={new Date().toISOString()}
           canWithdraw={page.canWithdraw} withdrawal={w ? { undoUntil: w.undoUntil, deleteBy: w.deleteBy } : null} canUndo={page.canUndo}
-          onWithdraw={() => {
-            setSub({ k: 'withdraw', preview: null, status: 'idle' });
-            void (async () => {
-              const token = await getToken();
-              const r = token ? await api.previewWithdrawal(token, person.id) : null;
-              setSub(r && r.ok ? { k: 'withdraw', preview: r.preview, status: 'idle' } : { k: 'withdraw', preview: null, status: 'failed' });
-            })();
-          }}
+          onWithdraw={() => loadPreview(person.id)}
           onUndo={() => setSub({ k: 'undo', kind: kind === 'child' ? 'child' : 'adult', id: person.id, name: person.name })}
           onBack={toList} onRetry={() => void load()}
         />
         {withdraw ? (
           <WithdrawConsentDialog
             name={person.name} kind={kind} dates={withdraw.preview} hasOpenInvite={withdraw.preview?.hasOpenInvite ?? false} online={online}
-            state={withdraw.status === 'working' ? 'saving' : withdraw.status === 'failed' ? 'error' : withdraw.status === 'done' ? 'done' : 'ready'}
+            state={withdraw.status === 'working' ? 'saving' : withdraw.status === 'failed' ? 'error' : withdraw.status === 'done' ? 'done' : withdraw.status === 'not_allowed' ? 'not_allowed' : 'ready'}
+            mayUndo={page.mayUndo} onRetry={() => loadPreview(person.id)}
             onCancel={() => setSub({ k: 'form' })} onDone={toList}
             onConfirm={() => {
               setSub({ ...withdraw, status: 'working' });
@@ -192,7 +216,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
                 const token = await getToken();
                 const r = token ? await api.withdrawConsent(token, person.id) : null;
                 if (r && r.ok) { setSub({ k: 'withdraw', preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); }
-                else setSub({ k: 'withdraw', preview: withdraw.preview, status: 'failed' });
+                else setSub({ k: 'withdraw', preview: withdraw.preview, status: r && isDenied(r) ? 'not_allowed' : 'failed' });
               })();
             }}
           />

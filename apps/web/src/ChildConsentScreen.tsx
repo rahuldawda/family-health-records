@@ -37,7 +37,6 @@ export function ChildConsentScreen(p: ChildConsentProps) {
   return (
     <main className="page">
       <PageTitle testId="child-title">{t('consent.parental.title')}</PageTitle>
-      {p.undo ? <p className="note" data-testid="child-undo-invite">{t('family.withdraw.undoInvite', { name })}</p> : null}
       <div data-testid="child-text">
         <p>{t('consent.parental.body', { name })}</p><p>{t('consent.parental.promise', { name })}</p>
         <p>{t('consent.parental.withdraw', { name })}</p><p>{t('consent.parental.grievance', { name })}</p>

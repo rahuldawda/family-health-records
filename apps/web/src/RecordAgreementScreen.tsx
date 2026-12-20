@@ -66,7 +66,6 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   return (
     <main className="page">
       <PageTitle testId="agree-title">{t('family.agree.title', { name })}</PageTitle>
-      {p.undo ? <p className="note" data-testid="agree-undo-invite">{t('family.withdraw.undoInvite', { name })}</p> : null}
       <button type="button" className="btn btn-outlined" data-testid="agree-read" onClick={p.onRead}>{t('consent.managed.title', { name })}</button>
       <label className="check-row" data-testid="agree-capacity">
         <input type="checkbox" checked={p.capacityTicked ?? false} onChange={(e) => p.onCapacity(e.target.checked)} />
