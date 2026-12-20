@@ -21,6 +21,8 @@ export const uploadReq = (profile: string, bytes: Buffer = randomBytes(64), mime
 /** n bytes that start like a PDF (`%PDF-`), then random: what complete-upload accepts for a file declared as application/pdf (first-bytes check, ASVS 5.2.2). */
 export const pdfBytes = (n: number): Buffer => Buffer.concat([Buffer.from('%PDF-'), randomBytes(n - 5)]);
 export const createUpload = (who: Pick<Actor, 'accessToken'> | null, req: Record<string, unknown>) => call('create-upload', who, req);
+/** PUTs the bytes to the link of a create-upload answer, with the headers the answer says to send (the link signs content-type and content-length; S4-7 H1). Returns the provider's response. */
+export const putFile = (created: Record<string, unknown>, bytes: Buffer) => fetch(String(created.url), { method: 'PUT', body: new Uint8Array(bytes), headers: (created.headers ?? {}) as Record<string, string> });
 export const completeUpload = (who: Pick<Actor, 'accessToken'> | null, documentId: unknown) => call('complete-upload', who, { document_id: documentId });
 export const signDownload = (who: Pick<Actor, 'accessToken'> | null, documentId: unknown) => call('sign-download', who, { document_id: documentId });
 export { readJson };

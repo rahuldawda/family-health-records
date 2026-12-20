@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { openDb, requireEnv } from './helpers/flow.ts';
 import { resetSql } from '../../../../e2e/support/seed.ts';
 import { buildWorld, type Actor, type World } from './helpers/slice3.ts';
-import { completeUpload, createUpload, parts, pdfBytes, readJson, seedStorageWorld, sha, signDownload, storageEnv, uploadReq, type StorageWorld } from './helpers/storage.ts';
+import { completeUpload, createUpload, parts, pdfBytes, putFile, readJson, seedStorageWorld, sha, signDownload, storageEnv, uploadReq, type StorageWorld } from './helpers/storage.ts';
 
 let db: Awaited<ReturnType<typeof openDb>>;
 let w: World;
@@ -129,7 +129,7 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
     const u = parts(String(created.url));
     expect(u.path.split('/').filter(Boolean).pop()).toBe(row[0]);
     for (const secret of [s.pM, docId, req.sha256, req.source_sha256, 'pdf', w.M.userId]) expect(u.href.toLowerCase().includes(secret.toLowerCase()), `the URL must not contain ${secret}`).toBe(false);
-    const put = await fetch(String(created.url), { method: 'PUT', body: new Uint8Array(bytes), headers: { 'content-type': 'application/pdf' } });
+    const put = await putFile(created, bytes);
     expect(put.status).toBeLessThan(300);
     const done = await completeUpload(w.M, docId);
     expect(done.status).toBe(200);
@@ -143,10 +143,9 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
   it('STORY-063 AC6 using a link after its expiry fails (the emulator refuses it), while the same link worked before', async () => {
     const bytes = randomBytes(256);
     const created = await readJson(await createUpload(w.O, uploadReq(s.pO, bytes)));
-    const url = String(created.url);
     if (E().ttl > 10) throw new Error('SIGNED_URL_TTL_SECONDS must be 10 or less for this test');
     await new Promise((r) => setTimeout(r, (E().ttl + 2) * 1000));
-    const late = await fetch(url, { method: 'PUT', body: new Uint8Array(bytes) });
+    const late = await putFile(created, bytes);
     expect(late.status, 'an expired upload link is refused').toBeGreaterThanOrEqual(400);
     const dl = String((await readJson(await signDownload(w.O, s.dXC))).url);
     await new Promise((r) => setTimeout(r, (E().ttl + 2) * 1000));
@@ -157,7 +156,7 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
     const good = pdfBytes(300);
     const a = await readJson(await createUpload(w.O, uploadReq(s.pO, good)));
     expect((await completeUpload(w.O, a.document_id)).status, 'nothing uploaded yet').toBe(409);
-    await fetch(String(a.url), { method: 'PUT', body: new Uint8Array(pdfBytes(300)) });
+    await putFile(a, pdfBytes(300));
     const wrong = await completeUpload(w.O, a.document_id);
     expect(wrong.status, 'same size, other bytes: the hash differs').toBe(409);
     expect(await wrong.json()).toEqual({ error: 'upload_invalid' });
@@ -170,7 +169,7 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
   it('STORY-063 complete-upload: a file declared as a PDF whose bytes do not start with %PDF- is 409 upload_invalid (size and hash are right), and the row stays "uploading"', async () => {
     const notPdf = Buffer.concat([Buffer.from('MZ-not-a-pdf-'), randomBytes(200)]);
     const created = await readJson(await createUpload(w.O, uploadReq(s.pO, notPdf, 'application/pdf')));
-    const put = await fetch(String(created.url), { method: 'PUT', body: new Uint8Array(notPdf), headers: { 'content-type': 'application/pdf' } });
+    const put = await putFile(created, notPdf);
     expect(put.status).toBeLessThan(300);
     const res = await completeUpload(w.O, created.document_id);
     expect(res.status, 'the declared type does not match the first bytes').toBe(409);
@@ -193,7 +192,7 @@ describe('STORY-063 AC8 AC9 the log and the function logs', () => {
     const bytes = pdfBytes(128);
     const req = uploadReq(s.pO, bytes);
     const created = await readJson(await createUpload(w.O, req));
-    await fetch(String(created.url), { method: 'PUT', body: new Uint8Array(bytes) });
+    await putFile(created, bytes);
     await completeUpload(w.O, created.document_id);
     await signDownload(w.O, String(created.document_id));
     await signDownload(w.O, s.d2);

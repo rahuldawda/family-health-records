@@ -241,3 +241,4 @@ backend/supabase/tests/STORY-099_storage_usage.test.sql
 packages/core/test/STORY-099.storage-config.test.ts
 docs/testing/s4-protected-amendments/amend-ops-usage-keys.mjs
 docs/testing/s4-protected-amendments/amend-s47-magic.mjs
+docs/testing/s4-protected-amendments/amend-s47-headers.mjs
