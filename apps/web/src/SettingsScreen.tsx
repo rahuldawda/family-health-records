@@ -15,7 +15,7 @@ export function SettingsScreen({ uiMode = 'standard', onSignOut, showLeave = fal
           </a>
         </li>
         <li><a className="row" href="/settings/privacy" data-testid="settings-your-privacy" onClick={onLinkClick('/settings/privacy')}>{t('settings.yourPrivacy')}</a></li>
-        {roleLoading ? <li className="row" role="status" data-testid="settings-role-loading">{t('common.loading')}</li> : null}
+        {roleLoading ? <li><p className="note" role="status" data-testid="settings-role-loading">{t('common.loading')}</p></li> : null}
         {showLeave && !roleLoading ? <li><a className="row" href="/family/leave" data-testid="settings-leave" onClick={onLinkClick('/family/leave')}>{t('family.list.leave.label')}</a></li> : null}
         {onSignOut && !roleLoading ? <li><button type="button" className="row row-button" data-testid="signout-button" onClick={onSignOut}>{t('home.signOut')}</button></li> : null}
       </ul>
