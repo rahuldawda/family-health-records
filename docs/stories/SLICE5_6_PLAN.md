@@ -2,7 +2,7 @@
 
 Owner: requirements-analyst. Written 20 Dec 2026 from the team lead's brief, `docs/stories/TRACEABILITY.md`, `docs/team/TEAM_LEAD.md`
 ("Balanced flow"), `docs/architecture/DOCUMENT_PIPELINE.md`, ADR-003 (slice 4 addendum), ADR-004, ADR-006, the design specs and reviews in
-`docs/design/`, and the open slice 4 branches. Status: **proposal for the team lead**. Nothing here adds scope: every PR carries criteria
+`docs/design/`, and the open slice 4 branches. Status: **accepted** (team lead, 20 Dec 2026: TL-1 to TL-12 as recommended; owner questions proceed on the defaults in "Decisions" below, which the owner can override). Nothing here adds scope: every PR carries criteria
 that already exist in STORY-xxx files. Where a story is ambiguous or two documents disagree, the question is listed below with the
 interpretations; the plan follows the recommendation only as a working assumption and says so.
 
@@ -13,7 +13,18 @@ interpretations; the plan follows the recommendation only as a working assumptio
 - **Slice 6, "scans, more ways in, Doctor Mode, search and trash":** S6-A1 to S6-A6, S6-B1 to S6-B5.
 - Doctor Mode (STORY-029, 030, STORY-078 AC8-12, STORY-070 AC3, STORY-073 AC2) moves from slice 7 to slice 6, because the brief puts it in Track B.
 
-## Owner questions (only the owner can answer)
+## Decisions (20 Dec 2026)
+- **Team lead:** TL-1 to TL-12 accepted as recommended. TL-1 = A (S4-8 owns the trash, restore and purge backend; STORY-070 AC4 is in S5-A10).
+  TL-8 is in place: `ci/migration-guard` (#25) now fails a migration older than `main`'s newest. TL-3: the team lead updates TEAM_LEAD.md's
+  delivery order.
+- **Owner questions, proceeding on defaults the owner can override** (team lead, 20 Dec 2026):
+  - O1: auto-accept stays off (null thresholds, everything to review) until the first golden run; then the team proposes floors with evidence.
+  - O2: B for now: no recompression of scans, page removal only.
+  - O3: the team lead is asking the owner for the phone models; until then timings come from the CI emulator.
+  - O4: A: leaving Doctor Mode always asks for the phone's screen lock, even with the app lock off.
+  - O5: B: the printed flag, else the range printed on the same report, never another range; the clinical-data-specialist confirms.
+
+## Owner questions (as raised; see "Decisions" for the defaults in force)
 None of these stops a PR from being built: each has a safe default the PR ships with. They decide when a behaviour is switched on.
 
 | # | Question | Options | Recommendation | Blocks | Meanwhile |
@@ -37,7 +48,7 @@ builds and tests against MinIO in CI, as slice 4 does.
 | TL-5 | Same-file duplicates: ADR-004 2.4 checks the same profile; STORY-009 AC2 and AC3 check the group ("already saved for Fixture Parent" while uploading for someone else). `create-upload` already answers `duplicate` per profile, after it has inserted the row. | A) per profile, as `create-upload` does; B) group-wide, through an RLS read of `documents` by `sha256` and `source_sha256` before `create-upload` is called, so "Skip" leaves no row; `create-upload`'s flag stays as a backstop. | B: "flagged before saving" (REQ-006) means before the row exists, and the reader sees only what RLS already shows. |
 | TL-6 | "Labels" (REQ-013): OD-015 says "fixed system list (document type, lab, doctor)"; STORY-023 AC9 lists "Not optimised", "Handwritten", "Source deleted", "Unverified values"; `documents.labels` is free `text[]` today. S5-A6 writes the first label ("Not optimised", OD-013). | A) labels are system flags as in STORY-023 AC9: `labels` holds only `not_optimised` and `handwritten` (a check in S5-A6's migration), "source deleted" and "unverified values" are derived; B) OD-015 read literally: the labels filter is type, lab and doctor, which are already filters, so the labels filter is dropped. | A. If the team lead reads OD-015 as fixing B, that is a change to an owner decision's meaning and goes to the owner. |
 | TL-7 | Upload size cap (S4-Q6: "waits for the upload pipeline"). `create-upload` has `maxUploadBytes` in config. | A) set from optimised sizes measured on the local `private-fixtures/` (sizes only, nothing else leaves the machine), proposed in S5-A6's plan with the numbers; B) from the synthetic fixtures. | A: synthetic fixtures do not show real sizes. No number is chosen here. |
-| TL-8 | Migration order. Hosted Supabase refused a migration older than the last applied one (ADR-003 slice 4 addendum, the S4-3 rename). Two tracks merge in an order nobody can promise. | A) ranges assigned in the planned global merge order (table below), and a PR that merges out of order renames its file to the next free slot above `main`'s newest before merge; B) one range per track. | A. B breaks as soon as Track B deploys before Track A. Ask devops whether `ci/migration-guard` (#25) can also fail a migration older than `main`'s newest. |
+| TL-8 | Migration order. Hosted Supabase refused a migration older than the last applied one (ADR-003 slice 4 addendum, the S4-3 rename). Two tracks merge in an order nobody can promise. | A) ranges assigned in the planned global merge order (table below), and a PR that merges out of order renames its file to the next free slot above `main`'s newest before merge; B) one range per track. | A. B breaks as soon as Track B deploys before Track A. Done: `ci/migration-guard` (#25) fails a migration older than `main`'s newest. |
 | TL-9 | TRACEABILITY.md says "update this file in every story PR"; Balanced flow says one writer per shared file. | A) feature PRs do not touch TRACEABILITY.md; the requirements-analyst updates it on `main` in a small `docs/` PR after merges, as the team lead does STATUS.md; B) every PR edits it. | A. |
 | TL-10 | S4-9 (download my data) and S4-10 (delete my account) both edit the settings screens (`docs/design/mobile/calm-mode.md` settings list), and S5-0b edits the app shell they also touch. | A) S4-9, S4-10 and S5-0b run one after the other in one slot; B) in parallel. | A (schedule below). |
 | TL-11 | Spike S1 (Android PDF text extraction and page removal engine, DOCUMENT_PIPELINE 2.4) was planned for slice 1 and has no result in the repo. The web PDF editor is also OPEN (pdf-lib or PDFium-wasm). | A) document-processing-engineer drafts ADR-010 "document engines" at S5-A3's plan stage, with CI-emulator measurements; reference-phone numbers follow O3; B) wait for reference phones. | A. S5-A5 (Android engines) cannot start until ADR-010 is accepted. |
@@ -105,7 +116,7 @@ would wait for the other track takes its next PR with no unmerged dependency ins
 
 ## Migration timestamp ranges
 Assigned in the planned global merge order (TL-8). If a PR merges out of this order, it renames its migration to the next free slot above
-`main`'s newest before merge. S4-8 and S4-10 ranges are assumptions here; the team lead assigns them.
+`main`'s newest before merge; `ci/migration-guard` (#25) fails the PR otherwise. S4-8 and S4-10 ranges are assumptions here; the team lead assigns them.
 
 | PR | Range |
 | --- | --- |
