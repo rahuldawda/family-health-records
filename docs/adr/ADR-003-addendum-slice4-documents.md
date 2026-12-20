@@ -2,7 +2,7 @@
 
 Status: **Proposed** (draft by backend-engineer, 20 Dec 2026; the team lead accepts) · Amends ADR-003, uses ADR-004 · Stories: STORY-057 AC1-4, STORY-058
 (cells 1-11, 14-16 on the new tables), STORY-059 (upload cells 1-8, 18, 20), STORY-070 AC1, STORY-092 AC3 · Migration:
-`20261220170000_slice4_documents.sql` (PR S4-3) · Decision S4-Q1 = A: tables and RLS now, the upload functions in S4-7 later, no upload screen.
+`20261220185000_slice4_documents.sql` (PR S4-3; renamed from `20261220170000` on 20 Dec 2026 because S4-1's `20261220180000` was deployed first and Supabase refuses a migration older than the last applied one) · Decision S4-Q1 = A: tables and RLS now, the upload functions in S4-7 later, no upload screen.
 
 ## Context
 ADR-003 listed the columns of `documents`, `document_pages` and `lab_values`; ADR-004 fixed the upload flow, which adds a `status` and needs a creation time.
