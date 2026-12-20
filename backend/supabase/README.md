@@ -51,6 +51,11 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   The owner removes a member: the person becomes the owner of a new group ("My family", `created_by` = them) and their own profile, with its documents, pages
   and values, moves into it (`app.move_member_to_new_group`, shared with the approved leave of S4-5; object keys are untouched; what they uploaded for others and the
   managed profiles they created stay). One `remove` entry in the old group, ids only. Integrity errors inside the move surface as `move_failed`, never a row.
+- Slice 4 (S4-5): `leave_requests` (RLS forced; the requester reads their own rows, the owner the family's; clients cannot write) and service-role-only
+  `public.request_leave(actor, now)` (a second ask while one is pending returns the same id; the owner gets `owner_must_transfer`; five new asks a day per
+  person) and `public.decide_leave(actor, request_id, approve, now)` (only the owner of that family; another family's request is `not_found`; `not_pending`
+  when already decided). An approval calls the S4-6 move and writes one `leave` entry (ids only) in the old family, in one transaction. Edge Functions
+  `request-leave` `{}` and `decide-leave` `{request_id, approve}`. A pending request disappears when the person leaves the family by any route.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
