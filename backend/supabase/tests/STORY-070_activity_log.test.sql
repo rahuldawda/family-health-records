@@ -71,7 +71,7 @@ select is((select count(*)::int from public.activity_log), 2, 'STORY-070 AC11 a 
 select is((select count(*)::int from public.activity_log where group_id = '00000000-0000-0000-0000-0000000000b2'), 0, 'STORY-070 AC11 and none of G2''s');
 reset role;
 select pg_temp.act('00000000-0000-0000-0000-0000000000a4');
-select is((select count(*)::int from public.activity_log), 2, 'STORY-070 AC11 a viewer sees the same two entries (every role reads the whole group log)');
+select is((select count(*)::int from public.activity_log), 2, 'STORY-070 AC11 a viewer sees the same two entries (every role reads the group log, except consent_withdraw and consent_undo: STORY-101 AC6)');
 reset role;
 select pg_temp.act('00000000-0000-0000-0000-0000000000a5');
 select is((select array_agg(id) from public.activity_log), array['00000000-0000-0000-0000-0000000001e2']::uuid[], 'STORY-070 AC11 the owner of G2 sees only the G2 entry');

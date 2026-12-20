@@ -81,9 +81,9 @@ describe('STORY-101 AC9 the minimal person page (web)', () => {
 
 describe('STORY-101 AC10 a withdrawn profile (web)', () => {
   const withdrawn = { undoUntil: '2026-12-27T10:00:00Z', deleteBy: '2027-01-12T10:00:00Z' };
-  it('STORY-101 AC10 within the 7 days the banner says "Consent withdrawn. You can undo this until 27 Dec 2026." and the owner or creator sees "Undo withdrawal"', () => {
+  it('STORY-101 AC10 within the 7 days the banner says "Consent withdrawn. You can undo this until 27 Dec 2026, 3:30 pm." and the owner or creator sees "Undo withdrawal"', () => {
     const html = person({ withdrawal: withdrawn, canUndo: true, now: '2026-12-22T10:00:00Z' });
-    expect(text(byId(html, 'person-withdrawn-banner'))).toBe('Consent withdrawn. You can undo this until 27 Dec 2026.');
+    expect(text(byId(html, 'person-withdrawn-banner'))).toBe('Consent withdrawn. You can undo this until 27 Dec 2026, 3:30 pm.');
     expect(text(byId(html, 'person-undo'))).toBe('Undo withdrawal');
     expect(pageText(html), 'the date is formatted, not an ISO string').not.toContain('2026-12-27T');
   });
@@ -129,7 +129,7 @@ describe('STORY-101 AC9 FS-11 the confirm dialog (web)', () => {
     const lines = [
       'Only do this if Nani asked you to.',
       'Nani\'s page will be hidden from the family right now.',
-      'You can undo this until 27 Dec 2026.',
+      'You can undo this until 27 Dec 2026, 3:30 pm.',
       'After that, Nani\'s reports and results will be deleted by 12 Jan 2027. Every backup copy will be gone by 19 Jan 2027.',
     ];
     let at = -1;
@@ -175,9 +175,9 @@ describe('STORY-101 AC9 FS-11 the confirm dialog (web)', () => {
     expect(isDisabled(byId(html, 'withdraw-cancel'))).toBe(false);
   });
 
-  it('STORY-101 AC9 done says "Nani\'s page is hidden. You can undo this until 27 Dec 2026." with one OK button', () => {
+  it('STORY-101 AC9 done says "Nani\'s page is hidden. You can undo this until 27 Dec 2026, 3:30 pm." with one OK button', () => {
     const html = dialog({ state: 'done' });
-    expect(pageText(html)).toContain('Nani\'s page is hidden. You can undo this until 27 Dec 2026.');
+    expect(pageText(html)).toContain('Nani\'s page is hidden. You can undo this until 27 Dec 2026, 3:30 pm.');
     expect(all(html, (e) => e.tag === 'button').map(text)).toEqual(['OK']);
     expect(allById(html, 'withdraw-confirm')).toHaveLength(0);
   });

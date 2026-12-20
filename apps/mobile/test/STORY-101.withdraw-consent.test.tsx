@@ -76,9 +76,9 @@ describe('STORY-101 AC9 the minimal person page (mobile)', () => {
 });
 
 describe('STORY-101 AC10 a withdrawn profile (mobile)', () => {
-  it('STORY-101 AC10 within the 7 days the banner says "Consent withdrawn. You can undo this until 27 Dec 2026." with "Undo withdrawal" for the owner or creator', () => {
+  it('STORY-101 AC10 within the 7 days the banner says "Consent withdrawn. You can undo this until 27 Dec 2026, 3:30 pm." with "Undo withdrawal" for the owner or creator', () => {
     const html = person({ withdrawal: WITHDRAWN, canUndo: true, now: '2026-12-22T10:00:00Z' });
-    expect(text(byId(html, 'person-withdrawn-banner'))).toBe('Consent withdrawn. You can undo this until 27 Dec 2026.');
+    expect(text(byId(html, 'person-withdrawn-banner'))).toBe('Consent withdrawn. You can undo this until 27 Dec 2026, 3:30 pm.');
     expect(text(byId(html, 'person-undo'))).toBe('Undo withdrawal');
     expect(byId(html, 'person-withdraw')).toBeNull();
   });
@@ -104,7 +104,7 @@ describe('STORY-101 AC9 FS-11 the confirm screen (mobile)', () => {
     const lines = [
       'Only do this if Nani asked you to.',
       'Nani\'s page will be hidden from the family right now.',
-      'You can undo this until 27 Dec 2026.',
+      'You can undo this until 27 Dec 2026, 3:30 pm.',
       'After that, Nani\'s reports and results will be deleted by 12 Jan 2027. Every backup copy will be gone by 19 Jan 2027.',
     ];
     let at = -1;
@@ -147,7 +147,7 @@ describe('STORY-101 AC9 FS-11 the confirm screen (mobile)', () => {
 
   it('STORY-101 AC9 done says the page is hidden and until when, with one OK; a role that is not allowed says "You cannot do this for Nani"', () => {
     const done = screen({ state: 'done' });
-    expect(pageText(done)).toContain('Nani\'s page is hidden. You can undo this until 27 Dec 2026.');
+    expect(pageText(done)).toContain('Nani\'s page is hidden. You can undo this until 27 Dec 2026, 3:30 pm.');
     expect(allById(done, 'withdraw-confirm')).toHaveLength(0);
     expect(pageText(screen({ state: 'not_allowed' }))).toContain('You cannot do this for Nani');
   });

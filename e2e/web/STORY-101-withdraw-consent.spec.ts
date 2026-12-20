@@ -18,6 +18,8 @@ test.beforeEach(async () => {
 });
 const open = async (page: Page, id: string) => { await page.goto(`/family/person/${id}`); };
 const record = (id: string) => db().rows(`select count(*), count(*) filter (where withdrawn_at is not null) from public.consent_records where subject_profile_id = '${id}'`);
+const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+const dmyt = (iso: string) => `${dmy(iso)}, ${hm(iso)}`;
 const dmy = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).replace('Sept', 'Sep');
 
 test.describe('STORY-101 withdraw consent (web)', () => {
@@ -33,7 +35,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
     await expect(dlg.getByRole('heading')).toHaveText('Withdraw Nani Withdraw\'s consent');
     await expect(dlg.getByText('Only do this if Nani Withdraw asked you to.')).toBeVisible();
     await expect(dlg.getByText(/hidden from the family right now/)).toBeVisible();
-    await expect(dlg.getByText(/You can undo this until/)).toBeVisible();
+    await expect(dlg.getByText(/You can undo this until \d{1,2} \w{3} 20\d{2}, \d{1,2}:\d{2} (am|pm)\./)).toBeVisible();
     await expect(dlg.getByText(/deleted by/)).toBeVisible();
     await expect(dlg.getByText(/Every backup copy will be gone by/)).toBeVisible();
     // focus starts on Cancel, not on the destructive button; Escape is Cancel
@@ -50,7 +52,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
     await expect(page.getByRole('dialog')).toContainText('Nani Withdraw\'s page is hidden. You can undo this until');
     const [[at]] = await db().rows(`select withdrawn_at from public.consent_records where subject_profile_id = '${nani}'`) as [[string]];
     const t = new Date(at).getTime();
-    await expect(page.getByRole('dialog')).toContainText(dmy(new Date(t + 7 * 86_400_000).toISOString()));
+    await expect(page.getByRole('dialog')).toContainText(dmyt(new Date(t + 7 * 86_400_000).toISOString()));
     await page.getByRole('button', { name: 'OK' }).click();
     expect(await record(nani)).toEqual([['1', '1']]);
   });
@@ -61,7 +63,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
     await page.getByTestId('person-withdraw').click();
     await page.getByTestId('withdraw-confirm').click();
     await page.getByRole('button', { name: 'OK' }).click();
-    await expect(page.getByTestId('person-withdrawn-banner')).toContainText('Consent withdrawn. You can undo this until');
+    await expect(page.getByTestId('person-withdrawn-banner')).toContainText(/Consent withdrawn\. You can undo this until \d{1,2} \w{3} 20\d{2}, \d{1,2}:\d{2} (am|pm)\./);
     await expect(page.getByTestId('person-undo')).toHaveText('Undo withdrawal');
     await expect(page.getByTestId('person-withdraw')).toHaveCount(0);
     for (const role of ['member', 'viewer'] as const) {
