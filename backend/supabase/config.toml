@@ -181,9 +181,11 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project. Existing users can still sign in.
-# Invite-only (REQ-034): no open sign-up, even locally, so a config push can never open it. Test
-# users are created with the admin API (security review L5).
-enable_signup = false
+# Invite-only (REQ-034, ADR-003): sign-up is ON because Auth answers 422 signup_disabled before the
+# Before User Created hook runs when it is off. The hook below is the gate: it refuses every new user
+# without a live invite claim bound to the verified Google subject. This must never be true without
+# [auth.hook.before_user_created] enabled (a guard test pins it). Only Google is on; see [auth.external].
+enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -229,7 +231,7 @@ web3 = 30
 [auth.email]
 # Allow/disallow the email provider. When false, users can't sign up or sign in with email.
 # To block new signups only, set enable_signup = false under [auth] instead.
-enabled = true
+enabled = false
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
@@ -353,6 +355,21 @@ email_optional = false
 
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.
+# Google is the only sign-in method (REQ-034). The client id is the WEB client id the ID token's aud must
+# equal; both values come from the environment and are never committed. Nonce check stays ON.
+[auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_WEB_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+skip_nonce_check = false
+email_optional = false
+
+# Before User Created hook (STORY-086): Auth calls this Postgres function for every new user and refuses
+# the sign-up when it returns an error object.
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/hook_before_user_created"
+
 [auth.web3]
 [auth.web3.solana]
 enabled = false
@@ -472,3 +489,20 @@ entrypoint = "./functions/process-deletions/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/remove-orphan-auth-users/index.ts"
+
+# Slice 2 invite functions. They authenticate themselves (an invite token, a Google ID token or the
+# session JWT checked by Auth), so the gateway must not demand a Supabase JWT.
+[functions.invite-preview]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/invite-preview/index.ts"
+
+[functions.prepare-invite]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/prepare-invite/index.ts"
+
+[functions.redeem-invite]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/redeem-invite/index.ts"

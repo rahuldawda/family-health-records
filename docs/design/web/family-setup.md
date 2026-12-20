@@ -63,7 +63,7 @@ FS-8: list "<Name> asks to leave" with date; a request opens a dialog listing ex
 | No permission | Same matrix as mobile, controls hidden not greyed: Owner all; Caregiver: Family list, Add a person, Edit details for any person; no Invite, People and roles, Leave requests, Remove; Member: list, Edit details for own person, Leave the family; Viewer: list, Leave the family. A stale URL to an owner screen: "Only the owner can do this" with Back |
 
 ## Calm Mode on web
-Only FS-1, FS-9 (via Settings) and the "consent pending" banner exist in Calm Mode; FS-1 at `type.calm.*` with 64 px buttons, date boxes 64 px high. A caregiver who needs "Add a person" switches to Standard (Settings, How the app looks).
+Only FS-1, FS-9 (via Settings) and the "consent pending" banner exist in Calm Mode; FS-1 comes before a look is chosen, so it uses the STANDARD scale (56 px buttons, 56 px inputs and date boxes; owner decision of 20 Dec 2026, option B); it uses `type.calm.*`, 64 px buttons and date boxes 64 px high only when Calm has already been chosen. A caregiver who needs "Add a person" switches to Standard (Settings, How the app looks).
 
 ## Zoom, motion
 200% zoom: forms are one column already; tables at 768 and up become the 360 list layout below 768 px viewport (at 200% of a 1280 window), as `<table>` rendered as stacked rows with the header cell text repeated in front of each value (`data-label` pattern, real table semantics kept with CSS `display` only when it does not break the accessibility tree; react-developer to verify with a screen reader, otherwise render two components). Reduced motion: dialogs open without a transition.

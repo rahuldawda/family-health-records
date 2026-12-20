@@ -1,0 +1,69 @@
+# STORY-067 AC1, AC3, AC7 on Android: open the invite link, preview, consent, Google (stand-in), claim, hook, redeem, Home.
+# AC10 (the verified App Link opening the app from WhatsApp, and the in-app QR scanner) is deferred: it needs the deployed web
+# origin with assetlinks.json and the signing fingerprint (OD-022 open). Here the link is opened with openLink on the debug build.
+# Env: INVITE_LINK (valid invite for role member), USED_INVITE_LINK (an already used invite), HARNESS: stand-in identity "sister"
+# is set by the harness before the flow (curl $STANDIN_URL/__identity).
+appId: dev.fhr.app
+name: STORY-067 accept an invite
+tags:
+  - pr-smoke
+---
+- launchApp:
+    clearState: true
+# a used link: one generic screen, nothing created
+- openLink: ${USED_INVITE_LINK}
+# body text may be below the fold on the CI emulator (320x640, Calm sizes): scroll to it first
+- scrollUntilVisible:
+    element:
+      text: ".*This invite can't be used.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: invite-problem
+    text: ".*This invite can't be used.*"
+- tapOn: "Back"
+# the valid link
+- openLink: ${INVITE_LINK}
+- scrollUntilVisible:
+    element:
+      text: ".*Olive.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: invite-preview
+    text: ".*Olive.*"
+# absence: check at the top, scroll to the end of the body, check again (extra scrolls at the end do nothing)
+- assertNotVisible: ".*example\\.test.*"
+- scroll
+- scroll
+- scroll
+- assertNotVisible: ".*example\\.test.*"
+- tapOn:
+    id: invite-join
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-agree
+- tapOn:
+    id: consent-next
+- assertNotVisible:
+    id: home-title
+- tapOn:
+    id: consent-acknowledge
+# Google (stand-in) -> claim -> hook -> redeem -> in the family
+- assertVisible:
+    id: home-title
+    text: "Family Health Records"
+# the same link cannot be used again
+- tapOn:
+    id: signout-button
+- openLink: ${INVITE_LINK}
+- scrollUntilVisible:
+    element:
+      id: invite-problem
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: invite-problem

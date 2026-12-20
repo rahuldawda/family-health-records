@@ -1,12 +1,16 @@
 import i18next from 'i18next';
 import common from '../locales/en/common.json' with { type: 'json' };
 import home from '../locales/en/home.json' with { type: 'json' };
+import signin from '../locales/en/signin.json' with { type: 'json' };
+import consent from '../locales/en/consent.json' with { type: 'json' };
+import lock from '../locales/en/lock.json' with { type: 'json' };
+import policy from '../locales/en/policy.json' with { type: 'json' };
 import { pseudoLocalize } from './pseudo.ts';
 
 export { pseudoLocalize };
 
 export const PSEUDO_LOCALE = 'en-XA';
-export const bundledResources = { en: { translation: { ...common, ...home } } };
+export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy } } };
 
 export interface I18nOptions {
   locale: string;
@@ -32,6 +36,21 @@ function resolveLanguage(locale: string): string {
   return base === 'hi' ? 'hi' : 'en';
 }
 
+/** Dates as "19 Dec 2026" (date-only strings are not shifted by the time zone). */
+export function formatDate(d: Date | string): string {
+  const m = typeof d === 'string' ? DATE_ONLY.exec(d) : null;
+  const date = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : typeof d === 'string' ? new Date(d) : d;
+  return new Intl.DateTimeFormat(FORMAT_LOCALE, {
+    day: 'numeric', month: 'short', year: 'numeric', ...(m ? { timeZone: 'UTC' } : {}),
+  }).format(date);
+}
+
+function pseudoResources<T>(node: T): T {
+  if (typeof node === 'string') return pseudoLocalize(node) as unknown as T;
+  if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, pseudoResources(v)])) as T;
+  return node;
+}
+
 export function createI18n(o: I18nOptions): I18n {
   const isDev = o.isDev ?? false;
   const pseudo = o.locale.toLowerCase() === PSEUDO_LOCALE.toLowerCase();
@@ -39,18 +58,18 @@ export function createI18n(o: I18nOptions): I18n {
   const resources = o.resources
     ? Object.fromEntries(Object.entries(o.resources).map(([l, tr]) => [l, { translation: tr }]))
     : bundledResources;
+  // en-XA transforms the message TEMPLATES before i18next fills in {{values}}, so names, dates and counts stay as they are (they are data).
+  const shown = pseudo ? pseudoResources(resources) : resources;
   const instance = i18next.createInstance();
-  instance.use({ type: 'postProcessor', name: 'fhrPseudo', process: (value: string) => pseudoLocalize(value) });
   void instance.init({
     lng,
     // In development a key missing in the locale shows its name even if English has it.
     fallbackLng: isDev ? false : 'en',
-    resources,
+    resources: shown,
     initAsync: false,
     interpolation: { escapeValue: false },
     returnEmptyString: false,
     parseMissingKeyHandler: (key: string) => key,
-    postProcess: pseudo ? ['fhrPseudo'] : false,
   });
   return {
     locale: o.locale,
@@ -59,13 +78,7 @@ export function createI18n(o: I18nOptions): I18n {
       const out = instance.t(key, opts ?? {}) as unknown as string;
       return out && out.length > 0 ? out : key;
     },
-    formatDate: (d) => {
-      const m = typeof d === 'string' ? DATE_ONLY.exec(d) : null;
-      const date = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)) : typeof d === 'string' ? new Date(d) : d;
-      return new Intl.DateTimeFormat(FORMAT_LOCALE, {
-        day: 'numeric', month: 'short', year: 'numeric', ...(m ? { timeZone: 'UTC' } : {}),
-      }).format(date);
-    },
+    formatDate,
     formatNumber: (n, opts) => new Intl.NumberFormat(FORMAT_LOCALE, opts).format(n),
   };
 }

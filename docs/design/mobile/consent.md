@@ -60,13 +60,13 @@ Owner with other members remaining: the request is refused (OD-010, decided 19 D
 | Locked | App lock is not yet set up during consent; after setup the lock screen precedes CN-5 to CN-7 | same |
 | No permission | Every role must consent. Consent is not role dependent | Every role may download and delete own account. Owner delete refused as above. A person under 18 has no account (children have profiles only; parental consent is FS-4) |
 
-If a new policy version needs re-consent (STORY-091 open point): the same CN-1 to CN-3 are shown before Home with the heading "We changed our privacy policy"; pending the compliance question above.
+If a new policy version needs re-consent (STORY-091 open point): the same CN-1 to CN-3 are shown before Home in the person's chosen look (Standard or Calm) with the heading "We changed our privacy policy"; pending the compliance question above.
 
 ## Calm Mode variant
-Same screens, `type.calm.*` sizes, 64 dp buttons, one idea per screen already. Read-aloud: the whole statement is one TalkBack container so "Read from top" reads it all. CN-7 uses two plain confirmations. CN-5 to CN-7 sit under Settings (level 2), delete confirm is level 3.
+Applies only to people who have chosen Calm (CN-5 to CN-7 in Settings, and any later re-consent). CN-1 to CN-4 at first join come before a look is chosen, so they use Standard sizes (body 18 sp, `type.*` tokens, 56 dp buttons; owner decision 20 Dec 2026, option B). Calm: same screens, `type.calm.*` sizes, 64 dp buttons, one idea per screen already. Read-aloud: the whole statement is one TalkBack container so "Read from top" reads it all. CN-7 uses two plain confirmations. CN-5 to CN-7 sit under Settings (level 2), delete confirm is level 3.
 
 ## Accessibility
-Body text at least 18 sp (Calm 22 sp) at reading age about 12; headings are real headings for TalkBack navigation; checkbox row is one target; error and reason lines are live regions; at 200% font the button stays pinned and the text scrolls; focus never lands on a destructive button first.
+Body text at least 18 sp (Calm 22 sp, only after Calm is chosen) at reading age about 12; headings are real headings for TalkBack navigation; checkbox row is one target; error and reason lines are live regions; at 200% font the button stays pinned and the text scrolls; focus never lands on a destructive button first.
 
 ## Decisions
 - OD-012 (decided 19 Dec 2026): deletion timing and confirmation as in CN-7.

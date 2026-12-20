@@ -1,5 +1,5 @@
-import { HomeScreen } from '../src/HomeScreen';
+import { AppRoot } from '../src/AppRoot.tsx';
 
 export default function Index() {
-  return <HomeScreen />;
+  return <AppRoot />;
 }

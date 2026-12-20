@@ -70,7 +70,7 @@ Signed-in part (after Google sign-in; the same page changes in place and focus m
 |---|---|
 | 360 | One column; buttons stacked: "Continue with Google" (filled, 56 px, full width); in the signed-in part "Download my data first", "Keep my account" (filled), "Delete" with 32 px gap above it |
 | 768 | 38rem column; same stack |
-| 1280 | Two columns inside 72rem: text left (38rem), a card right ("Ask for deletion": the sign-in button or the signed-in buttons, and the footer links). DOM order: h1, text, card. In Calm Mode (signed in, setting known) type is `type.calm.*` and the card is not a separate column |
+| 1280 | Two columns inside 72rem: text left (38rem), a card right ("Ask for deletion": the sign-in button or the signed-in buttons, and the footer links). DOM order: h1, text, card. In Calm Mode (signed in, Calm chosen; signed-out visitors always get Standard) type is `type.calm.*` and the card is not a separate column |
 
 Keyboard and focus order: skip link; header link; h1 (focus on arrival after route change only); text (no focusables except links); "Download my data" link; "Continue with Google"; "I cannot sign in" disclosure; footer. Dialog: W-3; Escape means "Keep my account". Focus never lands on "Delete" first.
 

@@ -1,6 +1,19 @@
 {
   "common": {
     "pages_one": "{{count}} page",
-    "pages_other": "{{count}} pages"
+    "pages_other": "{{count}} pages",
+    "back": "Back",
+    "tryAgain": "Try again",
+    "continue": "Continue",
+    "notNow": "Not now",
+    "labelValue": "{{label}}: {{value}}",
+    "iconBack": "←",
+    "iconError": "!",
+    "iconTick": "✓",
+    "iconInfo": "ℹ",
+    "loading": "Loading..."
+  },
+  "disclaimer": {
+    "footer": "Not a medical device; consult a doctor."
   }
 }

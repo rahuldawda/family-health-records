@@ -59,3 +59,12 @@ encrypts with an Android Keystore key, and its data must be excluded from Auto B
 - Offline Doctor Mode and the emergency card work for the own profile only.
 - A device without SQLCipher in the build can't cache, and CI checks
   `PRAGMA cipher_version` on the emulator.
+
+## Web session storage (slice 2, decided 19 Dec 2026, security review L5)
+The web app keeps the Supabase session (access and refresh token, no health data) in `localStorage` under `fhr.session`, so a reload keeps
+the person signed in (STORY-085 AC2). This does not conflict with item 8: the browser still caches no health data. The risk is script
+injection reading the token; the compensating control is the strict CSP (`script-src 'self'`, no inline script, no third-party script,
+`connect-src` limited to our origin and the Supabase project). Sign-out ends the session on the server first (a refresh happens first if the
+access token has expired) and then removes the key; a refused refresh removes it too. The Google redirect state waits in `sessionStorage`
+for the seconds of the round trip and is removed on return. Reviewed by security; if the CSP ever has to allow a third-party script, this
+decision must be reopened.

@@ -1,0 +1,54 @@
+{
+  "signin": {
+    "welcome": {
+      "title": "Family Health Records",
+      "body1": "This app keeps your family's medical reports in one safe place, so you can see them and show a doctor.",
+      "body2": "To use it you need an invitation from someone in your family.",
+      "body3": "We use your Google account only to sign you in. We see your name and email. We do not see your emails, photos, contacts or anything else in Google.",
+      "cta": "Continue with Google",
+      "privacy": "Read how your data is used",
+      "useInvite": "I have an invite link"
+    },
+    "status": {
+      "offline": "You need internet to sign in",
+      "failed": "Sign-in did not work. Try again.",
+      "loading": "Signing in...",
+      "again": "Please sign in again. Nothing is saved in this browser."
+    },
+    "paste": {
+      "title": "Have an invite?",
+      "body": "Open the link your family sent you. If you only have the link as text, paste it here.",
+      "label": "Invite link",
+      "cta": "Use this link",
+      "invalid": "This is not an invite link. Check that you copied all of it.",
+      "none": "Ask the person in your family who runs this app to send you one."
+    },
+    "invite": {
+      "title": "You are invited",
+      "body": "{{inviter}} invited you to join {{family}}.",
+      "people_one": "There is {{count}} person in this family.",
+      "people_other": "There are {{count}} people in this family.",
+      "cta": "Join",
+      "next": "Next: a few short pages about your privacy, then you sign in with Google. We only see your name and email.",
+      "loading": "Checking your invite...",
+      "previewFailed": "We could not check this invite. Try again.",
+      "joining": "Joining..."
+    },
+    "problem": {
+      "unknown": "This invite can't be used",
+      "expired": "This invite has expired; ask for a new one",
+      "used": "This invite has already been used",
+      "member": "You're already in a family",
+      "ask": "Ask the person who invited you to send a new one."
+    },
+    "inviteOnly": {
+      "title": "This app is invite-only",
+      "body": "Ask your family for an invite link",
+      "saved": "We did not save anything about you.",
+      "haveLink": "Have a link? Open the link in the message your family sent you, or choose \"I have an invite link\" on the first screen."
+    },
+    "use": {
+      "title": "Use an invite"
+    }
+  }
+}

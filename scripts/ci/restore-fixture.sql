@@ -1,0 +1,16 @@
+-- CI-only fixture for the restore test (STORY-098 AC6): ops/restore-test.sh fails when any table in schema public is empty, so
+-- the db job gives every table one clearly synthetic row before it takes the dump. Applied only by ops/test/run-local-pipeline.sh
+-- to the throwaway local stack. Idempotent. No real data: example.test addresses, fixed all-zero-prefix ids, hash-only token.
+-- When a table is added, add its row here (and see docs/STATUS.md: AC6 should become a per-table list).
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000f001', 'restore-fixture@example.test') on conflict (id) do nothing;
+insert into public.accounts (id, display_name) values ('00000000-0000-0000-0000-00000000f001', 'Restore Fixture') on conflict (id) do nothing;
+insert into public.groups (id, name, created_by) values ('00000000-0000-0000-0000-00000000f002', 'Restore fixture family', '00000000-0000-0000-0000-00000000f001') on conflict (id) do nothing;
+insert into public.profiles (id, group_id, account_id, full_name) values ('00000000-0000-0000-0000-00000000f003', '00000000-0000-0000-0000-00000000f002', '00000000-0000-0000-0000-00000000f001', 'Restore Fixture') on conflict (id) do nothing;
+insert into public.memberships (id, account_id, group_id, role, own_profile_id) values ('00000000-0000-0000-0000-00000000f004', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000f002', 'owner', '00000000-0000-0000-0000-00000000f003') on conflict (id) do nothing;
+insert into public.invites (id, group_id, token_hash, role, created_by) values ('00000000-0000-0000-0000-00000000f005', '00000000-0000-0000-0000-00000000f002', sha256(convert_to('restore-fixture-not-a-real-token', 'UTF8')), 'member', '00000000-0000-0000-0000-00000000f001') on conflict (id) do nothing;
+insert into public.invite_claims (email, invite_id, expires_at, display_name, google_sub) values ('restore-claim@example.test', '00000000-0000-0000-0000-00000000f005', now() + interval '10 minutes', 'Restore Claim', 'fixture-sub') on conflict (email) do nothing;
+insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', 'privacy-00000000'), ('family_visibility', 'family-00000000') on conflict do nothing;
+insert into public.consent_records (id, account_id, kind, capacity, text_version, method) values
+  ('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-00000000f001', 'privacy_notice', 'self', 'privacy-00000000', 'button'),
+  ('00000000-0000-0000-0000-00000000f007', '00000000-0000-0000-0000-00000000f001', 'family_visibility', 'self', 'family-00000000', 'button') on conflict (id) do nothing;
+insert into public.rate_limit_hits (key_hash, window_start, hits) values (sha256(convert_to('restore-fixture', 'UTF8')), date_trunc('hour', now()), 1) on conflict do nothing;

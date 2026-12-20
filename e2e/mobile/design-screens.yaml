@@ -1,0 +1,108 @@
+# DESIGN EVIDENCE, NOT AN ACCEPTANCE TEST. Takes screenshots of the screens that are not FLAG_SECURE (sign-in, invite, consent) for the
+# design review (docs/design/reviews/slice-2-build.md). scripts/ci/run-maestro.sh runs it three times (font scale 1.0 light, 2.0 light,
+# 1.0 dark) and a failure here only prints a warning, never fails the job. Home, Settings, Your privacy and the lock screen are
+# FLAG_SECURE and capture blank, so they are not in this flow.
+# Env: PREFIX (file name prefix, for example scale1-light), INVITE_LINK (valid), USED_INVITE_LINK (already used).
+# The harness sets the stand-in identity "sister" before the run. Only synthetic data (Olive, Test family) is ever on screen.
+# The run starts in the folder the screenshots belong in (${MAESTRO_OUT}/screens), so the relative paths below land there.
+appId: dev.fhr.app
+name: Design screens (evidence only)
+tags:
+  - design-evidence
+---
+- launchApp:
+    clearState: true
+# SI-1 idle
+- assertVisible:
+    id: signin-google
+- takeScreenshot: ${PREFIX}-si1-idle
+# SI-10 use an invite: empty, then the invalid-link message
+- tapOn:
+    id: signin-use-invite
+- takeScreenshot: ${PREFIX}-si10-empty
+- tapOn:
+    id: invite-link-input
+- inputText: "this is not a link"
+# the on-screen keyboard covers the fixed footer: close it before tapping the footer button
+- hideKeyboard
+- tapOn:
+    id: invite-link-use
+- scrollUntilVisible:
+    element:
+      id: invite-link-error
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: ${PREFIX}-si10-invalid-link
+- tapOn:
+    id: use-invite-back
+# SI-4 invite-only: a stranger signs in
+- openLink: "fhr-e2e://identity?name=stranger"
+- tapOn:
+    id: signin-google
+- scrollUntilVisible:
+    element:
+      id: invite-only-title
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: ${PREFIX}-si4-invite-only
+- tapOn:
+    id: invite-only-back
+# SI-3 the problem screen (used link), then SI-2 the preview (valid link)
+- openLink: ${USED_INVITE_LINK}
+- scrollUntilVisible:
+    element:
+      id: invite-problem
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: ${PREFIX}-si3-problem
+- openLink: ${INVITE_LINK}
+- scrollUntilVisible:
+    element:
+      id: invite-preview
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: ${PREFIX}-si2-preview
+# CN-1
+- tapOn:
+    id: invite-join
+- assertVisible:
+    id: consent-step
+    text: ".*Step 1 of 4.*"
+- takeScreenshot: ${PREFIX}-cn1
+# CN-2 unticked, then ticked
+- tapOn:
+    id: consent-next
+- assertVisible:
+    id: consent-step
+    text: ".*Step 2 of 4.*"
+- takeScreenshot: ${PREFIX}-cn2-unticked
+- tapOn:
+    id: consent-understood
+- takeScreenshot: ${PREFIX}-cn2-ticked
+# system Back from CN-2 (shows Step 1 of 4)
+- pressKey: back
+- assertVisible:
+    id: consent-step
+    text: ".*Step 1 of 4.*"
+- takeScreenshot: ${PREFIX}-cn2-after-system-back
+# on to CN-3: the end of its text
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-agree
+- assertVisible:
+    id: consent-step
+    text: ".*Step 3 of 4.*"
+- takeScreenshot: ${PREFIX}-cn3-top
+- scroll
+- scroll
+- scroll
+- takeScreenshot: ${PREFIX}-cn3-end
+# CN-4 idle (the flow stops here: nothing is joined)
+- tapOn:
+    id: consent-next
+- assertVisible:
+    id: consent-acknowledge
+- takeScreenshot: ${PREFIX}-cn4-idle

@@ -4,6 +4,22 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+// Amended 19 Dec 2026 for slice 2 sign-in (Q1 = A, qa-lead and team lead): from slice 2 a signed-out visitor sees the sign-in screen at "/".
+// Every test below therefore first signs in as a seeded member through the stand-in provider (OD-019); the assertions are unchanged and still
+// run against the Home content, which keeps home-title and home-pages until the real Home arrives. Needs local Supabase, the stand-in and the
+// slice 2 env (SLICE2_ACCEPTANCE.md section 7).
+import { freshFamily, joinThroughFlow } from '../support/flow.ts';
+import { db, installStandIn, requireEnv, setIdentity } from './support/app.ts';
+
+test.beforeAll(async () => { requireEnv(); await freshFamily(db()); await joinThroughFlow(db(), 'sister'); });
+test.beforeEach(async ({ page }) => {
+  await setIdentity('sister');
+  await installStandIn(page);
+  await page.goto('/');
+  await page.getByTestId('signin-google').click();
+  await expect(page.getByTestId('home-title')).toBeVisible();
+});
+
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const VIEWPORTS = [
   { name: '360', width: 360, height: 740 },
@@ -75,6 +91,7 @@ test.describe('STORY-093 home screen in the pseudo-locale en-XA', () => {
 
   test('STORY-093 en-XA leaves no hard-coded English word on the screen (every word of 3+ letters is accented)', async ({ page }) => {
     await page.goto('/');
+    await expect(page.getByTestId('home-title')).toBeVisible();
     const text = await page.getByRole('main').innerText();
     const plainWords = text.split(/[^A-Za-z\u00C0-\u024F]+/).filter((w) => /^[A-Za-z]{3,}$/.test(w));
     expect(plainWords, 'words still in plain ASCII: a string is not going through the catalogue').toEqual([]);
@@ -84,6 +101,7 @@ test.describe('STORY-093 home screen in the pseudo-locale en-XA', () => {
     test(`STORY-093 en-XA does not overflow horizontally or clip the title at ${vp.name}px`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/');
+      await expect(page.getByTestId('home-title')).toBeVisible();
       const m = await page.evaluate(() => {
         const el = document.querySelector('[data-testid="home-title"]') as HTMLElement;
         const r = el.getBoundingClientRect();

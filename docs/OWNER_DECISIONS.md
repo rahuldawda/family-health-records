@@ -74,3 +74,9 @@ Details, reasons and alternatives are in docs/DISCOVERY_SUMMARY.md (D1-D21).
 | OD-019 (D19) | Google sign-in E2E | Stand-in provider in CI plus a manual check by the owner each release |
 | OD-020 (D20) | Screenshots | FLAG_SECURE on record screens; the visit summary is the way to share |
 | OD-021 (D21) | Activity log retention | 12 months |
+
+## Decided 20 Dec 2026
+| ID | Decision | Choice |
+| --- | --- | --- |
+| OD-023 | Sizes before a look is chosen | Option B: every screen shown before a person has chosen a look (sign-in, invites, first-join consent, family setup FS-1, lock screen until CM-1 exists) uses the Standard scale (body 18 sp, 56 dp main buttons). The Calm scale (22 sp, 64 dp) applies only once Calm is chosen at setup. Owner: "the fonts and buttons are bigger than really required"; no standard requires the larger sizes. Options A keep, C Standard text with 64 dp buttons (design-manager's recommendation) and D a "Larger text" switch were not chosen. Supersedes the design-manager's Calm-for-everyone approval and design review B5 (docs/design/reviews/slice-2-build.md) |
+| OD-024 | Android design screenshots in CI | Only on request (PR label `design-screenshots`, or a manual run with `design_screens` ticked) and in the nightly run; not on every push (docs/CI.md) |

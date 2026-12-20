@@ -32,7 +32,7 @@ Layout, top to bottom, on `color.surface`, side padding `space.4`:
 4. Outlined button "I have an invite link or QR code" (56 dp, icon qr_code_scanner) opens SI-10. This is the way in for a person who opened the app from the launcher.
 5. Text button "Read how your data is used" (48 dp) opens the privacy page.
 Copy keys: `m.signin.welcome.title`, `.body1..3`, `.cta`, `.privacy`.
-Calm scale: SI-1, SI-2, SI-5 and SI-10 are built to `type.calm.*` sizes with 64 dp buttons for everyone, because no look has been chosen yet (approved by design-manager).
+Sizes: every screen a person sees before they have chosen a look (SI-1 to SI-6 and SI-10 included) uses the Standard scale: body 18 sp, Standard type tokens, 56 dp main buttons. The Calm scale (`type.calm.*`, 64 dp buttons) applies only once the person chooses Calm at setup (CM-1). Decision: owner, 20 Dec 2026, option B. Reason: no standard requires larger sizes (WCAG 2.2 sets no minimum text size; Android tap minimum is 48 dp), text already follows the phone's font scale to 200%, and the owner found the Calm sizes bigger than needed. SI-5 and SI-6 can also reach a person who has already chosen Calm (a returning member whose session ended, or one removed from the family); they still use Standard sizes, never `type.calm.*`, so the sign-in screens look the same for everyone. This replaces the earlier "Calm for everyone before a look is chosen" rule.
 Behaviour: tapping the main button opens the Google account chooser (this is the returning-member path; a person with no account who signs in here reaches SI-4). Cancel returns to SI-1 with no error dialog (STORY-085 AC-3). A returning member (membership exists) goes straight to Home after Google; no invite needed (STORY-086 AC-5). A Google identity with no membership and no invite goes to SI-4.
 A11y: heading is "Welcome" (announced first); focus order: body, button, privacy link. Button label for TalkBack "Continue with Google, button". Google mark `contentDescription = null` (the words are read).
 
@@ -40,7 +40,7 @@ A11y: heading is "Welcome" (announced first); focus order: body, button, privacy
 Opens from an invite link (WhatsApp) or after scanning a QR (STORY-067 AC-7). Before consent and before Google, the app calls the Edge Function `invite-preview(token)` (rate-limited). It returns only the family's display name, the inviter's first name and the number of people. Member names appear only after joining. No account or record is created.
 1. Title "You are invited".
 2. Body "<Inviter first name> invited you to join the <Family name> family on this app. <N> people are in it." Role line "You will join as <Role>." with the one-line meaning from NAVIGATION section 7 (role comes from the invite, shown by the preview as a word only if the function returns it; otherwise omit the line).
-3. Main button "Join" (64 dp). Under it: "Next: a few short pages about your privacy, then you sign in with Google. We only see your name and email."
+3. Main button "Join" (56 dp). Under it: "Next: a few short pages about your privacy, then you sign in with Google. We only see your name and email."
 4. Text button "Not now" closes the app screen and returns to SI-1; nothing is stored.
 "Join" opens CN-1. After CN-4 the Google chooser opens; on success the app redeems the invite and records consent in the same step, then FS-1. If sign-in or the network fails after Google, the invite stays unused and "Try again" works.
 Handover invite (STORY-065): body "<Inviter first name> has kept <Name>'s reports for you. Join to take them over." (the person's first name is not returned by the preview; if the function does not return it, the line reads "<Inviter first name> has kept your reports for you.").
@@ -55,8 +55,8 @@ Variants: expired "This invite has expired; ask for a new one"; used "This invit
 After a Google sign-in that has no invite or membership. Title "This app is invite-only". Body "Ask your family for an invite link" (STORY-086). Main button "Back" returns to SI-1. No account was created; say so: "We did not save anything about you." Add a short how-to under the body: "Have a link? Open the link in the message your family sent you, or choose I have an invite link or QR code on the first screen." (button "I have an invite link" opens SI-10). "How do I get an invite?" expandable text: "Ask the owner of your family to make one: they open More, Family, Invite someone, and send you the link or show you the QR code." Nothing else offered (no "request invite").
 
 ### SI-10 Use an invite (scan or paste)
-Reached from SI-1 and SI-4. Regions: title "Use an invite"; main button "Scan the QR code" (64 dp, icon qr_code_scanner; opens the in-app scanner with the camera permission shown first as in UP-3 copy, and a live label "Point the camera at the QR code"); outlined button "Paste the link" which shows a field "Invite link" (label above, 56 dp) with the Paste action from the clipboard and a button "Continue"; helper text "Your family's owner can show you the QR code or send you the link." Both paths end at SI-2. A link that is not an invite: "This is not an invite link." If the camera is denied: "The camera is off for this app. You can paste the link instead." with "Open phone settings".
-Keys `m.signin.use.*`. Calm scale as SI-1.
+Reached from SI-1 and SI-4. Regions: title "Use an invite"; main button "Scan the QR code" (56 dp, icon qr_code_scanner; opens the in-app scanner with the camera permission shown first as in UP-3 copy, and a live label "Point the camera at the QR code"); outlined button "Paste the link" which shows a field "Invite link" (label above, 56 dp) with the Paste action from the clipboard and a button "Continue"; helper text "Your family's owner can show you the QR code or send you the link." Both paths end at SI-2. A link that is not an invite: "This is not an invite link." If the camera is denied: "The camera is off for this app. You can paste the link instead." with "Open phone settings".
+Keys `m.signin.use.*`. Standard sizes as SI-1.
 
 ### SI-5 Sign in again
 When refresh fails (STORY-085 AC-4). Body "Please sign in again. Your saved reports stay on this phone until you sign out." Main button "Continue with Google". Cache is kept until sign-out (STORY-080).
@@ -88,10 +88,10 @@ Read-only list, each row: role, who it is for (name or "New person"), "Expires o
 | No permission | A signed-in user with a valid invite but already in a family: SI-3 "You're already in a family group" | Owner sees SI-7/8/9. Caregiver, Member, Viewer: the "Invite someone" row is not shown. If reached by a stale link: "Only the owner can invite people" with Back. Calm Mode: no invite menu |
 
 ## Calm Mode variant
-SI-1, SI-2 and SI-5 each have exactly one large button (64 dp) and the inviter's name; `type.calm.*` sizes. SI-7 to SI-9 do not exist in Calm Mode (STORY-066); an owner who wants to invite switches to Standard.
+SI-1, SI-2 and SI-5 each have exactly one large button and the inviter's name. They are shown before a look exists, so they use Standard sizes (56 dp buttons); nothing in this flow switches to `type.calm.*`, because Calm is chosen later (CM-1). SI-7 to SI-9 do not exist in Calm Mode (STORY-066); an owner who wants to invite switches to Standard.
 
 ## Accessibility (flow-wide)
-Focus order follows reading order; first focus is the screen title. Buttons 56 dp or more (Calm 64). At 200% font the text scrolls and the main button stays pinned to the bottom, never covered (tokens 6). Errors are announced as live regions and carry an icon plus words. The QR has a text alternative (the Share button). No timers on any screen.
+Focus order follows reading order; first focus is the screen title. Buttons 56 dp or more (all screens in this flow, since no look is chosen yet). At 200% font the text scrolls and the main button stays pinned to the bottom, never covered (tokens 6). Errors are announced as live regions and carry an icon plus words. The QR has a text alternative (the Share button). No timers on any screen.
 
 ## Decisions
 - Team-lead position (not an owner decision): `invite-preview(token)` returns only the family display name, the inviter's first name and the number of people.

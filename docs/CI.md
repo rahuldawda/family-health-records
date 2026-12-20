@@ -48,8 +48,8 @@ Gradle and AVD caches.
 | `db` | Supabase CLI 3.7.0, `supabase start --workdir backend` (migrations applied; unused services excluded), `pnpm db:test` (`supabase test db`, pgTAP), then the real backup and restore run through the local session pooler ("End-to-end proof" below) | about 2.3 min |
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
-| `web-e2e` | build `@fhr/web`, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
-| `android` | JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flow STORY-095-api36-smoke on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 22.4 min (PR #9, run 50524982072: Gradle, pnpm and AVD caches hit; the Gradle build still 12.6 min, mostly native compilation; emulator and Maestro about 9 min). Both are before the second boot added for issue #3. The long pole; see "Budget risk" |
+| `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `pnpm e2e:web` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). One job, not a matrix, so the check name stays `web-e2e`. Report uploaded only on failure | 1 to 1.7 min (63 tests) |
+| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 22.4 min (PR #9, run 50524982072: Gradle, pnpm and AVD caches hit; the Gradle build still 12.6 min, mostly native compilation; emulator and Maestro about 9 min). Both are before the second boot added for issue #3. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
@@ -124,6 +124,28 @@ shows the emulator boot time ("emulator booted" row, measured from the end of th
 the Maestro script) and each flow's time. After the first three runs, replace the estimates above with these numbers,
 and lower the `android` `timeout-minutes` from 25 to 20.
 
+## Update, 20 Dec 2026: fail-fast, port checks, x86_64 only on pull requests (owner approved)
+
+### `fail-fast`: stop a failing PR run early
+- A ninth job, `fail-fast`, **not a required check** and **only on `pull_request`** (`if: github.event_name == 'pull_request'`). It has no `needs`, so it starts with the others, no checkout and no secrets, and `permissions: actions: write` and nothing else.
+- Every 20 s it reads `gh api repos/$REPO/actions/runs/$RUN_ID/jobs` with `github.token`. When any other job has `conclusion == failure` it prints which job failed and runs `gh run cancel $RUN_ID`. It exits quietly when every other job has completed without a failure. Its own limit is 30 minutes.
+- `actions: write` is on this job only. The jobs that touch the stand-in or the trust shim keep `permissions: {contents: read}` (the STORY-085 guard test in `ops/test`), and `fail-fast` contains neither.
+- On `main`, nightly and manual runs it does not run, so those runs show the full picture. Fork and Dependabot pull requests get a read-only token: the cancel is refused, the job prints a warning, and the run goes on as before.
+- Cancelling marks the other jobs as cancelled; the run stays red because the job that failed stays failed.
+
+### `scripts/ci/check-ports.sh`: ports before the stack starts
+Run 50578273138 failed on fresh `ubuntu-latest` runners with "address already in use" (the stand-in on 54990 in `web-e2e`, Supabase's inbucket on 54324 in `functions` and `db`). `scripts/ci/start-supabase.sh` (used by `db`, `functions`, `web-e2e` and `android` instead of a bare `supabase start`) runs this check first.
+- Ports: 54320 to 54327 and 54329 (Supabase CLI defaults in `backend/supabase/config.toml`, including 54325 and 54326, the commented inbucket mail ports), 8083 (function inspector), 54990 (the stand-in), 4173 (web preview), 19000 and 54399 (the backup test's MinIO and restore database). Keep the list in step with `config.toml` and the scripts.
+- For each taken port it prints the holder from `ss -ltnp` (process name and pid, nothing else). It stops the holder only if it is ours: a container named `supabase_*` or `fhr-standin*` (`docker rm -f`), or a process whose command line names `standin-oidc.ts` (kill). Anything else fails the job with `::error title=Port <n> is in use::` naming the port and the process. It re-checks after stopping something, and fails if `ss` is missing. Tested here with a stub `ss` for the "not ours" path; the container and kill paths and real `ss` output are untested (no `ss` or Docker in this session).
+- **Cause found (run 50584763651, `web-e2e`):** the check ran at 05:13:40 and found all 14 ports free; at 05:14:36, 11 s after "Starting database...", `supabase start` failed with `failed to bind host port 0.0.0.0:54322/tcp: address already in use`. Every port we bind (54320 to 54329, 54990, 4173, 19000, 54399) lies inside Linux's ephemeral source-port range (default `net.ipv4.ip_local_port_range` 32768 to 60999). While the stack's images are pulled and its containers start, an outgoing connection can be given one of these as its local port, and `bind()` then fails for as long as that connection lives. A check of listening sockets cannot see that, which is why the check passed. The earlier failures fit: 54324 and 54990 in run 50578273138, both within seconds of "Starting containers...". This is the most likely cause from the logs; the connection that held 54322 was not captured, so it is not proven.
+- **Fix:** `check-ports.sh` now reserves our ports with `sysctl net.ipv4.ip_local_reserved_ports` (the kernel then never picks them as source ports; an explicit `bind()` still works), and also waits up to 60 s for a connection that already uses one of them as its local port. `start-supabase.sh` adds diagnostics after a failed start (`docker ps -a`, `ss -tanp` for our ports, the port range) and **one** retry, only when the output has the exact `failed to bind host port ...: address already in use` error (`supabase stop --no-backup`, remove `supabase_*` leftovers, check the ports, start again). Any other failure, and a second bind failure, fails the job. Tested here with stub `supabase`, `docker` and `ss` programs for the retry, the second failure, another error and success; the reservation was set and read back with real `sysctl`. Not tested on a runner.
+
+### Android: x86_64 only on pull requests
+- On `pull_request` the Gradle release build uses `-PreactNativeArchitectures=x86_64` (the emulator's ABI); on `main`, nightly and manual runs it keeps `x86_64,arm64-v8a`. The step calls `./gradlew assembleRelease ...` with the list taken from the event, the same command as `build:apk` in `apps/mobile/package.json`; keep them in step.
+- The 16 KB checks (`zipalign -c -P 16` and `check-elf-alignment.sh`) still run on whatever libraries are in the APK: on a PR the x86_64 ones, which also need 16 KB alignment, so the check stays meaningful. The arm64-v8a libraries are checked on `main` and nightly only. **arm64 problems now surface after merge, not on the PR (owner decision, 20 Dec 2026).**
+- Checked for pinned ABI lists or library counts: no test, `check-target-sdk` or script pins them. `check-elf-alignment.sh` counts the libraries it finds and fails only on zero or on a misaligned one; the "48 native libraries" figure appeared in a log line only. No protected test needed a change.
+- Time saved: not measured; the next PR run gives it (Timings table, "gradle build").
+
 ## Budget risk (the `android` job)
 Measured on PR #2, all with a **cold Gradle cache** (the Gradle cache is written on `main` only, so a PR branch stays
 cold until `main` has run): 15.8, 17.2, 15.7 and 20.8 min per run. The Gradle release build alone took 11.6 to
@@ -147,6 +169,138 @@ The job limit (30 min) and the Gradle step limit (20 min) are safety nets, not t
 - `build:apk` is assumed to leave one APK under `apps/mobile/android/app/build/outputs/apk` (the job fails with
   a clear message otherwise) and to need no secrets. If it produces an unsigned APK, the job signs it with a key
   generated in the job and deleted after; the release key is never used in `ci.yml`.
+
+## Slice 2: local backend, the CI-only Google stand-in, and the release artefact check
+
+Contract: `docs/testing/SLICE2_ACCEPTANCE.md` section 7 and the guard test `ops/test/STORY-085.standin-not-in-prod.test.ts`.
+
+### What starts in which job
+| Job | Local Supabase | Stand-in | Trust shim | Edge Functions served | Build flag |
+|---|---|---|---|---|---|
+| `functions` | full `supabase start` | yes | yes | yes, log in `FUNCTIONS_LOG_FILE` | none |
+| `web-e2e` | `supabase start -x studio,mailpit,imgproxy,realtime,postgres-meta` | yes | yes | yes | `VITE_E2E_STANDIN=1` on the web build, plus `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| `android` | same exclusions as `web-e2e` | yes | yes | yes | `EXPO_PUBLIC_E2E_STANDIN=1`, `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` on prebuild and Gradle |
+| `db`, `security`, others | `db` only, as before | no | no | no | none |
+
+The pseudo-locale boot (second emulator step, quarantined, unchanged from PR #10) signs in as member "sister", re-seeded as a joined member before that flow (see the table below), so the local backend, the stand-in and the Edge Functions keep running between the two boots, and the E2E APK is reinstalled by the script on that boot.
+
+### Android job: measured time and how the invite link opens
+- **Measured** (PR #11, run 50565142289, all 8 checks green): the `android` job took **23 min 48 s** with a cold Gradle cache (the Gradle build itself 13 min 14 s). That is over the 20-minute budget; the split proposal above stands and waits for the team lead.
+- **Invite link and the chooser:** the Maestro invite flows open `http://10.0.2.2:4173/join#t=...`. Android's package manager does not let `10.0.2.2` be selected as an app link for the app (`pm set-app-links-user-selection` is tried and reported), so the link goes through Android's chooser (`ResolverActivity`) and the flow picks the app. `run-maestro.sh` prints what the link resolves to and **fails the harness** if it is neither `ResolverActivity` nor `dev.fhr.app/.MainActivity` (for example a browser). The follow-up is a hostname mapping so the link can be a verified app link, which also needs an E2E-only manifest change (app config, not CI).
+- The pseudo boot sets the stand-in identity to `sister` itself before it seeds her and runs STORY-093.
+
+### Maestro start failures: driver warm-up and start-only retry (both boots)
+Three of about 14 runs failed the first flow within 2 to 3 s with no `maestro.log`, no crash, no JS error and the launcher in front, some with `adb: device offline`: Maestro's on-device driver never started. That is a harness flake, not a test result. `run-maestro.sh` handles it in two ways, in both the English and the pseudo boot:
+1. **Warm-up before the first flow** (in the pseudo boot it runs a second time after the reboot, because the reboot kills the driver the first warm-up started) (`warm_up_driver`, after the install and the app-links step): `adb wait-for-device`, wait for `sys.boot_completed=1` (up to 120 s), then `timeout 60 maestro hierarchy`. If that fails (UNVERIFIED that Maestro 2.14.0 has `hierarchy`), a one-step inline flow that only launches `com.android.settings` is tried, also with a 60 s limit. A failure is a `::warning`, never a job failure. The time taken is in the log and in the job's Timings table ("maestro driver warm-up").
+2. **Start-only retry** in `run_flow`. Maestro 2.14.0 leaves **no `maestro.log` even for a real failure** (N1 negative proof, job 156032157177), so the log is not the signal. The signal is the failure **reason** in the JUnit file `run_flow` already writes (`<flow>.xml`): a flow that started and failed has one (`[Failed] STORY-091 ... (No visible element found: ...)`), a driver-start failure has none (`[Failed] STORY-095 ... (2s)`). `maestro_never_started` in `scripts/ci/maestro-start-failure.sh` says "retry" only if the flow ran **under 10 s** (the flow's own time in the JUnit file, not the wall clock, which includes Maestro's 15 to 30 s start-up; run 50581779581 had a 2 s flow in about 30 s of wall clock) and either the XML is missing or its `<failure>` has neither a non-empty `message` attribute nor any text. Anything unclear (a failure with a reason, 10 s or longer, no `<failure>` element, an unreadable duration) means **no retry**. A retry prints `::warning title=Maestro did not start::retrying <flow> once`, runs the flow once more, and is written to the job summary and to `start-retries.txt` in the Maestro output artefact. A flow that failed with a reason is never retried (TEST_STRATEGY 14). The decision has a self-test, `bash scripts/ci/test-maestro-start-failure.sh` (a message in the element, a message in the attribute, empty messages, a missing file, long runs, no `<failure>`), which runs in the `lint-types` job.
+- **Issue #3 clean-run count:** a pseudo-locale pass that needed a start-retry is reported as `PASS (after a Maestro start-retry: NOT a clean run, do not count)` in the job summary. Count only plain `PASS` lines towards the 10 clean runs that un-quarantine STORY-093.
+
+### Android design screenshots (evidence, not tests)
+**On request only (owner decision, 20 Dec 2026).** They added about 2.5 min to the `android` job (run 50581779581: 20.1 min), so they run only when `DESIGN_SCREENS=1`, which `ci.yml` sets when:
+- the pull request has the label **`design-screenshots`** (adding the label starts a run: the `pull_request` trigger includes `labeled`; any label starts a run, and a new run replaces one still in progress), or
+- the workflow is run by hand (**Actions, ci, Run workflow**) with the box **"Take the Android design screenshots"** ticked (`workflow_dispatch` input `design_screens`).
+
+The nightly will set it too, but this branch has no `schedule` trigger: the nightly workflow comes with the CI-speed PR, which should set `DESIGN_SCREENS=1` in its nightly android run. Without the switch the script prints `design screenshots not requested`, takes none of the shots below (the `secure-*` blank ones are on the same switch, in both boots) and the `screens/` folder stays empty.
+
+- Home, Settings, Your privacy and the lock screen are `FLAG_SECURE`, so `adb screencap` returns blank images for them. That is correct security behaviour. The old shots are kept, renamed `secure-home-*.png` (and `secure-home-en-XA.png`), and the log prints `FLAG_SECURE: capture is expected to be blank (<name>)`, so nobody mistakes them for a bug.
+- The readable screens come from `e2e/mobile/design-screens.yaml`: a non-test Maestro flow (tag `design-evidence`, not run by `pnpm e2e:mobile`) that uses `takeScreenshot`. `run-maestro.sh` runs it at the end of the English boot, after all blocking flows, three times: `scale1-light`, `scale2-light` (`font_scale 2.0`) and `scale1-dark` (`cmd uimode night yes`). Font scale and night mode are set back to 1.0 and off afterwards, and again by the exit trap. Each run first seeds a fresh invite, a used invite and the `sister` identity.
+- States per run, as files `<prefix>-<state>.png` in the `screens/` folder of the Maestro output artefact (already uploaded on every run): `si1-idle`, `si10-empty`, `si10-invalid-link`, `si4-invite-only` (stand-in identity `stranger`), `si3-problem` (used link), `si2-preview`, `cn1`, `cn2-unticked`, `cn2-ticked`, `cn2-after-system-back`, `cn3-top`, `cn3-end`, `cn4-idle`. The flow stops at CN-4 and joins nobody. Only synthetic data is on screen (Olive, Test family).
+- A failure in the flow, or in its seeding, prints a `::warning` and never fails the job; screenshots taken before the failure are kept. The run starts in the `screens/` folder because Maestro writes a relative `takeScreenshot` path to the current folder (UNVERIFIED for Maestro 2.14.0); files that land in the repository root instead are moved there afterwards.
+- This seeding wipes the database, so the pseudo boot re-seeds `sister` as a joined member (it already does).
+- States in the design review's list that this flow does not reach: "Signing in...", "You need internet", the sign-in failure banner, the invite loading and "could not check" states, CN-4 signing in and the join-failure banner, the policy screen, and everything behind `FLAG_SECURE`. They need a deliberately broken backend or a scripted state and are for a follow-up.
+
+#### Maestro flow order and what each flow needs in the database
+Every seed in `scripts/ci/maestro-seed.ts` wipes the synthetic data first, so the order in `run-maestro.sh` is fixed. Member "sister" (stand-in
+identity `sister`) is made a member only through the real join flow (`prepare-invite`, Auth sign-in with the stand-in, `redeem-invite` with
+consent), never by direct inserts. `seed_joined` = `maestro-seed.ts seed-joined`; `seed_invites` = `maestro-seed.ts seed`.
+
+| Step | Seed before it | Sister must be | Why |
+|---|---|---|---|
+| 1. `STORY-095-api36-smoke` (English boot) | `seed_joined` | joined, with consent | the smoke flow signs in and expects Home; a non-member gets `invite_only` from the hook |
+| 2. `STORY-091-consent` | `seed_invites` | not joined (she joins at the end of this flow) | the flow runs the decline steps, then Back, re-tick, agree, join. `assert-joined.sh sister@example.test` afterwards needs exactly 1 auth user, 1 account, 1 profile, 1 membership and 2 consent records (`privacy_notice` and `family_visibility`, each with its `CONSENT_VERSIONS` text version (imported from `packages/core`)) |
+| 3. `STORY-067-accept-invite` | `seed_invites` | not joined (she joins in this flow; the seed wipes the account step 2 created) | fresh valid invite plus a used one; leaves her joined |
+| 4. `STORY-085-google-signin` | none | joined (from step 3) | signs in as her, then as `stranger` and `cancel` |
+| 5. `STORY-078-app-lock` (PIN 1234 set and cleared around it) | none | joined | needs a signed-in member |
+| 6. `STORY-078-lock-after-5-min` | none | joined | nightly only (`RUN_NIGHTLY=1`) |
+| 7. `STORY-093-pseudo-locale` (second boot, quarantined) | `seed_joined`, after the reboot | joined, with consent | signs in as her; re-seeded because the English boot leaves the data in whatever state its last flow left; a seeding failure is reported as a harness failure of the quarantined step |
+
+The "declined leaves nothing" half of STORY-091 AC3 (Not now, No do not join: no auth user, account, profile, membership, claim or consent row) cannot be
+checked separately in the Android run: Maestro cannot query a database, and the flow keeps going to the positive path, so no pause point exists
+where the harness could count rows. That proof stays with the web spec and `STORY-091.no-rows-before-consent.int.test.ts`. A clean split would
+need a flow that stops after the decline (a qa-lead decision; the flow is protected).
+
+Order in each of those jobs: `supabase start`, `scripts/ci/export-stack-env.sh` (writes `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
+`SUPABASE_DB_URL` to `GITHUB_ENV`), the stand-in, `backend/supabase/scripts/ci-only/trust-standin.sh`,
+`scripts/ci/wait-for-auth.sh` (polls `/auth/v1/health` until Auth answers after the shim restarted it), then
+`scripts/ci/serve-functions.sh`.
+
+- **Stand-in:** `STANDIN_ISSUER=https://accounts.google.com STANDIN_HOST=0.0.0.0 node e2e/support/standin-oidc.ts`, port 54990
+  (the default). It binds `0.0.0.0` because the shim's container reaches it through the Docker gateway and the emulator through
+  `10.0.2.2`. The runner is a throwaway VM with no other service on it. `STANDIN_URL=http://127.0.0.1:54990` is for the host-side tests.
+- **Shim:** owned by backend-engineer (`backend/supabase/scripts/ci-only/`). It refuses to run unless `CI=true` and
+  `GITHUB_ACTIONS=true` (exit 78). Its CA is valid for `accounts.google.com` only, lives in `mktemp -d "$RUNNER_TEMP/standin-pki.XXXXXX"`,
+  and its private key is deleted straight after signing the leaf.
+- **JWKS override:** `FHR_TEST_OIDC_JWKS_URL=http://<Docker network gateway>:54990/jwks.json`, computed after the shim runs and written
+  to the Edge Functions env file only. The function refuses any host that is not loopback, private or `host.docker.internal`.
+  The issuer is never overridden.
+- **Env values:** `GOOGLE_WEB_CLIENT_ID=fhr-standin-client` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=ci-dummy-not-a-secret` are set at
+  the top of `ci.yml` (workflow level, because `config.toml` reads both with `env()` in every job that runs `supabase start`, `db`
+  included). They are dummy values for a local stack that disappears with the runner; they are not GitHub secrets and the owner adds nothing.
+- **Rate-limit key:** `serve-functions.sh` writes a random `RATE_LIMIT_HMAC_KEY` (`openssl rand -hex 32`, 64 characters, masked, never printed) to the Edge Functions env file, so `functions`, `web-e2e` and `android` all get one (the functions answer 503 without it).
+- **Logs:** `functions serve` writes to `$RUNNER_TEMP/functions-serve.log`, named by `FUNCTIONS_LOG_FILE`, for the STORY-067 AC13 test.
+  The "Serve log on failure" step prints the last 60 lines of it (synthetic data only).
+
+### Rules from the guard test, and how they hold
+- Every job that touches the stand-in or the shim (`functions`, `web-e2e`, `android`) has no `environment:`, no `secrets.` and
+  `permissions: {contents: read}`. The test reads the parsed job, so do not add a `security-events` or other write permission to them.
+- No `upload-artifact` step uploads the PKI, a key, a certificate or a CA. The two uploads that exist are the Playwright report
+  and the Maestro output; neither path is near `$RUNNER_TEMP/standin-pki.*`.
+- The PKI is under `$RUNNER_TEMP` (done by the shim). `deploy-backend.yml` and the bootstrap script never mention `ci-only/`.
+- `config.toml` is never pushed from CI (`supabase config push` appears in no workflow).
+
+### Release artefact check (security review M5)
+`node scripts/ci/check-release-artefacts.mjs [--web dir] [--dir dir] [--apk file] [--expect-found]` fails if a build holds any of
+`__FHR_E2E_GOOGLE__`, `/__identity`, `10.0.2.2:54990`, `fhr-e2e` (the debug scheme, which also catches `fhr-e2e://identity`),
+`VITE_E2E_STANDIN` or `EXPO_PUBLIC_E2E_STANDIN`. It searches raw bytes as UTF-8 and UTF-16LE, so the Hermes bundle and the binary
+`AndroidManifest.xml` inside an APK are covered without a decoder. It prints file names and marker names, never content. The scan is
+`scripts/ci/check-no-standin-in-artefacts.ts <folder>...` (the path and exit codes 0, 1, 2 are fixed by the guard test); the `.mjs`
+wrapper adds APK unpacking (`unzip`) and the positive control.
+
+| Where | What is checked |
+|---|---|
+| `security` job, every PR and `main` | production `apps/web/dist` (no E2E flag), the `expo export --platform android` bundle, and `expo config --type public --json` (the scheme list). This is the release JS bundle and the release manifest's scheme, built the way a release is built |
+| `web-e2e`, `android` | positive control with `--expect-found`: the E2E web build and the E2E APK must contain a switch. It proves the scan works on those artefacts and that the flag took effect. If the flag is renamed, this fails and the markers are updated together |
+| the release workflow (slice 10, not written yet) | must run `check-release-artefacts.mjs --web <dist> --apk <release APK>` on the real artefacts before it drafts the release or deploys |
+
+The Gradle APK in the `android` job is an E2E build, so it cannot be the release APK. A second Gradle build only to check a manifest
+would add 10 to 15 minutes, which is why the PR check uses the Metro bundle and the resolved config instead.
+
+### Android job time: proposal (not implemented, for the team lead)
+Slice 2 adds to the `android` job: `supabase start` with the images pulled, the stand-in, the shim (one extra image, `node:22-alpine`),
+`functions serve`, four more Maestro flows in the English boot (STORY-091, 067, 085, 078, plus the seeding and the sign-in the smoke flow now does) and the second, quarantined pseudo-locale boot (issue #3) that reuses the same backend and stand-in, and the English-boot step limit goes from 10 to 15
+minutes (the pseudo boot step keeps its 6). The job already measured 15.7 to 20.8 min cold before this. My estimate is +3 to +6 min (UNMEASURED: no runner was available
+to me; the first PR run gives the real number in the job's Timings table). If the cold run goes over 20 minutes, options in order of
+preference:
+1. **Slice 2 flows only when mobile is affected, otherwise nightly.** The step keeps the name `android` and always runs the slice 1
+   smoke; the slice 2 flows and the backend start run only when `apps/mobile`, `packages/*`, `e2e/mobile`, `backend/supabase` or the
+   lockfile changed in the PR (a `git diff --name-only origin/main...` check in the first step, written to `GITHUB_ENV`), and always in
+   a new `nightly.yml` (cron) together with `STORY-078-lock-after-5-min` (`RUN_NIGHTLY=1`). The check stays one required status with a stable
+   name; the cost is that a backend-only PR is not exercised against the app by Maestro until the nightly run.
+2. **Start the backend while Gradle builds.** `supabase start`, the stand-in and the shim are independent of the Gradle build except for the
+   publishable key baked into the APK. The key of a local CLI stack is fixed per CLI version in practice (UNVERIFIED), so the build could
+   start in parallel with the backend. Saves 2 to 3 min, adds YAML complexity.
+3. ADR-008's fallbacks (shard Maestro, run the emulator on `main` only) as already listed under "Budget risk".
+
+### Open points for other agents (found while wiring)
+- **Cleartext HTTP on Android:** the E2E APK talks to `http://10.0.2.2:54321` and `http://10.0.2.2:54990`. A release build with
+  target SDK 36 refuses cleartext traffic unless the E2E build allows it (for example `usesCleartextTraffic` through
+  `expo-build-properties`, only when `EXPO_PUBLIC_E2E_STANDIN=1`). That is app config, not CI; the release check above fails if a
+  release carries `10.0.2.2:54990`, but it cannot see a cleartext flag.
+- **Invite link origin in Maestro:** `INVITE_ORIGIN` is `http://10.0.2.2:4173` in `ci.yml`, a guess (UNVERIFIED) at an origin the mobile
+  invite parser accepts. The android engineer must confirm the allowed origin for the E2E build.
+- **`psql` on the runner:** `scripts/ci/maestro-seed.ts` uses the `psql` that GitHub's ubuntu image ships, as `e2e/support/seed.ts`
+  already assumes for `web-e2e`. If it is missing, add the apt install used in the `db` job.
+- **Deploy workflows:** `deploy-backend.yml` runs `check-no-standin-in-artefacts.ts backend/supabase/functions --skip-dir=tests` before it links the project, so a deploy fails if function code carries a test switch. The guard test ignores that literal name (qa-lead, 477717f). A future web deploy or release workflow must do the same on its artefacts.
 
 ## How to re-run
 - One failed job: on the run page, "Re-run failed jobs" (or `gh run rerun <run-id> --failed`). A flaky pass must be

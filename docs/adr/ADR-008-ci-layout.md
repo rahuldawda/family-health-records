@@ -78,3 +78,10 @@ per PR.
   is not used on PRs yet: the full run is short enough. Revisit both when the suite grows.
 - CodeQL analyses application, backend, ops and CI code; test doubles and fixtures are excluded
   (`.github/codeql/codeql-config.yml`).
+
+## Update, 20 Dec 2026 (drafted by devops-release, accepted by the team lead)
+Owner decisions of 20 Dec 2026:
+- **A PR stops when a job fails.** A non-required job `fail-fast` runs on pull requests only, polls the run's jobs and cancels the run when one fails (`permissions: actions: write` on that job alone). `main`, nightly and manual runs are not cancelled.
+- **PRs build Android for x86_64 only** (the emulator's ABI). `main`, nightly and manual runs keep `x86_64` and `arm64-v8a`. The 16 KB checks run on whatever libraries the APK holds, so on PRs they check the x86_64 libraries. **arm64 problems now surface after merge, on `main` and nightly, not on the PR. This is the owner's decision of 20 Dec 2026**, taken to cut the PR wall clock; it replaces "arm64-v8a for phones and the 16 KB check" on PRs in the decision above.
+- Jobs check that the ports they bind are free before the stack starts (`scripts/ci/check-ports.sh`).
+Details: docs/CI.md, "Update, 20 Dec 2026".

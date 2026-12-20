@@ -1,0 +1,33 @@
+// The app's real adapters, built once. Imported only by the app root (never by unit tests): it needs the native modules and the
+// EXPO_PUBLIC_* values, which Metro inlines only when read as literal `process.env.EXPO_PUBLIC_*` expressions.
+import * as LocalAuthentication from 'expo-local-authentication';
+import * as SecureStore from 'expo-secure-store';
+import { createBackend } from '@fhr/core';
+import { createDeviceAuth } from './device-auth.ts';
+import { createMobileGoogleAdapter } from './google.ts';
+import { allowedInviteOrigins } from './invite-origins.ts';
+import { setSecure } from '../modules/fhr-secure-window/index.ts';
+import { createSecureWindow } from './secure-window.ts';
+import { supabase } from './supabase.ts';
+
+export const inviteOrigins = allowedInviteOrigins({ webOrigin: process.env.EXPO_PUBLIC_WEB_ORIGIN, e2e: process.env.EXPO_PUBLIC_E2E_STANDIN });
+
+// The delete-account page is opened only on the validated https web origin (never the raw env value, never the E2E http origin).
+const webHttps = inviteOrigins.find((o) => o.startsWith('https://'));
+export const DELETE_PAGE_URL = webHttps ? `${webHttps}/delete-account` : null;
+
+export const backend = createBackend({
+  url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+  publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+});
+export const google = createMobileGoogleAdapter();
+export const secureWindow = createSecureWindow({ preventScreenCaptureAsync: () => setSecure(true), allowScreenCaptureAsync: () => setSecure(false) });
+export { supabase };
+
+export const deviceAuth = (prompt: { message: string; cancelLabel: string }) => createDeviceAuth(LocalAuthentication, prompt);
+
+const LOCK_KEY = 'fhr_applock';
+export const lockPreference = {
+  async load(): Promise<boolean> { try { return (await SecureStore.getItemAsync(LOCK_KEY)) === '1'; } catch { return true; /* fail closed */ } },
+  async save(on: boolean): Promise<void> { await SecureStore.setItemAsync(LOCK_KEY, on ? '1' : '0'); },
+};

@@ -2,10 +2,11 @@ import { ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { color, radius, space, type } from '@fhr/ui';
+import { Button } from './kit.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen() {
+export function HomeScreen({ onSignOut, onOpenSettings }: { onSignOut?: () => void; onOpenSettings?: () => void } = {}) {
   const { t } = useTranslation();
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
@@ -26,6 +27,8 @@ export function HomeScreen() {
           {t('common.pages', { count: 2 })}
         </Text>
       </View>
+      {onOpenSettings ? <Button kind="outlined" testID="settings-open" onPress={onOpenSettings} label={t('home.settings')} /> : null}
+      {onSignOut ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
     </ScrollView>
   );
 }

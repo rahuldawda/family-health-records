@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Runs inside android-emulator-runner once the emulator has booted (the `android` CI job).
 # Usage: run-maestro.sh english | pseudo. Needs on the environment: APK_PATH, MAESTRO_OUT.
-# Maestro and adb are on PATH.
+# Maestro and adb are on PATH. The slice 2 flows (english boot) also need: STANDIN_URL (the stand-in as the runner sees it),
+# SUPABASE_DB_URL, INVITE_ORIGIN, psql, and the local backend, stand-in and E2E APK that the `android` job starts (docs/CI.md).
+# The backend and the stand-in stay up for the pseudo boot too: its flow signs in as member "sister", who the english boot created.
+# RUN_NIGHTLY=1 adds the 5-minute lock flow.
 # Two emulator boots (issue #3: the mid-run zygote restart and its home-made readiness probe were flaky):
 #   english: the AVD snapshot boot, English system locale: STORY-095 smoke, then design screenshots.
 #   pseudo:  a second boot (snapshot load is fine; the workflow passes -no-snapshot-save so the en-XA
@@ -26,29 +29,191 @@ echo "screen: $(adb shell wm size | tr -d '\r' | sed 's/.*: //'), density $(adb 
 adb install -r "${APK_PATH}"
 bash scripts/ci/timing.sh mark "adb install (${MODE})"
 
+# The invite flows open http://10.0.2.2:4173/join#t=... with openLink. Android 12 and later send an unverified http link to the browser
+# (Chrome's first-run screen showed up in run 50541204803's failure) unless the user has selected the app for that host, so try to select it.
+# Runs once per boot, right after the install, so the pseudo boot (which reinstalls) gets it too. Nothing in the output is secret.
+# UNVERIFIED: that a bare IP host is accepted. This step only tries and REPORTS: Chrome is never disabled (that made runs worse), and which
+# activity the link resolves to is printed so the next failure shows what happened. See the report in the PR for the hostname alternative.
+INVITE_PROBE_URL="${INVITE_ORIGIN:-http://10.0.2.2:4173}/join#t=probe"
+select_app_links() {
+  adb shell pm set-app-links-user-selection --user 0 --package "${APP_ID}" true 10.0.2.2 2>&1 | tr -d '\r' || true
+  echo "--- pm get-app-links ${APP_ID}"
+  local links
+  links="$(adb shell pm get-app-links "${APP_ID}" 2>&1 | tr -d '\r' || true)"
+  echo "${links}"
+  if ! grep -q "10.0.2.2" <<< "${links}"; then
+    echo "10.0.2.2 is not listed for ${APP_ID}: trying pm set-app-links (verified state)"
+    adb shell pm set-app-links --package "${APP_ID}" 2 10.0.2.2 2>&1 | tr -d '\r' || true
+    adb shell pm get-app-links "${APP_ID}" 2>&1 | tr -d '\r' || true
+  fi
+  echo "--- which activity an http invite link resolves to"
+  local resolved
+  resolved="$(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "${INVITE_PROBE_URL}" 2>&1 | tr -d '\r' || true)"
+  echo "${resolved}"
+  # Expected: Android's chooser (ResolverActivity, 10.0.2.2 cannot be selected as an app link) or the app itself. Anything else, for
+  # example Chrome, means the invite flows would open in a browser: stop here with the result instead of failing later in a flow.
+  if ! grep -qE 'ResolverActivity|dev\.fhr\.app/(\.|dev\.fhr\.app\.)?MainActivity' <<< "${resolved}"; then
+    echo "::error title=Invite link resolves to an unexpected activity::the probe link resolved to: ${resolved}"
+    exit 1
+  fi
+  echo "--- every activity that matches it"
+  adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "${INVITE_PROBE_URL}" 2>&1 | tr -d '\r' || true
+}
+select_app_links
+
+# Maestro driver warm-up (both boots). Three runs in about 14 failed within 2 to 3 s with no maestro.log, no crash and the launcher in front,
+# some with "adb: device offline": the on-device driver never started. Start it once, harmlessly, before the first real flow, after
+# the device is online and has finished booting. This only warms up and REPORTS: a failure is a warning, never a job failure.
+warm_up_driver() {
+  local t0=$SECONDS up=0
+  adb wait-for-device
+  for _ in $(seq 1 60); do
+    if [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; then up=1; break; fi
+    sleep 2
+  done
+  [ "${up}" = "1" ] || echo "::warning title=Maestro warm-up::sys.boot_completed was not 1 after 120 s; trying the warm-up anyway"
+  if timeout 60 maestro hierarchy > /dev/null 2>&1; then
+    echo "Maestro driver warm-up: maestro hierarchy ok in $((SECONDS - t0)) s"
+  else
+    # `maestro hierarchy` may not exist or may fail: a one-step flow that only opens the Settings app does the same job.
+    local flow="${RUNNER_TEMP:-/tmp}/maestro-warmup.yaml"
+    printf 'appId: com.android.settings\n---\n- launchApp\n' > "${flow}"
+    if timeout 60 maestro test "${flow}" > /dev/null 2>&1; then
+      echo "Maestro driver warm-up: inline flow ok in $((SECONDS - t0)) s"
+    else
+      echo "::warning title=Maestro warm-up failed::neither maestro hierarchy nor a one-step flow worked within 60 s each (${MODE} boot, $((SECONDS - t0)) s)."
+    fi
+    rm -f "${flow}"
+  fi
+  adb shell input keyevent 3 > /dev/null 2>&1 || true # back to the launcher, so the first flow starts from a known screen
+  bash scripts/ci/timing.sh mark "maestro driver warm-up (${MODE}, $((SECONDS - t0)) s)"
+}
+warm_up_driver
+
 current_locale() { # the locale the framework applied, as "en-rXA"
   adb shell am get-config 2> /dev/null | tr -d '\r' | grep -m1 -oE '(^|[-: ])[a-z]{2}-r[A-Z]{2}($|-)' | grep -oE '[a-z]{2}-r[A-Z]{2}' || true
 }
 
 restore_state() {
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
 }
 trap restore_state EXIT
 
-run_flow() {
-  local name="$1"
-  timeout 120 maestro test \
-    --format junit \
-    --output "${MAESTRO_OUT}/${name}.xml" \
-    --debug-output "${MAESTRO_OUT}/${name}-debug" \
-    "${FLOW_DIR}/${name}.yaml"
+# On a failed flow, show why the screen was empty or wrong: crashes, JS and native errors, and the foreground activity. The app only holds
+# synthetic test data in CI; lines with a JWT (eyJ) or a Bearer header are still dropped, so no token reaches the log. Never fails the script.
+dump_diagnostics() { # $1: flow name
+  {
+    echo "::group::diagnostics after a failed flow: $1"
+    echo "--- crash buffer (adb logcat -b crash), last 80 lines"
+    adb logcat -d -b crash 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
+    echo "--- AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E, last 80 lines"
+    adb logcat -d -s AndroidRuntime:E ReactNativeJS:E ReactNative:E expo:E 2> /dev/null | grep -v -E 'eyJ|Bearer' | tail -n 80
+    echo "--- foreground activity"
+    adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
+    echo "--- Maestro's own log, last 40 lines"
+    local f
+    f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
+    if [ -n "${f}" ]; then tail -n 40 "${f}" | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
+    echo "--- screen contents (uiautomator): resource-id and text of each node, at most 60"
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml 2> /dev/null | tr -d '\r' | grep -o '<node [^>]*>' \
+      | sed -E 's/.* text="([^"]*)".* resource-id="([^"]*)".*/id=\2 text=\1/' | grep -E '^id=' | grep -v -E '^id= text=$' \
+      | grep -v -E 'eyJ|Bearer' | head -n 60
+    echo "::endgroup::"
+  } || true
+}
+
+# shellcheck source=scripts/ci/maestro-start-failure.sh
+. scripts/ci/maestro-start-failure.sh
+START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
+run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
+  local name="$1"; shift
+  local rc=0 attempt started dbg="${MAESTRO_OUT}/${name}-debug"
+  for attempt in 1 2; do
+    rc=0
+    started=$SECONDS
+    rm -f "${MAESTRO_OUT}/${name}.xml" # a stale file must not be read as this attempt's result
+    timeout "${FLOW_TIMEOUT:-120}" maestro test \
+      --format junit \
+      --output "${MAESTRO_OUT}/${name}.xml" \
+      --debug-output "${dbg}" \
+      "$@" \
+      "${FLOW_DIR}/${name}.yaml" || rc=$?
+    [ "${rc}" -eq 0 ] && break
+    dump_diagnostics "${name}"
+    # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
+    # 10 s (scripts/ci/maestro-start-failure.sh, self-test test-maestro-start-failure.sh). A flow that failed with a reason, for example
+    # an assertion, is never retried (TEST_STRATEGY 14), so a real failure cannot be hidden by this. Unclear means no retry.
+    if [ "${attempt}" = "1" ] && maestro_never_started "${MAESTRO_OUT}/${name}.xml" "$((SECONDS - started))"; then
+      echo "::warning title=Maestro did not start::retrying ${name} once"
+      START_RETRIES="${START_RETRIES} ${name}"
+      echo "start-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
+      if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        printf '\n**Maestro did not start for %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
+      fi
+      rm -rf "${dbg}"
+      adb wait-for-device
+      continue
+    fi
+    return "${rc}"
+  done
   bash scripts/ci/timing.sh mark "flow ${name}"
+}
+
+# Harness for the slice 2 flows (SLICE2_ACCEPTANCE.md section 7). The database is shared and every seed resets it, so the order
+# matters (table in docs/CI.md): 095 needs sister already joined (seed_joined); 091 and 067 need her NOT joined and a fresh invite
+# (seed_invites); 067 leaves her joined, which 085 and 078 need; the pseudo boot re-seeds her joined.
+set_identity() { curl -fsS -X POST "${STANDIN_URL}/__identity" -d "{\"name\":\"$1\"}" > /dev/null; }
+seed_joined() { # sister is a joined member with consent records, made by the real join flow (nothing printed)
+  node scripts/ci/maestro-seed.ts seed-joined
+}
+seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints nothing else on stdout
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in INVITE_LINK | USED_INVITE_LINK) export "$k=$v" ;; esac
+  done < <(node scripts/ci/maestro-seed.ts seed)
+  [ -n "${INVITE_LINK:-}" ] && [ -n "${USED_INVITE_LINK:-}" ]
 }
 
 shoot() {
   sleep 3
   adb exec-out screencap -p > "${MAESTRO_OUT}/screens/$1.png" || true
+}
+# Home, Settings, Your privacy and the lock screen are FLAG_SECURE (a security feature): screencap returns a blank image for them. These
+# shots are kept, named "secure-*", so nobody mistakes the blank files for a bug; the readable screens come from design_screens below.
+shoot_secure() {
+  echo "FLAG_SECURE: capture is expected to be blank ($1)"
+  shoot "$1"
+}
+# Design evidence (not a test): runs e2e/mobile/design-screens.yaml for the screens that can be captured (sign-in, invite, consent).
+# $1: file name prefix, for example scale1-light. Failure only prints a warning. Seeds a fresh invite and a used one, and the identity.
+design_screens() {
+  local prefix="$1" root
+  root="$(pwd)"
+  mkdir -p "${MAESTRO_OUT}/screens"
+  if ! { seed_invites && set_identity sister; }; then
+    echo "::warning title=Design screens skipped::could not seed the invites for ${prefix}"
+    return 0
+  fi
+  # Where Maestro writes a relative takeScreenshot path is not certain (run 50580103024 uploaded none of them), so mark the time and
+  # afterwards collect this run's files from wherever they landed.
+  local marker
+  marker="$(mktemp)"
+  if ! (cd "${MAESTRO_OUT}/screens" && timeout 240 maestro test -e "PREFIX=${prefix}" -e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}" \
+    "${root}/e2e/mobile/design-screens.yaml"); then
+    echo "::warning title=Design screens incomplete::design-screens.yaml (${prefix}) did not finish; the screenshots taken before the failure are kept."
+  fi
+  local found=0 f
+  while IFS= read -r -d '' f; do
+    case "$f" in "${MAESTRO_OUT}/screens/"*) found=$((found + 1)); continue ;; esac
+    echo "design screenshot found at ${f#"${root}/"}"
+    mv "$f" "${MAESTRO_OUT}/screens/" && found=$((found + 1))
+  done < <(find "${root}" "${HOME}/.maestro" "${MAESTRO_OUT}" -name "${prefix}-*.png" -newer "${marker}" -print0 2> /dev/null)
+  rm -f "${marker}"
+  echo "design screens ${prefix}: ${found} file(s) in ${MAESTRO_OUT#"${root}/"}/screens"
+  bash scripts/ci/timing.sh mark "design screens ${prefix}"
 }
 relaunch() {
   adb shell am force-stop "${APP_ID}" || true
@@ -57,21 +222,66 @@ relaunch() {
 
 if [ "${MODE}" = "english" ]; then
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
+  # The smoke flow signs in first (Q1 = A), as member "sister": she must already be a joined member, or the hook answers invite_only.
+  seed_joined
+  set_identity sister
   run_flow "STORY-095-api36-smoke" # blocking: a failure exits the script here
-  # Design evidence, not a test: screenshots of the synthetic home screen for the design review
-  # (light, dark, 200% font). They hold no data. Failures here never fail the job. They are taken only
-  # if the device really is in English, so no file is ever labelled English when it is not.
-  en_locale="$(current_locale)"
-  if [ "${en_locale}" = "en-rUS" ] \
-    || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
-    {
-      relaunch; shoot "en-light"
-      adb shell cmd uimode night yes; relaunch; shoot "en-dark"
-      adb shell settings put system font_scale 2.0; relaunch; shoot "en-dark-font-200"
-      adb shell cmd uimode night no; relaunch; shoot "en-light-font-200"
-    } || true
+  # Slice 2 flows, all blocking, in the English boot.
+  export FLOW_TIMEOUT=240
+  seed_invites
+  set_identity sister
+  run_flow "STORY-091-consent" -e "INVITE_LINK=${INVITE_LINK}"
+  # The flow ends on the positive path (the decline steps come first and the flow goes on): the final state is one account, profile and
+  # membership and two consent records. "Declined leaves nothing" is proved by the web spec and the integration test.
+  bash scripts/ci/assert-joined.sh sister@example.test
+  bash scripts/ci/timing.sh mark "assert-joined after STORY-091"
+  # 067 needs a fresh, unjoined sister: this seed wipes everything, including the account 091 just created.
+  seed_invites
+  set_identity sister
+  run_flow "STORY-067-accept-invite" -e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}"
+  run_flow "STORY-085-google-signin"
+  # The lock flows need a device credential: PIN 1234, removed again here and by restore_state.
+  adb shell locksettings set-pin 1234
+  run_flow "STORY-078-app-lock"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    FLOW_TIMEOUT=420 run_flow "STORY-078-lock-after-5-min"
+  fi
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  export FLOW_TIMEOUT=120
+  # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
+  # run with the box ticked, or the nightly (ci.yml sets DESIGN_SCREENS=1). They added about 2.5 min to the PR run.
+  if [ "${DESIGN_SCREENS:-}" = "1" ]; then
+    # Design evidence, not a test: screenshots of the synthetic home screen for the design review
+    # (light, dark, 200% font). They hold no data. Failures here never fail the job. They are taken only
+    # if the device really is in English, so no file is ever labelled English when it is not.
+    en_locale="$(current_locale)"
+    # The readable screens (sign-in, invite, consent), three variants; settings are restored after each. Never fails the job.
+    # This seeds the database, so the pseudo boot re-seeds member sister (it does).
+    if [ "${en_locale}" = "en-rUS" ] \
+      || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
+      {
+        design_screens "scale1-light"
+        adb shell settings put system font_scale 2.0; design_screens "scale2-light"; adb shell settings put system font_scale 1.0
+        adb shell cmd uimode night yes; design_screens "scale1-dark"; adb shell cmd uimode night no
+      } || echo "::warning title=Design screens failed::the design screenshot step failed; the job is not affected."
+      adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+      adb shell cmd uimode night no > /dev/null 2>&1 || true
+    fi
+    if [ "${en_locale}" = "en-rUS" ] \
+      || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
+      {
+        relaunch; shoot_secure "secure-home-light"
+        adb shell cmd uimode night yes; relaunch; shoot_secure "secure-home-dark"
+        adb shell settings put system font_scale 2.0; relaunch; shoot_secure "secure-home-dark-font200"
+        adb shell cmd uimode night no; relaunch; shoot_secure "secure-home-light-font200"
+      } || true
+      adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+      adb shell cmd uimode night no > /dev/null 2>&1 || true
+    else
+      echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
+    fi
   else
-    echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
+    echo "design screenshots not requested (DESIGN_SCREENS is not 1)"
   fi
   bash scripts/ci/timing.sh mark "design screenshots"
   exit 0
@@ -112,14 +322,22 @@ elif [ "${got}" != "${want}" ]; then
   echo "::warning title=Pseudo-locale not applied after reboot::expected ${want}, got ${got:-nothing reported}."
 else
   adb shell input keyevent 82 > /dev/null 2>&1 || true # dismiss a keyguard if one shows
+  warm_up_driver # the warm-up at the top ran before the reboot, which killed the driver it started
   sleep 10 # settle time for Maestro's on-device driver (run 50501125931 died in 3 s without it)
-  if run_flow "STORY-093-pseudo-locale"; then
+  # The flow signs in as sister, so she must be a joined member (the English boot ends with her joined; this re-seeds in case
+  # anything reset the database in between).
+  # The stand-in identity is set here too, so 093 never depends on what the English boot left behind.
+  if ! { set_identity sister && seed_joined; }; then
+    quarantine_result="FAIL (HARNESS): could not set the identity or seed member sister"
+  elif run_flow "STORY-093-pseudo-locale"; then
     quarantine_result="PASS"
+    # A pass after a start-retry is a pass, but it must not count towards the 10 clean runs that un-quarantine this flow.
+    case "${START_RETRIES}" in *STORY-093-pseudo-locale*) quarantine_result="PASS (after a Maestro start-retry: NOT a clean run, do not count)" ;; esac
   elif grep -q "Assertion" "${MAESTRO_OUT}/STORY-093-pseudo-locale.xml" 2> /dev/null; then
     quarantine_result="FAIL (FLOW)"
     echo "::warning title=Pseudo-locale assertion failed::STORY-093 on Android failed an assertion (not the harness). Open an issue (see issue #3)."
   fi
-  shoot "en-XA-light"
+  if [ "${DESIGN_SCREENS:-}" = "1" ]; then shoot_secure "secure-home-en-XA"; fi
 fi
 echo "QUARANTINED (issue #3): ${quarantine_result}"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then

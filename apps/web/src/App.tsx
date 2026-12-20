@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  CONSENT_VERSIONS, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  type AuthPort, type Backend, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
+} from '@fhr/core';
+import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
+import { ConsentSettings } from './ConsentSettings.tsx';
+import { PageTitle } from './Heading.tsx';
+import { HomeScreen } from './HomeScreen.tsx';
+import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
+import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
+import { portFromReturn, type GoogleReturn, type Intent } from './google-redirect.ts';
+import { DeleteAccountPage, PolicyPage } from './PublicPages.tsx';
+import { navigate, useRoute } from './router.ts';
+import { SettingsScreen } from './SettingsScreen.tsx';
+import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
+
+export interface Services {
+  backend: Backend;
+  manager: SessionManager;
+  google: { forIntent(i: Intent): GooglePort };
+  /** The invite token read from the address on load (already removed from the address bar), or null. */
+  initialInviteToken: string | null;
+  /** Set when the page has just come back from Google's redirect. */
+  googleReturn: GoogleReturn | null;
+  origin: string;
+}
+
+type Auth = 'loading' | 'in' | 'out' | 'again';
+type Preview = { kind: 'loading' } | { kind: 'ok'; preview: InvitePreview } | { kind: 'failed' } | { kind: 'unusable' };
+const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
+
+/** Wires core logic to the screens. No decisions of its own: the flows are in @fhr/core. */
+export function App({ s }: { s: Services }) {
+  const route = useRoute();
+  const [auth, setAuth] = useState<Auth>('loading');
+  const [status, setStatus] = useState<SignInStatus>('idle');
+  const [inviteOnly, setInviteOnly] = useState(false);
+  // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
+  const [invite, setInvite] = useState<InviteState>(() => (s.initialInviteToken ? openInvite(noInvite, s.initialInviteToken) : noInvite));
+  const inviteToken = invite.token;
+  const preview: Preview = invite.value ?? { kind: 'loading' };
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [joinBusy, setJoinBusy] = useState(false);
+  const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
+  const [problem, setProblem] = useState<ProblemKind | null>(null);
+  const [resuming, setResuming] = useState(false);
+  // After a Google redirect that fails, the consent the person already gave is kept, so they do not repeat the four steps.
+  const [savedConsent, setSavedConsent] = useState<ConsentResult | null>(null);
+
+  const authPort: AuthPort = useMemo(() => ({
+    async signInWithIdToken(i) {
+      const r = await s.backend.signInWithIdToken({ token: i.token, nonce: i.nonce });
+      if (!r.ok) return r;
+      await s.manager.adopt(r.session!);
+      return { ok: true };
+    },
+  }), [s]);
+
+  // Signed-in Home is its own history entry (push), so after sign-out Back lands on the sign-in screen at "/" and never leaves the app.
+  const signedIn = useCallback(() => { setAuth('in'); navigate('/'); }, []);
+
+  const runJoin = useCallback(async (token: string, consent: ConsentResult, google: GooglePort) => {
+    setJoinBusy(true); setJoinError(null);
+    const r = await joinWithInvite({
+      token, consent, google, auth: authPort,
+      prepareInvite: (i) => s.backend.prepareInvite(i),
+      redeemInvite: async (i) => s.backend.redeemInvite((await s.manager.getAccessToken()) ?? '', i),
+      discardSession: () => s.manager.signOut(),
+    });
+    setJoinBusy(false); setResuming(false); setSavedConsent(consent);
+    const st: JoinStatus = r.status;
+    if (st === 'joined') { setInvite(clearInvite); setConsentOpen(false); signedIn(); }
+    else if (st === 'member') { setProblem('member'); setAuth('in'); }
+    else if (st === 'unknown' || st === 'used' || st === 'expired') setProblem(st);
+    else if (st === 'offline' || st === 'failed') setJoinError(st);
+  }, [authPort, s, signedIn]);
+
+  // Boot: is there a session? Then, if the page came back from Google, finish what the person started.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const token = await s.manager.getAccessToken();
+      if (!live) return;
+      const next: Auth = token || s.manager.state() === 'signed_in' ? 'in' : s.manager.state() === 'needs_sign_in' ? 'again' : 'out';
+      setAuth(next);
+      const back = s.googleReturn;
+      if (back && next !== 'in') {
+        const port = portFromReturn(back);
+        if (back.intent.kind === 'join') {
+          const resumeToken = back.intent.inviteToken;
+          setInvite((cur) => openInvite(cur, resumeToken)); setResuming(true);
+          navigate('/join', true);
+          void runJoin(back.intent.inviteToken, back.intent.consent, port);
+        } else {
+          setStatus('busy');
+          void doSignIn(port);
+        }
+      }
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function doSignIn(port: GooglePort) {
+    setStatus('busy'); setInviteOnly(false);
+    const r = await signInWithGoogle({ google: port, auth: authPort });
+    if (r.status === 'signed_in') { setStatus('idle'); signedIn(); }
+    else if (r.status === 'invite_only') { setStatus('idle'); setInviteOnly(true); }
+    else setStatus(r.status === 'cancelled' ? 'idle' : r.status);
+  }
+
+  // The invite preview, once, for a signed-out visitor on /join.
+  useEffect(() => {
+    if (route !== 'join' || auth === 'loading' || auth === 'in' || !inviteToken || resuming) return;
+    let live = true;
+    const seq = invite.seq;
+    const done = (value: Exclude<Preview, { kind: 'loading' }>) => { if (live) setInvite((cur) => withPreview(cur, seq, value)); };
+    s.backend.invitePreview(inviteToken).then(
+      (r) => done(r.ok ? { kind: 'ok', preview: { familyName: r.familyName, inviterFirstName: r.inviterFirstName, memberCount: r.memberCount } } : r.code === 'rate_limited' ? { kind: 'failed' } : { kind: 'unusable' }),
+      () => done({ kind: 'failed' }),
+    );
+    return () => { live = false; };
+  }, [route, auth, inviteToken, invite.seq, resuming, s]);
+
+  const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
+  const useInviteLink = (value: string): boolean => {
+    const p = parseInviteLink(value, { allowedOrigins: [s.origin] });
+    if (!p) return false;
+    setInviteOnly(false); setInvite((cur) => openInvite(cur, p.token)); setProblem(null); setConsentOpen(false); navigate('/join');
+    return true;
+  };
+  const signOut = async () => { await s.manager.signOut(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
+
+  if (route === 'privacy') return <PolicyPage />;
+  if (route === 'deleteAccount') return <DeleteAccountPage />;
+  if (auth === 'loading') return null;
+
+  if (route === 'join') {
+    if (auth === 'in' && !joinBusy) return <InviteProblemScreen kind="member" onBack={leaveInvite} />;
+    if (resuming) return <main className="page"><PageTitle>{<JoiningText />}</PageTitle></main>;
+    if (problem) return <InviteProblemScreen kind={problem} onBack={leaveInvite} />;
+    if (!inviteToken || preview.kind === 'unusable') return <InviteProblemScreen kind="unknown" onBack={leaveInvite} />;
+    if (consentOpen && preview.kind === 'ok') {
+      return (
+        <ConsentFlowScreen
+          textVersions={TEXT_VERSIONS} memberCount={preview.preview.memberCount} busy={joinBusy} error={joinError}
+          onClosed={leaveInvite}
+          onAcknowledged={(consent) => void runJoin(inviteToken, consent, s.google.forIntent({ kind: 'join', inviteToken, consent }))}
+        />
+      );
+    }
+    return (
+      <InviteScreen
+        preview={preview.kind === 'ok' ? preview.preview : null} loading={preview.kind === 'loading'} failed={preview.kind === 'failed'} error={joinError} resume={!!savedConsent}
+        onJoin={() => { if (savedConsent && inviteToken) void runJoin(inviteToken, savedConsent, s.google.forIntent({ kind: 'join', inviteToken, consent: savedConsent })); else setConsentOpen(true); }} onNotNow={leaveInvite} onRetry={() => setInvite(retryInvite)}
+      />
+    );
+  }
+
+  if (auth !== 'in') {
+    if (inviteOnly) return <InviteOnlyScreen onBack={() => setInviteOnly(false)} onUseInviteLink={useInviteLink} />;
+    return (
+      <SignInScreen
+        status={status === 'idle' && auth === 'again' ? 'again' : status}
+        onContinueWithGoogle={() => void doSignIn(s.google.forIntent({ kind: 'signin' }))}
+        onUseInviteLink={useInviteLink}
+      />
+    );
+  }
+
+  if (route === 'settings') return <SettingsScreen />;
+  if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
+  return <HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} />;
+}
+
+function JoiningText() {
+  const { t } = useTranslation();
+  return <>{t('signin.invite.joining')}</>;
+}
+
+function PrivacySettingsPage({ s }: { s: Services }) {
+  const { t } = useTranslation();
+  const [rec, setRec] = useState<ConsentRecord | null | 'failed'>(null);
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const token = await s.manager.getAccessToken();
+      const r = token ? await s.backend.myPrivacyConsent(token).catch(() => null) : null;
+      if (live) setRec(r ?? 'failed');
+    })();
+    return () => { live = false; };
+  }, [s, again]);
+  if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} onDeleteAccount={() => navigate('/delete-account')} onBack={() => navigate('/settings')} />;
+  return (
+    <main className="page">
+      <PageTitle>{t('privacy.title')}</PageTitle>
+      {rec === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => { setRec(null); setAgain((n) => n + 1); }}>{t('common.tryAgain')}</button> : <p role="status">{t('common.loading')}</p>}
+    </main>
+  );
+}

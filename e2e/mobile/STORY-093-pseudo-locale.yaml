@@ -1,5 +1,5 @@
 # STORY-093 (ADR-007 item 4): with the device's system locale en-XA the home screen shows accented, longer text and no plain English.
-# CI sets the emulator's SYSTEM locale to en-XA before this flow (scripts/ci/run-maestro.sh: adb root, setprop persist.sys.locale, zygote restart) and resets it afterwards. A per-app locale does not survive launchApp clearState.
+# CI runs this flow on a second emulator boot: it sets the system locale to en-XA (adb root, `setprop persist.sys.locale en-XA`, full `adb reboot`, wait for `sys.boot_completed`) and checks the applied locale is en-rXA before the flow starts; the emulator's `-prop` option cannot set it (CI run 50527547723). The flow is quarantined (issue #3). A per-app locale does not survive launchApp clearState.
 # App id is a placeholder until OD-022 is decided.
 appId: dev.fhr.app
 name: STORY-093 pseudo-locale en-XA
@@ -8,6 +8,11 @@ tags:
 ---
 - launchApp:
     clearState: true
+# Amended 19 Dec 2026 for slice 2 sign-in (Q1 = A, qa-lead and team lead): sign in first as the seeded member "sister" through the stand-in
+# (E2E build; harness as in STORY-085-google-signin.yaml); the en-XA assertions below are unchanged.
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
 # the English strings must be gone ...
 - assertNotVisible: "Family Health Records"
 - assertNotVisible: "2 pages"

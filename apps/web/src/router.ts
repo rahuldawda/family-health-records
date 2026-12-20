@@ -1,0 +1,38 @@
+// A tiny History API router: the app has a handful of fixed paths and no router library. Unknown paths show the sign-in screen
+// (or Home when signed in).
+import { useEffect, useState } from 'react';
+
+export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy';
+const PATHS: Record<string, RouteName> = {
+  '/': 'home', '/join': 'join', '/privacy': 'privacy', '/delete-account': 'deleteAccount', '/settings': 'settings', '/settings/privacy': 'settingsPrivacy',
+};
+export const routeOf = (pathname: string): RouteName => PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home';
+
+const EVENT = 'fhr:navigate';
+let pushed = false;
+/** True once the person has moved inside the app, so a Back button on a public page has somewhere to go. */
+export const hasInAppHistory = (): boolean => pushed;
+export function navigate(path: string, replace = false): void {
+  if (replace) history.replaceState(null, '', path); else { history.pushState(null, '', path); pushed = true; }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export function useRoute(): RouteName {
+  const [route, setRoute] = useState<RouteName>(() => routeOf(location.pathname));
+  useEffect(() => {
+    const on = () => setRoute(routeOf(location.pathname));
+    window.addEventListener('popstate', on);
+    window.addEventListener(EVENT, on);
+    return () => { window.removeEventListener('popstate', on); window.removeEventListener(EVENT, on); };
+  }, []);
+  return route;
+}
+
+/** Click handler for an in-app link: modified clicks (new tab) stay with the browser. */
+export function onLinkClick(path: string) {
+  return (e: { preventDefault(): void; button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(path);
+  };
+}

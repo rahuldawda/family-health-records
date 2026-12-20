@@ -55,6 +55,7 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `JOB_SECRET` | 40 random letters and digits | You generate it (see above). The same value goes into GitHub env `ops` (section 3) | Now |
 | `WATCHDOG_SECRET` | 40 random letters and digits | You generate it. The same value goes into the Cloudflare Worker (section 5) | Now |
 | `GOOGLE_WEB_CLIENT_ID` | `1234…-abc….apps.googleusercontent.com` | console.cloud.google.com → your project → Google Auth Platform → **Clients** → the Web client (section 4 says how to create it) | Slice 2 |
+| `RATE_LIMIT_HMAC_KEY` | 64 random hex characters (at least 32 characters) | You generate it, for example `openssl rand -hex 32` in a terminal, and paste it. It stays only in Supabase: never in GitHub, never in a file. Until it is set, `invite-preview` and `prepare-invite` answer 503 and nobody can join | Slice 2 |
 | `R2_ACCOUNT_ID` | 32 letters and digits | dash.cloudflare.com → **R2 object storage** → Overview, "Account ID" on the right (*unverified label*) | Slice 4 |
 | `R2_ACCESS_KEY_ID` | about 32 letters and digits | R2 → **Manage API tokens** → Create → permission **Object Read & Write**, applied to bucket `fhr-documents` only. Shown once, so copy it straight away | Slice 4 |
 | `R2_SECRET_ACCESS_KEY` | about 64 letters and digits | Shown once, on the same screen as `R2_ACCESS_KEY_ID` | Slice 4 |
@@ -179,7 +180,7 @@ Workers & Pages → `fhr-watchdog` → **Settings → Variables and Secrets** (*
 - [ ] Usage keys for R2 and B2 (**wait**)
 - [ ] Lock the `production` environment: you are the required reviewer, deployment branch `main` only, administrator bypass off (section 0) (**now**)
 - [ ] Deploy secrets in `production`: the scoped `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (**now**); then approve the first deploy run
-- [ ] Google OAuth client and the Supabase Google provider (slice 2)
+- [ ] Google OAuth client and the Supabase Google provider (slice 2); the `RATE_LIMIT_HMAC_KEY` function secret (section 1)
 - [ ] R2 bucket and token, B2 `documents-overflow` and its key (slice 4)
 - [ ] Watchdog Worker (with its deploy steps)
 - [ ] Pages project and Cloudflare token; release key; Developer Console (slice 10)
