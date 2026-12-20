@@ -171,7 +171,7 @@ export function createFamilyApi(o: BackendOptions) {
     async recordedProfiles(accessToken: string): Promise<string[]> {
       const r = await get('consent_records?select=subject_profile_id&kind=in.(managed_adult,parental)', accessToken);
       return r.ok && Array.isArray(r.json) ? r.json.filter(isRecord).map((x) => str(x.subject_profile_id)).filter(Boolean) : [];
-
+    },
     /** The account's own look (RLS lets a person read only their own accounts row). Null when it could not be read. */
     async readUiMode(accessToken: string, accountId: string): Promise<{ mode: 'standard' | 'calm'; chosen: boolean } | null> {
       const r = await get(`accounts?select=ui_mode,ui_mode_chosen_at&id=eq.${encodeURIComponent(accountId)}`, accessToken);
