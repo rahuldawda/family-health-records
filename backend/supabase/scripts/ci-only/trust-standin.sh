@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# CI-only. Makes the local Supabase Auth container trust and reach "accounts.google.com" as the stand-in OIDC provider, so
+# CI-only (or the sandbox mode of guard.sh). Makes the local Supabase Auth container trust and reach "accounts.google.com" as the stand-in OIDC provider, so
 # signInWithIdToken(provider google) accepts stand-in tokens (GoTrue hard-codes the Google issuer, token_oidc.go:69-73).
 # Needs: the stack is up; the stand-in runs on the host at 0.0.0.0:54990 with STANDIN_ISSUER=https://accounts.google.com.
 # Effect: throw-away CA (valid for accounts.google.com only) appended to the Auth container's roots, Auth restarted, and a
 # container with the network alias accounts.google.com terminates TLS and forwards to the stand-in. Undo: supabase stop.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$HERE/guard.sh"
-: "${RUNNER_TEMP:?RUNNER_TEMP must be set (GitHub Actions)}"
-PKI=$(mktemp -d "$RUNNER_TEMP/standin-pki.XXXXXX"); chmod 755 "$PKI"
+WORK="${RUNNER_TEMP:-${FHR_SANDBOX_TMP:-}}"; : "${WORK:?RUNNER_TEMP (GitHub Actions) or FHR_SANDBOX_TMP (sandbox mode) must be set}"
+PKI=$(mktemp -d "$WORK/standin-pki.XXXXXX"); chmod 755 "$PKI"
 GATEWAY=$(docker network inspect "$NETWORK" -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')
 PROXY_CONTAINER=${PROXY_CONTAINER:-fhr-standin-tls}
 # node:22-alpine pinned by digest (the multi-arch index, from Docker Hub on 19 Dec 2026; update it on purpose, not by tag drift)

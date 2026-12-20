@@ -66,10 +66,11 @@ jobs:
   # jobs of this run and cancels the run as soon as one of them has failed (not `changes`: if it fails, every job runs). main, nightly and manual runs are never cancelled.
   fail-fast:
     name: fail-fast
+    # It polls until the other jobs finish, so its limit is the longest run it can watch: a PR with the full-android label (75 min android limit).
     # The label no-fail-fast turns the cancel off: the job is skipped, so nothing is cancelled (docs/CI.md, "fail-fast").
     if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-fail-fast') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 80
     permissions:
       actions: write
     steps:
@@ -127,7 +128,7 @@ jobs:
           install: "false"
       # Only the root project (it holds turbo); the workspace packages are not needed to read the graph.
       - name: Install turbo (root project only)
-        run: pnpm install --frozen-lockfile --filter family-health-records
+        run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile --filter family-health-records
       - name: Self-test of the decision script
         run: node --test scripts/ci/changes.test.mjs
       - name: Decide which jobs run
@@ -148,7 +149,7 @@ jobs:
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 6
     permissions:
       contents: read
     steps:
@@ -184,6 +185,12 @@ jobs:
       - name: supabase start retry self-test
         if: needs.changes.outputs.lint_types != 'false'
         run: bash scripts/ci/test-start-supabase.sh
+      - name: Retry wrapper and ledger self-tests
+        if: needs.changes.outputs.lint_types != 'false'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/test-retry.sh
+          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs
       - name: i18n key check
         if: needs.changes.outputs.lint_types != 'false'
         run: node packages/i18n/src/check-keys.ts
@@ -201,7 +208,7 @@ jobs:
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 6
     permissions:
       contents: read
     steps:
@@ -277,7 +284,7 @@ jobs:
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
@@ -327,7 +334,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="age-${AGE_VERSION}-linux-amd64.tar.gz"
-          curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/${archive}"
+          bash scripts/ci/retry.sh --label age-download -- curl -fsSL -o "$RUNNER_TEMP/$archive" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/${archive}"
           echo "${AGE_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --status
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" age/age age/age-keygen
           sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
@@ -338,12 +345,12 @@ jobs:
         run: |
           set -euo pipefail
           sudo install -d /usr/share/postgresql-common/pgdg
-          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          bash scripts/ci/retry.sh --label pgdg-key -- sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
           # Fail closed unless the downloaded key is the PostgreSQL apt repository signing key.
           gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | grep -q '^fpr:::::::::B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8:'
           printf 'Types: deb\nURIs: https://apt.postgresql.org/pub/repos/apt\nSuites: %s-pgdg\nComponents: main\nSigned-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc\n' "$(. /etc/os-release && echo "$VERSION_CODENAME")" | sudo tee /etc/apt/sources.list.d/pgdg.sources > /dev/null
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
+          bash scripts/ci/retry.sh --label apt-update -- sudo apt-get update -qq
+          bash scripts/ci/retry.sh --label apt-install -- sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
           echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
       - if: needs.changes.outputs.db != 'false'
         run: bash scripts/ci/timing.sh mark "age and Postgres client"
@@ -372,7 +379,7 @@ jobs:
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
@@ -405,6 +412,7 @@ jobs:
       - if: needs.changes.outputs.functions != 'false'
         uses: ./.github/actions/supabase-images
       - name: Start local Supabase
+        timeout-minutes: 10
         if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/start-supabase.sh --workdir backend
       - if: needs.changes.outputs.functions != 'false'
@@ -416,6 +424,7 @@ jobs:
       # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
       # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
       - name: Start the CI-only stand-in OIDC provider
+        timeout-minutes: 2
         if: needs.changes.outputs.functions != 'false'
         env:
           STANDIN_ISSUER: https://accounts.google.com
@@ -437,6 +446,7 @@ jobs:
       # restarts, so wait for it. The Edge Functions reach the stand-in's key set directly (a private address; the function refuses
       # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
       - name: Trust the stand-in in the local Auth container (CI-only shim)
+        timeout-minutes: 4
         if: needs.changes.outputs.functions != 'false'
         run: |
           set -euo pipefail
@@ -444,6 +454,7 @@ jobs:
           gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
           echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
       - name: Wait for Auth to be healthy after its restart
+        timeout-minutes: 4
         if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/wait-for-auth.sh
       - if: needs.changes.outputs.functions != 'false'
@@ -461,6 +472,7 @@ jobs:
           printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" > "${RUNNER_TEMP}/functions.env"
           printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
+        timeout-minutes: 4
         if: needs.changes.outputs.functions != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
@@ -471,9 +483,11 @@ jobs:
       - if: needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh mark "functions serve ready"
       - name: Contract tests, backend
+        timeout-minutes: 8
         if: needs.changes.outputs.functions != 'false'
         run: pnpm --filter @fhr/backend test:int
       - name: Contract tests, ops
+        timeout-minutes: 6
         if: needs.changes.outputs.functions != 'false'
         run: pnpm --filter @fhr/ops test:int
       - if: needs.changes.outputs.functions != 'false'
@@ -493,7 +507,7 @@ jobs:
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 6
     permissions:
       contents: read
     steps:
@@ -564,6 +578,7 @@ jobs:
       - if: needs.changes.outputs.web_e2e != 'false'
         uses: ./.github/actions/supabase-images
       - name: Start local Supabase
+        timeout-minutes: 10
         if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
       - name: Export local stack settings
@@ -573,6 +588,7 @@ jobs:
       # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
       # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
       - name: Start the CI-only stand-in OIDC provider
+        timeout-minutes: 2
         if: needs.changes.outputs.web_e2e != 'false'
         env:
           STANDIN_ISSUER: https://accounts.google.com
@@ -594,6 +610,7 @@ jobs:
       # restarts, so wait for it. The Edge Functions reach the stand-in's key set directly (a private address; the function refuses
       # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
       - name: Trust the stand-in in the local Auth container (CI-only shim)
+        timeout-minutes: 4
         if: needs.changes.outputs.web_e2e != 'false'
         run: |
           set -euo pipefail
@@ -601,9 +618,11 @@ jobs:
           gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
           echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
       - name: Wait for Auth to be healthy after its restart
+        timeout-minutes: 4
         if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/wait-for-auth.sh
       - name: Serve Edge Functions in the background
+        timeout-minutes: 4
         if: needs.changes.outputs.web_e2e != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
@@ -616,6 +635,7 @@ jobs:
       # The E2E build flag (VITE_E2E_STANDIN) makes the Google step call window.__FHR_E2E_GOOGLE__, which the specs define.
       # This build is for the specs only and is never deployed; the production build is checked in the security job.
       - name: Build the web app (E2E build)
+        timeout-minutes: 5
         if: needs.changes.outputs.web_e2e != 'false'
         env:
           VITE_E2E_STANDIN: "1"
@@ -636,12 +656,14 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Playwright browsers
+        timeout-minutes: 8
         if: needs.changes.outputs.web_e2e != 'false'
-        run: pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
+        run: bash scripts/ci/retry.sh --label playwright-install -- pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
       - if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh mark "playwright install"
       # workers: 1 in the config: every spec shares the one local database and resets it.
       - name: Playwright (Chromium, Firefox, WebKit) and axe, this shard
+        timeout-minutes: 12
         if: needs.changes.outputs.web_e2e != 'false'
         run: pnpm --filter @fhr/web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - if: needs.changes.outputs.web_e2e != 'false'
@@ -726,6 +748,7 @@ jobs:
       - if: needs.changes.outputs.android != 'false'
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Android SDK platform and build tools
+        timeout-minutes: 10
         if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
@@ -734,7 +757,7 @@ jobs:
           # Newer platforms carry a minor version in the package name (e.g. android-37.0): take the listed one.
           compile_pkg="$("${sdk}" --list 2>/dev/null | grep -oE "platforms;android-${ANDROID_COMPILE_SDK}(\.[0-9]+)?\b" | sort -u | head -1 || true)"
           echo "compile platform package: ${compile_pkg:-not listed, Gradle installs it}"
-          "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
+          bash scripts/ci/retry.sh --label sdkmanager-install -- "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}"
           echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
       - name: Allow KVM for the emulator
         if: needs.changes.outputs.android != 'false'
@@ -755,6 +778,7 @@ jobs:
       - if: needs.changes.outputs.android != 'false'
         uses: ./.github/actions/supabase-images
       - name: Start local Supabase
+        timeout-minutes: 10
         if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
       - name: Export local stack settings
@@ -764,6 +788,7 @@ jobs:
       # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
       # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
       - name: Start the CI-only stand-in OIDC provider
+        timeout-minutes: 2
         if: needs.changes.outputs.android != 'false'
         env:
           STANDIN_ISSUER: https://accounts.google.com
@@ -785,6 +810,7 @@ jobs:
       # restarts, so wait for it. The Edge Functions reach the stand-in's key set directly (a private address; the function refuses
       # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
       - name: Trust the stand-in in the local Auth container (CI-only shim)
+        timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
@@ -792,9 +818,11 @@ jobs:
           gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
           echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
       - name: Wait for Auth to be healthy after its restart
+        timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/wait-for-auth.sh
       - name: Serve Edge Functions in the background
+        timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
@@ -814,6 +842,7 @@ jobs:
       - if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
       - name: Expo prebuild (Android)
+        timeout-minutes: 8
         if: needs.changes.outputs.android != 'false'
         run: pnpm --filter @fhr/mobile run prebuild:android
       - if: needs.changes.outputs.android != 'false'
@@ -832,7 +861,7 @@ jobs:
           set -euo pipefail
           echo "native architectures: ${NATIVE_ARCHITECTURES}"
           cd apps/mobile/android
-          ./gradlew assembleRelease --no-daemon --build-cache --console=plain "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}"
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}"
       - name: Locate the APK
         if: needs.changes.outputs.android != 'false'
         run: |
@@ -879,10 +908,11 @@ jobs:
           apksigner verify "${APK_PATH}"
           rm -f "${ks}"
       - name: Install Maestro (pinned version, checksum verified)
+        timeout-minutes: 5
         if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          bash scripts/ci/retry.sh --label maestro-download -- curl -fsSL -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
           echo "${MAESTRO_ZIP_SHA256}  ${RUNNER_TEMP}/maestro.zip" | sha256sum -c -
           unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
           ls "${RUNNER_TEMP}/maestro"
@@ -990,7 +1020,7 @@ jobs:
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     permissions:
       contents: read
       security-events: write # CodeQL uploads its results; this job only
@@ -1100,3 +1130,72 @@ jobs:
           else
             gh issue create --title "CI is failing on main or nightly" --label "${label}" --body "${body}" || gh issue create --title "CI is failing on main or nightly" --body "${body}"
           fi
+
+  # Nightly branch ledger (docs/CI.md "Branch ledger"; rules in docs/team/TEAM_LEAD.md "Branches and PRs"). Read-only against the API
+  # (contents and pull requests: read); `issues: write` is only for the one issue labelled branch-ledger, the same permission report-failure has.
+  # No stand-in, no shim, no secret. A failure here never fails the run's required checks (it is not in anyone's `needs`).
+  branch-ledger:
+    name: branch-ledger
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    # The token is set only on the two steps that call the API, so checkout and the setup action never see it (security review).
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
+      - name: List branches without a PR, idle PRs and old PRs
+        id: ledger
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/branch-ledger.mjs --body-file "${RUNNER_TEMP}/branch-ledger.md"
+      - name: Open or update the branch-ledger issue (close it when the ledger is clean)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          label="branch-ledger"
+          gh label create "${label}" --description "Nightly branch ledger: branches and PRs nobody is moving" --color FBCA04 > /dev/null 2>&1 || true
+          existing="$(gh issue list --state open --label "${label}" --limit 1 --json number --jq '.[0].number // empty' || true)"
+          if [ "${{ steps.ledger.outputs.findings }}" != "0" ]; then
+            if [ -n "${existing}" ]; then
+              gh issue edit "${existing}" --body-file "${RUNNER_TEMP}/branch-ledger.md"
+              echo "Updated issue #${existing}"
+            else
+              gh issue create --title "Branch ledger: branches and PRs that need a decision" --label "${label}" --body-file "${RUNNER_TEMP}/branch-ledger.md"
+            fi
+          elif [ -n "${existing}" ]; then
+            gh issue close "${existing}" --comment "The nightly ledger is clean."
+          fi
+
+  # Nightly flake ledger (docs/CI.md "Flake ledger"): counts the retries the harness absorbed and the failed jobs that look like infrastructure,
+  # over the last 24 hours of runs of this workflow. Read-only. No stand-in, no shim, no secret. Not in anyone's `needs`.
+  flake-ledger:
+    name: flake-ledger
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    # The token is set only on the step that calls the API (security review).
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
+      - name: Count the retries and the infrastructure failures of the last 24 hours
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci/flake-ledger.mjs --hours 24

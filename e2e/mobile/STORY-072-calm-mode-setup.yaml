@@ -1,0 +1,79 @@
+# STORY-072 AC1, AC2, AC3, AC4 on Android: CM-1 after FS-1, choosing Calm, the system Back key leaving the app, and switching in Settings.
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE4_ACCEPTANCE.md section S4-1 and docs/design/mobile/calm-mode.md CM-1.
+# Harness: `node e2e/support/seed-slice3.ts seed-unchosen-look` = member "sister" joined, FS-1 not done and her look not chosen (the e2e trigger of
+# amend-look-harness.mjs marks new accounts as chosen, and this seed clears it); stand-in identity sister.
+appId: dev.fhr.app
+name: STORY-072 choose the look at setup, Back leaves the app, switch in Settings
+tags:
+  - slice4
+  - pr
+---
+- launchApp:
+    clearState: true
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- runFlow: subflows/about-you.yaml
+# AC1: CM-1 is the first screen after FS-1, nothing is chosen, Continue waits and says why
+- extendedWaitUntil:
+    visible:
+      id: look-title
+    timeout: 30000
+- assertVisible: "How would you like the app to look?"
+- assertVisible: "Calm (simple, large)"
+- assertVisible: "Standard"
+- assertNotVisible: "Selected"
+- assertNotVisible:
+    id: home-title
+- assertVisible:
+    id: look-reason
+    text: "Choose one to continue"
+# the system Back key leaves the app (design-manager N3): reopening shows CM-1 again, FS-1 is not shown again
+- pressKey: back
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: look-title
+    timeout: 30000
+- assertNotVisible:
+    id: about-you-title
+# AC1 AC2: choose Calm, the word "Selected" appears, Continue works, Home follows in the Calm layout
+- tapOn:
+    id: look-choice-calm
+- assertVisible:
+    id: look-selected-calm
+    text: "Selected"
+- assertNotVisible:
+    id: look-reason
+- tapOn:
+    id: look-submit
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+# AC4: a cold start does not ask again
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- assertNotVisible:
+    id: look-title
+# AC3 AC5: Home, Settings, How the app looks (two taps), switch to Standard, Save, back on Home without signing in again
+- tapOn:
+    id: settings-open
+- tapOn:
+    id: settings-look
+- assertVisible:
+    id: look-submit
+    text: "Save"
+- tapOn:
+    id: look-choice-standard
+- tapOn:
+    id: look-submit
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- assertNotVisible:
+    id: signin-google
