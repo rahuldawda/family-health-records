@@ -15,7 +15,7 @@ import {
 } from './support/family.ts';
 
 let fam: Family;
-const NAMES = ['Olive', 'Owner', 'Sita', 'Sister', 'Bhanu', 'Brother', 'Sam', 'Stranger', 'Zed', 'Elder', 'Waiting', 'Kid', 'Ravi', 'Relative'];
+const NAMES = ['Olive', 'Owner', 'Sita', 'Sister', 'Bhanu', 'Brother', 'Sam', 'Stranger', 'Zed', 'Elder', 'Waiting', 'Kid', 'Ravi', 'Relative', 'Kiran'];
 
 test.beforeAll(async () => {
   requireEnv();
@@ -60,7 +60,7 @@ for (const locale of LOCALES) {
           await beginSignIn(page, 'viewer');
           await expect(page.getByTestId('about-you-title')).toBeVisible();
           await check(page, locale, 'FS-1');
-          await typeDate(page, 'about', { day: '32', month: '13', year: '' });
+          await typeDate(page, 'about', { day: '32', month: '13', year: '198' });
           await page.getByTestId('about-continue').click();
           await expect(page.getByTestId('about-error')).toBeVisible();
           await check(page, locale, 'FS-1 with errors');

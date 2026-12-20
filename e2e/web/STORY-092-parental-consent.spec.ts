@@ -42,7 +42,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await expect(page).toHaveTitle(/You are adding a child's profile/);
     const shown = (await page.getByTestId('child-text').innerText()).replace(/\s+/g, ' ');
     let at = 0;
-    for (const e of consentEntries(shippedTextVersions().parental, KID).filter((x) => x.key !== 'consent.parental.title')) {
+    for (const e of consentEntries(shippedTextVersions().parental, KID).filter((x) => /^consent\.parental\.(body|promise|withdraw|grievance)$/.test(x.key))) { // child-text is body to grievance (UI contract FS-4)
       const i = shown.indexOf(e.text.replace(/\s+/g, ' '), at);
       expect(i, `entry ${e.key} is shown, after the one before it`).toBeGreaterThanOrEqual(at);
       at = i;
@@ -51,7 +51,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await expect(page.getByTestId('child-reason')).toHaveText('Tick both boxes to continue');
     await page.getByTestId('child-tick-parent').click();
     await expect(page.getByTestId('child-agree')).toHaveAttribute('aria-disabled', 'true');
-    await page.getByTestId('child-agree').click();
+    await page.getByTestId('child-agree').click({ force: true }); // aria-disabled: Playwright would wait for it to be enabled
     expect(await profilesNamed(KID), 'one box is not enough: nothing saved').toBe(0);
     await page.getByTestId('child-tick-agree').click();
     await expect(page.getByTestId('child-agree')).not.toHaveAttribute('aria-disabled', 'true');
@@ -65,7 +65,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await page.getByTestId('add-name').fill(KID);
     await expect(page.getByTestId('add-continue')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('add-reason')).toHaveText('Add a date of birth');
-    await page.getByTestId('add-continue').click();
+    await page.getByTestId('add-continue').click({ force: true }); // aria-disabled: Playwright would wait for it to be enabled
     await expect(page.getByTestId('child-title')).toHaveCount(0);
     await expect(page.getByTestId('agree-title')).toHaveCount(0);
     expect(await profilesNamed(KID)).toBe(0);
@@ -194,7 +194,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await expect(page.getByTestId('approval-decline')).toHaveCount(0);
   });
 
-  test('STORY-092 error: a failed approve says "Nothing was changed. Try again." and leaves the child waiting; offline disables both buttons with the reason', async ({ page, context }) => {
+  test('STORY-092 error: a failed approve says "Nothing was changed. Try again." and leaves the child waiting', async ({ page }) => {
     await addChild(db(), fam, { name: KID, dob: CHILD_DOB(), by: 'caregiver', approved: false });
     await signInAs(page, 'owner');
     await openFamily(page);
@@ -204,6 +204,13 @@ test.describe('STORY-092 add a child (web)', () => {
     await expect(page.getByTestId('approval-banner')).toHaveText('Nothing was changed. Try again.');
     expect(await db().rows(`select approved_at is null from public.profiles where full_name = '${KID}'`)).toEqual([['t']]);
     await restore();
+  });
+
+  test('STORY-092 offline: both approval buttons are disabled with the reason "Needs a connection"', async ({ page, context }) => {
+    await addChild(db(), fam, { name: KID, dob: CHILD_DOB(), by: 'caregiver', approved: false });
+    await signInAs(page, 'owner');
+    await openFamily(page);
+    await waitingRow(page, KID).click();
     await context.setOffline(true);
     await expect(page.getByTestId('approval-approve')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('approval-decline')).toHaveAttribute('aria-disabled', 'true');

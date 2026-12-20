@@ -12,9 +12,9 @@ test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['careg
 const entries = (page: Page) => page.locator('[data-testid^="activity-entry-"]');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dateOf = (text: string) => {
-  const m = /(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})/.exec(text);
+  const m = /(\d{1,2}) ([A-Z][a-z]{2,4}) (\d{4})/.exec(text); // en-IN writes "Sept"
   if (!m) throw new Error(`no date "d Mon yyyy" in: ${text}`);
-  return Date.UTC(Number(m[3]), MONTHS.indexOf(m[2]!), Number(m[1]));
+  return Date.UTC(Number(m[3]), MONTHS.indexOf(m[2]!.slice(0, 3)), Number(m[1]));
 };
 async function openActivity(page: Page) {
   await openMore(page, 'activity');
@@ -24,7 +24,7 @@ async function nextPage(page: Page, before: number) {
   await entries(page).last().scrollIntoViewIfNeeded();
   await page.keyboard.press('End');
   try {
-    await expect.poll(() => entries(page).count(), { timeout: 4000 }).toBeGreaterThan(before);
+    await expect.poll(() => entries(page).count(), { timeout: 1500 }).toBeGreaterThan(before);
   } catch {
     await page.getByTestId('activity-more').click(); // the screen offers the same thing as a button (hasMore, onLoadMore)
     await expect.poll(() => entries(page).count()).toBeGreaterThan(before);
@@ -51,7 +51,7 @@ test.describe('STORY-071 activity (web)', () => {
       const stamps = flat.map(dateOf);
       expect(stamps, 'newest first').toEqual([...stamps].sort((a, b) => b - a));
       expect(flat[0]).toMatch(/Former member invited someone/);
-      expect(flat[1]).toContain(`${WHO.owner.name} made ${WHO.member.name} a Viewer`);
+      expect(flat[1]!.toLowerCase()).toContain(`${WHO.owner.name} made ${WHO.member.name} a viewer`.toLowerCase()); // the catalogue says "a viewer"; the screen test is case-insensitive too
       expect(flat[2]).toContain(`${WHO.caregiver.name} joined`);
       expect(flat[3]).toContain(`${WHO.owner.name} invited someone`);
       for (const t of flat) {
@@ -111,7 +111,7 @@ test.describe('STORY-071 activity (web)', () => {
     const api = new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin;
     const handler = (route: import('@playwright/test').Route) => {
       const u = new URL(route.request().url());
-      return route.request().method() === 'GET' && !u.pathname.startsWith('/auth/') ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback();
+      return route.request().method() === 'GET' && u.pathname.startsWith('/rest/v1/activity_log') ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback(); // only the log fails: the family must load for the screen to exist
     };
     await page.route(`${api}/**`, handler);
     await openMore(page, 'activity');
@@ -124,12 +124,25 @@ test.describe('STORY-071 activity (web)', () => {
   });
 
   test('STORY-071 offline: the log is not cached, so the screen says "Activity is available when online"', async ({ page, context }) => {
+    await db().exec('delete from public.activity_log');
     await seedActivity(db(), fam, 3);
+    await signInAs(page, 'member');
+    await openMore(page, 'activity');
+    await expect(entries(page)).toHaveCount(3);
+    await context.setOffline(true); // the screen was open: the connection goes
+    await expect(page.getByText('Activity is available when online')).toBeVisible();
+    await expect(entries(page)).toHaveCount(0);
+    await expect(page.getByTestId('offline-banner')).toHaveText('Offline. This page needs a connection.');
+    await context.setOffline(false);
+    await expect(entries(page)).toHaveCount(3);
+    await expect(page.getByTestId('offline-banner')).toHaveCount(0);
+  });
+
+  test('STORY-071 offline from the start: when the family cannot load, the screen says it needs a connection', async ({ page, context }) => {
     await signInAs(page, 'member');
     await context.setOffline(true);
     await openMore(page, 'activity');
-    await expect(page.getByText('Activity is available when online')).toBeVisible();
-    await expect(entries(page)).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveText('Needs a connection');
     await context.setOffline(false);
   });
 });

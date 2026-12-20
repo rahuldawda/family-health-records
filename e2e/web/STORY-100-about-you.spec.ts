@@ -68,7 +68,7 @@ test.describe('STORY-100 FS-1 About you (web)', () => {
     const reasonId = await page.getByTestId('about-reason').getAttribute('id');
     expect(reasonId, 'the reason line has an id').toBeTruthy();
     await expect(go).toHaveAttribute('aria-describedby', new RegExp(reasonId!));
-    await go.click();
+    await go.click({ force: true }); // Playwright waits for an aria-disabled control to be enabled; the point is that pressing it does nothing
     expect(await gate()).toBe('f');
     await page.getByTestId('about-name').fill('');
     await expect(page.getByTestId('about-reason')).toHaveText('Name is needed');
@@ -84,7 +84,7 @@ test.describe('STORY-100 FS-1 About you (web)', () => {
     const cases: Array<[string, { day: string; month: string; year: string }, string | RegExp]> = [
       ['day 32', { day: '32', month: '3', year: '1980' }, 'Enter a day from 1 to 31'],
       ['month 13', { day: '12', month: '13', year: '1980' }, 'Enter a month from 1 to 12'],
-      ['no year', { day: '12', month: '3', year: '' }, 'Enter a year'],
+      ['year of 3 digits', { day: '12', month: '3', year: '198' }, 'Enter a year'], // an empty year is not an error: it is the disabled reason "Add your date of birth" (AC2)
       ['future year', { day: '12', month: '3', year: nextYear }, 'Date of birth cannot be in the future'],
       ['31 February', { day: '31', month: '2', year: '1980' }, /\S/],
     ];
@@ -217,7 +217,7 @@ test.describe('STORY-100 FS-1 accessibility (web)', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await toAboutYou(page);
       await expectNoAxeViolations(page, `FS-1 empty ${vp.name}`);
-      await typeDate(page, 'about', { day: '32', month: '13', year: '' });
+      await typeDate(page, 'about', { day: '32', month: '13', year: '198' });
       await page.getByTestId('about-continue').click();
       await expect(page.getByTestId('about-error')).toBeVisible();
       await expectNoAxeViolations(page, `FS-1 errors ${vp.name}`);

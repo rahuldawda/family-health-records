@@ -252,7 +252,7 @@ export async function acceptConsent(page: Page): Promise<void> {
 /** Tabs until the element with this test id has focus (at most 60 presses): the test fails if it cannot be reached by keyboard. */
 export async function tabTo(page: Page, testId: string): Promise<void> {
   for (let i = 0; i < 60; i++) {
-    if (await page.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, testId)) return;
+    if (await page.evaluate((id) => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') === id, testId)) return;
     await page.keyboard.press('Tab');
   }
   throw new Error(`${testId} is not reachable with Tab`);
@@ -265,6 +265,8 @@ export async function expectNoHorizontalOverflow(page: Page, label: string): Pro
 export async function expectNoPlainEnglish(page: Page, label: string, allow: string[] = []): Promise<void> {
   let text = (await page.locator('main, [role="dialog"], [role="alertdialog"]').allInnerTexts()).join(' ');
   for (const a of allow) text = text.replaceAll(a, ' ');
+  // dates are data, not catalogue strings: en-XA transforms templates only, and the month names come from Intl (packages/i18n formatDate)
+  text = text.replace(/\b\d{1,2} [A-Z][a-z]{2,4} \d{4}\b/g, ' ');
   const plain = text.split(/[^A-Za-z\u00C0-\u024F]+/).filter((w) => /^[A-Za-z]{3,}$/.test(w));
   expect.soft(plain, `plain ASCII words on ${label} under en-XA: a string is not going through the catalogue`).toEqual([]);
 }
@@ -298,6 +300,13 @@ export function addressOf(page: Page, notThe: string): string {
   expect(path, 'the screen must have its own address (a stale link is possible)').not.toBe(notThe);
   expect(u.hash, 'no token or personal data in the address').toBe('');
   return path;
+}
+
+/** SI-7 handover (R13): switch on, choose the person, and type the Google email the invite is bound to. `email` is the Google email of the person who will open it. */
+export async function chooseHandover(page: Page, name: string, email: string): Promise<void> {
+  await page.getByTestId('invite-for-switch').click();
+  await page.locator('[data-testid^="invite-for-"]:not([data-testid="invite-for-switch"])').filter({ hasText: name }).click();
+  await page.getByTestId('invite-email').fill(email);
 }
 
 /** Row count of every table in `public`, by name: "nothing else changed" is a comparison of two of these (STORY-092 AC9, S3-Q1). */

@@ -62,12 +62,12 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     await page.getByTestId('agree-read').click();
     const shown = (await page.getByTestId('agree-text').innerText()).replace(/\s+/g, ' ');
     let at = 0;
-    for (const e of consentEntries(shippedTextVersions().managed, NEW)) {
+    for (const e of consentEntries(shippedTextVersions().managed, NEW).filter((x) => /^consent\.managed\.(intro|keep|promise|family|where|notDevice|withdraw|grievance)$/.test(x.key))) { // intro to grievance (the title is the button, the rest are the boxes)
       const i = shown.indexOf(e.text.replace(/\s+/g, ' '), at);
       expect(i, `entry ${e.key} is shown, after the one before it`).toBeGreaterThanOrEqual(at);
       at = i;
     }
-    await page.getByRole('link', { name: `Back to ${NEW}'s agreement` }).click();
+    await page.getByRole('button', { name: `Back to ${NEW}'s agreement` }).click();
     await page.getByTestId('agree-capacity').click();
     await expect(page.getByTestId('agree-reason')).toHaveText('Tick both boxes to continue');
     await page.getByTestId('agree-agreed').click();
@@ -132,7 +132,7 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     await page.getByTestId('family-add').click();
     await page.getByTestId('add-name').fill('x');
     await page.getByTestId('add-name').fill('');
-    await page.getByTestId('add-continue').click();
+    await page.getByTestId('add-continue').click({ force: true }); // aria-disabled: Playwright would wait for it to be enabled
     await expect(page.getByTestId('add-error')).toHaveText('Name is needed');
     await expect(page.getByTestId('add-reason')).toHaveText('Add a name first');
     expect(await profilesNamed('x')).toBe(0);
@@ -159,7 +159,7 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     await page.getByTestId('agree-method-oral').click();
     await expect(page.getByTestId('agree-save')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('agree-reason')).toHaveText('Tick both boxes to continue');
-    await page.getByTestId('agree-save').click();
+    await page.getByTestId('agree-save').click({ force: true }); // aria-disabled: Playwright would wait for it to be enabled
     expect(writes.count(), 'no request that changes data is sent').toBe(0);
     expect(await profilesNamed(NEW)).toBe(0);
     await leaveAgreement(page);
@@ -211,6 +211,7 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     await typeDate(page, 'add', typed(OLD_DOB));
     await page.getByTestId('add-relationship').selectOption({ label: 'Parent' });
     await context.setOffline(true);
+    await expect(page.getByTestId('offline-banner')).toHaveText('Offline. This page needs a connection.');
     await expect(page.getByTestId('add-continue')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('add-reason')).toHaveText('Needs a connection');
     await context.setOffline(false);

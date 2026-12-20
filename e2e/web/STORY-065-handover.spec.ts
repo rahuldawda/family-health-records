@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
 import {
-  CHILD_DOB, OLD_DOB, VIEWPORTS, WHO, acceptConsent, addManagedAdult, iso, newInviteFor, newSessionAs, openFamily, personRow, seedFamily, signInAs, tabTo, traceCount, typeDate, typed, userIdOf,
+  CHILD_DOB, OLD_DOB, VIEWPORTS, WHO, acceptConsent, chooseHandover, addManagedAdult, iso, newInviteFor, newSessionAs, openFamily, personRow, seedFamily, signInAs, tabTo, traceCount, typeDate, typed, userIdOf,
   type Family,
 } from './support/family.ts';
 
@@ -35,8 +35,7 @@ test.describe('STORY-065 handover (web)', () => {
     await signInAs(page, 'owner');
     await openFamily(page);
     await page.getByTestId('family-invite').click();
-    await page.getByTestId('invite-for-switch').click();
-    await page.locator('[data-testid^="invite-for-"]:not([data-testid="invite-for-switch"])').filter({ hasText: ZED }).click();
+    await chooseHandover(page, ZED, WHO.caregiver.email); // R13: a handover invite is bound to the Google email of the person who will open it ("sister")
     await page.getByTestId('invite-role-caregiver').click();
     await page.getByTestId('invite-adult').check();
     await page.getByTestId('invite-create').click();
@@ -109,7 +108,9 @@ test.describe('STORY-065 handover (web)', () => {
     expect(await profileRow(), 'the profile row is byte for byte what it was').toBe(before);
     expect(await consentIds(), 'the agreement is untouched').toEqual(agreements);
     expect(await db().rows(`select count(*) from public.profiles where date_of_birth = '${iso(child)}'`), 'the typed date is stored nowhere').toEqual([['0']]);
-    expect(await db().rows(`select count(*) from public.invites where refused_reason is not null`), 'the invite carries no under-18 mark').toEqual([['0']]);
+    // decision B as pinned in STORY-100_handover_refusal.test.sql: the invite stays used with the reason, loses used_by, still names the profile, and holds no email, name or date
+    expect(await db().rows(`select (used_at is not null), (used_by is null), refused_reason, (claim_profile_id = '${zed}') from public.invites where claim_profile_id = '${zed}'`)).toEqual([['t', 't', 'under_18', 't']]);
+    expect(await db().rows(`select count(*) from public.invites i where i::text ~* '(sister@|Sita|${iso(child)})'`), 'the invite row holds no email, name or date').toEqual([['0']]);
     await page.getByTestId('about-under18-ok').click();
     await expect(page.getByTestId('signin-google')).toBeVisible();
     // the owner still sees Zed, still without a phone

@@ -108,7 +108,7 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     await expect(page.getByTestId('transfer-cta')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('transfer-reason')).toHaveText('Choose a person first');
     await options.filter({ hasText: WHO.caregiver.name }).click();
-    await expect(page.getByTestId('transfer-body')).toHaveText(`${WHO.caregiver.name} will become the Owner. You will become a Caregiver.`);
+    await expect(page.getByTestId('transfer-body')).toContainText(`${WHO.caregiver.name} will become the Owner. You will become a Caregiver.`); // the app adds "This gives <Name> control of the whole family." in the same element
     await expect(page.getByTestId('transfer-cta')).not.toHaveAttribute('aria-disabled', 'true');
     expect(await owners(), 'choosing changes nothing').toEqual([fam.owner.userId]);
     await page.getByTestId('transfer-cta').click();
@@ -152,7 +152,7 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     expect(await owners()).toEqual([fam.owner.userId]);
   });
 
-  test('STORY-062 error: a failed transfer says "Nothing was changed. Try again." and changes nothing; offline disables the button with the reason', async ({ page, context }) => {
+  test('STORY-062 error: a failed transfer says "Nothing was changed. Try again." and changes nothing', async ({ page }) => {
     await signInAs(page, 'owner');
     await toTransfer(page);
     await page.locator('[data-testid^="transfer-option-"]').filter({ hasText: WHO.member.name }).click();
@@ -163,7 +163,10 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     expect(await owners()).toEqual([fam.owner.userId]);
     expect(await db().rows(`select count(*) from public.activity_log where action = 'role_change'`)).toEqual([['0']]);
     await restore();
-    await page.reload();
+  });
+
+  test('STORY-062 offline: the transfer button is disabled with the reason "Needs a connection"', async ({ page, context }) => {
+    await signInAs(page, 'owner');
     await toTransfer(page);
     await page.locator('[data-testid^="transfer-option-"]').filter({ hasText: WHO.member.name }).click();
     await context.setOffline(true);
@@ -178,7 +181,7 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     await memberRow(page, WHO.member.name).click();
     const restore = await failWrites(page);
     await page.getByTestId('role-option-viewer').click();
-    await expect(page.getByText(/could not|try again|nothing was changed/i).first()).toBeVisible();
+    await expect(page.getByTestId('roles-banner')).toHaveText('Nothing was changed. Try again.');
     expect(await roleOf(must(fam, 'member').userId)).toBe('member');
     await restore();
   });

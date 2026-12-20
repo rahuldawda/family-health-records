@@ -49,16 +49,16 @@ test.describe('STORY-066 invite someone (web)', () => {
     await expect(create).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('invite-reason')).toHaveText('Choose a role first');
     await expect(page.getByTestId('invite-adult')).not.toBeChecked();
-    await create.click();
+    await create.click({ force: true }); // aria-disabled: Playwright would wait for it to be enabled
     await page.getByTestId('invite-role-member').click();
     await expect(page.getByTestId('invite-reason')).toHaveText('Tick that this person is 18 or older');
     await expect(create).toHaveAttribute('aria-disabled', 'true');
-    await create.click();
+    await create.click({ force: true });
     expect(writes.count(), 'nothing is sent before both are done').toBe(0);
     expect(await db().rows(`select count(*) from public.invites where used_at is null and created_by = '${fam.owner.userId}'`)).toEqual([['0']]); // the caregiver's seed invite is used: no invite is open
     await page.getByTestId('invite-adult').check();
     await expect(create).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('invite-adult')).toHaveAccessibleName('This person is 18 or older');
+    await expect(page.getByRole('checkbox', { name: 'This person is 18 or older' })).toBeChecked();
   });
 
   test('STORY-066 AC1 AC2 AC3 AC7 a created invite shows the link, a QR with a text alternative, "Expires on", "Works once" and "Copy link"; only the hash is stored', async ({ page, context, browserName, baseURL }) => {
@@ -118,7 +118,7 @@ test.describe('STORY-066 invite someone (web)', () => {
     const u = new URL(link);
     await fresh.goto(u.pathname + u.hash);
     await expect(fresh.getByTestId('invite-preview')).toContainText('Olive');
-    await expect(fresh.getByTestId('invite-preview')).toContainText('18 or older');
+    await expect(fresh.getByText('This invite is for someone 18 or older.')).toBeVisible(); // the line sits under the preview block, not inside it
     await fresh.getByTestId('invite-join').click();
     await acceptConsent(fresh);
     await expect(fresh.getByTestId('about-you-title')).toBeVisible();
@@ -130,7 +130,7 @@ test.describe('STORY-066 invite someone (web)', () => {
     await fresh.context().close();
   });
 
-  test('STORY-066 error: a failed create shows "We could not make the invite. Try again." and no link; offline the button is disabled with "Needs a connection"', async ({ page, context }) => {
+  test('STORY-066 error: a failed create shows "We could not make the invite. Try again." and no link', async ({ page }) => {
     await signInAs(page, 'owner');
     await toInviteForm(page);
     await page.getByTestId('invite-role-member').click();
@@ -141,6 +141,13 @@ test.describe('STORY-066 invite someone (web)', () => {
     await expect(page.getByTestId('invite-link')).toHaveCount(0);
     await expect(page.getByTestId('invite-banner')).not.toContainText('/join');
     await restore();
+  });
+
+  test('STORY-066 offline: "Create invite" is disabled with the reason "Needs a connection"', async ({ page, context }) => {
+    await signInAs(page, 'owner');
+    await toInviteForm(page);
+    await page.getByTestId('invite-role-member').click();
+    await page.getByTestId('invite-adult').check();
     await context.setOffline(true);
     await expect(page.getByTestId('invite-create')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('invite-reason')).toHaveText('Needs a connection');
@@ -157,7 +164,7 @@ test.describe('STORY-066 invite someone (web)', () => {
     await toInviteForm(page);
     const { token } = await makeInvite(page, 'caregiver');
     await page.getByTestId('invite-see-open').click();
-    const open = page.locator('[data-testid^="open-invite-"]');
+    const open = page.locator('[data-testid^="open-invite-"]:not(:has([data-testid^="open-under18-"]))'); // the under-18 row is also an open-invite-<id> row
     await expect(open).toHaveCount(1);
     await expect(open).toContainText('Caregiver');
     await expect(open).toContainText('New person');
@@ -265,13 +272,14 @@ test.describe('STORY-066 the web checks of the slice: tokens, CSP, account delet
     await page.getByTestId('family-invite').click();
     const { token } = await makeInvite(page, 'member');
     for (const u of [...urls, ...referers, page.url()]) {
-      expect(u, 'a URL or Referer carries a token').not.toMatch(/eyJ[A-Za-z0-9_-]{10,}|access_token|refresh_token|id_token|[?&#]t=|[?&]token=/);
+      expect(u, 'a URL or Referer carries a token').not.toMatch(/eyJ[A-Za-z0-9_-]{10,}|[?&#](access_token|refresh_token|id_token|token|t)=/); // as parameter names: grant_type=id_token is a value, not a token
       expect(u).not.toContain(token);
     }
   });
 
   for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const satisfies readonly Role[]) {
     test(`STORY-066 the account-deletion page is reachable for the ${role} while signed in, with one heading and no sign-in loop`, async ({ page }) => {
+      fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']); // this file's beforeEach seeds the caregiver only
       await signInAs(page, role);
       const res = await page.goto('/delete-account');
       expect(res?.status()).toBe(200);
