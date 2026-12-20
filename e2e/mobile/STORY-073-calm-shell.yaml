@@ -1,0 +1,39 @@
+# STORY-073 AC1, AC3 on Android: the Calm shell shows three tabs and nothing else, the tabs switch, and nothing is cut off at the largest system font size.
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE4_ACCEPTANCE.md section S4-2. AC4 (TalkBack) is the component test:
+# Maestro cannot read what TalkBack says. AC2 and AC5 are pending S4-Q2.
+# Harness: `seed-calm` = member "sister" joined, FS-1 and CM-1 done, ui_mode calm; stand-in identity sister. Run once at the default and once at font scale 2.0
+# (adb shell settings put system font_scale 2.0), with the same assertions.
+appId: dev.fhr.app
+name: STORY-073 Calm shell
+tags:
+  - slice4
+  - pr
+---
+- launchApp:
+    clearState: true
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: calm-tab-home
+    timeout: 30000
+- assertVisible: "Home"
+- assertVisible: "Reports"
+- assertVisible: "Trends"
+- assertVisible: "No results yet"
+- assertVisible:
+    id: settings-open
+    text: "Settings"
+- assertNotVisible: "More"
+- assertNotVisible: "Show Doctor"
+- assertNotVisible: "Emergency card"
+- tapOn:
+    id: calm-tab-reports
+- assertVisible: "No reports yet"
+- tapOn:
+    id: calm-tab-trends
+- assertVisible: "No results yet"
+- tapOn:
+    id: calm-tab-home
+- assertVisible: "No results yet"

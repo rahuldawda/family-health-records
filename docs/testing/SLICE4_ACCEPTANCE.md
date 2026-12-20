@@ -35,7 +35,24 @@ How to run: `.test.ts(x)` need no network and no Docker. pgTAP: `supabase test d
 
 ## S4-2 The Calm three-tab shell (STORY-073 AC1, 3, 4)
 
-PENDING-S4-2
+**Verified how.** The web and mobile screen tests were run against throwaway reference components (web 13 pass and 2 todo, mobile 17 pass and 2 todo) and then without them (they fail on "Cannot find module ../src/CalmShell.tsx"). The Playwright and Maestro files are type-checked and linted only.
+
+**Scope and decisions (S4-Q2 = A, design review 20 Dec 2026).** Slice 4 shows no "Show Doctor" and no "Emergency card" anywhere in the shell, and they are not greyed: the tests assert their absence. AC2 and AC5 are `it.todo` in both screen test files (pending S4-Q2, slice 7 and STORY-051). There is no "Add a report" for any role (S4-Q1 = A: no upload screen), so STORY-073's permission edge ("a member sees Add a report") arrives with the upload story. The tabs show the empty states of the design in Calm type.
+
+**Contract (our design).**
+1. **Web:** `apps/web/src/CalmShell.tsx` `<CalmShell tab="home|reports|trends" online? onSettings?>{children}</CalmShell>`: a `nav` named "Main" holding exactly three links `calm-tab-home|reports|trends` to `/`, `/reports`, `/trends`, each with one `svg` (`aria-hidden`) and the word, 72 px tall (at least 48 is the test floor in components, 72 in the browser), `aria-current="page"` on the current one only; a top bar button `settings-open` with an icon and the word "Settings" (the id Home already uses); the offline banner `offline-banner` ("Offline. This page needs a connection.") only when `online` is false; no More, drawer, menu or popup attribute. `apps/web/src/CalmTab.tsx` `<CalmTab tab status="empty|loading|error" role onRetry?>` renders the one `h1` named after the tab, "No results yet" (Home, Trends) or "No reports yet" (Reports, plus "Ask your family to add one" for a viewer only), `disclaimer-footer` on Home ("Not a medical device; consult a doctor."), "Loading..." while loading, and on error one button `calm-retry` "Try again" inside an element with `role="alert"` or `role="status"`. The shell is used when `accounts.ui_mode` is `calm`; a Standard account keeps `nav-home` and `nav-more`. Routes `/reports` and `/trends` exist and set `document.title` to "<tab> - <app name>".
+2. **Mobile:** `apps/mobile/src/CalmShell.tsx` `<CalmShell tab onTab onSettings online?>` and `CalmTab.tsx` `<CalmTab tab status role viewing? online? onRetry?>`. One `tablist` (labelled) of three `tab` pressables `calm-tab-home|reports|trends`, each `accessibilityLabel` equal to its word, `accessibilityState.selected` true on the current one only, `min-height` 72 and `flex: 1`, no fixed `height`, an icon `calm-tab-icon-<tab>` (hidden from TalkBack, no text), the label a Text of 20 sp with no `numberOfLines`, no `adjustsFontSizeToFit`, no `allowFontScaling={false}`, no clipping. `settings-open` has the word "Settings" and the accessibility label "Settings". The offline banner is `offline-banner` "Offline. Showing what is saved on this phone.". A load failure shows one `calm-retry` "Try again" of at least 64 dp. Offline on another person's tab shows "Available when online" in place of the empty text; one's own shows the empty text.
+3. **Chrome at 200% font:** top bar plus tabs only (no pinned Show Doctor button in slice 4), so the design's open item about 300 dp of chrome does not arise yet; the layout at 200% on a device stays a Maestro/manual check (run `e2e/mobile/STORY-073-calm-shell.yaml` at `font_scale 2.0`).
+
+| AC | Test |
+| --- | --- |
+| 1 three tabs, words, icons, at least 48 dp, nothing else | web `STORY-073.calm-shell.test.tsx`; mobile `STORY-073.calm-shell.test.tsx`; `e2e/web/STORY-073-calm-shell.spec.ts` (3 widths, measured heights); `e2e/mobile/STORY-073-calm-shell.yaml` |
+| 3 200% font, nothing cut off or overlapping | mobile test (markup cannot cut or stop scaling the label); web e2e (200% text size, boxes do not overlap, scrollWidth); Maestro at font scale 2 |
+| 4 TalkBack labels and "selected" | mobile test (role tab, label, selected state, labelled tab list); web: `aria-current` and axe in the e2e spec |
+| empty, error, offline | both screen tests; web e2e (empty texts, viewer line, offline banner) |
+| 2, 5 | `it.todo`, pending S4-Q2 |
+
+**Protected-list additions for this branch (S4-2):** `apps/web/test/STORY-073.calm-shell.test.tsx`; `apps/mobile/test/STORY-073.calm-shell.test.tsx`; `apps/mobile/test/helpers/rn-stub-s4.tsx` (same file as on S4-1); `e2e/web/STORY-073-calm-shell.spec.ts`; `e2e/mobile/STORY-073-calm-shell.yaml`.
 
 ## S4-3 The documents tables (STORY-057 AC1-4, STORY-059, STORY-058, STORY-092 AC3, STORY-070 AC1)
 

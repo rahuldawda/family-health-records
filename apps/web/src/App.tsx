@@ -8,6 +8,7 @@ import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
 import { FamilyFlow, clearKnownNames } from './FamilyFlow.tsx';
 import { useOnline } from './useOnline.ts';
+import { CalmHost } from './CalmHost.tsx';
 import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
@@ -274,11 +275,15 @@ export function App({ s }: { s: Services }) {
     const chosen = pick ?? look.mode;
     return <LookChoiceScreen variant="settings" selected={chosen} onSelect={setPick} onBack={() => navigate('/settings')} onSubmit={() => { void ui.choose(chosen); setPick(null); navigate('/'); }} />;
   }
+  // Calm: the three-tab shell replaces the Standard frame (STORY-073). Reports and Trends have no Standard page yet, so Standard shows Home for them.
+  // Calm has no More, Family or Activity: an address to one of them opens Calm Home. Settings stays reachable from the top bar.
+  const calmTab = route === 'settings' || route === 'settingsPrivacy' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
+  if (look.mode === 'calm' && calmTab) return <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} />;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity' || route === 'familyPerson') {
     return <AppNav route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
-  if (route === 'settings') return <SettingsScreen uiMode={look.mode} />;
+  if (route === 'settings') return <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
   return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
 }
