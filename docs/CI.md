@@ -170,7 +170,7 @@ consent), never by direct inserts. `seed_joined` = `maestro-seed.ts seed-joined`
 | Step | Seed before it | Sister must be | Why |
 |---|---|---|---|
 | 1. `STORY-095-api36-smoke` (English boot) | `seed_joined` | joined, with consent | the smoke flow signs in and expects Home; a non-member gets `invite_only` from the hook |
-| 2. `STORY-091-consent` | `seed_invites` | not joined (she joins at the end of this flow) | the flow runs the decline steps, then Back, re-tick, agree, join. `assert-joined.sh sister@example.test` afterwards needs exactly 1 auth user, 1 account, 1 profile, 1 membership and 2 consent records (`privacy_notice` and `family_visibility`, each with the seeded text version) |
+| 2. `STORY-091-consent` | `seed_invites` | not joined (she joins at the end of this flow) | the flow runs the decline steps, then Back, re-tick, agree, join. `assert-joined.sh sister@example.test` afterwards needs exactly 1 auth user, 1 account, 1 profile, 1 membership and 2 consent records (`privacy_notice` and `family_visibility`, each with its `CONSENT_VERSIONS` text version (imported from `packages/core`)) |
 | 3. `STORY-067-accept-invite` | `seed_invites` | not joined (she joins in this flow; the seed wipes the account step 2 created) | fresh valid invite plus a used one; leaves her joined |
 | 4. `STORY-085-google-signin` | none | joined (from step 3) | signs in as her, then as `stranger` and `cancel` |
 | 5. `STORY-078-app-lock` (PIN 1234 set and cleared around it) | none | joined | needs a signed-in member |
