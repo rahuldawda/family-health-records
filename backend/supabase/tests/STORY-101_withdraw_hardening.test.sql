@@ -2,7 +2,7 @@
 -- L17 (entries about a profile the reader cannot see are hidden), L18 (a demoted creator cannot undo). Shared fixture; synthetic people only.
 -- P_X (c7, adult) and P_K2 (ca, approved child) are managed by C (a2, caregiver). P_Y (c8) is an adult whose consent is already withdrawn.
 begin;
-select plan(37);
+select plan(38);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.h(t text) returns bytea language sql as $$ select sha256(convert_to(t, 'UTF8')) $$;
@@ -75,11 +75,12 @@ select is((select withdrawn_at from public.consent_records where subject_profile
 select is((select at from public.activity_log where action = 'consent_withdraw' and profile_id = '00000000-0000-0000-0000-0000000000f3'), '2026-12-01 10:00:00+00'::timestamptz, 'STORY-101 L15 and the entry carries the stored time');
 select is(pg_temp.w(:'o', :'pk2', '2026-12-20 10:00:00+00'), 'ok', 'STORY-101 (setup) the owner withdraws P_K2 at t');
 
--- ---------- L17: other entries about a profile the reader cannot see are hidden
+-- ---------- L17 dropped (STORY-071 AC5): other entries about a profile the reader cannot see stay visible, nameless; consent_withdraw and consent_undo stay owner and creator only (H1)
 insert into public.activity_log (group_id, actor_account_id, action, profile_id, at) values
   ('00000000-0000-0000-0000-0000000000b1', :'o', 'view', :'pk2', '2026-12-20 10:00:00+00'),
   ('00000000-0000-0000-0000-0000000000b1', :'o', 'view', :'px', '2026-12-20 10:00:00+00');
-select is(pg_temp.log_seen(:'m', :'pk2', 'view'), 0, 'STORY-101 L17 a member reads no `view` entry about the withdrawn P_K2');
+select is(pg_temp.log_seen(:'m', :'pk2', 'view'), 1, 'STORY-101 L17 dropped: a member reads the `view` entry about the withdrawn P_K2 (STORY-071 AC5)');
+select is(pg_temp.log_seen(:'m', :'pk2', 'consent_withdraw'), 0, 'STORY-101 H1 but the same member reads no consent_withdraw entry about P_K2');
 select is(pg_temp.log_seen(:'o', :'pk2', 'view'), 1, 'STORY-101 L17 the owner still reads it');
 select is(pg_temp.log_seen(:'c', :'pk2', 'view'), 1, 'STORY-101 L17 so does the creator');
 select is(pg_temp.log_seen(:'m', :'px', 'view'), 1, 'STORY-101 L17 (control) an entry about a visible profile (P_X, live again) is read by a member');
