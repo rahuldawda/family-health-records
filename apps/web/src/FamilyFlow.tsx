@@ -5,7 +5,7 @@ import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
-  type ActivityEntryView, type FamilyApi, type FamilyView, type OpenInviteRow,
+  type ActivityEntryView, personPage, type FamilyApi, type FamilyView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
 import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
@@ -15,6 +15,8 @@ import { FamilyScreen } from './FamilyScreen.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
 import { NotAllowedNotice } from './NotAllowedNotice.tsx';
+import { PersonScreen } from './PersonScreen.tsx';
+import { WithdrawConsentDialog } from './WithdrawConsentDialog.tsx';
 import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { PeopleAndRolesScreen } from './PeopleAndRolesScreen.tsx';
@@ -27,13 +29,15 @@ import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
-type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
+type Sub = { k: 'form' } | { k: 'agree'; draft: Draft; undoFor?: string } | { k: 'child'; draft: Draft; undoFor?: string } | { k: 'withdraw'; preview: WithdrawalPreview | null; status: 'idle' | 'working' | 'failed' | 'done' } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
 const PAGE = 50;
 
 export interface FamilyFlowProps {
   api: FamilyApi;
   token: () => Promise<string | null>;
   route: RouteName;
+  /** The profile id of /family/person/<id>. */
+  personId?: string | null;
   online?: boolean;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
@@ -58,6 +62,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [doneName, setDoneName] = useState<string | null>(null);
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recorded, setRecorded] = useState<ReadonlySet<string>>(new Set());
+  const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
@@ -68,8 +74,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const token = await getToken();
     const me = token ? accountIdFromToken(token) : null;
     const r = token && me ? await api.loadFamilyRows(token) : null;
-    if (!r || !r.ok || !me) { setLoadOffline(r !== null && !r.ok && r.code === 'offline'); setFam('failed'); return; }
-    setFam(buildFamily(r, me, todayInIndia(new Date())));
+    if (!token || !r || !r.ok || !me) { setLoadOffline(r !== null && !r.ok && r.code === 'offline'); setFam('failed'); return; }
+    const [mine, gone] = await Promise.all([api.recordedProfiles(token), api.listWithdrawn(token)]);
+    const list = gone.ok ? gone.withdrawn : [];
+    const built = buildFamily(r, me, todayInIndia(new Date()));
+    setRecorded(new Set(mine)); setWithdrawn(list);
+    setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
   }, [api, getToken]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
@@ -106,13 +116,20 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const canAdd = isOwner || f.role === 'caregiver';
   const toList = () => { void load(); navigate('/family'); };
   const toMore = () => navigate('/more');
+  const toPerson = (id: string) => { void load(); setSub({ k: 'form' }); setBusy('idle'); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setNotParent(false); setLeftWithout(null); navigate(`/family/person/${id}`); };
   const ownerRoute = route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites';
   if (ownerRoute && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
   if (route === 'familyAdd' && !canAdd) return <NotAllowedNotice onBack={toList} />;
 
-  const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
+  const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }, undoFor?: string) => {
     setBusy('working');
     const token = await getToken();
+    if (undoFor) {
+      // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10).
+      const u = token ? await api.undoWithdrawal(token, { profileId: undoFor, method: consent.method, attested: true }) : null;
+      if (u && u.ok) toPerson(undoFor); else setBusy('failed');
+      return;
+    }
     const r = token ? await api.createProfile(token, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }) : null;
     if (r && r.ok) toList(); else setBusy('failed');
   };
@@ -121,29 +138,72 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return token ? (await fn(token)).ok : false;
   };
 
+  const agreeScreen = (d: Draft, undoFor?: string) => (
+    <RecordAgreementScreen
+      name={d.full_name} online={online} status={busy === 'working' ? 'saving' : busy} capacityTicked={ticks.capacity} agreedTicked={ticks.agreed} method={method} notSaved={leftWithout} undo={!!undoFor}
+      showText={reading} onRead={() => setReading(true)} onCloseText={() => setReading(false)}
+      onCapacity={(on) => setTicks({ ...ticks, capacity: on })} onAgreed={(on) => setTicks({ ...ticks, agreed: on })} onMethod={setMethod}
+      onSave={() => { if (method) void create(d, { textVersion: CONSENT_VERSIONS.managed_adult, method }, undoFor); }}
+      onBack={() => setLeftWithout(ticks.capacity ? 'other' : 'capacity')} onOk={undoFor ? () => toPerson(undoFor) : toList}
+    />
+  );
+  const childScreen = (d: Draft, undoFor?: string) => (
+    <ChildConsentScreen
+      childName={d.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent} undo={!!undoFor}
+      onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
+      onAgree={() => void create(d, { textVersion: CONSENT_VERSIONS.parental, method: 'button' }, undoFor)}
+      // Cancel never saves. When the person is the parent (ticked) it goes straight back; when not, the page says who to ask (add), or that the withdrawal stands (undo).
+      onCancel={() => { if (undoFor) setNotParent(true); else if (ticks.parent) toList(); else setNotParent(true); }} onOk={undoFor ? () => toPerson(undoFor) : toList}
+    />
+  );
+  if (route === 'familyPerson') {
+    const person = p.personId ? f.people.find((x) => x.id === p.personId) : undefined;
+    if (!person) return <PersonScreen person={{ id: '', name: '', age: 0, hasLogin: false }} status="no_permission" canWithdraw={false} canUndo={false} withdrawal={null} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={toList} onRetry={() => {}} />;
+    if (sub.k === 'agree' && sub.undoFor) return agreeScreen(sub.draft, sub.undoFor);
+    if (sub.k === 'child' && sub.undoFor) return childScreen(sub.draft, sub.undoFor);
+    const page = personPage(f, person, recorded, withdrawn.find((w) => w.profileId === person.id));
+    const w = withdrawn.find((x) => x.profileId === person.id);
+    const kind = person.age >= 18 ? 'adult' : 'child';
+    const draft: Draft = { full_name: person.name, date_of_birth: '', relationship: 'other' };
+    const withdraw = sub.k === 'withdraw' ? sub : null;
+    return (
+      <>
+        <PersonScreen
+          person={{ id: person.id, name: person.name, age: person.age, relationship: person.relationship, hasLogin: person.hasSignIn, waiting: person.waiting }} online={online} now={new Date().toISOString()}
+          canWithdraw={page.canWithdraw} withdrawal={w ? { undoUntil: w.undoUntil, deleteBy: w.deleteBy } : null} canUndo={page.canUndo}
+          onWithdraw={() => {
+            setSub({ k: 'withdraw', preview: null, status: 'idle' });
+            void (async () => {
+              const token = await getToken();
+              const r = token ? await api.previewWithdrawal(token, person.id) : null;
+              setSub(r && r.ok ? { k: 'withdraw', preview: r.preview, status: 'idle' } : { k: 'withdraw', preview: null, status: 'failed' });
+            })();
+          }}
+          onUndo={() => setSub(kind === 'child' ? { k: 'child', draft, undoFor: person.id } : { k: 'agree', draft, undoFor: person.id })}
+          onBack={toList} onRetry={() => void load()}
+        />
+        {withdraw ? (
+          <WithdrawConsentDialog
+            name={person.name} kind={kind} dates={withdraw.preview} hasOpenInvite={withdraw.preview?.hasOpenInvite ?? false} online={online}
+            state={withdraw.status === 'working' ? 'saving' : withdraw.status === 'failed' ? 'error' : withdraw.status === 'done' ? 'done' : 'ready'}
+            onCancel={() => setSub({ k: 'form' })} onDone={toList}
+            onConfirm={() => {
+              setSub({ ...withdraw, status: 'working' });
+              void (async () => {
+                const token = await getToken();
+                const r = token ? await api.withdrawConsent(token, person.id) : null;
+                if (r && r.ok) { setSub({ k: 'withdraw', preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); }
+                else setSub({ k: 'withdraw', preview: withdraw.preview, status: 'failed' });
+              })();
+            }}
+          />
+        ) : null}
+      </>
+    );
+  }
   if (route === 'familyAdd') {
-    if (sub.k === 'agree') {
-      const d = sub.draft;
-      return (
-        <RecordAgreementScreen
-          name={d.full_name} online={online} status={busy === 'working' ? 'saving' : busy} capacityTicked={ticks.capacity} agreedTicked={ticks.agreed} method={method} notSaved={leftWithout}
-          showText={reading} onRead={() => setReading(true)} onCloseText={() => setReading(false)}
-          onCapacity={(on) => setTicks({ ...ticks, capacity: on })} onAgreed={(on) => setTicks({ ...ticks, agreed: on })} onMethod={setMethod}
-          onSave={() => { if (method) void create(d, { textVersion: CONSENT_VERSIONS.managed_adult, method }); }}
-          onBack={() => setLeftWithout(ticks.capacity ? 'other' : 'capacity')} onOk={toList}
-        />
-      );
-    }
-    if (sub.k === 'child') {
-      const d = sub.draft;
-      return (
-        <ChildConsentScreen
-          childName={d.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
-          onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
-          onAgree={() => void create(d, { textVersion: CONSENT_VERSIONS.parental, method: 'button' })} onCancel={() => { if (ticks.parent) toList(); else setNotParent(true); }} onOk={toList}
-        />
-      );
-    }
+    if (sub.k === 'agree') return agreeScreen(sub.draft);
+    if (sub.k === 'child') return childScreen(sub.draft);
     return (
       <AddPersonScreen
         today={todayInIndia(new Date())} online={online} onBack={toList}
@@ -229,7 +289,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     <>
       <FamilyScreen
         role={f.role} people={f.people} online={online} onBack={toMore}
-        onOpenPerson={() => {}} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
+        onOpenPerson={(id) => navigate(`/family/person/${id}`)} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
         onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => setNotice(t('family.list.leaveRequests.soon'))} onLeave={() => setNotice(t('family.list.leave.soon'))}
       />
       <p className="note family-notice" role="status" data-testid="family-notice">{notice ?? ''}</p>

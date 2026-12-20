@@ -1,0 +1,24 @@
+-- Slice 4 fixture: documents on top of the shared RLS fixture (STORY-058 "Shared RLS fixture", from slice 4 on). Included with `\ir fixtures/rls_documents.psql`
+-- AFTER `\ir fixtures/rls_fixture.psql`. Not named *.sql, for the reason given there. Synthetic data only; rolled back with the including test.
+-- The rows are inserted as the table owner, so no client policy applies and `uploaded_by` is kept as given (the insert trigger only overwrites it for a signed-in caller).
+-- Each document has one page and one pending lab value (contract: docs/testing/SLICE4_ACCEPTANCE.md S4-3, "columns the tests rely on").
+--   D_M_M d1: P_M by M      D_M_C d2: P_M by C      D_X_C d3: P_X by C      D_X_O d4: P_X by O      D_V_C d5: P_V by C      D_2 d6: P_O2 by O2
+--   and three the story's list lacks, for the hidden-profile cells 14-16 and the child rows:
+--   D_Y_C d7: P_Y (adult, consent withdrawn) by C      D_K_C d8: P_K (child waiting for approval) by C      D_K2_C d9: P_K2 (approved child) by C
+-- Profile ids c1..ca and account ids a1..a6 are those of rls_fixture.psql. Document ids ...d1 to ...d9, lab value ids ...e1 to ...e9.
+insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes) values
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000a3', repeat('1', 64), repeat('a', 64), 'application/pdf', 1001),
+  ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000a2', repeat('2', 64), repeat('b', 64), 'application/pdf', 1002),
+  ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', '00000000-0000-0000-0000-0000000000a2', repeat('3', 64), repeat('c', 64), 'application/pdf', 1003),
+  ('00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000c7', '00000000-0000-0000-0000-0000000000a1', repeat('4', 64), repeat('d', 64), 'application/pdf', 1004),
+  ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-0000000000a2', repeat('5', 64), repeat('e', 64), 'application/pdf', 1005),
+  ('00000000-0000-0000-0000-0000000000d6', '00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000a5', repeat('6', 64), repeat('f', 64), 'application/pdf', 1006),
+  ('00000000-0000-0000-0000-0000000000d7', '00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000a2', repeat('7', 64), repeat('0', 64), 'application/pdf', 1007),
+  ('00000000-0000-0000-0000-0000000000d8', '00000000-0000-0000-0000-0000000000c9', '00000000-0000-0000-0000-0000000000a2', repeat('8', 64), repeat('9', 64), 'application/pdf', 1008),
+  ('00000000-0000-0000-0000-0000000000d9', '00000000-0000-0000-0000-0000000000ca', '00000000-0000-0000-0000-0000000000a2', repeat('9', 64), repeat('8', 64), 'application/pdf', 1009);
+insert into public.document_pages (document_id, page_no)
+  select id, 1 from public.documents;
+insert into public.lab_values (id, document_id, profile_id, raw_text)
+  select ('00000000-0000-0000-0000-0000000000e' || substr(id::text, 36, 1))::uuid, id, profile_id, 'Synthetic value' from public.documents;
+-- the shared fixture promises an empty activity log; the document insert trigger (STORY-070 AC1) wrote entries for the rows above
+delete from public.activity_log;

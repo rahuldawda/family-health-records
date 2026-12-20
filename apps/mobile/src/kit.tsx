@@ -165,15 +165,16 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled, icon }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string }) {
+export function Button({ kind, label, onPress, testID, disabled, icon, danger }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean }) {
   const c = useColors();
-  const bg = kind === 'primary' ? c.primary : 'transparent';
-  const fg = kind === 'primary' ? c.onPrimary : c.primary;
+  const accent = danger ? c.error : c.primary;
+  const bg = kind === 'primary' ? accent : 'transparent';
+  const fg = kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled ? undefined : onPress}
-      style={[styles.button, { flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : c.primary, opacity: disabled ? 0.7 : 1 }]}
+      style={[styles.button, { flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent, opacity: disabled ? 0.7 : 1 }]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>

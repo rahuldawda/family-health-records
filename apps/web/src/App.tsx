@@ -17,7 +17,7 @@ import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
 import { portFromReturn, type GoogleReturn, type Intent } from './google-redirect.ts';
 import { DeleteAccountPage, PolicyPage } from './PublicPages.tsx';
-import { navigate, useRoute } from './router.ts';
+import { navigate, personIdOf, useRoute } from './router.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 
@@ -234,8 +234,8 @@ export function App({ s }: { s: Services }) {
     );
   }
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
-  if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity') {
-    return <AppNav route={route} online={online}><FamilyFlow key={route} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
+  if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity' || route === 'familyPerson') {
+    return <AppNav route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
   if (route === 'settings') return <SettingsScreen />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
