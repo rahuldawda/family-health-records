@@ -143,6 +143,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
   test('STORY-101 AC9 offline the page stays and Withdraw says "Needs a connection"; a failed call says "Nothing was changed. Try again." and changes nothing', async ({ page, context }) => {
     await signInAs(page, 'owner');
     await open(page, nani);
+    await expect(page.getByTestId('person-withdraw')).toBeVisible(); // loaded before going offline (readiness wait)
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await expect(page.getByTestId('person-withdraw')).toHaveAttribute('aria-disabled', 'true');
