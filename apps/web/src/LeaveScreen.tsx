@@ -33,7 +33,8 @@ export function LeaveScreen(p: LeaveScreenProps) {
     return (
       <main className="page">
         {back}
-        <PageTitle testId="leave-title">{t('family.leave.title')}</PageTitle>
+        <PageTitle key="owner" testId="leave-title">{t('family.leave.title')}</PageTitle>
+        <p>{t('family.leave.ownerLead')}</p>
         <p data-testid="leave-owner-note">{t('family.leave.ownerNote')}</p>
         <button type="button" className="btn btn-primary" data-testid="leave-transfer" onClick={p.onTransfer}>{t('family.roles.transfer')}</button>
       </main>
@@ -43,7 +44,7 @@ export function LeaveScreen(p: LeaveScreenProps) {
     return (
       <main className="page">
         {back}
-        <PageTitle testId="leave-title">{t('family.leave.title')}</PageTitle>
+        <PageTitle key="pending" testId="leave-title">{t('family.leave.title')}</PageTitle>
         <p className="banner" role="status" data-testid="leave-pending">{t('family.leave.pending')}</p>
         <p className="note">{t('family.leave.pendingNote')}</p>
         {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="leave-banner">{t('family.nothingChanged')}</p> : null}
@@ -57,7 +58,7 @@ export function LeaveScreen(p: LeaveScreenProps) {
   return (
     <main className="page">
       {back}
-      <PageTitle testId="leave-title">{t('family.leave.title')}</PageTitle>
+      <PageTitle key="form" testId="leave-title">{t('family.leave.title')}</PageTitle>
       {p.declined ? <p className="banner" role="status" data-testid="leave-declined">{t('family.leave.declined')}</p> : null}
       <div className="leave-columns">
         <section className="leave-card" aria-labelledby="leave-goes-h">

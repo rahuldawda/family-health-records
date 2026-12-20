@@ -132,7 +132,8 @@
       "declined": "Your request was declined",
       "ownerNote": "Make someone else the owner first",
       "cancelRequest": "Cancel request",
-      "cancelling": "Cancelling..."
+      "cancelling": "Cancelling...",
+      "ownerLead": "You are the owner."
     },
     "requests": {
       "title": "Leave requests",
@@ -147,8 +148,11 @@
       "decline": "Decline",
       "approveConfirm": "Approve and move? This cannot be undone.",
       "approveYes": "Approve and move",
-      "working": "Working...",
-      "declined": "Declined"
+      "declined": "Declined",
+      "approving": "Approving...",
+      "declining": "Declining...",
+      "goesNone": "Goes with {{name}}: no reports yet. Their medicines, insurance and emergency card go too.",
+      "staysNone": "Stays here: no reports {{name}} added for others."
     },
     "remove": {
       "cta": "Remove from family",

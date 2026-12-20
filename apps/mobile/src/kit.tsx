@@ -166,13 +166,13 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
 
 type Kind = 'primary' | 'outlined' | 'text' | 'danger';
 /** `danger` is the outlined button in the error colour (Remove from family): never filled, so a filled button stays the safe main action. */
-export function Button({ kind, label, onPress, testID, disabled, icon }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string }) {
+export function Button({ kind, label, onPress, testID, disabled, icon, hint }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const c = useColors();
   const bg = kind === 'primary' ? c.primary : 'transparent';
   const fg = kind === 'primary' ? c.onPrimary : kind === 'danger' ? c.error : c.primary;
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
+      accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled ? undefined : onPress}
       style={[styles.button, { flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'danger' ? c.error : c.primary, opacity: disabled ? 0.7 : 1 }]}
     >

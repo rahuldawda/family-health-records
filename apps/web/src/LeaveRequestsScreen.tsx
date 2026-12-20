@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { todayInIndia } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { ModalDialog } from './ModalDialog.tsx';
 
 export interface LeaveRequestItem { id: string; name: string; requestedAt: string; goes: number; stays: number }
 export interface LeaveRequestsScreenProps {
@@ -9,6 +10,9 @@ export interface LeaveRequestsScreenProps {
   /** The request the owner is being asked to confirm. Approving moves a person's page out of the family for good, so it asks once. */
   confirmId?: string | null;
   busy?: 'idle' | 'working' | 'failed';
+  /** While busy: which request and which answer, so only that button changes its words. */
+  workingId?: string;
+  action?: 'approve' | 'decline';
   online?: boolean;
   /** The owner has just declined a request. */
   declined?: boolean;
@@ -26,6 +30,8 @@ export function LeaveRequestsScreen(p: LeaveRequestsScreenProps) {
   const busy = p.busy ?? 'idle';
   const working = busy === 'working';
   const off = !online || working;
+  // Each button is named by who asks ('<Name> asks to leave'), and by the offline reason when there is one.
+  const describedBy = (id: string) => [`leave-asks-${id}`, !online ? 'requests-reason-text' : null].filter(Boolean).join(' ');
   const confirming = p.requests.find((r) => r.id === p.confirmId) ?? null;
   return (
     <main className="page">
@@ -37,24 +43,24 @@ export function LeaveRequestsScreen(p: LeaveRequestsScreenProps) {
       <ul className="rows">
         {p.requests.map((r) => (
           <li key={r.id} className="leave-request" data-testid={`leave-request-${r.id}`}>
-            <strong>{t('family.requests.asks', { name: r.name })}</strong> <span className="note">{t('family.requests.on', { date: formatDate(todayInIndia(new Date(r.requestedAt))) })}</span>
-            <p>{t('family.requests.goes', { name: r.name, count: r.goes })}</p>
-            <p>{t('family.requests.stays', { name: r.name, count: r.stays })}</p>
-            <button type="button" className="btn btn-primary" data-testid={`leave-approve-${r.id}`} aria-disabled={off} onClick={() => { if (!off) p.onApprove(r.id); }}>{t('family.requests.approve')}</button>
-            <button type="button" className="btn btn-outlined" data-testid={`leave-decline-${r.id}`} aria-disabled={off} onClick={() => { if (!off) p.onDecline(r.id); }}>{t('family.requests.decline')}</button>
+            <strong id={`leave-asks-${r.id}`}>{t('family.requests.asks', { name: r.name })}</strong> <span className="note">{t('family.requests.on', { date: formatDate(todayInIndia(new Date(r.requestedAt))) })}</span>
+            <p>{r.goes === 0 ? t('family.requests.goesNone', { name: r.name }) : t('family.requests.goes', { name: r.name, count: r.goes })}</p>
+            <p>{r.stays === 0 ? t('family.requests.staysNone', { name: r.name }) : t('family.requests.stays', { name: r.name, count: r.stays })}</p>
+            <button type="button" className="btn btn-primary" data-testid={`leave-approve-${r.id}`} aria-disabled={off} aria-describedby={describedBy(r.id)} onClick={() => { if (!off) p.onApprove(r.id); }}>{t('family.requests.approve')}</button>
+            <button type="button" className="btn btn-outlined" data-testid={`leave-decline-${r.id}`} aria-disabled={off} aria-describedby={describedBy(r.id)} onClick={() => { if (!off) p.onDecline(r.id); }}>{working && p.workingId === r.id && p.action === 'decline' ? t('family.requests.declining') : t('family.requests.decline')}</button>
           </li>
         ))}
       </ul>
-      {!online && p.requests.length > 0 ? <p className="note" data-testid="requests-reason">{t('family.needsConnection')}</p> : null}
+      {!online && p.requests.length > 0 ? <p id="requests-reason-text" className="note" data-testid="requests-reason">{t('family.needsConnection')}</p> : null}
       {confirming ? (
-        <div className="dialog">
-          <div className="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="leave-approve-text" onKeyDown={(e) => { if (e.key === 'Escape') p.onCancelApprove(); }}>
+        <ModalDialog labelledBy="leave-approve-text" onCancel={p.onCancelApprove} returnFocusTo={`leave-approve-${confirming.id}`}>
+          <>
             <h2>{t('family.requests.asks', { name: confirming.name })}</h2>
             <p id="leave-approve-text" data-testid="leave-approve-text">{t('family.requests.approveConfirm')}</p>
             <button type="button" className="btn btn-outlined" data-testid="leave-approve-cancel" autoFocus onClick={p.onCancelApprove}>{t('common.cancel')}</button>
-            <button type="button" className="btn btn-primary" data-testid="leave-approve-yes" aria-disabled={off} onClick={() => { if (!off) p.onConfirmApprove(); }}>{working ? t('family.requests.working') : t('family.requests.approveYes')}</button>
-          </div>
-        </div>
+            <button type="button" className="btn btn-primary" data-testid="leave-approve-yes" aria-disabled={off} onClick={() => { if (!off) p.onConfirmApprove(); }}>{working && p.action === 'approve' ? t('family.requests.approving') : t('family.requests.approveYes')}</button>
+          </>
+        </ModalDialog>
       ) : null}
     </main>
   );

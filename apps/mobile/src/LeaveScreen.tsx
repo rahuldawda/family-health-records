@@ -32,6 +32,7 @@ export function LeaveScreen(p: LeaveScreenProps) {
     return (
       <Screen header={header} footer={<Button kind="primary" testID="leave-transfer" label={t('family.roles.transfer')} onPress={p.onTransfer} />}>
         <Title testID="leave-title">{t('family.leave.title')}</Title>
+        <Body>{t('family.leave.ownerLead')}</Body>
         <Body testID="leave-owner-note">{t('family.leave.ownerNote')}</Body>
       </Screen>
     );

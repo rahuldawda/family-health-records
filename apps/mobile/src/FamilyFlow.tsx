@@ -68,7 +68,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [leave, setLeave] = useState<LeaveView | 'failed' | null>(null);
   const [asking, setAsking] = useState<'idle' | 'working' | 'failed'>('idle');
   const [removing, setRemoving] = useState<{ id: string; status: 'idle' | 'working' | 'failed' } | null>(null);
-  const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean }>({ confirmId: null, busy: 'idle', declined: false });
+  const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean; id?: string; action?: 'approve' | 'decline' }>({ confirmId: null, busy: 'idle', declined: false });
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
@@ -205,7 +205,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (step.k === 'requests') {
     if (leave === null || leave === 'failed') return leaveGate;
     const decide = (id: string, approve: boolean) => {
-      setDeciding((d) => ({ ...d, busy: 'working', declined: false }));
+      setDeciding((d) => ({ ...d, busy: 'working', declined: false, id, action: approve ? 'approve' : 'decline' }));
       void withToken((tk) => api.decideLeave(tk, { requestId: id, approve })).then(async (r) => {
         // A request that is no longer waiting (decided elsewhere, or the person left) is simply gone from the list after the reload.
         if (r.ok || r.code === 'not_pending' || r.code === 'not_found') { setDeciding({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); } else setDeciding((d) => ({ ...d, busy: 'failed' }));
@@ -213,7 +213,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     };
     return (
       <LeaveRequestsScreen
-        requests={leave.forOwner} confirmId={deciding.confirmId} busy={deciding.busy} online={online} declined={deciding.declined} onBack={toList}
+        requests={leave.forOwner} confirmId={deciding.confirmId} busy={deciding.busy} workingId={deciding.id} action={deciding.action} online={online} declined={deciding.declined} onBack={toList}
         onApprove={(id) => setDeciding({ confirmId: id, busy: 'idle', declined: false })} onCancelApprove={() => setDeciding((d) => ({ ...d, confirmId: null, busy: 'idle' }))}
         onConfirmApprove={() => { if (deciding.confirmId) decide(deciding.confirmId, true); }} onDecline={(id) => decide(id, false)}
       />

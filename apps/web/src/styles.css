@@ -170,3 +170,8 @@ body { overflow-wrap: anywhere; }
 .leave-card h2 { margin-top: 0; }
 .leave-request { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-outline-variant); }
 @media (min-width: 48rem) { .leave-columns { grid-template-columns: 1fr 1fr; } }
+
+/* native modal dialogs (STORY-068, STORY-069) */
+.dialog-native { box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); max-width: 32rem; max-height: 100%; overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-on-surface); }
+.dialog-native::backdrop { background: rgba(0, 0, 0, 0.4); }
+.dialog-native h2 { margin-top: 0; }

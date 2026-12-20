@@ -154,3 +154,28 @@ describe('STORY-069 the owner removes a member', () => {
     expect(pageText(render(<RemoveMemberDialog name="Mina" onCancel={noop} onConfirm={noop} />, 'en-XA'))).not.toContain('cannot be undone');
   });
 });
+
+describe('STORY-068 review fixes (B1, B2, minor 1-5)', () => {
+  const requests = [{ id: 'r1', name: 'Mina Member', requestedAt: '2026-12-20T10:00:00Z', goes: 0, stays: 0 }];
+  const screen = (o: Record<string, unknown> = {}) => render(<LeaveRequestsScreen requests={requests} onApprove={noop} onConfirmApprove={noop} onCancelApprove={noop} onDecline={noop} {...o} />);
+  it('STORY-068 FS-8 with no reports the row uses no-report wording, not "0 reports"', () => {
+    const row = text(byId(screen(), 'leave-request-r1'));
+    expect(row).toContain('Goes with Mina Member: no reports yet.');
+    expect(row).toContain('Stays here: no reports Mina Member added for others.');
+    expect(row).not.toContain('0 reports');
+  });
+  it('STORY-068 FS-8 working words: Approve and move says "Approving...", only the working row\'s Decline says "Declining..."', () => {
+    expect(text(byId(screen({ confirmId: 'r1', busy: 'working', workingId: 'r1', action: 'approve' }), 'leave-approve-yes'))).toBe('Approving...');
+    expect(text(byId(screen({ busy: 'working', workingId: 'r1', action: 'decline' }), 'leave-decline-r1'))).toBe('Declining...');
+    expect(text(byId(screen({ busy: 'working', workingId: 'other', action: 'decline' }), 'leave-decline-r1'))).toBe('Decline');
+  });
+  it('STORY-068 FS-8 each row names who asks', () => {
+    const html = screen();
+    expect(html).toContain('Mina Member asks to leave');
+  });
+  it('STORY-068 AC8 the owner is told "You are the owner." and then "Make someone else the owner first" (own element, so the note stays exact)', () => {
+    const html = leave({ isOwner: true });
+    expect(pageText(html)).toContain('You are the owner.');
+    expect(text(byId(html, 'leave-owner-note'))).toBe('Make someone else the owner first');
+  });
+});

@@ -65,7 +65,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [leave, setLeave] = useState<LeaveView | 'failed' | null>(null);
   const [asking, setAsking] = useState<'idle' | 'working' | 'failed'>('idle');
   const [removing, setRemoving] = useState<{ id: string; status: 'idle' | 'working' | 'failed' } | null>(null);
-  const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean }>({ confirmId: null, busy: 'idle', declined: false });
+  const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean; id?: string; action?: 'approve' | 'decline' }>({ confirmId: null, busy: 'idle', declined: false });
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
@@ -200,17 +200,17 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (route === 'familyRequests') {
     if (leave === null || leave === 'failed') return leaveGate();
     const decide = (id: string, approve: boolean) => {
-      setDeciding((d) => ({ ...d, busy: 'working', declined: false }));
+      setDeciding((d) => ({ ...d, busy: 'working', declined: false, id, action: approve ? 'approve' : 'decline' }));
       void (async () => {
         const token = await getToken();
         const r = token ? await api.decideLeave(token, { requestId: id, approve }) : null;
         // A request that is no longer waiting (decided elsewhere, or the person left) is simply gone from the list after the reload.
-        if (r && (r.ok || r.code === 'not_pending' || r.code === 'not_found')) { setDeciding({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); } else setDeciding((d) => ({ ...d, busy: 'failed' }));
+        if (r && (r.ok || r.code === 'not_pending' || r.code === 'not_found')) { setDeciding({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); document.querySelector<HTMLElement>('h1')?.focus(); } else setDeciding((d) => ({ ...d, busy: 'failed' }));
       })();
     };
     return (
       <LeaveRequestsScreen
-        requests={leave.forOwner} confirmId={deciding.confirmId} busy={deciding.busy} online={online} declined={deciding.declined} onBack={toList}
+        requests={leave.forOwner} confirmId={deciding.confirmId} busy={deciding.busy} workingId={deciding.id} action={deciding.action} online={online} declined={deciding.declined} onBack={toList}
         onApprove={(id) => setDeciding({ confirmId: id, busy: 'idle', declined: false })} onCancelApprove={() => setDeciding((d) => ({ ...d, confirmId: null, busy: 'idle' }))}
         onConfirmApprove={() => { if (deciding.confirmId) decide(deciding.confirmId, true); }} onDecline={(id) => decide(id, false)}
       />
@@ -231,14 +231,14 @@ export function FamilyFlow(p: FamilyFlowProps) {
         ) : null}
         {removeTarget && removing ? (
           <RemoveMemberDialog
-            name={removeTarget.name} online={online} status={removing.status} onCancel={() => setRemoving(null)}
+            name={removeTarget.name} returnFocusTo={`roles-member-${removeTarget.id}`} online={online} status={removing.status} onCancel={() => setRemoving(null)}
             onConfirm={() => {
               setRemoving({ id: removeTarget.id, status: 'working' });
               void (async () => {
                 const token = await getToken();
                 const r = token ? await api.removeMember(token, { accountId: removeTarget.id }) : null;
                 // Already gone (not_found) is the answer the owner wanted: the reload shows the list as it is.
-                if (r && (r.ok || r.code === 'not_found')) { setRemoving(null); await load(); } else setRemoving({ id: removeTarget.id, status: 'failed' });
+                if (r && (r.ok || r.code === 'not_found')) { setRemoving(null); await load(); document.querySelector<HTMLElement>('h1')?.focus(); } else setRemoving({ id: removeTarget.id, status: 'failed' });
               })();
             }}
           />

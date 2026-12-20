@@ -10,6 +10,9 @@ export interface LeaveRequestsScreenProps {
   /** The request the owner is being asked to confirm. Approving moves a person's page out of the family for good, so it asks once. */
   confirmId?: string | null;
   busy?: 'idle' | 'working' | 'failed';
+  /** While busy: which request and which answer, so only that button changes its words. */
+  workingId?: string;
+  action?: 'approve' | 'decline';
   online?: boolean;
   /** The owner has just declined a request. */
   declined?: boolean;
@@ -39,10 +42,10 @@ export function LeaveRequestsScreen(p: LeaveRequestsScreenProps) {
         <View key={r.id} testID={`leave-request-${r.id}`}>
           <Heading>{t('family.requests.asks', { name: r.name })}</Heading>
           <Body muted>{t('family.requests.on', { date: formatDate(todayInIndia(new Date(r.requestedAt))) })}</Body>
-          <Body>{t('family.requests.goes', { name: r.name, count: r.goes })}</Body>
-          <Body>{t('family.requests.stays', { name: r.name, count: r.stays })}</Body>
-          <Button kind="primary" testID={`leave-approve-${r.id}`} label={t('family.requests.approve')} disabled={off} onPress={() => p.onApprove(r.id)} />
-          <Button kind="outlined" testID={`leave-decline-${r.id}`} label={t('family.requests.decline')} disabled={off} onPress={() => p.onDecline(r.id)} />
+          <Body>{r.goes === 0 ? t('family.requests.goesNone', { name: r.name }) : t('family.requests.goes', { name: r.name, count: r.goes })}</Body>
+          <Body>{r.stays === 0 ? t('family.requests.staysNone', { name: r.name }) : t('family.requests.stays', { name: r.name, count: r.stays })}</Body>
+          <Button kind="primary" testID={`leave-approve-${r.id}`} label={t('family.requests.approve')} hint={t('family.requests.asks', { name: r.name })} disabled={off} onPress={() => p.onApprove(r.id)} />
+          <Button kind="outlined" testID={`leave-decline-${r.id}`} label={working && p.workingId === r.id && p.action === 'decline' ? t('family.requests.declining') : t('family.requests.decline')} hint={t('family.requests.asks', { name: r.name })} disabled={off} onPress={() => p.onDecline(r.id)} />
         </View>
       ))}
       {confirming ? (
@@ -50,7 +53,7 @@ export function LeaveRequestsScreen(p: LeaveRequestsScreenProps) {
           <Heading>{t('family.requests.asks', { name: confirming.name })}</Heading>
           <Body testID="leave-approve-text">{t('family.requests.approveConfirm')}</Body>
           <Button kind="outlined" testID="leave-approve-cancel" label={t('common.cancel')} onPress={p.onCancelApprove} />
-          <Button kind="primary" testID="leave-approve-yes" label={working ? t('family.requests.working') : t('family.requests.approveYes')} disabled={off} onPress={p.onConfirmApprove} />
+          <Button kind="primary" testID="leave-approve-yes" label={working && p.action === 'approve' ? t('family.requests.approving') : t('family.requests.approveYes')} disabled={off} onPress={p.onConfirmApprove} />
         </Sheet>
       ) : null}
     </Screen>
