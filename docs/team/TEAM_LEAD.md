@@ -74,8 +74,8 @@ same shared files, test fixtures changed under other branches, and review rounds
 
 ## Report template (every agent's final message, at most 10 lines)
 The full report (evidence, log excerpts, every finding, what passed) goes in a file:
-`/tmp/claude-0/s/574278411399/scratchpad/reports/<agent-role>-<task>.md` (create the folder; one file per task, overwrite on a
-re-run). Reviewers' full notes go in the repo review docs as before. The message to the team lead is only:
+`<session scratchpad>/reports/<agent-role>-<task>.md`, a folder the team lead names in every brief (create it; one file per
+task, overwrite on a re-run). Reviewers' full notes go in the repo review docs as before. The message to the team lead is only:
 ```
 Result: <one line: done / blocked / approved / changes requested>
 Decision needed: <question, options, recommendation> (or "none")

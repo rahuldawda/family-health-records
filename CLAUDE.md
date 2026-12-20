@@ -30,6 +30,8 @@ About 15 family members in India, invite-only. Infrastructure budget: strictly $
 You can't ask the owner questions and you don't delegate further. If something blocks you,
 finish everything that isn't blocked, then put the question, the options and your
 recommendation at the top of your final report for the team lead.
+Keep your final message to at most 10 lines (Result, Decision needed, SHAs, Tests, Not run, Report path); write the full
+report to `<scratchpad>/reports/<role>-<task>.md` (the team lead names the folder in the brief). Template: docs/team/TEAM_LEAD.md, "Report template".
 
 ## Commands
 Node 26 (`.nvmrc`) and pnpm 12.30.1 (`npm i -g pnpm@12.30.1`; Node 26 has no corepack). Run from the
