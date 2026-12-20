@@ -227,10 +227,10 @@ describe('STORY-088 AC4, AC5, AC11 the job', () => {
     await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${pX}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral')`);
     const doc = await realDoc(w.C, pX);
     expect((await call('withdraw-consent', w.C, { profile_id: pX })).status).toBeLessThan(300);
-    await db.exec(`update public.consent_records set withdrawn_at = now() - interval '7 days' + interval '1 minute' where subject_profile_id = '${pX}'; update public.activity_log set at = now() - interval '7 days' + interval '1 minute' where profile_id = '${pX}'`);
+    await db.exec(`update public.consent_records set granted_at = now() - interval '9 days', withdrawn_at = now() - interval '7 days' + interval '1 minute' where subject_profile_id = '${pX}'; update public.activity_log set at = now() - interval '7 days' + interval '1 minute' where profile_id = '${pX}'`);
     await job();
     expect(await count(`select count(*) from public.profiles where id = '${pX}'`)).toBe(1);
-    await db.exec(`update public.consent_records set withdrawn_at = now() - interval '8 days' where subject_profile_id = '${pX}'`);
+    await db.exec(`update public.consent_records set granted_at = now() - interval '9 days', withdrawn_at = now() - interval '8 days' where subject_profile_id = '${pX}'`);
     expect(await (await job()).json()).toEqual({ processed: 1 });
     expect(await count(`select count(*) from public.profiles where id = '${pX}'`)).toBe(0);
     expect(await count(`select count(*) from public.documents where id = '${doc}'`)).toBe(0);

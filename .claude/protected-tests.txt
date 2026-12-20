@@ -313,3 +313,4 @@ packages/core/test/STORY-088.request-flow.test.ts
 # S4-10 managed profiles remain (STORY-088)
 backend/supabase/tests/STORY-088_managed_profiles_remain.test.sql
 docs/testing/s4/amend-s4-10-decisions.mjs
+docs/testing/s4/amend-s4-10-backdate.mjs

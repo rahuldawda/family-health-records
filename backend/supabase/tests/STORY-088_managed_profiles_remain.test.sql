@@ -72,7 +72,7 @@ update public.deletion_requests set requested_at = now() - interval '8 days', du
 select is(pg_temp.svc($$select public.purge_account(pg_temp.id('a7'), now())$$), 'true', 'STORY-088 AC5 the account is purged on day 8');
 select is((select count(*)::int from public.groups where id = pg_temp.id('b3')), 1, 'STORY-088 the family row stays while the two withdrawn people still wait for their purge');
 select is((select count(*)::int from public.profiles where group_id = pg_temp.id('b3')), 2, 'STORY-088 and so do the two profiles (STORY-101 removes them on its own timeline)');
-update public.consent_records set withdrawn_at = now() - interval '8 days' where subject_profile_id in (pg_temp.id('d1'), pg_temp.id('d2'));
+update public.consent_records set granted_at = least(granted_at, now() - interval '9 days'), withdrawn_at = now() - interval '8 days' where subject_profile_id in (pg_temp.id('d1'), pg_temp.id('d2'));
 select is(pg_temp.svc($$select public.purge_profile(pg_temp.id('d1'), now())$$), 'true', 'STORY-101 AC12 the first person is purged');
 select is((select count(*)::int from public.groups where id = pg_temp.id('b3')), 1, 'STORY-088 the family row stays while one person is left');
 select is(pg_temp.svc($$select public.purge_profile(pg_temp.id('d2'), now())$$), 'true', 'STORY-101 AC12 the last person is purged');
