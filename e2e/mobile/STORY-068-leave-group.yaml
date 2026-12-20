@@ -1,0 +1,43 @@
+# STORY-068 AC10 on Android: a member reads what goes with them and what stays, asks to leave, and sees "Waiting for the owner".
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE4_ACCEPTANCE.md section S4-5 (same ids as the web spec).
+# Harness: `seed-owner-family` plus two reports on sister's own page and one she added for another person; look chosen; stand-in identity sister.
+appId: dev.fhr.app
+name: STORY-068 ask to leave the family
+tags:
+  - slice4
+  - pr
+---
+- launchApp:
+    clearState: true
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- runFlow: subflows/open-family.yaml
+- scrollUntilVisible:
+    element:
+      id: family-leave
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: family-leave
+- assertVisible:
+    id: leave-title
+    text: "Leave the family"
+- assertVisible:
+    id: leave-goes
+    text: ".*2 reports.*"
+- assertVisible:
+    id: leave-stays
+    text: ".*Reports you added for other people stay with them.*"
+# Cancel asks nothing
+- tapOn:
+    id: leave-cancel
+- assertVisible:
+    id: family-leave
+- tapOn:
+    id: family-leave
+- tapOn:
+    id: leave-confirm
+- assertVisible:
+    id: leave-pending
+    text: "Waiting for the owner"
