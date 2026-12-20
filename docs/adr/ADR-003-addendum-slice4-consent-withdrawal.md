@@ -1,7 +1,7 @@
 # ADR-003 addendum: slice 4 consent withdrawal (STORY-101)
 
 Status: **Proposed** (draft by backend-engineer, 20 Dec 2026; the team lead accepts) · Amends ADR-003 · Stories: STORY-101 AC1-11, AC14 · Rules: CONSENT.md 4.1 ·
-Migration: `20261221040000_slice4_consent_withdrawal.sql` (PR S4-4) · Not here: the deletion job and its log clean-up (AC12, AC13, S4-10).
+Migration: `20261221080000_slice4_consent_withdrawal.sql` (PR S4-4) · Not here: the deletion job and its log clean-up (AC12, AC13, S4-10).
 
 ## Decision
 - **Functions** (SECURITY DEFINER, empty `search_path`, `service_role` only; Edge Functions `withdraw-consent` and `undo-consent-withdrawal` pass the verified account id):
@@ -26,7 +26,7 @@ A withdrawn profile stays visible only to the owner and its creator (`managed_by
 
 ## Security review of PR #19 (20 Dec 2026): H2, L15 to L18
 - **H2, no handover of a withdrawn profile.** `create_invite` (claim branch) answers `handover_invalid` and `redeem_invite` (claim branch) answers `invite_unusable` when the profile's managed consent is withdrawn
-  (helper `app.managed_consent_live`, migration `20261221040300`; nobody can execute it). "Live" here means: the profile has no managed record at all (the bootstrap founder's pre-made profile, STORY-086 AC8),
+  (helper `app.managed_consent_live`, migration `20261221080300`; nobody can execute it). "Live" here means: the profile has no managed record at all (the bootstrap founder's pre-made profile, STORY-086 AC8),
   or it has a live `managed_adult` or `parental` record. A child still waiting for approval is not blocked here; the `under_18` check answers it.
   **S4-10 must pick the profiles to delete by their withdrawn consent (a `managed_adult` or `parental` record with `withdrawn_at` set and none live), not by `account_id is null`.** If a profile with a withdrawn consent
   has an account anyway (it was handed over some other way), do not skip it silently: log the count only.
