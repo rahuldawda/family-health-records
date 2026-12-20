@@ -90,6 +90,10 @@
       "forNew": "New person",
       "under18": "This person could not join. They must be 18 or older. You can add them as a child instead.",
       "empty": "No open invites"
+    },
+    "removed": {
+      "title": "You are no longer in this family",
+      "body": "The owner removed you from this family. The reports saved on this phone have been removed."
     }
   }
 }

@@ -39,13 +39,11 @@
       "roles": "People and roles",
       "add": "Add a person",
       "leave": {
-        "label": "Leave the family",
-        "soon": "Leaving the family comes in a later update. For now, ask the owner."
+        "label": "Leave the family"
       },
       "leaveRequests": {
         "label": "Leave requests",
-        "withCount": "Leave requests {{n}}",
-        "soon": "Leave requests come in a later update."
+        "withCount": "Leave requests {{n}}"
       }
     },
     "roles": {
@@ -115,7 +113,47 @@
       "declined": "Declined. Nothing was kept."
     },
     "loading": "Loading family...",
-    "loadFailed": "We could not load your family. Try again."
+    "loadFailed": "We could not load your family. Try again.",
+    "leave": {
+      "title": "Leave the family",
+      "goesHeading": "What goes with you",
+      "goes_one": "Your page with {{count}} report on it. Its test results, medicines, insurance and emergency card go too.",
+      "goes_other": "Your page with {{count}} reports on it. Their test results, medicines, insurance and emergency card go too.",
+      "goesNone": "Your page goes with you. It has no reports on it yet. Its medicines, insurance and emergency card go too.",
+      "staysHeading": "What stays",
+      "stays_one": "Reports you added for other people stay with them. That is {{count}} report.",
+      "stays_other": "Reports you added for other people stay with them. That is {{count}} reports.",
+      "staysNone": "Reports you added for other people stay with them. You have not added any.",
+      "newFamily": "You will start a new family of your own.",
+      "confirm": "Ask to leave",
+      "working": "Asking...",
+      "pending": "Waiting for the owner",
+      "pendingNote": "You can keep using the app. The answer shows here and on the Family page.",
+      "declined": "Your request was declined",
+      "ownerNote": "Make someone else the owner first"
+    },
+    "requests": {
+      "title": "Leave requests",
+      "empty": "No leave requests",
+      "asks": "{{name}} asks to leave",
+      "on": "Asked on {{date}}",
+      "goes_one": "Goes with {{name}}: {{count}} report and their test results, medicines, insurance and emergency card.",
+      "goes_other": "Goes with {{name}}: {{count}} reports and their test results, medicines, insurance and emergency card.",
+      "stays_one": "Stays here: {{count}} report {{name}} added for others.",
+      "stays_other": "Stays here: {{count}} reports {{name}} added for others.",
+      "approve": "Approve",
+      "decline": "Decline",
+      "approveConfirm": "Approve and move? This cannot be undone.",
+      "approveYes": "Approve and move",
+      "working": "Working...",
+      "declined": "Declined"
+    },
+    "remove": {
+      "cta": "Remove from family",
+      "confirm": "Remove {{name}}? Their own reports go with them, as if they had left. Reports they added for others stay. This cannot be undone.",
+      "yes": "Remove",
+      "working": "Removing..."
+    }
   },
   "activity": {
     "title": "Activity",
