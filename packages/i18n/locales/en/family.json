@@ -46,7 +46,8 @@
       "empty": "No other members",
       "transfer": "Transfer ownership",
       "sheetTitle": "Role for {{name}}",
-      "close": "Close"
+      "close": "Close",
+      "changed": "{{name}} is now a {{role}}."
     },
     "transfer": {
       "title": "Transfer ownership",
