@@ -46,7 +46,7 @@ Opens from an invite link (WhatsApp) or after scanning a QR (STORY-067 AC-7). Be
 Handover invite (STORY-065): body "<Inviter first name> has kept <Name>'s reports for you. Join to take them over." (the person's first name is not returned by the preview; if the function does not return it, the line reads "<Inviter first name> has kept your reports for you.").
 Preview failure (offline, rate-limited): "We could not check this invite. Try again." with "Try again"; unknown, used or expired: SI-3.
 Keys: `m.signin.invite.title`, `.body`, `.bodyHandover`, `.role`, `.cta`, `.next`, `.notNow`.
-A11y: focus order title, body, role, Join, Not now.
+A11y: focus order title, body, role, the 18 line, Join, Not now (same as web).
 
 ### SI-3 Invite problem (one screen, variants; no hint whether a token existed)
 Variants: expired "This invite has expired; ask for a new one"; used "This invite has already been used"; unknown "This invite can't be used"; already a member "You're already in a family". Layout: error icon (`color.error`) + title in words, one sentence "Ask the person who invited you to send a new one." (not shown for already-a-member), main button "Back". Keys `m.signin.problem.expired|used|unknown|member`. Already-a-member is detected after Google sign-in and shows the same screen.

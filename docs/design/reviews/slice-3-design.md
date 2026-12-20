@@ -10,7 +10,33 @@ and the shared catalogue `packages/i18n/locales/en/*.json`. Sizes: everything he
 
 Evidence: spec reading only. Checklist item 7 (built UI against QA screenshots) applies at the build PRs.
 
-## Verdict: CHANGES NEEDED (3 blocking, 10 non-blocking)
+## Verdict: APPROVED (second pass, `int/s3` at `2ee2dd3`; 0 blocking, 0 open)
+
+Second pass, 20 Dec 2026: a diff check of `06f6ac1..2ee2dd3` (mobile `cfb0703`, web `95a9ca2` and `420e9fa`, stories `0585d9c`),
+against the decisions the team lead relayed.
+
+| Item | Decision | Mobile | Web | Result |
+| --- | --- | --- | --- | --- |
+| B1 | my wording; compliance agrees | FS-6: any leave shows "Nothing was saved. <Name> was not added." with OK to Family; with the box unticked it adds "This app can add <Name> only if they can decide for themselves."; no "ask the owner" | same words and trigger | resolved |
+| B2 | team lead: the creator is told nothing, nothing is stored; the dialog says so. This is the content of option A as listed below; the team lead calls it "c" | dialog line added, the "did not approve" message removed | same | resolved; STORY-092 AC9 updated |
+| B3 | SI-2 line plus Android share text, `signin.invite.adultOnly`; notice only, SI-7 stays the control | SI-2 and SI-8 | SI-2, focus order includes it | resolved; STORY-066 AC7 updated |
+| N1 | "Continue" | FS-3 | FS-3 | resolved; STORY-064 AC9 updated |
+| N2 | consent title is the screen title | FS-4 and NAVIGATION | FS-4 h1 and `document.title` | resolved |
+| N3 | "<Name> agreed on <date>. Recorded by <you>." on FS-5 | yes | yes | resolved |
+| N4 | the row stays until the invite's expiry date | SI-9 | SI-9 | resolved |
+| N5 | key mapping rule | NAVIGATION rule 6 | follows it | resolved |
+| N6 | copy list in the commit body | n/a | `95a9ca2` body | resolved (its `w.signin.invite.adult` was superseded by `signin.invite.adultOnly` in `420e9fa`; the spec is right) |
+| N7 to N9 | as recommended | N9 | N7, N8, N9 | resolved |
+| N10 | checked by the mobile-designer | tokens 6.1 unchanged | n/a | resolved |
+
+Two small mismatches I fixed in this pass: the Decline dialog placeholder is now "<Creator's first name> will not be told." on
+both platforms (mobile had "<Creator>"), and the mobile SI-2 focus order now includes the 18 line, as the web one does.
+
+All slice 3 design specs may go to build. Checklist item 7 (built UI against the QA screenshots) applies to each build PR.
+
+The first pass is kept below as written.
+
+### First pass: CHANGES NEEDED (3 blocking, 10 non-blocking)
 
 The two platforms disagreed on most of the new copy and on part of FS-6. I aligned them in this commit (list at the end).
 Three items need a decision from their owners, two of them with the compliance-reviewer. In the specs they are marked
