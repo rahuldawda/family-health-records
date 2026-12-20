@@ -136,8 +136,11 @@ if [ "${MODE}" = "english" ]; then
   seed_invites
   set_identity sister
   run_flow "STORY-091-consent" -e "INVITE_LINK=${INVITE_LINK}"
-  bash scripts/ci/assert-no-rows.sh sister@example.test
-  bash scripts/ci/timing.sh mark "assert-no-rows after STORY-091"
+  # The flow ends on the positive path (the decline steps come first and the flow goes on): the final state is one account, profile and
+  # membership and two consent records. "Declined leaves nothing" is proved by the web spec and the integration test.
+  bash scripts/ci/assert-joined.sh sister@example.test
+  bash scripts/ci/timing.sh mark "assert-joined after STORY-091"
+  # 067 needs a fresh, unjoined sister: this seed wipes everything, including the account 091 just created.
   seed_invites
   set_identity sister
   run_flow "STORY-067-accept-invite" -e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}"

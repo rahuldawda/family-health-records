@@ -170,12 +170,17 @@ consent), never by direct inserts. `seed_joined` = `maestro-seed.ts seed-joined`
 | Step | Seed before it | Sister must be | Why |
 |---|---|---|---|
 | 1. `STORY-095-api36-smoke` (English boot) | `seed_joined` | joined, with consent | the smoke flow signs in and expects Home; a non-member gets `invite_only` from the hook |
-| 2. `STORY-091-consent` | `seed_invites` | not joined | consent comes before sign-in; `assert-no-rows.sh sister@example.test` afterwards needs zero rows |
-| 3. `STORY-067-accept-invite` | `seed_invites` | not joined (she joins in this flow) | fresh valid invite plus a used one; leaves her joined |
+| 2. `STORY-091-consent` | `seed_invites` | not joined (she joins at the end of this flow) | the flow runs the decline steps, then Back, re-tick, agree, join. `assert-joined.sh sister@example.test` afterwards needs exactly 1 auth user, 1 account, 1 profile, 1 membership and 2 consent records (`privacy_notice` and `family_visibility`, each with the seeded text version) |
+| 3. `STORY-067-accept-invite` | `seed_invites` | not joined (she joins in this flow; the seed wipes the account step 2 created) | fresh valid invite plus a used one; leaves her joined |
 | 4. `STORY-085-google-signin` | none | joined (from step 3) | signs in as her, then as `stranger` and `cancel` |
 | 5. `STORY-078-app-lock` (PIN 1234 set and cleared around it) | none | joined | needs a signed-in member |
 | 6. `STORY-078-lock-after-5-min` | none | joined | nightly only (`RUN_NIGHTLY=1`) |
 | 7. `STORY-093-pseudo-locale` (second boot, quarantined) | `seed_joined`, after the reboot | joined, with consent | signs in as her; re-seeded because the English boot leaves the data in whatever state its last flow left; a seeding failure is reported as a harness failure of the quarantined step |
+
+The "declined leaves nothing" half of STORY-091 AC3 (Not now, No do not join: no auth user, account, profile, membership, claim or consent row) cannot be
+checked separately in the Android run: Maestro cannot query a database, and the flow keeps going to the positive path, so no pause point exists
+where the harness could count rows. That proof stays with the web spec and `STORY-091.no-rows-before-consent.int.test.ts`. A clean split would
+need a flow that stops after the decline (a qa-lead decision; the flow is protected).
 
 Order in each of those jobs: `supabase start`, `scripts/ci/export-stack-env.sh` (writes `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
 `SUPABASE_DB_URL` to `GITHUB_ENV`), the stand-in, `backend/supabase/scripts/ci-only/trust-standin.sh`,

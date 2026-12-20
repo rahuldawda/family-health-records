@@ -5,7 +5,7 @@
 //   node scripts/ci/maestro-seed.ts assert-no-rows <email>   exits 1 unless the consent-before-sign-in leftovers are all zero
 // Needs SUPABASE_DB_URL (the local stack, scripts/ci/export-stack-env.sh) and psql. INVITE_ORIGIN is the origin of the invite link.
 import { joinThroughFlow, requireEnv } from '../../e2e/support/flow.ts';
-import { IDS, countsSql, psqlDb, randomToken, resetSql, seedFamilySql, seedInviteSql } from '../../e2e/support/seed.ts';
+import { IDS, TEXT_VERSIONS, countsSql, psqlDb, randomToken, resetSql, seedFamilySql, seedInviteSql } from '../../e2e/support/seed.ts';
 
 const url = process.env.SUPABASE_DB_URL;
 if (!url) { console.error('SUPABASE_DB_URL is not set'); process.exit(2); }
@@ -41,7 +41,24 @@ if (cmd === 'seed') {
   const bad = names.map((n, i) => [n, Number(row?.[i])] as const).filter(([, v]) => v !== 0);
   if (bad.length > 0) { console.error(`rows exist that must not: ${bad.map(([n, v]) => `${n}=${v}`).join(', ')}`); process.exit(1); }
   console.log('no auth user, account, profile, membership, claim or consent row for the declined invite');
+} else if (cmd === 'assert-joined' && arg) {
+  // The state the protected 091 flow ends in (decline steps, then Back, re-tick, agree, join): exactly one auth user, account, profile
+  // and membership for this email, and two consent records, one per kind, each with the seeded text version. Counts and kinds only.
+  if (!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/.test(arg)) { console.error('not an email address'); process.exit(2); }
+  const [row] = await db.rows(`select
+    (select count(*) from auth.users where email = '${arg}'),
+    (select count(*) from public.accounts a join auth.users u on u.id = a.id where u.email = '${arg}'),
+    (select count(*) from public.profiles p join auth.users u on u.id = p.account_id where u.email = '${arg}'),
+    (select count(*) from public.memberships m join auth.users u on u.id = m.account_id where u.email = '${arg}'),
+    (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}'),
+    (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}'
+       and ((c.kind = 'privacy_notice' and c.text_version = '${TEXT_VERSIONS.privacy_notice}') or (c.kind = 'family_visibility' and c.text_version = '${TEXT_VERSIONS.family_visibility}')));`);
+  const names = ['auth users', 'accounts', 'profiles', 'memberships', 'consent records', 'consent records of the right kind and text version'];
+  const want = [1, 1, 1, 1, 2, 2];
+  const bad = names.map((n, i) => [n, Number(row?.[i]), want[i]] as const).filter(([, v, w]) => v !== w);
+  if (bad.length > 0) { console.error(`unexpected state: ${bad.map(([n, v, w]) => `${n}=${v} (want ${w})`).join(', ')}`); process.exit(1); }
+  console.log('one auth user, account, profile and membership and both consent records (privacy_notice, family_visibility) with the seeded text versions');
 } else {
-  console.error('usage: maestro-seed.ts seed | seed-joined | assert-no-rows <email>');
+  console.error('usage: maestro-seed.ts seed | seed-joined | assert-no-rows <email> | assert-joined <email>');
   process.exit(2);
 }
