@@ -88,16 +88,16 @@ TalkBack: tabs read "Home, tab, selected, 1 of 3"; Show Doctor reads "Show Docto
 - OD-004 (decided 19 Dec 2026): Doctor Mode and the app lock; see `doctor-mode.md`.
 - OD-020 (decided 19 Dec 2026): record screens are marked secure (FLAG_SECURE), so recents thumbnails are blank; the visit summary is the way to share.
 - App lock default (B-Q18, not an owner decision): offered at setup, on by default when the phone has a screen lock. Lock on Android only; Calm Mode on both apps (B-Q13).
-- Large text (STORY-073 AC-3), team lead option B, 20 Dec 2026: tabs become top rows at font scale 1.3 or more; the earlier open item (Show Doctor moving into content) is closed by it. Threshold and widths are my estimates: device test at 1.3, 1.5 and 2.0 still needed.
+- Large text (STORY-073 AC-3), team lead option B, 20 Dec 2026: tabs become top rows at font scale 1.15 or more, or when the window is narrower than 20 tu (the web rule; team lead, 20 Dec 2026: switching to rows early is harmless, a split word is not); the earlier open item (Show Doctor moving into content) is closed by it. Widths are estimates: device test at 1.0, 1.15, 1.3 and 2.0 still needed.
 
 ## Shell: large text and icons (S4-2, STORY-073 AC-3; mobile-designer, 20 Dec 2026)
-Same behaviour on web (web-designer writes the web side); this section is the Android spec. Status: DRAFT for design-manager review. Sizes below are my estimates from 20 sp text, not measured on a device.
+Same behaviour on web (web-designer writes the web side); this section is the Android spec. Status: APPROVED by design-manager, 20 Dec 2026, with the trigger, border, row-height and chart edits made in review. Sizes below are my estimates from 20 sp text, not measured on a device.
 
 ### L1 Large-text tabs (option B, decided by the team lead)
 **Why.** A bottom tab is about 120 dp wide, 112 dp after padding. "Reports" at 20 sp is roughly 75 dp at scale 1.0 and about 150 dp at 2.0 (estimate), so it cannot fit a bottom tab at large scale and would split. Rows are about 328 dp wide at 360 dp, enough for every word at 2.0.
 
-**Trigger.** One rule, one constant: large text is on when the system font scale is `>= calm.largeTextFrom` = **1.3**. Android's own largest setting on older versions is 1.3, so everyone who chose the largest size or more gets rows; 1.15 and below keep the bottom bar (labels fit; my estimate, check at 1.15 on a 360 dp phone). Read it with `useWindowDimensions().fontScale` (React Native's `ScaledSize` has `fontScale`; it updates when the person changes the setting while the app is open, so no restart) and put the check in one hook, `useLargeText(): boolean`, exported next to `CalmShell`. Do not use a measured label width: it flickers and is hard to test.
-- **How a test forces it.** `CalmShell` takes an optional prop `largeText?: boolean` that overrides the hook. Unit test: render with `largeText` true and false and assert the rows or the bar. Hook test: mock `useWindowDimensions` to return `fontScale` 1.29, 1.3 and 2. Device test: `adb shell settings put system font_scale 2.0` (reset to 1.0 after).
+**Trigger.** Large text is on when the system font scale is `>= calm.largeTextFrom` = **1.15**, or when the window is narrower than 20 tu, that is `width < 320 * fontScale` dp (the web's width rule, `calm.rowsWidth` = 20 tu; it also catches a narrow window from Android's "Display size" setting at scale 1.0). Below both, the bottom bar. Decided by the team lead, 20 Dec 2026, the same threshold as web (a 360 dp window at 112.5% text): switching to rows early is harmless, a split word is not. Read it with `useWindowDimensions().fontScale` (React Native's `ScaledSize` has `fontScale`; it updates when the person changes the setting while the app is open, so no restart) and put the check in one hook, `useLargeText(): boolean`, exported next to `CalmShell`. Do not use a measured label width: it flickers and is hard to test.
+- **How a test forces it.** `CalmShell` takes an optional prop `largeText?: boolean` that overrides the hook. Unit test: render with `largeText` true and false and assert the rows or the bar. Hook test: mock `useWindowDimensions` to return width 360 with `fontScale` 1.0 and 1.14 (bar), 1.15 and 2 (rows), width 330 with `fontScale` 1.0 (bar: 330 >= 320), and width 300 with `fontScale` 1.0 (rows: 300 < 320). Device test: `adb shell settings put system font_scale 2.0` (reset to 1.0 after).
 - The state is derived, never stored. Changing scale keeps the current tab, scroll position and person.
 
 **Layout when large text is on.**
@@ -116,13 +116,13 @@ Same behaviour on web (web-designer writes the web side); this section is the An
 | Order, left to right | icon (32 dp box, see I1 to I4), `space.4` gap, word (flex 1), `space.3` gap, selected marker (24 dp box) |
 | Word | `type.calm.label` (20 sp, line 28); selected 700, others 500; left aligned; `flexShrink` 1, `flex: 1` |
 | Colour, selected | background `color.primaryContainer`, word and icon `color.onPrimaryContainer`, no border |
-| Colour, not selected | background transparent, word and icon `color.onSurface` (stronger than `onSurfaceVariant` because rows are the only navigation), 1 dp border `color.outlineVariant`. If design-manager finds the border below 3:1 against `color.surface`, use `color.outline` |
+| Colour, not selected | background transparent, word and icon `color.onSurface` (stronger than `onSurfaceVariant` because rows are the only navigation), 1 dp border `color.outline` (design-manager, 20 Dec 2026: `outlineVariant` on `surface` is 1.63:1 in light, below 3:1; `outline` is 4.61:1 light and 5.88:1 dark). Same on web |
 | Selected marker | a tick drawn from a View (I5), `color.onPrimaryContainer`. Not selected: the same 24 dp box left empty so words line up. Selection is shown three ways: container fill, bold word, tick (not colour alone) |
 | Press | `motion.instant` darkening (state layer 12%); no other motion; none under reduced motion |
 | Between rows | `space.2` (8) |
 | Around the list | top `space.2`, bottom `space.4`, side padding is the screen's `space.4` |
 
-Height with the word at 2.0 is about 72 dp (line 56 + padding 16); the row grows only if a word wraps, which it must not (next paragraph). The three rows plus gaps are about 232 dp, so on 360 x 640 the first result is visible only after the list; this is accepted (design-manager to confirm).
+Height with the word at 2.0 is about 72 dp (line 56 + padding 16); the row grows only if a word wraps, which it must not (next paragraph). The three rows plus gaps are about 232 dp, so on 360 x 640 the first result is visible only after the list. Accepted by design-manager, 20 Dec 2026: the list is not pinned and scrolls away, so it costs one scroll, not screen space; the tab's title and the tick on the current row show where the person is.
 
 **No word is ever split.** Each tab word is one word and a row is 328 dp wide, more than 2x the widest word at 2.0 (estimate). The word Text uses default breaking, no `numberOfLines`, no `ellipsizeMode`, and the row has no fixed width. A hard requirement for the react developer: set `android_hyphenationFrequency="none"` (React Native's Text prop) so Android never hyphenates a word, and never set `adjustsFontSizeToFit`. Hindi words (v1.1) follow the same rule; the row grows downward instead. Test: with `largeText` on at scale 2 on a 360 dp phone, `onTextLayout` for each word reports one line (`lines.length === 1`); fail the test if not.
 
@@ -137,7 +137,7 @@ Height with the word at 2.0 is about 72 dp (line 56 + padding 16); the row grows
 |---|---|---|
 | I1 | House | Roof: View 16 x 16, `borderTopWidth` 3, `borderLeftWidth` 3, rotated 45 deg, left 8, top 5 (an upward point). Walls: View 22 x 14, `borderWidth` 3 on left, right and bottom, no top, `borderBottomLeftRadius` and `borderBottomRightRadius` 4, left 5, top 15. Door: filled View 6 x 9, left 13, top 20 (all fills in icon colour) |
 | I2 | Document | Page: View 22 x 28, `borderWidth` 3, `radius.xs`, left 5, top 2. Three text lines inside, filled Views 12 x 3, 12 x 3 and 7 x 3 (radius 1.5) at left 10, tops 9, 15 and 21 |
-| I3 | Chart | Axis: View 28 x 26, `borderLeftWidth` 3 and `borderBottomWidth` 3, left 2, top 2. Three filled bars, each 5 wide, bottom-aligned 4 dp above the axis: heights 9, 15 and 21, left 9, 16 and 23 (radius 1) |
+| I3 | Chart (bars; web uses the same picture, Material `bar_chart`, design-manager 20 Dec 2026) | Axis: View 28 x 26, `borderLeftWidth` 3 and `borderBottomWidth` 3, left 2, top 2. Three filled bars, each 5 wide, bottom-aligned 4 dp above the axis: heights 9, 15 and 21, left 9, 16 and 23 (radius 1) |
 | I4 | Gear (Settings) | Ring: View 18 x 18, `borderWidth` 4, `borderRadius` 9, centred. Teeth: four wrapper Views 32 x 32, absolutely placed, rotated 0, 45, 90 and 135 deg; each holds two filled Views 5 x 7 (radius 1), one touching the top edge and one the bottom edge, horizontally centred. That gives eight teeth round the ring |
 | I5 | Selected tick | In a 24 box: View 10 x 18, `borderRightWidth` 3 and `borderBottomWidth` 3, rotated 45 deg, left 7, top 1 |
 

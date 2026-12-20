@@ -92,9 +92,9 @@ The two limits are layout constants, not tokens. Proposal to the mobile-designer
 |---|---|
 | List | `position: static` (not fixed, not sticky); column; `gap: space.2` (8); padding `space.2` above, `space.4` below, `space.4` at the sides; no top border, no shadow |
 | Row | the whole `a` is the target; full width; `min-height: 72px`, grows with the text, never a fixed height; flex row, `align-items: center`; padding `space.2` block, `space.4` inline; `border-radius: radius.lg` (16); `box-sizing: border-box` |
-| Order, start to end | icon 32 px (`home`, `description`, `show_chart`; `aria-hidden`), `space.4` gap, word (`flex: 1`, `min-width: 0`, start aligned), `space.3` gap, marker box 24 px |
+| Order, start to end | icon 32 px (`home`, `description`, `bar_chart`; `aria-hidden`; Trends is `bar_chart`, not `show_chart`, in the bar, rail and rows, so it is the same picture as Android I3), `space.4` gap, word (`flex: 1`, `min-width: 0`, start aligned), `space.3` gap, marker box 24 px |
 | Word | `type.calm.label` (20 px, line 28 px, in rem); weight 500, current 700; `color.on-surface` |
-| Not current | fill transparent, border 1 px `color.outline` (3:1 against `color.surface`; mobile uses `outlineVariant` and allows `outline`, both should use `outline`); marker box empty so words line up |
+| Not current | fill transparent, border 1 px `color.outline` (4.61:1 light and 5.88:1 dark against `color.surface`; `outline-variant` would be 1.63:1; Android uses `outline` too, design-manager 20 Dec 2026); marker box empty so words line up |
 | Current (`aria-current="page"`) | fill `color.primary-container`, word and icon `color.on-primary-container`, weight 700, no border (the 1 px border is replaced by 1 px of padding so the row does not move), marker `check` 24 px. Selection is fill, bold word and tick together, never colour alone. Screen readers: "current page" |
 | Focus ring | tokens section 6: 3 px `color.primary`, 2 px offset, 1 px `color.surface` gap, solid, follows the radius. With the 8 px gap the ring (5 px out) never touches its neighbour's. No `overflow: hidden` on the list and nothing sticky, so a focused row is never covered (2.4.11) |
 | Hover, press | state layer 8 and 12 percent of `color.on-surface`; no motion (`motion.instant`, none under reduced motion) |
@@ -103,13 +103,13 @@ Under the list the page is as before. The bar's `padding-bottom: 88px` on `.calm
 
 **Wide screens (48 rem and up).** The rail stays at any text size. It is 12 rem wide, so it grows with the text (24 rem at 200%); rows 72 px or more, icon then word, same colours, marker and focus ring as the rows. "Reports" needs about 5.6 rem at 200% plus a 32 px icon, `space.3` gap and `space.4` padding each side, which is under 12 rem. Because the rail needs 48 rem times the text size, it never takes more than a quarter of the page and the content keeps at least 36 rem. Rows are never used in the rail; the height rule does not apply to it (three rows of 72 px fit in 360 px). At 300% on a 1280 px window the page is under 48 rem, so rows are used.
 
-**Tab and reading order, every mode and width.** The nav is before main in the DOM, so Tab order is: skip link, "Settings" (top bar), Home, Reports, Trends, then main (the offline banner is not focusable; then the person button from slice 5 and the content). The bar is fixed at the bottom visually but stays before main in the DOM; that is the known mismatch, accepted by design-manager for pinned controls. The tabs are links, not a `tablist`: Tab moves between them, arrow keys do nothing, Enter opens the entry and focus goes to the new `h1` (W-2). Android shows the same order (Settings, tabs, person button).
+**Tab and reading order, every mode and width.** The nav is before main in the DOM, so Tab order is: skip link, "Settings" (top bar), Home, Reports, Trends, then main (the offline banner is not focusable; then the person button from slice 5 and the content). The bar is fixed at the bottom visually but stays before main in the DOM; that is the known mismatch, accepted by design-manager for pinned controls. The tabs are links, not a `tablist`: Tab moves between them, arrow keys do nothing, Enter opens the entry and focus goes to the new `h1` (W-2). Android shows the same order at large text (Settings, tabs, person button). At normal scale Android keeps its approved order, with the bottom tabs last, because TalkBack follows the screen; this is an accepted platform difference (design-manager, 20 Dec 2026).
 
 **States.** The rows are shown in every state of the tab content (loading, error, offline, empty), so a failed tab can be left. The offline banner is directly under the top bar and the rows come under it, as on Android. Loading and error appear inside main only.
 
 **Accepted cost.** In rows mode the tabs scroll away; to change tab a person scrolls up or presses Shift+Tab. No "back to top" button is added (desktop adds no feature).
 
-**Open for slice 7 (design-manager).** "Show Doctor" is the first Tab stop after the person button in the older rule (two Tab presses). With the nav first it is the fifth stop. Options: keep it after the tabs (recommended: the order matches Android and nothing is hidden), or put it before the tabs in the DOM at every width.
+**Show Doctor, slice 7 (decided by the team lead, 20 Dec 2026).** "Show Doctor" comes after the three tabs in Tab order at every width, as on Android; it is no longer the second Tab stop of the older rule. Its place next to the person button is set in the slice 7 spec.
 
 ## Screens
 

@@ -69,3 +69,18 @@ Calm. The shell has three labelled tabs with plain empty states, and no dead but
 ## Walkthrough (owner withdrawing for Nani)
 Family, Nani, "Withdraw consent". One screen with five short lines and the server's dates, then "Withdraw consent", then "OK".
 Undo goes through FS-6 again; that is deliberate (CONSENT.md 4.1). Pass after fixes 1 to 4.
+
+## Addendum: S4-2 large text and Calm icons (design-manager, 20 Dec 2026)
+Reviewed `docs/design/web/calm-mode.md` "Large text" and `docs/design/mobile/calm-mode.md` "Shell: large text and icons" at
+`c6854ff`, against the PR #20 build findings P1 (bar covers content at 200%), P2 (words split) and P3 (nav after main).
+Verdict: APPROVED, with these edits made in this commit:
+1. Android trigger: `fontScale >= 1.15` or `width < 320 * fontScale` dp (was 1.3). Same threshold as web (20 tu at 360);
+   the width part also covers Android's "Display size" setting. Team lead's decision: rows early are harmless, a split word is not.
+2. Unselected row border: `color.outline` on both platforms (`outlineVariant` on `surface` is 1.63:1, below 3:1).
+3. Rows at font scale 2.0 on 360 x 640 (about 232 dp): accepted, because the list scrolls away and is never pinned.
+4. Trends icon: one picture, bars (Android I3, web Material `bar_chart`), not a line on web and bars on Android.
+5. Show Doctor (slice 7) after the three tabs in Tab order (team lead); Android at normal scale keeps tabs last (TalkBack
+   follows the screen), recorded as an accepted platform difference.
+P1 is met by unpinned rows and a measured bar padding, P2 by `keep-all`/no hyphenation and the one-line test, and P3 by nav
+before main. Still open: measure "Reports" (the 4.5 em estimate) in three browsers and on a device at 1.0, 1.15, 1.3 and 2.0;
+check the View-drawn icons against web at 32 dp on a device.
