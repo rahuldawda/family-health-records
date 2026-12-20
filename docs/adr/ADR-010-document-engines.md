@@ -1,6 +1,6 @@
 # ADR-010: Document engines (PDF inspect, rasterise, edit, hash, pick; Android text and page removal)
 
-Status: Proposed. D1 and D2 (web, including the SR-40 algorithm) are ready for acceptance once the security-engineer approves this revision (review of 20 Dec 2026: no High, four Medium, all addressed below). D3 (Android) stays Proposed and blocks only S5-A5. · Date: 20 Dec 2026 · Author: document-processing-engineer · Reviewers: security-engineer (required), qa-lead, team lead accepts
+Status: D1 and D2 (web, including the SR-40 algorithm) Accepted, 20 Dec 2026, by the team lead after the security-engineer approved revision 524e8b2. D3 (Android) stays Proposed and blocks only S5-A5, pending PDFium provenance and the pdf-lib-on-Hermes measurement. · Date: 20 Dec 2026 · Author: document-processing-engineer · Reviewers: security-engineer (approved D1, D2), qa-lead, team lead accepts
 Resolves: TL-11 (docs/stories/SLICE5_6_PLAN.md). Gates: S5-A3 (web engines), S5-A5 (Android engines). The Tesseract.js and ML Kit part is the ADR-010 addendum for S6-A1/A2, not here.
 
 ## Context
