@@ -172,7 +172,8 @@ teardown() {
   if alive "${STANDIN_PID}"; then kill_tree "${STANDIN_PID}"; fi
   if [ "${MINIO}" = "1" ]; then bash scripts/ci/minio.sh stop > /dev/null 2>&1 || true; fi
   if [ "${SHIM}" = "1" ] || docker inspect "${PROXY_CONTAINER}" > /dev/null 2>&1; then
-    bash "${GUARD_DIR}/untrust-standin.sh" || say "WARNING: could not undo the trust shim; 'supabase stop' removes it"
+    # guard.sh refuses while R2_*/B2_* names are in the environment (the storage tests need R2_BUCKET and others): run the undo without them
+    env $(env | cut -d= -f1 | grep -E '^(R2_|B2_)' | sed 's/^/-u /') bash "${GUARD_DIR}/untrust-standin.sh" || say "WARNING: could not undo the trust shim; 'supabase stop' removes it"
   fi
   rm -f "${UP}" "${STATE}/functions.env" "${STATE}/stack.env" "${STATE}/stack.vars" "${STATE}/minio-functions.env" "${STATE}/minio-test.env"
   rm -rf "${STATE}/web-dist"
@@ -307,7 +308,7 @@ load_up() {
   local GATEWAY=""
   . "${UP}"
   set -a
-  . "${STATE}/functions.env"
+  . <(grep -vE '^(R2_|B2_)' "${STATE}/functions.env")   # without the S3 keys and endpoints the functions get (the tests read only minio-test.env)
   . "${STATE}/minio-test.env"     # R2_BUCKET, B2_DOCS_BUCKET, R2_ROUTING_THRESHOLD_BYTES, SIGNED_URL_TTL_SECONDS (no key, no secret)
   STANDIN_URL="http://${GATEWAY}:${STANDIN_PORT}"
   FHR_TEST_OIDC_JWKS_URL="http://${GATEWAY}:${STANDIN_PORT}/jwks.json"
