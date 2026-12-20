@@ -7,11 +7,11 @@ import { BackButton, Button, Title, useColors, useScale } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
 
 /** Settings (SC-5): a title, Back at the top like every other screen, How the app looks, Lock the app and Your privacy. */
-export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & { onBack: () => void; onOpenPrivacy: () => void; uiMode?: UiMode; onOpenLook?: () => void; onSignOut?: () => void }) {
+export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & { onBack: () => void; onOpenPrivacy: () => void; uiMode?: UiMode; onOpenLook?: () => void; onSignOut?: () => void; /** Calm only: "Leave the family" (CM-5, STORY-068), for a role that may leave. */ onLeave?: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
-  const { onBack, onOpenPrivacy, uiMode = 'standard', onOpenLook, onSignOut, ...lock } = p;
+  const { onBack, onOpenPrivacy, uiMode = 'standard', onOpenLook, onSignOut, onLeave, ...lock } = p;
   return (
     <LockSettings
       {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}
@@ -29,6 +29,7 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
       ) : null}
     >
       <Button kind="outlined" testID="settings-privacy" onPress={onOpenPrivacy} icon={t('common.iconInfo')} label={t('settings.yourPrivacy')} />
+      {onLeave ? <Button kind="outlined" testID="settings-leave" onPress={onLeave} label={t('family.list.leave.label')} /> : null}
       {onSignOut ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
     </LockSettings>
   );
