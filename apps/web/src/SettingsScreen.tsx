@@ -19,7 +19,7 @@ export function SettingsScreen({ uiMode = 'standard', onSignOut, showLeave = fal
         {showLeave && !roleLoading ? <li><a className="row" href="/family/leave" data-testid="settings-leave" onClick={onLinkClick('/family/leave')}>{t('family.list.leave.label')}</a></li> : null}
         {onSignOut && !roleLoading ? <li><button type="button" className="row row-button" data-testid="signout-button" onClick={onSignOut}>{t('home.signOut')}</button></li> : null}
       </ul>
-      <button type="button" className="btn btn-text" onClick={() => navigate('/')}>{t('common.back')}</button>
+      {roleLoading ? null : <button type="button" className="btn btn-text" data-testid="settings-back" onClick={() => navigate('/')}>{t('common.back')}</button>}
     </main>
   );
 }
