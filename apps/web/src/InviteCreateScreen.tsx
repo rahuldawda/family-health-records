@@ -1,0 +1,71 @@
+import { useTranslation } from 'react-i18next';
+import { roleMeaningKey, roleNameKey } from '@fhr/ui';
+import { PageTitle } from './Heading.tsx';
+import { RadioRows } from './RadioRows.tsx';
+
+export type InviteRole = 'caregiver' | 'member' | 'viewer';
+const ROLES: InviteRole[] = ['caregiver', 'member', 'viewer'];
+export interface InvitePerson { id: string; name: string; age: number }
+
+export interface InviteCreateScreenProps {
+  role?: InviteRole | null;
+  handover?: boolean;
+  forPersonId?: string | null;
+  adultTicked?: boolean;
+  /** Managed people with no account. The screen offers only those 18 or older (a child cannot be handed over, STORY-065 AC9). */
+  people: InvitePerson[];
+  online?: boolean;
+  status?: 'idle' | 'creating' | 'failed';
+  onRole: (r: InviteRole) => void;
+  onForPerson: (id: string) => void;
+  onTick: (on: boolean) => void;
+  onCreate: () => void;
+  /** Turns the "someone already in the app" switch on or off. */
+  onHandover?: (on: boolean) => void;
+}
+
+/** SI-7 Invite someone (owner). Roles never include Owner. The age tick sits directly above the button. */
+export function InviteCreateScreen(p: InviteCreateScreenProps) {
+  const { t } = useTranslation();
+  const online = p.online ?? true;
+  const creating = p.status === 'creating';
+  const adults = p.people.filter((x) => x.age >= 18);
+  const reason = !online ? t('family.needsConnection')
+    : !p.role ? t('signin.new.reasonRole')
+      : !p.adultTicked ? t('signin.new.reasonAdult')
+        : p.handover && !p.forPersonId ? t('family.transfer.reasonChoose') : null;
+  const disabled = reason !== null || creating;
+  return (
+    <main className="page">
+      <PageTitle testId="invite-title">{t('signin.new.title')}</PageTitle>
+      <h2 className="block-title">{t('signin.new.role')}</h2>
+      <RadioRows
+        label={t('signin.new.role')}
+        rows={ROLES.map((r) => ({ id: r, testId: `invite-role-${r}`, checked: p.role === r, children: <><strong>{t(roleNameKey[r])}</strong><span className="radio-meaning">{t(roleMeaningKey[r])}</span></> }))}
+        onPick={(id) => p.onRole(id as InviteRole)}
+      />
+      {adults.length > 0 ? (
+        <label className="check-row" data-testid="invite-for-switch">
+          <input type="checkbox" checked={p.handover ?? false} onChange={(e) => p.onHandover?.(e.target.checked)} />
+          <span>{t('signin.new.forPerson')}</span>
+        </label>
+      ) : null}
+      {p.handover && adults.length > 0 ? (
+        <RadioRows
+          label={t('signin.new.forPerson')}
+          rows={adults.map((x) => ({ id: x.id, testId: `invite-for-${x.id}`, checked: p.forPersonId === x.id, children: <strong>{x.name}</strong> }))}
+          onPick={p.onForPerson}
+        />
+      ) : null}
+      <label className="check-row" data-testid="invite-adult">
+        <input type="checkbox" checked={p.adultTicked ?? false} onChange={(e) => p.onTick(e.target.checked)} />
+        <span>{t('signin.new.adult')}</span>
+      </label>
+      {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="invite-banner">{t('signin.new.failed')}</p> : null}
+      {reason ? <p id="invite-reason-text" className="note" data-testid="invite-reason">{reason}</p> : null}
+      <button type="button" className="btn btn-primary" data-testid="invite-create" aria-disabled={disabled} aria-describedby={reason ? 'invite-reason-text' : undefined} onClick={() => { if (!disabled) p.onCreate(); }}>
+        {creating ? t('signin.new.creating') : t('signin.new.cta')}
+      </button>
+    </main>
+  );
+}

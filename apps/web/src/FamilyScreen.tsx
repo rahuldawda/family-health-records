@@ -1,0 +1,64 @@
+import { useTranslation } from 'react-i18next';
+import { PageTitle } from './Heading.tsx';
+
+export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
+export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean }
+
+export interface FamilyScreenProps {
+  role: FamilyRole;
+  /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
+  people: FamilyPerson[];
+  leaveRequests?: number;
+  online?: boolean;
+  onOpenPerson: (id: string) => void;
+  onApprove: (id: string) => void;
+  onAdd: () => void;
+  onInvite: () => void;
+  onRoles: () => void;
+  onRequests: () => void;
+  onLeave: () => void;
+}
+
+/** FS-2 Family (STORY-058, STORY-062, STORY-092 AC7). Controls the role may not use are not rendered. */
+export function FamilyScreen(p: FamilyScreenProps) {
+  const { t } = useTranslation();
+  const online = p.online ?? true;
+  const people = [...p.people.filter((x) => x.isYou), ...p.people.filter((x) => !x.isYou)];
+  const owner = p.role === 'owner';
+  const canAdd = owner || p.role === 'caregiver';
+  // A control that changes something is disabled offline; the reason is said once, under the list.
+  const act = (fn: () => void) => () => { if (online) fn(); };
+
+  return (
+    <main className="page">
+      <PageTitle testId="family-title">{t('family.list.title')}</PageTitle>
+      {people.length === 1 ? <p className="note" data-testid="family-empty">{t('family.list.empty')}</p> : null}
+      <ul className="rows">
+        {people.map((x) => {
+          const approve = owner && x.waiting === true;
+          return (
+            <li key={x.id}>
+              <button type="button" className="person-row" data-testid={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} onClick={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}>
+                <strong>{x.name}</strong>{x.isYou ? <> {t('family.list.you')}</> : null}
+                <span className="note"> {t('family.list.age', { age: x.age })}</span>
+                <br />
+                <span className="chip">{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</span>
+                {x.waiting ? <span className="chip" data-testid={`family-waiting-${x.id}`}>{t('family.list.waiting')}</span> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {owner ? (
+        <>
+          <button type="button" className="btn btn-outlined" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}</button>
+          <button type="button" className="btn btn-outlined" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}</button>
+          <button type="button" className="btn btn-outlined" data-testid="family-requests" onClick={p.onRequests}>{t('family.list.requests', { n: p.leaveRequests ?? 0 })}</button>
+        </>
+      ) : null}
+      {canAdd ? <button type="button" className="btn btn-primary" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}</button> : null}
+      {!online && (owner || canAdd) ? <p className="note">{t('family.needsConnection')}</p> : null}
+      {!owner ? <button type="button" className="btn btn-text" data-testid="family-leave" onClick={p.onLeave}>{t('family.list.leave')}</button> : null}
+    </main>
+  );
+}

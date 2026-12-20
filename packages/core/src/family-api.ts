@@ -1,0 +1,123 @@
+// The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
+// origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
+// Nothing here logs, and no name, date or id is put in an error.
+import { todayInIndia } from './age.ts';
+import type { BackendOptions } from './backend-api.ts';
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+export type FamilyFailure = { ok: false; status: number; code: string };
+export type FamilyResult<T> = ({ ok: true } & T) | FamilyFailure;
+
+export interface AboutYou { fullName: string; dateOfBirth: string | null; confirmed: boolean }
+export type SaveAboutYouResult =
+  | { ok: true; status: 'saved' }
+  | { ok: true; status: 'under_18' }
+  | FamilyFailure;
+
+export type InviteRoleWord = 'caregiver' | 'member' | 'viewer';
+export interface CreatedInvite { inviteId: string; link: string; expiresOn: string; role: string }
+export interface OpenInviteRow { id: string; role: 'owner' | 'caregiver' | 'member' | 'viewer'; forName: string | null; expiresOn: string; status: 'open' | 'refused_under_18' }
+
+/** The day an instant falls on in India, as 'YYYY-MM-DD' (the date the owner sees, S3-Q2). An unreadable value gives ''. */
+const dayInIndia = (iso: string): string => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : todayInIndia(d); };
+
+export type AgreementMethod = 'oral' | 'signed_form' | 'button';
+export interface NewProfile {
+  groupId: string; fullName: string; dateOfBirth: string; relationship: string;
+  /** The versions the person saw: CONSENT_VERSIONS.managed_adult (methods oral, signed_form) or CONSENT_VERSIONS.parental (method button). */
+  consent: { textVersion: string; method: AgreementMethod; attested: boolean };
+}
+
+export function createFamilyApi(o: BackendOptions) {
+  let end = o.url.length;
+  while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
+  const base = o.url.slice(0, end);
+  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+
+  /** POST to /functions/v1/<name>. A thrown fetch becomes `offline` (status 0). */
+  async function post(name: string, accessToken: string, body: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+    try {
+      const res = await doFetch(`${base}/functions/v1/${name}`, {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
+        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+      });
+      let json: unknown = null;
+      try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+      return { ok: res.ok, status: res.status, json: isRecord(json) ? json : {} };
+    } catch {
+      return { ok: false, status: 0, json: {} };
+    }
+  }
+  const fail = (r: { status: number; json: Record<string, unknown> }): FamilyFailure => ({ ok: false, status: r.status, code: r.status === 0 ? 'offline' : str(r.json.error) || 'failed' });
+
+  return {
+    /** `get-about-you`: the saved name and date of birth (after a handover) or the empty profile; `confirmed` says whether FS-1 is still due. */
+    async getAboutYou(accessToken: string): Promise<FamilyResult<{ about: AboutYou }>> {
+      const r = await post('get-about-you', accessToken, {});
+      if (!r.ok) return fail(r);
+      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed === true } };
+    },
+    /** `save-about-you`: 200 `saved`; 403 `under_18` is an answer, not a failure (the server has already deleted the account). */
+    async saveAboutYou(accessToken: string, i: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult> {
+      const r = await post('save-about-you', accessToken, { full_name: i.full_name, date_of_birth: i.date_of_birth });
+      if (r.ok) return { ok: true, status: 'saved' };
+      if (r.status === 403 && r.json.error === 'under_18') return { ok: true, status: 'under_18' };
+      return fail(r);
+    },
+    /** `change-role` (owner only): applies at once. Codes: forbidden, not_found, invalid_role, invalid_target. */
+    async changeRole(accessToken: string, i: { targetAccountId: string; role: InviteRoleWord }): Promise<FamilyResult<object>> {
+      const r = await post('change-role', accessToken, { target_account_id: i.targetAccountId, role: i.role });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `transfer-ownership` (owner only). Codes: forbidden, not_found, invalid_target. */
+    async transferOwnership(accessToken: string, i: { targetAccountId: string }): Promise<FamilyResult<object>> {
+      const r = await post('transfer-ownership', accessToken, { target_account_id: i.targetAccountId });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `create-invite` (owner only). The age confirmation is always sent as true: the screen does not let the owner press without the tick.
+     *  Codes: forbidden, not_found, invalid_role, adult_not_confirmed, handover_invalid, under_18. */
+    async createInvite(accessToken: string, i: { groupId: string; role: InviteRoleWord; claimProfileId?: string }): Promise<FamilyResult<{ invite: CreatedInvite }>> {
+      const body: Record<string, unknown> = { group_id: i.groupId, role: i.role, confirmed_adult: true };
+      if (i.claimProfileId) body.claim_profile_id = i.claimProfileId;
+      const r = await post('create-invite', accessToken, body);
+      if (!r.ok) return fail(r);
+      return { ok: true, invite: { inviteId: str(r.json.invite_id), link: str(r.json.link), expiresOn: dayInIndia(str(r.json.expires_at)), role: str(r.json.role) } };
+    },
+    /** `create-profile`: the profile and its consent in one call. `waiting_for_approval` is a child added by a caregiver. Codes: invalid_name, invalid_date, invalid_relationship, consent_missing, forbidden, not_found. */
+    async createProfile(accessToken: string, i: NewProfile): Promise<FamilyResult<{ profileId: string; status: 'active' | 'waiting_for_approval' }>> {
+      const r = await post('create-profile', accessToken, {
+        group_id: i.groupId, full_name: i.fullName, date_of_birth: i.dateOfBirth, relationship: i.relationship,
+        consent: { text_version: i.consent.textVersion, method: i.consent.method, attested: i.consent.attested },
+      });
+      if (!r.ok) return fail(r);
+      return { ok: true, profileId: str(r.json.profile_id), status: r.json.status === 'waiting_for_approval' ? 'waiting_for_approval' : 'active' };
+    },
+    /** `approve-child-profile` (owner only). */
+    async approveChild(accessToken: string, profileId: string): Promise<FamilyResult<object>> {
+      const r = await post('approve-child-profile', accessToken, { profile_id: profileId });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `decline-child-profile` (owner only): deletes the profile and the parent's agreement; nothing is kept. */
+    async declineChild(accessToken: string, profileId: string): Promise<FamilyResult<object>> {
+      const r = await post('decline-child-profile', accessToken, { profile_id: profileId });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
+    async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
+      const r = await post('list-invites', accessToken, { group_id: i.groupId });
+      if (!r.ok) return fail(r);
+      const rows = Array.isArray(r.json.invites) ? r.json.invites : [];
+      const roles = ['owner', 'caregiver', 'member', 'viewer'] as const;
+      return {
+        ok: true,
+        invites: rows.filter(isRecord).map((x) => ({
+          id: str(x.id), role: roles.find((w) => w === x.role) ?? 'member', forName: typeof x.for_name === 'string' ? x.for_name : null,
+          expiresOn: dayInIndia(str(x.expires_at)), status: x.status === 'refused_under_18' ? 'refused_under_18' : 'open',
+        })),
+      };
+    },
+  };
+}
+export type FamilyApi = ReturnType<typeof createFamilyApi>;

@@ -1,0 +1,130 @@
+{
+  "family": {
+    "saving": "Saving...",
+    "needsConnection": "Needs a connection",
+    "nameNeeded": "Name is needed",
+    "about": {
+      "title": "About you",
+      "name": "Your name",
+      "dob": "Date of birth",
+      "day": "Day",
+      "month": "Month",
+      "year": "Year",
+      "hint": "For example 12 3 1954",
+      "reasonDate": "Add your date of birth",
+      "failed": "We could not save. Try again.",
+      "handover": "These are the details your family saved. Check them and fix anything that is wrong.",
+      "under18": {
+        "title": "You need to be 18 to have your own sign-in. Ask a parent to add you.",
+        "ok": "OK"
+      }
+    },
+    "dob": {
+      "day": "Enter a day from 1 to 31",
+      "month": "Enter a month from 1 to 12",
+      "year": "Enter a year",
+      "future": "Date of birth cannot be in the future",
+      "notADate": "This date does not exist. Check the day and month."
+    },
+    "nothingChanged": "Nothing was changed. Try again.",
+    "list": {
+      "title": "Family",
+      "you": "(you)",
+      "age": "Age {{age}}",
+      "signIn": "Has a sign-in",
+      "noPhone": "No phone",
+      "waiting": "Waiting for the owner to approve",
+      "empty": "Only you are here so far",
+      "invite": "Invite someone",
+      "roles": "People and roles",
+      "requests": "Leave requests {{n}}",
+      "add": "Add a person",
+      "leave": "Leave the family"
+    },
+    "roles": {
+      "title": "People and roles",
+      "empty": "No other members",
+      "transfer": "Transfer ownership",
+      "sheetTitle": "Role for {{name}}",
+      "close": "Close"
+    },
+    "transfer": {
+      "title": "Transfer ownership",
+      "body": "{{name}} will become the Owner. You will become a Caregiver.",
+      "control": "This gives {{name}} control of the whole family.",
+      "cta": "Transfer ownership",
+      "working": "Transferring...",
+      "reasonChoose": "Choose a person first",
+      "confirm": "Make {{name}} the owner? Only {{name}} can undo this.",
+      "confirmYes": "Make owner",
+      "empty": "No one else can take over yet. Invite someone first.",
+      "done": "{{name}} is now the owner"
+    },
+    "ownerOnly": "Only the owner can do this",
+    "nothingSaved": "Nothing was saved. Try again.",
+    "notAllowed": "Only the owner or a caregiver can add a person",
+    "add": {
+      "title": "Add a person",
+      "name": "Name",
+      "relationship": "Relationship to you",
+      "note": "This person does not need a phone. You can hand their reports over later.",
+      "rel": {
+        "parent": "Parent",
+        "spouse_or_partner": "Spouse or partner",
+        "child": "Child",
+        "sibling": "Sibling",
+        "grandparent": "Grandparent",
+        "other": "Other"
+      },
+      "reason": {
+        "name": "Add a name first",
+        "date": "Add a date of birth",
+        "relationship": "Choose a relationship"
+      }
+    },
+    "agree": {
+      "title": "{{name}}'s agreement",
+      "method": "How did {{name}} agree?",
+      "oral": "They told me, out loud",
+      "form": "They signed a paper form",
+      "save": "Save",
+      "reasonMethod": "Choose how they agreed",
+      "notSaved": "Nothing was saved. {{name}} was not added.",
+      "notSavedCapacity": "This app can add {{name}} only if they can decide for themselves.",
+      "backToText": "Back to {{name}}'s agreement"
+    },
+    "child": {
+      "agree": "I agree",
+      "cancel": "Cancel",
+      "addedBy": "Added by {{name}}",
+      "approve": "Approve",
+      "decline": "Decline",
+      "approving": "Approving...",
+      "declining": "Declining...",
+      "declineConfirm": "Decline and delete? {{name}}'s profile and the parent's agreement will be deleted. Nothing is kept. This cannot be undone.",
+      "notTold": "{{name}} will not be told.",
+      "declineYes": "Decline and delete",
+      "declined": "Declined. Nothing was kept."
+    }
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No activity yet",
+    "offline": "Activity is available when online",
+    "more": "Show more",
+    "footer": "Older entries are removed after 12 months.",
+    "former": "Former member",
+    "system": "System",
+    "someone": "someone",
+    "invite": "{{actor}} invited someone",
+    "join": "{{actor}} joined",
+    "handover": "{{actor}} took over their own profile",
+    "other": "{{actor}} made a change",
+    "role": {
+      "owner": "{{actor}} made {{name}} an owner",
+      "caregiver": "{{actor}} made {{name}} a caregiver",
+      "member": "{{actor}} made {{name}} a member",
+      "viewer": "{{actor}} made {{name}} a viewer"
+    }
+  }
+}

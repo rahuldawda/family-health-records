@@ -91,6 +91,8 @@ export const size = {
   /** Minimum touch target. */
   target: 48,
   targetCalm: 64,
+  /** Main button and input height in Standard mode, which includes every screen shown before a look is chosen (OD-023, tokens.md 6). */
+  targetMain: 56,
   /** Minimum supported screen width. */
   minWidth: 360,
 } as const;

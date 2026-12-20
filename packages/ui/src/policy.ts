@@ -74,3 +74,12 @@ export const roleKeys: { name: string; meaning: string }[] = [
   { name: t('consent.role.member.name'), meaning: t('consent.role.member.meaning') },
   { name: t('consent.role.viewer.name'), meaning: t('consent.role.viewer.meaning') },
 ];
+
+/** Keys for one role's name and meaning, by role word (the screens translate them with their own i18n instance). */
+export type RoleWord = 'owner' | 'caregiver' | 'member' | 'viewer';
+export const roleNameKey: Record<RoleWord, string> = {
+  owner: t('consent.role.owner.name'), caregiver: t('consent.role.caregiver.name'), member: t('consent.role.member.name'), viewer: t('consent.role.viewer.name'),
+};
+export const roleMeaningKey: Record<RoleWord, string> = {
+  owner: t('consent.role.owner.meaning'), caregiver: t('consent.role.caregiver.meaning'), member: t('consent.role.member.meaning'), viewer: t('consent.role.viewer.meaning'),
+};

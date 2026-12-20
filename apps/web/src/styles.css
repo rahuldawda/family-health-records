@@ -119,3 +119,31 @@ body { overflow-wrap: anywhere; }
 .page > *, .home > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
 .btn { white-space: normal; }
 .field { box-sizing: border-box; }
+
+/* Slice 3 forms (FS-1, FS-3): the date is three numeric boxes in one fieldset. Standard scale: the 56 px .field and .btn above. */
+.date-set { border: 0; margin: var(--space-4) 0 0; padding: 0; min-width: 0; }
+.date-set legend { padding: 0; }
+.date-hint { margin: 0 0 var(--space-1); }
+.date-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.date-part { flex: none; }
+.date-day, .date-month { width: 4rem; }
+.date-year { width: 6rem; }
+.field[aria-invalid='true'] { border-color: var(--color-error); }
+@media (min-width: 48rem) { .page form, .page .form-col { max-width: 38rem; } }
+
+/* Slice 3 lists and radio rows. */
+.radio-rows { margin: var(--space-3) 0; }
+.radio-row { display: flex; align-items: center; gap: var(--space-3); min-height: 72px; padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); cursor: pointer; }
+.radio-row-on { border-color: var(--color-primary); background: var(--color-primary-container); }
+.radio-dot { flex: none; width: 1.25em; height: 1.25em; border: 2px solid var(--color-primary); border-radius: var(--radius-full); box-sizing: border-box; }
+.radio-row-on .radio-dot { background: radial-gradient(circle, var(--color-primary) 45%, transparent 50%); }
+.radio-text { display: block; min-width: 0; }
+.radio-meaning { display: block; color: var(--color-on-surface-variant); }
+.chip { display: inline-block; margin: var(--space-1) var(--space-2) 0 0; padding: 0 var(--space-3); border-radius: var(--radius-full); background: var(--color-surface-container); font-size: var(--type-body-small-size); }
+.person-row { display: block; width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-4); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
+.dialog { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-4); background: rgba(0, 0, 0, 0.4); z-index: 10; }
+.dialog-card { box-sizing: border-box; width: 100%; max-width: 32rem; max-height: 100%; overflow: auto; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-on-surface); }
+.dialog-card h2 { margin-top: 0; }
+.invite-qr { display: inline-block; padding: var(--space-4); background: #fff; }
+.invite-link { user-select: all; overflow-wrap: anywhere; font-size: var(--type-body-small-size); }
+.row-link { display: block; width: 100%; box-sizing: border-box; min-height: var(--size-target); text-align: start; font: inherit; background: transparent; border: 0; color: var(--color-primary); text-decoration: underline; padding: var(--space-3) 0; cursor: pointer; }
