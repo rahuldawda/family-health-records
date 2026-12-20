@@ -19,10 +19,13 @@ create index documents_trashed_idx on public.documents (deleted_at) where delete
 --   restore (set -> null): the owner, any document; a caregiver or member, only a document they uploaded; a viewer never; and never once the document has been in the trash for 30 days
 --           (it is due for the purge, and its file may already be gone). deleted_by is cleared.
 --   a document already in the trash keeps its deleted_at and deleted_by.
+-- Trash and restore together are limited to 30 an hour per account (team lead, 21 Dec 2026), because each writes an activity entry kept for 12 months; over the limit: P0001 `rate_limited`.
+-- The count is taken after the permission checks, so a refused attempt uses nothing; SECURITY DEFINER because the counter is service-role only.
 -- A refusal is SQLSTATE 42501 with a fixed word.
 create function app.documents_trash_guard()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
@@ -33,11 +36,13 @@ begin
   end if;
   if old.deleted_at is null and new.deleted_at is not null then
     if old.status <> 'ready' or not app.can_write_profile(old.profile_id) then raise exception 'not_allowed' using errcode = '42501'; end if;
+    if not public.rate_limit_hit(sha256(convert_to('doc_trash:' || v_uid::text, 'UTF8')), 30, 3600) then raise exception 'rate_limited' using errcode = 'P0001'; end if;
     new.deleted_at := now();
     new.deleted_by := v_uid;
   elsif old.deleted_at is not null and new.deleted_at is null then
     if not app.can_write_profile(old.profile_id) or not ((select app.my_role()) = 'owner' or coalesce(old.uploaded_by = v_uid, false)) then raise exception 'not_allowed' using errcode = '42501'; end if;
     if old.deleted_at <= now() - interval '30 days' then raise exception 'restore_expired' using errcode = '42501'; end if;
+    if not public.rate_limit_hit(sha256(convert_to('doc_trash:' || v_uid::text, 'UTF8')), 30, 3600) then raise exception 'rate_limited' using errcode = 'P0001'; end if;
     new.deleted_by := null;
   else
     new.deleted_at := old.deleted_at;
