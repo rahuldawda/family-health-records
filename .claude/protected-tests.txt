@@ -321,3 +321,4 @@ e2e/web/support/zip-read.ts
 backend/supabase/functions/tests/STORY-087.sign-export-empty.int.test.ts
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql
+docs/testing/s4-protected-amendments/amend-087-partial-wording.mjs

@@ -177,7 +177,7 @@ test.describe('STORY-087 a file that cannot be fetched (edge case)', () => {
     expect(names(first)).not.toContain(docPath(failing));
     for (const d of [w.own, w.nani]) expect(first.get(docPath(d))!.equals(d.bytes)).toBe(true);
     expect(rows(first, 'documents.json').map((d) => d.id)).toContain(failing.id); // the list says it exists; the file is what is missing
-    await expect(page.getByTestId('export-partial')).toContainText('1 file could not be added');
+    await expect(page.getByTestId('export-partial')).toContainText('1 report could not be added');
     await expect(page.getByTestId(`export-missing-${failing.id}`)).toHaveCount(1);
     await expect(page.locator('[data-testid^="export-missing-"]')).toHaveCount(1);
     await expect(page.getByTestId('export-retry')).toHaveText('Try again');
