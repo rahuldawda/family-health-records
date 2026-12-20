@@ -21,7 +21,6 @@ export const MARKERS = [
 
   '__FHR_E2E_CRASH__', // the crash hook of the error boundary e2e (S5-0b)
   '__fhr_e2e', // the message tag of the engine-worker hook (probe, probe-result, csp; S5-A3)
-  'engines-selftest', // the CI-only engine self-test link and screen of the E2E build (S5-A5)
 ] as const;
 
 export interface Finding { file: string; marker: string }

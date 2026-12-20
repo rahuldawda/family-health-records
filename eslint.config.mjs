@@ -87,9 +87,4 @@ export default tseslint.config(
     plugins: { fhr },
     rules: { 'fhr/no-literal-strings': 'error' },
   },
-  {
-    // Two protected S5-A5 tests (qa-lead, 08b43b7) carry a lint error each: a regular expression with a run of spaces and an unused helper. They may not be edited here; the rules are off for those two files only.
-    files: ['scripts/ci/android-engines-ci.test.mjs', 'scripts/ci/check-pdfium-lock.test.mjs'],
-    rules: { 'no-regex-spaces': 'off', '@typescript-eslint/no-unused-vars': 'off' },
-  },
 );
