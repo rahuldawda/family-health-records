@@ -10,7 +10,7 @@ type Fixture = { b64: string; keepPages?: number[] };
 interface FixtureEntry { name: string; decision: 'accept' | 'refuse'; reason: string | null; pageCount: number; pageKeys: string[]; forbiddenNames: string[]; canaryPresent: boolean }
 export interface EnginesReport {
   runtime: { engine: string; build: string; device: string; abi: string };
-  smoke: { abi: string; serviceStarted: boolean; isolated: boolean; pageCount: number; firstPageText: boolean; rasterised: boolean }[];
+  smoke: { abi: string; serviceStarted: boolean; isolated: boolean; pageCount: number; firstPageText: boolean; rasterised: boolean; freshProcessPerCall: boolean }[];
   h1: { loaded: boolean; error: string | null; missingGlobals: string[]; shims: string[] };
   fixtures: FixtureEntry[];
   timing: { fivePageMs: number | null; twoHundredPageMs: number | null; capFiresMs: number | null; longestJsBlockMs: number; anr: boolean };
@@ -64,11 +64,13 @@ export async function runSelfTest(): Promise<EnginesReport> {
   }
 
   // smoke: the isolated service on this device: starts, is isolated, gives pages and text, renders.
-  const smoke: EnginesReport['smoke'][number] = { abi: info.abi, serviceStarted: false, isolated: false, pageCount: 0, firstPageText: false, rasterised: false };
+  const smoke: EnginesReport['smoke'][number] = { abi: info.abi, serviceStarted: false, isolated: false, pageCount: 0, firstPageText: false, rasterised: false, freshProcessPerCall: false };
   await withFile(bytesOf('clean-3'), async (path) => {
     try {
       const r = await nativeService().inspect(path); smoke.serviceStarted = true; smoke.pageCount = r.pageCount; smoke.firstPageText = (r.pages[0]?.chars.length ?? 0) > 0;
       const raw = await native().inspect(path); smoke.isolated = raw.isolated;
+      // D3 says one bind is one fresh isolated process; Android may reuse a cached one, so this is measured, not assumed (security review of #74, L-74-4).
+      const again = await native().inspect(path); smoke.freshProcessPerCall = raw.pid !== again.pid;
       const png = await native().render(path, 0, 600); smoke.rasterised = png.nonBlank && png.width > 0; smoke.isolated = smoke.isolated && png.isolated;
       await native().removeTemp(png.path);
     } catch { /* the entry stays false and the gate says which part */ }

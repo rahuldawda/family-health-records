@@ -11,6 +11,7 @@ import {
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log } from '@fhr/core';
+import { sweepEngineTemps } from './engine-temps.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -342,6 +343,7 @@ export function AppRoot() {
 
   async function signOut() {
     await supabase.auth.signOut({ scope: 'local' });
+    sweepEngineTemps(); // leftover temporary copies of reports (THREAT_MODEL P-M5)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
     setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }

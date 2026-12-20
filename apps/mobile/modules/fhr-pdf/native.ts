@@ -8,7 +8,7 @@ import { parseInspect } from './inspect-format.ts';
 
 export interface RenderResult { isolated: boolean; width: number; height: number; nonBlank: boolean; path: string }
 interface Native {
-  inspect(path: string): Promise<{ isolated: boolean; data: string }>;
+  inspect(path: string): Promise<{ isolated: boolean; pid: number; data: string }>;
   render(path: string, pageIndex: number, width: number): Promise<RenderResult>;
   stop(): Promise<void>;
   createTemp(base64: string): Promise<string>;
@@ -19,6 +19,7 @@ interface Native {
   stopMemorySampling(): Promise<{ baseMb: number; peakMb: number }>;
   processHealth(): Promise<{ anr: boolean; lowMemory: boolean }>;
   writeReport(json: string): Promise<void>;
+  sweepTemps(): Promise<void>;
 }
 
 let cached: Native | undefined;
@@ -47,4 +48,9 @@ export function nativeDeps(): Omit<EngineDeps, 'timeoutMs'> {
 /** The engines wired to the native module (isolated PDFium service, temp files, expo-crypto). */
 export function createNativeEngines(timeoutMs?: number): AndroidEngines {
   return createAndroidEngines({ ...nativeDeps(), timeoutMs });
+}
+
+/** Removes leftover temporary copies of files (sign-out). Never throws: with no native module there is nothing to sweep. */
+export async function sweepEngineTemps(): Promise<void> {
+  try { await native().sweepTemps(); } catch { /* nothing to sweep, or no module */ }
 }

@@ -25,6 +25,7 @@ export function checkReport(report, expected, thr, { allowProvisional = false } 
       if (!(num(s.pageCount) && s.pageCount > 0)) f('smoke', `${t}: no page count`);
       if (s.firstPageText !== true) f('smoke', `${t}: no text from the first page`);
       if (s.rasterised !== true) f('smoke', `${t}: the first page was not rasterised`);
+      if (s.freshProcessPerCall === false) notes.push(`note: ${t}: two calls shared one service process (ADR-010 D3 says one process per call; the isolation of the app's files holds either way)`);
     }
     if (!report.smoke.some((s) => s.abi === 'x86_64')) f('smoke', 'x86_64 (the emulator ABI) is not among the smoke tested ABIs');
   }

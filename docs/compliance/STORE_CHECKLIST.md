@@ -67,4 +67,5 @@ Verification note: pages were read through a summarising fetch tool on 19 Dec 20
 1. Create the Android Developer Console limited distribution account before the first signed APK is shared (A3). Read answer/17131204 first.
 2. Generate and safely back up the APK signing key (A4).
 3. Decide, when relevant: Sign in with Apple (C1); one-off $25 full distribution if devices exceed 50 (A3); personal vs organisation Play account (B3).
-4. Have a privacy lawyer review CONSENT.md, DATA_INVENTORY.md and the future privacy policy before inviting friends' families (they are outside the household).
+4. **Release gate (ADR-009 addendum, security review of #74, 20 Dec 2026):** the release workflow must run `scripts/ci/check-apk-pdfium.mjs` on the signed release APK against the whole `pdfium.lock.json` (arm64-v8a, armeabi-v7a and x86_64 all shipped) and block the release on any failure. Until that workflow exists, do not release an APK. The check needs no emulator.
+5. Have a privacy lawyer review CONSENT.md, DATA_INVENTORY.md and the future privacy policy before inviting friends' families (they are outside the household).

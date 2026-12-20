@@ -70,6 +70,7 @@ class PdfiumService : Service() {
     }
     result.putString(Protocol.KEY_STATUS, status)
     result.putBoolean(Protocol.KEY_ISOLATED, isIsolatedProcess())
+    result.putInt(Protocol.KEY_PID, Process.myPid()) // so the self-test can show whether each call got a fresh process
     val reply = Message.obtain(null, Protocol.REPLY)
     reply.data = result
     try { replyTo.send(reply) } catch (e: Exception) { /* the app went away: nothing to tell */ }

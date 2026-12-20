@@ -2,6 +2,7 @@ package dev.fhr.pdf
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Debug
@@ -36,7 +37,7 @@ class FhrPdfModule : Module() {
 
     AsyncFunction("inspect") { path: String, promise: Promise ->
       call(promise, Protocol.OP_INSPECT, path, Bundle(), MAX_ANSWER_BYTES) { outcome ->
-        mapOf("isolated" to outcome.reply.getBoolean(Protocol.KEY_ISOLATED), "data" to Base64.encodeToString(outcome.data, Base64.NO_WRAP))
+        mapOf("isolated" to outcome.reply.getBoolean(Protocol.KEY_ISOLATED), "pid" to outcome.reply.getInt(Protocol.KEY_PID), "data" to Base64.encodeToString(outcome.data, Base64.NO_WRAP))
       }
     }
 
@@ -73,18 +74,28 @@ class FhrPdfModule : Module() {
       if (temps.remove(path)) File(path).delete()
       Unit
     }
-    // The app's own copy of a file, for the strip. Base64 because the bridge here moves strings; a faster path is a later measurement (D4).
+    // The app's own copy of a file, for the strip: only a file inside the intake folder (files/inbox, where picked files are copied) or a temporary copy made here. Base64 because the bridge here
+    // moves strings; a faster path is a later measurement (D4).
     AsyncFunction("readFile") { path: String ->
+      if (!mayRead(path)) throw CodedException("bad_pdf", "not an intake file", null)
       FileInputStream(path).use { Base64.encodeToString(it.readBytes(), Base64.NO_WRAP) }
     }
 
-    // Measurements for the CI-emulator self-test (D4a): what the device is, the peak memory of this process during a run, and whether the system had to step in.
+    // Removes leftover temporary copies (a crash or a kill can leave them): at module start, and JavaScript calls it at sign-out.
+    AsyncFunction("sweepTemps") {
+      sweepLeftovers()
+      Unit
+    }
+
+    // Measurements for the CI-emulator self-test (D4a): what the device is, the peak memory of this process during a run, and whether the system had to step in. Only in the E2E build.
     AsyncFunction("deviceInfo") {
+      requireSelfTest()
       val fp = Build.FINGERPRINT
       val emulator = fp.startsWith("generic") || fp.contains("emulator") || Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish")
       mapOf("emulator" to emulator, "abi" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"))
     }
     AsyncFunction("startMemorySampling") {
+      requireSelfTest()
       stopSampler()
       baseKb = currentPssKb()
       peakKb = baseKb
@@ -100,12 +111,14 @@ class FhrPdfModule : Module() {
       Unit
     }
     AsyncFunction("stopMemorySampling") {
+      requireSelfTest()
       stopSampler()
       val now = currentPssKb()
       if (now > peakKb) peakKb = now
       mapOf("baseMb" to baseKb / 1024.0, "peakMb" to peakKb / 1024.0)
     }
     AsyncFunction("processHealth") {
+      requireSelfTest()
       val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
       val info = ActivityManager.MemoryInfo()
       am.getMemoryInfo(info)
@@ -114,15 +127,49 @@ class FhrPdfModule : Module() {
     }
     // The self-test's report (numbers, codes and fixture names only). The caller is the CI-only self-test; the file name is fixed.
     AsyncFunction("writeReport") { json: String ->
+      requireSelfTest()
       FileOutputStream(File(context.getFilesDir(), "engines-report.json")).use { it.write(json.toByteArray(Charsets.UTF_8)) }
       Unit
     }
+
+    OnCreate { sweepLeftovers() }
 
     OnDestroy {
       stopSampler()
       calls.toList().forEach { it.cancel(Protocol.CRASH) }
       worker.shutdownNow()
     }
+  }
+
+  /** True for a file in the intake folder (canonical path, so `..` and links do not escape it) or a temporary copy this module made. */
+  private fun mayRead(path: String): Boolean {
+    if (temps.contains(path)) return true
+    return try {
+      val inbox = File(context.getFilesDir(), "inbox").canonicalPath + File.separator
+      File(path).canonicalPath.startsWith(inbox)
+    } catch (e: Exception) {
+      false
+    }
+  }
+
+  /** Deletes `engine-*` files in the temporary folder that no running call owns: they can hold the text and page images of a report. */
+  private fun sweepLeftovers() {
+    val dir = File(System.getProperty("java.io.tmpdir") ?: return)
+    val live = synchronized(temps) { temps.toSet() }
+    dir.listFiles()?.forEach { f ->
+      if (f.isFile && f.name.startsWith("engine-") && !live.contains(f.path)) f.delete()
+    }
+  }
+
+  /** The self-test functions work only in the E2E build, whose manifest carries the marker the E2E config plugin adds. */
+  private fun requireSelfTest() {
+    val allowed = try {
+      val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+      info.metaData?.getBoolean(META_SELFTEST, false) ?: false
+    } catch (e: Exception) {
+      false
+    }
+    if (!allowed) throw CodedException("not_allowed", "not an E2E build", null)
   }
 
   private fun currentPssKb(): Int {
@@ -157,7 +204,8 @@ class FhrPdfModule : Module() {
   }
 
   private companion object {
-    const val MAX_ANSWER_BYTES = 256 * 1024 * 1024
+    const val MAX_ANSWER_BYTES = 32 * 1024 * 1024 // about 18 bytes a character: 200 dense pages are under 20 MB (security review of #74, L-74-3)
+    const val META_SELFTEST = "dev.fhr.pdf.selftest"
     const val MAX_PNG_BYTES = 64 * 1024 * 1024
   }
 }

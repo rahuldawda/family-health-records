@@ -70,16 +70,18 @@
   ],
   "patchesNote": "Paths are under patches/ of the wrapper repository at wrapperCommit; they are the patches steps/03-patch.sh applies for a shared, V8-off Android build.",
   "patchReview": {
-    "by": "android-engineer (read all four in full; security-engineer review of this record is pending)",
+    "by": "security-engineer",
     "on": "2026-12-20",
-    "result": "They change only BUILD.gn (component to shared_library), the FPDF_EXPORT macro and include paths of the public headers, clang runtime lookup asserts in the build config, and the Android symbol-visibility default (hide_all_but_jni_onload removed so FPDF_* is exported). No file of PDFium's parsing, rendering or text code is touched."
+    "result": "reviewed, acceptable. Fetched the four patches independently from the wrapper commit and compared the SHA-256 values with this lock. They change build shape, export macros and symbol visibility only; none touches parsing, rendering, text, fonts, codecs or memory handling. Review again on any change to wrapperCommit or the patch list (security review of PR #74, sec-74.md). Hashes recorded by android-engineer."
   },
   "forbiddenSymbolPatterns": [
     "^_ZN2v8",
     "^v8",
     "^_ZN5cppgc",
     "CXFA",
-    "CFXJS_"
+    "CFXJS_",
+    "^CJS_",
+    "FXJS"
   ],
-  "forbiddenSymbolPatternsNote": "Confirmed on the real symbol lists of the four chromium/8218 libraries, 20 Dec 2026 (686, 685, 686 and 682 exported symbols; the same list from nm and from check-apk-pdfium.mjs): none matches. The provisional pattern 'XFA' was dropped because the libraries export four public C entry points, FPDF_LoadXFA, FPDF_GetXFAPacketCount, FPDF_GetXFAPacketName and FPDF_GetXFAPacketContent, in a build with pdf_enable_xfa = false; they are part of PDFium's public API, not the XFA engine. The XFA engine and V8 are kept out by the build arguments (argsGn, checked by verify-pdfium). Only the C API is exported, so a pattern for the engine's C++ classes (CXFA, CFXJS_, cppgc, v8) is a tripwire for a different library, not proof."
+  "forbiddenSymbolPatternsNote": "Confirmed on the real symbol lists of the four chromium/8218 libraries, 20 Dec 2026 (686, 685, 686 and 682 exported symbols; the same list from nm and from check-apk-pdfium.mjs): none matches. The provisional pattern 'XFA' was dropped because the libraries export four public C entry points, FPDF_LoadXFA, FPDF_GetXFAPacketCount, FPDF_GetXFAPacketName and FPDF_GetXFAPacketContent, in a build with pdf_enable_xfa = false; they are part of PDFium's public API, not the XFA engine. The XFA engine and V8 are kept out by the build arguments (argsGn, checked by verify-pdfium). Only the C API is exported, so a pattern for the engine's C++ classes (CXFA, CFXJS_, cppgc, v8) is a tripwire for a different library, not proof. ^CJS_ and FXJS were added on the security review (20 Dec 2026): the fxjs bindings, which cannot match an FPDF export."
 }

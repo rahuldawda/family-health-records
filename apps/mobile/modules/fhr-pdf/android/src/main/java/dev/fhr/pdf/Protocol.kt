@@ -13,6 +13,7 @@ internal object Protocol {
   const val KEY_WIDTH = "width"
   const val KEY_STATUS = "status"
   const val KEY_ISOLATED = "isolated"
+  const val KEY_PID = "pid"
   const val KEY_RENDER_W = "renderWidth"
   const val KEY_RENDER_H = "renderHeight"
   const val KEY_NON_BLANK = "nonBlank"

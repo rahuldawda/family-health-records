@@ -15,5 +15,6 @@ test('every decision fixture except many-objects is in the generated module, plu
   for (const name of Object.keys(FIXTURES)) if (name !== 'many-objects') assert.ok(text.includes(JSON.stringify(name)), name);
   for (const name of ['timing-5', 'timing-200']) assert.ok(text.includes(JSON.stringify(name)), name);
   assert.ok(!text.includes('"many-objects"'));
+  assert.ok(text.includes("FIXTURES_MARKER = 'engines-selftest'"), 'the artefact guard marker is inside the module');
   assert.ok(text.includes('keepPages: [1,3]'), 'hostile-e1 keeps pages 1 and 3');
 });

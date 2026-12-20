@@ -47,3 +47,18 @@ describe('STORY-006 the config plugins', () => {
     expect(selfTestIntentFilter().data).toEqual([{ $: { 'android:scheme': 'fhr-e2e', 'android:host': SELFTEST_HOST } }]); expect(SELFTEST_HOST).toBe('engines-selftest');
   });
 });
+
+describe('STORY-006 the self-test marker of the native module (security review of #74)', () => {
+  it('STORY-006 the E2E config plugin writes the marker the native module checks, and the Kotlin checks the same name', async () => {
+    const { SELFTEST_META } = await import('../plugins/with-engines-selftest-link.ts');
+    const { readFileSync } = await import('node:fs');
+    const kt = readFileSync(new URL('../modules/fhr-pdf/android/src/main/java/dev/fhr/pdf/FhrPdfModule.kt', import.meta.url), 'utf8');
+    expect(kt).toContain(`"${SELFTEST_META}"`);
+    for (const fn of ['writeReport', 'deviceInfo', 'startMemorySampling', 'stopMemorySampling', 'processHealth']) expect(kt, fn).toMatch(new RegExp(`AsyncFunction\\("${fn}"\\)[^\\n]*\\n\\s*(?:requireSelfTest\\(\\)|[^\\n]*\\n\\s*requireSelfTest\\(\\))`));
+  });
+  it('STORY-006 readFile is limited to the intake folder and temporary copies, and the answer cap is 32 MB', async () => {
+    const { readFileSync } = await import('node:fs');
+    const kt = readFileSync(new URL('../modules/fhr-pdf/android/src/main/java/dev/fhr/pdf/FhrPdfModule.kt', import.meta.url), 'utf8');
+    expect(kt).toMatch(/AsyncFunction\("readFile"\)[\s\S]{0,400}mayRead\(path\)/); expect(kt).toContain('32 * 1024 * 1024');
+  });
+});
