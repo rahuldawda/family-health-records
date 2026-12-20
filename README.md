@@ -21,8 +21,8 @@ Where the project is: see [docs/STATUS.md](docs/STATUS.md). Slice 1, the walking
 | Path | What it holds |
 | --- | --- |
 | `apps/mobile` | `@fhr/mobile`, the Android app (Expo). Build needs JDK 17 and the Android SDK: see its README |
-| `apps/web` | `@fhr/web`, the React + Vite web app |
-| `packages/core` | `@fhr/core`: domain logic and the marker dictionary (`src/markers/`) |
+| `apps/web` | `@fhr/web`, the React + Vite web app (PDF engines: `src/engines/`, two module workers, ADR-010) |
+| `packages/core` | `@fhr/core`: domain logic, the marker dictionary (`src/markers/`) and the active-content strip for PDFs (`src/pdf/`, ADR-010) |
 | `packages/i18n` | `@fhr/i18n`: message catalogues (`locales/`), the en-XA pseudo-locale and the key checker |
 | `packages/ui` | `@fhr/ui`: shared design tokens (shared components come later) |
 | `backend/supabase` | `@fhr/backend`: migrations, Edge Functions, pgTAP and integration tests: see its README |

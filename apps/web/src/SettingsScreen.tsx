@@ -3,7 +3,7 @@ import type { UiMode } from '@fhr/core';
 import { PageTitle } from './Heading.tsx';
 import { navigate, onLinkClick } from './router.ts';
 
-export function SettingsScreen({ uiMode = 'standard', onSignOut }: { uiMode?: UiMode; onSignOut?: () => void } = {}) {
+export function SettingsScreen({ uiMode = 'standard', onSignOut, showLeave = false, roleLoading = false }: { uiMode?: UiMode; onSignOut?: () => void; /** Calm only: "Leave the family" (CM-5, STORY-068), for a role that may leave. */ showLeave?: boolean; /** Calm only: the role is still being read. The rows from Leave the family down wait, so nothing moves under a finger once it is known. */ roleLoading?: boolean } = {}) {
   const { t } = useTranslation();
   return (
     <main className="page">
@@ -15,9 +15,11 @@ export function SettingsScreen({ uiMode = 'standard', onSignOut }: { uiMode?: Ui
           </a>
         </li>
         <li><a className="row" href="/settings/privacy" data-testid="settings-your-privacy" onClick={onLinkClick('/settings/privacy')}>{t('settings.yourPrivacy')}</a></li>
-        {onSignOut ? <li><button type="button" className="row row-button" data-testid="signout-button" onClick={onSignOut}>{t('home.signOut')}</button></li> : null}
+        {roleLoading ? <li><p className="note" role="status" data-testid="settings-role-loading">{t('common.loading')}</p></li> : null}
+        {showLeave && !roleLoading ? <li><a className="row" href="/family/leave" data-testid="settings-leave" onClick={onLinkClick('/family/leave')}>{t('family.list.leave.label')}</a></li> : null}
+        {onSignOut && !roleLoading ? <li><button type="button" className="row row-button" data-testid="signout-button" onClick={onSignOut}>{t('home.signOut')}</button></li> : null}
       </ul>
-      <button type="button" className="btn btn-text" onClick={() => navigate('/')}>{t('common.back')}</button>
+      {roleLoading ? null : <button type="button" className="btn btn-text" data-testid="settings-back" onClick={() => navigate('/')}>{t('common.back')}</button>}
     </main>
   );
 }
