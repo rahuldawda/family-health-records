@@ -235,3 +235,9 @@ backend/supabase/tests/fixtures/rls_documents.psql
 backend/supabase/tests/STORY-069_remove_member.test.sql
 backend/supabase/functions/tests/STORY-069.remove-member.int.test.ts
 apps/mobile/test/STORY-069.removed-member-wipe.test.ts
+
+# Slice 4 PR S4-5 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4B_ACCEPTANCE.md)
+backend/supabase/tests/STORY-068_leave.test.sql
+backend/supabase/functions/tests/STORY-068.leave.int.test.ts
+e2e/web/STORY-068-leave-group.spec.ts
+e2e/mobile/STORY-068-leave-group.yaml
