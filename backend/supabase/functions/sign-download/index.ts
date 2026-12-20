@@ -1,0 +1,32 @@
+// ADR-004 decision 5, STORY-063 AC1-AC2, AC6-AC8, STORY-099 AC3, STORY-070 AC2: a download link. Body exactly {document_id}; the account is the verified session.
+// The document is read with the caller's JWT: if row-level security returns nothing the answer is 404 {not_found}, never 403, so another family's document is not revealed.
+// The link is a presigned GET for the provider recorded on the row, valid for SIGNED_URL_TTL_SECONDS (at most 300), with a generic file name. One `view` entry is written
+// for each link issued, ids only; if that write fails the link is still issued (STORY-070 edge case) and nothing with an id is logged. A document still `uploading` has no file to give.
+import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
+import { asUser, extensionFor, isProvider, link, settings, StorageConfigError } from '../_shared/storage.ts';
+
+Deno.serve(authedPost(async (userId, req) => {
+  const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')![1]!;
+  const body = await strictBody(req, ['document_id']);
+  if (!body || !isUuid(body.document_id)) return fail(400, 'bad_request');
+  let cfg;
+  try { cfg = settings(); } catch (e) { return e instanceof StorageConfigError ? fail(503, 'try_again_later') : fail(500, 'server_error'); }
+
+  const got = await asUser<Array<{ id: string; status: string; mime_type: string; storage_provider: string; object_key: string }>>(
+    token, 'GET', `documents?id=eq.${body.document_id}&select=id,status,mime_type,storage_provider,object_key`);
+  if (got.code !== null) return fail(500, 'server_error');
+  const doc = got.data?.[0];
+  if (!doc || doc.status !== 'ready' || !isProvider(doc.storage_provider)) return fail(404, 'not_found');
+
+  let url: string;
+  try {
+    url = await link(doc.storage_provider, 'GET', doc.object_key, cfg.ttl, {
+      'response-content-disposition': `attachment; filename="document.${extensionFor(doc.mime_type)}"`,
+      'response-content-type': doc.mime_type,
+    });
+  } catch (e) { return e instanceof StorageConfigError ? fail(503, 'try_again_later') : fail(500, 'server_error'); }
+
+  const logged = await rpc('log_document_view', { p_actor: userId, p_document_id: doc.id });
+  if (logged.error) console.error('view_log_failed'); // counted without ids (STORY-070 edge case)
+  return reply(200, { url, expires_in: cfg.ttl });
+}));

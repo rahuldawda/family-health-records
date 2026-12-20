@@ -33,3 +33,5 @@ export { checkEmail } from './email-check.ts';
 export type { EmailProblem } from './email-check.ts';
 export { approvalInitial, approvalReducer } from './approval-state.ts';
 export type { ApprovalAction, ApprovalState } from './approval-state.ts';
+export { chooseProvider, loadStorageConfig } from './storage-config.ts';
+export type { StorageConfig, StorageLimits, StorageProvider } from './storage-config.ts';
