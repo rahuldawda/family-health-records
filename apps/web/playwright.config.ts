@@ -20,7 +20,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // FHR_CHROMIUM_PATH: the cloud sandbox cannot download browsers; scripts/ci/test-local.sh points this at the preinstalled Chromium. CI leaves it unset.
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], ...(process.env.FHR_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.FHR_CHROMIUM_PATH } } : {}) },
+    },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],

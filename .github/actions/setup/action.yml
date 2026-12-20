@@ -31,4 +31,5 @@ runs:
 
     - if: inputs.install == 'true'
       shell: bash
-      run: pnpm install --frozen-lockfile
+      # One classified retry for a registry hiccup (scripts/ci/retry.sh); a lockfile mismatch or any other failure is not retried.
+      run: bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label pnpm-install -- pnpm install --frozen-lockfile
