@@ -259,7 +259,7 @@ A control appears only in the PR that builds what it opens. Before that it is no
 | UP-1 row "Scan with camera"; "Unfinished scan" Home card | S6-A2 | "Choose a file" is the filled row (UP-1 Interim) |
 | UP-1 row "Import many" (Standard); "Save when online" queue | S6-A4 | Save is disabled offline with a reason line (11.2) |
 | "Check them" (UP-9, DF-3, Home) and "Check values" (DF-3) | S5-A11 | The line says the values are read and not yet on the charts; no button |
-| "Open Trash" in the repeat warning; Trash rows (More, Calm Settings); "Move to Trash" on DF-3 and the "Saved. Undo" snackbar's Trash wording | S6-B5 | Repeat warning has no link (UP-7 Interim). The UP-9 Undo still works and says "Report removed." |
+| "Open Trash" in the repeat warning; Trash rows (More, Calm Settings); "Move to Trash" on DF-3 and the "Saved. Undo" snackbar's Trash wording | S6-B5 | Repeat warning has no link (UP-7 Interim). The UP-9 Undo works once S4-8 (trash write path) is on `main` and says "Report removed."; before that no Undo is shown (the web does the same) |
 | "Edit details", "Change type" on DF-3 | S5-B10 | Header shows the details as text |
 | Search field and Filter button on Reports (DF-1) | S6-B3 and S6-B4 | The list, year headers and "Go to year" only |
 | "Show Doctor" (all tabs, Home) | S6-B1 | not shown (as in slice 4) |
@@ -294,6 +294,6 @@ With null thresholds nothing is auto-accepted, so after the first upload every v
 1. No reports at all: "No reports yet" (existing).
 2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. The app has not read any values from them." No button except "Add a report" for those who may add.
 3. Values read, none checked yet (the waiting state): "<n> values from your reports are waiting to be checked." For people who may confirm: main button "Check them" (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
-4. Some values checked: the normal screen, plus the "Values to check" card (Home region 5) while any still wait.
+4. Some values checked: the normal screen, plus the "Values to check" card (Home region 5) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
 Plural keys use ICU plural rules ("1 value ... is waiting"). The waiting line uses `type.body` (Calm `type.calm.body`) with an icon `pending_actions` and the words; it is a plain panel on `color.surfaceContainer`, not an error and not a warning.
 Applies to: Home (CM-3 regions 3, 4), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).
