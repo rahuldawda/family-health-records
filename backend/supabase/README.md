@@ -47,6 +47,9 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   profiles they can read; INSERT only, for owner and caregiver (any profile with live consent) and member (own profile); no client UPDATE or DELETE yet.
   `documents.uploaded_by` is set by a trigger, `encryption_version` is 0, and each insert writes one `upload` entry to `activity_log` (ids only).
   A profile that has documents cannot be deleted (`on delete restrict`): the purge flows remove files and rows first.
+
+- Slice 4 (S4-1): `public.set_my_ui_mode(text)` (authenticated only, acts on the caller's own account, `calm` or `standard`, idempotent, no activity entry) and
+  `accounts.ui_mode_chosen_at` (null until the person has chosen at setup; the first call sets it, later calls keep it).
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row

@@ -162,3 +162,25 @@ body { overflow-wrap: anywhere; }
 .snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
+
+/* CM-1 (STORY-072): two choice cards, stacked at 360, side by side from 768; at least 12rem tall; the picture is drawn from shapes, with no words in it. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.look-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.look-cards { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+@media (min-width: 48rem) { .look-cards { grid-template-columns: 1fr 1fr; } }
+.look-card { display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; min-height: 12rem; padding: var(--space-4); border: 2px solid var(--color-outline); border-radius: var(--radius-lg); cursor: pointer; }
+.look-card-on { border-color: var(--color-primary); background: var(--color-primary-container); }
+.look-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.look-card:focus-within { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
+.look-picture { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2); box-sizing: border-box; width: 7rem; height: 5.5rem; padding: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); background: var(--color-surface); }
+.look-picture span { display: block; border-radius: var(--radius-xs); background: var(--color-outline); }
+/* One shape for both looks: a bar of tab blocks along the bottom; Calm has 3 large tabs and one big button above them, Standard has 4 small tabs. */
+.look-picture .look-pic-button { flex: 1; }
+.look-picture .look-pic-bar { display: flex; gap: var(--space-1); background: none; }
+.look-picture .look-pic-bar span { flex: 1; }
+.look-picture-calm .look-pic-bar span { height: 1.5rem; }
+.look-picture-standard .look-pic-bar span { height: 0.75rem; }
+.look-text { display: flex; flex-direction: column; gap: var(--space-1); }
+.look-name { font-size: var(--type-title-size); line-height: var(--type-title-line); }
+.look-selected { font-weight: 700; color: var(--color-primary); }
+.row-text { display: flex; flex-direction: column; }

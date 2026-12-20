@@ -2,7 +2,7 @@
 # Serves the Edge Functions of the local Supabase stack in the background and waits until they answer.
 # Needs: FUNCTIONS_LOG_FILE (the server output goes there; STORY-067 AC13 reads it), GOOGLE_WEB_CLIENT_ID, WEB_ORIGIN (the origin
 # create-invite puts in invite links; it answers 500 without it), RUNNER_TEMP.
-# Optional: FHR_TEST_OIDC_JWKS_URL (the CI-only JWKS override, scripts/ci docs), FUNCTIONS_ENV_FILE (default $RUNNER_TEMP/functions.env,
+# Optional: FUNCTIONS_PID_FILE (receives the pid of the serve process), FHR_TEST_OIDC_JWKS_URL (the CI-only JWKS override, scripts/ci docs), FUNCTIONS_ENV_FILE (default $RUNNER_TEMP/functions.env,
 # which may already hold the job secrets). Also writes a random RATE_LIMIT_HMAC_KEY to it. The env file lives outside the repository and is never uploaded.
 set -euo pipefail
 : "${RUNNER_TEMP:?}" "${FUNCTIONS_LOG_FILE:?}" "${GOOGLE_WEB_CLIENT_ID:?}" "${WEB_ORIGIN:?}"
@@ -23,7 +23,10 @@ if [ -n "${GITHUB_ENV:-}" ]; then printf 'RATE_LIMIT_HMAC_KEY=%s\n' "${rate_limi
   if [ -n "${FHR_TEST_OIDC_JWKS_URL:-}" ]; then printf 'FHR_TEST_OIDC_JWKS_URL=%s\n' "${FHR_TEST_OIDC_JWKS_URL}"; fi
 } >> "${env_file}"
 nohup supabase functions serve --workdir backend --env-file "${env_file}" > "${FUNCTIONS_LOG_FILE}" 2>&1 &
-echo "functions serve started (pid $!), log ${FUNCTIONS_LOG_FILE}"
+serve_pid=$!
+# The local runner (scripts/ci/test-local.sh) stops what it started, by this pid.
+if [ -n "${FUNCTIONS_PID_FILE:-}" ]; then echo "${serve_pid}" > "${FUNCTIONS_PID_FILE}"; fi
+echo "functions serve started (pid ${serve_pid}), log ${FUNCTIONS_LOG_FILE}"
 for i in $(seq 1 60); do
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "${SUPABASE_URL:-http://127.0.0.1:54321}/functions/v1/ops-status" || true)"
   case "${code}" in 000|502|503|504) ;; *) echo "functions answered with HTTP ${code} after ${i} tries"; break ;; esac
