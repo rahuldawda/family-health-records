@@ -182,3 +182,4 @@ e2e/web/STORY-071-activity-log.spec.ts
 e2e/web/STORY-092-parental-consent.spec.ts
 e2e/web/STORY-100-about-you.spec.ts
 e2e/web/STORY-100-slice3-a11y-matrix.spec.ts
+docs/testing/s3-protected-amendments/amend-ui-contract-nav.mjs
