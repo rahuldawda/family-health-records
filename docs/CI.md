@@ -250,10 +250,42 @@ that as unverified); the first run answers it.
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | lockfile hash |
+| Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>` (bump `v1` to force a rebuild) |
 
 GitHub scopes caches by branch: a PR can read caches written on `main` but not on other PRs. The first run
 after a cache change is cold; the `push` to `main` run seeds the caches the next PRs use. GitHub evicts caches
 after 7 days unused and keeps about 10 GB per repository (not re-verified today); the AVD and Gradle caches are the large ones.
+
+### Supabase image cache (run 50602616290)
+
+**Problem.** `db`, `functions`, the five `web-e2e` shards and `android` each run `supabase start`, so one run pulled the same ten or so images from
+`public.ecr.aws` eight times. Shard 4 of PR #13 failed with `Error response from daemon: error from registry: Data limit exceeded` (exit 78).
+
+**Fix (option a, a pull-once cache).** A job `supabase-images` (not a required check; it runs when any of the four consumers runs) looks up the cache entry. On a miss
+it runs `scripts/ci/supabase-images.sh seed`: a full `supabase start` (with the retry below), `supabase stop`, then `docker save` of every
+`public.ecr.aws/supabase/*` image into one tarball, saved with `actions/cache/save`. Every consumer `needs` that job and, before its own start, runs
+`.github/actions/supabase-images`, which restores the tarball and `docker load`s it, so `supabase start` finds the images locally. The key holds the CLI version (the CLI pins
+the image tags) and the hash of `config.toml` (`db.major_version` picks the postgres image). The tarball holds every image of a full start, which is a superset of
+what the excluded starts (`-x studio,...`) need; extra images only cost load time. The consumers keep `if: ${{ !cancelled() }}`, so a failed or skipped
+`supabase-images` job never blocks them: the seeding step has `continue-on-error`, a cache miss is not an error, and the consumer then pulls as before.
+It adds the seeding job's start-up (about half a minute on a hit) to each consumer's critical path; a cold run adds the one pull.
+
+**Retry.** `scripts/ci/start-supabase.sh` retries up to twice, after 60 s and then 180 s, only when the output has `error from registry: Data limit exceeded`
+(it stops and removes the half-started containers first; layers already pulled stay). Any other error is not retried. The existing single retry for a port bind error is unchanged.
+Self-test: `scripts/ci/test-start-supabase.sh` (a fake `supabase` and `docker`; run in `lint-types`): 7 cases pass.
+
+**Size, and what is not verified.** The image list seen in earlier run logs is: postgres 17.12.0.009, gotrue v2.199.0, postgrest v16.8, storage-api v1.112.4,
+kong 2.8.1, supavisor 2.10.6, studio, logflare 1.50.15, vector 0.58.0-alpine, edge-runtime v1.82.0, realtime v2.191.0, mailpit v1.31.3, postgres-meta v1.1.1. I could
+not pull them or measure a tarball in this session (no registry access), so **the cache size is unmeasured**: the seeding job writes the image list and tarball size to its job summary on
+the first run; record the number here. The repository limit of "about 10 GB" and 7-day eviction quoted under "Caches" is **not re-verified**: docs.github.com is not
+reachable from this session, so I could not cite GitHub's current limit. The Docker images are large next to the AVD and Gradle caches, so check the total
+against the limit after the first run: an evicted entry is only a cache miss.
+`actions/cache/restore` and `actions/cache/save` are used at the same commit as `actions/cache` v6.1.0; that those sub-actions exist at that commit
+was not checked (GitHub was unreachable), so the first run is the proof.
+
+**Option (b), another official registry, is not used.** I looked for a documented way to point CLI 3.7.0 at a different registry and could not verify one:
+supabase.com and the CLI source on GitHub are both unreachable from this session. I did not guess an environment variable.
+**Proposal:** if the cache turns out too big or too fragile, check the CLI's configuration reference for an image-registry setting and re-evaluate.
 
 ## Timings (how to measure the 20-minute budget)
 Each job ends with a "Timings" table in its run summary (Actions run page, "Summary"). The `android` table
