@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+// FHR_PREVIEW_PORT: scripts/ci/test-local.sh gives each worktree its own preview port; CI leaves it unset.
+const PORT = Number(process.env.FHR_PREVIEW_PORT ?? 4173);
 const isCI = Boolean(process.env.CI);
 
 export default defineConfig({

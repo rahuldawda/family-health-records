@@ -35,6 +35,7 @@ test('an assertion failure is never classified as infrastructure', () => {
   assert.equal(classifyFailure('AssertionError: timed out waiting for the button'), null);
   assert.equal(classifyFailure('error from registry: Data limit exceeded'), 'registry-limit');
   assert.equal(classifyFailure('failed to bind host port 0.0.0.0:54322/tcp: address already in use'), 'port-bind');
+  assert.equal(classifyFailure('Edge runtime workers terminated WorkerAlreadyRetired=3 early-termination=20 in the functions server log'), 'edge-runtime-stall');
 });
 test('markdown states the counts and lists what is unclassified', () => {
   const md = renderMarkdown(s);

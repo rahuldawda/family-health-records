@@ -22,7 +22,7 @@ if [ -n "${GITHUB_ENV:-}" ]; then printf 'RATE_LIMIT_HMAC_KEY=%s\n' "${rate_limi
   printf 'WEB_ORIGIN=%s\n' "${WEB_ORIGIN}"
   if [ -n "${FHR_TEST_OIDC_JWKS_URL:-}" ]; then printf 'FHR_TEST_OIDC_JWKS_URL=%s\n' "${FHR_TEST_OIDC_JWKS_URL}"; fi
 } >> "${env_file}"
-nohup supabase functions serve --workdir backend --env-file "${env_file}" > "${FUNCTIONS_LOG_FILE}" 2>&1 &
+nohup supabase functions serve --workdir "${FHR_SUPABASE_WORKDIR:-backend}" --env-file "${env_file}" > "${FUNCTIONS_LOG_FILE}" 2>&1 &
 serve_pid=$!
 # The local runner (scripts/ci/test-local.sh) stops what it started, by this pid.
 if [ -n "${FUNCTIONS_PID_FILE:-}" ]; then echo "${serve_pid}" > "${FUNCTIONS_PID_FILE}"; fi

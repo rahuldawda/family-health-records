@@ -734,14 +734,14 @@ Two owner complaints: agents wait 15 to 25 minutes per CI run, and the test infr
 One command for the cloud sandbox (Docker works, no `/dev/kvm`, Chromium preinstalled at `/opt/pw-browsers/chromium`, no Firefox or WebKit download).
 
 ```
-pnpm test:local <part>... [files] [--keep] [--no-build] [--grep <text>] [--fresh-stack] [--down]
+pnpm test:local <part>... [files] [--keep] [--no-build] [--grep <text>] [--repeat-each N] [--fresh-stack] [--down] [-- <playwright args>]
 parts: unit | db | int | web | all     (web is Chromium only)
 files: a path picks its part: an *.int.test.ts file under backend/supabase/functions/tests or ops/test runs `int`,
        a *.spec.ts file under e2e/web runs `web`, any other *.test.ts runs `unit`
 ```
 
-What it does (`scripts/ci/test-local.sh`): takes a lock (one run at a time, because the stack and its database are shared; `FHR_LOCK_WAIT` seconds, default 900);
-reuses the running Supabase stack or starts it with `start-supabase.sh`; for `int` and `web` it starts the stand-in provider, applies the trust shim, serves the Edge Functions with
+What it does (`scripts/ci/test-local.sh`): takes this worktree's lock (`FHR_LOCK_WAIT` seconds, default 900; only two runs in the same worktree wait for each other);
+reuses this worktree's running Supabase stack or starts it with `start-supabase.sh`; for `int` and `web` it starts the stand-in provider, applies the trust shim, serves the Edge Functions with
 `serve-functions.sh` and the same env file layout as CI (random `JOB_SECRET`, `WATCHDOG_SECRET`, `RATE_LIMIT_HMAC_KEY`, `FHR_TEST_OIDC_JWKS_URL`), builds the E2E web app **outside the repository** (`$FHR_SANDBOX_TMP/web-dist`),
 serves it on 4173 and runs Playwright with `FHR_CHROMIUM_PATH` pointing at the preinstalled Chromium. Every start waits on a real readiness signal with a bound. It prints one summary table and exits non-zero on any failure.
 Without `--keep` it then stops what it started (by pid), removes the CA from the Auth container and stops a stack it started itself; a stack that was already up stays up.
@@ -753,6 +753,27 @@ container of the same image that trusts `/root/.ccr/ca-bundle.crt` (`warm_functi
 `ss` is not installed in the sandbox, so `check-ports.sh` is skipped there (`START_SUPABASE_PORT_CHECK=true`); its reason, kernel-chosen source ports during registry pulls, does not apply with cached images.
 
 Measured here (20 Dec 2026): `pnpm test:local int`: 22 backend files, 233 tests, plus 2 ops files, 10 tests, 48 s in total from a running stack. `pnpm test:local web`: 286 Chromium specs in 7.4 min. One story with `--grep` and a warm `--keep` set: 13 to 20 s.
+
+#### Isolation per worktree (20 Dec 2026)
+
+Agents run several loops at once, so nothing in a run is shared with another worktree. Before this change every run used the project `family-health-records`, the ports 54321 and up, one lock and one edge-runtime container: `--fresh-stack` stopped the other agents' stack, and the "an edge runtime container is already running" check tripped on anyone's runtime. Now, from the path of the checkout (`sha1` of it, 8 hex characters):
+
+| What | Per worktree |
+| --- | --- |
+| Supabase project id | `family-health-records-l<hash>`; its containers, network and edge-runtime Deno volume are `supabase_*_<project id>` |
+| Supabase workdir | `$FHR_SANDBOX_TMP/work/supabase`: the repo's `config.toml` with this project id and these ports; `migrations`, `functions`, `seed.sql` and `tests` are links to the repo's, so the code under test is the checkout's |
+| Ports | one block of 20 from 20000 to 27999 (below the ephemeral range, so no outgoing connection takes one), claimed with an atomic `mkdir` under `/tmp/fhr-local-<uid>/blocks/` and kept in `ports.env`: API `B+1`, database `B+2`, shadow `B`, pooler `B+9`, function inspector `B+8`, analytics `B+7`, stand-in provider `B+10`, web preview `B+11` (`FHR_PREVIEW_PORT`, which `apps/web/playwright.config.ts` reads; `WEB_ORIGIN` follows) |
+| State, logs, lock | `/tmp/fhr-local-<uid>/<hash>/` (700) |
+| Trust shim and its proxy container | `fhr-standin-tls-<hash>`, in this project's own network |
+
+Rules the script keeps: it only stops what it started in its own project (`supabase stop --workdir <its workdir>`, containers named `supabase_*_<its project id>`; the retry clean-up of `start-supabase.sh` is scoped the same way through `FHR_SUPABASE_PROJECT`); `--fresh-stack` and `--down` act on this worktree's stack only (`--down` now also stops its stack); the edge-runtime check looks for this project's container only, and removes one that a crashed earlier run of this worktree left; the CI port check (`check-ports.sh`, which may stop `supabase_*` containers on CI's fixed ports) is never run locally. The shared `family-health-records` stack that older runs and other tools use is never touched. Cost: each worktree has its own stack (about 1.5 GB) and warms the function cache once.
+`-- <args>` and `--repeat-each N` go to Playwright (web part), for example `pnpm test:local web --grep STORY-067 --repeat-each 5 -- --workers 1`.
+`guard.sh` accepts the label `family-health-records-l<8 hex>` next to `family-health-records` (needs the security-engineer's review; sandbox mode still needs every other check).
+Proof (this session, two worktrees at once, one with `--fresh-stack`): both ran `pnpm test:local int` to PASS (238 backend and 10 ops tests each) on projects `family-health-records-leef5c0eb` (ports 27460 to 27479) and `family-health-records-l7ff8ceb4` (27200 to 27219), and the nine containers of the shared `family-health-records` stack kept their names and creation times. One later run of the first worktree failed `STORY-082` (`processed` 1, expected 0) and passed on the next run with no change: a state-dependent flake in that test, not seen in the other six runs, not investigated here.
+
+#### Edge runtime failures (main run 50623788845)
+
+STORY-085 failed there with `WorkerAlreadyRetired` on `get-about-you` during a burst of about 20 isolate wall-clock terminations, probably a runner stall. `scripts/ci/functions-log-report.sh` now runs in the failure step of `functions`, `web-e2e` and `android`: it prints the counts of `WorkerAlreadyRetired` and `early termination` lines, the first of each with three lines either side, and the last 80 lines (the job ends soon after the failing test, so that is the failure time); the counts go to the job summary; when either is above zero it writes one `::error title=Edge runtime workers terminated::` annotation, which the flake ledger classifies as infrastructure (`edge-runtime-stall`, `scripts/ci/flake-ledger.mjs`, tested). With no such line there is no annotation, so a real failure is not called a flake. `[edge_runtime] policy` is unchanged: we watch for a second occurrence first. Self-test: `bash scripts/ci/test-functions-log-report.sh`.
 
 ### Sandbox mode of the CI-only shim (approved by the security-engineer, 20 Dec 2026: docs/security/reviews/infra-sandbox-mode.md)
 
