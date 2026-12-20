@@ -32,12 +32,24 @@ export const publishManagedTextsSql = () => `
  * The seeded owner IS the stand-in's "owner" (team lead decision, 20 Dec 2026): the seeded auth user gets the stand-in's email, a confirmed email and an
  * auth.identities row (provider google) for the stand-in's sub, so the real Auth sign-in finds the account. No trigger is bypassed and no roles are swapped.
  * (resetSql deletes every @example.test auth user, and the identity row goes with it.) The owner's age is already confirmed by seedFamilySql (slice 2 amendment).
+ * Why every column below is set (android run 12): seedFamilySql inserts only (id, email), and GoTrue's own queries need more of that row. It looks a user up
+ * with `instance_id = <nil uuid>` (models.FindUserByID) and scans aud, role and the five token and change columns into plain Go strings and the dates into
+ * time.Time, so a row with NULLs there cannot be read: the sign-in answers an HTTP 5xx, which supabase-js raises as AuthRetryableFetchError and the app shows
+ * as "You need internet to sign in". Users made by GoTrue itself (joinThroughFlow) always have these values.
  */
 export const ownerIdentitySql = () => `
-  update auth.users set email = '${IDENTITIES.owner.email}', email_confirmed_at = now() where id = '${IDS.owner}';
-  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at)
+  update auth.users set
+    instance_id = '00000000-0000-0000-0000-000000000000', aud = 'authenticated', role = 'authenticated',
+    email = '${IDENTITIES.owner.email}', email_confirmed_at = now(), is_sso_user = false,
+    confirmation_token = '', recovery_token = '', email_change_token_current = '', email_change_token_new = '', email_change = '',
+    phone_change_token = '', phone_change = '', reauthentication_token = '',
+    raw_app_meta_data = '{"provider": "google", "providers": ["google"]}'::jsonb,
+    raw_user_meta_data = jsonb_build_object('name', '${IDENTITIES.owner.name}', 'email', '${IDENTITIES.owner.email}'),
+    created_at = coalesce(created_at, now()), updated_at = now()
+  where id = '${IDS.owner}';
+  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
   values ('${IDENTITIES.owner.sub}', '${IDS.owner}',
-          jsonb_build_object('sub', '${IDENTITIES.owner.sub}', 'email', '${IDENTITIES.owner.email}', 'email_verified', true), 'google', now());`;
+          jsonb_build_object('sub', '${IDENTITIES.owner.sub}', 'email', '${IDENTITIES.owner.email}', 'email_verified', true), 'google', now(), now(), now());`;
 
 /** STORY-100: reopen the age gate for one joined account (the harness's members normally have done FS-1). */
 export const unconfirmAboutYouSql = (accountId: string) => `
