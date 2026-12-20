@@ -46,7 +46,7 @@ The saved page image full width with the source row highlighted by a frame plus 
 | Empty | DM-1: name and age, then the truthful empty state of "Interim (slice 5-6)" below (never "No results recorded" while reports exist); emergency card row still shown; disclaimer footer. DM-2 not reachable |
 | Loading | DM-1 shows the header at once and "Loading results..." in large type (static); saved copy first so it is usually instant |
 | Error | One message in large type "We could not load this person's results." and one big "Try again"; "Back to my app" stays |
-| Offline | Own person opens from the saved copy with the offline banner in large type ("Offline. Showing what is saved on this phone."); another person: the entry says "Needs a connection" and does not open; a doctor opening a page not saved sees "Needs a connection" |
+| Offline | Slices 5 and 6: the memory-only copy rules of "Interim (slice 5-6)" below (never "saved on this phone"). From slice 7 (saved copy): own person opens from the saved copy with the offline banner in large type ("Offline. Showing what is saved on this phone."); another person: the entry says "Needs a connection" and does not open; a doctor opening a page not saved sees "Needs a connection" |
 | Locked | Doctor Mode opens only from an unlocked app. While it is shown nothing is editable and no lock screen interrupts reading. Leaving Doctor Mode ("Back to my app") requires the app lock (fingerprint, face or phone PIN); the doctor is never asked for it, only the person taking the phone back. After 10 minutes without a touch Doctor Mode closes to the lock screen CM-6 (10 minutes is a proposal to tune; reason: a phone handed over may be left behind). With the app lock off, leaving still asks for the phone's screen lock (O4 = A; see Interim). OD-004, decided 19 Dec 2026 |
 | No permission | Every role (Viewer too) may open Doctor Mode for any person in the family; the screen has no editable control for anyone, the Owner included. Nothing is hidden or greyed because nothing is editable |
 
@@ -83,7 +83,7 @@ Only checked values are shown (plus any Unverified one, with its chip). "No resu
 6. "Other key results" until the key list (A-Q14) is accepted: checked values not out of range, newest first, up to 8.
 7. Footer per NAVIGATION 11.3 (`type.doctor.label`).
 
-### Memory-only copy (approved) and the connection states
+### Memory-only copy (team-lead ruling, pending security-engineer sign-off) and the connection states
 Before slice 7 nothing is saved on the phone. While Home or the person page is loaded online, a screen lock is set and a person is shown, the app prepares DM-1's data for that person in memory only. It is dropped on lock, sign-out, person change and app close, and never written to storage.
 | Situation | What is shown |
 |---|---|
@@ -104,4 +104,4 @@ TalkBack: "Show Doctor needs a screen lock, button. Opens an explanation." The A
 
 ### Exit (S6-B2): O4-A copy
 "Back to my app", system Back on DM-1, the Back gesture and the edge swipe open the phone's own prompt, app lock on or off. Prompt title "Leave Doctor Mode", line "Use your phone's lock." (fingerprint, face, PIN, pattern or password). The doctor is never asked. Cancel or wrong: Doctor Mode stays as it was, no message. System error (not a cancel): a large line at the top of DM-1 "We could not ask for your phone's lock. Try again." and the button stays; the app never leaves without the check. Success: back to where the person came from. DM-2 and DM-3: Back goes up one level, no prompt.
-Idle: after 10 minutes untouched Doctor Mode closes to CM-6 even with the app lock off; unlocking returns to Home. Web: an idle tab signs out after 10 minutes and SI-5 says "You were signed out after 10 minutes in Doctor Mode." (web-designer mirrors).
+Idle: after 10 minutes untouched Doctor Mode closes to CM-6 even with the app lock off; unlocking returns to Home. Web: an idle tab signs out after 10 minutes and SI-5 uses the web's `w.doctor.idleClosed` text (web-designer's file).
