@@ -106,9 +106,9 @@ Don't try workarounds for missing access.
    **Release hold S4-4 (20 Dec 2026, compliance B1):** no build that contains the consent withdraw and undo screens
    (STORY-101, PR #19) is released until S4-10 (the deletion job, STORY-101 AC12 and AC13) is merged and verified,
    because those screens promise deletion by a date. Merging to main is allowed; nothing deploys the web app on merge.
-   Also before that release: the undo deadline must show the time as well as the date (compliance M3; the protected
-   STORY-101 UI tests pin date-only text, so the qa-lead amends them), and the owner and counsel decide what record of a
-   withdrawal is kept after deletion (compliance H2; recommendation: a minimal pseudonymised record for a fixed period).
+   The undo deadline now shows the date and the time in India time (compliance M3, done in this PR). Still before that
+   release: the owner and counsel decide what record of a withdrawal is kept after deletion (compliance H2; recommendation:
+   a minimal pseudonymised record for a fixed period), and S4-10 picks profiles to delete by their withdrawn consent.
 4. **Doctor Mode when the app lock is off** (touches OD-004). Security recommends that leaving Doctor Mode always
    asks for the phone's screen lock, even with the app lock off. Recommendation: yes. The test currently pins
    "leaving is immediate"; changing it is a small slice 7 change.
