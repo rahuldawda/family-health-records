@@ -313,3 +313,7 @@ packages/core/test/STORY-088.request-flow.test.ts
 # S4-10 managed profiles remain (STORY-088)
 backend/supabase/tests/STORY-088_managed_profiles_remain.test.sql
 docs/testing/s4/amend-s4-10-decisions.mjs
+
+# S4-10 security fixes (STORY-088, 101)
+backend/supabase/tests/STORY-088_purge_leaves_no_id.test.sql
+backend/supabase/functions/tests/STORY-101.purge-undo-race.int.test.ts
