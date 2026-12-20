@@ -242,3 +242,6 @@ apps/mobile/test/STORY-101.undo-time.test.tsx
 backend/supabase/tests/STORY-101_withdraw_activity_visibility.test.sql
 docs/testing/s4-protected-amendments/amend-undo-time.mjs
 docs/testing/s4-protected-amendments/amend-ac11-name.mjs
+docs/testing/s4-protected-amendments/amend-handover-live-consent.mjs
+backend/supabase/tests/STORY-101_withdraw_hardening.test.sql
+docs/testing/s4-protected-amendments/amend-age-gate-live-consent.mjs
