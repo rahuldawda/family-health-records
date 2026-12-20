@@ -4,7 +4,7 @@
 // invite state, so a caller without a real Google identity learns nothing about an invite. The claim stores the token's `sub`.
 // Contract: docs/testing/SLICE2_ACCEPTANCE.md section 5. No token, nonce or address is logged.
 import { GOOGLE_JWKS_URL, verifyGoogleIdToken } from '../_shared/id-token.ts';
-import { clientAddress, failFromError, dbCode, fail, isTokenShape, preflight, readJson, reply, tokenHashArg, withinLimit } from '../_shared/invite.ts';
+import { clientAddress, failFromError, dbCode, fail, handoverEmailHmac, isTokenShape, preflight, readJson, reply, tokenHashArg, withinLimit } from '../_shared/invite.ts';
 import { isAllowedJwksOverride } from '../_shared/oidc-override.ts';
 import { rpc } from '../_shared/rest.ts';
 
@@ -37,6 +37,11 @@ Deno.serve(async (req) => {
     const { sub, email, name } = verified.token;
 
     if (!(await withinLimit('prepare:sub', sub, PER_SUBJECT_PER_HOUR))) return fail(429, 'rate_limited');
+
+    // R13: a handover invite is for one email. A different verified email is answered exactly like an unusable invite and nothing is written.
+    const match = await rpc<boolean>('invite_email_matches', { p_token_hash: await tokenHashArg(body.token), p_email_hmac: await handoverEmailHmac(email) });
+    if (match.error) return fail(500, 'server_error');
+    if (match.data !== true) return fail(400, 'invite_unusable');
 
     const { error } = await rpc('prepare_invite_claim', {
       p_token_hash: await tokenHashArg(body.token),

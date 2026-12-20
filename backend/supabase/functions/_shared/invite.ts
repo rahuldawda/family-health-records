@@ -35,6 +35,17 @@ async function rateKey(kind: string, value: string): Promise<string> {
 }
 
 /**
+ * R13: the keyed hash that binds a handover invite to one email. HMAC-SHA256(RATE_LIMIT_HMAC_KEY, 'handover-email:' || lower(trim(email))), as the
+ * `\x...` text PostgREST accepts for a bytea. The email itself is never stored or logged. Fails closed (throws rate_limit_key_missing, 503) without the key.
+ */
+export async function handoverEmailHmac(email: string): Promise<string> {
+  const secret = Deno.env.get('RATE_LIMIT_HMAC_KEY');
+  if (!secret || secret.length < 32) throw new Error('rate_limit_key_missing');
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return `\\x${hex(await crypto.subtle.sign('HMAC', key, enc.encode(`handover-email:${email.trim().toLowerCase()}`)))}`;
+}
+
+/**
  * The caller's address as the platform reports it. UNVERIFIED on the hosted platform: which header the gateway sets and trusts
  * (checked on 19 Dec 2026 only against the local stack). The last X-Forwarded-For entry is the one our own proxy appended; the first
  * is client-controlled. The per-token and per-subject limits still hold if an attacker varies this value.
