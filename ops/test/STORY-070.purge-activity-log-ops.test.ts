@@ -1,9 +1,9 @@
-// STORY-070 AC10 (ops side): the daily job calls purge-activity-log, and the deploy smoke checks the seven slice 3 functions.
+// STORY-070 AC10 (ops side): the daily job calls purge-activity-log, and the deploy smoke checks the eight slice 3 functions.
 // Written by devops next to the protected STORY-082 and STORY-097 tests, which pin the original four purges and seven smoke functions.
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { ACTIVITY_LOG_PURGE_FUNCTIONS, PURGE_FUNCTIONS, runActivityLogPurge } from '../purge.ts';
+import { ACTIVITY_LOG_PURGE_FUNCTIONS, PURGE_FUNCTIONS, RATE_LIMIT_PURGE_FUNCTIONS, runActivityLogPurge, runRateLimitPurge } from '../purge.ts';
 import { runDeploySmoke, SLICE3_FUNCTIONS } from '../deploy-smoke.ts';
 import { loadWorkflow, readRepoFile } from './helpers/workflow.ts';
 
@@ -53,6 +53,38 @@ describe('STORY-070 purge-activity-log in the daily job', () => {
   });
 });
 
+describe('STORY-070 purge-rate-limit-hits in the daily job (security L9)', () => {
+  it('STORY-070 L9 calls only purge-rate-limit-hits, POST with x-job-secret, and counts failures', async () => {
+    expect([...RATE_LIMIT_PURGE_FUNCTIONS]).toEqual(['purge-rate-limit-hits']);
+    expect(PURGE_FUNCTIONS).not.toContain('purge-rate-limit-hits');
+    const calls: { url: string; init: RequestInit }[] = [];
+    const ok = vi.fn(async (url: any, init: RequestInit) => { calls.push({ url: String(url), init }); return json({ processed: 7 }); });
+    const r = await runRateLimitPurge({ baseUrl: base, jobSecret: 'job-secret-test', fetch: ok as any });
+    expect(r).toEqual({ ok: true, failures: 0, results: [{ name: 'purge-rate-limit-hits', status: 200, processed: 7 }] });
+    expect(calls.map((c) => c.url)).toEqual([`${base}/functions/v1/purge-rate-limit-hits`]);
+    expect((calls[0]!.init.headers as Record<string, string>)['x-job-secret']).toBe('job-secret-test');
+    const bad = await runRateLimitPurge({ baseUrl: base, jobSecret: 's', fetch: (async () => json({ error: 'x' }, 500)) as any });
+    expect([bad.ok, bad.failures]).toEqual([false, 1]);
+  });
+
+  it('STORY-070 L9 purge.yml has its own always() step after the activity-log step and before the heartbeat, same env', () => {
+    const { doc } = loadWorkflow('purge.yml');
+    const steps = Object.values(doc.jobs!).flatMap((j) => j.steps ?? []);
+    const log = steps.findIndex((s) => s.run === 'node ops/purge.ts activity-log');
+    const rl = steps.findIndex((s) => s.run === 'node ops/purge.ts rate-limit');
+    const hb = steps.findIndex((s) => /ops\/heartbeat\.ts\s+purge/.test(s.run ?? ''));
+    expect(rl).toBeGreaterThan(log);
+    expect(hb).toBeGreaterThan(rl);
+    expect(steps[rl]!.if).toMatch(/always\(\)/);
+    expect(steps[rl]!.env).toEqual(steps[log]!.env);
+  });
+
+  it('STORY-070 L9 CLI "rate-limit" prints only "error:purge_failed:1" when the project is unreachable', () => {
+    const r = spawnSync(process.execPath, [resolve(import.meta.dirname, '../purge.ts'), 'rate-limit'], { env: { PATH: process.env.PATH ?? '', SUPABASE_URL: 'http://127.0.0.1:9', JOB_SECRET: 'job-secret-test' }, encoding: 'utf8', timeout: 20_000 });
+    expect([r.status, r.stdout.trim()]).toEqual([1, 'error:purge_failed:1']);
+  });
+});
+
 describe('STORY-070 deploy smoke covers the slice 3 functions', () => {
   const healthy = (overrides: Record<string, () => Response> = {}) => vi.fn(async (url: any) => {
     const u = String(url);
@@ -62,11 +94,11 @@ describe('STORY-070 deploy smoke covers the slice 3 functions', () => {
   }) as any;
 
   it('STORY-070 the seven slice 3 functions are listed, and the smoke POSTs to each without any secret', async () => {
-    expect([...SLICE3_FUNCTIONS]).toEqual(['purge-activity-log', 'change-role', 'transfer-ownership', 'create-invite', 'list-invites', 'save-about-you', 'get-about-you']);
+    expect([...SLICE3_FUNCTIONS]).toEqual(['purge-activity-log', 'change-role', 'transfer-ownership', 'create-invite', 'list-invites', 'save-about-you', 'get-about-you', 'purge-rate-limit-hits']);
     const f = healthy();
     expect(await runDeploySmoke({ baseUrl: base, publishableKey: 'sb_publishable_test', fetch: f }, SLICE3_FUNCTIONS)).toEqual({ ok: true });
     const calls = f.mock.calls as [string, RequestInit][];
-    expect(calls).toHaveLength(1 + 7 + 7);
+    expect(calls).toHaveLength(1 + 7 + 8);
     for (const name of SLICE3_FUNCTIONS) {
       const c = calls.find(([u]) => u.endsWith(`/functions/v1/${name}`));
       expect(c, name).toBeDefined();
