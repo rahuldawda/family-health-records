@@ -270,3 +270,8 @@ docs/testing/s4-protected-amendments/amend-063-bool.mjs
 packages/core/test/STORY-096.logger.test.ts
 packages/core/test/STORY-096.no-console.test.ts
 packages/core/test/STORY-096.dependency-denylist.test.ts
+
+# S4-9 owner export web e2e (STORY-087)
+e2e/web/STORY-087-owner-export.spec.ts
+e2e/web/support/export-world.ts
+e2e/web/support/zip-read.ts
