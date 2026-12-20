@@ -4,8 +4,8 @@
 // errors at the end, and the job was cancelled first), so each edit below comes from reading the failing test against the app source at 33cb383.
 // Every edit repairs what a spec TARGETS (a wrong selector, a press on a disabled control, a wrong assumption about the app's text or markup). No
 // assertion is removed or loosened: where a test mixed two checks (an error and an offline state) they are split, so each is judged alone.
-// The app bugs these runs exposed are NOT touched here: see the report (offline state never wired, role-change failure silent, "Copied" not announced,
-// Cancel on FS-4 after "I am the parent").
+// The app bugs the first run exposed were fixed on int/s3 (93b5c32: offline wired, roles-banner, "Copied", FS-4 Cancel); the edits that use them are marked
+// in their notes. Confirmed against the real error text of run 50601500907 (shard 4, webkit): the same 24 tests, the same causes.
 //
 //   node docs/testing/s3-protected-amendments/amend-web-run-1.mjs --check          # every old text must occur exactly once; writes nothing
 //   node docs/testing/s3-protected-amendments/amend-web-run-1.mjs                  # apply (the team lead lifts the protection first and restores it afterwards)
@@ -184,9 +184,9 @@ const edits = [
  },
  {
   "file": "e2e/web/STORY-071-activity-log.spec.ts",
-  "note": "offline test: abort the log request",
+  "note": "offline test: the app now tracks the connection (useOnline), so the real thing can be tested: open the screen, go offline, come back",
   "old": "  test('STORY-071 offline: the log is not cached, so the screen says \"Activity is available when online\"', async ({ page, context }) => {\n    await seedActivity(db(), fam, 3);\n    await signInAs(page, 'member');\n    await context.setOffline(true);\n    await openMore(page, 'activity');\n    await expect(page.getByText('Activity is available when online')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n    await context.setOffline(false);\n  });",
-  "new": "  test('STORY-071 offline: the log is not cached, so the screen says \"Activity is available when online\"', async ({ page }) => {\n    await seedActivity(db(), fam, 3);\n    await signInAs(page, 'member');\n    // the connection drops for the log request, as a dropped connection does; with the whole browser offline the family list could not load either (see the report)\n    await page.route('**/rest/v1/activity_log*', (route) => route.abort('internetdisconnected'));\n    await openMore(page, 'activity');\n    await expect(page.getByText('Activity is available when online')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n  });"
+  "new": "  test('STORY-071 offline: the log is not cached, so the screen says \"Activity is available when online\"', async ({ page, context }) => {\n    await db().exec('delete from public.activity_log');\n    await seedActivity(db(), fam, 3);\n    await signInAs(page, 'member');\n    await openMore(page, 'activity');\n    await expect(entries(page)).toHaveCount(3);\n    await context.setOffline(true); // the screen was open: the connection goes\n    await expect(page.getByText('Activity is available when online')).toBeVisible();\n    await expect(entries(page)).toHaveCount(0);\n    await expect(page.getByTestId('offline-banner')).toHaveText('Offline. This page needs a connection.');\n    await context.setOffline(false);\n    await expect(entries(page)).toHaveCount(3);\n    await expect(page.getByTestId('offline-banner')).toHaveCount(0);\n  });\n\n  test('STORY-071 offline from the start: when the family cannot load, the screen says it needs a connection', async ({ page, context }) => {\n    await signInAs(page, 'member');\n    await context.setOffline(true);\n    await openMore(page, 'activity');\n    await expect(page.getByRole('alert')).toHaveText('Needs a connection');\n    await context.setOffline(false);\n  });"
  },
  {
   "file": "e2e/web/STORY-092-parental-consent.spec.ts",
@@ -247,6 +247,18 @@ const edits = [
   "note": "the child's name 'Kiran' is data on FS-4",
   "old": "'Zed', 'Elder', 'Waiting', 'Kid', 'Ravi', 'Relative'];",
   "new": "'Zed', 'Elder', 'Waiting', 'Kid', 'Ravi', 'Relative', 'Kiran'];"
+ },
+ {
+  "file": "e2e/web/STORY-064-add-managed-profile.spec.ts",
+  "note": "offline banner (app 93b5c32): the shell says so on every app page",
+  "old": "    await page.getByTestId('add-relationship').selectOption({ label: 'Parent' });\n    await context.setOffline(true);\n    await expect(page.getByTestId('add-continue')).toHaveAttribute('aria-disabled', 'true');",
+  "new": "    await page.getByTestId('add-relationship').selectOption({ label: 'Parent' });\n    await context.setOffline(true);\n    await expect(page.getByTestId('offline-banner')).toHaveText('Offline. This page needs a connection.');\n    await expect(page.getByTestId('add-continue')).toHaveAttribute('aria-disabled', 'true');"
+ },
+ {
+  "file": "e2e/web/STORY-062-transfer-ownership.spec.ts",
+  "note": "roles-banner (app 93b5c32): the failed role change now says so",
+  "old": "    await expect(page.getByText(/could not|try again|nothing was changed/i).first()).toBeVisible();",
+  "new": "    await expect(page.getByTestId('roles-banner')).toHaveText('Nothing was changed. Try again.');"
  }
 ];
 
