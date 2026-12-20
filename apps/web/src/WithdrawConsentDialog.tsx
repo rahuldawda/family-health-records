@@ -58,7 +58,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
   if (p.state === 'done') {
     return shell(<>
       <h2 id="withdraw-title" data-testid="withdraw-title">{t('family.withdraw.title', { name: p.name })}</h2>
-      <p role="status" data-testid="withdraw-done">{(mayUndo ? t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil) : '' }) : t('family.withdraw.doneNoUndo', { name: p.name, date: d ? indiaDateTime(d.undoUntil) : '' }))}</p>
+      <p role="status" data-testid="withdraw-done">{(mayUndo ? t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }) : t('family.withdraw.doneNoUndo', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }))}</p>
       <button type="button" className="btn btn-primary" data-testid="withdraw-ok" autoFocus onClick={p.onDone}>{t('common.ok')}</button>
     </>);
   }
@@ -69,7 +69,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
       {mayUndo ? <p>{t('family.withdraw.hidden', { name: p.name })}</p> : null}
       {d ? (
         <>
-          <p>{mayUndo ? t('family.withdraw.undoUntil', { date: indiaDateTime(d.undoUntil) }) : t('family.withdraw.confirmNoUndo', { name: p.name, date: indiaDateTime(d.undoUntil) })}</p>
+          <p>{mayUndo ? t('family.withdraw.undoUntil', { date: indiaDateTime(d.undoUntil, t) }) : t('family.withdraw.confirmNoUndo', { name: p.name, date: indiaDateTime(d.undoUntil, t) })}</p>
           <p>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</p>
         </>
       ) : p.state === 'error' ? (

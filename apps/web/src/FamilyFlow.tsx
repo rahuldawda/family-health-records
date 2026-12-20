@@ -31,6 +31,8 @@ import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 
 /** Names seen on this device in this visit, so a person's page can show the name at once while the rest loads. */
 const knownNames = new Map<string, string>();
+/** Forgets the names when the person signs out, so the next person on this device never sees them. */
+export const clearKnownNames = (): void => knownNames.clear();
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
 type Sub = { k: 'form' } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'withdraw'; preview: WithdrawalPreview | null; status: 'idle' | 'working' | 'failed' | 'done' | 'not_allowed' } | { k: 'ready'; link: string; expiresOn: string } | { k: 'sheet'; id: string };
 const PAGE = 50;
@@ -114,7 +116,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
 
   if (route === 'familyPerson' && p.personId && (fam === 'loading' || fam === 'failed' || fam === null)) {
     // The person's name at once, with "Loading..." or the load failure, through the page's own states.
-    return <PersonScreen person={{ id: p.personId, name: knownNames.get(p.personId) ?? '', age: 0, hasLogin: false }} status={fam === 'loading' ? 'loading' : 'error'} canWithdraw={false} canUndo={false} withdrawal={null} online={online} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={() => navigate('/family')} onRetry={() => { setFam('loading'); void load(); }} />;
+    return <PersonScreen person={{ id: p.personId, name: knownNames.get(p.personId) ?? t('nav.family'), age: 0, hasLogin: false }} status={fam === 'loading' ? 'loading' : 'error'} canWithdraw={false} canUndo={false} withdrawal={null} online={online} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={() => navigate('/family')} onRetry={() => { setFam('loading'); void load(); }} />;
   }
   if (fam === 'loading') return <main className="page"><p role="status">{t('family.loading')}</p></main>;
   if (fam === 'failed' || fam === null) {

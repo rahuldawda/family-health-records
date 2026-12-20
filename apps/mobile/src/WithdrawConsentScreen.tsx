@@ -41,7 +41,7 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
     return (
       <Screen footer={<Button kind="primary" testID="withdraw-ok" label={t('common.ok')} onPress={p.onDone} />}>
         <Title testID="withdraw-title">{t('family.withdraw.title', { name: p.name })}</Title>
-        <Body testID="withdraw-done" live>{(mayUndo ? t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil) : '' }) : t('family.withdraw.doneNoUndo', { name: p.name, date: d ? indiaDateTime(d.undoUntil) : '' }))}</Body>
+        <Body testID="withdraw-done" live>{(mayUndo ? t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }) : t('family.withdraw.doneNoUndo', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }))}</Body>
       </Screen>
     );
   }
@@ -60,7 +60,7 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
       {mayUndo ? <Body>{t('family.withdraw.hidden', { name: p.name })}</Body> : null}
       {d ? (
         <>
-          <Body>{mayUndo ? t('family.withdraw.undoUntil', { date: indiaDateTime(d.undoUntil) }) : t('family.withdraw.confirmNoUndo', { name: p.name, date: indiaDateTime(d.undoUntil) })}</Body>
+          <Body>{mayUndo ? t('family.withdraw.undoUntil', { date: indiaDateTime(d.undoUntil, t) }) : t('family.withdraw.confirmNoUndo', { name: p.name, date: indiaDateTime(d.undoUntil, t) })}</Body>
           <Body>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</Body>
         </>
       ) : p.state === 'error' ? (
