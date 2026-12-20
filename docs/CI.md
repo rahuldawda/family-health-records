@@ -965,3 +965,9 @@ After the stand-in and trust shim, before the throwaway job secrets and `serve-f
 ### Not verified
 - The CI wiring has not run on a runner (no PR yet). The script was run against the real image here with the host on `127.0.0.1` and with the Supabase network's gateway; `pnpm test:local int` end to end was not run, because another session's stack was up and the loop's lock is shared.
 - Whether the backend's presigner works against MinIO (path-style, region, `X-Amz-Expires` of 3 s) is for the S4-7 tests to show.
+
+### web-e2e: MinIO and storage origins (devops-release, 20 Dec 2026; for STORY-087, the owner export)
+
+Specs that export or upload need `record_export`, `sign-export` and real object storage, so every `web-e2e` shard now starts the same S3 stand-in as the `functions` job (`.github/actions/minio-image`, then `scripts/ci/minio.sh start`), and `supabase functions serve` gets `MINIO_ENV_FILE` (the R2 and B2 endpoints, keys and buckets). Chosen over a dedicated shard because Playwright's `--shard` splits by test and cannot pin one spec file to a shard without another config; the cost is the image restore from cache plus the MinIO start (a few seconds on a cache hit; the first run after a digest change pulls it once), per shard.
+
+MinIO listens on the Supabase network's Docker bridge gateway, not on `127.0.0.1`: the edge runtime container signs links for the host it can reach, and the browser then fetches that exact origin. The page's CSP (`connect-src`) must allow that origin, so the step writes `VITE_STORAGE_ORIGINS=http://<gateway>:54991` to `GITHUB_ENV` and the E2E web build reads it. Do not hard-code `http://127.0.0.1:54991` in the build step (it is not where the signed links point); `scripts/ci/test-local.sh` does the same with the worktree's gateway and `MINIO_PORT`. On failure the job prints the last 40 lines of the MinIO log.
