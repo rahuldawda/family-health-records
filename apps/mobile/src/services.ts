@@ -2,7 +2,7 @@
 // EXPO_PUBLIC_* values, which Metro inlines only when read as literal `process.env.EXPO_PUBLIC_*` expressions.
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import { createBackend } from '@fhr/core';
+import { createBackend, createFamilyApi } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
 import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
@@ -17,6 +17,10 @@ const webHttps = inviteOrigins.find((o) => o.startsWith('https://'));
 export const DELETE_PAGE_URL = webHttps ? `${webHttps}/delete-account` : null;
 
 export const backend = createBackend({
+  url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+  publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+});
+export const familyApi = createFamilyApi({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
 });

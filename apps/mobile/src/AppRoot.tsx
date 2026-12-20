@@ -7,21 +7,29 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, todayInIndia, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
+import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
+import { FamilyFlow } from './FamilyFlow.tsx';
+import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
+import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
-import { SettingsLoading } from './kit.tsx';
-import { DELETE_PAGE_URL, backend, deviceAuth, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
+import { SettingsLoading, TabBar } from './kit.tsx';
+import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
+
+/** The screens of this file: the shared names plus the slice 3 ones. The new ones draw the person's family, so they use the secure window of 'home'. */
+type Where = ScreenName | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity';
+const secureKey = (w: Where): ScreenName => (w === 'gate' || w === 'aboutYou' || w === 'more' || w === 'family' || w === 'activity' ? 'home' : w);
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -38,7 +46,9 @@ const authPort: AuthPort = {
 
 export function AppRoot() {
   const { t } = useTranslation();
-  const [screen, setScreen] = useState<ScreenName>('boot');
+  const [screen, setScreen] = useState<Where>('boot');
+  const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
+  const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const [status, setStatus] = useState<SignInStatus>('idle');
@@ -65,7 +75,7 @@ export function AppRoot() {
   const snap = lock?.snapshot();
   const locked = signedIn && (snap?.locked ?? true);
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
-  const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
+  const effective: Where = locked ? 'lock' : unusable ? 'problem' : screen;
 
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
   const leaveInvite = useCallback(() => { setInvite(clearInvite); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
@@ -95,6 +105,37 @@ export function AppRoot() {
     setInvite((cur) => openInvite(cur, parsed.token)); setJoinError(null); setScreen('invite');
   }, []);
 
+  // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed lands on "About you" before anything else. If the check fails the person stays
+  // on the waiting screen with a retry; nothing of the family is drawn.
+  const enterApp = useCallback(async () => {
+    setGate({ failed: false }); setScreen('gate');
+    const token = await accessToken();
+    const r = token ? await familyApi.getAboutYou(token) : null;
+    if (!r || !r.ok) { setGate({ failed: true }); return; }
+    if (r.about.confirmed) { setScreen('home'); return; }
+    const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
+    setAbout({
+      name: r.about.fullName, handover: parts !== null, status: 'idle',
+      date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
+    });
+    setScreen('aboutYou');
+  }, []);
+
+  async function saveAbout(v: { full_name: string; date_of_birth: string }) {
+    setAbout((a) => ({ ...a, status: 'saving' }));
+    const r = await familyApi.saveAboutYou(await accessToken(), v);
+    if (r.ok && r.status === 'saved') { setScreen('home'); return; }
+    if (r.ok) {
+      // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
+      await supabase.auth.signOut({ scope: 'local' });
+      setIn(false);
+      setAbout({ name: '', handover: false, status: 'under_18' });
+      return;
+    }
+    if (r.code === 'already_saved') { setScreen('home'); return; }
+    setAbout((a) => ({ ...a, status: 'failed' }));
+  }
+
   // Boot: the lock preference, the stored session, then the link that opened the app.
   useEffect(() => {
     let live = true;
@@ -111,7 +152,8 @@ export function AppRoot() {
       if (!live) return;
       setLock(createAppLock({ now: () => Date.now(), enabled: on }));
       setIn(hasSession);
-      setScreen(hasSession ? 'home' : 'signin');
+      setScreen(hasSession ? 'gate' : 'signin');
+      if (hasSession) void enterApp();
       bootedRef.current = true;
       try {
         const url = await Linking.getInitialURL();
@@ -123,10 +165,10 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => (SECURE_SCREENS.has(s) ? 'signin' : s)); }
+      if (event === 'SIGNED_OUT') { setIn(false); setScreen((s) => (SECURE_SCREENS.has(secureKey(s)) ? 'signin' : s)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
-  }, [handleUrl, setIn]);
+  }, [handleUrl, setIn, enterApp]);
 
   // The app lock follows the app going to the background and coming back (core decides: 5 minutes).
   useEffect(() => {
@@ -151,7 +193,7 @@ export function AppRoot() {
   // FLAG_SECURE: a secure screen draws only once the window is secure (fail closed).
   useEffect(() => {
     let live = true;
-    void security.show(effective).then((ok) => { if (live) setWindowSecure(SECURE_SCREENS.has(effective) ? ok : false); });
+    void security.show(secureKey(effective)).then((ok) => { if (live) setWindowSecure(SECURE_SCREENS.has(secureKey(effective)) ? ok : false); });
     return () => { live = false; };
   }, [effective]);
 
@@ -197,6 +239,7 @@ export function AppRoot() {
       if (policyOpen) { setPolicyOpen(false); return true; }
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
+      if (screen === 'more') { setScreen('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
       if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
       return false;
@@ -207,7 +250,7 @@ export function AppRoot() {
   async function doSignIn() {
     setStatus('busy');
     const r = await signInWithGoogle({ google, auth: authPort });
-    if (r.status === 'signed_in') { setStatus('idle'); setLockOffNotice(false); setIn(true); setScreen('home'); }
+    if (r.status === 'signed_in') { setStatus('idle'); setLockOffNotice(false); setIn(true); void enterApp(); }
     else if (r.status === 'invite_only') { setStatus('idle'); setScreen('inviteOnly'); }
     else setStatus(r.status === 'cancelled' ? 'idle' : r.status);
   }
@@ -221,7 +264,7 @@ export function AppRoot() {
       discardSession: async () => { await supabase.auth.signOut({ scope: 'local' }); },
     });
     setJoinBusy(false);
-    if (r.status === 'joined') { setInvite(clearInvite); setIn(true); setScreen('home'); }
+    if (r.status === 'joined') { setInvite(clearInvite); setIn(true); void enterApp(); }
     else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
     else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
     else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
@@ -264,7 +307,7 @@ export function AppRoot() {
   }
 
   if (screen === 'boot' || !lock) return null;
-  if (SECURE_SCREENS.has(effective) && !windowSecure) return null;
+  if (SECURE_SCREENS.has(secureKey(effective)) && !windowSecure) return null;
 
   let body;
   if (locked) {
@@ -291,6 +334,19 @@ export function AppRoot() {
         onClosed={leaveInvite} onAcknowledged={(c) => void runJoin(inviteToken, c)} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack}
       />
     );
+  } else if (screen === 'gate') {
+    body = <GateWaiting failed={gate.failed} onRetry={() => void enterApp()} />;
+  } else if (screen === 'aboutYou') {
+    body = (
+      <AboutYouScreen
+        key={about.status === 'under_18' ? 'refused' : 'form'} initialName={about.name} initialDate={about.date} handover={about.handover} status={about.status}
+        today={todayInIndia(new Date())} onContinue={(v) => void saveAbout(v)} onOk={() => { setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); }}
+      />
+    );
+  } else if (screen === 'more') {
+    body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+  } else if (screen === 'family' || screen === 'activity') {
+    body = <FamilyFlow key={screen} api={familyApi} token={accessToken} start={screen} onExit={() => setScreen('more')} />;
   } else if (screen === 'settings') {
     body = (
       <SettingsScreen
@@ -306,7 +362,7 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
-    body = <HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} />;
+    body = <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   }
 
   return (
@@ -321,4 +377,18 @@ export function AppRoot() {
 function HomeBlank({ onBack, failed, onRetry }: { onBack: () => void; failed: boolean; onRetry: () => void }) {
   const { t } = useTranslation();
   return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('common.loading')} />;
+}
+
+/** The bottom bar of Standard mode with the destinations that exist in this build (Home, More; Reports and Trends arrive in later slices). */
+function WithTabs({ current, go, children }: { current: 'home' | 'more'; go: (w: 'home' | 'more') => void; children: React.ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{children}</View>
+      <TabBar
+        current={current}
+        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
+      />
+    </View>
+  );
 }

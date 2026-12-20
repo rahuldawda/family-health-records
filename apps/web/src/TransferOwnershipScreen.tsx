@@ -5,6 +5,8 @@ import { RadioRows } from './RadioRows.tsx';
 
 export interface TransferCandidate { id: string; name: string; role: RoleWord }
 export interface TransferOwnershipProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   candidates: TransferCandidate[];
   selectedId?: string | null;
   confirming?: boolean;
@@ -33,7 +35,8 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   if (p.candidates.length === 0) {
     return (
       <main className="page">
-        <PageTitle>{t('family.transfer.title')}</PageTitle>
+        {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
+      <PageTitle>{t('family.transfer.title')}</PageTitle>
         <p data-testid="transfer-empty">{t('family.transfer.empty')}</p>
         <button type="button" className="row-link" data-testid="transfer-invite-link" onClick={p.onInvite}>{t('family.list.invite')}</button>
       </main>

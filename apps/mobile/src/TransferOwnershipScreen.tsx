@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
-import { Banner, Body, Button, RadioRow, Screen, Sheet, Title } from './kit.tsx';
+import { Banner, Body, Button, RadioRow, Screen, Sheet, Title, BackButton } from './kit.tsx';
 
 export interface TransferCandidate { id: string; name: string; role: RoleWord }
 export interface TransferOwnershipProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   candidates: TransferCandidate[];
   selectedId?: string | null;
   confirming?: boolean;
@@ -31,7 +33,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
 
   if (p.candidates.length === 0) {
     return (
-      <Screen>
+      <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}>
         <Title>{t('family.transfer.title')}</Title>
         <Body testID="transfer-empty">{t('family.transfer.empty')}</Body>
         <Button kind="text" testID="transfer-invite-link" label={t('family.list.invite')} onPress={() => p.onInvite?.()} />
@@ -40,6 +42,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   }
   return (
     <Screen
+      header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}
       footer={(
         <>
           {reason ? <Body testID="transfer-reason" muted live>{reason}</Body> : null}

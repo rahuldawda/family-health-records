@@ -9,6 +9,8 @@ export interface ActivityEntry {
   id: string; at: string; action: string; actor: ActivityActor; subject?: ActivitySubject; role?: 'owner' | 'caregiver' | 'member' | 'viewer';
 }
 export interface ActivityScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   entries: ActivityEntry[];
   status?: 'idle' | 'loading' | 'error' | 'offline';
   hasMore?: boolean;
@@ -34,6 +36,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
   };
   return (
     <main className="page">
+      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle testId="activity-title">{t('activity.title')}</PageTitle>
       {status === 'loading' ? <p className="note">{t('common.loading')}</p> : null}
       {status === 'offline' ? <p className="note" role="status">{t('activity.offline')}</p> : null}

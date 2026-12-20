@@ -105,7 +105,9 @@
       "notTold": "{{name}} will not be told.",
       "declineYes": "Decline and delete",
       "declined": "Declined. Nothing was kept."
-    }
+    },
+    "loading": "Loading family...",
+    "loadFailed": "We could not load your family. Try again."
   },
   "activity": {
     "title": "Activity",
@@ -126,5 +128,12 @@
       "member": "{{actor}} made {{name}} a member",
       "viewer": "{{actor}} made {{name}} a viewer"
     }
+  },
+  "nav": {
+    "home": "Home",
+    "more": "More",
+    "moreTitle": "More",
+    "family": "Family",
+    "activity": "Activity"
   }
 }

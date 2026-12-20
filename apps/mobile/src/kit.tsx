@@ -201,6 +201,34 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
 });
 
+/** The bottom navigation bar of Standard mode (NAVIGATION section 4): labelled tabs, 56 dp. Only the destinations that exist in this build are passed in. */
+export function TabBar({ tabs, current }: { tabs: { id: string; label: string; onPress: () => void; testID: string }[]; current: string }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
+      {tabs.map((x) => (
+        <Pressable
+          key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: x.id === current }} testID={x.testID} onPress={x.onPress}
+          style={{ flex: 1, minHeight: STANDARD_SCALE.mainButtonMinHeight, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={[styles.buttonText, { color: x.id === current ? c.primary : c.onSurfaceVariant, fontWeight: x.id === current ? '700' : '500' }]}>{x.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** A labelled row that opens something (56 dp, the word on the left). */
+export function NavRow({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: STANDARD_SCALE.mainButtonMinHeight, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.outlineVariant }}>
+      <Text style={[styles.body, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** A settings sub-screen waiting for its data, with a labelled Back. */
 export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string }) {
   return (

@@ -3,9 +3,11 @@ import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { type } from '@fhr/ui';
-import { Body, Button, Screen, Title, useColors } from './kit.tsx';
+import { Body, Button, Screen, Title, useColors, BackButton } from './kit.tsx';
 
 export interface InviteReadyScreenProps {
+  /** Labelled Back, for a screen that is not a tab root. */
+  onBack?: () => void;
   link: string;
   /** 'YYYY-MM-DD'. */
   expiresOn: string;
@@ -22,6 +24,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
   const c = useColors();
   return (
     <Screen
+      header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}
       footer={(
         <>
           <Button kind="primary" testID="invite-share" label={t('signin.ready.share')} onPress={p.onShare} />

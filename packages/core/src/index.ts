@@ -25,3 +25,6 @@ export type { InviteState, InviteView, PreviewData, PreviewValue } from './invit
 export { consentKindForNewProfile, eighteenthBirthday, isEighteenOrOver, todayInIndia } from './age.ts';
 export { checkDateOfBirth, parseTypedDate } from './date-of-birth.ts';
 export type { DateOfBirthInput, DateOfBirthResult } from './date-of-birth.ts';
+export { ageInYears, buildActivity, buildFamily } from './family-view.ts';
+export type { ActivityActorView, ActivityEntryView, ActivityRowRaw, FamilyView, FamilyPersonView, MembershipRow, ProfileRow, RoleMemberView, RoleWord } from './family-view.ts';
+export { accountIdFromToken } from './account-id.ts';

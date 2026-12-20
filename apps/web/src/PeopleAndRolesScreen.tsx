@@ -5,11 +5,12 @@ import { PageTitle } from './Heading.tsx';
 export interface RoleMember { id: string; name: string; role: RoleWord; isYou?: boolean }
 
 /** FS-7 People and roles (owner): members with a sign-in and their role. A row opens the role sheet; the owner's row has no control. */
-export function PeopleAndRolesScreen(p: { members: RoleMember[]; onOpen: (id: string) => void; onTransfer: () => void }) {
+export function PeopleAndRolesScreen(p: { members: RoleMember[]; onOpen: (id: string) => void; onTransfer: () => void; onBack?: () => void }) {
   const { t } = useTranslation();
   const others = p.members.filter((m) => m.role !== 'owner');
   return (
     <main className="page">
+      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
       <PageTitle testId="roles-title">{t('family.roles.title')}</PageTitle>
       <ul className="rows">
         {p.members.filter((m) => m.role === 'owner').map((m) => (
