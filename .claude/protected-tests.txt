@@ -170,3 +170,15 @@ backend/supabase/functions/tests/STORY-062.admin-security.int.test.ts
 backend/supabase/functions/tests/STORY-066.create-invite-security.int.test.ts
 docs/testing/s3-protected-amendments/amend-security.mjs
 docs/testing/s3-protected-amendments/amend-fs3-relationship.mjs
+
+# Slice 3 web specs, proposed by web-qa 20 Dec 2026 (unrun until CI)
+e2e/web/support/family.ts
+e2e/web/STORY-058-family-list.spec.ts
+e2e/web/STORY-062-transfer-ownership.spec.ts
+e2e/web/STORY-064-add-managed-profile.spec.ts
+e2e/web/STORY-065-handover.spec.ts
+e2e/web/STORY-066-create-invite.spec.ts
+e2e/web/STORY-071-activity-log.spec.ts
+e2e/web/STORY-092-parental-consent.spec.ts
+e2e/web/STORY-100-about-you.spec.ts
+e2e/web/STORY-100-slice3-a11y-matrix.spec.ts
