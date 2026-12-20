@@ -12,6 +12,8 @@ umask 077
 # run, masked in the log and never printed; it lives only in the env file.
 rate_limit_key="$(openssl rand -hex 32)"
 echo "::add-mask::${rate_limit_key}"
+# The R13 contract test computes the handover-email HMAC itself, so later steps in this job get the same throwaway key (masked above).
+if [ -n "${GITHUB_ENV:-}" ]; then printf 'RATE_LIMIT_HMAC_KEY=%s\n' "${rate_limit_key}" >> "${GITHUB_ENV}"; fi
 {
   printf 'RATE_LIMIT_HMAC_KEY=%s\n' "${rate_limit_key}"
 } >> "${env_file}"

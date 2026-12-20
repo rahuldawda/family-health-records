@@ -89,9 +89,13 @@ runtime environment. Locally they come from an env file passed to `functions ser
 ```
 export JOB_SECRET="$(openssl rand -hex 32)"
 export WATCHDOG_SECRET="$(openssl rand -hex 32)"
-printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "$JOB_SECRET" "$WATCHDOG_SECRET" > backend/supabase/.env.functions.local
+export RATE_LIMIT_HMAC_KEY="$(openssl rand -hex 32)"   # the handover-email contract test computes the same HMAC
+export WEB_ORIGIN="http://127.0.0.1:4173"
+export FUNCTIONS_LOG_FILE="$PWD/functions.log"          # the log-scan tests read the functions' output from here
+export DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1
+printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\nRATE_LIMIT_HMAC_KEY=%s\nWEB_ORIGIN=%s\n' "$JOB_SECRET" "$WATCHDOG_SECRET" "$RATE_LIMIT_HMAC_KEY" "$WEB_ORIGIN" > backend/supabase/.env.functions.local
 pnpm --filter @fhr/backend exec supabase --workdir .. start
-pnpm --filter @fhr/backend exec supabase --workdir .. functions serve --env-file supabase/.env.functions.local &
+pnpm --filter @fhr/backend exec supabase --workdir .. functions serve --env-file supabase/.env.functions.local > "$FUNCTIONS_LOG_FILE" 2>&1 &
 # wait until http://127.0.0.1:54321/functions/v1/ops-status answers (401 is fine), then:
 pnpm --filter @fhr/backend test:int
 ```
