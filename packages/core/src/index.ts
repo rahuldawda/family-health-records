@@ -35,3 +35,6 @@ export { approvalInitial, approvalReducer } from './approval-state.ts';
 export type { ApprovalAction, ApprovalState } from './approval-state.ts';
 export { chooseProvider, loadStorageConfig } from './storage-config.ts';
 export type { StorageConfig, StorageLimits, StorageProvider } from './storage-config.ts';
+
+export { createUiMode } from './ui-mode.ts';
+export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mode.ts';
