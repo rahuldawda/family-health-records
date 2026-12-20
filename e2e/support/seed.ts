@@ -30,7 +30,17 @@ export interface Db {
 export const resetSql = () => `
   truncate public.consent_records, public.invite_claims, public.invites, public.memberships, public.profiles, public.groups, public.accounts cascade;
   delete from auth.users where email like '%@example.test';
-  do $$ begin if to_regclass('public.rate_limit_hits') is not null then delete from public.rate_limit_hits; end if; end $$;`;
+  do $$ begin if to_regclass('public.rate_limit_hits') is not null then delete from public.rate_limit_hits; end if; end $$;
+  -- STORY-072 (slice 4): test-only. An account created while the harness runs has already chosen a look, so the older flows are not stopped by CM-1.
+  -- Only after the migration that adds accounts.ui_mode_chosen_at; the STORY-072, 073 and 101 specs reset the column themselves.
+  do $$ begin
+    if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'accounts' and column_name = 'ui_mode_chosen_at') then
+      create schema if not exists e2e;
+      create or replace function e2e.choose_look() returns trigger language plpgsql as $f$ begin new.ui_mode_chosen_at := coalesce(new.ui_mode_chosen_at, now()); return new; end $f$;
+      drop trigger if exists e2e_choose_look on public.accounts;
+      create trigger e2e_choose_look before insert on public.accounts for each row execute function e2e.choose_look();
+    end if;
+  end $$;`;
 
 /** An owner (consented) with a family and their own profile. */
 export const seedFamilySql = () => `
