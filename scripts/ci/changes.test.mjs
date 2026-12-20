@@ -1,0 +1,77 @@
+// Self-test for scripts/ci/changes.mjs. Run: node --test scripts/ci/changes.test.mjs
+// The `changes` CI job runs it before trusting the script.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { decide, JOBS } from './changes.mjs';
+
+const packages = [
+  { name: '@fhr/backend', path: 'backend/supabase' },
+  { name: '@fhr/core', path: 'packages/core' },
+  { name: '@fhr/e2e', path: 'e2e' },
+  { name: '@fhr/i18n', path: 'packages/i18n' },
+  { name: '@fhr/mobile', path: 'apps/mobile' },
+  { name: '@fhr/ops', path: 'ops' },
+  { name: '@fhr/ui', path: 'packages/ui' },
+  { name: '@fhr/web', path: 'apps/web' },
+];
+const protectedTests = ['packages/core/test/a.test.ts'];
+const ran = (r) => JOBS.filter((j) => r.run[j]);
+const ALL = JOBS;
+
+test('docs only: lint-types and security', () => {
+  const r = decide(['docs/CI.md', 'README.md', 'apps/web/README.md'], packages, [], protectedTests);
+  assert.deepEqual(ran(r), ['lint-types', 'security']);
+});
+
+test('agent configuration only (not the protected-test list): lint-types and security', () => {
+  assert.deepEqual(ran(decide(['.claude/agents/qa-lead.md', '.claude/hooks/x.mjs'], packages, [], protectedTests)), ['lint-types', 'security']);
+});
+
+test('web-only change: unit and web-e2e, plus the two always-on jobs', () => {
+  const r = decide(['apps/web/src/main.tsx'], packages, ['@fhr/web'], protectedTests);
+  assert.deepEqual(ran(r), ['lint-types', 'unit', 'web-e2e', 'security']);
+});
+
+test('packages/core change: unit and golden, nothing that needs a browser, emulator or database', () => {
+  const r = decide(['packages/core/src/index.ts'], packages, ['@fhr/core'], protectedTests);
+  assert.deepEqual(ran(r), ['lint-types', 'unit', 'golden', 'security']);
+});
+
+test('i18n change reaches both apps through the dependency graph', () => {
+  const r = decide(['packages/i18n/src/en.json'], packages, ['@fhr/i18n', '@fhr/web', '@fhr/mobile'], protectedTests);
+  assert.deepEqual(ran(r), ['lint-types', 'unit', 'web-e2e', 'android', 'security']);
+});
+
+test('backend migration: db and functions only', () => {
+  const r = decide(['backend/supabase/migrations/1.sql'], packages, ['@fhr/backend'], protectedTests);
+  assert.deepEqual(ran(r), ['lint-types', 'db', 'functions', 'security']);
+});
+
+test('Maestro flow runs android only; Playwright spec runs web-e2e only', () => {
+  assert.deepEqual(ran(decide(['e2e/mobile/a.yaml'], packages, ['@fhr/e2e'], protectedTests)), ['lint-types', 'android', 'security']);
+  assert.deepEqual(ran(decide(['e2e/web/a.spec.ts'], packages, ['@fhr/e2e'], protectedTests)), ['lint-types', 'web-e2e', 'security']);
+});
+
+test('fixtures feed unit and golden', () => {
+  assert.deepEqual(ran(decide(['fixtures/reports/x/expected.json'], packages, [], protectedTests)), ['lint-types', 'unit', 'golden', 'security']);
+});
+
+for (const f of [
+  'pnpm-lock.yaml', 'package.json', 'turbo.json', 'tsconfig.base.json', 'eslint.config.mjs', '.nvmrc',
+  '.github/workflows/ci.yml', '.github/dependabot.yml', '.claude/protected-tests.txt', 'scripts/ci/timing.sh',
+  'ops/vitest.config.ts', 'apps/web/playwright.config.ts', 'ops/test/helpers/workflow.ts', 'e2e/package.json',
+  'packages/core/test/a.test.ts', // listed in the protected-test list
+  'something-new-at-the-root.txt', // unknown: fail safe
+]) {
+  test(`runs everything: ${f}`, () => {
+    assert.deepEqual(ran(decide([f, 'docs/a.md'], packages, ['@fhr/web'], protectedTests)), ALL);
+  });
+}
+
+test('a package missing from the job table runs everything', () => {
+  assert.deepEqual(ran(decide(['apps/new/a.ts'], [...packages, { name: '@fhr/new', path: 'apps/new' }], ['@fhr/new'], protectedTests)), ALL);
+});
+
+test('an empty change list runs everything', () => {
+  assert.deepEqual(ran(decide([], packages, [], protectedTests)), ALL);
+});

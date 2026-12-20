@@ -1,6 +1,9 @@
-# Pull request and main CI (ADR-008, docs/CI.md). Eight jobs, names fixed because they are the
+# Pull request, main and nightly CI (ADR-008, docs/CI.md). Eight jobs, names fixed because they are the
 # required status checks in the repository ruleset: lint-types, unit, db, functions, golden,
-# web-e2e, android, security. Every job always runs and reports a status (no path filters).
+# web-e2e, android, security. Every job always starts and reports a status (no path filters, no
+# job-level skips). On a pull request the `changes` job decides which jobs do real work; a job that is
+# not needed runs one step that writes "not affected" to its summary and passes. Push to main and the
+# nightly schedule run everything. A failure on main or nightly opens or updates an issue.
 # No job uses a secret: none exists for CI, and pull_request runs from forks get none anyway.
 name: ci
 
@@ -8,11 +11,17 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Nightly full run, 00:17 Asia/Kolkata. Runs on the default branch only.
+    - cron: '47 18 * * *'
 
 permissions: {}
 
+# Pull requests: one run per PR, a newer push cancels the older run. Everything else (push to main, nightly)
+# gets its own group per run, so a run on main is never cancelled and never replaces a queued run
+# (a group holds one running and one pending run; a newer pending run would cancel the older pending one).
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -31,78 +40,178 @@ env:
   DO_NOT_TRACK: "1"
 
 jobs:
+  # Not a required check. Decides which of the eight jobs do work (scripts/ci/changes.mjs, docs/CI.md,
+  # "Affected-only jobs"). Pull requests only; push to main and the nightly run everything.
+  # If this job fails, its outputs are empty and every job below treats that as "run".
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      lint_types: ${{ steps.decide.outputs.lint_types }}
+      unit: ${{ steps.decide.outputs.unit }}
+      db: ${{ steps.decide.outputs.db }}
+      functions: ${{ steps.decide.outputs.functions }}
+      golden: ${{ steps.decide.outputs.golden }}
+      web_e2e: ${{ steps.decide.outputs.web_e2e }}
+      android: ${{ steps.decide.outputs.android }}
+      security: ${{ steps.decide.outputs.security }}
+      reason: ${{ steps.decide.outputs.reason }}
+    steps:
+      # Depth 2: on a pull_request event HEAD is the merge commit of the PR into the current base,
+      # and HEAD^1 is the base tip, so HEAD^1..HEAD is exactly what this PR changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
+      # Only the root project (it holds turbo); the workspace packages are not needed to read the graph.
+      - name: Install turbo (root project only)
+        run: pnpm install --frozen-lockfile --filter family-health-records
+      - name: Self-test of the decision script
+        run: node --test scripts/ci/changes.test.mjs
+      - name: Decide which jobs run
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            node scripts/ci/changes.mjs --base HEAD^1 --head HEAD
+          else
+            node scripts/ci/changes.mjs --all
+          fi
+
   lint-types:
     name: lint-types
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.lint_types == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.lint_types != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - if: needs.changes.outputs.lint_types != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.lint_types != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.lint_types != 'false'
+        run: bash scripts/ci/timing.sh mark "setup and install"
       - name: Lint (ESLint, including fhr/no-literal-strings)
+        if: needs.changes.outputs.lint_types != 'false'
         run: pnpm lint
-      - run: bash scripts/ci/timing.sh mark "lint"
+      - if: needs.changes.outputs.lint_types != 'false'
+        run: bash scripts/ci/timing.sh mark "lint"
       - name: Type check (all packages, test files included)
+        if: needs.changes.outputs.lint_types != 'false'
         run: pnpm typecheck
-      - run: bash scripts/ci/timing.sh mark "typecheck"
+      - if: needs.changes.outputs.lint_types != 'false'
+        run: bash scripts/ci/timing.sh mark "typecheck"
       - name: i18n key check
+        if: needs.changes.outputs.lint_types != 'false'
         run: node packages/i18n/src/check-keys.ts
       - name: iOS prebuild smoke check (ADR-002 item 8)
+        if: needs.changes.outputs.lint_types != 'false'
         run: pnpm --filter @fhr/mobile run check:ios-prebuild
-      - run: bash scripts/ci/timing.sh mark "i18n keys and iOS prebuild"
-      - if: always()
+      - if: needs.changes.outputs.lint_types != 'false'
+        run: bash scripts/ci/timing.sh mark "i18n keys and iOS prebuild"
+      - if: always() && needs.changes.outputs.lint_types != 'false'
         run: bash scripts/ci/timing.sh summary
 
   unit:
     name: unit
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.unit == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.unit != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - if: needs.changes.outputs.unit != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.unit != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.unit != 'false'
+        run: bash scripts/ci/timing.sh mark "setup and install"
       - name: Unit tests (plain *.test.ts, no network, no Docker)
+        if: needs.changes.outputs.unit != 'false'
         run: pnpm test
-      - run: bash scripts/ci/timing.sh mark "unit tests"
-      - if: always()
+      - if: needs.changes.outputs.unit != 'false'
+        run: bash scripts/ci/timing.sh mark "unit tests"
+      - if: always() && needs.changes.outputs.unit != 'false'
         run: bash scripts/ci/timing.sh summary
 
   db:
     name: db
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.db == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.db != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+      - if: needs.changes.outputs.db != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.db != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.db != 'false'
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - if: needs.changes.outputs.db != 'false'
+        run: bash scripts/ci/timing.sh mark "setup and install"
       # Starts the local stack and applies backend/supabase/migrations. Services pgTAP does not need
       # are excluded to save image pulls. The auth and storage services stay: they create the
       # `auth` and `storage` schemas that migrations may reference.
       - name: Start local Supabase and apply migrations
+        if: needs.changes.outputs.db != 'false'
         run: supabase start --workdir backend -x studio,mailpit,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta
-      - run: bash scripts/ci/timing.sh mark "supabase start"
+      - if: needs.changes.outputs.db != 'false'
+        run: bash scripts/ci/timing.sh mark "supabase start"
       - name: pgTAP (supabase test db)
+        if: needs.changes.outputs.db != 'false'
         run: pnpm db:test
-      - run: bash scripts/ci/timing.sh mark "pgTAP"
+      - if: needs.changes.outputs.db != 'false'
+        run: bash scripts/ci/timing.sh mark "pgTAP"
       - name: Install age (pinned release, SHA-256 checked)
+        if: needs.changes.outputs.db != 'false'
         env:
           AGE_VERSION: v1.4.0
           # SHA-256 of age-v1.4.0-linux-amd64.tar.gz as published by GitHub for that release asset
@@ -116,6 +225,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" age/age age/age-keygen
           sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
       - name: Install PostgreSQL client 17 from the PGDG repository
+        if: needs.changes.outputs.db != 'false'
         env:
           PG_MAJOR: "17"
         run: |
@@ -128,10 +238,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
           echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
-      - run: bash scripts/ci/timing.sh mark "age and Postgres client"
+      - if: needs.changes.outputs.db != 'false'
+        run: bash scripts/ci/timing.sh mark "age and Postgres client"
       # Slice-1 spike: real pg_dump through the local pooler in session mode, real age, S3 stand-in, real restore.
       # The local stack's credentials are throwaway (postgres/postgres on localhost), so connection errors may print.
       - name: Find the local session pooler URL
+        if: needs.changes.outputs.db != 'false'
         run: |
           set -euo pipefail
           echo "supabase status keys: $(supabase status -o env --workdir backend | cut -d= -f1 | tr '\n' ' ')"
@@ -140,32 +252,51 @@ jobs:
           psql "$url" -X -q -t -A -c 'select 1'
           echo "LOCAL_POOLER_URL=$url" >> "$GITHUB_ENV"
       - name: Backup and restore pipeline against real tools (STORY-098)
+        if: needs.changes.outputs.db != 'false'
         run: SUPABASE_DB_POOLER_URL="$LOCAL_POOLER_URL" bash ops/test/run-local-pipeline.sh
-      - run: bash scripts/ci/timing.sh mark "backup and restore pipeline"
-      - if: always()
+      - if: needs.changes.outputs.db != 'false'
+        run: bash scripts/ci/timing.sh mark "backup and restore pipeline"
+      - if: always() && needs.changes.outputs.db != 'false'
         run: bash scripts/ci/timing.sh summary
 
   functions:
     name: functions
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.functions == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.functions != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+      - if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.functions != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.functions != 'false'
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/timing.sh mark "setup and install"
       - name: Start local Supabase
+        if: needs.changes.outputs.functions != 'false'
         run: supabase start --workdir backend
-      - run: bash scripts/ci/timing.sh mark "supabase start"
+      - if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/timing.sh mark "supabase start"
       # The two secrets exist only for this run: random, masked, and written to a file outside the repo.
       - name: Generate throwaway job secrets
+        if: needs.changes.outputs.functions != 'false'
         run: |
           set -euo pipefail
           job_secret="$(openssl rand -hex 32)"
@@ -176,11 +307,13 @@ jobs:
           printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" > "${RUNNER_TEMP}/functions.env"
           printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${job_secret}" "${watchdog_secret}" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
+        if: needs.changes.outputs.functions != 'false'
         run: |
           set -euo pipefail
           nohup supabase functions serve --workdir backend --env-file "${RUNNER_TEMP}/functions.env" > "${RUNNER_TEMP}/functions-serve.log" 2>&1 &
           echo "functions serve started (pid $!)"
       - name: Wait until the functions answer
+        if: needs.changes.outputs.functions != 'false'
         run: |
           set -euo pipefail
           for i in $(seq 1 60); do
@@ -191,8 +324,10 @@ jobs:
           echo "::error::Edge Functions did not answer within 120 s. Last lines of the serve log follow."
           tail -n 40 "${RUNNER_TEMP}/functions-serve.log" || true
           exit 1
-      - run: bash scripts/ci/timing.sh mark "functions serve ready"
+      - if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/timing.sh mark "functions serve ready"
       - name: Export local stack settings
+        if: needs.changes.outputs.functions != 'false'
         run: |
           set -euo pipefail
           supabase status --workdir backend -o env > "${RUNNER_TEMP}/stack.env"
@@ -208,67 +343,105 @@ jobs:
             echo "SUPABASE_DB_URL=${DB_URL}"
           } >> "${GITHUB_ENV}"
       - name: Contract tests, backend
+        if: needs.changes.outputs.functions != 'false'
         run: pnpm --filter @fhr/backend test:int
       - name: Contract tests, ops
+        if: needs.changes.outputs.functions != 'false'
         run: pnpm --filter @fhr/ops test:int
-      - run: bash scripts/ci/timing.sh mark "integration tests"
+      - if: needs.changes.outputs.functions != 'false'
+        run: bash scripts/ci/timing.sh mark "integration tests"
       - name: Serve log on failure
-        if: failure()
+        if: failure() && needs.changes.outputs.functions != 'false'
         run: tail -n 60 "${RUNNER_TEMP}/functions-serve.log" || true
-      - if: always()
+      - if: always() && needs.changes.outputs.functions != 'false'
         run: bash scripts/ci/timing.sh summary
 
   golden:
     name: golden
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.golden == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.golden != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - if: needs.changes.outputs.golden != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.golden != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.golden != 'false'
+        run: bash scripts/ci/timing.sh mark "setup and install"
       - name: Extraction golden tests
+        if: needs.changes.outputs.golden != 'false'
         run: pnpm test:golden
-      - run: bash scripts/ci/timing.sh mark "golden tests"
-      - if: always()
+      - if: needs.changes.outputs.golden != 'false'
+        run: bash scripts/ci/timing.sh mark "golden tests"
+      - if: always() && needs.changes.outputs.golden != 'false'
         run: bash scripts/ci/timing.sh summary
 
   web-e2e:
     name: web-e2e
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.web_e2e == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.web_e2e != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - if: needs.changes.outputs.web_e2e != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.web_e2e != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.web_e2e != 'false'
+        run: bash scripts/ci/timing.sh mark "setup and install"
       - name: Build the web app
+        if: needs.changes.outputs.web_e2e != 'false'
         run: pnpm --filter @fhr/web build
-      - run: bash scripts/ci/timing.sh mark "web build"
+      - if: needs.changes.outputs.web_e2e != 'false'
+        run: bash scripts/ci/timing.sh mark "web build"
       # Browser downloads are cached by lockfile hash (Playwright version changes the lockfile).
       # System libraries are not cached, so --with-deps always runs; it is fast when browsers exist.
       - name: Cache Playwright browsers
+        if: needs.changes.outputs.web_e2e != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Playwright browsers
+        if: needs.changes.outputs.web_e2e != 'false'
         run: pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
-      - run: bash scripts/ci/timing.sh mark "playwright install"
+      - if: needs.changes.outputs.web_e2e != 'false'
+        run: bash scripts/ci/timing.sh mark "playwright install"
       - name: Playwright (Chromium, Firefox, WebKit) and axe
+        if: needs.changes.outputs.web_e2e != 'false'
         run: pnpm e2e:web
-      - run: bash scripts/ci/timing.sh mark "playwright tests"
+      - if: needs.changes.outputs.web_e2e != 'false'
+        run: bash scripts/ci/timing.sh mark "playwright tests"
       # Reports hold screenshots and traces of the synthetic home screen only.
       - name: Upload Playwright report on failure
-        if: failure()
+        if: failure() && needs.changes.outputs.web_e2e != 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
@@ -277,11 +450,14 @@ jobs:
             apps/web/test-results
           if-no-files-found: ignore
           retention-days: 7
-      - if: always()
+      - if: always() && needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh summary
 
   android:
     name: android
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # The PR budget is 20 minutes (measured 15.8 to 17.2 min cold, docs/CI.md). The limit is a safety
     # net above that for a cold Gradle cache; the job summary shows where the time went.
@@ -291,18 +467,30 @@ jobs:
     env:
       MAESTRO_OUT: ${{ github.workspace }}/maestro-out
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.android == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.android != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
-      - uses: ./.github/actions/setup
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - if: needs.changes.outputs.android != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.android != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.android != 'false'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       # Read-only on pull requests and read-write on main (the action's default), so PRs reuse main's cache.
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - if: needs.changes.outputs.android != 'false'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Android SDK platform and build tools
+        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -313,22 +501,28 @@ jobs:
           "${sdk}" --install "platforms;android-${ANDROID_API_LEVEL}" ${compile_pkg:+"${compile_pkg}"} "build-tools;${ANDROID_BUILD_TOOLS}" > /dev/null
           echo "${ANDROID_HOME}/build-tools/${ANDROID_BUILD_TOOLS}" >> "${GITHUB_PATH}"
       - name: Allow KVM for the emulator
+        if: needs.changes.outputs.android != 'false'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
-      - run: bash scripts/ci/timing.sh mark "setup, SDK, KVM"
+      - if: needs.changes.outputs.android != 'false'
+        run: bash scripts/ci/timing.sh mark "setup, SDK, KVM"
       - name: Expo prebuild (Android)
+        if: needs.changes.outputs.android != 'false'
         run: pnpm --filter @fhr/mobile run prebuild:android
-      - run: bash scripts/ci/timing.sh mark "prebuild"
+      - if: needs.changes.outputs.android != 'false'
+        run: bash scripts/ci/timing.sh mark "prebuild"
       # x86_64 for the emulator, arm64-v8a for phones and the 16 KB check; the other two ABIs are skipped in CI.
       # A safety net, not the budget: a cold build took 11.6 to 15+ min on PR runs (the Gradle cache is
       # written on main only, so a PR branch is cold until main has run).
       - name: Gradle release build
+        if: needs.changes.outputs.android != 'false'
         timeout-minutes: 20
         run: pnpm --filter @fhr/mobile run build:apk
       - name: Locate the APK
+        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           mapfile -t apks < <(find apps/mobile/android/app/build/outputs/apk -name '*.apk' -type f)
@@ -338,21 +532,26 @@ jobs:
             exit 1
           fi
           echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
-      - run: bash scripts/ci/timing.sh mark "gradle build"
+      - if: needs.changes.outputs.android != 'false'
+        run: bash scripts/ci/timing.sh mark "gradle build"
       - name: 16 KB page-size alignment (ADR-002 item 4)
+        if: needs.changes.outputs.android != 'false'
         run: zipalign -c -P 16 -v 4 "${APK_PATH}"
       # zipalign proves the zip layout; this proves every native library's LOAD segments are 16 KB
       # aligned (a 4 KB-linked .so passes zipalign but fails on a 16 KB device). The self-test first shows
       # the check rejects a 4 KB library and accepts a 16 KB one.
       - name: 16 KB ELF segment alignment
+        if: needs.changes.outputs.android != 'false'
         run: |
           bash scripts/ci/check-elf-alignment.sh --self-test
           bash scripts/ci/check-elf-alignment.sh "${APK_PATH}"
       - name: Target SDK and permissions check
+        if: needs.changes.outputs.android != 'false'
         run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
       # Emulator-only: sign with a key generated here and thrown away with the runner. The real
       # signing key never reaches a pull_request job (ADR-008).
       - name: Sign for the emulator when the build is unsigned
+        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           if apksigner verify "${APK_PATH}" > /dev/null 2>&1; then
@@ -365,6 +564,7 @@ jobs:
           apksigner verify "${APK_PATH}"
           rm -f "${ks}"
       - name: Install Maestro (pinned version, checksum verified)
+        if: needs.changes.outputs.android != 'false'
         run: |
           set -euo pipefail
           curl -fsSL --retry 3 -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
@@ -373,9 +573,11 @@ jobs:
           ls "${RUNNER_TEMP}/maestro"
           "${RUNNER_TEMP}/maestro/maestro/bin/maestro" --version
           echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "${GITHUB_PATH}"
-      - run: bash scripts/ci/timing.sh mark "APK checks and Maestro install"
+      - if: needs.changes.outputs.android != 'false'
+        run: bash scripts/ci/timing.sh mark "APK checks and Maestro install"
       # Restore and save are separate so a fresh AVD is cached even if a later step fails.
       - name: Restore the AVD snapshot cache
+        if: needs.changes.outputs.android != 'false'
         id: avd-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -384,7 +586,7 @@ jobs:
             ~/.android/adb*
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
       - name: Create the AVD and a snapshot (cache miss only)
-        if: steps.avd-cache.outputs.cache-hit != 'true'
+        if: needs.changes.outputs.android != 'false' && steps.avd-cache.outputs.cache-hit != 'true'
         timeout-minutes: 8
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -396,15 +598,17 @@ jobs:
           disable-animations: false
           script: echo "AVD snapshot generated for the cache"
       - name: Save the AVD snapshot cache
-        if: always() && steps.avd-cache.outputs.cache-hit != 'true'
+        if: needs.changes.outputs.android != 'false' && always() && steps.avd-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
-      - run: bash scripts/ci/timing.sh mark "AVD create or restore"
+      - if: needs.changes.outputs.android != 'false'
+        run: bash scripts/ci/timing.sh mark "AVD create or restore"
       - name: Boot the emulator and run the Maestro flows
+        if: needs.changes.outputs.android != 'false'
         timeout-minutes: 10
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -415,57 +619,113 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh
-      - run: bash scripts/ci/timing.sh mark "emulator shutdown"
+      - if: needs.changes.outputs.android != 'false'
+        run: bash scripts/ci/timing.sh mark "emulator shutdown"
       # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
       # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
       - name: Upload Maestro output and screenshots
-        if: always()
+        if: always() && needs.changes.outputs.android != 'false'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: maestro-output-and-screens
           path: ${{ env.MAESTRO_OUT }}
           if-no-files-found: ignore
           retention-days: 7
-      - if: always()
+      - if: always() && needs.changes.outputs.android != 'false'
         run: bash scripts/ci/timing.sh summary
 
   security:
     name: security
+    needs: changes
+    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave the required check unreported.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       security-events: write # CodeQL uploads its results; this job only
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Not affected by this change
+        if: needs.changes.outputs.security == 'false'
+        env:
+          REASON: ${{ needs.changes.outputs.reason }}
+        run: |
+          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+      - if: needs.changes.outputs.security != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/ci/timing.sh mark "job start"
+      - if: needs.changes.outputs.security != 'false'
+        run: bash scripts/ci/timing.sh mark "job start"
       - name: Repository hygiene (protected tests present, no private-fixtures, env or key files)
+        if: needs.changes.outputs.security != 'false'
         run: node scripts/ci/check-repo-hygiene.mjs
       - name: Secret-pattern scan over the tracked tree
+        if: needs.changes.outputs.security != 'false'
         run: node scripts/ci/secret-scan.mjs
-      - uses: ./.github/actions/setup
-      - run: bash scripts/ci/timing.sh mark "hygiene, secret scan, install"
+      - if: needs.changes.outputs.security != 'false'
+        uses: ./.github/actions/setup
+      - if: needs.changes.outputs.security != 'false'
+        run: bash scripts/ci/timing.sh mark "hygiene, secret scan, install"
       - name: Dependency audit (production, high and above)
+        if: needs.changes.outputs.security != 'false'
         run: pnpm audit --audit-level high --prod
       - name: Licence allowlist
+        if: needs.changes.outputs.security != 'false'
         run: node scripts/ci/check-licenses.mjs
-      - run: bash scripts/ci/timing.sh mark "audit and licences"
+      - if: needs.changes.outputs.security != 'false'
+        run: bash scripts/ci/timing.sh mark "audit and licences"
       # Fork and Dependabot pull requests get a read-only token, so CodeQL cannot upload there. The
       # owner's own branches and main are always analysed, and Dependabot bumps are analysed once merged.
       - name: CodeQL init
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: needs.changes.outputs.security != 'false' && (github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: javascript-typescript
           build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
       - name: CodeQL analyze
-        if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: needs.changes.outputs.security != 'false' && (github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:javascript-typescript
-      - run: bash scripts/ci/timing.sh mark "CodeQL"
-      - if: always()
+      - if: needs.changes.outputs.security != 'false'
+        run: bash scripts/ci/timing.sh mark "CodeQL"
+      - if: always() && needs.changes.outputs.security != 'false'
         run: bash scripts/ci/timing.sh summary
+
+  # Push to main and the nightly run only. Opens one issue, or comments on the one already open, when any
+  # job above failed. The only job in this workflow with `issues: write`; it uses the built-in GITHUB_TOKEN,
+  # no checkout, no secret. The text holds job names and links only, never test output.
+  report-failure:
+    name: report-failure
+    needs: [changes, lint-types, unit, db, functions, golden, web-e2e, android, security]
+    if: ${{ always() && github.event_name != 'pull_request' && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NEEDS_JSON: ${{ toJSON(needs) }}
+      EVENT_NAME: ${{ github.event_name }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Open an issue, or comment on the open one
+        run: |
+          set -euo pipefail
+          failed="$(printf '%s' "${NEEDS_JSON}" | jq -r 'to_entries | map(select(.value.result == "failure") | .key) | join(", ")')"
+          when="push to main"
+          if [ "${EVENT_NAME}" = "schedule" ]; then when="the nightly run"; fi
+          body="CI failed on ${when} (commit ${SHA:0:12}). Failed jobs: ${failed}. Run: ${RUN_URL}"
+          label="ci-failure"
+          gh label create "${label}" --description "CI failed on main or nightly" --color B60205 > /dev/null 2>&1 || true
+          existing="$(gh issue list --state open --label "${label}" --limit 1 --json number --jq '.[0].number // empty' || true)"
+          if [ -n "${existing}" ]; then
+            gh issue comment "${existing}" --body "${body}"
+            echo "Commented on issue #${existing}"
+          else
+            gh issue create --title "CI is failing on main or nightly" --label "${label}" --body "${body}" || gh issue create --title "CI is failing on main or nightly" --body "${body}"
+          fi
