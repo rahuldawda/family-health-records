@@ -128,6 +128,31 @@ shoot() {
   sleep 3
   adb exec-out screencap -p > "${MAESTRO_OUT}/screens/$1.png" || true
 }
+# Home, Settings, Your privacy and the lock screen are FLAG_SECURE (a security feature): screencap returns a blank image for them. These
+# shots are kept, named "secure-*", so nobody mistakes the blank files for a bug; the readable screens come from design_screens below.
+shoot_secure() {
+  echo "FLAG_SECURE: capture is expected to be blank ($1)"
+  shoot "$1"
+}
+# Design evidence (not a test): runs e2e/mobile/design-screens.yaml for the screens that can be captured (sign-in, invite, consent).
+# $1: file name prefix, for example scale1-light. Failure only prints a warning. Seeds a fresh invite and a used one, and the identity.
+design_screens() {
+  local prefix="$1" root
+  root="$(pwd)"
+  mkdir -p "${MAESTRO_OUT}/screens"
+  if ! { seed_invites && set_identity sister; }; then
+    echo "::warning title=Design screens skipped::could not seed the invites for ${prefix}"
+    return 0
+  fi
+  # Maestro writes a relative takeScreenshot path into the current folder, so run it from the screens folder.
+  if ! (cd "${MAESTRO_OUT}/screens" && timeout 240 maestro test -e "PREFIX=${prefix}" -e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}" \
+    "${root}/e2e/mobile/design-screens.yaml"); then
+    echo "::warning title=Design screens incomplete::design-screens.yaml (${prefix}) did not finish; the screenshots taken before the failure are kept."
+  fi
+  # A Maestro version that ignores the working folder leaves the files in the repository root: move them.
+  find "${root}" -maxdepth 1 -name "${prefix}-*.png" -exec mv {} "${MAESTRO_OUT}/screens/" \; 2> /dev/null || true
+  bash scripts/ci/timing.sh mark "design screens ${prefix}"
+}
 relaunch() {
   adb shell am force-stop "${APP_ID}" || true
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
@@ -165,14 +190,28 @@ if [ "${MODE}" = "english" ]; then
   # (light, dark, 200% font). They hold no data. Failures here never fail the job. They are taken only
   # if the device really is in English, so no file is ever labelled English when it is not.
   en_locale="$(current_locale)"
+  # The readable screens (sign-in, invite, consent), three variants; settings are restored after each. Never fails the job.
+  # This seeds the database, so the pseudo boot re-seeds member sister (it does).
   if [ "${en_locale}" = "en-rUS" ] \
     || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
     {
-      relaunch; shoot "en-light"
-      adb shell cmd uimode night yes; relaunch; shoot "en-dark"
-      adb shell settings put system font_scale 2.0; relaunch; shoot "en-dark-font-200"
-      adb shell cmd uimode night no; relaunch; shoot "en-light-font-200"
+      design_screens "scale1-light"
+      adb shell settings put system font_scale 2.0; design_screens "scale2-light"; adb shell settings put system font_scale 1.0
+      adb shell cmd uimode night yes; design_screens "scale1-dark"; adb shell cmd uimode night no
+    } || echo "::warning title=Design screens failed::the design screenshot step failed; the job is not affected."
+    adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+    adb shell cmd uimode night no > /dev/null 2>&1 || true
+  fi
+  if [ "${en_locale}" = "en-rUS" ] \
+    || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
+    {
+      relaunch; shoot_secure "secure-home-light"
+      adb shell cmd uimode night yes; relaunch; shoot_secure "secure-home-dark"
+      adb shell settings put system font_scale 2.0; relaunch; shoot_secure "secure-home-dark-font200"
+      adb shell cmd uimode night no; relaunch; shoot_secure "secure-home-light-font200"
     } || true
+    adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+    adb shell cmd uimode night no > /dev/null 2>&1 || true
   else
     echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
   fi
@@ -227,7 +266,7 @@ else
     quarantine_result="FAIL (FLOW)"
     echo "::warning title=Pseudo-locale assertion failed::STORY-093 on Android failed an assertion (not the harness). Open an issue (see issue #3)."
   fi
-  shoot "en-XA-light"
+  shoot_secure "secure-home-en-XA"
 fi
 echo "QUARANTINED (issue #3): ${quarantine_result}"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
