@@ -16,7 +16,7 @@ import { DisclaimerFooter } from '../src/DisclaimerFooter.tsx';
 const wording = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/i18n/locales/en/disclaimer.json'), 'utf8')) as { disclaimer: { footer: string } }).disclaimer.footer;
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles.css'), 'utf8');
 const render = (el: React.ReactElement, locale = 'en-IN') => renderToString(<I18nextProvider i18n={createI18n({ locale }).instance}>{el}</I18nextProvider>);
-const rule = (sel: string) => new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.\-]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+const rule = (sel: string) => new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.-]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
 const decode = (s: string) => s.replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"');
 
 describe('STORY-090 AC1 and AC3 the footer says the catalogue string and nothing else', () => {

@@ -335,3 +335,4 @@ packages/i18n/test/STORY-090.disclaimer-string.test.ts
 apps/web/test/STORY-090.disclaimer-footer.test.tsx
 apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
 docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
+docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
