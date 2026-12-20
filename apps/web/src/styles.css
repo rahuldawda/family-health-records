@@ -161,3 +161,4 @@ body { overflow-wrap: anywhere; }
 .qr-svg { display: block; width: 15rem; max-width: 100%; height: auto; }
 .snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
+.family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }

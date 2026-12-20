@@ -60,10 +60,10 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <>
           <Button kind="outlined" testID="family-invite" label={t('family.list.invite')} disabled={!online} onPress={needsOnline(p.onInvite)} />
           <Button kind="outlined" testID="family-roles" label={t('family.list.roles')} onPress={p.onRoles} />
-          <Button kind="outlined" testID="family-requests" label={t('family.list.requests', { n: p.leaveRequests ?? 0 })} onPress={p.onRequests} />
+          <Button kind="outlined" testID="family-requests" label={p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} />
         </>
       ) : null}
-      {!owner ? <Button kind="text" testID="family-leave" label={t('family.list.leave')} onPress={p.onLeave} /> : null}
+      {!owner ? <Button kind="text" testID="family-leave" label={t('family.list.leave.label')} onPress={p.onLeave} /> : null}
     </Screen>
   );
 }

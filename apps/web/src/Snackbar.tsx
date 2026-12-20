@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** A snackbar with Undo (W-4): 15 seconds, paused while the pointer is over it or focus is inside it. The words are announced politely. */
-export function Snackbar({ message, onUndo, onDismiss, testId }: { message: string; onUndo: () => void; onDismiss: () => void; testId?: string }) {
+export function Snackbar({ message, onUndo, onDismiss, testId }: { message: string; onUndo?: () => void; onDismiss: () => void; testId?: string }) {
   const { t } = useTranslation();
   const [paused, setPaused] = useState(false);
   const done = useRef(onDismiss);
@@ -15,7 +15,7 @@ export function Snackbar({ message, onUndo, onDismiss, testId }: { message: stri
   return (
     <div className="snackbar" role="status" data-testid={testId} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <span>{message}</span>
-      <button type="button" className="btn btn-text snackbar-undo" data-testid={testId ? `${testId}-undo` : undefined} onClick={onUndo}>{t('common.undo')}</button>
+      {onUndo ? <button type="button" className="btn btn-text snackbar-undo" data-testid={testId ? `${testId}-undo` : undefined} onClick={onUndo}>{t('common.undo')}</button> : null}
     </div>
   );
 }

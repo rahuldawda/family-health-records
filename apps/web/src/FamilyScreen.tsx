@@ -56,12 +56,12 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <>
           <button type="button" className="btn btn-outlined" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}</button>
           <button type="button" className="btn btn-outlined" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}</button>
-          <button type="button" className="btn btn-outlined" data-testid="family-requests" onClick={p.onRequests}>{t('family.list.requests', { n: p.leaveRequests ?? 0 })}</button>
+          <button type="button" className="btn btn-outlined" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}</button>
         </>
       ) : null}
       {canAdd ? <button type="button" className="btn btn-primary" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}</button> : null}
       {!online && (owner || canAdd) ? <p className="note">{t('family.needsConnection')}</p> : null}
-      {!owner ? <button type="button" className="btn btn-text" data-testid="family-leave" onClick={p.onLeave}>{t('family.list.leave')}</button> : null}
+      {!owner ? <button type="button" className="btn btn-text" data-testid="family-leave" onClick={p.onLeave}>{t('family.list.leave.label')}</button> : null}
     </main>
   );
 }

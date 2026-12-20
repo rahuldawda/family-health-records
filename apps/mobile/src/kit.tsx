@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
 });
 
 /** A snackbar with Undo: 8 seconds, then it goes. Sits above the bottom bar. */
-export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID }: { message: string; undoLabel: string; onUndo: () => void; onDismiss: () => void; testID?: string }) {
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string }) {
   const c = useColors();
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
@@ -213,9 +213,11 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID }: { me
   return (
     <View testID={testID} accessibilityLiveRegion="polite" style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
       <Text style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
-        <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
-      </Pressable>
+      {onUndo && undoLabel ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+          <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

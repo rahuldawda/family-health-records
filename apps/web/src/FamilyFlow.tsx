@@ -57,6 +57,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [confirming, setConfirming] = useState(false);
   const [doneName, setDoneName] = useState<string | null>(null);
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [declined, setDeclined] = useState(false);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
@@ -227,8 +228,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
       <FamilyScreen
         role={f.role} people={f.people} online={online} onBack={toMore}
         onOpenPerson={() => {}} onApprove={(id) => setSub({ k: 'approval', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
-        onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => {}} onLeave={() => {}}
+        onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => setNotice(t('family.list.leaveRequests.soon'))} onLeave={() => setNotice(t('family.list.leave.soon'))}
       />
+      <p className="note family-notice" role="status" data-testid="family-notice">{notice ?? ''}</p>
       {waitingChild ? (
         <ChildApprovalDialog
           name={waitingChild.name} age={waitingChild.age} addedBy={f.addedByName(waitingChild.id)} online={online} confirming={confirming} result={declined ? 'declined' : null}

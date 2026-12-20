@@ -37,9 +37,16 @@
       "empty": "Only you are here so far",
       "invite": "Invite someone",
       "roles": "People and roles",
-      "requests": "Leave requests {{n}}",
       "add": "Add a person",
-      "leave": "Leave the family"
+      "leave": {
+        "label": "Leave the family",
+        "soon": "Leaving the family comes in a later update. For now, ask the owner."
+      },
+      "leaveRequests": {
+        "label": "Leave requests",
+        "withCount": "Leave requests {{n}}",
+        "soon": "Leave requests come in a later update."
+      }
     },
     "roles": {
       "title": "People and roles",

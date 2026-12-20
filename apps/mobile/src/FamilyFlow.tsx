@@ -62,6 +62,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [doneName, setDoneName] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [declined, setDeclined] = useState(false);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
@@ -249,11 +250,14 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} />;
   }
   return (
+    <>
     <FamilyScreen
       role={f.role} people={f.people} online={online} onBack={p.onExit}
       onOpenPerson={() => {}} onApprove={(id) => go({ k: 'approval', id })} onAdd={() => go({ k: 'add' })} onInvite={() => go({ k: 'invite' })}
-      onRoles={() => go({ k: 'roles' })} onRequests={() => {}} onLeave={() => {}}
+      onRoles={() => go({ k: 'roles' })} onRequests={() => setNotice(t('family.list.leaveRequests.soon'))} onLeave={() => setNotice(t('family.list.leave.soon'))}
     />
+    {notice ? <Snackbar testID="family-notice" message={notice} onDismiss={() => setNotice(null)} /> : null}
+    </>
   );
 }
 
