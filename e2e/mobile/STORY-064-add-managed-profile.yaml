@@ -1,0 +1,235 @@
+# STORY-064 AC5, AC7, AC9 on Android: the owner adds an adult who has no phone. FS-3 asks for name, date of birth and relationship; FS-6 records the
+# person's agreement (both boxes and a method) before anything is saved; leaving FS-6 saves nothing; after Save the person is in every member's list.
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE3_UI_CONTRACT.md FS-2, FS-3, FS-6.
+# Harness (proposed, e2e/support/seed-slice3.ts): `seed-owner-family` (owner, sister member, brother caregiver, all past FS-1). Identities: owner, then sister.
+# The age shown on the row is not asserted (it depends on the runner's date).
+appId: dev.fhr.app
+name: STORY-064 add a managed adult
+tags:
+  - slice3
+  - pr
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow: subflows/open-family.yaml
+- tapOn:
+    id: family-add
+- assertVisible:
+    id: add-title
+# AC9: Continue says "Continue" (never "Save"), is disabled, and the reason names the first thing missing
+- scrollUntilVisible:
+    element:
+      id: add-continue
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: add-continue
+    text: "Continue"
+    enabled: false
+- assertVisible:
+    id: add-reason
+    text: "Add a name first"
+- scrollUntilVisible:
+    element:
+      id: add-name
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: add-name
+- inputText: "Gita Grandma"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: add-reason
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: add-reason
+    text: "Add a date of birth"
+# the note, and no other field (AC10 is the integration test's; here only that the note is shown)
+- scrollUntilVisible:
+    element:
+      id: add-note
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: add-note
+    text: "This person does not need a phone. You can hand their reports over later."
+- scrollUntilVisible:
+    element:
+      id: add-dob
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: add-dob
+- inputText: "7 8 1950"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: add-relationship-grandparent
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: add-relationship-grandparent
+- scrollUntilVisible:
+    element:
+      id: add-continue
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: add-continue
+    enabled: true
+- tapOn:
+    id: add-continue
+# FS-6, before anything is saved: nothing ticked, so Save is disabled and the reason is the consent catalogue's
+- assertVisible:
+    id: agree-title
+    text: "Gita Grandma's agreement"
+- scrollUntilVisible:
+    element:
+      id: agree-save
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: agree-save
+    enabled: false
+- assertVisible:
+    id: agree-reason
+    text: "Tick both boxes to continue"
+# AC5: leaving FS-6 with the capacity box unticked saves nothing, and says why (B1)
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: agree-notsaved
+    timeout: 20000
+- assertVisible:
+    id: agree-notsaved
+    text: ".*Nothing was saved.*Gita Grandma was not added.*"
+- assertVisible:
+    id: agree-notsaved
+    text: ".*This app can add Gita Grandma only if they can decide for themselves.*"
+- tapOn:
+    id: agree-notsaved-ok
+- assertVisible:
+    id: family-title
+- assertNotVisible: ".*Gita Grandma.*"
+# the same person again, this time recording the agreement
+- runFlow:
+    file: subflows/add-person-form.yaml
+    env:
+      NAME: "Gita Grandma"
+      DOB: "7 8 1950"
+      REL: grandparent
+- assertVisible:
+    id: agree-title
+    text: "Gita Grandma's agreement"
+- scrollUntilVisible:
+    element:
+      id: agree-read
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: agree-read
+- scrollUntilVisible:
+    element:
+      id: agree-text
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: agree-text
+    text: ".*Gita Grandma.*"
+- scrollUntilVisible:
+    element:
+      id: agree-capacity
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: agree-capacity
+- assertVisible:
+    id: agree-capacity
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: agree-reason
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: agree-reason
+    text: "Tick both boxes to continue"
+- scrollUntilVisible:
+    element:
+      id: agree-agreed
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: agree-agreed
+- assertVisible:
+    id: agree-agreed
+    checked: true
+# both boxes ticked, no method yet: the next reason, and Save stays disabled
+- scrollUntilVisible:
+    element:
+      id: agree-reason
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: agree-reason
+    text: "Choose how they agreed"
+- assertVisible:
+    id: agree-save
+    enabled: false
+# only the two methods are offered (no button-press method: STORY-064 AC4 is the integration test's)
+- scrollUntilVisible:
+    element:
+      id: agree-method-oral
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: agree-method-oral
+    text: "They told me, out loud"
+- assertVisible:
+    id: agree-method-form
+    text: "They signed a paper form"
+- tapOn:
+    id: agree-method-oral
+- scrollUntilVisible:
+    element:
+      id: agree-save
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: agree-save
+    enabled: true
+- tapOn:
+    id: agree-save
+# back on Family: the person is listed with "No phone", and the old chip "Consent not recorded" cannot exist
+- extendedWaitUntil:
+    visible:
+      id: family-title
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "Gita Grandma.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Gita Grandma.*"
+- assertVisible: ".*No phone.*"
+- assertNotVisible: ".*Consent not recorded.*"
+# AC7: every member's list has her (sister is a member; she does not see "Add a person")
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: sister
+- runFlow: subflows/open-family.yaml
+- scrollUntilVisible:
+    element:
+      text: "Gita Grandma.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Gita Grandma.*"
+- scroll
+- scroll
+- assertNotVisible:
+    id: family-add
