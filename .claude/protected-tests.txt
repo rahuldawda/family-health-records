@@ -278,3 +278,7 @@ packages/core/test/STORY-087.zip-archive.test.ts
 packages/core/test/helpers/export-world.ts
 apps/web/test/STORY-087.owner-export-menu.test.tsx
 apps/mobile/test/STORY-087.owner-export-menu.test.tsx
+# S4-9 sign-export (STORY-087)
+backend/supabase/functions/tests/STORY-087.sign-export.int.test.ts
+packages/core/test/STORY-087.sign-client.test.ts
+apps/web/test/STORY-087.csp-storage.test.ts
