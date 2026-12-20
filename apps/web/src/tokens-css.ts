@@ -1,4 +1,4 @@
-import { color, focus, maxLineLengthRem, radius, size, space, type, typeCalm, type ColorScheme } from '@fhr/ui';
+import { color, focus, maxLineLengthRem, radius, size, space, type, typeCalm, typeDoctor, type ColorScheme } from '@fhr/ui';
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -19,6 +19,11 @@ export function applyTokens(root: HTMLElement, scheme: 'light' | 'dark'): void {
     set(`--type-calm-${kebab(k)}-size`, `${v.size / 16}rem`);
     set(`--type-calm-${kebab(k)}-line`, `${v.lineHeight / 16}rem`);
     set(`--type-calm-${kebab(k)}-weight`, String(v.weight));
+  }
+  for (const [k, v] of Object.entries(typeDoctor)) {
+    set(`--type-doctor-${kebab(k)}-size`, `${v.size / 16}rem`);
+    set(`--type-doctor-${kebab(k)}-line`, `${v.lineHeight / 16}rem`);
+    set(`--type-doctor-${kebab(k)}-weight`, String(v.weight));
   }
   set('--size-target', `${size.target}px`);
   set('--size-target-calm', `${size.targetCalm}px`);

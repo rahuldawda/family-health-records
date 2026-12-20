@@ -359,3 +359,9 @@ e2e/mobile/STORY-006-android-engines.yaml
 apps/mobile/modules/fhr-pdf/hermes-thresholds.json
 docs/testing/s5-protected-amendments/amend-artefact-marker-engines.mjs
 docs/testing/s5-protected-amendments/amend-a5-lint.mjs
+# S5-B1 disclaimer footer (STORY-090)
+packages/i18n/test/STORY-090.disclaimer-string.test.ts
+apps/web/test/STORY-090.disclaimer-footer.test.tsx
+apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
+docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
+docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
