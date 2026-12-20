@@ -61,7 +61,8 @@ create index documents_replaced_by_idx on public.documents (replaced_by) where r
 -- ---------- document_pages: the text of each page, for search on every device (REQ-012, OD-005). Health data.
 create table public.document_pages (
   document_id    uuid not null references public.documents (id) on delete cascade,
-  page_no        integer not null check (page_no >= 1),
+  -- at most 1000 pages (security review M4); a longer document is several documents
+  page_no        integer not null check (page_no between 1 and 1000),
   text           text not null default '' check (char_length(text) <= 200000),
   text_source    text not null default 'text_layer' check (text_source in ('text_layer', 'ocr')),
   ocr_confidence real check (ocr_confidence between 0 and 1),
@@ -76,7 +77,7 @@ create table public.lab_values (
   -- set null: a purged or replaced document keeps its confirmed values, labelled "source deleted" (REQ-032)
   document_id         uuid references public.documents (id) on delete set null,
   profile_id          uuid not null references public.profiles (id) on delete restrict,
-  page_no             integer check (page_no >= 1),
+  page_no             integer check (page_no between 1 and 1000),
   -- the source row on the page, normalised to 0..1: x, y, width, height
   bbox                real[] check (cardinality(bbox) = 4
                                     and bbox[1] between 0 and 1 and bbox[2] between 0 and 1 and bbox[3] between 0 and 1 and bbox[4] between 0 and 1),
@@ -97,7 +98,8 @@ create table public.lab_values (
   verified_at         timestamptz,
   taken_on            date,
   source_deleted      boolean not null default false,
-  source_summary      jsonb
+  -- at most 8 KB of text (security review M4)
+  source_summary      jsonb check (octet_length(source_summary::text) <= 8192)
 );
 -- trends: one marker for one person over time (REQ-015)
 create index lab_values_profile_marker_idx on public.lab_values (profile_id, marker_code, taken_on desc);
@@ -173,26 +175,49 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (select 1 from public.documents d where d.id = p_document and d.profile_id = p_profile)
+  select exists (select 1 from public.documents d
+                  where d.id = p_document and d.profile_id = p_profile
+                    -- the caller's family only (security review L14): it cannot be used to ask about another family's ids
+                    and d.profile_id in (select p.id from public.profiles p where p.group_id = (select app.my_group_id())))
 $$;
 
-revoke all on function app.can_write_profile(uuid), app.can_write_document(uuid), app.document_is_of_profile(uuid, uuid) from public, anon;
-grant execute on function app.can_write_profile(uuid), app.can_write_document(uuid), app.document_is_of_profile(uuid, uuid) to authenticated;
+-- True when p_document is a document of p_profile that is still `uploading` (security review M3). Values may be added only to such a document: a finished
+-- document cannot be changed by an insert. Who may add is decided by can_write_profile, so the role matrix applies (the owner may add to a caregiver's upload).
+create function app.is_open_upload(p_document uuid, p_profile uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select app.document_is_of_profile(p_document, p_profile)
+     and exists (select 1 from public.documents d where d.id = p_document and d.status = 'uploading')
+$$;
+
+revoke all on function app.can_write_profile(uuid), app.can_write_document(uuid), app.document_is_of_profile(uuid, uuid), app.is_open_upload(uuid, uuid) from public, anon;
+grant execute on function app.can_write_profile(uuid), app.can_write_document(uuid), app.document_is_of_profile(uuid, uuid), app.is_open_upload(uuid, uuid) to authenticated;
 
 -- ---------- triggers on documents
--- Before insert: the uploader is the caller, whatever the client sent (STORY-057 AC2), and the clock is the server's. With no signed-in caller
--- (the service role, a migration) both are kept as given.
+-- Before insert, for a signed-in caller: the uploader is the caller, whatever the client sent (STORY-057 AC2); the clock is the server's; the object key is
+-- a fresh random UUID, whatever the client sent (security review L13: the key is the capability to a file, so a client can never name one); and at most 50
+-- documents an hour per account (M4, team lead 20 Dec 2026). With no signed-in caller (the service role, a migration) the values are kept as given.
+-- The limit counts inserts that go through (a refused statement rolls its count back), and raises a fixed code with no row data. SECURITY DEFINER because the counter is service-role only.
 create function app.documents_before_insert()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
   v_uid uuid := (select auth.uid());
 begin
   if v_uid is not null then
+    if not public.rate_limit_hit(sha256(convert_to('doc_write:documents:' || v_uid::text, 'UTF8')), 50, 3600) then
+      raise exception 'rate_limited' using errcode = 'P0001';
+    end if;
     new.uploaded_by := v_uid;
     new.created_at := now();
+    new.object_key := gen_random_uuid();
   end if;
   return new;
 end
@@ -200,6 +225,27 @@ $$;
 revoke all on function app.documents_before_insert() from public, anon, authenticated;
 create trigger documents_before_insert before insert on public.documents
   for each row execute function app.documents_before_insert();
+
+-- The same hourly limit on pages (2,000) and values (5,000) per account, for signed-in callers only (security review M4).
+create function app.write_rate_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is not null and not public.rate_limit_hit(sha256(convert_to('doc_write:' || tg_table_name || ':' || v_uid::text, 'UTF8')),
+                                                      case tg_table_name when 'document_pages' then 2000 else 5000 end, 3600) then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
+  return new;
+end
+$$;
+revoke all on function app.write_rate_limit() from public, anon, authenticated;
+create trigger document_pages_rate_limit before insert on public.document_pages for each row execute function app.write_rate_limit();
+create trigger lab_values_rate_limit before insert on public.lab_values for each row execute function app.write_rate_limit();
 
 -- After insert: one `upload` entry, ids and the action word only (STORY-070 AC1), in the same transaction, so a failing log write fails the upload.
 -- No FK from the entry to the document or the profile: the entry outlives a purged document (ADR-003 addendum, slice 3).
@@ -236,17 +282,24 @@ create policy documents_insert_writer on public.documents
     and deleted_at is null and deleted_by is null and replaced_by is null
   );
 
--- document_pages: readable when the document is; insertable when the caller may write for the document's profile
+-- document_pages: readable when the document is; insertable only into an `uploading` document of a profile the caller may write for (security review M3,
+-- team lead decision 20 Dec 2026): an insert cannot add text to a finished (`ready`) document. The owner or a caregiver may add pages to a document that
+-- someone else is uploading for a profile they may write for (the role matrix); the uploader need not be the caller.
 create policy document_pages_select_visible on public.document_pages
   for select to authenticated
   using (exists (select 1 from public.documents d where d.id = document_id));
 
 create policy document_pages_insert_writer on public.document_pages
   for insert to authenticated
-  with check (app.can_write_document(document_id));
+  with check (
+    app.can_write_document(document_id)
+    and exists (select 1 from public.documents d where d.id = document_id and d.status = 'uploading')
+  );
 
--- lab_values: readable when the profile is; insertable for a profile the caller may write for. A client can add a value that is waiting for review or
--- was accepted by the parser; `confirmed` and `rejected` are decided by the confirm flow (STORY-060), never at insert.
+-- lab_values: readable when the profile is. Insertable only into a document that is still `uploading`, for a profile the caller may write for (security
+-- review M3; the uploader need not be the caller: the protected STORY-059 test has the owner add a value to a caregiver's upload). Values typed by hand (`manual`) are refused until STORY-060 gives them
+-- a review step and a log entry (the smaller choice: no log trigger now). `auto_accepted` only from the parser; a Gemini Nano suggestion always
+-- waits for review (REQ-010). `confirmed` and `rejected` are decided by the confirm flow (STORY-060), never at insert.
 create policy lab_values_select_visible on public.lab_values
   for select to authenticated
   using (profile_id in (select p.id from public.profiles p));
@@ -255,8 +308,10 @@ create policy lab_values_insert_writer on public.lab_values
   for insert to authenticated
   with check (
     app.can_write_profile(profile_id)
-    and verification_status in ('pending', 'auto_accepted')
+    and origin in ('parser', 'gemini_nano')
+    and (verification_status = 'pending' or (verification_status = 'auto_accepted' and origin = 'parser'))
     and verified_by is null and verified_at is null
     and source_deleted = false
-    and (document_id is null or app.document_is_of_profile(document_id, profile_id))
+    and document_id is not null
+    and app.is_open_upload(document_id, profile_id)
   );

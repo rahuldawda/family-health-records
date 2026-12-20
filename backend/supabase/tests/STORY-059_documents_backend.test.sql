@@ -10,7 +10,7 @@ select plan(59);
 insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes, status)
 select ('00000000-0000-0000-0000-0000000003' || s)::uuid, ('00000000-0000-0000-0000-0000000000' || s)::uuid,
        case s when 'c5' then '00000000-0000-0000-0000-0000000000a5' else '00000000-0000-0000-0000-0000000000a2' end::uuid,
-       repeat('a', 64), repeat('b', 64), 'application/pdf', 1000, 'ready'
+       repeat('a', 64), repeat('b', 64), 'application/pdf', 1000, 'uploading'
   from unnest(array['c1', 'c2', 'c3', 'c4', 'c7', 'c8', 'c9', 'ca', 'c5']) s;
 insert into public.document_pages (document_id, page_no, text) select id, 1, 'synthetic page text' from public.documents;
 insert into public.lab_values (document_id, profile_id, page_no, raw_text, marker_code) select id, profile_id, 1, 'synthetic row', 'SYN' from public.documents;
@@ -26,10 +26,18 @@ begin
   v_sql := case p_table
     when 'documents' then format('insert into public.documents (profile_id, sha256, source_sha256, mime_type, size_bytes) values (%L, repeat(''a'', 64), repeat(''b'', 64), ''application/pdf'', 5)', v_profile)
     when 'document_pages' then format('insert into public.document_pages (document_id, page_no, text) values (%L, %s, ''synthetic'')', v_doc, p_n)
-    else format('insert into public.lab_values (profile_id, document_id, raw_text) values (%L, %L, ''synthetic'')', v_profile, v_doc)
+    else null
   end;
   perform pg_temp.act(p_actor);
-  begin execute v_sql; v_state := null; exception when others then get stacked diagnostics v_state = returned_sqlstate; end;
+  begin
+    if p_table = 'lab_values' then
+      -- a value goes only into the caller's own upload in progress (security review M3): the caller first starts a document for the profile
+      insert into public.documents (profile_id, sha256, source_sha256, mime_type, size_bytes) values (v_profile, repeat('a', 64), repeat('b', 64), 'application/pdf', 5) returning id into v_doc;
+      execute format('insert into public.lab_values (profile_id, document_id, raw_text) values (%L, %L, ''synthetic'')', v_profile, v_doc);
+    else
+      execute v_sql;
+    end if;
+    v_state := null; exception when others then get stacked diagnostics v_state = returned_sqlstate; end;
   reset role;
   return coalesce(v_state, 'ok');
 end $$;
@@ -59,7 +67,7 @@ select is(pg_temp.matrix('documents', '00000000-0000-0000-0000-0000000000a6', 7)
 -- ---------- a refused write is refused with 42501 and leaves nothing: no row, no page, no value, no log entry
 select is((select count(*)::int from public.activity_log where action = 'upload' and actor_account_id = '00000000-0000-0000-0000-0000000000a4'), 0, 'STORY-070 AC1 a viewer''s refused upload left no entry');
 select is((select count(distinct profile_id)::int from public.documents where uploaded_by = '00000000-0000-0000-0000-0000000000a3'), 1, 'STORY-059 the member''s uploads exist for one profile only');
-select is((select count(*)::int from public.activity_log where action = 'upload' and actor_account_id = '00000000-0000-0000-0000-0000000000a1'), 6, 'STORY-070 AC1 one entry per accepted document insert (owner: six profiles)');
+select is((select count(*)::int from public.activity_log where action = 'upload' and actor_account_id = '00000000-0000-0000-0000-0000000000a1'), 12, 'STORY-070 AC1 one entry per accepted document insert (owner: six profiles in the documents matrix, six more documents started by the values matrix)');
 select is((select count(*)::int from public.activity_log where action = 'upload' and (profile_id is null or document_id is null or group_id is null)), 0, 'STORY-070 AC1 every upload entry names its profile, document and group');
 
 -- ---------- what a client may not put in a row
@@ -70,7 +78,7 @@ select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, ve
 select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, verification_status, verified_by) values (''00000000-0000-0000-0000-0000000000c7'', ''x'', ''pending'', ''00000000-0000-0000-0000-0000000000a1'')'), '42501', 'STORY-060 a value cannot be inserted with a verifier');
 select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, source_deleted) values (''00000000-0000-0000-0000-0000000000c7'', ''x'', true)'), '42501', 'REQ-032 a value cannot be inserted as "source deleted"');
 select is(pg_temp.state('insert into public.lab_values (profile_id, document_id, raw_text) values (''00000000-0000-0000-0000-0000000000c1'', ''00000000-0000-0000-0000-0000000003c7'', ''x'')'), '42501', 'a value cannot name a document of another profile');
-select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, origin, verification_status) values (''00000000-0000-0000-0000-0000000000c7'', ''x'', ''manual'', ''auto_accepted'')'), null, 'REQ-008 a value without a document (typed by hand) and one accepted by the parser can be inserted');
+select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, origin, verification_status) values (''00000000-0000-0000-0000-0000000000c7'', ''x'', ''manual'', ''pending'')'), '42501', 'STORY-060 a value typed by hand is refused until the confirm flow exists');
 select is(pg_temp.state('insert into public.document_pages (document_id, page_no, text) values (''00000000-0000-0000-0000-0000000003ff'', 9, ''x'')'), '42501', 'a page for a document that does not exist is refused like any other, not with an error that says it is missing');
 reset role;
 

@@ -80,8 +80,9 @@ select is(pg_temp.state(pg_temp.doc_sql('00000000-0000-0000-0000-0000000000c7', 
 select is(pg_temp.state(pg_temp.doc_sql('00000000-0000-0000-0000-0000000000c7', p_provider => 's3')), '23514', 'ADR-004 3 a storage provider other than r2 or b2 is rejected');
 select is(pg_temp.state('insert into public.documents (profile_id, sha256, source_sha256, mime_type, size_bytes, doc_type) values (''00000000-0000-0000-0000-0000000000c7'', '''
           || repeat('a', 64) || ''', ''' || repeat('b', 64) || ''', ''application/pdf'', 1, ''selfie'')'), '23514', 'REQ-005 a document type outside the list is rejected');
+select set_config('request.jwt.claims', '', true);
 select is(pg_temp.state('insert into public.documents (profile_id, sha256, source_sha256, mime_type, size_bytes, object_key) select profile_id, sha256, source_sha256, mime_type, size_bytes, object_key from public.documents limit 1'),
-          '23505', 'ADR-004 6 object_key is unique: one row cannot point at another document''s file');
+          '23505', 'ADR-004 6 object_key is unique (checked as the service role, which keeps the key it is given)');
 select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, bbox) values (''00000000-0000-0000-0000-0000000000c7'', ''x'', ''{0.1,0.2,0.3}'')'), '23514', 'REQ-008 a source box needs four numbers');
 select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, bbox) values (''00000000-0000-0000-0000-0000000000c7'', ''x'', ''{0.1,0.2,0.3,1.5}'')'), '23514', 'REQ-008 a source box is normalised to 0..1');
 select is(pg_temp.state('insert into public.lab_values (profile_id, raw_text, confidence) values (''00000000-0000-0000-0000-0000000000c7'', ''x'', 1.5)'), '23514', 'REQ-008 confidence is in [0,1]');

@@ -47,6 +47,10 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   profiles they can read; INSERT only, for owner and caregiver (any profile with live consent) and member (own profile); no client UPDATE or DELETE yet.
   `documents.uploaded_by` is set by a trigger, `encryption_version` is 0, and each insert writes one `upload` entry to `activity_log` (ids only).
   A profile that has documents cannot be deleted (`on delete restrict`): the purge flows remove files and rows first.
+- Slice 4 (S4-6): `public.remove_member(actor, target, now)` (service role only, `p_target` is an account id) and Edge Function `remove-member` `{account_id}`.
+  The owner removes a member: the person becomes the owner of a new group ("My family", `created_by` = them) and their own profile, with its documents, pages
+  and values, moves into it (`app.move_member_to_new_group`, shared with the approved leave of S4-5; object keys are untouched; what they uploaded for others and the
+  managed profiles they created stay). One `remove` entry in the old group, ids only. Integrity errors inside the move surface as `move_failed`, never a row.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row

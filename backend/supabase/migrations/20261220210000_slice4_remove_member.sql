@@ -1,0 +1,79 @@
+-- Slice 4, PR S4-6: the owner removes a member (STORY-069). Also builds the one move that an approved leave reuses (STORY-068, PR S4-5).
+-- Forward-only; no earlier migration is edited. Contract: docs/testing/SLICE4B_ACCEPTANCE.md section S4-6.
+--
+-- app.move_member_to_new_group(p_target): the person's membership leaves their family; they become the owner of a NEW group (created_by = them) and their own
+-- profile moves into it. Documents, pages and lab values are keyed by profile_id, so they follow the profile and nothing else is copied: storage object keys are
+-- untouched. What the person uploaded for other profiles, and the managed profiles they created, stay where they are. A handover profile is the person's own
+-- profile, so it goes with them (S4-Q4). Not executable by any role: only the SECURITY DEFINER functions below (and later decide_leave) call it, as the owner of the schema.
+-- It writes no activity entry: the entry belongs to the entry point (`remove` here, `leave` in S4-5).
+--
+-- Errors are fixed words. An integrity violation inside the move is caught and re-raised as `move_failed`, so a constraint's "Failing row contains ..." detail (which
+-- would carry a name or a date of birth) never reaches the client or the log.
+
+create function app.move_member_to_new_group(p_target uuid)
+returns uuid
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_old     uuid;
+  v_role    text;
+  v_profile uuid;
+  v_new     uuid;
+begin
+  begin
+    select m.group_id, m.role, m.own_profile_id into v_old, v_role, v_profile
+      from public.memberships m where m.account_id = p_target for update;
+    if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+    -- the owner of a family cannot move out of it: ownership is transferred first (STORY-062)
+    if v_role = 'owner' then raise exception 'invalid_target' using errcode = 'P0001'; end if;
+
+    -- a neutral name: the person renames it later; it holds nothing about the old family or the person
+    insert into public.groups (name, created_by) values ('My family', p_target) returning id into v_new;
+    if v_profile is not null then
+      -- managed_by is cleared: the manager stays in the old family, and a profile with a login of its own is read by its own consent
+      update public.profiles set group_id = v_new, managed_by = null where id = v_profile and group_id = v_old;
+    end if;
+    update public.memberships set group_id = v_new, role = 'owner' where account_id = p_target;
+    return v_new;
+  exception
+    when integrity_constraint_violation then raise exception 'move_failed' using errcode = 'P0001';
+  end;
+end
+$$;
+revoke all on function app.move_member_to_new_group(uuid) from public, anon, authenticated, service_role;
+
+-- ---------- remove_member (STORY-069; matrix cells 7-12)
+-- Order of checks: the actor's group (not_found), the target is a member of it (not_found, whatever the actor's role: another family's member is 404 for everyone),
+-- the actor is the owner (forbidden), the target is not the actor (invalid_target). Then the move, and one `remove` entry in the OLD group in the same transaction:
+-- the owner as actor, the removed person as target, no name and no other id (STORY-070 AC12). A failing log write fails the removal.
+create function public.remove_member(p_actor uuid, p_target uuid, p_now timestamptz default now())
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_group      uuid := app.group_of(p_actor);
+  v_actor_role text;
+begin
+  if v_group is null or p_target is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  -- both rows are locked in ONE statement, ordered by account id, as change_member_role does, so two calls on the same pair cannot deadlock
+  perform 1 from public.memberships m where m.group_id = v_group and m.account_id in (p_actor, p_target) order by m.account_id for update;
+  if not exists (select 1 from public.memberships m where m.account_id = p_target and m.group_id = v_group) then
+    raise exception 'not_found' using errcode = 'P0001';
+  end if;
+  select m.role into v_actor_role from public.memberships m where m.account_id = p_actor and m.group_id = v_group;
+  if v_actor_role is distinct from 'owner' then raise exception 'forbidden' using errcode = 'P0001'; end if;
+  if p_actor = p_target then raise exception 'invalid_target' using errcode = 'P0001'; end if;
+
+  perform app.move_member_to_new_group(p_target);
+  insert into public.activity_log (group_id, actor_account_id, action, target_account_id, at)
+  values (v_group, p_actor, 'remove', p_target, coalesce(p_now, now()));
+end
+$$;
+revoke all on function public.remove_member(uuid, uuid, timestamptz) from public, anon, authenticated;
+grant execute on function public.remove_member(uuid, uuid, timestamptz) to service_role;
