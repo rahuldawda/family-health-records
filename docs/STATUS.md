@@ -115,6 +115,9 @@ Don't try workarounds for missing access.
     one (a link sent to the wrong person on WhatsApp); STORY-066 lists it as not in the PRD. Options: A) add it as a
     small approved action, like OD-010; B) leave it out and record the risk. Recommendation: A. Until you answer it
     stays out of slice 3.
+12. **A one-line check on hosted, when convenient (security L7):** in the Supabase SQL editor run
+    `select count(*) from public.invites where claim_profile_id is not null and used_at is null;`. It should be 0.
+    Only an admin script can create such a row, and slice 3 PR 5 closes the path.
 
 For information, decisions the team lead made overnight. Details are in PR #11 and the slice 2 acceptance contract:
 - **Q1:** the slice 1 screen becomes the signed-in Home.
