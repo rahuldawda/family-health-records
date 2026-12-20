@@ -8,6 +8,7 @@ import { digitalFixtures, ws, loadFixtures, textLayer } from './harness.ts';
 
 const captured: string[] = [];
 const spies: { mockRestore(): void }[] = [];
+const ioAttempts: string[] = [];
 let ran = 0;
 
 beforeAll(async () => {
@@ -15,6 +16,9 @@ beforeAll(async () => {
   const out = vi.spyOn(process.stdout, 'write').mockImplementation(((s: unknown) => { captured.push(String(s)); return true; }) as never);
   const err = vi.spyOn(process.stderr, 'write').mockImplementation(((s: unknown) => { captured.push(String(s)); return true; }) as never);
   spies.push(out, err);
+  // no network I/O during the run: any fetch or WebSocket use throws, and is also counted so that a catch in the code under test cannot hide it
+  vi.stubGlobal('fetch', () => { ioAttempts.push('fetch'); throw new Error('network I/O in the golden run'); });
+  vi.stubGlobal('WebSocket', class { constructor() { ioAttempts.push('WebSocket'); throw new Error('network I/O in the golden run'); } });
   for (const fx of digitalFixtures()) {
     const pages = await textLayer(fx);
     extractValues(pages);
@@ -22,7 +26,7 @@ beforeAll(async () => {
     ran++;
   }
 }, 120_000);
-afterAll(() => { for (const s of spies) s.mockRestore(); });
+afterAll(() => { for (const s of spies) s.mockRestore(); vi.unstubAllGlobals(); });
 
 /** every string of the fixtures that identifies a person, a place, a test or a result */
 function secrets(): string[] {
@@ -42,6 +46,10 @@ describe('STORY-096 AC-3 the golden run leaves no health data in the logs', () =
     expect(secrets().length).toBeGreaterThan(150);
   });
 
+  it('STORY-096 AC-3 the run made no network call (fetch and WebSocket were stubbed to throw)', () => {
+    expect(ioAttempts).toEqual([]);
+  });
+
   it('STORY-096 AC-3 nothing captured contains a patient name, a lab, a doctor, a marker name, a printed value, a unit, a range, a panel, or a fixture or file name', () => {
     const text = captured.join('\n');
     const leaks = secrets().filter((s) => text.includes(s));
@@ -49,6 +57,8 @@ describe('STORY-096 AC-3 the golden run leaves no health data in the logs', () =
   });
 
   it('STORY-096 AC-3 whatever was logged is an event code with the allowed fields only, one JSON line each (the logger of STORY-096 AC-2)', () => {
+    // KEEP THIS STRICT: the leak search above skips strings under 4 characters (a value such as 182), so this test is the only thing that catches them.
+    // It must never be loosened to accept free-text lines: every captured line is a JSON event with the allowed fields, or the test fails.
     for (const line of captured.join('\n').split('\n').filter((l) => l.trim() !== '')) {
       const j = JSON.parse(line) as Record<string, unknown>;
       expect(typeof j.event, line).toBe('string');
