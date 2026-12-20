@@ -68,13 +68,11 @@ export function Heading({ children, testID }: { children: ReactNode; testID?: st
 
 export function Banner({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
   const c = useColors();
-  // The mark sits beside the words, outside the element that carries the test id and the alert role, so the alert's text is the words alone.
+  // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : null}
-      <View testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={styles.flex}>
-        <Text style={[styles.body, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
-      </View>
+      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
     </View>
   );
 }
@@ -123,7 +121,7 @@ export function Field(p: {
 export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
   const c = useColors();
   return (
-    <TouchableWithoutFeedback accessibilityRole="radio" accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+    <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
       <View style={[styles.rowBox, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }]}>
         <View importantForAccessibility="no" style={[styles.mark, { borderRadius: 12, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <View style={styles.flex}>
@@ -139,7 +137,7 @@ export function RadioRow({ title, meaning, checked, onPress, testID }: { title: 
 export function CheckRow({ label, checked, onPress, testID, kind = 'checkbox' }: { label: string; checked: boolean; onPress: () => void; testID?: string; kind?: 'checkbox' | 'switch' }) {
   const c = useColors();
   return (
-    <TouchableWithoutFeedback accessibilityRole={kind} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
+    <TouchableWithoutFeedback accessibilityRole={kind} accessibilityLabel={label} accessibilityState={{ checked }} testID={testID} onPress={onPress}>
       <View style={[styles.rowBox, { minHeight: STANDARD_SCALE.fieldMinHeight, borderColor: c.outlineVariant, backgroundColor: c.surfaceContainer }]}>
         <View importantForAccessibility="no" style={[styles.mark, { borderRadius: radius.xs, borderColor: c.primary, backgroundColor: checked ? c.primary : 'transparent' }]} />
         <Text style={[styles.body, styles.flex, { color: c.onSurface, marginBottom: 0 }]}>{label}</Text>
@@ -211,8 +209,8 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID }: { me
     return () => clearTimeout(id);
   }, [message]);
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
+    <View style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
         <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
