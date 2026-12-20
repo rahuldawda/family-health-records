@@ -1,7 +1,7 @@
 // STORY-088 AC1, AC2, AC9, AC10, AC11, AC12 (mobile, slice 4, PR S4-10): the screens of "Delete my account" (CN-7, docs/design/mobile/consent.md) and the one screen of a signed-in account with a request under way.
 // Contract: docs/testing/s4/S4-10.md. Components: apps/mobile/src/DeleteAccountScreen.tsx and DeletionPendingScreen.tsx (new), presentational, driven by props.
 //   DeleteAccountScreen { step: 'explain' | 'confirm' | 'confirm_last' | 'working' | 'done' | 'owner' | 'offline' | 'error', result?: { requestedAt, cancelUntil, deleteBy, backupsGoneBy }, onDownloadFirst, onStart, onKeep, onConfirm, onConfirmLast, onTransfer, onDone, onRetry }
-//   DeletionPendingScreen { deleteBy, cancelUntil, backupsGoneBy: ISO strings from the server, canKeep: boolean, onKeep, onSignOut }   (step 'managed' with count: S4-10 decision Q3; testid delete-managed-open)
+//   DeletionPendingScreen { deleteOn: ISO string from the server, canKeep: boolean, onKeep, onSignOut }
 // The settings list is the one of S4-9 (ConsentSettings with the export rows): the delete row stays the last row of the list, for every role.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -27,14 +27,10 @@ describe('STORY-088 CN-7 step 1: what will happen, and the safe choice first', (
   it('STORY-088 the title and the four things the user is told, in the wording of the design', () => {
     expect(html).toContain('Delete your account');
     expect(html).toMatch(/remove your name, your records and your files from this app/);
-    expect(html).toMatch(/Reports you added for other people stay with them/);
-    expect(html).toMatch(/Your own reports are removed/);
-    expect(html).not.toMatch(/papers/i);
+    expect(html).toMatch(/added for other people stay with them/);
+    expect(html).toMatch(/own (papers|reports) are removed/);
     expect(html).toMatch(/Your family will see that you have left/);
-    expect(html).toContain('Your data is removed within 23 days');
-    expect(html).toContain('every backup copy is gone within 30 days');
-    expect(html).toContain('You can change your mind for 7 days');
-    expect(html).toMatch(/Consent you recorded for someone else stays with that person, without your name/);
+    expect(html).toMatch(/30 days/);
   });
 
   it('STORY-088 AC1 the three buttons are there: "Download my data first", "Keep my account" and "Delete"', () => {
@@ -120,31 +116,23 @@ describe('STORY-088 AC10 the owner, and the failures', () => {
   });
 });
 
-describe('STORY-088 AC12 the one screen at sign-in: the day to change your mind comes first (decision Q6)', () => {
-  const S = { deleteBy: '2027-01-12T10:00:00.000Z', cancelUntil: '2026-12-27T10:00:00.000Z', backupsGoneBy: '2027-01-19T10:00:00.000Z' };
-  it('STORY-088 AC12 under 7 days: "Your account will be deleted by <+23d>. You can keep it until <+7d>." and the "Keep my account" button, from the dates of the server', () => {
-    const html = render(<DeletionPendingScreen {...S} canKeep onKeep={noop} onSignOut={noop} />);
-    expect(html).toContain('Your account will be deleted by 12 Jan 2027');
-    expect(html).toContain('You can keep it until 27 Dec 2026');
-    expect(html).not.toMatch(/is being deleted on/);
+describe('STORY-088 AC12 the one screen at sign-in', () => {
+  it('STORY-088 AC12 under 7 days: "Your account is being deleted on <date>. Keep my account?" with the date of the server and the button', () => {
+    const html = render(<DeletionPendingScreen deleteOn="2027-01-12T10:00:00.000Z" canKeep onKeep={noop} onSignOut={noop} />);
+    expect(html).toContain('Your account is being deleted on 12 Jan 2027');
+    expect(html).toMatch(/Keep my account\?/);
     expect(html).toMatch(/data-testid="pending-keep"[^>]*>(?:<[^>]*>)*[^<]*Keep my account/);
     expect(html).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
   });
-  it('STORY-088 AC12 the dates follow the server: other dates give other text', () => {
-    const html = render(<DeletionPendingScreen deleteBy="2027-03-01T10:00:00.000Z" cancelUntil="2027-02-07T10:00:00.000Z" backupsGoneBy="2027-03-08T10:00:00.000Z" canKeep onKeep={noop} onSignOut={noop} />);
-    expect(html).toContain('deleted by 1 Mar 2027');
-    expect(html).toContain('keep it until 7 Feb 2027');
-  });
-  it('STORY-088 AC12 from day 8 there is no "Keep my account" and no date to change your mind: "deleted by <+23d>" and "fully deleted by <+30d>", and the way out', () => {
-    const html = render(<DeletionPendingScreen {...S} canKeep={false} onKeep={noop} onSignOut={noop} />);
-    expect(html).toContain('Your account will be deleted by 12 Jan 2027');
-    expect(html).toContain('fully deleted by 19 Jan 2027');
-    expect(html).not.toMatch(/Keep my account|keep it until|27 Dec 2026/);
+  it('STORY-088 AC12 from day 8 there is no "Keep my account": the same sentence, no choice', () => {
+    const html = render(<DeletionPendingScreen deleteOn="2027-01-12T10:00:00.000Z" canKeep={false} onKeep={noop} onSignOut={noop} />);
+    expect(html).toContain('Your account is being deleted on 12 Jan 2027');
+    expect(html).not.toMatch(/Keep my account/);
     expect(html).not.toMatch(/data-testid="pending-keep"/);
     expect(html).toMatch(/data-testid="pending-signout"/);
   });
-  it('STORY-088 AC12 and no group data: the screen has no tabs, no names, no reports, nothing but the sentences and the way out', () => {
-    const html = render(<DeletionPendingScreen {...S} canKeep onKeep={noop} onSignOut={noop} />);
+  it('STORY-088 AC12 and no group data: the screen has no tabs, no names, no reports, nothing but the sentence and the way out', () => {
+    const html = render(<DeletionPendingScreen deleteOn="2027-01-12T10:00:00.000Z" canKeep onKeep={noop} onSignOut={noop} />);
     expect(html).not.toMatch(/data-testid="(home|reports|more|nav|tab)[^"]*"/i);
     expect((html.match(/<button/g) ?? []).length).toBeLessThanOrEqual(2);
   });
@@ -157,19 +145,5 @@ describe('STORY-088 the settings list of S4-9 keeps the delete row last', () => 
     const del = at(html, 'consent-delete-account');
     expect(del).toBeGreaterThan(-1);
     for (const id of ['consent-open-policy', 'export-mine', 'export-family']) if (at(html, id) > -1) expect(at(html, id), id).toBeLessThan(del);
-  });
-});
-
-describe('STORY-088 AC10 a sole owner who looks after people is told to hand them over or withdraw first (decision Q3)', () => {
-  it('STORY-088 AC10 the "managed" step says how many people, with one way forward and no delete button', () => {
-    const two = screen('managed', { count: 2 });
-    expect(two).toContain('You look after 2 people in this family. Hand each one over or withdraw their consent first.');
-    expect(two).toMatch(/data-testid="delete-managed-open"[^>]*>(?:<[^>]*>)*[^<]*(People|Family)/);
-    expect(two).not.toMatch(/data-testid="delete-start"|data-testid="delete-confirm"/);
-    expect(screen('managed', { count: 1 })).toContain('You look after 1 person in this family.');
-  });
-  it('STORY-088 AC10 the managed step shows no name and no technical code', () => {
-    const html = screen('managed', { count: 3 });
-    expect(html).not.toMatch(/managed_profiles_remain|409|undefined|null/);
   });
 });

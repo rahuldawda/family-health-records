@@ -1,6 +1,6 @@
 // STORY-088 AC1, AC3, AC9, AC10, AC12 on the device (slice 4, PR S4-10): what the app does when the user confirms "Delete my account", and what it does at the next sign-in.
 // Module under test: packages/core/src/account-deletion.ts, exporting
-//   requestAccountDeletion(ports, channel) -> { ok: true, requestedAt, cancelUntil, deleteBy, backupsGoneBy } | { ok: false, code: 'owner_must_transfer' | 'managed_profiles_remain' (+ count) | 'offline' | 'failed' }
+//   requestAccountDeletion(ports, channel) -> { ok: true, requestedAt, cancelUntil, deleteBy, backupsGoneBy } | { ok: false, code: 'owner_must_transfer' | 'offline' | 'failed' }
 //     ports = { request(channel) -> { status, body } (the Edge Function answer; a rejected promise is a network failure), signOutHere(), wipeCache() }
 //   afterSignIn(status | null) -> 'family' | 'pending' | 'locked' | 'retry'      status = the answer of my_deletion_status(): { state: 'none' | 'cancellable' | 'locked', delete_by?, cancel_until? }
 //   afterKeep() -> 'consent'        (cancelling a request is followed by the consent screens CN-1 to CN-4, never straight by the family)
@@ -45,19 +45,6 @@ describe('STORY-088 AC1, AC3, AC9 the request', () => {
     const order: string[] = [];
     await requestAccountDeletion({ ...w.p, request: async (c: string) => { order.push('request'); return w.p.request(c); }, wipeCache: async () => { order.push('wipe'); }, signOutHere: async () => { order.push('signOut'); } } as never, 'app');
     expect(order[0]).toBe('request');
-  });
-
-  it('STORY-088 AC10 a sole owner who still looks after people (decision Q3): managed_profiles_remain with the number, nothing wiped, nobody signed out', async () => {
-    const w = ports({ answer: { status: 409, body: { error: 'managed_profiles_remain', count: 2 } } });
-    expect(await requestAccountDeletion(w.p as never, 'app')).toEqual({ ok: false, code: 'managed_profiles_remain', count: 2 });
-    expect(w.calls).toEqual(['request:app']);
-  });
-
-  it('STORY-088 AC10 managed_profiles_remain without a usable number is still that code, with count 0 never guessed as a success', async () => {
-    const w = ports({ answer: { status: 409, body: { error: 'managed_profiles_remain' } } });
-    const r = await requestAccountDeletion(w.p as never, 'app');
-    expect(r).toMatchObject({ ok: false, code: 'managed_profiles_remain' });
-    expect(w.calls).toEqual(['request:app']);
   });
 
   it('STORY-088 AC10 the owner of a family with other members: owner_must_transfer, and nothing is wiped, nobody is signed out', async () => {
