@@ -42,6 +42,12 @@ export interface FamilyFlowProps {
   renderQr?: (value: string) => React.ReactNode;
 }
 
+/** Sends the person Home (replacing this address) and draws nothing. */
+function GoHome() {
+  useEffect(() => { navigate('/', true); }, []);
+  return null;
+}
+
 export function FamilyFlow(p: FamilyFlowProps) {
   const { t } = useTranslation();
   const { api, token: getToken } = p;
@@ -173,6 +179,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   );
   if (route === 'familyLeave') {
     if (leave === null || leave === 'failed') return leaveGate();
+    // Their request was approved: they have left and own a new family. This page has nothing for them any more; Home is where a person who left lands (STORY-068 AC3).
+    if (isOwner && leave.mine.status === 'approved') return <GoHome />;
     return (
       <LeaveScreen
         isOwner={isOwner} counts={leave.mine.counts} status={leave.mine.status === 'pending' ? 'pending' : 'form'} declined={leave.mine.status === 'declined'} busy={asking} online={online}

@@ -21,8 +21,8 @@ export function countLeave(docs: DocumentLite[], accountId: string, ownProfileId
 
 export interface LeaveRequestView { id: string; accountId: string; name: string; requestedAt: string; goes: number; stays: number }
 export interface LeaveView {
-  /** The reader's own newest request: `none` (also after an approved one, they are in a new family now), `pending` or `declined`. */
-  mine: { status: 'none' | 'pending' | 'declined'; counts: LeaveCounts };
+  /** The reader's own newest request: `none`, `pending`, `declined`, or `approved` (they have left: they are in a new family of their own now). */
+  mine: { status: 'none' | 'pending' | 'declined' | 'approved'; counts: LeaveCounts };
   /** The owner's list: pending requests of people still in this family, oldest first. Empty for anyone else (RLS shows them nothing). */
   forOwner: LeaveRequestView[];
 }
@@ -30,7 +30,7 @@ export interface LeaveView {
 export function buildLeave(rows: { requests: LeaveRequestRow[]; documents: DocumentLite[] }, family: FamilyView): LeaveView {
   const byNewest = [...rows.requests].sort((a, b) => Date.parse(b.requested_at) - Date.parse(a.requested_at));
   const latest = byNewest.find((r) => r.account_id === family.accountId);
-  const status = latest?.status === 'pending' || latest?.status === 'declined' ? latest.status : 'none';
+  const status = latest ? latest.status : 'none';
   const mine = { status, counts: countLeave(rows.documents, family.accountId, family.ownProfileId) } as const;
   const forOwner = family.role !== 'owner' ? [] : byNewest
     .filter((r) => r.status === 'pending' && r.group_id === family.groupId && r.account_id !== family.accountId && family.members.some((m) => m.id === r.account_id))

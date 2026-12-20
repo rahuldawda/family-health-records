@@ -40,12 +40,12 @@ describe('STORY-068 the leave view', () => {
     const v = buildLeave({ documents, requests: [req('r1', 'a-m', 'declined', '2026-12-19T10:00:00Z'), req('r2', 'a-v', 'pending', '2026-12-19T10:00:00Z', 'other'), req('r3', 'a-gone', 'pending', '2026-12-19T10:00:00Z')] }, asOwner);
     expect(v.forOwner).toEqual([]);
   });
-  it('STORY-068 AC7 the person\'s own newest request decides what they see: pending, declined (until they ask again), or nothing after an approved one', () => {
+  it('STORY-068 AC7 the person\'s own newest request decides what they see: pending, declined (until they ask again), or approved once they have left', () => {
     const at = (s: string) => `2026-12-${s}T10:00:00Z`;
     expect(buildLeave({ documents, requests: [req('r1', 'a-m', 'pending', at('20'))] }, asMember).mine.status).toBe('pending');
     expect(buildLeave({ documents, requests: [req('r1', 'a-m', 'declined', at('19'))] }, asMember).mine.status).toBe('declined');
     expect(buildLeave({ documents, requests: [req('r1', 'a-m', 'declined', at('19')), req('r2', 'a-m', 'pending', at('20'))] }, asMember).mine.status).toBe('pending');
-    expect(buildLeave({ documents, requests: [req('r1', 'a-m', 'approved', at('19'))] }, asMember).mine.status).toBe('none');
+    expect(buildLeave({ documents, requests: [req('r1', 'a-m', 'approved', at('19'))] }, asMember).mine.status).toBe('approved');
     expect(buildLeave({ documents, requests: [req('r1', 'a-v', 'declined', at('19'))] }, asMember).mine.status).toBe('none');
   });
   it('STORY-068 AC1 a member never gets an owner list, even if rows came back', () => {
