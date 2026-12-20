@@ -136,7 +136,13 @@ test.describe('STORY-001 AC9 AC10 hostile files in the browser with the real hea
 
   test('STORY-001 AC9 over every synthetic report fixture no CSP violation, and none is refused', async ({ page, baseURL }) => {
     const root = resolve(import.meta.dirname, '../../fixtures/reports');
-    const reports = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(root, d.name, 'report.pdf'));
+    const folders = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name.startsWith('fx')).map((d) => d.name);
+    // every fixture folder holds exactly one report.* file; the image-only ones (png, jpeg) are not PDFs and are picked by the photo tests, not here
+    const kind = (name: string) => { const r = readdirSync(join(root, name)).filter((f) => /^report\.[a-z]+$/.test(f)); expect(r.length, `${name} holds exactly one report.* file`).toBe(1); return r[0]!; };
+    const kinds = folders.map((n) => ({ n, f: kind(n) }));
+    const imageOnly = kinds.filter((k) => k.f !== 'report.pdf');
+    const reports = kinds.filter((k) => k.f === 'report.pdf').map((k) => join(root, k.n, 'report.pdf'));
+    expect(reports.length, 'every non-image fixture is picked: the set cannot shrink silently').toBe(folders.length - imageOnly.length);
     expect(reports.length, 'the synthetic report fixtures').toBeGreaterThanOrEqual(30);
     const w = await watch(page, new URL(baseURL!).origin);
     await signInAs(page, 'owner');
