@@ -7,6 +7,8 @@ export interface DueDocument { id: string; storage_provider: string; object_key:
 
 export interface PurgeDeps {
   listDue: () => Promise<DueDocument[]>;
+  /** Claims the row for the purge (it can no longer be restored). False: a restore won, skip it. May throw. */
+  claim: (id: string) => Promise<boolean>;
   /** True when the object is gone (a provider treats deleting a missing object as success), false when the provider refused. May throw. */
   deleteObject: (provider: string, objectKey: string) => Promise<boolean>;
   /** True when the row was purged, false when it was not due, not in the trash or already gone. May throw. */
@@ -24,10 +26,13 @@ export async function purgeDue(deps: PurgeDeps): Promise<PurgeOutcome> {
   let processed = 0;
   let failures = 0;
   for (const d of due) {
+    let claimed: boolean;
+    try { claimed = await deps.claim(d.id); } catch { failures++; continue; } // nothing is deleted for a document that could not be claimed
+    if (!claimed) continue; // a restore won the row: neither processed nor failed, and no DELETE is sent
     let gone: boolean;
     try { gone = await deps.deleteObject(d.storage_provider, d.object_key); } catch { gone = false; }
     if (!gone) { failures++; continue; }
-    try { if (await deps.purge(d.id)) processed++; } catch { failures++; }
+    try { if (await deps.purge(d.id)) processed++; else failures++; } catch { failures++; } // false after a won claim and a deleted object is a failure, not silence
   }
   let overdue: number;
   try { overdue = await deps.overdue(); if (!Number.isSafeInteger(overdue) || overdue < 0) overdue = 1; } catch { overdue = 1; } // cannot tell: not "all well"
