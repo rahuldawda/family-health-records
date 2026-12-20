@@ -40,7 +40,9 @@ put blocking questions at the top of their final report, and you resolve or esca
 - **Small and short-lived.** Aim for a PR that merges within a day. Merge `main` into an open branch at least daily and before
   asking for review; never force-push, never rewrite pushed history. Stacked PRs (a branch based on another open branch) only when
   the second truly needs the first, and say so in the PR body.
-- **Merge as soon as it's green and approved.** The team lead merges (merge commit), then deletes the branch. A PR that touches
+- **Merge as soon as it's green and approved.** Once every required reviewer has approved, the team lead turns on auto-merge
+  (`gh api -X PUT repos/{owner}/{repo}/pulls/{n}/ccr/auto_merge -f merge_method=merge`), so the PR merges the moment its required
+  checks pass; the repository deletes the merged branch itself (`delete_branch_on_merge`). Never turn auto-merge on before review. A PR that touches
   `backend/supabase/**` deploys on merge: batch those so deploys stay few, as the STATUS deploy rule says.
 - **Nothing forgotten.** The branch ledger in STATUS lists every open PR with its owner and what it waits for. It is
   updated at every merge, and the nightly CI summary lists every branch with no open PR or no commit for more than 2 days.
