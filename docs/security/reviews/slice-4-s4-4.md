@@ -167,3 +167,52 @@ withdrawal.
 1. H2: a live-consent check in the claim branches of `create_invite` and `redeem_invite`, with pgTAP cells.
 2. L15 and L16: small changes to the same migration. Strongly recommended in this PR.
 3. L17 and L18: team-lead decisions. If deferred, record them in TRACEABILITY.
+
+## Re-check at `acfb339` (20 Dec 2026)
+
+**Verdict: APPROVED.** H2 and L15 to L18 are fixed (commit `018d6a3`, migration `20261220220000_slice4_withdrawal_handover_guard.sql`, and
+edits to 190000 and 210000). One new Medium, M6, is a condition for S4-10. It does not block this PR, because nothing can reach it until
+STORY-088's account deletion exists.
+
+How it was checked: a fresh throwaway `supabase/postgres:17.12.0.009` container (unique name, 768 MB, no published port), removed afterwards.
+All 14 migrations were applied.
+- **Pass:** STORY-101 (managed_consent 100, backend 54, activity_visibility 13, hardening 37), STORY-065_handover (59) and handover_email (62),
+  STORY-100_handover_refusal (45), STORY-067 (82), STORY-070 (47), STORY-064 (133), STORY-092 (89), STORY-058 (62).
+- **Skipped:** STORY-101_withdrawn_documents, as designed, until S4-3 is merged.
+- **Environment only:** STORY-065_profile_delete_audit_purge and STORY-100_age_gate/security_pr3 error, because the bare image lacks
+  `auth.sessions` and `audit_log_entries.ip_address`. The backend reports them passing on the real stack.
+
+| Finding | Result |
+| --- | --- |
+| H2 | After a withdrawal, `create_invite` for the profile answers `handover_invalid`, also at t + 10 days. An invite inserted directly after the withdrawal cannot be redeemed (`invite_unusable`), and the profile keeps `account_id` null. The helper `app.managed_consent_live` is SECURITY DEFINER with an empty `search_path`; nobody can execute it, `service_role` included. The redeem check runs after the profile is locked `for update`, so a redeem that waited on a withdrawal sees the withdrawal. |
+| H2, the narrowing | Sound for every state that can be reached today. A withdrawn profile always keeps its withdrawn record, because records are never deleted on this path, so "has records and none is live" covers it. Not blocking the founder's pre-made profile (no record) or a waiting child (live record, then `under_18`) is right. The one gap is M6. |
+| L15 | A clock earlier than `granted_at` now stores `withdrawn_at = granted_at` and answers normally, with no 23514 and no row in any error. The activity entry uses the stored time. Undo's `greatest(p_now, withdrawn_at)` keeps `granted_at` in order. |
+| L16 | Probed: 20 withdraw and undo cycles in an hour succeed, and the 21st withdrawal answers `rate_limited`. It comes after every other check, and the raise rolls the count back. |
+| L17 | Probed: O and C read both the `view` entry and the `consent_withdraw` entry for the withdrawn P_X; M and V read none. The `exists` on `profiles` runs under the reader's own RLS. Side effect, acceptable: an entry whose profile row is gone is now hidden from everyone, the owner included. AC13 deletes those entries anyway. |
+| L18 | Probed: C, demoted to viewer, gets `forbidden` on undo; C as caregiver can undo; the owner still can. |
+
+Editing migrations 190000 and 210000 in place is fine only because they have never been applied to the hosted project. Once this PR is
+merged, they are forward-only.
+
+### M6 (Medium, a condition for S4-10): deleting the recorder's account erases the withdrawal
+
+`consent_records.account_id` is `on delete cascade` (`20261219130000_slice2_accounts_invites_consent.sql:48`). Probed: C recorded P_X's consent;
+O withdrew it; then C's account was deleted, which is the STORY-088 path. P_X was left with 0 managed records. After that:
+- `app.managed_consent_live` answers true, so `create_invite` for P_X succeeded;
+- `list_withdrawn_managed_profiles` no longer listed P_X;
+- S4-10's selection "by withdrawn consent" would not find P_X, so it would never be deleted.
+
+The same cascade on a live consent leaves a managed profile with no consent record, which the owner can then hand over.
+
+This cannot happen today. The only account deletion, the under-18 refusal in `save_about_you`, removes accounts that never passed the age gate,
+and such accounts cannot record managed consent (`app.group_of` requires the gate). It becomes reachable with STORY-088 in S4-10.
+
+Fix, in S4-10 before STORY-088 ships. Pick one:
+- (a) Record the withdrawal on the profile, for example `profiles.consent_withdrawn_at`, set by withdraw and cleared by undo. Use it in
+  `managed_consent_live` and in the S4-10 selection.
+- (b) Keep subject-scoped consent records when their recorder is deleted: `on delete set null` on `account_id` for rows with
+  `subject_profile_id`. This needs the open retention decision in DATA_INVENTORY section 4.
+- (c) Have delete-account first deal with the managed profiles whose only managed records belong to that account.
+
+Recommendation: (a). It does not depend on the retention decision. Add a pgTAP cell: withdraw, delete the recorder's account, and then the
+profile is still not handover-able and is still deleted by t + 23 days.
