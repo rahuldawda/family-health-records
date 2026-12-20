@@ -27,6 +27,8 @@ export const DB_STATUS: Record<string, number> = {
   too_many_open_invites: 409,
   too_many_profiles: 409,
   invalid_email: 400,
+  owner_must_transfer: 409,
+  not_pending: 409,
   not_withdrawn: 409,
   undo_expired: 409,
 

@@ -257,6 +257,14 @@ backend/supabase/tests/fixtures/rls_documents.psql
 backend/supabase/tests/STORY-069_remove_member.test.sql
 backend/supabase/functions/tests/STORY-069.remove-member.int.test.ts
 apps/mobile/test/STORY-069.removed-member-wipe.test.ts
+
+# Slice 4 PR S4-5 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4B_ACCEPTANCE.md)
+backend/supabase/tests/STORY-068_leave.test.sql
+backend/supabase/functions/tests/STORY-068.leave.int.test.ts
+e2e/web/STORY-068-leave-group.spec.ts
+e2e/mobile/STORY-068-leave-group.yaml
+docs/testing/s4-protected-amendments/amend-s45-approve-confirm.mjs
+docs/testing/s4-protected-amendments/amend-068-bool.mjs
 docs/testing/s4-protected-amendments/amend-069-bool.mjs
 # Slice 4 PR S4-7 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4B_ACCEPTANCE.md)
 backend/supabase/functions/tests/STORY-063.signed-urls.int.test.ts
@@ -290,11 +298,13 @@ apps/web/test/STORY-073.calm-shell.test.tsx
 apps/mobile/test/STORY-073.calm-shell.test.tsx
 e2e/web/STORY-073-calm-shell.spec.ts
 e2e/mobile/STORY-073-calm-shell.yaml
+docs/testing/s4-protected-amendments/amend-068-offline-wait.mjs
 
 # S5-0a
 packages/core/test/STORY-096.logger.test.ts
 packages/core/test/STORY-096.no-console.test.ts
 packages/core/test/STORY-096.dependency-denylist.test.ts
+docs/testing/s4-protected-amendments/amend-068-offline-scope.mjs
 
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql

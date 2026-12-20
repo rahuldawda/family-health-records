@@ -652,17 +652,32 @@ jobs:
         timeout-minutes: 4
         if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/wait-for-auth.sh
+      # S3 stand-in (docs/CI.md, "web-e2e: MinIO and storage origins"): the specs that export or upload (STORY-087) need record_export, sign-export and real
+      # object storage. Same action and script as the functions job. It listens on the Supabase network's gateway, so the E2E build's CSP must allow that
+      # exact origin: VITE_STORAGE_ORIGINS goes to GITHUB_ENV here and the build step below reads it (do not hard-code it there).
+      - if: needs.changes.outputs.web_e2e != 'false'
+        uses: ./.github/actions/minio-image
+      - name: Start MinIO (S3 stand-in for R2 and B2)
+        timeout-minutes: 3
+        if: needs.changes.outputs.web_e2e != 'false'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
+          cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "VITE_STORAGE_ORIGINS=http://${gateway}:54991" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
         timeout-minutes: 4
         if: needs.changes.outputs.web_e2e != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+          MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
         run: |
           set -euo pipefail
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
           FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-functions.sh
       - if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
+        run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, minio, functions"
       # The E2E build flag (VITE_E2E_STANDIN) makes the Google step call window.__FHR_E2E_GOOGLE__, which the specs define.
       # This build is for the specs only and is never deployed; the production build is checked in the security job.
       - name: Build the web app (E2E build)
@@ -702,6 +717,9 @@ jobs:
       - name: Serve log on failure (counts, first terminations, last 80 lines)
         if: failure() && needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/functions-log-report.sh
+      - name: MinIO log on failure
+        if: failure() && needs.changes.outputs.web_e2e != 'false'
+        run: docker logs --tail 40 fhr-minio-s3 2>&1 | sed 's/\x1b\[[0-9;]*m//g' || true
       # Reports hold screenshots and traces of the synthetic home screen only.
       - name: Upload Playwright report on failure
         if: failure() && needs.changes.outputs.web_e2e != 'false'

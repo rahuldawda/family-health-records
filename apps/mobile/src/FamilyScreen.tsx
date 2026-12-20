@@ -1,6 +1,6 @@
 import { Pressable, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Body, Button, Chip, Screen, Title, useColors, BackButton } from './kit.tsx';
+import { Banner, Body, Button, Chip, Screen, Title, useColors, BackButton } from './kit.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
@@ -12,6 +12,8 @@ export interface FamilyScreenProps {
   /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
   people: FamilyPerson[];
   leaveRequests?: number;
+  /** The owner declined this person's last request to leave (STORY-068 AC7): said once on this page, until they ask again. */
+  leaveDeclined?: boolean;
   online?: boolean;
   onOpenPerson: (id: string) => void;
   onApprove: (id: string) => void;
@@ -41,6 +43,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
     ) : undefined}
     >
       <Title testID="family-title">{t('family.list.title')}</Title>
+      {p.leaveDeclined ? <Banner testID="leave-declined">{t('family.leave.declined')}</Banner> : null}
       {people.length === 1 ? <Body testID="family-empty" muted>{t('family.list.empty')}</Body> : null}
       {people.map((x) => {
         const approve = owner && x.waiting === true;
