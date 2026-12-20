@@ -1,0 +1,49 @@
+# STORY-087 the owner's export screen at font scale 1.0 and 2.0: the start and back buttons are whole
+# FONT-SCALE EVIDENCE AND CHECK. Run by scripts/ci/run-maestro.sh (font_scale_shots) once at font scale 1.0 and once at 2.0, only on a run that has
+# DESIGN_SCREENS=1 (label design-screenshots). Env: SHOT (file name prefix, scale1 or scale2). Data: `seed-calm-family` (synthetic: owner, sister
+# member, brother caregiver; owner and sister in Calm). UNRUN when written (no emulator on the authoring machine); CI is the test.
+# The assertions read the accessibility tree, so they work although the screen is FLAG_SECURE. The screenshots of a FLAG_SECURE screen are BLANK.
+# Needs the export screen (PR #49, apps/mobile/src/ExportScreen.tsx). run-maestro.sh SKIPS this flow, with a notice, while that file is not in the tree.
+# Ids are from #49's branch (feat/s4-9-export): export-family on Your privacy, export-start and export-back on the screen. It never taps export-start.
+appId: dev.fhr.app
+name: STORY-087 font scale, owner export screen
+tags:
+  - font-scale
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- tapOn:
+    id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: settings-privacy
+- scrollUntilVisible:
+    element:
+      id: export-family
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: export-family
+- tapOn:
+    id: export-family
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 30000
+- assertVisible:
+    id: export-back
+- takeScreenshot: ${SHOT}-087-export-top
+- scrollUntilVisible:
+    element:
+      id: export-start
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: export-start
+- takeScreenshot: ${SHOT}-087-export-start
