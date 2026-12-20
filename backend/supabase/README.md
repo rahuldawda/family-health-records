@@ -50,7 +50,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
 - Slice 4 (S4-6): `public.remove_member(actor, target, now)` (service role only, `p_target` is an account id) and Edge Function `remove-member` `{account_id}`.
   The owner removes a member: the person becomes the owner of a new group ("My family", `created_by` = them) and their own profile, with its documents, pages
   and values, moves into it (`app.move_member_to_new_group`, shared with the approved leave of S4-5; object keys are untouched; what they uploaded for others and the
-  managed profiles they created stay). One `remove` entry in the old group, ids only. Integrity errors inside the move surface as `move_failed`, never a row.
+  managed profiles they created stay). One `remove` entry in the old group, ids only. Integrity errors inside the move surface as `move_failed`, never a row. The move also expires the open invites the person created (and deletes their claims), clears `managed_by` on old-family profiles that name them, and fails closed if their profile would stay behind. `20261221010100`: `app.deployment_limits()` holds the deployment-wide caps (60 accounts, 20 groups, team-lead default pending the owner); triggers on `accounts` and `groups` answer `deployment_full` (409) above them.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row

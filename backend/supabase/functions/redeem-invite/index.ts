@@ -13,6 +13,7 @@ const STATUS: Record<string, number> = {
   already_member: 409,
   owner_exists: 409,
   handover_invalid: 409,
+  deployment_full: 409,
   invite_expired: 410,
   claim_expired: 410,
   claim_mismatch: 403,
