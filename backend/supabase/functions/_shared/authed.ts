@@ -20,7 +20,7 @@ export const DB_STATUS: Record<string, number> = {
   handover_invalid: 409,
   under_18: 403,
   rate_limited: 429,
-  too_many_open_invites: 429,
+  too_many_open_invites: 409,
 };
 
 /** The verified account id of the caller, or null for no, malformed, expired or publishable-key-only bearer tokens. */

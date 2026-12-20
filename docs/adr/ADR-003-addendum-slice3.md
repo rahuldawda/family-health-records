@@ -46,7 +46,7 @@ Columns: `id, group_id, actor_account_id, action, at, target_account_id, profile
 columns are `action` (the 13 words of ADR-003) and `old_role`, `new_role` (checked against the four roles): there is nowhere to put a name, a value
 or a file name. `actor_account_id` is `on delete set null`; `group_id` cascades. The ids other than the group and the actor are not foreign keys, so
 an entry outlives the thing it names. RLS is enabled and forced; `authenticated` can only SELECT, through `group_id = app.my_group_id()`
-(every role reads the whole log of its own family); `service_role` inserts, updates and deletes (the retention function); nobody can TRUNCATE.
+(every role reads the whole log of its own family); `service_role` selects and inserts (L3 below); the retention function deletes as the owner.
 Entries for slice 3: `join` (actor = the new account, invite), `invite` (actor = owner, invite), `role_change` (actor = owner, target account,
 old and new role; a transfer writes two), `handover` (PR 5). Setting a role a person already has writes nothing. Each is written in the same
 transaction as the action, so a failing log write fails the action. Retention: `public.purge_activity_log(p_now)` deletes `at < p_now - 12 months`
@@ -54,6 +54,28 @@ transaction as the action, so a failing log write fails the action. Retention: `
 `actor_account_id`; at 15 people the table is a few thousand rows a year.
 **Rule for every delete path:** because the actor key is `on delete set null`, deleting an account first would leave an entry with a blank actor
 and a live invite id. A path that must leave no trace (the under-18 refusal, STORY-100 AC8) deletes the entries first, then the account.
+
+### The age gate, precisely, and the under-18 path (STORY-100, PR 3)
+`app.age_gate_open(account)` is true when `accounts.age_confirmed_at` is set and the account's own profile has a date of birth that was 18 or more on
+the day of the confirmation, reckoned as the calendar date in Asia/Kolkata (not on the clock of the query: `save_about_you` takes an injected `p_now`).
+`app.group_of` requires it on top of live consent, so `my_group_id()`, `my_role()` and the four admin functions follow; the caller's own `memberships`
+row is hidden while it is closed (the own `accounts` row stays readable). 18 is reckoned with `age()`, so a 29 February birth turns 18 on 1 March.
+`save_about_you` answers `saved` or `under_18`; a refusal **returns** (a raise would roll the deletions back). Under 18 it deletes the activity entries
+first (the actor key is `on delete set null`), marks the invite `refused_reason = 'under_18'` with `used_by` cleared, deletes the claim, the person's own
+profile, membership, consent records, account and Supabase sign-in. **Decision B (compliance, 20 Dec 2026) for a handed-over profile** (a handover, or the
+bootstrap founder's pre-made profile): that profile is not deleted; its `account_id` goes back to null and its saved details and the caregiver's consent
+are unchanged. The typed date is stored nowhere. A confirmed account never changes through this function (`already_saved`).
+
+### Security review fixes (docs/security/reviews/slice-3-pr1-2.md)
+- M1: `transfer_ownership` and `change_member_role` refuse a target who cannot act (consent withdrawn, age not confirmed): `invalid_target`, after
+  `not_found` and `forbidden`. Both functions lock the actor's and the target's membership rows in one statement ordered by account id (L1).
+- L3: `service_role` holds SELECT and INSERT on `activity_log` only (UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER revoked). The purge is
+  SECURITY DEFINER and needs no grant. This corrects the earlier sentence that nobody can TRUNCATE: nobody but the table owner can.
+- L4: `purge_activity_log` refuses a `p_now` more than 5 minutes ahead of the database clock (`invalid_now`).
+- L5: `create_invite` allows 20 invites an hour per account (`rate_limited`, HTTP 429) and 20 open invites per family (`too_many_open_invites`, HTTP 409),
+  after the authorisation and validation checks, so a refused call uses nothing. The hour counter is `rate_limit_hits`, keyed by `sha256` of a fixed
+  prefix and the account id: a 128-bit random id hashed once, so the table holds no readable account id and the HMAC secret (which the database does not
+  have) is not needed. The owner's membership row is locked `for update` (L2), which also makes the cap hold under concurrency.
 
 ### Admin functions (STORY-062, STORY-066)
 `change_member_role`, `transfer_ownership`, `create_invite`, `list_open_invites` are `SECURITY DEFINER`, empty `search_path`, executable by

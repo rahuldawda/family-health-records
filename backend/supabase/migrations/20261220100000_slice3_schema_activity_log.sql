@@ -91,6 +91,9 @@ as $$
 declare
   v_deleted integer;
 begin
+  -- a clock in the future would delete the whole log (security review L4); the daily job passes no p_now, so this only guards direct callers.
+  -- Five minutes of slack cover clock skew between the function host and the database.
+  if p_now is null or p_now > now() + interval '5 minutes' then raise exception 'invalid_now' using errcode = 'P0001'; end if;
   delete from public.activity_log where at < p_now - interval '12 months';
   get diagnostics v_deleted = row_count;
   return v_deleted;
