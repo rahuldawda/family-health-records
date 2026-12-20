@@ -7,14 +7,14 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, createAppLock, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
-import { InviteProblemScreen, InviteScreen, UseInviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
+import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
@@ -23,7 +23,6 @@ import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { SettingsLoading } from './kit.tsx';
 import { DELETE_PAGE_URL, backend, deviceAuth, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
 
-type Preview = { kind: 'ok'; preview: InvitePreview } | { kind: 'failed' } | { kind: 'unusable' };
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
 
@@ -43,8 +42,9 @@ export function AppRoot() {
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const [status, setStatus] = useState<SignInStatus>('idle');
-  const [inviteToken, setInviteToken] = useState<string | null>(null);
-  const [previewResult, setPreviewResult] = useState<{ token: string; value: Preview } | null>(null);
+  // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
+  const [invite, setInvite] = useState<InviteState>(noInvite);
+  const inviteToken = invite.token;
   const [problem, setProblem] = useState<ProblemKind>('unknown');
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
@@ -61,14 +61,14 @@ export function AppRoot() {
   const [lockOffNotice, setLockOffNotice] = useState(false);
 
   const device = useMemo(() => deviceAuth({ message: t('lock.hint'), cancelLabel: t('common.notNow') }), [t]);
-  const preview: Preview | null = previewResult && previewResult.token === inviteToken ? previewResult.value : null;
+  const preview: PreviewValue | null = invite.value;
   const snap = lock?.snapshot();
   const locked = signedIn && (snap?.locked ?? true);
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
-  const leaveInvite = useCallback(() => { setInviteToken(null); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
+  const leaveInvite = useCallback(() => { setInvite(clearInvite); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
 
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
   // first screen is set; handling it earlier let boot overwrite the invite screen with sign-in.
@@ -92,7 +92,7 @@ export function AppRoot() {
     const parsed = parseInviteLink(url, { allowedOrigins: inviteOrigins });
     if (!parsed) return;
     if (signedInRef.current) { setProblem('member'); setScreen('problem'); return; }
-    setInviteToken(parsed.token); setJoinError(null); setScreen('invite');
+    setInvite((cur) => openInvite(cur, parsed.token)); setJoinError(null); setScreen('invite');
   }, []);
 
   // Boot: the lock preference, the stored session, then the link that opened the app.
@@ -157,9 +157,10 @@ export function AppRoot() {
 
   // The invite preview, once per token.
   useEffect(() => {
-    if (screen !== 'invite' || !inviteToken || preview) return;
+    if (screen !== 'invite' || !inviteToken || inviteView(invite) !== 'loading') return;
+    const seq = invite.seq;
     let live = true;
-    const done = (value: Preview) => { if (live) setPreviewResult({ token: inviteToken, value }); };
+    const done = (value: PreviewValue) => { if (live) setInvite((cur) => withPreview(cur, seq, value)); };
     const diag = (result: string, status: number) => {
       // E2E build only (literal flag, stripped from release builds). Never the token.
       if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') console.warn(`invite: preview result=${result} status=${status}`); // eslint-disable-line no-console
@@ -176,7 +177,7 @@ export function AppRoot() {
       () => { diag('network', 0); done({ kind: 'failed' }); },
     );
     return () => { live = false; };
-  }, [screen, inviteToken, preview]);
+  }, [screen, inviteToken, invite.seq]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // The person's own consent record for Settings, Your privacy.
   useEffect(() => {
@@ -220,7 +221,7 @@ export function AppRoot() {
       discardSession: async () => { await supabase.auth.signOut({ scope: 'local' }); },
     });
     setJoinBusy(false);
-    if (r.status === 'joined') { setInviteToken(null); setIn(true); setScreen('home'); }
+    if (r.status === 'joined') { setInvite(clearInvite); setIn(true); setScreen('home'); }
     else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
     else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
     else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
@@ -228,6 +229,7 @@ export function AppRoot() {
 
   async function signOut() {
     await supabase.auth.signOut({ scope: 'local' });
+    setInvite(clearInvite); setJoinError(null); setProblem('unknown');
     setIn(false); setStatus('idle'); setScreen('signin');
   }
 
@@ -272,14 +274,14 @@ export function AppRoot() {
   } else if (screen === 'inviteOnly') {
     body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
   } else if (screen === 'useInvite') {
-    body = <UseInviteScreen allowedOrigins={inviteOrigins} onBack={() => setScreen('signin')} onToken={(tok) => { setInviteToken(tok); setScreen('invite'); }} />;
+    body = <UseInviteScreen allowedOrigins={inviteOrigins} onBack={() => setScreen('signin')} onToken={(tok) => { setInvite((cur) => openInvite(cur, tok)); setScreen('invite'); }} />;
   } else if (screen === 'problem' || unusable) {
     body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
   } else if (screen === 'invite') {
     body = (
       <InviteScreen
         preview={preview?.kind === 'ok' ? preview.preview : null} loading={!preview} failed={preview?.kind === 'failed'} error={joinError}
-        onJoin={() => setScreen('consent')} onNotNow={leaveInvite} onRetry={() => setPreviewResult(null)}
+        onJoin={() => setScreen('consent')} onNotNow={leaveInvite} onRetry={() => setInvite(retryInvite)}
       />
     );
   } else if (screen === 'consent' && inviteToken) {

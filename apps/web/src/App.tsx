@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
   type AuthPort, type Backend, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
@@ -37,12 +37,10 @@ export function App({ s }: { s: Services }) {
   const [auth, setAuth] = useState<Auth>('loading');
   const [status, setStatus] = useState<SignInStatus>('idle');
   const [inviteOnly, setInviteOnly] = useState(false);
-  const [inviteToken, setInviteToken] = useState<string | null>(s.initialInviteToken);
-  const [previewResult, setPreviewResult] = useState<{ key: string; value: Preview } | null>(null);
-  const [previewTry, setPreviewTry] = useState(0);
-  const previewKey = `${inviteToken ?? ''}:${previewTry}`;
-  // A result for another token or another try counts as still loading.
-  const preview: Preview = previewResult?.key === previewKey ? previewResult.value : { kind: 'loading' };
+  // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
+  const [invite, setInvite] = useState<InviteState>(() => (s.initialInviteToken ? openInvite(noInvite, s.initialInviteToken) : noInvite));
+  const inviteToken = invite.token;
+  const preview: Preview = invite.value ?? { kind: 'loading' };
   const [consentOpen, setConsentOpen] = useState(false);
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinError, setJoinError] = useState<'offline' | 'failed' | null>(null);
@@ -73,7 +71,7 @@ export function App({ s }: { s: Services }) {
     });
     setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
-    if (st === 'joined') { setInviteToken(null); setConsentOpen(false); signedIn(); }
+    if (st === 'joined') { setInvite(clearInvite); setConsentOpen(false); signedIn(); }
     else if (st === 'member') { setProblem('member'); setAuth('in'); }
     else if (st === 'unknown' || st === 'used' || st === 'expired') setProblem(st);
     else if (st === 'offline' || st === 'failed') setJoinError(st);
@@ -91,7 +89,8 @@ export function App({ s }: { s: Services }) {
       if (back && next !== 'in') {
         const port = portFromReturn(back);
         if (back.intent.kind === 'join') {
-          setInviteToken(back.intent.inviteToken); setResuming(true);
+          const resumeToken = back.intent.inviteToken;
+          setInvite((cur) => openInvite(cur, resumeToken)); setResuming(true);
           navigate('/join', true);
           void runJoin(back.intent.inviteToken, back.intent.consent, port);
         } else {
@@ -116,22 +115,23 @@ export function App({ s }: { s: Services }) {
   useEffect(() => {
     if (route !== 'join' || auth === 'loading' || auth === 'in' || !inviteToken || resuming) return;
     let live = true;
-    const done = (value: Preview) => { if (live) setPreviewResult({ key: previewKey, value }); };
+    const seq = invite.seq;
+    const done = (value: Exclude<Preview, { kind: 'loading' }>) => { if (live) setInvite((cur) => withPreview(cur, seq, value)); };
     s.backend.invitePreview(inviteToken).then(
       (r) => done(r.ok ? { kind: 'ok', preview: { familyName: r.familyName, inviterFirstName: r.inviterFirstName, memberCount: r.memberCount } } : r.code === 'rate_limited' ? { kind: 'failed' } : { kind: 'unusable' }),
       () => done({ kind: 'failed' }),
     );
     return () => { live = false; };
-  }, [route, auth, inviteToken, previewTry, previewKey, resuming, s]);
+  }, [route, auth, inviteToken, invite.seq, resuming, s]);
 
-  const leaveInvite = () => { setSavedConsent(null); setInviteToken(null); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
+  const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
   const useInviteLink = (value: string): boolean => {
     const p = parseInviteLink(value, { allowedOrigins: [s.origin] });
     if (!p) return false;
-    setInviteOnly(false); setInviteToken(p.token); setProblem(null); setConsentOpen(false); navigate('/join');
+    setInviteOnly(false); setInvite((cur) => openInvite(cur, p.token)); setProblem(null); setConsentOpen(false); navigate('/join');
     return true;
   };
-  const signOut = async () => { await s.manager.signOut(); setAuth('out'); setStatus('idle'); navigate('/', true); };
+  const signOut = async () => { await s.manager.signOut(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;
@@ -154,7 +154,7 @@ export function App({ s }: { s: Services }) {
     return (
       <InviteScreen
         preview={preview.kind === 'ok' ? preview.preview : null} loading={preview.kind === 'loading'} failed={preview.kind === 'failed'} error={joinError} resume={!!savedConsent}
-        onJoin={() => { if (savedConsent && inviteToken) void runJoin(inviteToken, savedConsent, s.google.forIntent({ kind: 'join', inviteToken, consent: savedConsent })); else setConsentOpen(true); }} onNotNow={leaveInvite} onRetry={() => setPreviewTry((n) => n + 1)}
+        onJoin={() => { if (savedConsent && inviteToken) void runJoin(inviteToken, savedConsent, s.google.forIntent({ kind: 'join', inviteToken, consent: savedConsent })); else setConsentOpen(true); }} onNotNow={leaveInvite} onRetry={() => setInvite(retryInvite)}
       />
     );
   }

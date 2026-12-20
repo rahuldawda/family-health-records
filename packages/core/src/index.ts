@@ -18,3 +18,5 @@ export type { Backend, BackendOptions, ConsentRecord, PreviewResult } from './ba
 export { CONSENT_VERSIONS } from './consent-versions.ts';
 export { joinWithInvite } from './join-invite.ts';
 export type { BackendResult, JoinPorts, JoinStatus } from './join-invite.ts';
+export { clearInvite, inviteView, noInvite, openInvite, retryInvite, withPreview } from './invite-state.ts';
+export type { InviteState, InviteView, PreviewData, PreviewValue } from './invite-state.ts';
