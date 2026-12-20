@@ -1,6 +1,6 @@
 # Threat model (MVP: Android APK + web app)
 
-Status: Approved with discovery (OD-001 to OD-021, 19 Dec 2026) · Date: 19 Dec 2026, updated 20 Dec 2026 (S8, F12 and open item 1, from `docs/security/reviews/slice-3-pr1-2.md`) · Owner: security-engineer ·
+Status: Approved with discovery (OD-001 to OD-021, 19 Dec 2026) · Date: 19 Dec 2026, updated 20 Dec 2026 (S8, F12 and open item 1 from `docs/security/reviews/slice-3-pr1-2.md`; 6.12, R13 and R14 from the PR 3 and PR 4-5 reviews) · Owner: security-engineer ·
 Reviewers: team lead, backend-engineer, android-developer, react-developer, devops-release
 
 Companion: `docs/adr/ADR-encryption-readiness.md` (encryption now and in v1.1, plus **backup
@@ -407,6 +407,14 @@ the `postgres` password, so the CI secret cannot write or drop.
   (**OD-012**, decided 19 Dec 2026; the email is the team lead's call). No email is promised.
 - The owner can't delete their account or leave until ownership is transferred (**OD-010**,
   decided 19 Dec 2026), so a group is never left without an owner.
+- **Under-18 refusal at FS-1 (STORY-100 AC8):** the live rows go in the same transaction, including
+  Auth's `auth.audit_log_entries` rows for the account (slice 3 PR 3 review, H1). A nightly dump
+  taken between the join and the refusal still holds the person's rows (the email and Google name in
+  the auth tables), and the same 7-day B2 lifecycle removes it. A restore from such a dump brings the
+  person back, and the restored database can't know about the refusal. **OPEN:** either write a
+  tombstone as `process-deletions` does (account UUID and time only), or have the restore step list
+  the accounts with no `age_confirmed_at` for the owner to check (ADR Part B, B7). Until then the
+  restore procedure must treat every unconfirmed account as suspect.
 
 ## 7. Security requirements (SR) for implementation
 Each SR becomes acceptance criteria in stories (requirements-analyst) and tests (qa-lead).
@@ -475,6 +483,8 @@ Each SR becomes acceptance criteria in stories (requirements-analyst) and tests 
 | R10 | Web session theft by XSS on a shared PC | Low-Medium (CSP, no web cache, 10-min idle sign-out) | OD-004, OD-007 |
 | R11 | Screenshots or screen share of records | Low | OD-020 |
 | R12 | Activity log holds who viewed what for 12 months | Low (ids and action words only) | OD-021 |
+| R13 | An intercepted **handover** invite (STORY-065) gives the interceptor more than an ordinary invite does. They become the *subject* of the managed person's profile: before FS-1 they read the saved name and date of birth (`get_about_you`), and after it they see the profile even if the caregiver's consent was later withdrawn. Withdrawing their own consent then hides that profile from the whole family, the owner and the caregiver who made it included, while the caregiver's consent is still live (shown on a scratch database, `docs/security/reviews/slice-3-pr4-5.md`). Mitigations: single use, 7 days, the owner sees the `join` and `handover` entries, and FS-1 shows the saved details to confirm (no typed-date check: S3-Q3 kept, team-lead decision 20 Dec 2026). Proposed and not yet decided: bind a handover invite to the person's Google email; give the owner an "undo handover" action before slice 4 adds documents | Medium (likelihood as for any intercepted invite; worse impact on one person's record) | Team lead, 20 Dec 2026 |
+| R14 | The kind of a managed profile follows the date of birth the creator types, so a caregiver who types an adult date for a child skips the owner's approval and parental consent. No activity entry is written when a profile is created | Low (trusted relatives; self-declaration, as the age gate itself) | STORY-064, STORY-092 |
 
 ## 10. Open items (security view; none of these were owner decisions)
 1. Rate limits for `prepare-invite`, `invite-preview` (F8, F10; implemented at the proposed values, 10/10 and 20/10 an hour, not yet confirmed) and the other functions (F5): values for backend. Decided 20 Dec 2026: `create-invite` 20 an hour per account and 20 open invites per group (F12).
