@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { openDb, requireEnv } from './helpers/flow.ts';
 import { resetSql } from '../../../../e2e/support/seed.ts';
 import { buildWorld, type Actor, type World } from './helpers/slice3.ts';
-import { completeUpload, createUpload, parts, readJson, seedStorageWorld, sha, signDownload, storageEnv, uploadReq, type StorageWorld } from './helpers/storage.ts';
+import { completeUpload, createUpload, parts, pdfBytes, readJson, seedStorageWorld, sha, signDownload, storageEnv, uploadReq, type StorageWorld } from './helpers/storage.ts';
 
 let db: Awaited<ReturnType<typeof openDb>>;
 let w: World;
@@ -119,7 +119,7 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
   });
 
   it('STORY-063 AC6 AC7 an upload round trip: PUT the bytes, complete, download them back; the key is a random UUID and the URL shows nothing else about the file', async () => {
-    const bytes = randomBytes(2048);
+    const bytes = pdfBytes(2048);
     const req = uploadReq(s.pM, bytes, 'application/pdf');
     const created = await readJson(await createUpload(w.M, req));
     const docId = String(created.document_id);
@@ -154,10 +154,10 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
   }, 60_000);
 
   it('STORY-063 complete-upload: a missing object, a wrong size or a wrong hash is 409 upload_invalid and the row stays "uploading"; a person who may not write for the profile cannot complete it', async () => {
-    const good = randomBytes(300);
+    const good = pdfBytes(300);
     const a = await readJson(await createUpload(w.O, uploadReq(s.pO, good)));
     expect((await completeUpload(w.O, a.document_id)).status, 'nothing uploaded yet').toBe(409);
-    await fetch(String(a.url), { method: 'PUT', body: new Uint8Array(randomBytes(300)) });
+    await fetch(String(a.url), { method: 'PUT', body: new Uint8Array(pdfBytes(300)) });
     const wrong = await completeUpload(w.O, a.document_id);
     expect(wrong.status, 'same size, other bytes: the hash differs').toBe(409);
     expect(await wrong.json()).toEqual({ error: 'upload_invalid' });
@@ -165,6 +165,17 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
     const b = await readJson(await createUpload(w.O, uploadReq(s.pO, good)));
     expect((await completeUpload(w.V, b.document_id)).status, 'a viewer can see it but may not complete it').toBe(403);
     expect((await completeUpload(w.O2, b.document_id)).status, 'another family').toBe(404);
+  });
+
+  it('STORY-063 complete-upload: a file declared as a PDF whose bytes do not start with %PDF- is 409 upload_invalid (size and hash are right), and the row stays "uploading"', async () => {
+    const notPdf = Buffer.concat([Buffer.from('MZ-not-a-pdf-'), randomBytes(200)]);
+    const created = await readJson(await createUpload(w.O, uploadReq(s.pO, notPdf, 'application/pdf')));
+    const put = await fetch(String(created.url), { method: 'PUT', body: new Uint8Array(notPdf), headers: { 'content-type': 'application/pdf' } });
+    expect(put.status).toBeLessThan(300);
+    const res = await completeUpload(w.O, created.document_id);
+    expect(res.status, 'the declared type does not match the first bytes').toBe(409);
+    expect(await res.json()).toEqual({ error: 'upload_invalid' });
+    expect(await db.rows(`select status from public.documents where id = '${created.document_id}'`)).toEqual([['uploading']]);
   });
 });
 
@@ -179,7 +190,7 @@ describe('STORY-063 AC8 AC9 the log and the function logs', () => {
     const logFile = process.env.FUNCTIONS_LOG_FILE;
     if (!logFile) throw new Error('FUNCTIONS_LOG_FILE must name the file the functions server output is written to');
     const startAt = readFileSync(logFile, 'utf8').length;
-    const bytes = randomBytes(128);
+    const bytes = pdfBytes(128);
     const req = uploadReq(s.pO, bytes);
     const created = await readJson(await createUpload(w.O, req));
     await fetch(String(created.url), { method: 'PUT', body: new Uint8Array(bytes) });
