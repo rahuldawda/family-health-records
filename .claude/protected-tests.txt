@@ -183,3 +183,9 @@ e2e/web/STORY-092-parental-consent.spec.ts
 e2e/web/STORY-100-about-you.spec.ts
 e2e/web/STORY-100-slice3-a11y-matrix.spec.ts
 docs/testing/s3-protected-amendments/amend-ui-contract-nav.mjs
+
+# Slice 3 PR 3 security tests, proposed by qa-lead 20 Dec 2026 (security review slice-3-pr3)
+backend/supabase/tests/STORY-100_security_pr3.test.sql
+backend/supabase/functions/tests/STORY-100.audit-log.int.test.ts
+docs/testing/s3-protected-amendments/amend-security-pr3.mjs
+docs/testing/s3-protected-amendments/amend-secure-screens.mjs
