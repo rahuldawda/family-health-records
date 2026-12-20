@@ -74,8 +74,18 @@ are unchanged. The typed date is stored nowhere. A confirmed account never chang
 - L4: `purge_activity_log` refuses a `p_now` more than 5 minutes ahead of the database clock (`invalid_now`).
 - L5: `create_invite` allows 20 invites an hour per account (`rate_limited`, HTTP 429) and 20 open invites per family (`too_many_open_invites`, HTTP 409),
   after the authorisation and validation checks, so a refused call uses nothing. The hour counter is `rate_limit_hits`, keyed by `sha256` of a fixed
-  prefix and the account id: a 128-bit random id hashed once, so the table holds no readable account id and the HMAC secret (which the database does not
-  have) is not needed. The owner's membership row is locked `for update` (L2), which also makes the cap hold under concurrency.
+  prefix and the account id: a 122-bit random id hashed once. The key is pseudonymous, linkable by anyone who can read the database (they can hash a known account id);
+  the HMAC secret is not used because the database does not have it. The owner's membership row is locked `for update` (L2), which also makes the cap hold under concurrency.
+
+### Security review of PR 3 (docs/security/reviews/slice-3-pr3.md)
+- H1: Supabase Auth keeps its own rows in `auth.audit_log_entries` (email, Google name, IP address) for sign-up, sign-in and refresh, with no foreign
+  key to `auth.users`. The under-18 path deletes the person's rows (`payload->>'actor_id'` for sign-ins, `payload->'traits'->>'user_id'` for rows
+  made through the admin API; checked on GoTrue v2.199.0) before deleting the auth user. `remove_orphan_auth_users` does the same. Backups taken
+  before the refusal keep the rows until they expire (threat model 6.12). Whether the hosted project can switch the audit log off is an owner check.
+- M2 (compliance, 20 Dec 2026): on an under-18 refusal a claimed profile is detached only when a caregiver manages it (`managed_by` is not null);
+  otherwise (the bootstrap founder's pre-made profile) it is deleted with the account, so no name stays behind. This refines decision B above.
+- L8: the age gate is read through `app.my_age_gate_open()` (the caller only). `app.age_gate_open(uuid)` is no longer executable by clients.
+- L9: `public.purge_rate_limit_hits` (Edge Function `purge-rate-limit-hits`, nightly) deletes `rate_limit_hits` windows older than a day.
 
 ### Admin functions (STORY-062, STORY-066)
 `change_member_role`, `transfer_ownership`, `create_invite`, `list_open_invites` are `SECURITY DEFINER`, empty `search_path`, executable by

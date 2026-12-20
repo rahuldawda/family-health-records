@@ -100,3 +100,7 @@ The `--env-file` path is resolved by the CLI; if it is not found, pass an absolu
 Tests read `SUPABASE_URL` (default `http://127.0.0.1:54321`), `SUPABASE_DB_URL`
 (default `postgresql://postgres:postgres@127.0.0.1:54322/postgres`), `JOB_SECRET`, `WATCHDOG_SECRET`.
 The edge runtime supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the functions.
+- Slice 3 (PR 3 security fixes): an under-18 refusal and `remove_orphan_auth_users` also delete the person's rows in Auth's own
+  `auth.audit_log_entries` (email, name, IP); a refused founder's profile (no manager) is deleted, a caregiver-managed one is detached;
+  `app.my_age_gate_open()` replaces the client-callable `app.age_gate_open(uuid)`; `public.purge_rate_limit_hits` (Edge Function
+  `purge-rate-limit-hits`, `x-job-secret`, nightly) removes rate-limit windows older than a day.

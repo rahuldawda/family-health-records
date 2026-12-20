@@ -557,3 +557,8 @@ entrypoint = "./functions/approve-child-profile/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/decline-child-profile/index.ts"
+
+[functions.purge-rate-limit-hits]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/purge-rate-limit-hits/index.ts"
