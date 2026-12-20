@@ -1,7 +1,7 @@
 # ADR-003 addendum: slice 4 document trash life cycle and purge (PR S4-8)
 
 Status: **Proposed** (draft by backend-engineer, 21 Dec 2026; the team lead accepts) · Amends ADR-003 and the slice 4 documents addendum · Stories: STORY-060 cells 9-16, 18, 20; STORY-061;
-STORY-083 AC1-4; STORY-070 AC5; STORY-082 AC1-8 · Migration: `20261221120000_slice4_trash_purge.sql` · Contract: `docs/testing/s4/S4-8.md` · Security plan: `docs/security/reviews/slice-5-6-plan.md` P-M2.
+STORY-083 AC1-4; STORY-070 AC5; STORY-082 AC1-8 · Migration: `20261221126000_slice4_trash_purge.sql` · Contract: `docs/testing/s4/S4-8.md` · Security plan: `docs/security/reviews/slice-5-6-plan.md` P-M2.
 
 ## Decisions
 - **Trash and restore are plain UPDATEs of `documents.deleted_at`** by the signed-in account (what the stories and the apps say). `authenticated` gets `UPDATE (deleted_at)` as a column grant and no other

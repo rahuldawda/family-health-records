@@ -33,8 +33,11 @@ Deno.serve(async (req) => {
         if (r.error || typeof r.data !== 'number') throw new Error('overdue');
         return r.data;
       },
-      // registered event codes and counts only (STORY-096, packages/core/src/log-codes.json)
-      log,
+      // registered event codes and counts only (STORY-096, packages/core/src/log-codes.json); each call names its code as a literal, as the log rule asks
+      log: (event, fields) => {
+        if (event === 'purge.done') log('purge.done', { count: fields?.count, durationMs: fields?.durationMs });
+        else if (event === 'purge.failures') log('purge.failures', { count: fields?.count, errorCode: 'purge_step_failed' });
+      },
     });
     const { status, body } = purgeResult(outcome);
     return json(status, body);
