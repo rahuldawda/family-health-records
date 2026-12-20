@@ -82,7 +82,7 @@ function ErrorIcon() {
   return <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.icon, { color: c.error }]}>{t('common.iconError')}</Text>;
 }
 
-/** Labelled Back: arrow icon plus the word, 64 dp (design-manager B3). */
+/** Labelled Back: arrow icon plus the word, 56 dp (design-manager B3). */
 export function BackButton({ onPress, testID }: { onPress: () => void; testID?: string }) {
   const { t } = useTranslation();
   const c = useColors();

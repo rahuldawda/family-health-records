@@ -77,7 +77,7 @@ body {
 
 .btn {
   display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-full); border: 2px solid transparent; font: inherit; font-weight: 500; cursor: pointer; text-align: center;
+  border-radius: var(--radius-full); border: 2px solid transparent; font: inherit; font-size: var(--type-label-size); line-height: var(--type-label-line); font-weight: var(--type-label-weight); cursor: pointer; text-align: center;
 }
 .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
 .btn-outlined { background: transparent; color: var(--color-primary); border-color: var(--color-primary); }
