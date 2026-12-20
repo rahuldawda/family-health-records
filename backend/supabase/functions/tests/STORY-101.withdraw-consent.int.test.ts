@@ -167,8 +167,8 @@ describe('STORY-101 AC14 the entries and the logs', () => {
     await undo(w.O, x, 'oral', true);
     const rows = await db.rows(`select action, actor_account_id, group_id, profile_id, (consent_record_id is not null), target_account_id, invite_id, document_id, old_role, new_role from public.activity_log order by at, id`);
     expect(rows).toEqual([
-      ['consent_withdraw', w.O.userId, w.g1, x, 't', '', '', '', '', ''],
-      ['consent_undo', w.O.userId, w.g1, x, 't', '', '', '', '', ''],
+      ['consent_withdraw', w.O.userId, w.g1, x, 'true', '', '', '', '', ''],
+      ['consent_undo', w.O.userId, w.g1, x, 'true', '', '', '', '', ''],
     ]);
     const text = JSON.stringify(await db.rows(`select * from public.activity_log`));
     for (const secret of ['Withdraw Nani', '1950', 'parent', 'oral']) expect(text.includes(secret), secret).toBe(false);
