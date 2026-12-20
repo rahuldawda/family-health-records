@@ -84,7 +84,7 @@ Don't try workarounds for missing access.
    Counsel should also review the DPDP reading in `docs/compliance/` (official sources were blocked from the cloud
    session) and the points compliance listed: is "everyone sees everything, or leave" valid; is a parent's own
    statement enough; who is the data fiduciary; and is storage outside India allowed.
-   Release gate G25 also blocks release until in-app deletion and data download (STORY-087 and STORY-088, slice 3)
+   Release gate G25 also blocks release until in-app deletion and data download (STORY-087 and STORY-088, slice 4)
    exist, because the texts promise them.
 4. **Doctor Mode when the app lock is off** (touches OD-004). Security recommends that leaving Doctor Mode always
    asks for the phone's screen lock, even with the app lock off. Recommendation: yes. The test currently pins
