@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { BackButton, Banner, Body, Button, Chip, Screen, Title } from './kit.tsx';
-import { indiaDate } from './indiaDate.ts';
+import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
 export interface PersonScreenProps {
   /** Shown at once from the list while the rest loads. `hasLogin` is true for a person with their own sign-in. */
@@ -51,7 +51,7 @@ export function PersonScreen(p: PersonScreenProps) {
           {rel ? <Body testID="person-relationship">{t('family.person.relationship', { value: rel })}</Body> : null}
           <Chip testID="person-chip">{x.hasLogin ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>
           {x.waiting ? <Banner testID="person-waiting">{t('family.list.waiting')}</Banner> : null}
-          {w ? <Banner testID="person-withdrawn-banner" error>{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDate(w.undoUntil) })}</Banner> : null}
+          {w ? <Banner testID="person-withdrawn-banner" error>{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil) })}</Banner> : null}
           {showUndo ? <Button kind="outlined" testID="person-undo" label={t('family.withdraw.undo')} disabled={!online} onPress={p.onUndo} /> : null}
           {showWithdraw ? <Button kind="outlined" danger testID="person-withdraw" label={t('family.withdraw.row')} disabled={!online} onPress={p.onWithdraw} /> : null}
           {offline ? <Body testID="person-offline-reason" muted live>{t('family.needsConnection')}</Body> : null}

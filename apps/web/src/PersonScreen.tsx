@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
-import { indiaDate } from './indiaDate.ts';
+import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
 export interface PersonScreenProps {
   /** Shown at once from the list while the rest loads. `hasLogin` is true for a person with their own sign-in. */
@@ -48,7 +48,7 @@ export function PersonScreen(p: PersonScreenProps) {
           {rel ? <p data-testid="person-relationship">{t('family.person.relationship', { value: rel })}</p> : null}
           <p><span className="chip" data-testid="person-chip">{x.hasLogin ? t('family.list.signIn') : t('family.list.noPhone')}</span></p>
           {x.waiting ? <p className="banner" data-testid="person-waiting">{t('family.list.waiting')}</p> : null}
-          {w ? <p className="banner banner-error" data-testid="person-withdrawn-banner">{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDate(w.undoUntil) })}</p> : null}
+          {w ? <p className="banner banner-error" data-testid="person-withdrawn-banner">{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil) })}</p> : null}
           {showUndo ? <button type="button" className="btn btn-outlined" data-testid="person-undo" aria-disabled={!online} aria-describedby={offline ? reasonId : undefined} onClick={() => { if (online) p.onUndo(); }}>{t('family.withdraw.undo')}</button> : null}
           {showWithdraw ? <button type="button" className="btn btn-outlined btn-danger" data-testid="person-withdraw" aria-disabled={!online} aria-describedby={offline ? reasonId : undefined} onClick={() => { if (online) p.onWithdraw(); }}>{t('family.withdraw.row')}</button> : null}
           {offline ? <p id={reasonId} className="note" data-testid="person-offline-reason">{t('family.needsConnection')}</p> : null}

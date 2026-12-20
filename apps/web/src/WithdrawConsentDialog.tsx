@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WithdrawalDates } from '@fhr/core';
-import { indiaDate } from './indiaDate.ts';
+import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
 export interface WithdrawConsentDialogProps {
   name: string;
@@ -43,7 +43,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
   if (p.state === 'done') {
     return shell(<>
       <h2 id="withdraw-title" data-testid="withdraw-title">{t('family.withdraw.title', { name: p.name })}</h2>
-      <p role="status" data-testid="withdraw-done">{t('family.withdraw.done', { name: p.name, date: d ? indiaDate(d.undoUntil) : '' })}</p>
+      <p role="status" data-testid="withdraw-done">{t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil) : '' })}</p>
       <button type="button" className="btn btn-primary" data-testid="withdraw-ok" autoFocus onClick={p.onDone}>{t('common.ok')}</button>
     </>);
   }
@@ -54,7 +54,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
       <p>{t('family.withdraw.hidden', { name: p.name })}</p>
       {d ? (
         <>
-          <p>{t('family.withdraw.undoUntil', { date: indiaDate(d.undoUntil) })}</p>
+          <p>{t('family.withdraw.undoUntil', { date: indiaDateTime(d.undoUntil) })}</p>
           <p>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</p>
         </>
       ) : <p role="status">{t('common.loading')}</p>}

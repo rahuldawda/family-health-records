@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { WithdrawalDates } from '@fhr/core';
 import { Banner, Body, Button, Screen, Title } from './kit.tsx';
-import { indiaDate } from './indiaDate.ts';
+import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
 export interface WithdrawConsentProps {
   name: string;
@@ -36,7 +36,7 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
     return (
       <Screen footer={<Button kind="primary" testID="withdraw-ok" label={t('common.ok')} onPress={p.onDone} />}>
         <Title testID="withdraw-title">{t('family.withdraw.title', { name: p.name })}</Title>
-        <Body testID="withdraw-done" live>{t('family.withdraw.done', { name: p.name, date: d ? indiaDate(d.undoUntil) : '' })}</Body>
+        <Body testID="withdraw-done" live>{t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil) : '' })}</Body>
       </Screen>
     );
   }
@@ -55,7 +55,7 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
       <Body>{t('family.withdraw.hidden', { name: p.name })}</Body>
       {d ? (
         <>
-          <Body>{t('family.withdraw.undoUntil', { date: indiaDate(d.undoUntil) })}</Body>
+          <Body>{t('family.withdraw.undoUntil', { date: indiaDateTime(d.undoUntil) })}</Body>
           <Body>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</Body>
         </>
       ) : <Body muted live>{t('common.loading')}</Body>}
