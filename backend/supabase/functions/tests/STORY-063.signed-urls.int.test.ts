@@ -125,7 +125,7 @@ describe('STORY-063 AC6 AC7 the links, the keys, and the round trip through the 
     const docId = String(created.document_id);
     const row = (await db.rows(`select object_key, status, storage_provider, uploaded_by = '${w.M.userId}', size_bytes, sha256 = '${req.sha256}', profile_id = '${s.pM}' from public.documents where id = '${docId}'`))[0]!;
     expect(row[0]).toMatch(UUID);
-    expect(row.slice(1)).toEqual(['uploading', 'r2', 't', String(bytes.length), 't', 't']);
+    expect(row.slice(1)).toEqual(['uploading', 'r2', 'true', String(bytes.length), 'true', 'true']);
     const u = parts(String(created.url));
     expect(u.path.split('/').filter(Boolean).pop()).toBe(row[0]);
     for (const secret of [s.pM, docId, req.sha256, req.source_sha256, 'pdf', w.M.userId]) expect(u.href.toLowerCase().includes(secret.toLowerCase()), `the URL must not contain ${secret}`).toBe(false);

@@ -253,3 +253,4 @@ e2e/web/support/look.ts
 e2e/mobile/STORY-072-calm-mode-setup.yaml
 apps/mobile/test/helpers/rn-stub-s4.tsx
 docs/testing/s4-protected-amendments/amend-look-harness.mjs
+docs/testing/s4-protected-amendments/amend-063-bool.mjs
