@@ -24,7 +24,10 @@ const STRIP_KEYS = new Set<string>(['Metadata', 'PieceInfo', 'AA', 'OpenAction',
 const PAGE_KEYS = new Set<string>(['Type', 'Parent', 'MediaBox', 'CropBox', 'Rotate', 'UserUnit', 'Resources', 'Contents']);
 const INHERITED = ['MediaBox', 'CropBox', 'Rotate', 'Resources'] as const;
 
-class Refuse extends Error { constructor(readonly reason: StripReason) { super(reason); } }
+class Refuse extends Error {
+  reason: StripReason;
+  constructor(reason: StripReason) { super(reason); this.reason = reason; }
+}
 
 const latin1 = (b: Uint8Array): string => {
   const parts: string[] = [];

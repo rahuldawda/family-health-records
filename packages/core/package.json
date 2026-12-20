@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./markers/dictionary-v0.json": "./src/markers/dictionary-v0.json"
+    "./markers/dictionary-v0.json": "./src/markers/dictionary-v0.json",
+    "./pdf": "./src/pdf/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -14,13 +15,13 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "pdfjs-dist": "6.5.438",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
     "fflate": "0.8.4",
+    "pdfjs-dist": "6.5.438",
     "qr": "0.7.2"
   }
 }
