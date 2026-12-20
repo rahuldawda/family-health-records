@@ -1,31 +1,46 @@
-import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { createContext, type ReactNode } from 'react';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { radius, space, typeCalm } from '@fhr/ui';
+import { CalmIcon } from './CalmIcons.tsx';
 import { Banner, useColors } from './kit.tsx';
+
+/** True inside the shell's own scroll area (large text): a tab's content then does not scroll on its own. */
+export const InShellScroll = createContext(false);
 
 export type CalmTabName = 'home' | 'reports' | 'trends';
 const TAB_MIN_HEIGHT = 72;
 
-/** An icon drawn from shapes (no letters or words), so the label under it is the only text. */
+/** The tab and Settings icons: the shared drawn icon in a 32 dp box, hidden from TalkBack, with the test ids the shell tests read. */
 function TabIcon({ tab, on }: { tab: CalmTabName | 'settings'; on: boolean }) {
   const c = useColors();
-  const col = on ? c.onPrimaryContainer : c.onSurfaceVariant;
-  const shapes: Record<string, ReactNode> = {
-    home: <View style={{ width: 24, height: 18, marginTop: 6, borderWidth: 3, borderColor: col, borderRadius: radius.xs }} />,
-    reports: <View style={{ width: 20, height: 26, borderWidth: 3, borderColor: col, borderRadius: radius.xs }} />,
-    trends: <View style={{ width: 26, height: 20, borderLeftWidth: 3, borderBottomWidth: 3, borderColor: col }} />,
-    settings: <View style={{ width: 22, height: 22, borderWidth: 3, borderColor: col, borderRadius: 11 }} />,
-  };
-  return <View testID={tab === 'settings' ? 'calm-settings-icon' : `calm-tab-icon-${tab}`} importantForAccessibility="no" accessibilityElementsHidden style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>{shapes[tab]}</View>;
+  return (
+    <View testID={tab === 'settings' ? 'calm-settings-icon' : `calm-tab-icon-${tab}`} importantForAccessibility="no" accessibilityElementsHidden style={{ width: 32, height: 32 }}>
+      <CalmIcon name={tab} color={tab === 'settings' ? c.primary : on ? c.onPrimaryContainer : c.onSurface} />
+    </View>
+  );
 }
 
-/** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends, each 72 dp or taller with its word in Calm type that may wrap. */
-export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; children: ReactNode }) {
+/**
+ * Large text (STORY-073 AC3): at font scale 1.15 or more, or a window narrower than 20 text units (320 dp times the font scale), the tabs become rows at
+ * the top of the content, because a bottom tab could not hold the words without splitting them.
+ */
+export function largeTextFor(width: number, fontScale: number): boolean {
+  return fontScale >= 1.15 || width < 320 * fontScale;
+}
+export function useLargeText(): boolean {
+  const { width, fontScale } = useWindowDimensions();
+  return largeTextFor(width, fontScale);
+}
+
+/** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends. At large text the tabs are rows at the top of the content instead of a bottom bar. */
+export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; largeText?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const detected = useLargeText();
+  const large = p.largeText ?? detected;
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
@@ -39,21 +54,44 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
         </Pressable>
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner">{t('common.offlineBannerPhone')}</Banner></View> : null}
-      <View style={{ flex: 1 }}>{p.children}</View>
-      <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom }}>
-        {tabs.map(([tab, label]) => {
-          const on = p.tab === tab;
-          return (
-            <Pressable
-              key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
-              style={{ flex: 1, minHeight: TAB_MIN_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.full, backgroundColor: on ? c.primaryContainer : 'transparent' }}
-            >
-              <TabIcon tab={tab} on={on} />
-              <Text style={{ color: on ? c.onPrimaryContainer : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '500', textAlign: 'center' }}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {large ? (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom }}>
+          <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
+            {tabs.map(([tab, label]) => {
+              const on = p.tab === tab;
+              return (
+                <Pressable
+                  key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
+                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: TAB_MIN_HEIGHT, marginBottom: space[2], paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.lg, borderWidth: 1, borderColor: on ? 'transparent' : c.outline, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+                >
+                  <TabIcon tab={tab} on={on} />
+                  <Text android_hyphenationFrequency="none" style={{ flex: 1, marginHorizontal: space[4], color: on ? c.onPrimaryContainer : c.onSurface, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '500' }}>{label}</Text>
+                  <View style={{ width: 24, height: 24 }}>{on ? <CalmIcon name="tick" color={c.onPrimaryContainer} /> : null}</View>
+                </Pressable>
+              );
+            })}
+          </View>
+          <InShellScroll.Provider value>{p.children}</InShellScroll.Provider>
+        </ScrollView>
+      ) : (
+        <>
+          <View style={{ flex: 1 }}>{p.children}</View>
+          <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom }}>
+            {tabs.map(([tab, label]) => {
+              const on = p.tab === tab;
+              return (
+                <Pressable
+                  key={tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} testID={`calm-tab-${tab}`} onPress={() => p.onTab(tab)}
+                  style={{ flex: 1, minHeight: TAB_MIN_HEIGHT, alignItems: 'center', justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[1], borderRadius: radius.full, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+                >
+                  <TabIcon tab={tab} on={on} />
+                  <Text android_hyphenationFrequency="none" style={{ color: on ? c.onPrimaryContainer : c.onSurfaceVariant, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: on ? '700' : '500', textAlign: 'center' }}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
     </View>
   );
 }

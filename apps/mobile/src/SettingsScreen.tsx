@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
+import { CalmIcon } from './CalmIcons.tsx';
 import { BackButton, Button, Title, useColors, useScale } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
 
@@ -19,7 +20,7 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
           accessibilityRole="button" testID="settings-look" onPress={onOpenLook} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard') })}
           style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), paddingHorizontal: space[5], marginBottom: space[4], borderRadius: radius.full, borderWidth: 2, borderColor: c.primary }}
         >
-          <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: c.primary, ...sc.body, marginRight: space[2] }}>{t('common.iconLook')}</Text>
+          <View style={{ marginRight: space[2] }}><CalmIcon name="look" size={24} /></View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.primary, ...sc.body, fontWeight: '700' }}>{t('calm.look.row')}</Text>
             <Text testID="settings-look-current" style={{ color: c.onSurfaceVariant, ...sc.body }}>{uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard')}</Text>
