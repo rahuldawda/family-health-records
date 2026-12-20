@@ -234,7 +234,7 @@ export function App({ s }: { s: Services }) {
     );
   }
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
-  if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity') {
+  if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity') {
     return <AppNav route={route} online={online}><FamilyFlow key={route} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
   if (route === 'settings') return <SettingsScreen />;

@@ -4,8 +4,8 @@
 import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, consentKindForNewProfile, todayInIndia,
-  type ActivityEntryView, type FamilyApi, type FamilyView, type OpenInviteRow,
+  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, buildLeave, consentKindForNewProfile, todayInIndia,
+  type ActivityEntryView, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
 import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
@@ -14,10 +14,13 @@ import { ChildConsentScreen } from './ChildConsentScreen.tsx';
 import { FamilyScreen } from './FamilyScreen.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
+import { LeaveRequestsScreen } from './LeaveRequestsScreen.tsx';
+import { LeaveScreen } from './LeaveScreen.tsx';
 import { NotAllowedNotice } from './NotAllowedNotice.tsx';
 import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { PeopleAndRolesScreen } from './PeopleAndRolesScreen.tsx';
+import { RemoveMemberDialog } from './RemoveMemberDialog.tsx';
 import { RecordAgreementScreen, type AgreeMethod } from './RecordAgreementScreen.tsx';
 import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
 import { roleNameKey } from '@fhr/ui';
@@ -57,9 +60,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [confirming, setConfirming] = useState(false);
   const [doneName, setDoneName] = useState<string | null>(null);
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
+  const [leave, setLeave] = useState<LeaveView | 'failed' | null>(null);
+  const [asking, setAsking] = useState<'idle' | 'working' | 'failed'>('idle');
+  const [removing, setRemoving] = useState<{ id: string; status: 'idle' | 'working' | 'failed' } | null>(null);
+  const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean }>({ confirmId: null, busy: 'idle', declined: false });
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
@@ -69,7 +75,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const me = token ? accountIdFromToken(token) : null;
     const r = token && me ? await api.loadFamilyRows(token) : null;
     if (!r || !r.ok || !me) { setLoadOffline(r !== null && !r.ok && r.code === 'offline'); setFam('failed'); return; }
-    setFam(buildFamily(r, me, todayInIndia(new Date())));
+    const view = buildFamily(r, me, todayInIndia(new Date()));
+    setFam(view);
+    // The leave requests and the report counts behind them. A failure here never hides the family: the leave screens say so themselves.
+    const lr = view && token ? await api.loadLeaveRows(token) : null;
+    setLeave(view && lr && lr.ok ? buildLeave(lr, view) : view ? 'failed' : null);
   }, [api, getToken]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
@@ -106,7 +116,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const canAdd = isOwner || f.role === 'caregiver';
   const toList = () => { void load(); navigate('/family'); };
   const toMore = () => navigate('/more');
-  const ownerRoute = route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites';
+  const ownerRoute = route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyRequests';
   if (ownerRoute && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
   if (route === 'familyAdd' && !canAdd) return <NotAllowedNotice onBack={toList} />;
 
@@ -151,15 +161,77 @@ export function FamilyFlow(p: FamilyFlowProps) {
       />
     );
   }
+  const leaveGate = (): React.ReactNode => (
+    <main className="page">
+      {leave === 'failed' ? (
+        <>
+          <p className="banner banner-error" role="alert">{!online ? t('family.needsConnection') : t('family.loadFailed')}</p>
+          <button type="button" className="btn btn-primary" data-testid="leave-retry" onClick={() => { setLeave(null); void load(); }}>{t('common.tryAgain')}</button>
+        </>
+      ) : <p role="status">{t('family.loading')}</p>}
+    </main>
+  );
+  if (route === 'familyLeave') {
+    if (leave === null || leave === 'failed') return leaveGate();
+    return (
+      <LeaveScreen
+        isOwner={isOwner} counts={leave.mine.counts} status={leave.mine.status === 'pending' ? 'pending' : 'form'} declined={leave.mine.status === 'declined'} busy={asking} online={online}
+        onCancel={toList} onTransfer={() => navigate(pathOf('familyTransfer'))}
+        onConfirm={() => {
+          setAsking('working');
+          void (async () => {
+            const token = await getToken();
+            const r = token ? await api.requestLeave(token) : null;
+            if (r && (r.ok || r.code === 'owner_must_transfer')) { setAsking('idle'); await load(); } else setAsking('failed');
+          })();
+        }}
+      />
+    );
+  }
+  if (route === 'familyRequests') {
+    if (leave === null || leave === 'failed') return leaveGate();
+    const decide = (id: string, approve: boolean) => {
+      setDeciding((d) => ({ ...d, busy: 'working', declined: false }));
+      void (async () => {
+        const token = await getToken();
+        const r = token ? await api.decideLeave(token, { requestId: id, approve }) : null;
+        // A request that is no longer waiting (decided elsewhere, or the person left) is simply gone from the list after the reload.
+        if (r && (r.ok || r.code === 'not_pending' || r.code === 'not_found')) { setDeciding({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); } else setDeciding((d) => ({ ...d, busy: 'failed' }));
+      })();
+    };
+    return (
+      <LeaveRequestsScreen
+        requests={leave.forOwner} confirmId={deciding.confirmId} busy={deciding.busy} online={online} declined={deciding.declined} onBack={toList}
+        onApprove={(id) => setDeciding({ confirmId: id, busy: 'idle', declined: false })} onCancelApprove={() => setDeciding((d) => ({ ...d, confirmId: null, busy: 'idle' }))}
+        onConfirmApprove={() => { if (deciding.confirmId) decide(deciding.confirmId, true); }} onDecline={(id) => decide(id, false)}
+      />
+    );
+  }
   if (route === 'familyRoles') {
     const target = sub.k === 'sheet' ? f.members.find((m) => m.id === sub.id) : undefined;
+    const removeTarget = removing ? f.members.find((m) => m.id === removing.id) : undefined;
     return (
       <>
         <PeopleAndRolesScreen members={f.members} failed={rolesFailed} onOpen={(id) => { setRolesFailed(false); setSub({ k: 'sheet', id }); }} onTransfer={() => navigate(pathOf('familyTransfer'))} onBack={toList} />
         {target && target.role !== 'owner' ? (
           <RoleSheet
-            name={target.name} current={target.role as ChangeableRole} onClose={() => setSub({ k: 'form' })}
+            name={target.name} current={target.role as ChangeableRole} online={online} onClose={() => setSub({ k: 'form' })}
+            onRemove={() => { setSub({ k: 'form' }); setRemoving({ id: target.id, status: 'idle' }); }}
             onPick={(role) => { setRolesFailed(false); setSub({ k: 'form' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void run((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then((ok) => { if (ok) setSnack({ id: target.id, name: target.name, role, prev }); else setRolesFailed(true); return load(); }); }}
+          />
+        ) : null}
+        {removeTarget && removing ? (
+          <RemoveMemberDialog
+            name={removeTarget.name} online={online} status={removing.status} onCancel={() => setRemoving(null)}
+            onConfirm={() => {
+              setRemoving({ id: removeTarget.id, status: 'working' });
+              void (async () => {
+                const token = await getToken();
+                const r = token ? await api.removeMember(token, { accountId: removeTarget.id }) : null;
+                // Already gone (not_found) is the answer the owner wanted: the reload shows the list as it is.
+                if (r && (r.ok || r.code === 'not_found')) { setRemoving(null); await load(); } else setRemoving({ id: removeTarget.id, status: 'failed' });
+              })();
+            }}
           />
         ) : null}
         {snack ? (
@@ -229,10 +301,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
     <>
       <FamilyScreen
         role={f.role} people={f.people} online={online} onBack={toMore}
+        leaveRequests={isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined} leaveDeclined={!isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined'}
         onOpenPerson={() => {}} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
-        onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => setNotice(t('family.list.leaveRequests.soon'))} onLeave={() => setNotice(t('family.list.leave.soon'))}
+        onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => navigate(pathOf('familyRequests'))} onLeave={() => navigate(pathOf('familyLeave'))}
       />
-      <p className="note family-notice" role="status" data-testid="family-notice">{notice ?? ''}</p>
       {isOwner && (waitingChild || appr.declined) ? (
         <ChildApprovalDialog
           name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}

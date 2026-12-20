@@ -162,3 +162,11 @@ body { overflow-wrap: anywhere; }
 .snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
+
+/* STORY-068, STORY-069: error-styled outlined button (Remove), and the two cards of the leave page (side by side from 768) */
+.btn-danger { color: var(--color-error); border-color: var(--color-error); }
+.leave-columns { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+.leave-card { padding: var(--space-4); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); }
+.leave-card h2 { margin-top: 0; }
+.leave-request { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-outline-variant); }
+@media (min-width: 48rem) { .leave-columns { grid-template-columns: 1fr 1fr; } }
