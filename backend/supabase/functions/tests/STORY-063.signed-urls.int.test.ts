@@ -5,7 +5,7 @@
 //   POST complete-upload {document_id} -> 200 {status:'ready'}; 409 {error:'upload_invalid'} when the object is missing or its size or SHA-256 differs from the row (the row stays 'uploading')
 //   POST sign-download {document_id} -> 200 {url, expires_in} (a presigned GET); 404 {error:'not_found'} when RLS returns nothing (never 403)
 // Env: see helpers/storage.ts. SIGNED_URL_TTL_SECONDS must be small (3) so the expiry test can wait for it.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { openDb, requireEnv } from './helpers/flow.ts';
@@ -18,6 +18,7 @@ let w: World;
 let s: StorageWorld;
 const E = () => storageEnv();
 beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); E(); }, 180_000);
+beforeEach(async () => { await db.exec('delete from public.rate_limit_hits'); }); // create-upload allows 50 an hour per account (S4-3); every test starts from an empty counter
 afterAll(async () => { await db?.close(); });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const who = (): Array<[string, Actor]> => [['O', w.O], ['C', w.C], ['M', w.M], ['V', w.V]];

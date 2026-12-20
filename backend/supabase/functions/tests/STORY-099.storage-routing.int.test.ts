@@ -14,7 +14,7 @@ let s: StorageWorld;
 const E = () => storageEnv();
 beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); E(); }, 180_000);
 afterAll(async () => { await db?.close(); });
-beforeEach(async () => { await db.exec(`delete from public.documents`); });
+beforeEach(async () => { await db.exec(`delete from public.documents`); await db.exec('delete from public.rate_limit_hits'); });
 
 /** An upload of `size` bytes for the owner's own profile; returns the provider the row records and the URL's bucket. */
 async function upload(size: number) {

@@ -16,7 +16,7 @@ export const storageEnv = () => ({
 });
 export const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
 
-export interface UploadReq { profile_id: string; size: number; sha256: string; source_sha256: string; mime: string }
+export type UploadReq = { profile_id: string; size: number; sha256: string; source_sha256: string; mime: string };
 export const uploadReq = (profile: string, bytes: Buffer = randomBytes(64), mime = 'application/pdf'): UploadReq => ({ profile_id: profile, size: bytes.length, sha256: sha(bytes), source_sha256: sha(randomBytes(16)), mime });
 export const createUpload = (who: Pick<Actor, 'accessToken'> | null, req: Record<string, unknown>) => call('create-upload', who, req);
 export const completeUpload = (who: Pick<Actor, 'accessToken'> | null, documentId: unknown) => call('complete-upload', who, { document_id: documentId });
