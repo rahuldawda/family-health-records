@@ -12,7 +12,8 @@ returns table (max_accounts integer, max_groups integer)
 language sql
 immutable
 set search_path = ''
-as $$ select 60, 20 $$;
+-- groups: a sanity bound only (security review M7). A removal must never depend on spare room in a cap, so the real limit is the account cap.
+as $$ select 60, 1000 $$;
 revoke all on function app.deployment_limits() from public, anon, authenticated, service_role;
 
 create function app.accounts_cap()
