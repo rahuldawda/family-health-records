@@ -287,3 +287,7 @@ docs/testing/s4-protected-amendments/amend-087-sign-log-scope.mjs
 # S4-9 sign-export cap and rate limit (STORY-087)
 backend/supabase/tests/STORY-087_rate_limit_take.test.sql
 backend/supabase/functions/tests/STORY-087.sign-export-cap.int.test.ts
+# S4-9 owner export web e2e (STORY-087)
+e2e/web/STORY-087-owner-export.spec.ts
+e2e/web/support/export-world.ts
+e2e/web/support/zip-read.ts
