@@ -169,3 +169,4 @@ backend/supabase/tests/STORY-066_invite_limits.test.sql
 backend/supabase/functions/tests/STORY-062.admin-security.int.test.ts
 backend/supabase/functions/tests/STORY-066.create-invite-security.int.test.ts
 docs/testing/s3-protected-amendments/amend-security.mjs
+docs/testing/s3-protected-amendments/amend-fs3-relationship.mjs
