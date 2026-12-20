@@ -1,10 +1,10 @@
 // The engine self-test of the CI emulator (S5-A5, ADR-010 D4a H1 to H5). E2E build only: the app requires this file from the CI-only link screen behind the E2E flag, so Metro prunes it from every other
 // build, and scripts/ci/check-no-standin-in-artefacts.ts fails an artefact that still has it. It runs the isolated PDFium service and the Hermes strip over the synthetic fixtures and writes
 // files/engines-report.json: codes, names and numbers only, never text of a file. The shape is documented in scripts/ci/check-engines-report.test.mjs. Every figure is an emulator figure.
-import { createNativeEngines, type AndroidEngines, type PrepareResult } from './index.ts';
+import type { AndroidEngines, PrepareResult } from './index.ts';
 import { bigFile, manyObjects } from './many-objects.ts';
 import { decodeBase64, encodeBase64 } from './base64.ts';
-import { native, nativeService } from './native.ts';
+import { createNativeEngines, native, nativeService } from './native.ts';
 
 type Fixture = { b64: string; keepPages?: number[] };
 interface FixtureEntry { name: string; decision: 'accept' | 'refuse'; reason: string | null; pageCount: number; pageKeys: string[]; forbiddenNames: string[]; canaryPresent: boolean }
@@ -46,7 +46,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { FIXTURES_B64 } = require('./selftest-fixtures.generated.ts') as { FIXTURES_B64: Record<string, Fixture> };
   const info = await native().deviceInfo();
-  const engines: AndroidEngines = await createNativeEngines(60_000);
+  const engines: AndroidEngines = createNativeEngines(60_000);
   const stopBlocks = watchJsBlocks();
 
   const withFile = async <T>(bytes: Uint8Array, fn: (path: string) => Promise<T>): Promise<T> => {

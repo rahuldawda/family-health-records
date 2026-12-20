@@ -3,7 +3,7 @@
 import { requireNativeModule } from 'expo';
 import * as Crypto from 'expo-crypto';
 import { decodeBase64, encodeBase64 } from './base64.ts';
-import type { EngineDeps, PdfService, TempFile } from './index.ts';
+import { createAndroidEngines, type AndroidEngines, type EngineDeps, type PdfService, type TempFile } from './index.ts';
 import { parseInspect } from './inspect-format.ts';
 
 export interface RenderResult { isolated: boolean; width: number; height: number; nonBlank: boolean; path: string }
@@ -42,4 +42,9 @@ export function nativeDeps(): Omit<EngineDeps, 'timeoutMs'> {
       return hex;
     },
   };
+}
+
+/** The engines wired to the native module (isolated PDFium service, temp files, expo-crypto). */
+export function createNativeEngines(timeoutMs?: number): AndroidEngines {
+  return createAndroidEngines({ ...nativeDeps(), timeoutMs });
 }

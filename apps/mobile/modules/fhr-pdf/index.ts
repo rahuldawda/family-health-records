@@ -2,7 +2,7 @@
 //   - PDFium (a pinned build, see pdfium.lock.json) runs in an isolated Kotlin service and answers with page sizes, counts and characters with boxes. It never writes a byte the app stores.
 //   - The SR-40 strip (`@fhr/core/pdf`, the same code as the web, in Hermes) runs on the app's OWN copy of the file; its output is what is stored. The service is asked only about temporary copies
 //     (the source and the exact bytes the strip returns), and what it says (page count, text) is compared by the strip; the JS scans of the strip decide on active content.
-// This file is plain TypeScript with no native import, so it runs under Vitest; `createNativeEngines()` loads the native glue (native.ts) on first use.
+// This file is plain TypeScript with no native import, so it runs under Vitest and is type-checked with the Node-side tests (Expo's global types must not reach them); native.ts wires it to the native module.
 import { stripActiveContent, type Inspect, type Limits, type StripReason } from '@fhr/core/pdf';
 
 /** A character as PDFium reports it: points, origin BOTTOM-left. */
@@ -117,10 +117,4 @@ export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
       return { ok: false, reason: r.reason };
     },
   };
-}
-
-/** The engines wired to the native module (isolated PDFium service, temp files, expo-crypto). Loaded on first use, so importing this file never touches native code. */
-export async function createNativeEngines(timeoutMs?: number): Promise<AndroidEngines> {
-  const { nativeDeps } = await import('./native.ts');
-  return createAndroidEngines({ ...nativeDeps(), timeoutMs });
 }
