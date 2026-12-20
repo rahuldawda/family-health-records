@@ -23,3 +23,14 @@ Migration: `20261220190000_slice4_consent_withdrawal.sql` (PR S4-4) · Not here:
 ## Decided (team lead, 20 Dec 2026)
 A withdrawn profile stays visible only to the owner and its creator (`managed_by`; STORY-058 cell 14 unchanged). The owner, any caregiver, or whoever recorded the consent may **withdraw**.
 **Undo is limited to the owner and the creator**, so nobody undoes what they cannot see; any other caller gets `forbidden`. STORY-101 AC6 reads "the caregivers" as the creating caregiver.
+
+## Security review of PR #19 (20 Dec 2026): H2, L15 to L18
+- **H2, no handover of a withdrawn profile.** `create_invite` (claim branch) answers `handover_invalid` and `redeem_invite` (claim branch) answers `invite_unusable` when the profile's managed consent is withdrawn
+  (helper `app.managed_consent_live`, migration `20261220220000`; nobody can execute it). "Live" here means: the profile has no managed record at all (the bootstrap founder's pre-made profile, STORY-086 AC8),
+  or it has a live `managed_adult` or `parental` record. A child still waiting for approval is not blocked here; the `under_18` check answers it.
+  **S4-10 must pick the profiles to delete by their withdrawn consent (a `managed_adult` or `parental` record with `withdrawn_at` set and none live), not by `account_id is null`.** If a profile with a withdrawn consent
+  has an account anyway (it was handed over some other way), do not skip it silently: log the count only.
+- **L15.** The withdrawal sets `withdrawn_at = greatest(p_now, granted_at)`, so the check constraint can never fire with a whole row in the error. Undo records `granted_at = greatest(p_now, the withdrawn record's withdrawn_at)`.
+- **L16.** 20 withdrawals and 20 undos an hour per account (`rate_limit_hit`, keys `consent_withdraw:` and `consent_undo:`), checked after every other check; over the limit the function raises `rate_limited` (429).
+- **L17.** The activity log policy also requires that the reader can see the entry's profile (`profile_id is null` or the profiles policy lets the reader select it). Entries about a withdrawn profile are hidden from everyone but the owner and the creator, whatever the action.
+- **L18 (decided).** Undo is allowed for the owner, or for the profile's creator only while they are owner or caregiver. A creator demoted to member or viewer still sees the profile (STORY-058 cell 14) but gets `forbidden` on undo.

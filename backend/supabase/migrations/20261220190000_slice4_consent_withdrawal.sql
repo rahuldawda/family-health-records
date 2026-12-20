@@ -70,14 +70,21 @@ begin
   select c.id into v_record from public.consent_records c
    where c.subject_profile_id = p_profile_id and c.kind = v_kind and c.withdrawn_at is null
    order by c.granted_at desc, c.id desc limit 1;
+  -- 20 withdrawals an hour per account, after every other check (security review L16); over the limit nothing is written
+  if not public.rate_limit_hit(sha256(convert_to('consent_withdraw:' || p_actor::text, 'UTF8')), 20, 3600, p_now) then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
   if v_record is not null then
-    update public.consent_records set withdrawn_at = p_now
-     where subject_profile_id = p_profile_id and kind = v_kind and withdrawn_at is null;
+    -- greatest(): a clock earlier than granted_at (an undo and a withdrawal racing) must never trip the check constraint with a whole row in the error (L15)
+    with u as (
+      update public.consent_records set withdrawn_at = greatest(p_now, granted_at)
+       where subject_profile_id = p_profile_id and kind = v_kind and withdrawn_at is null
+      returning withdrawn_at)
+    select max(u.withdrawn_at) into v_t from u;
     delete from public.invites where claim_profile_id = p_profile_id and used_at is null;
     select p.group_id into v_group from public.profiles p where p.id = p_profile_id;
     insert into public.activity_log (group_id, actor_account_id, action, profile_id, consent_record_id, at)
-    values (v_group, p_actor, 'consent_withdraw', p_profile_id, v_record, p_now);
-    v_t := p_now;
+    values (v_group, p_actor, 'consent_withdraw', p_profile_id, v_record, v_t);
   else
     select max(c.withdrawn_at) into v_t from public.consent_records c where c.subject_profile_id = p_profile_id and c.kind = v_kind;
   end if;
@@ -90,7 +97,7 @@ grant execute on function public.withdraw_managed_consent(uuid, uuid, timestampt
 -- ---------- undo (AC10, AC11, AC14). Within 7 days of the withdrawal, writes a fresh consent record: same kind, capacity and text version, recorded again by
 -- the person who undoes it, under the creation rules (an adult: method oral or signed_form and the attestation; a child: method button and the attestation;
 -- the text version still published). The withdrawn record keeps its withdrawn_at. The profile row is not touched, so a child keeps the owner's approval.
--- Only the owner and the profile's creator (managed_by) may undo: they are the only ones who can still see it. Order after the shared checks: forbidden, not_withdrawn (a live record exists, nothing to undo), undo_expired (at or after t + 7 days), consent_missing.
+-- Only the owner, and the profile's creator (managed_by) while they are owner or caregiver now (the roles that may record consent; L18), may undo. Order after the shared checks: forbidden, not_withdrawn (a live record exists, nothing to undo), undo_expired (at or after t + 7 days), consent_missing.
 -- One `consent_undo` entry with the new record's id.
 create function public.undo_managed_consent_withdrawal(
   p_actor     uuid,
@@ -112,8 +119,11 @@ declare
   v_group uuid;
 begin
   -- team-lead decision, 20 Dec 2026: a withdrawn profile is visible only to the owner and its creator (STORY-058 cell 14), so only they may undo
-  if not exists (select 1 from public.profiles p where p.id = p_profile_id and p.managed_by = p_actor)
-     and not exists (select 1 from public.memberships m where m.account_id = p_actor and m.role = 'owner' and m.group_id = app.group_of(p_actor)) then
+  -- security review L18 (team lead, 20 Dec 2026): a creator demoted to member or viewer can still see the profile but may not undo
+  if not exists (select 1 from public.memberships m
+                  where m.account_id = p_actor and m.group_id = app.group_of(p_actor)
+                    and (m.role = 'owner'
+                         or (m.role = 'caregiver' and exists (select 1 from public.profiles p where p.id = p_profile_id and p.managed_by = p_actor)))) then
     raise exception 'forbidden' using errcode = 'P0001';
   end if;
   if exists (select 1 from public.consent_records c where c.subject_profile_id = p_profile_id and c.kind = v_kind and c.withdrawn_at is null) then
@@ -128,8 +138,12 @@ begin
      or not exists (select 1 from public.consent_text_versions v where v.kind = v_kind and v.text_version = v_last.text_version) then
     raise exception 'consent_missing' using errcode = 'P0001';
   end if;
+  -- the rate limit comes after every other check (L16)
+  if not public.rate_limit_hit(sha256(convert_to('consent_undo:' || p_actor::text, 'UTF8')), 20, 3600, p_now) then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
   insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
-  values (p_actor, p_profile_id, v_kind, v_last.capacity, v_last.text_version, p_method, p_now)
+  values (p_actor, p_profile_id, v_kind, v_last.capacity, v_last.text_version, p_method, greatest(p_now, v_last.withdrawn_at))
   returning id into v_new;
   select p.group_id into v_group from public.profiles p where p.id = p_profile_id;
   insert into public.activity_log (group_id, actor_account_id, action, profile_id, consent_record_id, at)
