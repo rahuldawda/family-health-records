@@ -4,6 +4,11 @@ Slice: 2 (Google sign-in, invite-only sign-up, app lock, consent), merged and de
 "the owner sets up the family" (invites with QR, roles and ownership transfer, managed and child profiles, handover,
 activity log); scope in docs/stories/TRACEABILITY.md.
 
+## Branch ledger (open PRs; update at every merge, see docs/team/TEAM_LEAD.md "Branches and PRs")
+| PR | Branch | Owner | Waiting for |
+| --- | --- | --- | --- |
+| [#13](https://github.com/rahuldawda/family-health-records/pull/13) | `feat/slice-1-skeleton-jgttrt` | team lead | slice 3: final green CI run, then merge (deploys the slice 3 backend) |
+
 ## Overnight plan (19 to 20 Dec 2026; the owner is away; for whichever session continues)
 Work in this order. Use one branch and one PR each, and merge each PR when all 8 required checks are green (0 approvals).
 Never push to `main`. Don't wait for the owner: decide routine things, and put real owner questions in the morning
