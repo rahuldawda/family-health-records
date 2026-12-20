@@ -1,0 +1,59 @@
+# STORY-101 AC9, AC10 on Android: the owner opens Nani's page from Family, reads the confirm screen, cancels, withdraws, sees the banner and Undo.
+# UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE4_ACCEPTANCE.md section S4-4, docs/design/mobile/family-setup.md (FS-5, FS-11).
+# Harness: `seed-family-managed` = the owner signed in (stand-in identity owner, FS-1 and CM-1 done) with a managed adult "Nani Withdraw" added by a caregiver (live consent).
+appId: dev.fhr.app
+name: STORY-101 withdraw a managed adult's consent
+tags:
+  - slice4
+  - pr
+---
+- launchApp:
+    clearState: true
+- openLink: "fhr-e2e://identity?name=owner"
+- tapOn:
+    id: signin-google
+- runFlow: subflows/open-family.yaml
+- tapOn: "Nani Withdraw"
+- assertVisible:
+    id: person-chip
+    text: "No phone"
+- assertNotVisible: "Show Doctor"
+- scrollUntilVisible:
+    element:
+      id: person-withdraw
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: person-withdraw
+# FS-11: the lines, in words, with the server's dates; Cancel changes nothing
+- assertVisible: "Withdraw Nani Withdraw's consent"
+- assertVisible: "Only do this if Nani Withdraw asked you to."
+- assertVisible: "Nani Withdraw's page will be hidden from the family right now."
+- assertVisible: ".*You can undo this until [0-9]{1,2} [A-Za-z]{3} 20[0-9]{2}, [0-9]{1,2}:[0-9]{2} (am|pm)\\..*"
+- assertVisible: ".*Every backup copy will be gone by.*"
+- tapOn:
+    id: withdraw-cancel
+- assertVisible:
+    id: person-withdraw
+- tapOn:
+    id: person-withdraw
+- tapOn:
+    id: withdraw-confirm
+- assertVisible: ".*page is hidden. You can undo this until [0-9]{1,2} [A-Za-z]{3} 20[0-9]{2}, [0-9]{1,2}:[0-9]{2} (am|pm)\\..*"
+- tapOn: "OK"
+# FS-5 while the 7 days run: banner and Undo, nothing else
+- assertVisible:
+    id: person-withdrawn-banner
+- assertVisible:
+    id: person-undo
+- assertNotVisible:
+    id: person-withdraw
+# Undo goes through the recording steps; leaving them changes nothing
+- tapOn:
+    id: person-undo
+- tapOn:
+    id: agree-back
+- assertVisible: "Nothing was changed. The withdrawal stands."
+- tapOn: "OK"
+- assertVisible:
+    id: person-undo

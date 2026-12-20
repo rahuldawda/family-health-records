@@ -115,7 +115,34 @@
       "declined": "Declined. Nothing was kept."
     },
     "loading": "Loading family...",
-    "loadFailed": "We could not load your family. Try again."
+    "loadFailed": "We could not load your family. Try again.",
+    "person": {
+      "relationship": "Relationship: {{value}}",
+      "noPermission": "You cannot see this page"
+    },
+    "withdraw": {
+      "row": "Withdraw consent",
+      "title": "Withdraw {{name}}'s consent",
+      "askedAdult": "Only do this if {{name}} asked you to.",
+      "askedChild": "Only do this if {{name}}'s parent or guardian asked you to.",
+      "hidden": "{{name}}'s page will be hidden from the family right now.",
+      "undoUntil": "You can undo this until {{date}}.",
+      "deleteBy": "After that, {{name}}'s reports and results will be deleted by {{date}}. Every backup copy will be gone by {{backup}}.",
+      "invite": "The invite for {{name}} will stop working.",
+      "cta": "Withdraw consent",
+      "working": "Withdrawing...",
+      "done": "{{name}}'s page is hidden. You can undo this until {{date}}.",
+      "chip": "Being deleted",
+      "banner": "Consent withdrawn. You can undo this until {{date}}.",
+      "undo": "Undo withdrawal",
+      "confirmNoUndo": "After this you will not see {{name}}'s page. Only the owner or the person who added {{name}} can undo this, until {{date}}.",
+      "doneNoUndo": "{{name}}'s page is hidden. Only the owner or the person who added {{name}} can undo this, until {{date}}.",
+      "undoExpired": "The time to undo has passed. {{name}}'s reports will be deleted.",
+      "undoAlready": "This withdrawal was already undone.",
+      "undoLeft": "Nothing was changed. The withdrawal stands.",
+      "bannerLate": "Consent withdrawn. Reports will be deleted by {{date}}.",
+      "cannot": "You cannot do this for {{name}}"
+    }
   },
   "activity": {
     "title": "Activity",
@@ -129,6 +156,8 @@
     "invite": "{{actor}} invited someone",
     "join": "{{actor}} joined",
     "handover": "{{actor}} took over their own profile",
+    "consentWithdraw": "{{actor}} withdrew consent for a person",
+    "consentUndo": "{{actor}} undid a withdrawal",
     "other": "{{actor}} made a change",
     "role": {
       "owner": "{{actor}} made {{name}} an owner",

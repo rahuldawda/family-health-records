@@ -9,7 +9,7 @@
 -- The wrapper is the only thing that binds: a handover invite made by calling create_invite directly is unbound (the protected slice 3 tests do that). Contract: docs/testing/SLICE3_ACCEPTANCE.md
 -- section 3.7 as amended by amend-handover-email.mjs. Uses the shared fixture.
 begin;
-select plan(61);
+select plan(62);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.h(t text) returns bytea language sql as $$ select sha256(convert_to(t, 'UTF8')) $$;
@@ -62,6 +62,9 @@ select is(pg_temp.hi('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000
 select is(pg_temp.hi('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'h-n', 'member', true, null, pg_temp.e('a@b.test')), 'handover_invalid', 'R13 no profile at all is handover_invalid (this function is only for handover)');
 select is(pg_temp.hi('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'h-k', 'member', true, '00000000-0000-0000-0000-0000000000ca', pg_temp.e('a@b.test')), 'under_18', 'R13 a child: under_18');
 select is(pg_temp.n_invites(), 1, 'R13 none of those refusals wrote an invite (only the first one exists)');
+-- STORY-101 H2: a handover invite for a profile whose managed consent is withdrawn (P_Y in the fixture) is refused, and writes nothing
+select is(pg_temp.hi('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'h-withdrawn', 'member', true, '00000000-0000-0000-0000-0000000000c8', pg_temp.e('yara@example.test')), 'handover_invalid', 'STORY-101 H2 a handover invite for a withdrawn profile (P_Y) is refused with handover_invalid');
+update public.consent_records set withdrawn_at = null where subject_profile_id = '00000000-0000-0000-0000-0000000000c8';  -- P_Y's consent is live again for the rest of this file (H2: a withdrawn profile cannot be handed over)
 select is(pg_temp.hi('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'h-null', 'member', true, '00000000-0000-0000-0000-0000000000c8', null), 'invalid_email', 'R13 a null hash is invalid_email');
 select is(pg_temp.hi('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'h-31', 'member', true, '00000000-0000-0000-0000-0000000000c8', '\x0102'::bytea), 'invalid_email', 'R13 a hash that is not 32 bytes is invalid_email');
 select is(pg_temp.hi('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'h-33', 'member', true, '00000000-0000-0000-0000-0000000000c8', pg_temp.e('a@b.test') || '\x00'::bytea), 'invalid_email', 'R13 nor 33');

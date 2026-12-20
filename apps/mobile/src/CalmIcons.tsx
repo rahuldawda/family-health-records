@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useColors } from './kit.tsx';
 
-export type CalmIconName = 'home' | 'reports' | 'trends' | 'settings' | 'look' | 'tick';
+export type CalmIconName = 'home' | 'reports' | 'trends' | 'settings' | 'look' | 'tick' | 'cloud_off';
 
 /** The drawing box of each icon in dp at size 1: the four tab icons are 32, the look and tick icons 24 (docs/design/mobile/calm-mode.md, "Icons"). */
-const BASE: Record<CalmIconName, number> = { home: 32, reports: 32, trends: 32, settings: 32, look: 24, tick: 24 };
+const BASE: Record<CalmIconName, number> = { home: 32, reports: 32, trends: 32, settings: 32, look: 24, tick: 24, cloud_off: 24 };
 
 /**
  * Calm Mode icons drawn from plain Views: no library, no font glyph, no text. One colour (the colour of the word beside them), hidden from TalkBack;
@@ -61,6 +61,15 @@ export function CalmIcon({ name, color, size }: { name: CalmIconName; color?: st
       <View style={abs(0, 0, 24, 24, { borderWidth: bw, borderColor: col, borderRadius: n(12), overflow: 'hidden' })}>
         <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: n(9), backgroundColor: col }} />
       </View>
+    );
+  } else if (name === 'cloud_off') {
+    // A cloud outline (a low rounded body and one bump) with a slash across it.
+    parts = (
+      <>
+        <View style={abs(2, 11, 20, 9, { borderWidth: bw, borderColor: col, borderRadius: n(4.5) })} />
+        <View style={abs(6, 4, 12, 12, { borderWidth: bw, borderColor: col, borderRadius: n(6) })} />
+        <View style={abs(10.5, -1, 3, 26, { backgroundColor: col, borderRadius: n(1), transform: [{ rotate: '-45deg' }] })} />
+      </>
     );
   } else {
     parts = <View style={abs(7, 1, 10, 18, { borderRightWidth: bw, borderBottomWidth: bw, borderColor: col, transform: [{ rotate: '45deg' }] })} />;
