@@ -270,3 +270,11 @@ docs/testing/s4-protected-amendments/amend-063-bool.mjs
 packages/core/test/STORY-096.logger.test.ts
 packages/core/test/STORY-096.no-console.test.ts
 packages/core/test/STORY-096.dependency-denylist.test.ts
+
+# S4-9 (STORY-087 owner export)
+packages/core/test/STORY-087.export-contents.test.ts
+packages/core/test/STORY-087.owner-export.test.ts
+packages/core/test/STORY-087.zip-archive.test.ts
+packages/core/test/helpers/export-world.ts
+apps/web/test/STORY-087.owner-export-menu.test.tsx
+apps/mobile/test/STORY-087.owner-export-menu.test.tsx
