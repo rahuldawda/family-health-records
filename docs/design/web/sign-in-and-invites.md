@@ -85,7 +85,7 @@ Page-level "no permission" for a signed-out visitor on any app URL: redirect to 
 
 ## Calm Mode on web
 
-SI-1, SI-2, SI-5 are built at the Calm scale for everyone (design-manager approved): `type.calm.*`, 64 px button, one button per screen. SI-7 to SI-9 do not exist in Calm Mode.
+SI-1, SI-2, SI-3, SI-4, SI-5 (sign-in again) and SI-6 are seen before the person has chosen a look, so they use the STANDARD scale for everyone: `type.body` (18 px), the Standard type tokens, 56 px main button, one main button per screen. No `.page-calm` class is used on them. Owner decision of 20 Dec 2026 ("option B"). Reason: no standard requires larger sizes (WCAG 2.2 sets no minimum text size; the WCAG 2.2 target minimum is 24 x 24 CSS px), text still scales with browser zoom to 200%, and the owner found the Calm sizes bigger than needed. This supersedes design review B5, which had asked the web to match mobile's Calm scale on these screens, and the earlier line "built at the Calm scale for everyone (design-manager approved)". A person who has chosen Calm and then sees SI-5 (session ended) still sees the Standard scale there, because the page is outside the app. SI-7 to SI-9 do not exist in Calm Mode.
 
 ## Zoom, motion, language
 
