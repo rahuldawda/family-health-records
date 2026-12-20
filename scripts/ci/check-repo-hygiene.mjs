@@ -2,12 +2,14 @@
 //  1. every path listed in the protected-tests list exists and is tracked (protected-test integrity);
 //  2. nothing under private-fixtures/, no environment file, no key or keystore file is tracked;
 //  3. every fixtures/**/expected.json carries "synthetic": true (TEST_STRATEGY section 13);
-//  4. README.md is about this project: it names every package (apps/*, packages/*, ops, backend/supabase)
+//  4. migration file names: 14-digit versions, no two files with the same version (scripts/ci/check-migrations.mjs);
+//  5. README.md is about this project: it names every package (apps/*, packages/*, ops, backend/supabase)
 //     and is no longer the starter-kit text, so it can't drift silently as the layout grows.
 // Usage: node scripts/ci/check-repo-hygiene.mjs [--root <dir>]
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { checkAgainstBase, checkMigrations } from './check-migrations.mjs';
 
 const LIST = '.claude/protected-tests.txt';
 const rootArg = process.argv.indexOf('--root');
@@ -40,6 +42,11 @@ for (const f of tracked) {
     } catch { errors.push(`fixture expected.json is not valid JSON: ${f}`); }
   }
 }
+
+errors.push(...checkMigrations(tracked.filter((f) => /^backend\/supabase\/migrations\/[^/]+$/.test(f))));
+const order = checkAgainstBase(root, execFileSync);
+errors.push(...order.errors);
+for (const w of order.warnings) console.warn(`::warning title=Migration order::${w}`);
 
 // Docs consistency rather than security, but cheap, and this job runs on every PR.
 const readmePath = resolve(root, 'README.md');

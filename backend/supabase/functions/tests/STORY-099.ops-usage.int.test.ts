@@ -13,11 +13,11 @@ beforeAll(() => {
 const post = (headers: Record<string, string>) => fetch(`${url}/functions/v1/ops-usage`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: '{}' });
 
 describe('STORY-099 ops-usage contract', () => {
-  it('STORY-099 AC6 POST with the job secret returns 200 and exactly {"db_bytes": <positive integer>}', async () => {
+  it('STORY-099 AC6 POST with the job secret returns 200 and {"db_bytes": <positive integer>} with the documents totals beside it (slice 4)', async () => {
     const res = await post({ 'x-job-secret': jobSecret });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { db_bytes?: unknown };
-    expect(Object.keys(body)).toEqual(['db_bytes']);
+    expect(Object.keys(body).sort()).toEqual(['b2_docs_bytes', 'db_bytes', 'r2_bytes']);
     expect(Number.isInteger(body.db_bytes)).toBe(true);
     expect(body.db_bytes).toBeGreaterThan(0);
   });

@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
+// FHR_PREVIEW_PORT: scripts/ci/test-local.sh gives each worktree its own preview port; CI leaves it unset.
+const PREVIEW_PORT = Number(process.env.FHR_PREVIEW_PORT ?? PORT);
 const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -15,7 +17,7 @@ export default defineConfig({
   retries: Number(process.env.FHR_RETRIES ?? 0),
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    baseURL: `http://127.0.0.1:${PREVIEW_PORT}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -32,7 +34,7 @@ export default defineConfig({
   // CI builds in its own step first, so only the preview server starts here.
   webServer: {
     command: isCI ? 'pnpm run preview' : 'pnpm run build && pnpm run preview',
-    url: `http://127.0.0.1:${PORT}`,
+    url: `http://127.0.0.1:${PREVIEW_PORT}`,
     reuseExistingServer: !isCI,
     timeout: 120_000,
   },
