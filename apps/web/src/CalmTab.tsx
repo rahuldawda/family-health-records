@@ -4,7 +4,7 @@ import type { CalmTabName } from './CalmShell.tsx';
 import { PageTitle } from './Heading.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading or load-failure state. Calm type and 64 px buttons come from the page's look. */
-export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error'; role: RoleWord; onRetry?: () => void }) {
+export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; role: RoleWord; onRetry?: () => void }) {
   const { t } = useTranslation();
   const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
   return (
@@ -18,6 +18,8 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
           <button type="button" className="btn btn-primary" data-testid="calm-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
+      {/* Offline with nothing loaded (the web keeps no copy): the banner says so; no error and no Try again. */}
+      {p.status === 'offline' ? <p>{t('calm.tab.nothingSaved')}</p> : null}
       {p.status === 'empty' ? (
         <>
           <p>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</p>

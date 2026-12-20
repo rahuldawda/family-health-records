@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
@@ -15,10 +15,18 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
     setState(fam ? { k: 'ok', role: fam.role } : { k: 'error' });
   }, [api, getToken]);
   // Loads once when the shell opens; the first state is "loading".
-  useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => { void load(); }, [load]);
+  // Back online after a failed load: load again by itself, once per return (not in a loop while the server keeps failing).
+  const wasOnline = useRef(p.online);
+  useEffect(() => {
+    const returned = p.online && !wasOnline.current;
+    wasOnline.current = p.online;
+    if (returned && state.k === 'error') { setState({ k: 'loading' }); void load(); }
+  }, [p.online, state.k, load]);
+  const status = state.k === 'ok' ? 'empty' : state.k === 'error' && !p.online ? 'offline' : state.k;
   return (
     <CalmShell tab={p.tab} online={p.online}>
-      <CalmTab tab={p.tab} status={state.k === 'ok' ? 'empty' : state.k} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+      <CalmTab tab={p.tab} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
     </CalmShell>
   );
 }
