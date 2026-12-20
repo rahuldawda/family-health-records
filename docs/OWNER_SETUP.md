@@ -66,6 +66,7 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `B2_DOCS_BUCKET` | `documents-overflow` (or with your prefix) | backblaze.com → **Buckets** → the bucket name. Create it as Private with default encryption on | Slice 4 |
 | `B2_S3_ENDPOINT` | `s3.us-west-004.backblazeb2.com` (yours may differ) | Buckets → the bucket → "Endpoint" | Slice 4 |
 | `B2_REGION` | `us-west-004` (yours may differ) | The middle part of the endpoint | Slice 4 |
+| `R2_ROUTING_THRESHOLD_BYTES` | `9000000000` | You type it exactly: new documents go to R2 until about 9 GB is used, then to the B2 bucket. It must be at most 10000000000 (the R2 free tier). **Until it and the eight R2 and B2 values above are set, every upload and download answers 503 "try again later"** (the functions refuse to run on a guess). Optional, leave unset for now: `MAX_UPLOAD_BYTES` (largest file allowed; unset means no limit) | Slice 4 |
 
 ## 2. GitHub variables (safe to publish)
 Where: github.com → the repository → **Settings → Secrets and variables → Actions → Variables tab → New repository

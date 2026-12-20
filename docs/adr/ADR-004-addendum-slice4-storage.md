@@ -1,7 +1,7 @@
 # ADR-004 addendum: slice 4 signed links, routing and expiry (PR S4-7)
 
 Status: **Proposed** (draft by backend-engineer, 20 Dec 2026; the team lead accepts) · Amends ADR-004 · Stories: STORY-063 AC1-9, STORY-099 AC1-5, STORY-070 AC2 · Migration:
-`20261220210000_slice4_storage.sql` · Contract: `docs/testing/SLICE4B_ACCEPTANCE.md` section S4-7 · Depends on S4-3 (`documents`, the insert policies, the triggers).
+`20261221030000_slice4_storage.sql` · Contract: `docs/testing/SLICE4B_ACCEPTANCE.md` section S4-7 · Depends on S4-3 (`documents`, the insert policies, the triggers).
 
 ## Decisions
 - **Functions.** `create-upload`, `complete-upload`, `sign-download` run with the **caller's JWT** for every read and insert of `documents` and `profiles` (row-level security decides;
