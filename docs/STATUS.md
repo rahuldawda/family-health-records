@@ -109,6 +109,10 @@ Don't try workarounds for missing access.
    The undo deadline now shows the date and the time in India time (compliance M3, done in this PR). Still before that
    release: the owner and counsel decide what record of a withdrawal is kept after deletion (compliance H2; recommendation:
    a minimal pseudonymised record for a fixed period), and S4-10 picks profiles to delete by their withdrawn consent.
+   S4-10 condition (security M6, re-review of PR #19): consent records cascade away with the recorder's account, so a
+   withdrawn profile could later look "never withdrawn". Before S4-10 or STORY-088 account deletion, store the withdrawal
+   on the profile (e.g. `profiles.consent_withdrawn_at`, set by withdraw, cleared by undo), use it in
+   `app.managed_consent_live` and the S4-10 selection, and add the pgTAP cell from docs/security/reviews/slice-4-s4-4.md.
 4. **Doctor Mode when the app lock is off** (touches OD-004). Security recommends that leaving Doctor Mode always
    asks for the phone's screen lock, even with the app lock off. Recommendation: yes. The test currently pins
    "leaving is immediate"; changing it is a small slice 7 change.
