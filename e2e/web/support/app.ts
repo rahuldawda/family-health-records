@@ -40,3 +40,18 @@ export async function expectNoAxeViolations(page: Page, label: string): Promise<
 }
 
 export const inviteUrl = (token: string) => `/join#t=${token}`;
+
+/** STORY-100 FS-1 "About you": the first screen after joining. The name is prefilled by the app; this types a date of birth of an adult (default 12 3 1980)
+ *  and presses Continue. With `keyboard: true` it uses focus and Enter only (the keyboard-only spec). Test ids: SLICE3_ACCEPTANCE.md section 6. */
+export async function completeAboutYou(page: Page, o: { day?: string; month?: string; year?: string; keyboard?: boolean } = {}): Promise<void> {
+  await expect(page.getByTestId('about-you-title')).toBeVisible();
+  const parts: Array<[string, string]> = [['about-day', o.day ?? '12'], ['about-month', o.month ?? '3'], ['about-year', o.year ?? '1980']];
+  for (const [id, value] of parts) {
+    const box = page.getByTestId(id);
+    if (o.keyboard) await box.focus();
+    await box.fill(value);
+  }
+  const go = page.getByTestId('about-continue');
+  await expect(go).not.toHaveAttribute('aria-disabled', 'true');
+  if (o.keyboard) { await go.focus(); await page.keyboard.press('Enter'); } else await go.click();
+}

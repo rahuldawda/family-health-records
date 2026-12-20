@@ -6,7 +6,7 @@
 import { expect, test } from '@playwright/test';
 import { NOTHING_NEW, counts, freshFamily, newInvite } from '../support/flow.ts';
 import { IDENTITIES } from '../support/standin-oidc.ts';
-import { db, expectNoAxeViolations, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
+import { completeAboutYou, db, expectNoAxeViolations, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
 
 test.describe.configure({ mode: 'serial' });
 const sister = IDENTITIES.sister!.email;
@@ -108,6 +108,7 @@ test.describe('STORY-091 consent screens before sign-in (web)', () => {
     await page.getByTestId('consent-next').click();
     expect(google.calls()).toBe(0);
     await page.getByTestId('consent-acknowledge').click();
+    await completeAboutYou(page); // STORY-100: FS-1 comes first after joining
     await expect(page.getByTestId('home-title')).toBeVisible();
     expect(google.calls()).toBe(1);
     expect(await db().rows(`select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${sister}'`)).toEqual([['2']]);

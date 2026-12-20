@@ -65,6 +65,9 @@ set local role service_role;
 select lives_ok($$select public.redeem_invite(sha256(convert_to('tok-sister', 'UTF8')), '00000000-0000-0000-0000-0000000000a2', 'privacy-5a5a5a5a', 'family-9f9f9f9f', 'button', '2026-12-19 12:05:00+00')$$, 'STORY-091 AC4 redeem_invite runs for the sister');
 select lives_ok($$select public.redeem_invite(sha256(convert_to('tok-brother', 'UTF8')), '00000000-0000-0000-0000-0000000000a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'button', '2026-12-19 12:05:00+00')$$, 'STORY-091 AC4 redeem_invite runs for the brother');
 reset role;
+-- STORY-100 (slice 3, S3-Q8 option A): every account in this test has confirmed an adult date of birth, so the age gate is open for the checks below
+update public.profiles set date_of_birth = '1980-01-01' where account_id is not null;
+update public.accounts set age_confirmed_at = '2026-12-01 09:00:00+00';
 select is((select count(*)::int from public.consent_records where account_id = '00000000-0000-0000-0000-0000000000a2'), 2, 'STORY-091 AC4 exactly two consent records');
 select is((select array_agg(kind order by kind) from public.consent_records where account_id = '00000000-0000-0000-0000-0000000000a2'), array['family_visibility', 'privacy_notice'], 'STORY-091 AC4 only privacy_notice and family_visibility are written (no parental or managed_adult)');
 select is((select text_version from public.consent_records where account_id = '00000000-0000-0000-0000-0000000000a2' and kind = 'privacy_notice'), 'privacy-5a5a5a5a', 'STORY-091 AC4 the privacy_notice record holds the text version the user saw');

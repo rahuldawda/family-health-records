@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { NOTHING_NEW, counts, freshFamily, joinThroughFlow, newInvite } from '../support/flow.ts';
 import { IDENTITIES } from '../support/standin-oidc.ts';
-import { db, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
+import { completeAboutYou, db, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeEach(async ({ browserName }) => {
@@ -61,6 +61,7 @@ test.describe('STORY-091 keyboard-only (web)', () => {
     expect(google.calls()).toBe(0);
     await tabTo(page, 'consent-acknowledge');
     await page.keyboard.press('Enter');
+    await completeAboutYou(page, { keyboard: true }); // STORY-100: FS-1 comes first after joining
     await expect(page.getByTestId('home-title')).toBeVisible();
     expect(google.calls()).toBe(1);
     expect(await db().rows(`select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${IDENTITIES.sister!.email}'`)).toEqual([['2']]);

@@ -52,7 +52,8 @@ tags:
     id: home-title
 - tapOn:
     id: consent-acknowledge
-# Google (stand-in) -> claim -> hook -> redeem -> in the family
+# Google (stand-in) -> claim -> hook -> redeem -> FS-1 About you (STORY-100) -> in the family
+- runFlow: subflows/about-you.yaml
 - assertVisible:
     id: home-title
     text: "Family Health Records"
