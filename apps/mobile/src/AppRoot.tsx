@@ -10,6 +10,7 @@ import {
   CONSENT_VERSIONS, accountIdFromToken, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
+import { log } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -107,10 +108,10 @@ export function AppRoot() {
   const handleUrl = useCallback((url: string, kind: 'initial' | 'event') => {
     // The literal flag lets Metro drop these branches, and the stand-in code with them, from every build that is not the E2E build.
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') {
+      // The logger keeps a code only: the reason the link was or was not accepted. No origin, path or token reaches the log (STORY-096).
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const line = (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).describeLink(kind, url, inviteOrigins);
-      // eslint-disable-next-line no-console
-      console.log(line);
+      const reason = (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).linkReason(url, inviteOrigins);
+      log(kind === 'initial' ? 'link_initial' : 'link_event', { errorCode: reason });
     }
     if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
@@ -241,7 +242,7 @@ export function AppRoot() {
     const done = (value: PreviewValue) => { if (live) setInvite((cur) => withPreview(cur, seq, value)); };
     const diag = (result: string, status: number) => {
       // E2E build only (literal flag, stripped from release builds). Never the token.
-      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') console.warn(`invite: preview result=${result} status=${status}`); // eslint-disable-line no-console
+      if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') log('invite_preview', { errorCode: result, count: status });
     };
     // The preview must answer within 10 s; a hang is a failed check, never an offer to join.
     const timeout = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), 10_000));

@@ -5,6 +5,10 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 import fhr from './packages/i18n/src/eslint/index.ts';
 
+// Where printing is the job: tests, scripts, CLIs, e2e and ops. And the two logger modules, the only product files that may print.
+const PRINT_OK = ['{**/test,**/tests,**/scripts,ops,e2e}/**/*.{ts,tsx,js,mjs,cjs}', '**/*.{test,spec,config}.{ts,tsx,js,mjs,cjs}'];
+const LOGGER_FILES = ['packages/core/src/logger.ts', 'backend/supabase/functions/_shared/log.ts'];
+
 export default tseslint.config(
   {
     ignores: [
@@ -34,15 +38,26 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      // CLAUDE.md: no health data in logs. App and package code log through a logger, not console.
+      // CLAUDE.md, STORY-096 AC1: no health data in logs. App and package code logs through the logger, never `console`. Every use of the `console`
+      // global is refused (an alias, a destructured method, a callback, an object value), and so is `globalThis.console` and its relatives.
       'no-console': 'error',
+      'no-restricted-globals': ['error', { name: 'console', message: 'Log through the logger (packages/core/src/logger.ts), never console (STORY-096).' }],
+      'no-restricted-properties': ['error', ...['globalThis', 'window', 'self', 'global'].map((object) => ({ object, property: 'console', message: 'Log through the logger, never console (STORY-096).' }))],
     },
   },
   {
-    // Scripts, tests and CLIs may print. Globs name code extensions so ESLint never tries to
-    // parse the .sql, .yaml or .json files that sit in the same folders.
-    files: ['{**/test,**/scripts,ops,e2e}/**/*.{ts,tsx,js,mjs,cjs}', '**/*.{test,spec,config}.{ts,tsx,js,mjs,cjs}'],
-    rules: { 'no-console': 'off' },
+    // In product code an inline comment cannot switch the console rules off (the processor blanks blanket and console directives before linting).
+    // Other rules' directives (react-hooks and so on) still work.
+    files: ['apps/**/*.{ts,tsx,js,jsx,mjs,cjs}', 'packages/**/*.{ts,tsx,js,jsx,mjs,cjs}', 'backend/supabase/functions/**/*.{ts,tsx,js,mjs,cjs}'],
+    ignores: [...PRINT_OK, ...LOGGER_FILES],
+    plugins: { fhr },
+    processor: 'fhr/no-console-bypass',
+  },
+  {
+    // Scripts, tests and CLIs may print, and so may the two logger modules (the only product files that do). Globs name code extensions so ESLint never
+    // tries to parse the .sql, .yaml or .json files that sit in the same folders.
+    files: [...PRINT_OK, ...LOGGER_FILES],
+    rules: { 'no-console': 'off', 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
   },
   {
     // Test doubles may use `any` for mocked shapes, and mocks keep the real signature's parameters.
