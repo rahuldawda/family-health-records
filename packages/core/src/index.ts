@@ -45,3 +45,6 @@ export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mod
 export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log } from './logger.ts';
 export * from './extraction/index.ts';
 export * from './insights/index.ts';
+
+export { createZipArchive, ExportError, ownerExportOffered, runExport, ZipError } from './export/index.ts';
+export type { ArchiveWriter, ExportMe, ExportPorts, ExportResult, ExportScope } from './export/index.ts';

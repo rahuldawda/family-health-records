@@ -1,0 +1,157 @@
+// STORY-087 (S4-9): "Download my data" and the owner's "Export everything I can see". Built on the device from reads the account may already make (RLS decides what
+// the ports return; this module narrows further, never widens) and signed links, one file at a time, as a stream. It makes no request of its own: every read,
+// link, download, log entry and byte written goes through a port. Nothing here logs a name, id or value: only registered event codes. Contract: docs/testing/s4/S4-9.md.
+import { todayInIndia } from '../age.ts';
+import type { ArchiveWriter } from './zip.ts';
+
+export type { ArchiveWriter } from './zip.ts';
+export { createZipArchive, ZipError } from './zip.ts';
+
+export type ExportScope = 'mine' | 'family';
+export type ExportErrorCode = 'offline' | 'owner_only' | 'log_failed' | 'archive_too_large' | 'failed';
+
+export class ExportError extends Error {
+  readonly code: ExportErrorCode;
+  constructor(code: ExportErrorCode) { super(code); this.name = 'ExportError'; this.code = code; }
+}
+
+/** The family export is offered to the owner only. Anything else, including an unknown role, is not. The routine checks the role again from the server. */
+export const ownerExportOffered = (role: unknown): boolean => role === 'owner';
+
+export interface ExportMe { accountId: string; role: string; groupId: string; ownProfileId: string | null; displayName: string; email: string }
+interface Profile { id: string; group_id: string; full_name: string; [k: string]: unknown }
+interface Doc { id: string; profile_id: string; uploaded_by: string | null; doc_type: string; doc_date: string | null; mime_type: string; deleted_at: string | null; object_key?: unknown; storage_provider?: unknown; sha256?: unknown; [k: string]: unknown }
+interface Value { id: string; profile_id: string; [k: string]: unknown }
+interface Activity { id: string; group_id: string; actor_account_id: string | null; [k: string]: unknown }
+
+export interface ExportPorts {
+  source: {
+    me(): Promise<ExportMe>;
+    profiles(): Promise<Profile[]>;
+    documents(): Promise<Doc[]>;
+    labValues(): Promise<Value[]>;
+    activity(): Promise<Activity[]>;
+    fileLink(documentId: string): Promise<string | null>;
+  };
+  openFile(url: string): Promise<AsyncIterable<Uint8Array>> | AsyncIterable<Uint8Array>;
+  writer: ArchiveWriter;
+  onProgress(p: { done: number; total: number }): void;
+  recordExport(scope: 'family'): Promise<void>;
+  log(event: string, fields?: Record<string, unknown>): void;
+  now(): Date;
+}
+
+export interface ExportResult { files: number; missing: { document_id: string }[] }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EXT: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const MAX_ENTRIES = 65_535;
+const enc = new TextEncoder();
+const json = (v: unknown) => enc.encode(`${JSON.stringify(v, null, 2)}\n`);
+
+function readme(scope: ExportScope, date: string, missing: number): string {
+  const lines = [
+    scope === 'family' ? 'Family Health Records: the family export' : 'Family Health Records: your data',
+    `Made on ${date}, on your own device. It was not stored on our servers.`,
+    '',
+    scope === 'family'
+      ? 'This file holds the whole family\'s health records, everything the owner can see. Keep it private: store it in a safe place, ideally encrypted, and share it with no one.'
+      : 'This file holds your own health records. Keep it private.',
+    '',
+    'Files',
+    '- README.txt: this page.',
+    '- account.json: your account details.',
+    '- membership.json: your place in the family and your role.',
+    scope === 'family' ? '- profiles.json: every person of the family.' : '- profile.json: your own profile.',
+    ...(scope === 'mine' ? ['- documents-for-others.json: reports you added for other people: only the type, the date and the person\'s name.'] : []),
+    '- documents.json: the details of each report (type, date, lab or hospital, doctor).',
+    '- documents/<profile id>/<document id>.<pdf|jpg|png|webp>: each report as it was stored.',
+    '- lab_values.json: every test result. verification_status says whether a person confirmed it. source_deleted is true when the report it came from was deleted; the result was kept.',
+    '- activity.json: ' + (scope === 'family' ? 'the family\'s activity log.' : 'what you did in the app.'),
+    '- missing.json: reports whose file could not be fetched' + (missing > 0 ? ` (${missing} missing this time; try again).` : ' (none this time).'),
+    '',
+    'Not included: reports in the Trash, storage details, other families, and anything the app keeps only to run (sign-in sessions, settings).',
+    ...(scope === 'mine' ? ['Reports other people added for themselves are not in this file.'] : []),
+  ];
+  return lines.join('\n') + '\n';
+}
+
+const isOffline = (e: unknown) => e instanceof TypeError;
+
+export async function runExport(scope: ExportScope, ports: ExportPorts): Promise<ExportResult> {
+  const { source, writer } = ports;
+  const started = ports.now().getTime();
+  const fail = async (code: ExportErrorCode): Promise<never> => {
+    ports.log('export.failed', { errorCode: code });
+    try { await writer.abort(); } catch { /* the archive is already unusable */ }
+    throw new ExportError(code);
+  };
+  const reading = async <T>(p: Promise<T>): Promise<T> => { try { return await p; } catch (e) { return fail(isOffline(e) ? 'offline' : 'failed'); } };
+
+  const me = await reading(source.me());
+  if (scope === 'family' && !ownerExportOffered(me.role)) return fail('owner_only');
+
+  const [allProfiles, allDocs, allValues, allActivity] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity()]));
+  const profiles = allProfiles.filter((p) => p.group_id === me.groupId);
+  const inGroup = new Set(profiles.map((p) => p.id));
+  const own = me.ownProfileId;
+  const live = allDocs.filter((d) => inGroup.has(d.profile_id) && !d.deleted_at);
+  const docs = scope === 'family' ? live : live.filter((d) => d.profile_id === own);
+  const values = allValues.filter((v) => inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own));
+  const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' || a.actor_account_id === me.accountId));
+  const names = new Map(profiles.map((p) => [p.id, p.full_name]));
+
+  if (docs.length + 10 > MAX_ENTRIES) return fail('archive_too_large');
+
+  if (scope === 'family') {
+    try { await ports.recordExport('family'); } catch { return fail('log_failed'); }
+  }
+  ports.log('export.started', { count: docs.length });
+
+  const strip = ({ object_key: _k, storage_provider: _p, sha256: _h, ...rest }: Doc) => rest;
+  const missing: { document_id: string }[] = [];
+  let files = 0;
+  try {
+    await writer.add('account.json', json({ id: me.accountId, display_name: me.displayName, email: me.email }));
+    await writer.add('membership.json', json({ group_id: me.groupId, role: me.role, own_profile_id: own }));
+    if (scope === 'family') await writer.add('profiles.json', json(profiles));
+    else {
+      await writer.add('profile.json', json(profiles.find((p) => p.id === own) ?? null));
+      const others = live.filter((d) => d.uploaded_by === me.accountId && d.profile_id !== own)
+        .map((d) => ({ doc_type: d.doc_type, doc_date: d.doc_date, profile_name: names.get(d.profile_id) ?? '' }));
+      await writer.add('documents-for-others.json', json(others));
+    }
+    await writer.add('documents.json', json(docs.map(strip)));
+    await writer.add('lab_values.json', json(values));
+    await writer.add('activity.json', json(activity));
+
+    let done = 0;
+    for (const d of docs) {
+      const ext = EXT[d.mime_type];
+      let stream: AsyncIterable<Uint8Array> | null = null;
+      if (ext && UUID.test(d.id) && UUID.test(d.profile_id)) {
+        try {
+          const url = await source.fileLink(d.id);
+          if (url) stream = await ports.openFile(url);
+        } catch { stream = null; }
+      }
+      if (stream) {
+        await writer.add(`documents/${d.profile_id}/${d.id}.${ext}`, stream);
+        files += 1;
+      } else {
+        missing.push({ document_id: d.id });
+        ports.log('export.file_missing');
+      }
+      done += 1;
+      ports.onProgress({ done, total: docs.length });
+    }
+
+    await writer.add('missing.json', json(missing));
+    await writer.add('README.txt', enc.encode(readme(scope, todayInIndia(ports.now()), missing.length)));
+    await writer.close();
+  } catch (e) {
+    return fail(isOffline(e) ? 'offline' : 'failed');
+  }
+  ports.log('export.finished', { count: files, durationMs: Math.max(0, ports.now().getTime() - started) });
+  return { files, missing };
+}

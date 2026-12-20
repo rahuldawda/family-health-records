@@ -1,6 +1,6 @@
 {
-  "events": ["link_received", "invite_preview", "supabase_env_missing", "view_log_failed", "session.refresh", "session.refused", "session.offline", "session.revoke_failed", "session.signed_out"],
+  "events": ["link_received", "invite_preview", "supabase_env_missing", "view_log_failed", "session.refresh", "session.refused", "session.offline", "session.revoke_failed", "session.signed_out", "export.started", "export.finished", "export.file_missing", "export.failed"],
   "errorCodes": [
-    "ok", "origin_not_allowed", "path_not_join", "token_in_query_only", "no_fragment_token", "token_not_43_base64url", "not_a_url", "timeout", "network", "rate_limited", "invite_unusable", "build_env_not_set"
+    "ok", "origin_not_allowed", "path_not_join", "token_in_query_only", "no_fragment_token", "token_not_43_base64url", "not_a_url", "timeout", "network", "rate_limited", "invite_unusable", "build_env_not_set", "offline", "owner_only", "log_failed", "archive_too_large", "failed"
   ]
 }
