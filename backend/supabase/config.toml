@@ -542,3 +542,18 @@ entrypoint = "./functions/save-about-you/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/get-about-you/index.ts"
+
+[functions.create-profile]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/create-profile/index.ts"
+
+[functions.approve-child-profile]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/approve-child-profile/index.ts"
+
+[functions.decline-child-profile]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/decline-child-profile/index.ts"

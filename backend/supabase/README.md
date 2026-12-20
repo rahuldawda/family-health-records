@@ -33,6 +33,12 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   call returns `under_18` after deleting everything about the person (a handed-over profile is detached, not deleted). Security fixes: invites are
   limited to 20 an hour per account (429 `rate_limited`) and 20 open per family (409 `too_many_open_invites`); `service_role` can only SELECT and
   INSERT on `activity_log`; `create-invite` answers with `Cache-Control: no-store`.
+- Slice 3 (PR 4): people without a login. `public.create_managed_profile` (profile and consent record in one transaction; adult: `managed_adult`,
+  `oral` or `signed_form`; under 18 in India: `parental`, `button`; a child made by the owner is approved at once, by a caregiver it waits),
+  `approve_child_profile`, `decline_child_profile` (deletes the profile and its consent record, nothing else), `managed_profile_status`; the
+  `profiles` SELECT policy through `app.managed_profile_visible` (creator and owner always; others while a live consent exists, a child also needs
+  approval). Edge Functions `create-profile`, `approve-child-profile`, `decline-child-profile`. `seed.sql` now also holds the two draft texts
+  `managed-985a8bdb` and `parental-2ce4c48d` (local and CI only).
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
