@@ -1,14 +1,19 @@
 // STORY-072 on the web (web-qa): CM-1 after FS-1, saving the choice, switching in Settings without a reload, the saved look on a second browser, and
 // the offline edge case. Contract and test ids: docs/testing/SLICE4_ACCEPTANCE.md section S4-1.
 // Needs local Supabase, the stand-in and the slice 2 env, like the other specs. Synthetic people only.
-// Until the "harness amendment" in SLICE4_ACCEPTANCE.md is applied, seedFamily leaves every member at CM-1 (ui_mode_chosen_at is null): that is what these specs use.
+// With the harness amendment (docs/testing/s4-protected-amendments/amend-look-harness.mjs) every seeded or joined account starts as "chosen", so the older flows pass; these specs reset that.
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { beginSignIn, must, newSessionAs, seedFamily, signInAs, type Family } from './support/family.ts';
-import { chooseLook, chooseLookSql, lookRow, pageMode } from './support/look.ts';
+import { chooseLook, chooseLookSql, lookRow, pageMode, unchooseLookSql } from './support/look.ts';
 
 let fam: Family;
-test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member', 'viewer']); });
+test.beforeEach(async () => {
+  requireEnv();
+  fam = await seedFamily(db(), ['member', 'viewer']);
+  // the harness trigger (amend-look-harness.mjs) makes every new account "chosen"; these specs start from the real first-time state
+  for (const r of ['owner', 'member', 'viewer'] as const) await db().exec(unchooseLookSql(must(fam, r).userId));
+});
 const uid = (role: 'owner' | 'member' | 'viewer') => must(fam, role).userId;
 
 test.describe('STORY-072 choose Calm or Standard (web)', () => {
