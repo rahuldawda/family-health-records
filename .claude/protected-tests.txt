@@ -308,3 +308,12 @@ packages/core/test/STORY-017.loinc.test.ts
 packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
+
+# S5-0b app shell seams (STORY-096, 093, 078)
+packages/core/test/STORY-096.error-code.test.ts
+apps/web/test/STORY-096.error-boundary.test.tsx
+apps/mobile/test/STORY-096.error-boundary.test.tsx
+backend/supabase/functions/tests/STORY-096.error-mapping.int.test.ts
+apps/web/test/STORY-093.home-slots.test.tsx
+apps/mobile/test/STORY-093.home-slots.test.tsx
+apps/mobile/test/STORY-078.secure-screens-slices-5-6.test.ts
