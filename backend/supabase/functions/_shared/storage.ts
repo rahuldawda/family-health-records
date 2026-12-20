@@ -92,7 +92,7 @@ export async function asUser<T>(token: string, method: 'GET' | 'POST', path: str
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
-  let parsed: unknown = null;
+  let parsed: unknown;
   try { parsed = text === '' ? null : JSON.parse(text); } catch { parsed = null; }
   if (!res.ok) {
     const e = (parsed ?? {}) as { code?: unknown; message?: unknown };

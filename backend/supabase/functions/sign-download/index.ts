@@ -27,6 +27,8 @@ Deno.serve(authedPost(async (userId, req) => {
   } catch (e) { return e instanceof StorageConfigError ? fail(503, 'try_again_later') : fail(500, 'server_error'); }
 
   const logged = await rpc('log_document_view', { p_actor: userId, p_document_id: doc.id });
-  if (logged.error) console.error('view_log_failed'); // counted without ids (STORY-070 edge case)
+  // A fixed word only: no ids, no row data (STORY-070 edge case; the view is still served and the failure is counted in the function log).
+  // eslint-disable-next-line no-console
+  if (logged.error) console.error('view_log_failed');
   return reply(200, { url, expires_in: cfg.ttl });
 }));
