@@ -57,7 +57,7 @@ revoke all on function public.create_handover_invite(uuid, uuid, bytea, text, bo
 grant execute on function public.create_handover_invite(uuid, uuid, bytea, text, boolean, uuid, bytea, timestamptz) to service_role;
 
 -- prepare-invite asks this before it writes a claim: true when the invite holds no email hash (every ordinary invite) or the hash is the one given.
--- An unknown token answers true: prepare_invite_claim then reports the invite as unusable itself, so this adds no hint.
+-- A null or malformed hash never matches a bound invite. An unknown token answers true: prepare_invite_claim then reports the invite as unusable itself, so this adds no hint.
 create function public.invite_email_matches(p_token_hash bytea, p_email_hmac bytea)
 returns boolean
 language sql
@@ -65,7 +65,9 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((select i.handover_email_hmac is null or i.handover_email_hmac = p_email_hmac
+  -- an unbound invite: true; a bound one: only an exact 32-byte match (a null or short hash is no match, never null); an unknown token: true
+  select coalesce((select case when i.handover_email_hmac is null then true
+                               else coalesce(p_email_hmac is not null and octet_length(p_email_hmac) = 32 and i.handover_email_hmac = p_email_hmac, false) end
                      from public.invites i where i.token_hash = p_token_hash), true)
 $$;
 revoke all on function public.invite_email_matches(bytea, bytea) from public, anon, authenticated;
