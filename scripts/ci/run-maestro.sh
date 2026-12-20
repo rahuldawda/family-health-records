@@ -248,34 +248,40 @@ if [ "${MODE}" = "english" ]; then
   fi
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   export FLOW_TIMEOUT=120
-  # Design evidence, not a test: screenshots of the synthetic home screen for the design review
-  # (light, dark, 200% font). They hold no data. Failures here never fail the job. They are taken only
-  # if the device really is in English, so no file is ever labelled English when it is not.
-  en_locale="$(current_locale)"
-  # The readable screens (sign-in, invite, consent), three variants; settings are restored after each. Never fails the job.
-  # This seeds the database, so the pseudo boot re-seeds member sister (it does).
-  if [ "${en_locale}" = "en-rUS" ] \
-    || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
-    {
-      design_screens "scale1-light"
-      adb shell settings put system font_scale 2.0; design_screens "scale2-light"; adb shell settings put system font_scale 1.0
-      adb shell cmd uimode night yes; design_screens "scale1-dark"; adb shell cmd uimode night no
-    } || echo "::warning title=Design screens failed::the design screenshot step failed; the job is not affected."
-    adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
-    adb shell cmd uimode night no > /dev/null 2>&1 || true
-  fi
-  if [ "${en_locale}" = "en-rUS" ] \
-    || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
-    {
-      relaunch; shoot_secure "secure-home-light"
-      adb shell cmd uimode night yes; relaunch; shoot_secure "secure-home-dark"
-      adb shell settings put system font_scale 2.0; relaunch; shoot_secure "secure-home-dark-font200"
-      adb shell cmd uimode night no; relaunch; shoot_secure "secure-home-light-font200"
-    } || true
-    adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
-    adb shell cmd uimode night no > /dev/null 2>&1 || true
+  # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
+  # run with the box ticked, or the nightly (ci.yml sets DESIGN_SCREENS=1). They added about 2.5 min to the PR run.
+  if [ "${DESIGN_SCREENS:-}" = "1" ]; then
+    # Design evidence, not a test: screenshots of the synthetic home screen for the design review
+    # (light, dark, 200% font). They hold no data. Failures here never fail the job. They are taken only
+    # if the device really is in English, so no file is ever labelled English when it is not.
+    en_locale="$(current_locale)"
+    # The readable screens (sign-in, invite, consent), three variants; settings are restored after each. Never fails the job.
+    # This seeds the database, so the pseudo boot re-seeds member sister (it does).
+    if [ "${en_locale}" = "en-rUS" ] \
+      || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
+      {
+        design_screens "scale1-light"
+        adb shell settings put system font_scale 2.0; design_screens "scale2-light"; adb shell settings put system font_scale 1.0
+        adb shell cmd uimode night yes; design_screens "scale1-dark"; adb shell cmd uimode night no
+      } || echo "::warning title=Design screens failed::the design screenshot step failed; the job is not affected."
+      adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+      adb shell cmd uimode night no > /dev/null 2>&1 || true
+    fi
+    if [ "${en_locale}" = "en-rUS" ] \
+      || { [ -z "${en_locale}" ] && [[ "$(adb shell getprop ro.product.locale | tr -d '\r')" == en-US* ]]; }; then
+      {
+        relaunch; shoot_secure "secure-home-light"
+        adb shell cmd uimode night yes; relaunch; shoot_secure "secure-home-dark"
+        adb shell settings put system font_scale 2.0; relaunch; shoot_secure "secure-home-dark-font200"
+        adb shell cmd uimode night no; relaunch; shoot_secure "secure-home-light-font200"
+      } || true
+      adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+      adb shell cmd uimode night no > /dev/null 2>&1 || true
+    else
+      echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
+    fi
   else
-    echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
+    echo "design screenshots not requested (DESIGN_SCREENS is not 1)"
   fi
   bash scripts/ci/timing.sh mark "design screenshots"
   exit 0
@@ -316,6 +322,7 @@ elif [ "${got}" != "${want}" ]; then
   echo "::warning title=Pseudo-locale not applied after reboot::expected ${want}, got ${got:-nothing reported}."
 else
   adb shell input keyevent 82 > /dev/null 2>&1 || true # dismiss a keyguard if one shows
+  warm_up_driver # the warm-up at the top ran before the reboot, which killed the driver it started
   sleep 10 # settle time for Maestro's on-device driver (run 50501125931 died in 3 s without it)
   # The flow signs in as sister, so she must be a joined member (the English boot ends with her joined; this re-seeds in case
   # anything reset the database in between).
@@ -330,7 +337,7 @@ else
     quarantine_result="FAIL (FLOW)"
     echo "::warning title=Pseudo-locale assertion failed::STORY-093 on Android failed an assertion (not the harness). Open an issue (see issue #3)."
   fi
-  shoot_secure "secure-home-en-XA"
+  if [ "${DESIGN_SCREENS:-}" = "1" ]; then shoot_secure "secure-home-en-XA"; fi
 fi
 echo "QUARANTINED (issue #3): ${quarantine_result}"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then

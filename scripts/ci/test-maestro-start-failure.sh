@@ -21,8 +21,13 @@ expect "failure with a reason in the attribute, 2 s"       no-retry "${d}/reason
 expect "failure with no message, 2 s (driver never started)" retry  "${d}/empty-body.xml" 2
 expect "failure with an empty message attribute, 2 s"      retry    "${d}/empty-attr.xml" 2
 expect "failure with only an empty CDATA, 2 s"             retry    "${d}/empty-cdata.xml" 2
-expect "failure with no message but 10 s long"             no-retry "${d}/empty-body.xml" 10
-expect "failure with no message but 56 s long"             no-retry "${d}/empty-body.xml" 56
+# wall clock includes Maestro's start-up: the flow's own time in the XML decides (run 50581779581: 2 s of flow, about 30 s of wall clock)
+expect "failure with no message, flow 2 s, wall clock 30 s"  retry    "${d}/empty-body.xml" 30
+printf '<testsuites><testsuite name="s"><testcase id="x" time="10"><failure></failure></testcase></testsuite></testsuites>\n' > "${d}/empty-10s.xml"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="56"><failure></failure></testcase></testsuite></testsuites>\n' > "${d}/empty-56s.xml"
+expect "failure with a reason, flow 2 s, wall clock 30 s"    no-retry "${d}/reason-body.xml" 30
+expect "failure with no message but the flow took 10 s"    no-retry "${d}/empty-10s.xml" 10
+expect "failure with no message but the flow took 56 s"    no-retry "${d}/empty-56s.xml" 56
 expect "XML missing, 2 s (driver never started)"           retry    "${d}/missing.xml" 2
 expect "XML missing, 30 s"                                 no-retry "${d}/missing.xml" 30
 expect "XML without any failure element, 2 s (unclear)"    no-retry "${d}/no-failure.xml" 2
