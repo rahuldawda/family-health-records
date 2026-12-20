@@ -29,7 +29,7 @@ Where the project is: see [docs/STATUS.md](docs/STATUS.md). Slice 1, the walking
 | `ops/` | `@fhr/ops`: the scheduled jobs' scripts (keep-alive, backup, restore test, usage, purge) and the deploy smoke check |
 | `e2e/` | Playwright web tests and Maestro Android flows |
 | `fixtures/` | Synthetic lab-report fixtures and their generator (never real reports) |
-| `scripts/ci/` | CI helpers: secret scan, repo hygiene, licence check, 16 KB alignment check, Maestro runner, timing |
+| `scripts/ci/` | CI helpers: affected-only job selection (`changes.mjs`), secret scan, repo hygiene, licence check, 16 KB alignment check, Maestro runner, timing |
 | `docs/` | Requirements, decisions, architecture, stories, tests, security, compliance, operations |
 
 ## Getting started
