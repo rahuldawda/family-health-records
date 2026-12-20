@@ -20,22 +20,29 @@ $$;
 revoke all on function public.storage_bytes_in_use(text) from public, anon, authenticated;
 grant execute on function public.storage_bytes_in_use(text) to service_role;
 
--- ---------- complete-upload asks, with the caller's own JWT, whether the caller may add to a document (the same rule as the insert policies); the Edge Function then
--- checks the object. Answers false for a document that does not exist or is in another family.
-create function public.can_i_write_document(p_document_id uuid)
+-- ---------- no row can claim more than 5 GiB (the S3 single-PUT limit): a claimed size feeds the routing measure, and a number near 2^53 would make every upload answer 503
+-- (security review M1). Today's largest legitimate value, the owner's cap and the 64 MiB hash limit, are far below it.
+alter table public.documents add constraint documents_size_bytes_max check (size_bytes <= 5368709120);
+
+-- ---------- complete-upload asks, with the caller's own JWT, whether the caller may finish an upload: the person who started it, or the owner, and in both cases only for a
+-- profile they may still write for (security review L1). Answers false for a document that does not exist or is in another family.
+create function public.can_i_complete_upload(p_document_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select app.can_write_document(p_document_id)
+  select exists (select 1 from public.documents d
+                  where d.id = p_document_id and app.can_write_profile(d.profile_id)
+                    and (d.uploaded_by = (select auth.uid()) or (select app.my_role()) = 'owner'))
 $$;
-revoke all on function public.can_i_write_document(uuid) from public, anon;
-grant execute on function public.can_i_write_document(uuid) to authenticated;
+revoke all on function public.can_i_complete_upload(uuid) from public, anon;
+grant execute on function public.can_i_complete_upload(uuid) to authenticated;
 
 -- ---------- complete-upload: the object was checked, now the row is ready. Only an `uploading` row changes, and only its status. Returns false when nothing changed
--- (already ready, or no such row), so the function can answer idempotently. service_role only: validated here, so no constraint can fire with a row in the message.
+-- (already ready, no such row, or older than 24 hours: the nightly expiry may already be deleting its object, security review L2), so the function can answer. service_role only:
+-- validated here, so no constraint can fire with a row in the message.
 create function public.mark_upload_ready(p_document_id uuid)
 returns boolean
 language plpgsql
@@ -46,7 +53,7 @@ as $$
 declare
   v_n integer;
 begin
-  update public.documents set status = 'ready' where id = p_document_id and status = 'uploading';
+  update public.documents set status = 'ready' where id = p_document_id and status = 'uploading' and created_at > now() - interval '24 hours';
   get diagnostics v_n = row_count;
   return v_n = 1;
 end

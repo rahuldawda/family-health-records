@@ -7,7 +7,18 @@ import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/aut
 import { asUser, isProvider, link, settings, StorageConfigError } from '../_shared/storage.ts';
 
 const hex = (b: ArrayBuffer): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
-const HASH_LIMIT = (() => { const v = Deno.env.get('COMPLETE_HASH_MAX_BYTES'); return v && /^[0-9]+$/.test(v) ? Number(v) : 64 * 1024 * 1024; })();
+
+/** The first bytes a file of each allowed type starts with (security review L3). A mismatch is the same 409 as a wrong hash. */
+function startsLike(mime: string, b: Uint8Array): boolean {
+  const at = (off: number, sig: number[]): boolean => sig.every((v, i) => b[off + i] === v);
+  switch (mime) {
+    case 'application/pdf': return at(0, [0x25, 0x50, 0x44, 0x46, 0x2d]); // %PDF-
+    case 'image/jpeg': return at(0, [0xff, 0xd8, 0xff]);
+    case 'image/png': return at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case 'image/webp': return at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50]); // RIFF....WEBP
+    default: return false;
+  }
+}
 
 Deno.serve(authedPost(async (_userId, req) => {
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')![1]!;
@@ -21,28 +32,36 @@ Deno.serve(authedPost(async (_userId, req) => {
   if (got.code !== null) return fail(500, 'server_error');
   const doc = got.data?.[0];
   if (!doc || !isProvider(doc.storage_provider)) return fail(404, 'not_found');
-  const may = await asUser<boolean>(token, 'POST', 'rpc/can_i_write_document', { p_document_id: doc.id });
+  // only the uploader or the owner may finish an upload (security review L1); anyone else who can see the document gets 403
+  const may = await asUser<boolean>(token, 'POST', 'rpc/can_i_complete_upload', { p_document_id: doc.id });
   if (may.code !== null) return fail(500, 'server_error');
   if (may.data !== true) return fail(403, 'forbidden');
   if (doc.status === 'ready') return reply(200, { status: 'ready' });
 
   try {
     const head = await fetch(await link(doc.storage_provider, 'HEAD', doc.object_key, cfg.ttl), { method: 'HEAD' });
-    if (head.status === 404 || head.status === 403) return fail(409, 'upload_invalid');
-    if (!head.ok) return fail(503, 'try_again_later');
+    if (head.status === 404) return fail(409, 'upload_invalid');
+    if (!head.ok) return fail(503, 'try_again_later'); // a refusal by the provider (403: credentials, clock) is our problem, not a bad file (security review I6)
     const sizeNow = Number(head.headers.get('content-length'));
     const type = (head.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
-    if (!Number.isSafeInteger(sizeNow) || sizeNow !== Number(doc.size_bytes) || type !== doc.mime_type || sizeNow > HASH_LIMIT) return fail(409, 'upload_invalid');
+    if (!Number.isSafeInteger(sizeNow) || sizeNow !== Number(doc.size_bytes) || type !== doc.mime_type || sizeNow > cfg.hashLimitBytes) return fail(409, 'upload_invalid');
     const obj = await fetch(await link(doc.storage_provider, 'GET', doc.object_key, cfg.ttl));
     if (obj.status === 404) return fail(409, 'upload_invalid');
     if (!obj.ok) return fail(503, 'try_again_later');
+    if (Number(obj.headers.get('content-length')) !== sizeNow) return fail(409, 'upload_invalid'); // checked before the body is held in memory (security review I5)
     const bytes = await obj.arrayBuffer();
-    if (bytes.byteLength !== Number(doc.size_bytes) || hex(await crypto.subtle.digest('SHA-256', bytes)) !== doc.sha256) return fail(409, 'upload_invalid');
-  } catch (e) {
-    return e instanceof StorageConfigError ? fail(503, 'try_again_later') : fail(503, 'try_again_later');
+    if (bytes.byteLength !== Number(doc.size_bytes) || !startsLike(doc.mime_type, new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)))
+        || hex(await crypto.subtle.digest('SHA-256', bytes)) !== doc.sha256) return fail(409, 'upload_invalid');
+  } catch {
+    return fail(503, 'try_again_later');
   }
 
   const done = await rpc<boolean>('mark_upload_ready', { p_document_id: doc.id });
   if (done.error) return fail(500, 'server_error');
+  if (done.data !== true) {
+    // nothing changed: either it became ready a moment ago, or the nightly expiry window has closed (security review L2)
+    const again = await asUser<Array<{ status: string }>>(token, 'GET', `documents?id=eq.${doc.id}&select=status`);
+    return again.data?.[0]?.status === 'ready' ? reply(200, { status: 'ready' }) : fail(409, 'upload_invalid');
+  }
   return reply(200, { status: 'ready' });
 }));

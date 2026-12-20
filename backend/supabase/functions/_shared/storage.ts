@@ -18,9 +18,15 @@ export interface StorageSettings {
   ttl: number;
   /** R2 routing threshold in bytes. Required: the default lives only in packages/core (STORY-099 AC4), so a function without it fails closed. */
   thresholdBytes: number;
-  /** The largest file create-upload accepts, if the owner has set one (S4-Q6 is undecided: unset means no cap). */
-  maxUploadBytes: number | null;
+  /** The largest file create-upload accepts: the smaller of MAX_UPLOAD_BYTES (the owner's cap, S4-Q6 undecided, unset means none) and hashLimitBytes. */
+  maxUploadBytes: number;
+  /** The largest object complete-upload can hash inside an Edge Function: COMPLETE_HASH_MAX_BYTES, never above 64 MiB (security review I5). */
+  hashLimitBytes: number;
 }
+
+/** The R2 free tier in bytes (ADR-004; checked 19 Dec 2026 at https://developers.cloudflare.com/r2/pricing/): a routing threshold above it would spend money. Mirrors packages/core. */
+const R2_FREE_BYTES = 10_000_000_000;
+const HASH_LIMIT_CEILING = 64 * 1024 * 1024;
 
 const DIGITS = /^[0-9]+$/;
 
@@ -30,21 +36,31 @@ export function settings(): StorageSettings {
   if (!Number.isSafeInteger(ttl) || ttl < 1 || ttl > 300) throw new StorageConfigError('ttl');
   const th = env('R2_ROUTING_THRESHOLD_BYTES');
   const thresholdBytes = th !== undefined && DIGITS.test(th) ? Number(th) : Number.NaN;
-  if (!Number.isSafeInteger(thresholdBytes)) throw new StorageConfigError('threshold');
+  if (!Number.isSafeInteger(thresholdBytes) || thresholdBytes > R2_FREE_BYTES) throw new StorageConfigError('threshold');
+  const hl = env('COMPLETE_HASH_MAX_BYTES');
+  let hashLimitBytes = HASH_LIMIT_CEILING;
+  if (hl !== undefined) {
+    if (!DIGITS.test(hl) || !Number.isSafeInteger(Number(hl)) || Number(hl) < 1 || Number(hl) > HASH_LIMIT_CEILING) throw new StorageConfigError('hash_limit');
+    hashLimitBytes = Number(hl);
+  }
   const mx = env('MAX_UPLOAD_BYTES');
-  let maxUploadBytes: number | null = null;
+  let maxUploadBytes = hashLimitBytes;
   if (mx !== undefined) {
     if (!DIGITS.test(mx) || !Number.isSafeInteger(Number(mx)) || Number(mx) < 1) throw new StorageConfigError('max');
-    maxUploadBytes = Number(mx);
+    maxUploadBytes = Math.min(Number(mx), hashLimitBytes);
   }
-  return { ttl, thresholdBytes, maxUploadBytes };
+  return { ttl, thresholdBytes, maxUploadBytes, hashLimitBytes };
 }
 
 interface Target { scheme: 'https' | 'http'; host: string; bucket: string; region: string; accessKeyId: string; secretAccessKey: string }
 
+/** True only for the local and CI stacks, whose API URL is plain http. Cleartext endpoints and the R2 endpoint override are allowed only there (security review L4). */
+const localStack = (): boolean => (env('SUPABASE_URL') ?? '').toLowerCase().startsWith('http://');
+
 function endpoint(raw: string): { scheme: 'https' | 'http'; host: string } {
   const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   const u = new URL(withScheme);
+  if (u.protocol === 'http:' && !localStack()) throw new StorageConfigError('cleartext');
   return { scheme: u.protocol === 'http:' ? 'http' : 'https', host: u.host };
 }
 
@@ -52,18 +68,21 @@ function endpoint(raw: string): { scheme: 'https' | 'http'; host: string } {
 function target(p: Provider): Target {
   const need = (n: string): string => { const v = env(n); if (!v) throw new StorageConfigError('missing'); return v; };
   if (p === 'r2') {
-    const e = env('R2_S3_ENDPOINT') ?? `https://${need('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`; // R2_S3_ENDPOINT: the CI emulator only
+    const override = env('R2_S3_ENDPOINT'); // the CI emulator only: refused unless the stack itself is local
+    if (override !== undefined && !localStack()) throw new StorageConfigError('override');
+    const e = override ?? `https://${need('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`;
     return { ...endpoint(e), bucket: need('R2_BUCKET'), region: env('R2_REGION') ?? 'auto', accessKeyId: need('R2_ACCESS_KEY_ID'), secretAccessKey: need('R2_SECRET_ACCESS_KEY') };
   }
   return { ...endpoint(need('B2_S3_ENDPOINT')), bucket: need('B2_DOCS_BUCKET'), region: need('B2_REGION'), accessKeyId: need('B2_DOCS_KEY_ID'), secretAccessKey: need('B2_DOCS_APPLICATION_KEY') };
 }
 
 /** One presigned URL for an object. The object key is the random `documents.object_key`; nothing about the file is in the URL. */
-export async function link(p: Provider, method: 'GET' | 'PUT' | 'HEAD' | 'DELETE', objectKey: string, ttl: number, query?: Record<string, string>): Promise<string> {
+/** `headers` are signed: the client must send exactly these (an upload link signs content-length and content-type, ADR-004 decision 2.5). */
+export async function link(p: Provider, method: 'GET' | 'PUT' | 'HEAD' | 'DELETE', objectKey: string, ttl: number, query?: Record<string, string>, headers?: Record<string, string>): Promise<string> {
   const t = target(p);
   return await presign({
     method, scheme: t.scheme, host: t.host, path: `/${t.bucket}/${objectKey}`, region: t.region,
-    accessKeyId: t.accessKeyId, secretAccessKey: t.secretAccessKey, expires: ttl, now: new Date(), query,
+    accessKeyId: t.accessKeyId, secretAccessKey: t.secretAccessKey, expires: ttl, now: new Date(), query, headers,
   });
 }
 

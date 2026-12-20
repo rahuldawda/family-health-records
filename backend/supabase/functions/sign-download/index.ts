@@ -18,6 +18,13 @@ Deno.serve(authedPost(async (userId, req) => {
   const doc = got.data?.[0];
   if (!doc || doc.status !== 'ready' || !isProvider(doc.storage_provider)) return fail(404, 'not_found');
 
+  // 300 links an hour per account (security review M2; THREAT_MODEL F5): each call is an invocation and a log row. Over the limit: 429 and no `view` entry.
+  const keyBytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`sign_download:${userId}`)));
+  const key = `\\x${Array.from(keyBytes, (x) => x.toString(16).padStart(2, '0')).join('')}`;
+  const within = await rpc<boolean>('rate_limit_hit', { p_key_hash: key, p_limit: 300, p_window_seconds: 3600 });
+  if (within.error || typeof within.data !== 'boolean') return fail(500, 'server_error');
+  if (!within.data) return fail(429, 'rate_limited');
+
   let url: string;
   try {
     url = await link(doc.storage_provider, 'GET', doc.object_key, cfg.ttl, {
