@@ -55,7 +55,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `public.request_leave(actor, now)` (a second ask while one is pending returns the same id; the owner gets `owner_must_transfer`; five new asks a day per
   person) and `public.decide_leave(actor, request_id, approve, now)` (only the owner of that family; another family's request is `not_found`; `not_pending`
   when already decided). An approval calls the S4-6 move and writes one `leave` entry (ids only) in the old family, in one transaction. Edge Functions
-  `request-leave` `{}` and `decide-leave` `{request_id, approve}`. A pending request disappears when the person leaves the family by any route.
+  `request-leave` `{}` and `decide-leave` `{request_id, approve}`. A pending request disappears when the person leaves the family by any route. `cancel_leave(actor, now)` / Edge Function `cancel-leave` `{}` deletes the caller's own pending request (200 `{ok: true}`, 409 `not_pending`).
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
