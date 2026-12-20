@@ -91,6 +91,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             <Body>{t('consent.what.b1')}</Body><Body>{t('consent.what.b2')}</Body><Body>{t('consent.what.b3')}</Body><Body>{t('consent.what.b4')}</Body><Body>{t('consent.what.b5')}</Body>
             <Body>{t('consent.what.why')}</Body>
             <Body>{t('consent.what.promise')}</Body>
+            <Body>{t('consent.what.adults')}</Body>
           </>
         ) : null}
         {step === 'family_visibility' ? (
