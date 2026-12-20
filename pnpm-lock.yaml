@@ -425,6 +425,12 @@ importers:
       '@cantoo/pdf-lib':
         specifier: 2.11.1
         version: 2.11.1(html-entities@2.6.0)
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       qr:
         specifier: 0.7.2
         version: 0.7.2
@@ -432,9 +438,6 @@ importers:
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
-      pdfjs-dist:
-        specifier: 6.5.438
-        version: 6.5.438
       typescript:
         specifier: 6.0.3
         version: 6.0.3

@@ -319,6 +319,19 @@ docs/testing/s4-protected-amendments/amend-068-offline-scope.mjs
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql
 
+# S5-A3 web engines, active content removed (STORY-001, 006)
+packages/core/test/STORY-006.strip-active-content.test.ts
+packages/core/test/golden/STORY-006.optimise-strip-active-content.test.ts
+packages/core/test/helpers/pdf-scan.ts
+fixtures/hostile/hostile-pdfs.mjs
+apps/web/test/STORY-001.pdfjs-config.test.ts
+apps/web/test/STORY-006.hasher.test.ts
+e2e/web/STORY-001-dist-scan.spec.ts
+
+# S5-A3 web e2e, hostile PDFs and real headers (STORY-001)
+e2e/support/headers-server.ts
+e2e/web/STORY-001-upload-file.spec.ts
+e2e/web/STORY-001-headers-server.spec.ts
 # S5-A1 marker matching and units (STORY-016, 017, 018)
 packages/core/test/STORY-016.marker-matching.test.ts
 packages/core/test/STORY-016.dictionary-schema.test.ts
@@ -328,4 +341,7 @@ packages/core/test/STORY-017.loinc.test.ts
 packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
+docs/testing/s5-protected-amendments/amend-001-report-fixtures.mjs
+docs/testing/s5-protected-amendments/amend-a3-dist-scan-parser.mjs
+docs/testing/s5-protected-amendments/amend-artefact-marker-canary.mjs
 docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
