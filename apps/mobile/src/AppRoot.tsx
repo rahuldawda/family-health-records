@@ -7,7 +7,7 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, todayInIndia, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, syncGroupMembership, todayInIndia, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
@@ -21,13 +21,14 @@ import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } 
 import { LockScreen } from './LockScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
+import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
 import { screenAfterSignedOut } from './auth-route.ts';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { SettingsLoading, TabBar } from './kit.tsx';
-import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, groupStore, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -75,6 +76,21 @@ export function AppRoot() {
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
+  // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
+  // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
+  const syncGroup = useCallback(async () => {
+    await syncGroupMembership({
+      load: groupStore.load, save: groupStore.save, clear: groupStore.clear,
+      accountId: async () => { const tk = await accessToken(); return tk ? accountIdFromToken(tk) : null; },
+      readState: async () => {
+        const r = await familyApi.loadGroupState(await accessToken());
+        if (!r.ok) throw new Error('not read');
+        return r.state;
+      },
+      signOut: async () => { await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('removed'); },
+      now: () => new Date().toISOString(),
+    });
+  }, [setIn]);
   const leaveInvite = useCallback(() => { setInvite(clearInvite); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
 
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
@@ -109,14 +125,14 @@ export function AppRoot() {
     const token = await accessToken();
     const r = token ? await familyApi.getAboutYou(token) : null;
     if (!r || !r.ok) { setGate({ failed: true }); return; }
-    if (r.about.confirmed) { setScreen('home'); return; }
+    if (r.about.confirmed) { setScreen('home'); void syncGroup(); return; }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
     setAbout({
       name: r.about.fullName, handover: parts !== null, status: 'idle',
       date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
     });
     setScreen('aboutYou');
-  }, []);
+  }, [syncGroup]);
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
@@ -179,6 +195,12 @@ export function AppRoot() {
     });
     return () => sub.remove();
   }, [lock]);
+
+  // The phone checks its family again whenever the app comes back to the front.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && signedInRef.current) void syncGroup(); });
+    return () => sub.remove();
+  }, [syncGroup]);
 
   // Told before the first tap: when the lock screen opens, check whether the phone still has a screen lock. Only 'none' means it has not;
   // an unknown level is never read as "no lock".
@@ -313,6 +335,8 @@ export function AppRoot() {
     body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
+  } else if (screen === 'removed') {
+    body = <RemovedScreen onOk={() => setScreen('signin')} />;
   } else if (screen === 'inviteOnly') {
     body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
   } else if (screen === 'useInvite') {
