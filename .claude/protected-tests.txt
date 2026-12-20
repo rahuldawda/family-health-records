@@ -341,6 +341,30 @@ packages/core/test/STORY-017.loinc.test.ts
 packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
+
+# S5-A2 parser, confidence, routing, goldens (STORY-012, 013, 015, 016, 017, 018, 096)
+packages/core/test/STORY-012.row-parse.test.ts
+packages/core/test/STORY-012.value-shape.test.ts
+packages/core/test/STORY-012.confidence-model.test.ts
+packages/core/test/STORY-013.routing.test.ts
+packages/core/test/helpers/page.ts
+packages/core/test/golden/harness.ts
+packages/core/test/golden/STORY-012.extraction.test.ts
+packages/core/test/golden/STORY-012.confidence-calibration.test.ts
+packages/core/test/golden/STORY-016.marker-matching.test.ts
+packages/core/test/golden/STORY-017.units.test.ts
+packages/core/test/golden/STORY-018.context-matching.test.ts
+packages/core/test/golden/STORY-015.source-location.test.ts
+packages/core/test/golden/STORY-096.log-capture.test.ts
+docs/testing/s5-protected-amendments/amend-a2-harness-eval-option.mjs
+
+# S5-A2 number grouping (STORY-012)
+packages/core/test/STORY-012.number-grouping.test.ts
+
+# S5-A2 clinical review cases (STORY-012)
+packages/core/test/STORY-012.clinical-60.test.ts
+docs/testing/s5-protected-amendments/amend-a2-log-capture-io.mjs
+docs/testing/s5-protected-amendments/amend-a2-units-bounds.mjs
 docs/testing/s5-protected-amendments/amend-001-report-fixtures.mjs
 docs/testing/s5-protected-amendments/amend-a3-dist-scan-parser.mjs
 docs/testing/s5-protected-amendments/amend-artefact-marker-canary.mjs
