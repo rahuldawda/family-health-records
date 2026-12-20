@@ -21,6 +21,7 @@ import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } 
 import { LockScreen } from './LockScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
+import { authResultFromError } from './auth-error.ts';
 import { screenAfterSignedOut } from './auth-route.ts';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
@@ -35,9 +36,7 @@ const accessToken = async () => (await supabase.auth.getSession()).data.session?
 const authPort: AuthPort = {
   async signInWithIdToken(i) {
     const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: i.token, nonce: i.nonce });
-    if (!error) return { ok: true };
-    if (error.name === 'AuthRetryableFetchError') throw new TypeError('fetch failed'); // core reads a thrown network error as "offline"
-    return { ok: false, error: { message: error.message, status: error.status } };
+    return authResultFromError(error); // a real network failure throws (core reads it as "offline"); a server answer, including a 5xx, is a failure
   },
 };
 
