@@ -68,6 +68,12 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `B2_REGION` | `us-west-004` (yours may differ) | The middle part of the endpoint | Slice 4 |
 | `R2_ROUTING_THRESHOLD_BYTES` | `9000000000` | You type it exactly: new documents go to R2 until about 9 GB is used, then to the B2 bucket. It must be at most 10000000000 (the R2 free tier). **Until it and the eight R2 and B2 values above are set, every upload and download answers 503 "try again later"** (the functions refuse to run on a guess). Optional, leave unset for now: `MAX_UPLOAD_BYTES` (largest file allowed; unset means no limit) | Slice 4 |
 
+**Deleted-account markers (slice 4, `process-deletions`).** When an account is deleted for good, the nightly job writes a tiny marker, `tombstones/<account id>.json` (the account id and the time, nothing else), to the **`db-backups`** bucket, so that a restored backup can be cleaned again. Three more Supabase secrets:
+- `B2_TOMBSTONE_BUCKET`: `db-backups` (or with your prefix), the same bucket as the backups.
+- `B2_TOMBSTONE_KEY_ID` and `B2_TOMBSTONE_APPLICATION_KEY`: a Backblaze application key restricted to that bucket that can **write** (list and write is enough; no read, no delete). It is a different key from the documents key. The console may offer only "Read and Write"; if so, ask the team lead for the checked command-line command, as for the backup key (section 3).
+- A lifecycle rule that deletes `tombstones/` objects 30 days after they are written, so a marker lives exactly as long as the backups it protects. Whether B2 lifecycle rules can be limited to a prefix (a "fileNamePrefix" in the rule) is **UNVERIFIED**: the Backblaze lifecycle-rules page could not be opened on 21 Dec 2026. Check it when you set the rule; if a rule cannot be scoped to `tombstones/`, tell the team lead before turning it on, because an unscoped rule would also delete the backups on its own schedule.
+Until these three are set, the job cannot write a marker and so deletes no account (it answers 500 `deletion_incomplete` and keeps the account for the next night).
+
 ### 1a. Bucket CORS rule (both document buckets; slice 4)
 
 Without this, uploads from the **web app** fail in the browser (the Android app is not subject to CORS). Do it once on each of the R2 bucket (`R2_BUCKET`) and the B2 bucket (`B2_DOCS_BUCKET`).

@@ -7,11 +7,12 @@
 -- (which the under-18 refusal and the orphan clean-up still rely on) finds nothing left to take.
 alter table public.consent_records alter column account_id drop not null;
 
--- ---------- the request. No privilege for any client; the functions below are the only way in. account_id has no foreign key: the row outlives the account (AC9) and is nulled when it is completed.
+-- ---------- the request. No privilege for any client; the functions below are the only way in. The row outlives the account (AC9): purge_account sets account_id to null when it completes the request,
+-- and the key (on delete set null) does the same for a cancelled one when its account is deleted. The key also lets the test harness's `truncate ... accounts cascade` clear the table between tests.
 -- The row keeps requested_at, due_by, completed_at, cancelled_at and channel, and nothing that could name the person (decision Q4).
 create table public.deletion_requests (
   id           uuid primary key default gen_random_uuid(),
-  account_id   uuid,
+  account_id   uuid references public.accounts (id) on delete set null,
   requested_at timestamptz not null default now(),
   due_by       timestamptz not null,
   completed_at timestamptz,
@@ -91,6 +92,8 @@ begin
      where account_id = v_uid and kind in ('privacy_notice', 'family_visibility') and withdrawn_at is null;
     insert into public.deletion_requests (account_id, requested_at, due_by, channel) values (v_uid, now(), now() + interval '30 days', p_channel) returning * into v_req;
   end if;
+  -- signed out on every device: the refresh tokens go, so no session can be renewed (the access token in hand dies within the hour and, with the consent withdrawn, reads nothing meanwhile)
+  delete from auth.refresh_tokens where user_id::text = v_uid::text;
   return jsonb_build_object('requested_at', v_req.requested_at, 'cancel_until', v_req.requested_at + interval '7 days',
                             'delete_by', v_req.requested_at + interval '23 days', 'backups_gone_by', v_req.requested_at + interval '30 days');
 end
@@ -279,3 +282,22 @@ as $$
 $$;
 revoke all on function public.deletions_overdue(timestamptz) from public, anon, authenticated;
 grant execute on function public.deletions_overdue(timestamptz) to service_role;
+
+-- ---------- a person who has asked to delete the account sees no family data, their own membership row included (AC12). Cancelling brings the row back (the consent is not restored).
+create function app.my_deletion_open()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.deletion_requests r where r.account_id = (select auth.uid()) and r.completed_at is null and r.cancelled_at is null)
+$$;
+revoke all on function app.my_deletion_open() from public, anon;
+grant execute on function app.my_deletion_open() to authenticated;
+
+drop policy memberships_select_own_or_group on public.memberships;
+create policy memberships_select_own_or_group on public.memberships
+  for select to authenticated
+  using ((account_id = (select auth.uid()) and (select app.my_age_gate_open()) and not (select app.my_deletion_open()))
+         or (group_id = (select app.my_group_id()) and app.subject_has_consent(account_id)));
