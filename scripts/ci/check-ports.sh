@@ -19,6 +19,29 @@ if ! command -v ss > /dev/null 2>&1; then
   exit 1
 fi
 
+# Why a free port can still fail to bind a minute later (run 50584763651: 54322 at 05:14:36, 11 s after "Starting database", with this check
+# green at 05:13:40; run 50578273138: 54324 and 54990): Linux hands out outgoing-connection source ports from 32768 to 60999 (default
+# net.ipv4.ip_local_port_range), and every port above lies inside that range. While the stack's images are pulled and its containers
+# start, a connection to a registry or a container can be given 54322, and bind() then fails with "address already in use" for as long
+# as that connection lives. A listening-socket check cannot see it. The fix is to reserve our ports so the kernel never picks them as
+# source ports (explicit bind() still works). Needs root; on the runner `sudo -n` works. Not fatal if it does not.
+reserve_ports() {
+  local list
+  list="$(printf '%s,' "${PORTS[@]}")"; list="${list%,}"
+  if sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${list}" > /dev/null 2>&1 \
+    || sysctl -w "net.ipv4.ip_local_reserved_ports=${list}" > /dev/null 2>&1; then
+    echo "reserved ${#PORTS[@]} ports from the ephemeral range: $(cat /proc/sys/net/ipv4/ip_local_reserved_ports 2> /dev/null || echo unknown)"
+  else
+    echo "::warning title=Ports not reserved::could not set net.ipv4.ip_local_reserved_ports (no root?); a connection may still take one of our ports as its source port"
+  fi
+}
+
+# Established or half-open connections that use one of our ports as their LOCAL port (not listeners, not TIME-WAIT): they block bind().
+# They end by themselves, so wait for them (at most 60 s) and then fail with the owner shown.
+busy_connections() { # $1 port
+  (sudo -n ss -H -tanp "sport = :$1" 2> /dev/null || ss -H -tanp "sport = :$1" 2> /dev/null) | grep -v -E '^(LISTEN|TIME-WAIT)' || true
+}
+
 ss_listeners() { # $1 port: the ss lines (with process info) listening on it
   (sudo -n ss -H -ltnp "sport = :$1" 2> /dev/null || ss -H -ltnp "sport = :$1" 2> /dev/null) || true
 }
@@ -33,10 +56,24 @@ our_container_ids() { # $1 port: ids of containers publishing it, only if every 
   echo "${ids}"
 }
 
+reserve_ports
 failed=0
 for port in "${PORTS[@]}"; do
   holder="$(ss_listeners "${port}")"
-  if [ -z "${holder}" ]; then continue; fi
+  if [ -z "${holder}" ]; then
+    conns="$(busy_connections "${port}")"
+    if [ -n "${conns}" ]; then
+      echo "port ${port} is in use as the local port of a connection (not a listener): $(head -n 1 <<< "${conns}" | tr -s ' ' | cut -d' ' -f1,3-5)"
+      for _ in $(seq 1 30); do sleep 2; conns="$(busy_connections "${port}")"; [ -n "${conns}" ] || break; done
+      if [ -n "${conns}" ]; then
+        echo "::error title=Port ${port} is in use::a connection still uses TCP port ${port} as its local port after 60 s: $(head -n 1 <<< "${conns}" | tr -s ' ')"
+        failed=1
+      else
+        echo "  port ${port} is free now"
+      fi
+    fi
+    continue
+  fi
   desc="$(grep -oE 'users:\(\(.*\)\)' <<< "${holder}" | head -n 1 || true)"
   echo "port ${port} is taken: ${desc:-process not visible}"
 

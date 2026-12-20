@@ -144,10 +144,8 @@ jobs:
       # Starts the local stack and applies backend/supabase/migrations. Services pgTAP does not need
       # are excluded to save image pulls. The auth and storage services stay: they create the
       # `auth` and `storage` schemas that migrations may reference.
-      - name: Check that the ports we bind are free
-        run: bash scripts/ci/check-ports.sh
       - name: Start local Supabase and apply migrations
-        run: supabase start --workdir backend -x studio,mailpit,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta
+        run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,vector,logflare,edge-runtime,realtime,postgres-meta
       - run: bash scripts/ci/timing.sh mark "supabase start"
       - name: pgTAP (supabase test db)
         run: pnpm db:test
@@ -211,10 +209,8 @@ jobs:
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
       - run: bash scripts/ci/timing.sh mark "setup and install"
-      - name: Check that the ports we bind are free
-        run: bash scripts/ci/check-ports.sh
       - name: Start local Supabase
-        run: supabase start --workdir backend
+        run: bash scripts/ci/start-supabase.sh --workdir backend
       - run: bash scripts/ci/timing.sh mark "supabase start"
       - name: Export local stack settings
         run: bash scripts/ci/export-stack-env.sh
@@ -317,10 +313,8 @@ jobs:
           version: ${{ env.SUPABASE_CLI_VERSION }}
       # The slice 2 specs sign in for real against the local stack: Supabase Auth, the invite Edge Functions, the database, and
       # the stand-in standing in for Google. Services the specs never touch are excluded to save image pulls.
-      - name: Check that the ports we bind are free
-        run: bash scripts/ci/check-ports.sh
       - name: Start local Supabase
-        run: supabase start --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
+        run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
       - name: Export local stack settings
         run: bash scripts/ci/export-stack-env.sh
       # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
@@ -451,10 +445,8 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - name: Check that the ports we bind are free
-        run: bash scripts/ci/check-ports.sh
       - name: Start local Supabase
-        run: supabase start --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
+        run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
       - name: Export local stack settings
         run: bash scripts/ci/export-stack-env.sh
       # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
