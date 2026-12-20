@@ -1,0 +1,40 @@
+import { Pressable, ScrollView, Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { RoleWord } from '@fhr/core';
+import { space, typeCalm } from '@fhr/ui';
+import type { CalmTabName } from './CalmShell.tsx';
+import { useColors } from './kit.tsx';
+
+/** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
+export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error'; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
+  const body = { color: c.onSurface, fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, marginBottom: space[4] } as const;
+  const otherOffline = p.online === false && p.viewing === 'other';
+  return (
+    <ScrollView contentContainerStyle={{ padding: space[4] }}>
+      <Text accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
+      {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={body}>{t('common.loading')}</Text> : null}
+      {p.status === 'error' ? (
+        <>
+          <Text accessibilityRole="alert" style={body}>{t('common.loadFailed')}</Text>
+          <Pressable
+            accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} testID="calm-retry" onPress={p.onRetry}
+            style={{ minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.primary, paddingHorizontal: space[5] }}
+          >
+            <Text style={{ color: c.onPrimary, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
+          </Pressable>
+        </>
+      ) : null}
+      {p.status === 'empty' && otherOffline ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
+      {p.status === 'empty' && !otherOffline ? (
+        <>
+          <Text style={body}>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</Text>
+          {p.tab === 'reports' && p.role === 'viewer' ? <Text style={[body, { color: c.onSurfaceVariant }]}>{t('calm.tab.askFamily')}</Text> : null}
+        </>
+      ) : null}
+      {p.tab === 'home' ? <Text testID="disclaimer-footer" style={[body, { color: c.onSurfaceVariant, fontSize: typeCalm.bodySmall.size }]}>{t('disclaimer.footer')}</Text> : null}
+    </ScrollView>
+  );
+}

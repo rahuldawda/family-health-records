@@ -13,6 +13,8 @@ import {
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
+import { CalmHost } from './CalmHost.tsx';
+import type { CalmTabName } from './CalmShell.tsx';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
@@ -67,6 +69,7 @@ export function AppRoot() {
   const [lookSetup, setLookSetup] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [pick, setPick] = useState<UiMode | null>(null);
+  const [calmTab, setCalmTab] = useState<CalmTabName>('home');
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
   const [status, setStatus] = useState<SignInStatus>('idle');
@@ -275,12 +278,13 @@ export function AppRoot() {
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
       if (screen === 'more') { setScreen('home'); return true; }
+      if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
       if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab]);
 
   async function doSignIn() {
     setStatus('busy');
@@ -399,7 +403,7 @@ export function AppRoot() {
     );
   } else if (screen === 'settings') {
     body = (
-      <SettingsScreen uiMode={look.mode} onOpenLook={() => { setPick(null); setLookOpen(true); }}
+      <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
         onOpenPrivacy={() => { setConsentRec(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
       />
@@ -412,7 +416,9 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
-    body = <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+    body = look.mode === 'calm'
+      ? <CalmHost key={calmTab} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
+      : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   }
 
   return (

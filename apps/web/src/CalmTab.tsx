@@ -1,0 +1,29 @@
+import { useTranslation } from 'react-i18next';
+import type { RoleWord } from '@fhr/core';
+import type { CalmTabName } from './CalmShell.tsx';
+import { PageTitle } from './Heading.tsx';
+
+/** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading or load-failure state. Calm type and 64 px buttons come from the page's look. */
+export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error'; role: RoleWord; onRetry?: () => void }) {
+  const { t } = useTranslation();
+  const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
+  return (
+    <section className="calm-content">
+      <PageTitle testId={p.tab === 'home' ? 'home-title' : undefined}>{title}</PageTitle>
+      {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
+      {p.status === 'error' ? (
+        <div role="alert">
+          <p>{t('common.loadFailed')}</p>
+          <button type="button" className="btn btn-primary" data-testid="calm-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
+        </div>
+      ) : null}
+      {p.status === 'empty' ? (
+        <>
+          <p>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</p>
+          {p.tab === 'reports' && p.role === 'viewer' ? <p className="note">{t('calm.tab.askFamily')}</p> : null}
+        </>
+      ) : null}
+      {p.tab === 'home' ? <p className="note" data-testid="disclaimer-footer">{t('disclaimer.footer')}</p> : null}
+    </section>
+  );
+}

@@ -179,3 +179,24 @@ body { overflow-wrap: anywhere; }
 .look-text { display: flex; flex-direction: column; gap: var(--space-1); }
 .look-name { font-size: var(--type-title-size); line-height: var(--type-title-line); }
 .look-selected { font-weight: 700; color: var(--color-primary); }
+
+/* The Calm shell (STORY-073): Calm type, 64 px buttons, tabs 72 px tall; a bottom bar at 360 and a left rail from 768. Applies when the page's look is Calm, in place, with no reload. */
+html[data-ui-mode='calm'] body { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+html[data-ui-mode='calm'] .btn { min-height: 64px; font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); }
+html[data-ui-mode='calm'] .page-title, html[data-ui-mode='calm'] .home-title { font-size: var(--type-calm-headline-size); line-height: var(--type-calm-headline-line); }
+html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; font-size: var(--type-label-size); }
+.calm { display: flex; flex-direction: column; min-height: 100vh; }
+.calm-bar { display: flex; justify-content: flex-end; min-height: 56px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-outline-variant); }
+.calm-settings { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-3); font: inherit; font-size: var(--type-calm-label-size); color: var(--color-primary); background: transparent; border: 0; border-radius: var(--radius-full); cursor: pointer; }
+.calm-main { flex: 1; box-sizing: border-box; max-width: var(--max-line-length); width: 100%; margin: 0 auto; padding: var(--space-5) var(--space-4) 88px; }
+.calm-content > * { max-width: 100%; }
+.calm-tabs { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
+.calm-tab-link { flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 72px; padding: var(--space-2); font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); text-align: center; color: var(--color-on-surface-variant); text-decoration: none; overflow-wrap: anywhere; }
+.calm-tab-link[aria-current='page'] { color: var(--color-on-primary-container); background: var(--color-primary-container); font-weight: 700; border-radius: var(--radius-full); }
+.calm-offline { margin: 0; }
+@media (min-width: 48rem) {
+  .calm-tabs { top: 0; right: auto; width: 12rem; flex-direction: column; justify-content: flex-start; padding-top: var(--space-6); border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
+  .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-4); }
+  .calm-bar, .calm-main, .calm-offline { margin-inline-start: 12rem; }
+  .calm-main { padding-bottom: var(--space-6); }
+}
