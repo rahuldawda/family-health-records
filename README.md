@@ -49,7 +49,7 @@ without waiting for CI, with the same stack, functions env and stand-in as CI:
 
 ```sh
 pnpm test:local int                  # Edge Function and ops integration tests (starts a MinIO S3 stand-in too: docs/CI.md)
-pnpm test:local web --grep STORY-067 # Chromium e2e, one story (add --keep to leave the stack up for re-runs)
+pnpm test:local web --grep STORY-067 # Chromium e2e, one story (add --keep to leave the stack up, --repeat-each N or -- <playwright args>; each worktree has its own stack and ports)
 pnpm test:local unit db int web      # or: all
 ```
 

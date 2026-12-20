@@ -6,7 +6,7 @@ set -euo pipefail
 print_only=false; [ "${1:-}" = "--print" ] && print_only=true
 if [ "${print_only}" = true ]; then : "${FHR_STACK_ENV_TMP:?}"; else : "${RUNNER_TEMP:?}" "${GITHUB_ENV:?}"; fi
 stack_env="${FHR_STACK_ENV_TMP:-${RUNNER_TEMP:-}}/stack.env"
-supabase status --workdir backend -o env > "${stack_env}"
+supabase status --workdir "${FHR_SUPABASE_WORKDIR:-backend}" -o env > "${stack_env}"
 set -a; . "${stack_env}"; set +a
 publishable="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
 if [ -z "${API_URL:-}" ] || [ -z "${publishable}" ] || [ -z "${DB_URL:-}" ]; then
