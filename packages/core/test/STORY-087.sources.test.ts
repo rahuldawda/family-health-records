@@ -42,12 +42,14 @@ describe('STORY-087 SR-17 sign-export for the owner export', () => {
     expect(await src.source.fileLink(ids[1]!)).toBe('https://files.example.test/b');
     expect(s.calls.filter((c) => c.path.includes('sign-export'))).toHaveLength(1);
   });
-  it('STORY-087 where sign-export is not deployed (404) it falls back to sign-download', async () => {
-    const s = server((path) => path.startsWith('/rest/v1/documents') ? { json: docsRows } : path.includes('sign-export') ? { status: 404 } : { json: { url: 'https://files.example.test/one' } });
-    const src = createExportSource({ ...o, fetchFn: s.fetchFn }, async () => jwt, createSignExport());
-    await src.source.documents();
-    expect(await src.source.fileLink(ids[0]!)).toBe('https://files.example.test/one');
-    expect(s.calls.some((c) => c.path.includes('sign-download'))).toBe(true);
+  it('STORY-087 where sign-export is not there (404) or storage is off (503) the export fails closed with "unavailable", and sign-download is never asked', async () => {
+    for (const status of [404, 503]) {
+      const s = server((path) => path.startsWith('/rest/v1/documents') ? { json: docsRows } : { status });
+      const src = createExportSource({ ...o, fetchFn: s.fetchFn }, async () => jwt, createSignExport());
+      await src.source.documents();
+      await expect(src.source.fileLink(ids[0]!)).rejects.toMatchObject({ code: 'unavailable' });
+      expect(s.calls.some((c) => c.path.includes('sign-download'))).toBe(false);
+    }
   });
   it('STORY-087 the own export asks sign-download, one id at a time', async () => {
     const s = server(() => ({ json: { url: 'https://files.example.test/own' } }));
@@ -63,5 +65,17 @@ describe('STORY-087 openFile is not cached (OD-007: the web keeps nothing)', () 
     const src = createExportSource({ ...o, fetchFn: s.fetchFn }, async () => jwt);
     await src.openFile('https://files.example.test/x');
     expect(s.calls[0]!.init).toMatchObject({ cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  });
+});
+
+describe('STORY-087 an unavailable link service stops the whole export', () => {
+  it('STORY-087 runExport ends with code "unavailable", aborts the archive and lists no file as merely missing', async () => {
+    const { runExport } = await import('../src/export/index.ts');
+    const { buildWorld, makePorts, A } = await import('./helpers/export-world.ts');
+    const made = makePorts(buildWorld(), A.owner);
+    made.ports.source.fileLink = async () => { const { ExportError } = await import('../src/export/index.ts'); throw new ExportError('unavailable'); };
+    await expect(runExport('family', made.ports as never)).rejects.toMatchObject({ code: 'unavailable' });
+    expect(made.trace.aborted).toBe(true);
+    expect(made.trace.closed).toBe(false);
   });
 });

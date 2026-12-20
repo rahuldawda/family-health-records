@@ -27,6 +27,10 @@ describe('STORY-087 CN-6 and SC-6 export screen (Android)', () => {
   it('STORY-087 AC6 progress in words and numbers', () => {
     expect(render({ view: { k: 'running', done: 12, total: 200 } })).toContain('Adding report 12 of 200');
   });
+  it('STORY-087 offline: Needs a connection is shown before anything starts', () => {
+    expect(render({ online: false })).toContain('Needs a connection');
+    expect(render({})).not.toContain('Needs a connection');
+  });
   it('STORY-087 partial and failed states offer Try again, with plain words', () => {
     const p = render({ view: { k: 'done', files: 2, missing: 2 } });
     expect(p).toContain('2 files could not be added. Try again.');

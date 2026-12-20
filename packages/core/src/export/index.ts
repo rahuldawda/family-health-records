@@ -8,7 +8,7 @@ export type { ArchiveWriter } from './zip.ts';
 export { createZipArchive, ZipError } from './zip.ts';
 
 export type ExportScope = 'mine' | 'family';
-export type ExportErrorCode = 'offline' | 'owner_only' | 'log_failed' | 'archive_too_large' | 'failed';
+export type ExportErrorCode = 'offline' | 'owner_only' | 'log_failed' | 'archive_too_large' | 'unavailable' | 'failed';
 
 export class ExportError extends Error {
   readonly code: ExportErrorCode;
@@ -133,7 +133,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
         try {
           const url = await source.fileLink(d.id);
           if (url) stream = await ports.openFile(url);
-        } catch { stream = null; }
+        } catch (e) { if (e instanceof ExportError) throw e; stream = null; }
       }
       if (stream) {
         await writer.add(`documents/${d.profile_id}/${d.id}.${ext}`, stream);
@@ -150,7 +150,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     await writer.add('README.txt', enc.encode(readme(scope, todayInIndia(ports.now()), missing.length)));
     await writer.close();
   } catch (e) {
-    return fail(isOffline(e) ? 'offline' : 'failed');
+    return fail(e instanceof ExportError ? e.code : isOffline(e) ? 'offline' : 'failed');
   }
   ports.log('export.finished', { count: files, durationMs: Math.max(0, ports.now().getTime() - started) });
   return { files, missing };

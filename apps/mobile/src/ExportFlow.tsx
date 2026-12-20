@@ -6,8 +6,8 @@ import { createSafSink, type SafApi } from './export-sink.ts';
 const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Runs one export on the phone: the person picks a folder, the archive is written into it as it is built. The app lock rules apply: this screen sits under Your privacy. */
-export function ExportFlow({ scope, source, family, token, saf, onBack }: {
-  scope: ExportScope; source: (scope: ExportScope) => ReturnType<typeof createExportSource>; family: FamilyApi; token: () => Promise<string>; saf: SafApi; onBack: () => void;
+export function ExportFlow({ scope, source, family, token, saf, online, onBack }: {
+  scope: ExportScope; source: (scope: ExportScope) => ReturnType<typeof createExportSource>; family: FamilyApi; token: () => Promise<string>; saf: SafApi; online?: boolean; onBack: () => void;
 }) {
   const [view, setView] = useState<ExportView>({ k: 'idle' });
   const [last, setLast] = useState<string | null>(null);
@@ -41,5 +41,5 @@ export function ExportFlow({ scope, source, family, token, saf, onBack }: {
     } finally { running.current = false; }
   }, [scope, source, family, token, saf]);
 
-  return <ExportScreen scope={scope} view={view} lastExport={last} onStart={() => void start()} onBack={onBack} />;
+  return <ExportScreen scope={scope} view={view} lastExport={last} online={online} onStart={() => void start()} onBack={onBack} />;
 }

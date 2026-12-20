@@ -36,8 +36,8 @@ function headersFile(csp: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  // A real production build (not CI, not the E2E stand-in build, not a test run) must name the storage origins.
-  const production = mode === 'production' && !process.env['CI'] && !env['VITE_E2E_STANDIN'];
+  // Every production build (a deploy, the CI release check) must name the storage origins and fails with a clear message without them. Only the E2E stand-in build, which is never deployed, may use a local origin or none.
+  const production = mode === 'production' && !env['VITE_E2E_STANDIN'];
   const csp = cspFor(supabaseOrigin(env['VITE_SUPABASE_URL']), parseStorageOrigins(env['VITE_STORAGE_ORIGINS'], { production }));
   return {
   plugins: [react(), cspMeta(csp), headersFile(csp)],

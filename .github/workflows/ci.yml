@@ -670,6 +670,8 @@ jobs:
         if: needs.changes.outputs.web_e2e != 'false'
         env:
           VITE_E2E_STANDIN: "1"
+          # The export downloads from the storage origin (CSP connect-src): the local MinIO stand-in's address (docs/CI.md, "S3 stand-in: MinIO").
+          VITE_STORAGE_ORIGINS: "http://127.0.0.1:54991"
           VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
         run: pnpm --filter @fhr/web build
@@ -1099,6 +1101,9 @@ jobs:
       # release APK itself is checked by the release workflow with the same script (docs/CI.md).
       - name: Production web build (no E2E flag)
         if: needs.changes.outputs.security != 'false'
+        # A sample of the production storage origins (the real ones are the owner's repository variable, docs/OWNER_SETUP.md): the build fails without a valid value.
+        env:
+          VITE_STORAGE_ORIGINS: "https://sample-account.r2.cloudflarestorage.com https://s3.us-west-004.backblazeb2.com"
         run: pnpm --filter @fhr/web build
       - name: Production Android JS bundle and resolved Expo config (no E2E flag)
         if: needs.changes.outputs.security != 'false'

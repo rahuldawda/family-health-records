@@ -3,7 +3,7 @@
 // failure is a thrown TypeError (the export reads that as "offline"); nothing here logs, and no name, id or value is put in an error.
 import { accountIdFromToken } from '../account-id.ts';
 import type { BackendOptions } from '../backend-api.ts';
-import type { ExportMe, ExportPorts } from './index.ts';
+import { ExportError, type ExportMe, type ExportPorts } from './index.ts';
 
 const PAGE = 1000;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -31,8 +31,8 @@ export async function* bodyChunks(res: Pick<Response, 'body'>): AsyncGenerator<U
 export type SignLink = (documentId: string, ctx: { base: string; token: string; publishableKey: string; fetchFn: typeof fetch; /** The ids still to come, this one first, in the order they will be asked for. */ upcoming: string[] }) => Promise<string | null>;
 
 /** The owner's family export (backend `sign-export`, security design of S4-9): POST `{ document_ids }` (1 to 25), answer `{ links: [{ document_id, url }], expires_in }`. Ids the server will not sign are
- *  simply absent, so they are listed as missing. A batch is signed just before its files are downloaded, and only after `record_export()` succeeded (runExport records first). Where the function is not
- *  deployed yet (404), it falls back to one `sign-download` call per file. */
+ *  simply absent, so they are listed as missing. A batch is signed just before its files are downloaded, and only after `record_export()` succeeded (runExport records first). If the function is not
+ *  there (404) or storage is not configured (503) the export fails closed with `unavailable`: there is no fallback to `sign-download` (its cap and `view` entries are what `sign-export` replaces). */
 export const SIGN_EXPORT_BATCH = 10;
 export function createSignExport(): SignLink {
   const links = new Map<string, string>();
@@ -48,7 +48,7 @@ export function createSignExport(): SignLink {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_ids: ids }),
       headers: { apikey: ctx.publishableKey, authorization: `Bearer ${ctx.token}`, 'content-type': 'application/json' },
     });
-    if (res.status === 404) return signDownload(documentId, ctx);
+    if (res.status === 404 || res.status === 503) throw new ExportError('unavailable');
     if (!res.ok) { for (const id of ids) if (id !== documentId) tried.delete(id); return null; }
     const body: unknown = await res.json().catch(() => null);
     const list = isRecord(body) && Array.isArray(body.links) ? body.links : [];

@@ -339,7 +339,7 @@ ensure_web() {   # E2E build into a folder outside the repository, then the prev
   local out="${STATE}/web-dist"
   if [ "${build}" = true ] || [ ! -d "${out}" ]; then
     say "building the E2E web build into ${out} (outside the repository: apps/web/dist stays untouched)"
-    VITE_E2E_STANDIN=1 VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
+    VITE_E2E_STANDIN=1 VITE_STORAGE_ORIGINS="http://127.0.0.1:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
       pnpm --filter @fhr/web exec vite build --outDir "${out}" --emptyOutDir > "${STATE}/logs/web-build.log" 2>&1 \
       || { tail -n 25 "${STATE}/logs/web-build.log"; die "the web build failed"; }
     node scripts/ci/check-release-artefacts.mjs --expect-found --web "${out}" > /dev/null || die "positive control failed: the E2E build does not hold the test switch"

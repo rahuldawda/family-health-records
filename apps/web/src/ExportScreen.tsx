@@ -29,7 +29,7 @@ export function ExportScreen({ scope, view, online, lastExport, bufferWarning, o
       {scope === 'family' ? <p data-testid="export-last">{lastExport ? t('export.last', { date: formatDate(lastExport) }) : t('export.lastNever')}</p> : <p className="note">{t('export.noteMine')}</p>}
       {bufferWarning ? <p className="note" data-testid="export-buffer-warning">{t('export.bufferWarning')}</p> : null}
       {!online && !running ? <p role="status" data-testid="export-offline">{t('export.offline')}</p> : null}
-      {view.k === 'failed' ? <p className="banner banner-error" role="alert" data-testid="export-error">{view.code === 'offline' ? t('export.offline') : view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'log_failed' ? t('export.logFailed') : view.code === 'archive_too_large' ? t('export.tooLarge') : t('export.error')}</p> : null}
+      {view.k === 'failed' ? <p className="banner banner-error" role="alert" data-testid="export-error">{view.code === 'offline' ? t('export.offline') : view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'log_failed' ? t('export.logFailed') : view.code === 'archive_too_large' ? t('export.tooLarge') : view.code === 'unavailable' ? t('export.unavailable') : t('export.error')}</p> : null}
       {running ? (
         <>
           <p role="status" data-testid="export-progress">{view.total === 0 ? t('common.loading') : t('export.progress', { done: view.done, total: view.total })}</p>

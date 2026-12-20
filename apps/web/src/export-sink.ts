@@ -4,7 +4,7 @@
 import { createZipArchive, type ArchiveWriter } from '@fhr/core';
 
 interface WritableLike { write(chunk: Uint8Array): Promise<void>; close(): Promise<void>; abort(): Promise<void> }
-interface PickerHandle { createWritable(): Promise<WritableLike> }
+interface PickerHandle { createWritable(): Promise<WritableLike>; /** Chromium only: removes the (empty) file the save dialog made. */ remove?(): Promise<void> }
 type SavePicker = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<PickerHandle>;
 const picker = (): SavePicker | null => {
   const f = (globalThis as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
@@ -21,17 +21,19 @@ export async function createBrowserSink(fileName: string): Promise<BrowserSink> 
   const pick = picker();
   if (pick) {
     let w: WritableLike;
+    let handle: PickerHandle;
     try {
-      const handle = await pick({ suggestedName: fileName, types: [{ description: 'ZIP', accept: { 'application/zip': ['.zip'] } }] });
+      handle = await pick({ suggestedName: fileName, types: [{ description: 'ZIP', accept: { 'application/zip': ['.zip'] } }] });
       w = await handle.createWritable();
-    } catch { return { k: 'cancelled' }; }
+    } catch { return { k: 'cancelled' }; }  // a dismissed dialog (AbortError) makes no file; a refused writable is the same: back to idle, nothing logged
     const zip = createZipArchive(async (chunk) => { await w.write(chunk); });
     return {
       k: 'ready', save: () => {},
       writer: {
         add: (p, d) => zip.add(p, d),
         close: async () => { await zip.close(); await w.close(); },
-        abort: async () => { await zip.abort(); try { await w.abort(); } catch { /* already closed */ } },
+        // The dialog already made an empty file: abort the stream (the browser drops its swap data) and remove the empty file where the browser lets us.
+        abort: async () => { await zip.abort(); try { await w.abort(); } catch { /* already closed */ } try { await handle.remove?.(); } catch { /* the person may remove it */ } },
       },
     };
   }

@@ -19,6 +19,14 @@ describe('STORY-087 browser sink', () => {
     await sink.writer.close();
     expect(st.closed).toBe(true);
   });
+  it('STORY-087 an export that fails before it writes aborts the stream and removes the empty file the dialog made', async () => {
+    const st = { aborted: false, removed: false };
+    vi.stubGlobal('showSaveFilePicker', async () => ({ remove: async () => { st.removed = true; }, createWritable: async () => ({ write: async () => {}, close: async () => {}, abort: async () => { st.aborted = true; } }) }));
+    const sink = await createBrowserSink('a.zip');
+    if (sink.k !== 'ready') throw new Error('cancelled');
+    await sink.writer.abort();
+    expect(st).toEqual({ aborted: true, removed: true });
+  });
   it('STORY-087 a dismissed save dialog is "cancelled"', async () => {
     vi.stubGlobal('showSaveFilePicker', async () => { throw new DOMException('x', 'AbortError'); });
     expect(await createBrowserSink('a.zip')).toEqual({ k: 'cancelled' });

@@ -26,6 +26,7 @@
     "bodyFamilyPhone": "One file with every person's reports and test results that you can see. Keep it somewhere private; it holds the whole family's health records. It is made on your phone and not stored on our servers. You choose the folder to save it in.",
     "keepOpenPhone": "Keep the app open.",
     "doneWherePhone": "It is in the folder you chose.",
-    "bufferWarning": "This browser keeps the whole file in memory until it is saved. A large export can fail here; if it does, use a computer with Chrome or Edge."
+    "bufferWarning": "This browser keeps the whole file in memory until it is saved. A large export can fail here; if it does, use a computer with Chrome or Edge.",
+    "unavailable": "The export is not available right now. Nothing was saved. Try again later."
   }
 }
