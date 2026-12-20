@@ -250,6 +250,7 @@ export function App({ s }: { s: Services }) {
   }
 
   if (gate.k === 'checking' || gate.k === 'failed') {
+    if (gate.k === 'checking') return <div className="page"><p role="status"><Loading /></p></div>;
     return (
       <main className="page">
         {gate.k === 'failed' ? <><p className="banner banner-error" role="alert" data-testid="gate-failed">{<FamilyLoadFailed />}</p><button type="button" className="btn btn-primary" data-testid="gate-retry" onClick={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }}><TryAgain /></button></> : <p role="status"><Loading /></p>}
@@ -264,7 +265,8 @@ export function App({ s }: { s: Services }) {
       />
     );
   }
-  if (look.status === 'loading') return <main className="page"><p role="status"><Loading /></p></main>;
+  // Waiting for the look is not a page: no `main` landmark until there is content, so a reader or a test that finds `main` finds the real screen.
+  if (look.status === 'loading') return <div className="page"><p role="status"><Loading /></p></div>;
   if (look.needsSetup) {
     return <LookChoiceScreen variant="setup" selected={pick} onSelect={setPick} onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); } }} />;
   }
