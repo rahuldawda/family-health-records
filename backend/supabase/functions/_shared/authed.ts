@@ -29,6 +29,7 @@ export const DB_STATUS: Record<string, number> = {
   invalid_email: 400,
   owner_must_transfer: 409,
   not_pending: 409,
+  deployment_full: 409,
 };
 
 /** The verified account id of the caller, or null for no, malformed, expired or publishable-key-only bearer tokens. */

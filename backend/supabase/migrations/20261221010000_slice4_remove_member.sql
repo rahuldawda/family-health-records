@@ -3,7 +3,8 @@
 --
 -- app.move_member_to_new_group(p_target): the person's membership leaves their family; they become the owner of a NEW group (created_by = them) and their own
 -- profile moves into it. Documents, pages and lab values are keyed by profile_id, so they follow the profile and nothing else is copied: storage object keys are
--- untouched. What the person uploaded for other profiles, and the managed profiles they created, stay where they are. A handover profile is the person's own
+-- untouched. What the person uploaded for other profiles, and the managed profiles they created, stay where they are (with managed_by cleared); the open invites
+-- they created expire and their claims are deleted. A handover profile is the person's own
 -- profile, so it goes with them (S4-Q4). Not executable by any role: only the SECURITY DEFINER functions below (and later decide_leave) call it, as the owner of the schema.
 -- It writes no activity entry: the entry belongs to the entry point (`remove` here, `leave` in S4-5).
 --
@@ -32,10 +33,20 @@ begin
 
     -- a neutral name: the person renames it later; it holds nothing about the old family or the person
     insert into public.groups (name, created_by) values ('My family', p_target) returning id into v_new;
-    if v_profile is not null then
-      -- managed_by is cleared: the manager stays in the old family, and a profile with a login of its own is read by its own consent
-      update public.profiles set group_id = v_new, managed_by = null where id = v_profile and group_id = v_old;
+    -- the person's own profile: found by its id on the membership OR by its account (security review L23), so a membership with no own_profile_id cannot
+    -- leave the profile behind. managed_by is cleared: the manager stays in the old family, and a profile with a login of its own is read by its own consent.
+    update public.profiles set group_id = v_new, managed_by = null
+     where group_id = v_old and (id = v_profile or account_id = p_target);
+    -- fail closed: if the person's profile is still in the old family, nothing moves (L23)
+    if exists (select 1 from public.profiles p where p.group_id = v_old and (p.id = v_profile or p.account_id = p_target)) then
+      raise exception 'move_failed' using errcode = 'P0001';
     end if;
+    -- profiles of the old family that name the person as their manager (the managed people they created) stay, but no longer anchor any right to someone
+    -- who is outside the family (L24)
+    update public.profiles set managed_by = null where group_id = v_old and managed_by = p_target;
+    -- invites the person created in the old family stop working now, and the claims on them go (L22): a former owner could otherwise pass the links on
+    update public.invites set expires_at = least(expires_at, now()) where group_id = v_old and created_by = p_target and used_at is null;
+    delete from public.invite_claims where invite_id in (select i.id from public.invites i where i.group_id = v_old and i.created_by = p_target and i.used_at is null);
     update public.memberships set group_id = v_new, role = 'owner' where account_id = p_target;
     return v_new;
   exception
