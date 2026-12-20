@@ -1,0 +1,36 @@
+name: Restore the Supabase Docker images
+description: >
+  Restores the tarball of Supabase images that the supabase-images job saved (docs/CI.md, "Supabase image cache") and loads it into Docker, so
+  `supabase start` pulls nothing from the public registry. A cache miss is not an error: supabase start then pulls as before. Run after
+  actions/checkout and before start-supabase.sh. With lookup-only the tarball is neither downloaded nor loaded (the supabase-images job).
+
+inputs:
+  lookup-only:
+    description: Only check whether the cache entry exists
+    required: false
+    default: "false"
+
+outputs:
+  hit:
+    description: "true when the cache entry exists"
+    value: ${{ steps.restore.outputs.cache-hit }}
+  key:
+    description: The cache key
+    value: ${{ steps.key.outputs.key }}
+
+runs:
+  using: composite
+  steps:
+    # The images depend on the CLI version (it pins them) and on config.toml (db.major_version picks the postgres image). `v1` forces a rebuild.
+    - id: key
+      shell: bash
+      run: echo "key=supabase-images-v1-cli${SUPABASE_CLI_VERSION}-${{ hashFiles('backend/supabase/config.toml') }}" >> "${GITHUB_OUTPUT}"
+    - id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/supabase-images.tar
+        key: ${{ steps.key.outputs.key }}
+        lookup-only: ${{ inputs.lookup-only }}
+    - if: steps.restore.outputs.cache-hit == 'true' && inputs.lookup-only != 'true'
+      shell: bash
+      run: bash scripts/ci/supabase-images.sh load "${RUNNER_TEMP}/supabase-images.tar"

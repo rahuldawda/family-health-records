@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Supabase image cache helper (docs/CI.md, "Supabase image cache").
+#   supabase-images.sh seed <tar>   start the full local stack once (pulls every image, with the registry retry of start-supabase.sh), stop it,
+#                                   and `docker save` every public.ecr.aws/supabase/* image into <tar>. Prints the size.
+#   supabase-images.sh load <tar>   `docker load` the tarball, then delete it. Prints the image count.
+# Needs the Supabase CLI on PATH and the job env that supabase start needs (GOOGLE_WEB_CLIENT_ID, SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET).
+set -euo pipefail
+cmd="${1:?usage: supabase-images.sh seed|load <tar>}"; tar="${2:?tar path}"
+case "${cmd}" in
+  seed)
+    bash scripts/ci/start-supabase.sh --workdir backend
+    supabase stop --no-backup --workdir backend
+    mapfile -t images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep '^public\.ecr\.aws/supabase/' | sort -u)
+    [ "${#images[@]}" -gt 0 ] || { echo "::error::no public.ecr.aws/supabase images found after supabase start"; exit 1; }
+    docker save -o "${tar}" "${images[@]}"
+    size="$(du -h "${tar}" | cut -f1)"
+    echo "saved ${#images[@]} images, ${size}"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      printf '### Supabase image cache\n\n%s images, tarball %s (before the cache compresses it):\n\n```\n%s\n```\n' "${#images[@]}" "${size}" "$(printf '%s\n' "${images[@]}")" >> "${GITHUB_STEP_SUMMARY}"
+    fi
+    ;;
+  load)
+    docker load -i "${tar}" | tail -n 3
+    rm -f "${tar}"
+    ;;
+  *) echo "usage: supabase-images.sh seed|load <tar>" >&2; exit 2 ;;
+esac
