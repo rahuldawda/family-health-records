@@ -4,6 +4,7 @@
 - **Goal:** every document row has a server-set uploader, the profile it belongs to, and `encryption_version`.
 - **Reason:** traceability for the activity log and restore rules; readiness for on-device encryption.
 - **Linked:** REQ-022, REQ-023, REQ-031; cross-cutting XC-encryption-version
+- **Slice:** AC1-4 in slice 4, PR S4-3 (the documents table arrives with upload, team lead, 20 Dec 2026; pending S4-Q1). AC5 (the document reader) and AC6 (the document details screen) wait for the slice that builds those screens.
 - **Size:** one PR (documents table columns, defaults, trigger; pgTAP).
 
 ## Acceptance criteria

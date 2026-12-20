@@ -4,7 +4,7 @@
 - **Goal:** read "Priya uploaded a lab report for Papa, 12 Dec 2026".
 - **Reason:** "Visible to the group" (REQ-026).
 - **Linked:** REQ-026
-- **Slice:** 3, PR 6, with STORY-058 (team lead, 20 Dec 2026). In slice 3 the log holds only membership events (STORY-070 AC6). AC3 opens documents, so it is tested once documents exist in slice 4 (S3-Q7, team lead, 20 Dec 2026).
+- **Slice:** 3, PR 6, with STORY-058 (team lead, 20 Dec 2026). In slice 3 the log holds only membership events (STORY-070 AC6). AC3 opens documents, so it is tested once documents exist in slice 4 (S3-Q7, team lead, 20 Dec 2026), in PR S4-8. No document screen exists yet, so what "opens" means in slice 4 is S4-Q7.
 - **Size:** one PR (activity screen on mobile and web).
 
 ## Acceptance criteria

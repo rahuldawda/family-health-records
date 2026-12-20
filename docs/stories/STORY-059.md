@@ -4,6 +4,7 @@
 - **Goal:** owner and caregiver add and edit records for any profile; member only for their own; viewer never.
 - **Reason:** owner decision in the role matrix ("Upload, edit ...": any / any / own profile only / no).
 - **Linked:** REQ-023, REQ-022
+- **Slice:** upload cells 1-8 and 18, and cell 20, in slice 4, PR S4-3: `create-upload` runs with the caller's JWT, so the insert policy decides (ADR-004 decision 2.1). Pending S4-Q1. The edit cells and the UI controls are not placed.
 - **Size:** one PR (INSERT/UPDATE policies on T; pgTAP). Fixture: STORY-058.
 
 "Upload" = INSERT into `documents` and `document_pages` for the target profile. "Edit" = UPDATE of document metadata (type, date, lab, doctor, labels) and INSERT/UPDATE of `lab_values` (other than `verification_status`, see STORY-060), `medicines`, `insurance_policies`, `emergency_cards` for the target profile. Each cell is tested on each of those tables. "Other profile" is tested with both P_X (managed) and a profile with its own account.
