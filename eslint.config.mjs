@@ -52,6 +52,7 @@ export default tseslint.config(
     ignores: [...PRINT_OK, ...LOGGER_FILES],
     plugins: { fhr },
     processor: 'fhr/no-console-bypass',
+    rules: { 'fhr/log-registry': 'error' },
   },
   {
     // Scripts, tests and CLIs may print, and so may the two logger modules (the only product files that do). Globs name code extensions so ESLint never

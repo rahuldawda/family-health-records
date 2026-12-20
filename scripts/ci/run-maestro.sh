@@ -120,7 +120,7 @@ dump_diagnostics() { # $1: flow name
     adb shell dumpsys activity activities 2> /dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 5
     # Invite-link diagnostics (STORY-091 flake, run 50606328952). Every line goes through redact_link_line first.
     echo "--- link lines the E2E build logged (no token)"
-    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"(link_initial|link_event|invite_preview)"' | redact_link_line | tail -n 20
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"(link_received|invite_preview)"' | redact_link_line | tail -n 20
     echo "--- how long the app took to start"
     adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'Displayed dev\.fhr\.app' | redact_link_line | tail -n 5
     echo "--- activity starts for the invite link"
