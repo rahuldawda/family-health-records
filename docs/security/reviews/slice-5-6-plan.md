@@ -171,3 +171,26 @@ New Low: the rule checks only calls whose callee is the identifier `log`. It mis
 as a callback, a product-side `createLogger` or `formatLogLine`, and a computed key that evaluates to `errorCode`. Forbid those outside the logger
 modules and tests (`no-restricted-imports` for the renaming and for `createLogger`/`formatLogLine`, and the rule reporting `log` used as a value).
 This can land in the same PR or the next one; it does not block the merge.
+
+### S4-8 final review, PR #44 (`feat/s4-8-trash-be` @ `284b2b2`): APPROVED
+Checked against the built code. No High or Medium.
+- **Guard** (`app.documents_trash_guard`, now SECURITY DEFINER for the rate-limit counter): `auth.uid()` still comes from the JWT setting, so the
+  "no signed-in caller" branch is reached only by the service role or the owner. Permission is checked before the limit, so a refused attempt uses
+  nothing (pgTAP covers it). The limit is 30 an hour, shared by trash and restore, with P0001 `rate_limited` and no row data; it is per row, so a
+  bulk PATCH past the limit fails as a whole. EXECUTE is revoked from clients, and the effects trigger is unchanged from the design.
+- **Purge** (`purge-trash`, `_shared/purge.ts`): `x-job-secret` is checked first. For each document the object is deleted (a 60-second presigned
+  DELETE in the provider on the row; 404 counts as gone) before `purge_document`, which re-checks that the row is due under `FOR UPDATE`. The
+  log has registered codes and counts only (`purge.done`, `purge.failures`, `purge_step_failed`). The answer carries whole numbers only, and an
+  unreadable overdue count makes the run red. Ids and keys travel in POST bodies, and the signed URL is not logged.
+- **`sign-download`** answers 404 for a trashed document (`deleted_at !== null`), the same as for a missing one, with an int test.
+- **`packages/core/src/trash.ts`** is a UI helper only. The database decides.
+Low (fix when convenient, not blocking):
+- L1: `purge_document` answering false after the object was deleted counts as neither processed nor a failure (`_shared/purge.ts`, the
+  `if (await deps.purge(d.id)) processed++` line). It heals the next night, because the row is still due and a 404 counts as gone, but count it as a
+  failure so that night's run is red.
+- L2: `canRestore('member' | 'caregiver', uploadedByMe)` ignores the guard's other conditions (can write for the profile, live consent, under 30
+  days). The Trash screen (S6-B5) would offer a Restore that the server refuses with `not_allowed`. Pass `daysLeftInTrash` and the profile write
+  right in.
+- Info: the purge's presigned DELETE needs a storage key with delete rights. If the same key also signs uploads and downloads, a bug in those paths
+  could sign a DELETE too. For the hosted setup, prefer a separate delete-capable key for `purge-trash` if the providers' key scoping allows it
+  (not verified here).
