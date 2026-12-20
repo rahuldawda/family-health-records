@@ -3,10 +3,9 @@
 -- Nothing here puts a name, an email or an id into an error or a log. The files in storage are deleted by the Edge Function BEFORE it calls the purge functions.
 
 -- ---------- decision Q1: consent a caregiver recorded for someone else stays when the caregiver is deleted, without the caregiver's id.
--- account_id becomes nullable and its key sets it to null instead of cascading; purge_account deletes the account's OWN records (no subject person) by hand first.
+-- account_id becomes nullable. purge_account deletes the account's OWN records (no subject person) by hand and nulls the rest BEFORE it deletes the account, so the cascade of the key
+-- (which the under-18 refusal and the orphan clean-up still rely on) finds nothing left to take.
 alter table public.consent_records alter column account_id drop not null;
-alter table public.consent_records drop constraint consent_records_account_id_fkey;
-alter table public.consent_records add constraint consent_records_account_id_fkey foreign key (account_id) references public.accounts (id) on delete set null;
 
 -- ---------- the request. No privilege for any client; the functions below are the only way in. account_id has no foreign key: the row outlives the account (AC9) and is nulled when it is completed.
 -- The row keeps requested_at, due_by, completed_at, cancelled_at and channel, and nothing that could name the person (decision Q4).
