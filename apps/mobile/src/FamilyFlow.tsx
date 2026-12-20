@@ -219,7 +219,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         <WithdrawConsentScreen
           name={person.name} kind={kind} dates={wd.preview} hasOpenInvite={wd.preview?.hasOpenInvite ?? false} state={wd.status} online={online}
           mayUndo={page.mayUndo} onRetry={() => loadPreview(person.id)}
-          onCancel={() => setWd(null)} onDone={toList}
+          onCancel={() => setWd(null)} onDone={wd.status === 'done' ? () => toPerson(person.id) : toList}
           onConfirm={() => {
             setWd({ ...wd, status: 'saving' });
             void withToken((tk) => api.withdrawConsent(tk, person.id)).then((r) => {

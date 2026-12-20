@@ -79,17 +79,21 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const load = useCallback(async () => {
     const token = await getToken();
     const me = token ? accountIdFromToken(token) : null;
-    const r = token && me ? await api.loadFamilyRows(token) : null;
+    // A person's page asks for everything at once: one round trip, so the page is whole before the connection can drop. Elsewhere the withdrawn list (a POST) is asked for only when a managed person could be in it.
+    const onPerson = route === 'familyPerson';
+    const [r, mineAll, goneAll] = token && me
+      ? await Promise.all([api.loadFamilyRows(token), onPerson ? api.recordedProfiles(token) : Promise.resolve(null), onPerson ? api.listWithdrawn(token) : Promise.resolve(null)])
+      : [null, null, null] as const;
     if (!token || !r || !r.ok || !me) { setLoadOffline(r !== null && !r.ok && r.code === 'offline'); setFam('failed'); return; }
     const built = buildFamily(r, me, todayInIndia(new Date()));
-    // The withdrawn list is a POST to the server. Ask only when a managed person (no sign-in, not waiting) is in the family: no one else can have been withdrawn, so a plain load stays read-only.
     const mayHaveWithdrawn = (built?.people ?? []).some((x) => !x.hasSignIn && !x.waiting);
-    const [mine, gone] = await Promise.all([api.recordedProfiles(token), mayHaveWithdrawn ? api.listWithdrawn(token) : Promise.resolve(null)]);
+    const mine = mineAll ?? await api.recordedProfiles(token);
+    const gone = onPerson ? goneAll : mayHaveWithdrawn ? await api.listWithdrawn(token) : null;
     const list = gone && gone.ok ? gone.withdrawn : [];
     setRecorded(new Set(mine)); setWithdrawn(list);
     for (const x of built?.people ?? []) knownNames.set(x.id, x.name);
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
-  }, [api, getToken]);
+  }, [api, getToken, route]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
 
@@ -213,7 +217,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
             name={person.name} kind={kind} dates={withdraw.preview} hasOpenInvite={withdraw.preview?.hasOpenInvite ?? false} online={online}
             state={withdraw.status === 'working' ? 'saving' : withdraw.status === 'failed' ? 'error' : withdraw.status === 'done' ? 'done' : withdraw.status === 'not_allowed' ? 'not_allowed' : 'ready'}
             mayUndo={page.mayUndo} onRetry={() => loadPreview(person.id)}
-            onCancel={() => setSub({ k: 'form' })} onDone={toList}
+            onCancel={() => setSub({ k: 'form' })}
+            // OK after a withdrawal returns to this person's page (banner, deadline, Undo) and puts focus on its h1 (team lead, 20 Dec 2026); the not-allowed notice goes back to Family.
+            onDone={withdraw.status === 'done' ? () => { toPerson(person.id); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="person-title"]')?.focus()); } : toList}
             onConfirm={() => {
               setSub({ ...withdraw, status: 'working' });
               void (async () => {
