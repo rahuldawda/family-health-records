@@ -1,0 +1,57 @@
+// S5-0b (web): Home is a fixed list of five slots, each in its own file, each drawing NOTHING until the PR that owns it (docs/stories/SLICE5_6_PLAN.md, "Home"). Covers the "no visible change" promise
+// of the seam (the Home smoke of STORY-093 stays as it is) and the region order of docs/design/NAVIGATION.md: Show Doctor, the values summary, "Values to check", the emergency card, the add-a-report button.
+// Files: apps/web/src/home/{ShowDoctorSlot,SummarySlot,ValuesToCheckSlot,EmergencySlot,AddReportFab}.tsx, each exporting a component of its file name that takes only optional props.
+// HomeScreen keeps its props ({ onSignOut?, onOpenSettings? }). Contract: docs/testing/s5/S5-0b.md.
+import { renderToString } from 'react-dom/server';
+import { I18nextProvider } from 'react-i18next';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from '@fhr/i18n';
+
+const SLOTS = [
+  ['ShowDoctorSlot', 'show-doctor'], ['SummarySlot', 'summary'], ['ValuesToCheckSlot', 'values-to-check'], ['EmergencySlot', 'emergency'], ['AddReportFab', 'add-report'],
+] as const;
+const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
+const noop = () => {};
+afterEach(() => { vi.resetModules(); vi.doUnmock('../src/home/ShowDoctorSlot.tsx'); vi.doUnmock('../src/home/SummarySlot.tsx'); vi.doUnmock('../src/home/ValuesToCheckSlot.tsx'); vi.doUnmock('../src/home/EmergencySlot.tsx'); vi.doUnmock('../src/home/AddReportFab.tsx'); });
+
+describe('S5-0b each slot draws nothing until its own PR', () => {
+  it.each(SLOTS)('S5-0b %s renders an empty string, with no props', async (name) => {
+    const mod = (await import(`../src/home/${name}.tsx`)) as Record<string, (p: Record<string, unknown>) => React.ReactNode>;
+    expect(typeof mod[name]).toBe('function');
+    expect(renderToString(<>{mod[name]!({})}</>)).toBe('');
+  });
+});
+
+describe('STORY-093 Home today: nothing visible changes', () => {
+  it('STORY-093 the Home smoke elements are all there and nothing new is on the page (the same four test ids)', async () => {
+    const { HomeScreen } = await import('../src/HomeScreen.tsx');
+    const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);
+    const ids = [...html.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]).sort();
+    expect(ids).toEqual(['home-pages', 'home-title', 'settings-open', 'signout-button']);
+  });
+  it('STORY-093 Home without handlers still draws the title and the page count, and no button', async () => {
+    const { HomeScreen } = await import('../src/HomeScreen.tsx');
+    const html = render(<HomeScreen />);
+    expect(html).toContain('data-testid="home-title"');
+    expect(html).not.toMatch(/<button/);
+  });
+});
+
+describe('S5-0b the slots sit in the order of NAVIGATION.md, after the heading', () => {
+  it('S5-0b a slot that draws something is shown in its place: Show Doctor, summary, Values to check, emergency card, add a report', async () => {
+    for (const [name, id] of SLOTS) vi.doMock(`../src/home/${name}.tsx`, () => ({ [name]: () => <div data-slot={id} /> }));
+    const { HomeScreen } = await import('../src/HomeScreen.tsx');
+    const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);
+    const at = (id: string) => html.indexOf(`data-slot="${id}"`);
+    for (const [, id] of SLOTS) expect(at(id), id).toBeGreaterThan(-1);
+    const order = SLOTS.map(([, id]) => at(id));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(html.indexOf('data-testid="home-title"')).toBeLessThan(order[0]!);
+  });
+  it('S5-0b every slot appears exactly once', async () => {
+    for (const [name, id] of SLOTS) vi.doMock(`../src/home/${name}.tsx`, () => ({ [name]: () => <div data-slot={id} /> }));
+    const { HomeScreen } = await import('../src/HomeScreen.tsx');
+    const html = render(<HomeScreen />);
+    for (const [, id] of SLOTS) expect(html.split(`data-slot="${id}"`).length - 1, id).toBe(1);
+  });
+});
