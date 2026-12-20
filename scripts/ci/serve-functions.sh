@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Serves the Edge Functions of the local Supabase stack in the background and waits until they answer.
-# Needs: FUNCTIONS_LOG_FILE (the server output goes there; STORY-067 AC13 reads it), GOOGLE_WEB_CLIENT_ID, RUNNER_TEMP.
+# Needs: FUNCTIONS_LOG_FILE (the server output goes there; STORY-067 AC13 reads it), GOOGLE_WEB_CLIENT_ID, WEB_ORIGIN (the origin
+# create-invite puts in invite links; it answers 500 without it), RUNNER_TEMP.
 # Optional: FHR_TEST_OIDC_JWKS_URL (the CI-only JWKS override, scripts/ci docs), FUNCTIONS_ENV_FILE (default $RUNNER_TEMP/functions.env,
 # which may already hold the job secrets). Also writes a random RATE_LIMIT_HMAC_KEY to it. The env file lives outside the repository and is never uploaded.
 set -euo pipefail
-: "${RUNNER_TEMP:?}" "${FUNCTIONS_LOG_FILE:?}" "${GOOGLE_WEB_CLIENT_ID:?}"
+: "${RUNNER_TEMP:?}" "${FUNCTIONS_LOG_FILE:?}" "${GOOGLE_WEB_CLIENT_ID:?}" "${WEB_ORIGIN:?}"
 env_file="${FUNCTIONS_ENV_FILE:-${RUNNER_TEMP}/functions.env}"
 umask 077
 # Rate limits are keyed with an HMAC (the functions answer 503 without RATE_LIMIT_HMAC_KEY, at least 32 characters). A random key per
@@ -16,6 +17,7 @@ echo "::add-mask::${rate_limit_key}"
 } >> "${env_file}"
 {
   printf 'GOOGLE_WEB_CLIENT_ID=%s\n' "${GOOGLE_WEB_CLIENT_ID}"
+  printf 'WEB_ORIGIN=%s\n' "${WEB_ORIGIN}"
   if [ -n "${FHR_TEST_OIDC_JWKS_URL:-}" ]; then printf 'FHR_TEST_OIDC_JWKS_URL=%s\n' "${FHR_TEST_OIDC_JWKS_URL}"; fi
 } >> "${env_file}"
 nohup supabase functions serve --workdir backend --env-file "${env_file}" > "${FUNCTIONS_LOG_FILE}" 2>&1 &
