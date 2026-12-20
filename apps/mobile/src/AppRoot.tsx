@@ -30,7 +30,7 @@ import { screenAfterSignedOut } from './auth-route.ts';
 import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
-import { SettingsLoading, TabBar } from './kit.tsx';
+import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
 import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
@@ -419,7 +419,7 @@ export function AppRoot() {
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
     body = look.mode === 'calm'
-      ? <CalmHost key={calmTab} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
+      ? <CalmHost api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
       : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   }
 
@@ -427,7 +427,10 @@ export function AppRoot() {
     <>
       {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }} /> : null}
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
-      <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>{body}</View>
+      <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
+        {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
+        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy') ? 'calm' : 'standard'}>{body}</ScaleProvider>
+      </View>
     </>
   );
 }
