@@ -111,6 +111,10 @@ Don't try workarounds for missing access.
    (item 2a). Both are blocked by this cloud environment's allowlist.
 10. **Commit trailers:** several agent commits say "Claude Sonnet 5.5" because those agents run on Sonnet. That is
     accurate. The earlier question about the qa-lead's slice 1 commit is the same.
+11. **Slice 3 scope question: may the owner cancel an unused invite?** The threat model assumes the owner can revoke
+    one (a link sent to the wrong person on WhatsApp); STORY-066 lists it as not in the PRD. Options: A) add it as a
+    small approved action, like OD-010; B) leave it out and record the risk. Recommendation: A. Until you answer it
+    stays out of slice 3.
 
 For information, decisions the team lead made overnight. Details are in PR #11 and the slice 2 acceptance contract:
 - **Q1:** the slice 1 screen becomes the signed-in Home.
