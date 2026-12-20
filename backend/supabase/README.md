@@ -27,7 +27,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `list_open_invites`. Edge Functions `change-role`, `transfer-ownership`, `create-invite`, `list-invites` take the bearer token of a
   signed-in person (Auth verifies it; the account id comes from the session, never from the body) and answer `{"error": "<code>"}` only.
   `create-invite` needs `WEB_ORIGIN` in the functions' environment (the origin put in invite links; it answers 500 without it). A handover
-  invite (`claim_profile_id`) is refused with `handover_invalid` until STORY-065 (PR 5).
+  invite (`claim_profile_id`) is checked in `create_invite` (PR 5, below).
 - Slice 3 (PR 3): the age gate. `app.group_of` needs live consent and an open gate (`accounts.age_confirmed_at` set, saved date of birth 18 or
   more on the confirmation day in India); `public.save_about_you` / `get_about_you` and Edge Functions `save-about-you` / `get-about-you`. Under 18 the
   call returns `under_18` after deleting everything about the person (a handed-over profile is detached, not deleted). Security fixes: invites are
@@ -39,6 +39,10 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `profiles` SELECT policy through `app.managed_profile_visible` (creator and owner always; others while a live consent exists, a child also needs
   approval). Edge Functions `create-profile`, `approve-child-profile`, `decline-child-profile`. `seed.sql` now also holds the two draft texts
   `managed-985a8bdb` and `parental-2ce4c48d` (local and CI only).
+- Slice 3 (PR 5): handover. `create_invite` takes a `claim_profile_id` (`handover_invalid` for a profile that does not exist, is in another family or has an
+  account; `under_18` for a date of birth under 18 in India; no date of birth is allowed, FS-1 asks for it). `redeem_invite` refuses a claimed profile that
+  is now under 18 (403 `under_18`, nothing created) and writes a `handover` entry besides `join`. A handed-over person who types an under-18 date at FS-1
+  is deleted as in STORY-100, but the managed profile is detached (account_id null), not deleted.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
