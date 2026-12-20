@@ -307,3 +307,8 @@ fixtures/hostile/hostile-pdfs.mjs
 apps/web/test/STORY-001.pdfjs-config.test.ts
 apps/web/test/STORY-006.hasher.test.ts
 e2e/web/STORY-001-dist-scan.spec.ts
+
+# S5-A3 web e2e, hostile PDFs and real headers (STORY-001)
+e2e/support/headers-server.ts
+e2e/web/STORY-001-upload-file.spec.ts
+e2e/web/STORY-001-headers-server.spec.ts
