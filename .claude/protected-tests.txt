@@ -327,3 +327,6 @@ docs/testing/s5-protected-amendments/amend-a2-harness-eval-option.mjs
 
 # S5-A2 number grouping (STORY-012)
 packages/core/test/STORY-012.number-grouping.test.ts
+
+# S5-A2 clinical review cases (STORY-012)
+packages/core/test/STORY-012.clinical-60.test.ts
