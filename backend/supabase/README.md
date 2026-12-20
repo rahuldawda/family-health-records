@@ -17,6 +17,17 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-bdd19ab8` and `family-2f7d3c75`.
 - Rate-limit keys are HMACs made with the function secret `RATE_LIMIT_HMAC_KEY` (at least 32 characters; a random value in the local and CI
   env file, generated and set by the owner on hosted, `docs/OWNER_SETUP.md` section 1). Without it `invite-preview` and `prepare-invite` answer 503.
+- Slice 3 (PR 1): `profiles` loses `sex` and gains `relationship`, `approved_at`, `approved_by` (column list pinned by
+  STORY-056); `accounts.age_confirmed_at` (the age gate, read from PR 3 on); `memberships.own_profile_id` is unique; the table
+  `activity_log` (ids and action words only, readable by the family, written by service-role functions) with
+  `public.purge_activity_log`, called daily by `functions/purge-activity-log` (`x-job-secret`); `redeem_invite` writes the `join` entry.
+  Design: `docs/adr/ADR-003-addendum-slice3.md`.
+- Slice 3 (PR 2): `invites.adult_confirmed_at`, `invites.refused_reason`; `app.group_of(account)` (the one definition of "which group",
+  `app.my_group_id()` is `group_of(auth.uid())`); service-role-only `change_member_role`, `transfer_ownership`, `create_invite`,
+  `list_open_invites`. Edge Functions `change-role`, `transfer-ownership`, `create-invite`, `list-invites` take the bearer token of a
+  signed-in person (Auth verifies it; the account id comes from the session, never from the body) and answer `{"error": "<code>"}` only.
+  `create-invite` needs `WEB_ORIGIN` in the functions' environment (the origin put in invite links; it answers 500 without it). A handover
+  invite (`claim_profile_id`) is refused with `handover_invalid` until STORY-065 (PR 5).
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
