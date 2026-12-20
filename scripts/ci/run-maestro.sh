@@ -47,7 +47,15 @@ select_app_links() {
     adb shell pm get-app-links "${APP_ID}" 2>&1 | tr -d '\r' || true
   fi
   echo "--- which activity an http invite link resolves to"
-  adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "${INVITE_PROBE_URL}" 2>&1 | tr -d '\r' || true
+  local resolved
+  resolved="$(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "${INVITE_PROBE_URL}" 2>&1 | tr -d '\r' || true)"
+  echo "${resolved}"
+  # Expected: Android's chooser (ResolverActivity, 10.0.2.2 cannot be selected as an app link) or the app itself. Anything else, for
+  # example Chrome, means the invite flows would open in a browser: stop here with the result instead of failing later in a flow.
+  if ! grep -qE 'ResolverActivity|dev\.fhr\.app/(\.|dev\.fhr\.app\.)?MainActivity' <<< "${resolved}"; then
+    echo "::error title=Invite link resolves to an unexpected activity::the probe link resolved to: ${resolved}"
+    exit 1
+  fi
   echo "--- every activity that matches it"
   adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "${INVITE_PROBE_URL}" 2>&1 | tr -d '\r' || true
 }
@@ -210,8 +218,9 @@ else
   sleep 10 # settle time for Maestro's on-device driver (run 50501125931 died in 3 s without it)
   # The flow signs in as sister, so she must be a joined member (the English boot ends with her joined; this re-seeds in case
   # anything reset the database in between).
-  if ! seed_joined; then
-    quarantine_result="FAIL (HARNESS): could not seed member sister"
+  # The stand-in identity is set here too, so 093 never depends on what the English boot left behind.
+  if ! { set_identity sister && seed_joined; }; then
+    quarantine_result="FAIL (HARNESS): could not set the identity or seed member sister"
   elif run_flow "STORY-093-pseudo-locale"; then
     quarantine_result="PASS"
   elif grep -q "Assertion" "${MAESTRO_OUT}/STORY-093-pseudo-locale.xml" 2> /dev/null; then

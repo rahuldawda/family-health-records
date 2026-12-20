@@ -162,6 +162,11 @@ Contract: `docs/testing/SLICE2_ACCEPTANCE.md` section 7 and the guard test `ops/
 
 The pseudo-locale boot (second emulator step, quarantined, unchanged from PR #10) signs in as member "sister", re-seeded as a joined member before that flow (see the table below), so the local backend, the stand-in and the Edge Functions keep running between the two boots, and the E2E APK is reinstalled by the script on that boot.
 
+### Android job: measured time and how the invite link opens
+- **Measured** (PR #11, run 50565142289, all 8 checks green): the `android` job took **23 min 48 s** with a cold Gradle cache (the Gradle build itself 13 min 14 s). That is over the 20-minute budget; the split proposal above stands and waits for the team lead.
+- **Invite link and the chooser:** the Maestro invite flows open `http://10.0.2.2:4173/join#t=...`. Android's package manager does not let `10.0.2.2` be selected as an app link for the app (`pm set-app-links-user-selection` is tried and reported), so the link goes through Android's chooser (`ResolverActivity`) and the flow picks the app. `run-maestro.sh` prints what the link resolves to and **fails the harness** if it is neither `ResolverActivity` nor `dev.fhr.app/.MainActivity` (for example a browser). The follow-up is a hostname mapping so the link can be a verified app link, which also needs an E2E-only manifest change (app config, not CI).
+- The pseudo boot sets the stand-in identity to `sister` itself before it seeds her and runs STORY-093.
+
 #### Maestro flow order and what each flow needs in the database
 Every seed in `scripts/ci/maestro-seed.ts` wipes the synthetic data first, so the order in `run-maestro.sh` is fixed. Member "sister" (stand-in
 identity `sister`) is made a member only through the real join flow (`prepare-invite`, Auth sign-in with the stand-in, `redeem-invite` with
