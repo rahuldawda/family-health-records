@@ -245,3 +245,14 @@ docs/testing/s4-protected-amendments/amend-ac11-name.mjs
 docs/testing/s4-protected-amendments/amend-handover-live-consent.mjs
 backend/supabase/tests/STORY-101_withdraw_hardening.test.sql
 docs/testing/s4-protected-amendments/amend-age-gate-live-consent.mjs
+# Slice 4 PR S4-1 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
+backend/supabase/tests/STORY-072_ui_mode.test.sql
+backend/supabase/functions/tests/STORY-072.ui-mode.int.test.ts
+packages/core/test/STORY-072.ui-mode-preference.test.ts
+apps/web/test/STORY-072.look-choice.test.tsx
+apps/mobile/test/STORY-072.calm-mode-toggle.test.tsx
+e2e/web/STORY-072-calm-mode-setup.spec.ts
+e2e/web/support/look.ts
+e2e/mobile/STORY-072-calm-mode-setup.yaml
+apps/mobile/test/helpers/rn-stub-s4.tsx
+docs/testing/s4-protected-amendments/amend-look-harness.mjs

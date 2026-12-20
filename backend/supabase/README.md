@@ -45,6 +45,9 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   is deleted as in STORY-100, but the managed profile is detached (account_id null), not deleted.
 - Slice 4 (S4-4): `public.withdraw_managed_consent` and `undo_managed_consent_withdrawal` (service role; Edge Functions `withdraw-consent`, `undo-consent-withdrawal`), activity actions
   `consent_withdraw` and `consent_undo`, column `activity_log.consent_record_id`. Design: `docs/adr/ADR-003-addendum-slice4-consent-withdrawal.md`.
+
+- Slice 4 (S4-1): `public.set_my_ui_mode(text)` (authenticated only, acts on the caller's own account, `calm` or `standard`, idempotent, no activity entry) and
+  `accounts.ui_mode_chosen_at` (null until the person has chosen at setup; the first call sets it, later calls keep it).
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row

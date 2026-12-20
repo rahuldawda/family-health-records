@@ -46,10 +46,10 @@ export function createFamilyApi(o: BackendOptions) {
   const base = o.url.slice(0, end);
   const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
 
-  /** POST to /functions/v1/<name>. A thrown fetch becomes `offline` (status 0). */
+  /** POST to /functions/v1/<name> (or, for a name starting with `rest/`, that path on the same origin). A thrown fetch becomes `offline` (status 0). */
   async function post(name: string, accessToken: string, body: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
     try {
-      const res = await doFetch(`${base}/functions/v1/${name}`, {
+      const res = await doFetch(`${base}${name.startsWith('rest/') ? '/' : '/functions/v1/'}${name}`, {
         method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
         headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
       });
@@ -171,6 +171,18 @@ export function createFamilyApi(o: BackendOptions) {
     async recordedProfiles(accessToken: string): Promise<string[]> {
       const r = await get('consent_records?select=subject_profile_id&kind=in.(managed_adult,parental)', accessToken);
       return r.ok && Array.isArray(r.json) ? r.json.filter(isRecord).map((x) => str(x.subject_profile_id)).filter(Boolean) : [];
+
+    /** The account's own look (RLS lets a person read only their own accounts row). Null when it could not be read. */
+    async readUiMode(accessToken: string, accountId: string): Promise<{ mode: 'standard' | 'calm'; chosen: boolean } | null> {
+      const r = await get(`accounts?select=ui_mode,ui_mode_chosen_at&id=eq.${encodeURIComponent(accountId)}`, accessToken);
+      const row = r.ok && Array.isArray(r.json) && isRecord(r.json[0]) ? r.json[0] : null;
+      if (!row || (row.ui_mode !== 'standard' && row.ui_mode !== 'calm')) return null;
+      return { mode: row.ui_mode, chosen: typeof row.ui_mode_chosen_at === 'string' };
+    },
+    /** `set_my_ui_mode`: saves the look on the caller's own account (the function has no account argument). False when it was not saved. */
+    async writeUiMode(accessToken: string, mode: 'standard' | 'calm'): Promise<boolean> {
+      const r = await post('rest/v1/rpc/set_my_ui_mode', accessToken, { p_mode: mode });
+      return r.ok;
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {

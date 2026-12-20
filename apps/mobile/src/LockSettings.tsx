@@ -14,17 +14,20 @@ export interface LockSettingsProps {
   children?: ReactNode;
   /** Drawn first: the screen's Back and title. */
   top?: ReactNode;
+  /** Drawn right under the title, before the lock section: the first row of Settings. */
+  first?: ReactNode;
   /** Fixed above the text: Back. */
   header?: ReactNode;
 }
 
 /** Settings, Lock the app (STORY-078 AC6, AC7): the whole 72 dp row is one switch with On/Off in words. */
-export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children, top, header }: LockSettingsProps) {
+export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings, children, top, first, header }: LockSettingsProps) {
   const { t } = useTranslation();
   const c = useColors();
   return (
     <Screen header={header}>
       {top}
+      {first}
       <Heading>{t('lock.setting')}</Heading>
       <Body muted>{t('lock.desc')}</Body>
       <Pressable

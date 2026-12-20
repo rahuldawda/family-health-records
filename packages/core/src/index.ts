@@ -36,3 +36,6 @@ export type { ApprovalAction, ApprovalState } from './approval-state.ts';
 export { personPage, isDenied, undoFailureReason } from './person-page.ts';
 export type { PersonPage } from './person-page.ts';
 export type { WithdrawalDates, WithdrawalPreview, WithdrawnProfile } from './family-api.ts';
+
+export { createUiMode } from './ui-mode.ts';
+export type { UiMode, UiModeController, UiModePort, UiModeState } from './ui-mode.ts';
