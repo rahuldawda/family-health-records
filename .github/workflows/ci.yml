@@ -592,7 +592,9 @@ jobs:
     runs-on: ubuntu-latest
     # The PR budget is 20 minutes (measured 15.8 to 17.2 min cold, docs/CI.md). The limit is a safety
     # net above that for a cold Gradle cache; the job summary shows where the time went.
-    timeout-minutes: 30
+    # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots and the 5-minute
+    # lock flow (about 33 min in all), so they get more room.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 30 || 45 }}
     permissions:
       contents: read
     env:
