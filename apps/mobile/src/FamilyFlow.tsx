@@ -45,6 +45,7 @@ const PAGE = 50;
 
 export function FamilyFlow(p: FamilyFlowProps) {
   const { t } = useTranslation();
+  const { api, token: getToken } = p;
   const today = todayInIndia(new Date());
   const [fam, setFam] = useState<FamilyView | null | 'loading' | 'failed'>('loading');
   const [step, setStep] = useState<Step>(p.start === 'activity' ? { k: 'activity' } : { k: 'list' });
@@ -64,32 +65,33 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const online = p.online ?? true;
 
   const load = useCallback(async () => {
-    const token = await p.token();
+    const token = await getToken();
     const me = accountIdFromToken(token);
-    const r = await p.api.loadFamilyRows(token);
+    const r = await api.loadFamilyRows(token);
     if (!r.ok || !me) { setFam('failed'); return; }
     setFam(buildFamily(r, me, todayInIndia(new Date())));
-  }, [p]);
-  useEffect(() => { void load(); }, [load]);
+  }, [api, getToken]);
+  // Loads once on mount (the data comes from the server; the first state is 'loading').
+  useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
 
   const loadActivity = useCallback(async (f: FamilyView, more: boolean) => {
-    const token = await p.token();
+    const token = await getToken();
     setActivity((a) => ({ ...a, status: more ? a.status : 'loading' }));
-    const r = await p.api.loadActivityRows(token, { limit: PAGE, before: more ? activity.last : undefined });
+    const r = await api.loadActivityRows(token, { limit: PAGE, before: more ? activity.last : undefined });
     if (!r.ok) { setActivity((a) => ({ ...a, status: r.code === 'offline' ? 'offline' : 'error' })); return; }
     setActivity((a) => ({ entries: [...(more ? a.entries : []), ...buildActivity(r.rows, f.nameOfAccount)], hasMore: r.hasMore, status: 'idle', last: r.rows[r.rows.length - 1]?.at ?? a.last }));
-  }, [p, activity.last]);
-  useEffect(() => { if (step.k === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [step.k, fam]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [api, getToken, activity.last]);
+  useEffect(() => { if (step.k === 'activity' && fam && fam !== 'loading' && fam !== 'failed') void loadActivity(fam, false); }, [step.k, fam]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   useEffect(() => {
     if (step.k !== 'invites') return;
     let live = true;
     void (async () => {
       if (fam === 'loading' || fam === 'failed' || fam === null) return;
-      const r = await p.api.listInvites(await p.token(), { groupId: fam.groupId });
+      const r = await api.listInvites(await getToken(), { groupId: fam.groupId });
       if (live) setInvites(r.ok ? r.invites : []);
     })();
     return () => { live = false; };
-  }, [step.k, fam, p]);
+  }, [step.k, fam, api, getToken]);
 
   const reset = () => { setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); };
   const go = (s: Step) => { reset(); setStep(s); };
@@ -104,7 +106,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     go({ k: 'list' });
   }, [step, ticks.capacity, reading, p]); // eslint-disable-line react-hooks/exhaustive-deps
   const backRef = useRef(back);
-  backRef.current = back;
+  useEffect(() => { backRef.current = back; });
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { backRef.current(); return true; });
     return () => sub.remove();
@@ -120,10 +122,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (ownerStep && !isOwner && !doneName) return <OwnerOnlyNotice onBack={toList} />;
   if (addStep && !canAdd) return <NotAllowedNotice onBack={toList} />;
 
-  const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => fn(await p.token());
+  const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => fn(await getToken());
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
     setBusy('working');
-    const r = await withToken((tk) => p.api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
+    const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
     if (r.ok) toList(); else setBusy('failed');
   };
 
@@ -166,9 +168,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
       <ChildApprovalDialog
         name={child.name} age={child.age} addedBy={f.addedByName(child.id)} online={online} confirming={confirming} result={declined ? 'declined' : null}
         status={busy === 'working' ? (confirming ? 'declining' : 'approving') : busy === 'failed' ? 'failed' : 'idle'}
-        onApprove={() => void act((tk) => p.api.approveChild(tk, child.id), toList)}
+        onApprove={() => void act((tk) => api.approveChild(tk, child.id), toList)}
         onDecline={() => setConfirming(true)} onCancel={() => { if (declined) toList(); else if (confirming) setConfirming(false); else toList(); }}
-        onConfirmDecline={() => void act((tk) => p.api.declineChild(tk, child.id), () => { setDeclined(true); setConfirming(false); setBusy('idle'); void load(); })}
+        onConfirmDecline={() => void act((tk) => api.declineChild(tk, child.id), () => { setDeclined(true); setConfirming(false); setBusy('idle'); void load(); })}
       />
     );
   }
@@ -180,7 +182,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         {target && target.role !== 'owner' ? (
           <RoleSheet
             name={target.name} current={target.role as ChangeableRole} onClose={() => setStep({ k: 'roles' })}
-            onPick={(role) => { setStep({ k: 'roles' }); void withToken((tk) => p.api.changeRole(tk, { targetAccountId: target.id, role })).then(() => load()); }}
+            onPick={(role) => { setStep({ k: 'roles' }); void withToken((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then(() => load()); }}
           />
         ) : null}
       </>
@@ -197,7 +199,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
           const target = candidates.find((c) => c.id === picked);
           if (!target) return;
           setBusy('working');
-          void withToken((tk) => p.api.transferOwnership(tk, { targetAccountId: target.id })).then((r) => {
+          void withToken((tk) => api.transferOwnership(tk, { targetAccountId: target.id })).then((r) => {
             if (r.ok) { setDoneName(target.name); setConfirming(false); setBusy('idle'); void load(); } else setBusy('failed');
           });
         }}
@@ -214,7 +216,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         onCreate={() => {
           if (!invite.role) return;
           setBusy('working');
-          void withToken((tk) => p.api.createInvite(tk, { groupId: f.groupId, role: invite.role as InviteRole, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined })).then((r) => {
+          void withToken((tk) => api.createInvite(tk, { groupId: f.groupId, role: invite.role as InviteRole, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined })).then((r) => {
             if (r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false }); go({ k: 'inviteReady', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else setBusy('failed');
           });
         }}

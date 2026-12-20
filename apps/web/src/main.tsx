@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { createBackend, createSessionManager } from '@fhr/core';
+import { createBackend, createFamilyApi, createSessionManager } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
 import { createGoogleFactory } from './google-port.ts';
@@ -32,6 +32,7 @@ if (returnedHash) history.replaceState(null, '', location.pathname);
 const googleReturn = returnedHash ? takeGoogleReturn(returnedHash, sessionStorage) : null;
 
 const backend = createBackend({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' });
+const family = createFamilyApi({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' });
 const store = createSessionStore(localStorage);
 const manager = createSessionManager({
   store,
@@ -59,7 +60,7 @@ flushSync(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <I18nextProvider i18n={i18n.instance}>
-        <App s={{ backend, manager, google, initialInviteToken, googleReturn, origin: location.origin }} />
+        <App s={{ backend, family, manager, google, initialInviteToken, googleReturn, origin: location.origin }} />
       </I18nextProvider>
     </StrictMode>,
   );
