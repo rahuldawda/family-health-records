@@ -89,7 +89,10 @@ printf 'backup: ok\n'
 
 step 'stored object: age header, check-stored-dump, retention-check, and the throwaway key opens it'
 object="db-${backup_date}.dump.age"
-head="$(aws --endpoint-url "$endpoint" s3 cp "s3://db-backups/${object}" - | head -c 21 || true)"
+# Download once to a file: reading only part of a pipe (head, pg_restore --list) kills aws with SIGPIPE (exit 141)
+# under pipefail once the dump outgrows the pipe buffer (slice 3, PR #13 run 50596233914).
+aws --endpoint-url "$endpoint" s3 cp "s3://db-backups/${object}" "$work/stored.dump.age" > /dev/null
+head="$(head -c 21 "$work/stored.dump.age")"
 [ "$head" = 'age-encryption.org/v1' ] || { printf 'stored object has no age header\n' >&2; exit 1; }
 check="$(B2_S3_ENDPOINT="$endpoint" B2_BACKUP_BUCKET=db-backups B2_USAGE_KEY_ID="$minio_user" B2_USAGE_APPLICATION_KEY="$minio_pass" B2_REGION=us-east-1 node "$repo_root/ops/check-stored-dump.ts" || true)"
 [ "$check" = 'PASS' ] || { printf 'check-stored-dump: %s\n' "$check" >&2; exit 1; }
@@ -97,7 +100,9 @@ printf 'check-stored-dump: PASS\n'
 retention="$(aws --endpoint-url "$endpoint" s3api list-object-versions --bucket db-backups --query 'Versions[].{key:Key,lastModified:LastModified}' --output json | node "$repo_root/ops/retention-check.ts" --stdin || true)"
 [ "$retention" = 'PASS' ] || { printf 'retention-check: %s\n' "$retention" >&2; exit 1; }
 printf 'retention-check: PASS\n'
-aws --endpoint-url "$endpoint" s3 cp "s3://db-backups/${object}" - | age -d -i "$work/backup-key.txt" | pg_restore --list > /dev/null
+age -d -i "$work/backup-key.txt" -o "$work/stored.dump" "$work/stored.dump.age"
+pg_restore --list "$work/stored.dump" > /dev/null
+rm -f "$work/stored.dump" "$work/stored.dump.age"
 printf 'decrypt and list: ok\n'
 
 step 'restore test into the second Postgres'
