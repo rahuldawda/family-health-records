@@ -22,6 +22,8 @@ export interface RecordAgreementProps {
   onOk: () => void;
   /** Closes the reading view and returns to the form. */
   onCloseText?: () => void;
+  /** Recording the agreement again to undo a withdrawal (STORY-101 AC10): leaving says "Nothing was changed. The withdrawal stands." */
+  undo?: boolean;
 }
 
 /** FS-6 Record agreement (managed adult). The profile and the agreement are saved together, only with both boxes ticked and a method chosen. */
@@ -37,7 +39,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
 
   const notSaved = p.notSaved ? (
     <Sheet onClose={p.onOk}>
-      <Body testID="agree-notsaved">{t('family.agree.notSaved', { name })}{p.notSaved === 'capacity' ? <> {t('family.agree.notSavedCapacity', { name })}</> : null}</Body>
+      <Body testID="agree-notsaved">{p.undo ? t('family.withdraw.undoLeft') : t('family.agree.notSaved', { name })}{!p.undo && p.notSaved === 'capacity' ? <> {t('family.agree.notSavedCapacity', { name })}</> : null}</Body>
       <Button kind="primary" testID="agree-notsaved-ok" label={t('common.ok')} onPress={p.onOk} />
     </Sheet>
   ) : null;

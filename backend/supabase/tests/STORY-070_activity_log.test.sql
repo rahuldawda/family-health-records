@@ -11,8 +11,8 @@ select has_table('public', 'activity_log', 'STORY-070 activity_log exists');
 
 -- ---------- AC8 ids, an action word and a timestamp only (column whitelist)
 select is((select array_agg(column_name::text order by column_name) from information_schema.columns where table_schema = 'public' and table_name = 'activity_log'),
-  array['action', 'actor_account_id', 'at', 'document_id', 'group_id', 'id', 'invite_id', 'new_role', 'old_role', 'profile_id', 'target_account_id'],
-  'STORY-070 AC8 activity_log has exactly these columns: id, group_id, actor_account_id, action, at, target_account_id, profile_id, invite_id, document_id, old_role, new_role');
+  array['action', 'actor_account_id', 'at', 'consent_record_id', 'document_id', 'group_id', 'id', 'invite_id', 'new_role', 'old_role', 'profile_id', 'target_account_id'],
+  'STORY-070 AC8 activity_log has exactly these columns: id, group_id, actor_account_id, action, at, target_account_id, profile_id, invite_id, document_id, consent_record_id (STORY-101 AC14), old_role, new_role');
 select is((select array_agg(column_name::text order by column_name) from information_schema.columns where table_schema = 'public' and table_name = 'activity_log' and data_type not in ('uuid', 'timestamp with time zone')),
   array['action', 'new_role', 'old_role'], 'STORY-070 AC8 the only text columns are action, old_role and new_role: there is no free-text column that could hold a name, a value or a file name');
 select col_not_null('public', 'activity_log', 'group_id', 'STORY-070 group_id is required');
@@ -71,7 +71,7 @@ select is((select count(*)::int from public.activity_log), 2, 'STORY-070 AC11 a 
 select is((select count(*)::int from public.activity_log where group_id = '00000000-0000-0000-0000-0000000000b2'), 0, 'STORY-070 AC11 and none of G2''s');
 reset role;
 select pg_temp.act('00000000-0000-0000-0000-0000000000a4');
-select is((select count(*)::int from public.activity_log), 2, 'STORY-070 AC11 a viewer sees the same two entries (every role reads the whole group log)');
+select is((select count(*)::int from public.activity_log), 2, 'STORY-070 AC11 a viewer sees the same two entries (every role reads the group log, except consent_withdraw and consent_undo: STORY-101 AC6)');
 reset role;
 select pg_temp.act('00000000-0000-0000-0000-0000000000a5');
 select is((select array_agg(id) from public.activity_log), array['00000000-0000-0000-0000-0000000001e2']::uuid[], 'STORY-070 AC11 the owner of G2 sees only the G2 entry');

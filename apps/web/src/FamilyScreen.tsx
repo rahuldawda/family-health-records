@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
-export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean }
+export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
 
 export interface FamilyScreenProps {
   /** Labelled Back, for a screen that is not a tab root. */
@@ -46,6 +46,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
                 <span className="note"> {t('family.list.age', { age: x.age })}</span>
                 <br />
                 <span className="chip">{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</span>
+                {x.withdrawn ? <span className="chip" data-testid={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</span> : null}
                 {x.waiting ? <span className="chip" data-testid={`family-waiting-${x.id}`}>{t('family.list.waiting')}</span> : null}
               </button>
             </li>

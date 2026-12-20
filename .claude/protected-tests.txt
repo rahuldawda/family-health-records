@@ -223,6 +223,28 @@ docs/testing/s3-protected-amendments/amend-android-run-2.mjs
 # Slice 3 android run 4 follow-up, proposed by android-qa 20 Dec 2026
 docs/testing/s3-protected-amendments/amend-android-run-4.mjs
 
+# Slice 4 PR S4-4 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
+apps/mobile/test/STORY-101.withdraw-consent.test.tsx
+apps/web/test/STORY-101.withdraw-consent.test.tsx
+backend/supabase/functions/tests/STORY-101.withdraw-consent.int.test.ts
+backend/supabase/functions/tests/STORY-101.withdraw-read.int.test.ts
+backend/supabase/tests/STORY-101_withdraw_backend.test.sql
+backend/supabase/tests/STORY-101_withdraw_managed_consent.test.sql
+backend/supabase/tests/STORY-101_withdrawn_documents.test.sql
+e2e/mobile/STORY-101-withdraw-consent.yaml
+e2e/web/STORY-101-withdraw-consent.spec.ts
+packages/core/test/STORY-101.person-page.test.ts
+docs/testing/s4-protected-amendments/amend-activity-column.mjs
+
+# Slice 4 S4-4 follow-up (compliance M3 and H1), proposed by qa-lead 20 Dec 2026
+apps/web/test/STORY-101.undo-time.test.tsx
+apps/mobile/test/STORY-101.undo-time.test.tsx
+backend/supabase/tests/STORY-101_withdraw_activity_visibility.test.sql
+docs/testing/s4-protected-amendments/amend-undo-time.mjs
+docs/testing/s4-protected-amendments/amend-ac11-name.mjs
+docs/testing/s4-protected-amendments/amend-handover-live-consent.mjs
+backend/supabase/tests/STORY-101_withdraw_hardening.test.sql
+docs/testing/s4-protected-amendments/amend-age-gate-live-consent.mjs
 # Slice 4 PR S4-3 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
 backend/supabase/tests/STORY-057_document_uploader_profile.test.sql
 backend/supabase/tests/STORY-059_rls_upload_edit.test.sql
@@ -258,13 +280,16 @@ e2e/web/support/look.ts
 e2e/mobile/STORY-072-calm-mode-setup.yaml
 apps/mobile/test/helpers/rn-stub-s4.tsx
 docs/testing/s4-protected-amendments/amend-look-harness.mjs
+docs/testing/s4-protected-amendments/amend-101-bool.mjs
+docs/testing/s4-protected-amendments/amend-101-l17.mjs
+docs/testing/s4-protected-amendments/amend-063-bool.mjs
+docs/testing/s4-protected-amendments/amend-101-offline-wait.mjs
 
 # Slice 4 PR S4-2 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
 apps/web/test/STORY-073.calm-shell.test.tsx
 apps/mobile/test/STORY-073.calm-shell.test.tsx
 e2e/web/STORY-073-calm-shell.spec.ts
 e2e/mobile/STORY-073-calm-shell.yaml
-docs/testing/s4-protected-amendments/amend-063-bool.mjs
 
 # S5-0a
 packages/core/test/STORY-096.logger.test.ts
