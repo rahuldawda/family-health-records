@@ -43,6 +43,10 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   account; `under_18` for a date of birth under 18 in India; no date of birth is allowed, FS-1 asks for it). `redeem_invite` refuses a claimed profile that
   is now under 18 (403 `under_18`, nothing created) and writes a `handover` entry besides `join`. A handed-over person who types an under-18 date at FS-1
   is deleted as in STORY-100, but the managed profile is detached (account_id null), not deleted.
+- Slice 4 (S4-3): `documents`, `document_pages`, `lab_values` (design: `docs/adr/ADR-003-addendum-slice4-documents.md`). Readable by every member for the
+  profiles they can read; INSERT only, for owner and caregiver (any profile with live consent) and member (own profile); no client UPDATE or DELETE yet.
+  `documents.uploaded_by` is set by a trigger, `encryption_version` is 0, and each insert writes one `upload` entry to `activity_log` (ids only).
+  A profile that has documents cannot be deleted (`on delete restrict`): the purge flows remove files and rows first.
 - `functions/invite-preview`, `prepare-invite`, `redeem-invite`: the pre-auth and invite functions (contract in
   `docs/testing/SLICE2_ACCEPTANCE.md` section 5). They use `_shared/rest.ts` (fetch only, nothing to download at boot) and verify
   Google ID tokens themselves (`_shared/id-token.ts`). `remove-orphan-auth-users` is real: it deletes auth users with no `accounts` row
