@@ -31,7 +31,7 @@ import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
 type Step =
   | { k: 'list' } | { k: 'roles'; sheet?: string } | { k: 'transfer' } | { k: 'invite' } | { k: 'inviteReady'; link: string; expiresOn: string } | { k: 'invites' }
-  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft; undoFor?: string } | { k: 'child'; draft: Draft; undoFor?: string } | { k: 'activity' } | { k: 'person'; id: string };
+  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'activity' } | { k: 'person'; id: string };
 
 export interface FamilyFlowProps {
   api: FamilyApi;
@@ -115,9 +115,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const back = useCallback(() => {
     if (appr.id || appr.declined) { dispatch({ t: 'cancel' }); return; }
     if (step.k === 'list' || step.k === 'activity') { p.onExit(); return; }
-    if (step.k === 'agree' && reading) { setReading(false); return; }
-    if (step.k === 'agree') { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
-    if (step.k === 'child') { if (!step.undoFor && ticks.parent) toList(); else setNotParent(true); return; }
+    if ((step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) && reading) { setReading(false); return; }
+    if (step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
+    if (step.k === 'undo') { setNotParent(true); return; }
+    if (step.k === 'child') { if (ticks.parent) toList(); else setNotParent(true); return; }
     if (step.k === 'person') { if (wd) { if (wd.status !== 'saving') setWd(null); } else toList(); return; }
     if (step.k === 'roles') { if (step.sheet) setStep({ k: 'roles' }); else go({ k: 'list' }); return; }
     if (step.k === 'inviteReady' || step.k === 'invites') { go({ k: 'list' }); return; }
@@ -142,16 +143,16 @@ export function FamilyFlow(p: FamilyFlowProps) {
 
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => fn(await getToken());
   const toPerson = (id: string) => { void load(); go({ k: 'person', id }); };
-  const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }, undoFor?: string) => {
+  const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
     setBusy('working');
-    if (undoFor) {
-      // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10).
-      const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: undoFor, method: consent.method, attested: true }));
-      if (u.ok) toPerson(undoFor); else setBusy('failed');
-      return;
-    }
     const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
     if (r.ok) toList(); else setBusy('failed');
+  };
+  // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
+  const undo = async (id: string, undoMethod: 'oral' | 'signed_form' | 'button') => {
+    setBusy('working');
+    const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true }));
+    if (u.ok) toPerson(id); else setBusy('failed');
   };
 
   if (step.k === 'add') {
@@ -163,21 +164,27 @@ export function FamilyFlow(p: FamilyFlowProps) {
       />
     );
   }
-  if (step.k === 'agree') {
+  if (step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) {
+    const undoId = step.k === 'undo' ? step.id : null;
     return (
       <RecordAgreementScreen
-        name={step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} capacityTicked={ticks.capacity} agreedTicked={ticks.agreed} method={method} notSaved={leftWithout}
+        name={step.k === 'undo' ? step.name : step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} capacityTicked={ticks.capacity} agreedTicked={ticks.agreed} method={method} notSaved={leftWithout}
         showText={reading} onRead={() => setReading(true)} onCloseText={() => setReading(false)} onCapacity={(on) => setTicks({ ...ticks, capacity: on })} onAgreed={(on) => setTicks({ ...ticks, agreed: on })}
-        onMethod={setMethod} undo={!!step.undoFor} onSave={() => method && void create(step.draft, { textVersion: CONSENT_VERSIONS.managed_adult, method }, step.undoFor)} onBack={back} onOk={step.undoFor ? () => toPerson(step.undoFor as string) : toList}
+        onMethod={setMethod} undo={undoId !== null}
+        onSave={() => { if (!method) return; if (step.k === 'undo') void undo(step.id, method); else void create(step.draft, { textVersion: CONSENT_VERSIONS.managed_adult, method }); }}
+        onBack={back} onOk={undoId !== null ? () => toPerson(undoId) : toList}
       />
     );
   }
-  if (step.k === 'child') {
+  if (step.k === 'child' || step.k === 'undo') {
+    const undoId = step.k === 'undo' ? step.id : null;
     return (
       <ChildConsentScreen
-        childName={step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
+        childName={step.k === 'undo' ? step.name : step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
         onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
-        undo={!!step.undoFor} onAgree={() => void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' }, step.undoFor)} onCancel={() => { if (step.undoFor) setNotParent(true); else if (ticks.parent) toList(); else setNotParent(true); }} onOk={step.undoFor ? () => toPerson(step.undoFor as string) : toList}
+        undo={undoId !== null}
+        onAgree={() => { if (step.k === 'undo') void undo(step.id, 'button'); else void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' }); }}
+        onCancel={() => { if (undoId !== null) setNotParent(true); else if (ticks.parent) toList(); else setNotParent(true); }} onOk={undoId !== null ? () => toPerson(undoId) : toList}
       />
     );
   }
@@ -187,7 +194,6 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const page = personPage(f, person, recorded, withdrawn.find((x) => x.profileId === person.id));
     const w = withdrawn.find((x) => x.profileId === person.id);
     const kind = person.age >= 18 ? 'adult' : 'child';
-    const draft: Draft = { full_name: person.name, date_of_birth: '', relationship: 'other' };
     if (wd) {
       return (
         <WithdrawConsentScreen
@@ -210,7 +216,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
           setWd({ preview: null, status: 'ready' });
           void withToken((tk) => api.previewWithdrawal(tk, person.id)).then((r) => setWd(r.ok ? { preview: r.preview, status: 'ready' } : { preview: null, status: 'error' }));
         }}
-        onUndo={() => go(kind === 'child' ? { k: 'child', draft, undoFor: person.id } : { k: 'agree', draft, undoFor: person.id })}
+        onUndo={() => go({ k: 'undo', kind, id: person.id, name: person.name })}
         onBack={toList} onRetry={() => void load()}
       />
     );

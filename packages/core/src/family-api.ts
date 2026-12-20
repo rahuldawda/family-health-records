@@ -149,7 +149,7 @@ export function createFamilyApi(o: BackendOptions) {
       if (!r.ok) return fail(r);
       return { ok: true, dates: datesOf(r.json) };
     },
-    /** `withdraw-consent-preview` (PROPOSED, not built yet): the same three dates as of now, and whether an open invite would stop working, without changing anything. */
+    /** `withdraw-consent-preview` (STORY-101): the same three dates as of now, and whether an open invite would stop working, without changing anything. */
     async previewWithdrawal(accessToken: string, profileId: string): Promise<FamilyResult<{ preview: WithdrawalPreview }>> {
       const r = await post('withdraw-consent-preview', accessToken, { profile_id: profileId });
       if (!r.ok) return fail(r);
@@ -160,7 +160,7 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('undo-consent-withdrawal', accessToken, { profile_id: i.profileId, method: i.method, attested: i.attested });
       return r.ok ? { ok: true } : fail(r);
     },
-    /** `list-withdrawn-profiles` (PROPOSED, not built yet): the withdrawn profiles the caller may see (the owner and the creator), with the server's dates and whether the caller may still undo. */
+    /** `list-withdrawn-profiles` (STORY-101): the withdrawn profiles the caller may see (the owner and the creator), with the server's dates and whether the caller may still undo. */
     async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
       const r = await post('list-withdrawn-profiles', accessToken, {});
       if (!r.ok) return fail(r);

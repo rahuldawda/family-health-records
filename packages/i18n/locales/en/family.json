@@ -135,6 +135,7 @@
       "chip": "Being deleted",
       "banner": "Consent withdrawn. You can undo this until {{date}}.",
       "undo": "Undo withdrawal",
+      "undoInvite": "{{name}}'s old invite no longer works. If {{name}} should sign in, make a new invite.",
       "undoLeft": "Nothing was changed. The withdrawal stands.",
       "bannerLate": "Consent withdrawn. Reports will be deleted by {{date}}.",
       "cannot": "You cannot do this for {{name}}"
@@ -152,6 +153,8 @@
     "invite": "{{actor}} invited someone",
     "join": "{{actor}} joined",
     "handover": "{{actor}} took over their own profile",
+    "consentWithdraw": "{{actor}} withdrew consent for a person",
+    "consentUndo": "{{actor}} undid a withdrawal",
     "other": "{{actor}} made a change",
     "role": {
       "owner": "{{actor}} made {{name}} an owner",
