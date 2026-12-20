@@ -333,3 +333,4 @@ packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
 docs/testing/s5-protected-amendments/amend-001-report-fixtures.mjs
 docs/testing/s5-protected-amendments/amend-a3-dist-scan-parser.mjs
+docs/testing/s5-protected-amendments/amend-artefact-marker-canary.mjs
