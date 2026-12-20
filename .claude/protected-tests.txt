@@ -357,3 +357,4 @@ apps/mobile/test/STORY-006.android-engines.test.ts
 apps/mobile/test/STORY-006.android-service-isolation.test.ts
 e2e/mobile/STORY-006-android-engines.yaml
 apps/mobile/modules/fhr-pdf/hermes-thresholds.json
+docs/testing/s5-protected-amendments/amend-artefact-marker-engines.mjs
