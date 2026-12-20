@@ -549,6 +549,11 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/decide-leave/index.ts"
 
+[functions.cancel-leave]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/cancel-leave/index.ts"
+
 [functions.save-about-you]
 enabled = true
 verify_jwt = false
