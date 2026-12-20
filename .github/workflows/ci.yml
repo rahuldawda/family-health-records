@@ -66,7 +66,8 @@ jobs:
   # jobs of this run and cancels the run as soon as one of them has failed (not `changes`: if it fails, every job runs). main, nightly and manual runs are never cancelled.
   fail-fast:
     name: fail-fast
-    if: github.event_name == 'pull_request'
+    # The label no-fail-fast turns the cancel off: the job is skipped, so nothing is cancelled (docs/CI.md, "fail-fast").
+    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-fail-fast') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

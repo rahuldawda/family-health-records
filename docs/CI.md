@@ -264,6 +264,7 @@ and lower the `android` `timeout-minutes` from 25 to 20.
 ## Update, 20 Dec 2026: fail-fast, port checks, x86_64 only on pull requests (owner approved)
 
 ### `fail-fast`: stop a failing PR run early
+- **Label `no-fail-fast`** (for draft integration PRs while tests are being fixed; remove it before merge): with it on the PR, the `fail-fast` job is skipped, so a failing job cancels nothing and every job in the run reports. Adding the label starts a new run (the `labeled` trigger), and the label is read when the run starts.
 - A ninth job, `fail-fast`, **not a required check** and **only on `pull_request`** (`if: github.event_name == 'pull_request'`). It has no `needs`, so it starts with the others, no checkout and no secrets, and `permissions: actions: write` and nothing else.
 - Every 20 s it reads `gh api repos/$REPO/actions/runs/$RUN_ID/jobs` with `github.token`. When any other job has `conclusion == failure` it prints which job failed and runs `gh run cancel $RUN_ID`. It exits quietly when every other job has completed without a failure. Its own limit is 30 minutes.
 - `actions: write` is on this job only. The jobs that touch the stand-in or the trust shim keep `permissions: {contents: read}` (the STORY-085 guard test in `ops/test`), and `fail-fast` contains neither.
