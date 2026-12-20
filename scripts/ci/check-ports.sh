@@ -27,7 +27,8 @@ fi
 # source ports (explicit bind() still works). Needs root; on the runner `sudo -n` works. Not fatal if it does not.
 reserve_ports() {
   local list
-  list="$(printf '%s,' "${PORTS[@]}")"; list="${list%,}"
+  # Writing the sysctl replaces the whole list, so use the one the jobs set at their first step (ci.yml FHR_RESERVED_PORTS), which is a superset of PORTS.
+  list="${FHR_RESERVED_PORTS:-$(printf '%s,' "${PORTS[@]}")}"; list="${list%,}"
   if sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${list}" > /dev/null 2>&1 \
     || sysctl -w "net.ipv4.ip_local_reserved_ports=${list}" > /dev/null 2>&1; then
     echo "reserved ${#PORTS[@]} ports from the ephemeral range: $(cat /proc/sys/net/ipv4/ip_local_reserved_ports 2> /dev/null || echo unknown)"
@@ -65,6 +66,14 @@ for port in "${PORTS[@]}"; do
     if [ -n "${conns}" ]; then
       echo "port ${port} is in use as the local port of a connection (not a listener): $(head -n 1 <<< "${conns}" | tr -s ' ' | cut -d' ' -f1,3-5)"
       for _ in $(seq 1 30); do sleep 2; conns="$(busy_connections "${port}")"; [ -n "${conns}" ] || break; done
+      if [ -n "${conns}" ] && grep -q -E 'Runner\.(Worker|Listener)|provisioner' <<< "${conns}"; then
+        # A connection the runner itself opened before the reservation step (run 50624072894: Runner.Worker to GitHub on 54320). It never ends by itself, and an
+        # outgoing socket blocks bind() on that port even with SO_REUSEADDR (tested). Destroy that one socket (`ss -K`, needs CONFIG_INET_DIAG_DESTROY and root);
+        # the runner reconnects and, with the reservation in place, on another port. Not tested on a runner: if the kernel refuses, the error below stands.
+        echo "  the holder is the runner's own connection; closing that socket"
+        (sudo -n ss -K -H -tn "sport = :${port}" || ss -K -H -tn "sport = :${port}") > /dev/null 2>&1 || true
+        sleep 3; conns="$(busy_connections "${port}")"
+      fi
       if [ -n "${conns}" ]; then
         echo "::error title=Port ${port} is in use::a connection still uses TCP port ${port} as its local port after 60 s: $(head -n 1 <<< "${conns}" | tr -s ' ')"
         failed=1
