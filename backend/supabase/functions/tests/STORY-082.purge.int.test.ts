@@ -37,7 +37,7 @@ const count = async (sql: string) => Number((await db.rows(sql))[0]![0]);
 describe('STORY-082 the function is gated by the job secret', () => {
   it('STORY-082 no secret, a wrong one, an empty one: 401 and nothing is purged', async () => {
     const d = await realDoc(); await trashedAgo(d.id, '40 days');
-    for (const h of [{}, { 'x-job-secret': 'wrong' }, { 'x-job-secret': '' }]) expect((await purge(h)).status).toBe(401);
+    for (const h of [{}, { 'x-job-secret': 'wrong' }, { 'x-job-secret': '' }] as Record<string, string>[]) expect((await purge(h)).status).toBe(401);
     expect(await count(`select count(*) from public.documents where id = '${d.id}'`)).toBe(1);
     expect((await purge({ 'x-job-secret': jobSecret }, 'GET')).status, 'a GET with the right secret').toBe(405);
     expect(await count(`select count(*) from public.documents where id = '${d.id}'`)).toBe(1);
@@ -56,8 +56,9 @@ describe('STORY-082 the whole job', () => {
     await db.exec(`insert into public.document_pages (document_id, page_no, text) values ('${due.id}', 1, 'synthetic') on conflict do nothing`);
     await db.exec(`insert into public.lab_values (document_id, profile_id, page_no, raw_text, verification_status) select id, profile_id, 1, 'Synthetic confirmed', 'confirmed' from public.documents where id = '${due.id}'`);
     await db.exec(`insert into public.lab_values (document_id, profile_id, page_no, raw_text, verification_status) select id, profile_id, 1, 'Synthetic pending', 'pending' from public.documents where id = '${due.id}'`);
-    await trashedAgo(due.id, '31 days'); await trashedAgo(dueBig.id, '31 days'); await trashedAgo(young.id, '29 days');
+    // links are signed before the trash: sign-download answers 404 for a trashed document
     const links = { due: await link(due.id), dueBig: await link(dueBig.id), young: await link(young.id), live: await link(live.id) };
+    await trashedAgo(due.id, '31 days'); await trashedAgo(dueBig.id, '31 days'); await trashedAgo(young.id, '29 days');
     await db.exec('delete from public.activity_log');
 
     const res = await purge();
@@ -81,7 +82,6 @@ describe('STORY-082 the whole job', () => {
     // AC5: a second run changes nothing
     expect(await (await purge()).json()).toEqual({ processed: 0 });
     expect(await count(`select count(*) from public.activity_log where action = 'purge'`)).toBe(2);
-    expect(await getStatus(await link(young.id))).toBe(200);
   });
 
   it('STORY-082 an empty Trash is a success: {processed: 0}', async () => {
