@@ -5,6 +5,7 @@
 #      from public.ecr.aws (run 50602616290: 8 jobs pulled the same images; the image cache, docs/CI.md, is the real fix, this is the safety net).
 # Any other failure, and a failure after the retries, fails the job. usage: start-supabase.sh <supabase start arguments>
 # Before the first try it runs check-ports.sh, which also reserves our ports from the kernel's ephemeral range (the cause, see there).
+# Isolated local runs (scripts/ci/test-local.sh) set FHR_SUPABASE_WORKDIR and FHR_SUPABASE_PROJECT so the clean-up touches only their own stack.
 # Test hooks (scripts/ci/test-start-supabase.sh): START_SUPABASE_BACKOFFS="1 1" sets the sleeps; START_SUPABASE_PORT_CHECK=true skips the port check.
 set -uo pipefail
 out="$(mktemp)"; trap 'rm -f "${out}"' EXIT
@@ -22,8 +23,9 @@ diagnostics() {
   echo "::endgroup::"
 }
 clean_up() {
-  supabase stop --no-backup --workdir backend || true
-  docker ps -aq --filter 'name=^supabase_' | xargs -r docker rm -f > /dev/null 2>&1 || true
+  supabase stop --no-backup --workdir "${FHR_SUPABASE_WORKDIR:-backend}" || true
+  # Only this project's containers (supabase_<service>_<project id>): on a shared sandbox other agents' stacks are named supabase_* too.
+  docker ps -aq --filter "name=^supabase_.*_${FHR_SUPABASE_PROJECT:-family-health-records}\$" | xargs -r docker rm -f > /dev/null 2>&1 || true
 }
 
 supabase start "$@" 2>&1 | tee "${out}"

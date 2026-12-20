@@ -66,6 +66,25 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `B2_DOCS_BUCKET` | `documents-overflow` (or with your prefix) | backblaze.com → **Buckets** → the bucket name. Create it as Private with default encryption on | Slice 4 |
 | `B2_S3_ENDPOINT` | `s3.us-west-004.backblazeb2.com` (yours may differ) | Buckets → the bucket → "Endpoint" | Slice 4 |
 | `B2_REGION` | `us-west-004` (yours may differ) | The middle part of the endpoint | Slice 4 |
+| `R2_ROUTING_THRESHOLD_BYTES` | `9000000000` | You type it exactly: new documents go to R2 until about 9 GB is used, then to the B2 bucket. It must be at most 10000000000 (the R2 free tier). **Until it and the eight R2 and B2 values above are set, every upload and download answers 503 "try again later"** (the functions refuse to run on a guess). Optional, leave unset for now: `MAX_UPLOAD_BYTES` (largest file allowed; unset means no limit) | Slice 4 |
+
+### 1a. Bucket CORS rule (both document buckets; slice 4)
+
+Without this, uploads from the **web app** fail in the browser (the Android app is not subject to CORS). Do it once on each of the R2 bucket (`R2_BUCKET`) and the B2 bucket (`B2_DOCS_BUCKET`).
+The rule allows the web app's own address and nothing else. That address is the value of `WEB_ORIGIN` in section 1 (`https`, no trailing slash): type exactly the same text.
+
+| Setting | Value |
+| --- | --- |
+| Allowed origin | the value of `WEB_ORIGIN`, and no other (no `*`) |
+| Allowed methods | `PUT` and `GET` (`HEAD` too if the screen offers it) |
+| Allowed request headers | `content-type` (a PUT that carries a content type is refused by the browser without it) |
+| Max age | 3600 seconds, if asked |
+
+- **R2:** dash.cloudflare.com → R2 object storage → the bucket → **Settings** → **CORS Policy** → Add CORS policy. The policy is JSON; the fields are `AllowedOrigins`, `AllowedMethods`, `AllowedHeaders`, `MaxAgeSeconds`.
+  Documentation: https://developers.cloudflare.com/r2/buckets/cors/ (**unverified**: this page could not be opened on 20 Dec 2026; check the field names and the screen against it).
+- **B2:** backblaze.com → **Buckets** → the bucket → **CORS Rules** → "Share everything in this bucket with this one origin", or custom rules. Choose the S3 API operations `s3_put` and `s3_get` (the S3-compatible API is what the app uses),
+  allowed headers `content-type`. Documentation: https://www.backblaze.com/docs/cloud-storage-cross-origin-resource-sharing (**unverified**: this page could not be opened on 20 Dec 2026; the console wording may differ).
+- Check afterwards: upload a small PDF from the web app. If the browser console says a request to the bucket was "blocked by CORS policy", the origin or the header in the rule does not match.
 
 ## 2. GitHub variables (safe to publish)
 Where: github.com → the repository → **Settings → Secrets and variables → Actions → Variables tab → New repository
