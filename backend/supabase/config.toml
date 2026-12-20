@@ -582,3 +582,18 @@ entrypoint = "./functions/withdraw-consent-preview/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/list-withdrawn-profiles/index.ts"
+
+[functions.create-upload]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/create-upload/index.ts"
+
+[functions.complete-upload]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/complete-upload/index.ts"
+
+[functions.sign-download]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/sign-download/index.ts"

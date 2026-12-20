@@ -23,6 +23,8 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 | `.github/actions/setup/action.yml` | Local composite action: pnpm, Node (from `.nvmrc`), pnpm store cache, Turborepo cache, `pnpm install --frozen-lockfile`. |
 | `.github/actions/minio-image/action.yml` | Local composite action: restores or builds the cache of the pinned MinIO image ("S3 stand-in: MinIO"). |
 | `.github/dependabot.yml` | Weekly grouped updates: npm (root workspace and `fixtures/generator`) and GitHub Actions. |
+| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs` (with `check-migrations.mjs`), `telemetry-trap.sh` (CLI telemetry proof). |
+
 | `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof), `minio.sh`, `minio-image.txt` and `s3-sigv4.mjs` (the S3 stand-in). |
 
 ## Rules every job follows
@@ -188,7 +190,7 @@ Gradle and AVD caches.
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
 | `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/5` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Five shard jobs `web-e2e (shard i/5)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
 | `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
-| `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
+| `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, migration file names, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
 - Secret scan: a small Node script over `git ls-files`, using the same patterns as `.claude/hooks/pre-guard.mjs`
@@ -726,6 +728,15 @@ restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOL
 
 **Hosted function secret `WEB_ORIGIN`.** The hosted `create-invite` needs `WEB_ORIGIN` (the production web origin, `https`, no trailing slash) as an Edge Function secret, or it answers 500. This is not a GitHub secret: the owner sets it with `supabase secrets set WEB_ORIGIN=https://<web origin>` (see docs/OWNER_SETUP.md).
 
+## Migration versions (devops-release, 20 Dec 2026)
+
+S4-4 and S4-7 both created `20261220210000_*.sql` on parallel branches; nothing failed until both were merged. The Supabase CLI keys a migration by the digits before the first `_`, so two files with one version break `db reset` or skip one of them.
+
+- **The check** (`scripts/ci/check-migrations.mjs`, called by `check-repo-hygiene.mjs`, so the `security` job runs it on every PR; unit test `check-migrations.test.mjs`, run in the same step): fails if two tracked files in `backend/supabase/migrations` share a version, or if a version is not exactly 14 digits followed by `_`. It names both files.
+- **Order against main** (added after the deploy of #15 failed: S4-3's `20261220170000` merged after S4-1's `20261220180000` was already deployed, and `supabase db push` refuses an older version): `check-migrations.mjs` also fails when a migration file this branch adds (present in `HEAD`, absent from `origin/main`) has a version lower than or equal to the newest on `origin/main`. It compares the two trees, not history, so the `security` job needs only `git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main` (a few KB; cheaper than `fetch-depth: 0` or a 50-commit fetch, and it works on the PR merge commit, whose parents a shallow checkout does not have). If `origin/main` cannot be resolved (no fetch, a fresh clone) it prints a `::warning title=Migration order::` and skips; `FHR_BASE_REF` changes the base. On a push to main the branch is main, so nothing is "added". Tests: `check-migrations.test.mjs` (pure function and a temporary git repository).
+- **What it cannot see:** it checks one branch. Two PRs that each add `20261220210000_*.sql` pass separately and clash only on the second merge. Two settings would catch that, and both are owner settings that I have **not** changed: branch protection's "Require branches to be up to date before merging" (the second PR must merge `main` in, and then fails the check), or a merge queue (CI runs on the merged result). Either costs a re-run per merge.
+- **The rule that prevents it:** each slice PR gets its own migration timestamp range, assigned by the team lead when the work starts (for example `2026122021xxxx` for one PR, `2026122022xxxx` for the next). Take versions only from your range. The line is in `docs/team/TEAM_LEAD.md`, "Branches and PRs".
+
 ## Local fast loop and robust infrastructure (devops-release, 20 Dec 2026)
 
 Two owner complaints: agents wait 15 to 25 minutes per CI run, and the test infrastructure fails in new ways every run. This section is the answer to both.
@@ -735,14 +746,14 @@ Two owner complaints: agents wait 15 to 25 minutes per CI run, and the test infr
 One command for the cloud sandbox (Docker works, no `/dev/kvm`, Chromium preinstalled at `/opt/pw-browsers/chromium`, no Firefox or WebKit download).
 
 ```
-pnpm test:local <part>... [files] [--keep] [--no-build] [--grep <text>] [--fresh-stack] [--down]
+pnpm test:local <part>... [files] [--keep] [--no-build] [--grep <text>] [--repeat-each N] [--fresh-stack] [--down] [-- <playwright args>]
 parts: unit | db | int | web | all     (web is Chromium only)
 files: a path picks its part: an *.int.test.ts file under backend/supabase/functions/tests or ops/test runs `int`,
        a *.spec.ts file under e2e/web runs `web`, any other *.test.ts runs `unit`
 ```
 
-What it does (`scripts/ci/test-local.sh`): takes a lock (one run at a time, because the stack and its database are shared; `FHR_LOCK_WAIT` seconds, default 900);
-reuses the running Supabase stack or starts it with `start-supabase.sh`; for `int` and `web` it starts the stand-in provider, applies the trust shim, serves the Edge Functions with
+What it does (`scripts/ci/test-local.sh`): takes this worktree's lock (`FHR_LOCK_WAIT` seconds, default 900; only two runs in the same worktree wait for each other);
+reuses this worktree's running Supabase stack or starts it with `start-supabase.sh`; for `int` and `web` it starts the stand-in provider, applies the trust shim, serves the Edge Functions with
 `serve-functions.sh` and the same env file layout as CI (random `JOB_SECRET`, `WATCHDOG_SECRET`, `RATE_LIMIT_HMAC_KEY`, `FHR_TEST_OIDC_JWKS_URL`), builds the E2E web app **outside the repository** (`$FHR_SANDBOX_TMP/web-dist`),
 serves it on 4173 and runs Playwright with `FHR_CHROMIUM_PATH` pointing at the preinstalled Chromium. Every start waits on a real readiness signal with a bound. It prints one summary table and exits non-zero on any failure.
 Without `--keep` it then stops what it started (by pid), removes the CA from the Auth container and stops a stack it started itself; a stack that was already up stays up.
@@ -754,6 +765,29 @@ container of the same image that trusts `/root/.ccr/ca-bundle.crt` (`warm_functi
 `ss` is not installed in the sandbox, so `check-ports.sh` is skipped there (`START_SUPABASE_PORT_CHECK=true`); its reason, kernel-chosen source ports during registry pulls, does not apply with cached images.
 
 Measured here (20 Dec 2026): `pnpm test:local int`: 22 backend files, 233 tests, plus 2 ops files, 10 tests, 48 s in total from a running stack. `pnpm test:local web`: 286 Chromium specs in 7.4 min. One story with `--grep` and a warm `--keep` set: 13 to 20 s.
+
+#### Isolation per worktree (20 Dec 2026)
+
+Agents run several loops at once, so nothing in a run is shared with another worktree. Before this change every run used the project `family-health-records`, the ports 54321 and up, one lock and one edge-runtime container: `--fresh-stack` stopped the other agents' stack, and the "an edge runtime container is already running" check tripped on anyone's runtime. Now, from the path of the checkout (`sha1` of it, 8 hex characters):
+
+| What | Per worktree |
+| --- | --- |
+| Supabase project id | `family-health-records-l<hash>`; its containers, network and edge-runtime Deno volume are `supabase_*_<project id>` |
+| Supabase workdir | `$FHR_SANDBOX_TMP/work/supabase`: the repo's `config.toml` with this project id and these ports; `migrations`, `functions`, `seed.sql` and `tests` are links to the repo's, so the code under test is the checkout's |
+| Ports | one block of 20 from 20000 to 27999 (below the ephemeral range, so no outgoing connection takes one), claimed with an atomic `mkdir` under `/tmp/fhr-local-<uid>/blocks/` and kept in `ports.env`: API `B+1`, database `B+2`, shadow `B`, pooler `B+9`, function inspector `B+8`, analytics `B+7`, stand-in provider `B+10`, web preview `B+11` (`FHR_PREVIEW_PORT`, which `apps/web/playwright.config.ts` reads; `WEB_ORIGIN` follows) |
+| State, logs, lock | `/tmp/fhr-local-<uid>/<hash>/` (700) |
+| Trust shim and its proxy container | `fhr-standin-tls-<hash>`, in this project's own network |
+| MinIO (S3 stand-in, `minio.sh`) | container `fhr-minio-s3-<hash>`, port `B+12`, bound on this project's network gateway |
+
+Rules the script keeps: it only stops what it started in its own project (`supabase stop --workdir <its workdir>`, containers named `supabase_*_<its project id>`; the retry clean-up of `start-supabase.sh` is scoped the same way through `FHR_SUPABASE_PROJECT`); `--fresh-stack` and `--down` act on this worktree's stack only (`--down` now also stops its stack); the edge-runtime check looks for this project's container only, and removes one that a crashed earlier run of this worktree left; the CI port check (`check-ports.sh`, which may stop `supabase_*` containers on CI's fixed ports) is never run locally. The shared `family-health-records` stack that older runs and other tools use is never touched. Cost: each worktree has its own stack (about 1.5 GB) and warms the function cache once.
+If Docker does not answer and no `dockerd` runs (the sandbox machine reboots now and then and does not start it), the loop starts `dockerd` in the background (sandbox only, as root, one starter at a time, log `$FHR_SANDBOX_TMP/logs/dockerd.log`), waits up to 30 s and says so in one line; if Docker still does not answer it stops with a clear message. Tested with stub `docker`, `dockerd` and `pgrep` programs; the real start was not exercised.
+`-- <args>` and `--repeat-each N` go to Playwright (web part), for example `pnpm test:local web --grep STORY-067 --repeat-each 5 -- --workers 1`.
+`guard.sh` accepts the label `family-health-records-l<8 hex>` next to `family-health-records` (needs the security-engineer's review; sandbox mode still needs every other check).
+Proof (this session, two worktrees at once, one with `--fresh-stack`): both ran `pnpm test:local int` to PASS (238 backend and 10 ops tests each) on projects `family-health-records-leef5c0eb` (ports 27460 to 27479) and `family-health-records-l7ff8ceb4` (27200 to 27219), and the nine containers of the shared `family-health-records` stack kept their names and creation times. One later run of the first worktree failed `STORY-082` (`processed` 1, expected 0) and passed on the next run with no change: a state-dependent flake in that test, not seen in the other six runs, not investigated here.
+
+#### Edge runtime failures (main run 50623788845)
+
+STORY-085 failed there with `WorkerAlreadyRetired` on `get-about-you` during a burst of about 20 isolate wall-clock terminations, probably a runner stall. `scripts/ci/functions-log-report.sh` now runs in the failure step of `functions`, `web-e2e` and `android`: it prints the counts of `WorkerAlreadyRetired` and `early termination` lines, the first of each with three lines either side, and the last 80 lines (the job ends soon after the failing test, so that is the failure time); the counts go to the job summary; when either is above zero it writes one `::error title=Edge runtime workers terminated::` annotation, which the flake ledger classifies as infrastructure (`edge-runtime-stall`, `scripts/ci/flake-ledger.mjs`, tested). With no such line there is no annotation, so a real failure is not called a flake. `[edge_runtime] policy` is unchanged: we watch for a second occurrence first. Self-test: `bash scripts/ci/test-functions-log-report.sh`.
 
 ### Sandbox mode of the CI-only shim (approved by the security-engineer, 20 Dec 2026: docs/security/reviews/infra-sandbox-mode.md)
 
@@ -866,6 +900,17 @@ const r = http.post(STANDIN_URL + '/__identity', { headers: { 'content-type': 'a
 if (!r.ok) throw new Error('stand-in refused the identity switch: HTTP ' + r.status)
 ```
 The identity is then set before the tap, with no app link and no race. `fhr-e2e://identity` stays for the STORY-085 flow that tests the link handler itself.
+
+## Reserved ports (devops-release, 20 Dec 2026)
+
+**Failure:** main run 50624072894, `web-e2e (shard 1/5)`: `check-ports.sh` found `ESTAB [::ffff:10.1.0.134]:54320 -> 140.82.112.21:443 users:(("Runner.Worker",...))` still there after 60 s. The runner's own HTTPS connection to GitHub had been given 54320, one of the stack's ports, as its source port (Linux picks source ports from 32768-60999, `net.ipv4.ip_local_port_range`, and every stack port lies in that range).
+
+**Does such a connection block the stack? Yes.** I tested it here (kernel 6.18): a client socket that connected without binding got source port 47156; `bind()` of a listener on that port failed with `[Errno 98] Address already in use` on `0.0.0.0` and on `127.0.0.1`, although the listener set `SO_REUSEADDR` (Docker does too). So the check must not ignore it.
+
+**Fix chosen: reserve the ports, first thing in the job** (not moving the stack's ports, which would change `config.toml` and every script, doc and test that names them).
+- `ci.yml` env `FHR_RESERVED_PORTS` (`4173,8083,19000,54320-54329,54399,54990-54991`) is the one list. The first step of `db`, `functions`, `web-e2e-shard` and `android`, before checkout, runs `sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}"`. After that no `connect()` can be given one of these ports; explicit `bind()` is unchanged. Kernel documentation: "These ports will not be used by automatic port assignments (e.g. when calling connect() or bind() with port number 0). Explicit port allocation behavior is unchanged", and writing the file replaces the previous list (https://github.com/torvalds/linux/blob/master/Documentation/networking/ip-sysctl.rst, `ip_local_reserved_ports`, read 20 Dec 2026; the rendered page docs.kernel.org was not reachable from my sandbox). The syntax was accepted by the sandbox kernel and read back.
+- `scripts/ci/reserved-ports.test.mjs` (run in the `changes` job) fails if that list does not cover every port in `check-ports.sh`, or if a job that runs `start-supabase.sh` does not reserve before checkout. `check-ports.sh` now writes the same list (`FHR_RESERVED_PORTS`) instead of its own shorter one, so it cannot shrink the reservation.
+- **What the reservation cannot do:** a connection opened before the step (the runner's own, from job setup) keeps its port. That window is short and the chance is small (a few connections against 28,000 ports), but it is not zero, so this is not "impossible" in the strict sense. For that case `check-ports.sh`, after its 60 s wait, closes the one socket if its owner is `Runner.Worker`, `Runner.Listener` or `provisioner` (`ss -K`, needs `CONFIG_INET_DIAG_DESTROY` and root); the runner reconnects on another port. **Not tested on a runner**: if the kernel refuses, the job fails with the same error as before. The only way to make it impossible is to move the stack's ports out of 32768-60999 (for example 61000-65535); say so if you want that PR.
 
 ## S3 stand-in: MinIO (devops-release, 20 Dec 2026; for STORY-063 signed links and STORY-099 routing between R2 and B2)
 
