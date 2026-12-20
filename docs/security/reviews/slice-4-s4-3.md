@@ -6,7 +6,9 @@ Reviewed branch `feat/s4-3-documents-schema`: migration `20261220170000_slice4_d
 
 ## Verdict
 
-**Approved. No High or Critical.** Two Medium findings (M3, M4) should be fixed in this PR. Once the migration is deployed, any signed-in
+**APPROVED after the re-check of `0337446` (section at the end): M3, M4, L13 and L14 are fixed.**
+
+First review, against the branch before `0337446`: no High or Critical. Two Medium findings (M3, M4) should be fixed in this PR. Once the migration is deployed, any signed-in
 member can insert through the REST API directly, before any upload screen exists. If they are not fixed here, they must be fixed before S4-7.
 
 ## How it was checked
@@ -106,3 +108,28 @@ Replace the sentence "Errors from these tables are SQLSTATE codes and fixed word
 - Rows in the trash (`deleted_at` set) are readable by everyone who can read the profile. The trash stories decide whether that is right.
 - The `on delete restrict` on `profile_id` interacts with slice 3: the under-18 refusal deletes a profile, but a profile behind a closed
   gate can't have documents, so it is unaffected. The handover detach keeps documents. This is as the ADR says.
+
+## Re-check of `0337446` (20 Dec 2026): APPROVED
+
+All 11 migrations at `0337446` were applied to a fresh scratch **PostgreSQL 16** database (synthetic ids). Probed as `authenticated`.
+
+| Finding | Result |
+| --- | --- |
+| M3 | Pages and values are accepted only into an `uploading` document of a profile the caller may write for: a caregiver adding a page to a member's open upload is accepted, as the role matrix allows. Refused with 42501: a page into a `ready` document; a value into a `ready` document; a value with no document; a `manual` value; a `gemini_nano` value marked `auto_accepted`. A parser value marked `auto_accepted` on an open upload is accepted. |
+| M4 | `page_no 1001` and an `8 KB+` `source_summary` both fail with 23514. 60 document inserts in one statement gave `rate_limited` (P0001). The refused statement left the counter as it was before (1, from the earlier insert), so refused calls do not count. Pages (2,000) and values (5,000) use the same trigger, `app.write_rate_limit`. |
+| L13 | A client-chosen `object_key` is replaced by a random one. |
+| L14 | `app.document_is_of_profile` answers `f` to another family's owner. |
+| Definer functions | Still every `SECURITY DEFINER` function with an empty `search_path`. Clients can execute only `can_write_profile`, `is_open_upload` and `document_is_of_profile`, all family-scoped. Nobody can execute the two trigger functions. |
+| ADR | The error sentence is corrected (service-role writes, validated before a check). |
+
+The changed test files `STORY-057_documents_backend.test.sql` and `STORY-059_documents_backend.test.sql` are the backend engineer's own; none of
+the six protected S4-3 files was edited.
+
+Accepted, to be checked in the S4-7 review:
+- **Client-supplied `storage_provider`.** Accepted on the condition written in the ADR addendum: `complete-upload` checks that the object
+  exists in the recorded provider and that its size, hash and type match the row, and `sign-download` signs for the recorded provider only.
+- **Who wrote which part of an open upload is not recorded (Low).** Any writer for the profile can add pages or values to an open upload,
+  and those rows have no `inserted_by`, so the record does not show who added what. The window is the time an upload stays open (at most
+  24 h, `expire-uploads`). For S4-7:
+  - allow only the uploader, or the owner, to call `complete-upload`;
+  - consider stamping the inserter on `document_pages` and `lab_values` when STORY-060 adds edits.
