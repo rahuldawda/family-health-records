@@ -1,5 +1,5 @@
 // Who may move a report to the Trash and restore it, as the apps show it (STORY-060 cells 9-16, STORY-061 cells 1-11, OD-011, STORY-081 "Deleted permanently in N days").
-// The database decides (the trash guard trigger of migration 20261221100000); this module only chooses what to offer, and follows the same table. Pure: no clock of its own, no platform.
+// The database decides (the trash guard trigger of migration 20261221120000); this module only chooses what to offer, and follows the same table. Pure: no clock of its own, no platform.
 
 export type TrashRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 /** `undo`: the move can be undone by the person who made it (a snackbar with Undo); `confirm`: they could not restore it themselves, so one confirm step comes first; `none`: not offered. */
