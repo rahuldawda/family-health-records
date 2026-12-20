@@ -298,3 +298,12 @@ packages/core/test/STORY-096.dependency-denylist.test.ts
 
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql
+
+# S5-A3 web engines, active content removed (STORY-001, 006)
+packages/core/test/STORY-006.strip-active-content.test.ts
+packages/core/test/golden/STORY-006.optimise-strip-active-content.test.ts
+packages/core/test/helpers/pdf-scan.ts
+fixtures/hostile/hostile-pdfs.mjs
+apps/web/test/STORY-001.pdfjs-config.test.ts
+apps/web/test/STORY-006.hasher.test.ts
+e2e/web/STORY-001-dist-scan.spec.ts
