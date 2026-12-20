@@ -91,6 +91,23 @@ if ! flock -n 9; then
 fi
 echo "pid $$ in ${ROOT} since $(date +%H:%M:%S)" > "${STATE}/lock.owner"
 
+# The sandbox machine reboots now and then and dockerd does not start on boot. Sandbox only (this script never runs in CI): if Docker does not answer and no
+# dockerd is running, start one in the background (one starter at a time, flock on fd 8), wait up to 30 s, and fail with a clear message if it still does not answer.
+ensure_docker() {
+  docker info > /dev/null 2>&1 && return 0
+  command -v dockerd > /dev/null 2>&1 && [ "$(id -u)" = 0 ] || die "Docker does not answer and dockerd cannot be started here (needs root and dockerd on PATH); start Docker and run again"
+  exec 8> "${PARENT}/dockerd.lock"; flock -w 60 8 || true
+  if ! docker info > /dev/null 2>&1; then
+    if pgrep -x dockerd > /dev/null 2>&1; then say "dockerd is running but not answering yet; waiting"
+    else say "Docker was not running (the machine rebooted?): starting dockerd in the background, log ${STATE}/logs/dockerd.log"; nohup setsid dockerd > "${STATE}/logs/dockerd.log" 2>&1 8>&- 9>&- & fi
+    for _ in $(seq 1 30); do docker info > /dev/null 2>&1 && break; sleep 1; done
+  fi
+  exec 8>&-
+  docker info > /dev/null 2>&1 || { tail -n 5 "${STATE}/logs/dockerd.log" 2> /dev/null; die "Docker still does not answer 30 s after starting dockerd; see ${STATE}/logs/dockerd.log"; }
+  say "Docker is up"
+}
+[ "${down}" = true ] || ensure_docker
+
 SUPABASE_BIN="${FHR_SUPABASE_BIN:-}"
 [ -n "${SUPABASE_BIN}" ] || SUPABASE_BIN="${ROOT}/backend/supabase/node_modules/.bin/supabase"
 [ -x "${SUPABASE_BIN}" ] || SUPABASE_BIN="$(command -v supabase || true)"
