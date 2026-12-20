@@ -222,3 +222,16 @@ docs/testing/s3-protected-amendments/amend-android-run-2.mjs
 
 # Slice 3 android run 4 follow-up, proposed by android-qa 20 Dec 2026
 docs/testing/s3-protected-amendments/amend-android-run-4.mjs
+
+# Slice 4 PR S4-4 acceptance tests, proposed by qa-lead 20 Dec 2026 (docs/testing/SLICE4_ACCEPTANCE.md)
+apps/mobile/test/STORY-101.withdraw-consent.test.tsx
+apps/web/test/STORY-101.withdraw-consent.test.tsx
+backend/supabase/functions/tests/STORY-101.withdraw-consent.int.test.ts
+backend/supabase/functions/tests/STORY-101.withdraw-read.int.test.ts
+backend/supabase/tests/STORY-101_withdraw_backend.test.sql
+backend/supabase/tests/STORY-101_withdraw_managed_consent.test.sql
+backend/supabase/tests/STORY-101_withdrawn_documents.test.sql
+e2e/mobile/STORY-101-withdraw-consent.yaml
+e2e/web/STORY-101-withdraw-consent.spec.ts
+packages/core/test/STORY-101.person-page.test.ts
+docs/testing/s4-protected-amendments/amend-activity-column.mjs
