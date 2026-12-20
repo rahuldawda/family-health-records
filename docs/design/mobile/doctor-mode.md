@@ -43,18 +43,18 @@ The saved page image full width with the source row highlighted by a frame plus 
 
 | State | Behaviour |
 |---|---|
-| Empty | DM-1: name and age, then "No results recorded" in `type.doctor.headline`; emergency card row still shown; disclaimer footer. DM-2 not reachable |
+| Empty | DM-1: name and age, then the truthful empty state of "Interim (slice 5-6)" below (never "No results recorded" while reports exist); emergency card row still shown; disclaimer footer. DM-2 not reachable |
 | Loading | DM-1 shows the header at once and "Loading results..." in large type (static); saved copy first so it is usually instant |
 | Error | One message in large type "We could not load this person's results." and one big "Try again"; "Back to my app" stays |
 | Offline | Own person opens from the saved copy with the offline banner in large type ("Offline. Showing what is saved on this phone."); another person: the entry says "Needs a connection" and does not open; a doctor opening a page not saved sees "Needs a connection" |
-| Locked | Doctor Mode opens only from an unlocked app. While it is shown nothing is editable and no lock screen interrupts reading. Leaving Doctor Mode ("Back to my app") requires the app lock (fingerprint, face or phone PIN); the doctor is never asked for it, only the person taking the phone back. After 10 minutes without a touch Doctor Mode closes to the lock screen CM-6 (10 minutes is a proposal to tune; reason: a phone handed over may be left behind). If the app lock is off, leaving needs no unlock. OD-004, decided 19 Dec 2026 |
+| Locked | Doctor Mode opens only from an unlocked app. While it is shown nothing is editable and no lock screen interrupts reading. Leaving Doctor Mode ("Back to my app") requires the app lock (fingerprint, face or phone PIN); the doctor is never asked for it, only the person taking the phone back. After 10 minutes without a touch Doctor Mode closes to the lock screen CM-6 (10 minutes is a proposal to tune; reason: a phone handed over may be left behind). With the app lock off, leaving still asks for the phone's screen lock (O4 = A; see Interim). OD-004, decided 19 Dec 2026 |
 | No permission | Every role (Viewer too) may open Doctor Mode for any person in the family; the screen has no editable control for anyone, the Owner included. Nothing is hidden or greyed because nothing is editable |
 
 ## Calm Mode variant
 Doctor Mode is the same whether or not Calm Mode is on (STORY-030 edge). Calm users reach it from the pinned "Show Doctor" button (72 dp) on all three tabs.
 
 ## Exit (OD-004, decided 19 Dec 2026)
-"Back to my app" asks for the app lock (fingerprint, face or phone PIN) before it leaves Doctor Mode; Doctor Mode also closes to the lock screen after 10 minutes without a touch. Opening Doctor Mode needs no extra step. If the app lock is off the button simply returns. Considered and not chosen: leaving without unlock. Web: no app lock; Back returns to the app and an idle tab signs out after 10 minutes. Opening Doctor Mode for a person is one "view" entry in Activity.
+"Back to my app" asks for the app lock (fingerprint, face or phone PIN) before it leaves Doctor Mode; Doctor Mode also closes to the lock screen after 10 minutes without a touch. Opening Doctor Mode needs no extra step. With the app lock off the button still asks for the phone's screen lock (O4 = A, team lead, 20 Dec 2026). Considered and not chosen: leaving without unlock. Web: no app lock; Back returns to the app and an idle tab signs out after 10 minutes. Opening Doctor Mode for a person is one "view" entry in Activity.
 
 ## System Back, gestures and recents (Android)
 - System Back button and Back gesture (including edge swipe): on DM-2 and DM-3 they act exactly like the on-screen "Back" (one level up). On DM-1 they act exactly like "Back to my app", i.e. the same app-lock exit; they never drop the doctor into the family's app without it (DISCOVERY_SUMMARY D4 recommendation; if the owner chooses "no PIN to leave", all of these simply return).
@@ -68,3 +68,40 @@ Text targets at least 56 dp; all controls labelled; reading order = visual order
 - OD-004 (decided 19 Dec 2026): Exit, lock and the 10-minute close as above. Also applies to system Back, the Back gesture, and recents or Home.
 - Emergency card row on DM-1: included (read-only, one tap away); a design choice approved by design-manager, not an owner decision.
 - Tokens Q4 and Q5 (arm's-length test with a real doctor; 1.3x font cap) and A-Q14 (the list of key tests, from clinical-data-specialist) remain open and are not owner decisions in D1 to D21.
+
+## Interim (slice 5-6) (added 20 Dec 2026; S6-B1, S6-B2)
+
+Decided by the team lead, 20 Dec 2026 (security review): leaving Doctor Mode always asks for the phone's screen lock (O4 = A), even with the app lock off. On a phone with no screen lock "Show Doctor" is not shown. Nobody can enter Doctor Mode without a way out. This replaces the older sentences about leaving without unlock.
+
+### DM-1 truthful empty states (O1: nothing is auto-accepted)
+Only checked values are shown (plus any Unverified one, with its chip). "No results recorded" is never written while reports exist.
+1. Reports exist, no value checked yet: name and age, then `type.doctor.headline` "No checked results yet", then `type.doctor.body` "<n> reports are saved for <Asha>. Their values have not been checked by a person yet." The emergency card row and footer follow.
+2. Some checked, some waiting: cards show checked values only; after the cards, "<n> more values have not been checked yet and are not shown."
+3. No reports at all: "No reports saved yet."
+4. Reports saved but no values read (photos, handwritten): "<n> reports are saved. The app has not read any values from them."
+5. Out of range first (newest date, then test group, then name; no ranking by how far). At 1.3x on 360 x 640 dp: above a scale of 1.15 on a window under 700 dp the title "Latest results" is not drawn as a line (it stays as the accessibility title) and the age sits on the name's line; test name, value, unit and status word of the first card must be above the fold. Device screenshots at 1.0, 1.3 and 2.0 (capped) go in the PR. NOT RUN here.
+6. "Other key results" until the key list (A-Q14) is accepted: checked values not out of range, newest first, up to 8.
+7. Footer per NAVIGATION 11.3 (`type.doctor.label`).
+
+### Memory-only copy (approved) and the connection states
+Before slice 7 nothing is saved on the phone. While Home or the person page is loaded online, a screen lock is set and a person is shown, the app prepares DM-1's data for that person in memory only. It is dropped on lock, sign-out, person change and app close, and never written to storage.
+| Situation | What is shown |
+|---|---|
+| Tap "Show Doctor", copy ready (online or offline) | DM-1 opens at once. Offline: a large banner "Offline. Showing what was loaded when you opened the app." (never "saved on this phone") |
+| Tap, no copy, online | DM-1 loads with "Loading results..." (static) |
+| Tap, no copy, offline | Stays where it was; one line under the button: "Show Doctor needs a connection right now. Connect, then tap again." Nothing opens |
+| Copy dropped (app closed or locked), offline | Same line |
+| Inside DM-1, connection drops | DM-1 stays. DM-2 and DM-3 not yet loaded show "Needs a connection" with "Back" |
+The copy's age shows under the banner: "Loaded 14:05" (`type.doctor.label`). This replaces "needs a connection until slice 7" in `calm-mode.md`.
+
+### No screen lock: "Show Doctor" is not shown
+Checked each time Home or a tab is drawn and when the app returns to the front. With no screen lock the button is not drawn; in its place, same spot and height (Calm pinned 72 dp, Standard inline), a row "Show Doctor needs a screen lock" (icon lock, words, chevron, outlined). Tapping it opens a sheet:
+- Title "Show Doctor needs your phone's screen lock".
+- Body "So your family's records stay private when you hand over the phone, the app asks for your phone's lock before it leaves Doctor Mode. This phone has no lock yet."
+- Main "Open phone settings" (the security settings; if the platform cannot open that page, the main settings; if neither, the button is not shown and the body adds "Open Settings on your phone and look for Security or Screen lock."). Outlined "Close". 56 dp (Calm 64).
+- Returning with a lock set closes the sheet and brings back the normal "Show Doctor" button, no restart.
+TalkBack: "Show Doctor needs a screen lock, button. Opens an explanation." The API for "a screen lock is set" is the android-developer's to name (UNVERIFIED here). If the lock is removed while Doctor Mode is open (only possible by leaving the app, which ends Doctor Mode) "Back to my app" returns at once.
+
+### Exit (S6-B2): O4-A copy
+"Back to my app", system Back on DM-1, the Back gesture and the edge swipe open the phone's own prompt, app lock on or off. Prompt title "Leave Doctor Mode", line "Use your phone's lock." (fingerprint, face, PIN, pattern or password). The doctor is never asked. Cancel or wrong: Doctor Mode stays as it was, no message. System error (not a cancel): a large line at the top of DM-1 "We could not ask for your phone's lock. Try again." and the button stays; the app never leaves without the check. Success: back to where the person came from. DM-2 and DM-3: Back goes up one level, no prompt.
+Idle: after 10 minutes untouched Doctor Mode closes to CM-6 even with the app lock off; unlocking returns to Home. Web: an idle tab signs out after 10 minutes and SI-5 says "You were signed out after 10 minutes in Doctor Mode." (web-designer mirrors).

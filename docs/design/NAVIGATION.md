@@ -262,7 +262,7 @@ A control appears only in the PR that builds what it opens. Before that it is no
 | "Open Trash" in the repeat warning; Trash rows (More, Calm Settings); "Move to Trash" on DF-3 and the "Saved. Undo" snackbar's Trash wording | S6-B5 | Repeat warning has no link (UP-7 Interim). The UP-9 Undo works once S4-8 (trash write path) is on `main` and says "Report removed."; before that no Undo is shown (the web does the same) |
 | "Edit details", "Change type" on DF-3 | S5-B10 | Header shows the details as text |
 | Search field and Filter button on Reports (DF-1) | S6-B3 and S6-B4 | The list, year headers and "Go to year" only |
-| "Show Doctor" (all tabs, Home) | S6-B1 | not shown (as in slice 4) |
+| "Show Doctor" (all tabs, Home) | S6-B1 | not shown (as in slice 4). From S6-B1, with no phone screen lock it is replaced by the row "Show Doctor needs a screen lock" (`doctor-mode.md` Interim) |
 | "Visit summary" row, "Medicines" card | slice 7 | not shown |
 | "Open file" on DF-3 | S5-B9 | not shown |
 | "Add a test", "Show as list" on TR-2 | S5-B7 (same PR) | built together |

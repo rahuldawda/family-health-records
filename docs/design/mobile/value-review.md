@@ -25,7 +25,7 @@ Three bands (pipeline 9.3) become three user experiences:
 | VR-4 | Unreadable row | Save value |
 
 ### VR-1 Values to check
-Entry points: Home card "<n> values to check" and the Saved screen (UP-9); also from a report (DF-3) banner "<n> values to check". Regions: summary line "7 values to check in 3 reports" (words, not a badge only); list grouped by report (report type, date, person), each row "<n> to check" with a chevron; main button "Start checking" (starts at the oldest report, or the one the user came from). Unreadable rows are counted separately: "2 rows could not be read" with a row that opens VR-4. Order is by report date, newest first.
+Entry points: Home card "<n> values to check" and the Saved screen (UP-9); also from a report (DF-3) banner "<n> values to check". Regions: summary line "7 values to check in 3 reports" (words, not a badge only); list grouped by report (report type, date, person), each row "<n> to check" with a chevron; main button "Start checking" (starts at the newest report, or the one the user came from). Unreadable rows are counted separately: "2 rows could not be read" with a row that opens VR-4. Order is by report date, newest first, on both platforms.
 Done state: "Nothing to check" (plain words) and "All your values are on the charts" if every one was confirmed; main "Done".
 Keys `m.review.list.*`.
 
@@ -101,10 +101,10 @@ Cases: one report only: the list has one row and the headline says "18 values to
 - The AI chip (STORY-019) is not shown before S6-A6, because no value has the origin `gemini_nano`. The chip rule above stays for S6-A6.
 - Errors and the unreadable picture: as above.
 
-### VR-5 Report checked (new; level 3; shown when the last value of a report is answered)
-A rest point, not a gate: it appears in place of the next VR-2 so the person can stop with a clear conscience.
-Regions: icon check_circle and "Lab report, 14 Jun 2026 is done." (`type.headline`). Line "18 values from this report are now on your charts." (true only for confirmed values; if some were skipped or marked "Not a test result", the number counts only the confirmed ones). If the queue has more: the line "Next: Blood count, 3 Jun 2026. 12 values." Main button "Carry on" (opens the next report's first value). Outlined "Stop for now" (back to where the person came from). If the queue is empty: VR-1's done state (below) replaces this screen.
-Skipped values of this report are not mentioned here; they appear in VR-1 as "2 skipped".
+### VR-5 Report checked (rest point; level 3; shared strings `m.review.rest.*` with the web, `docs/design/web/slice5-6-addendum.md`)
+A rest point, not a gate. After the last value of a report a full screen appears instead of the next value, only when more reports remain; after the last report VR-1's done state shows instead.
+Regions: icon check_circle and "<Lab report, 14 Jun 2026>: done" (`m.review.rest.title`, `type.headline`); line "12 of 25 values checked." (`m.review.rest.count`; checked over all values read in the queue); line "Next: Blood count, 3 Jun 2026. 12 values." (`m.review.rest.next`; kept because it tells the person what Carry on does; the web adopts it). Main "Carry on" (`m.review.rest.carryOn`, next report, newest first); outlined "Stop for now" (`m.review.rest.stop`, to VR-1, which then says "Carry on checking"). Same size for both buttons (56 dp; Calm 64). Skipped values are not mentioned here; they appear in VR-1 as "2 skipped".
+Differences from the web addendum resolved: the web's count line and title wording are used; the "now on your charts" line is dropped here (the finish screen says it). Strings are one set.
 
 ### Done state of VR-1 (replaces "Nothing to check")
 Icon check_circle, "All done." and "Your checked values are on your charts." (true). Main "See Trends" (opens TR-1 for the same person), outlined "Done". If rows were marked "Not a test result" nothing is said about them.
