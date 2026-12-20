@@ -724,3 +724,141 @@ Result of the spike: **local session pooler: PASS** (CI run 50491120059: `ok` fr
 restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOLER_URL` in `ops`).
 
 **Hosted function secret `WEB_ORIGIN`.** The hosted `create-invite` needs `WEB_ORIGIN` (the production web origin, `https`, no trailing slash) as an Edge Function secret, or it answers 500. This is not a GitHub secret: the owner sets it with `supabase secrets set WEB_ORIGIN=https://<web origin>` (see docs/OWNER_SETUP.md).
+
+## Local fast loop and robust infrastructure (devops-release, 20 Dec 2026)
+
+Two owner complaints: agents wait 15 to 25 minutes per CI run, and the test infrastructure fails in new ways every run. This section is the answer to both.
+
+### Local fast loop: `pnpm test:local`
+
+One command for the cloud sandbox (Docker works, no `/dev/kvm`, Chromium preinstalled at `/opt/pw-browsers/chromium`, no Firefox or WebKit download).
+
+```
+pnpm test:local <part>... [files] [--keep] [--no-build] [--grep <text>] [--fresh-stack] [--down]
+parts: unit | db | int | web | all     (web is Chromium only)
+files: a path picks its part: an *.int.test.ts file under backend/supabase/functions/tests or ops/test runs `int`,
+       a *.spec.ts file under e2e/web runs `web`, any other *.test.ts runs `unit`
+```
+
+What it does (`scripts/ci/test-local.sh`): takes a lock (one run at a time, because the stack and its database are shared; `FHR_LOCK_WAIT` seconds, default 900);
+reuses the running Supabase stack or starts it with `start-supabase.sh`; for `int` and `web` it starts the stand-in provider, applies the trust shim, serves the Edge Functions with
+`serve-functions.sh` and the same env file layout as CI (random `JOB_SECRET`, `WATCHDOG_SECRET`, `RATE_LIMIT_HMAC_KEY`, `FHR_TEST_OIDC_JWKS_URL`), builds the E2E web app **outside the repository** (`$FHR_SANDBOX_TMP/web-dist`),
+serves it on 4173 and runs Playwright with `FHR_CHROMIUM_PATH` pointing at the preinstalled Chromium. Every start waits on a real readiness signal with a bound. It prints one summary table and exits non-zero on any failure.
+Without `--keep` it then stops what it started (by pid), removes the CA from the Auth container and stops a stack it started itself; a stack that was already up stays up.
+`--keep` leaves the stand-in, shim, functions and preview up: the next run reuses them (13 to 20 s for one story's specs); `pnpm test:local --down` stops them.
+Logs: `/tmp/fhr-local-<uid>/logs/`. The release-artefact check (`check-no-standin-in-artefacts` on `apps/web/dist`) runs at the end when that folder exists.
+
+Sandbox-only plumbing it handles: the egress proxy re-signs HTTPS, so the edge runtime container cannot download `npm:@supabase/supabase-js` (every function would answer 502 `UnknownIssuer`). The runner fills the edge runtime's Deno cache volume once with a throw-away
+container of the same image that trusts `/root/.ccr/ca-bundle.crt` (`warm_functions_cache`); CI runners need none of this.
+`ss` is not installed in the sandbox, so `check-ports.sh` is skipped there (`START_SUPABASE_PORT_CHECK=true`); its reason, kernel-chosen source ports during registry pulls, does not apply with cached images.
+
+Measured here (20 Dec 2026): `pnpm test:local int`: 22 backend files, 233 tests, plus 2 ops files, 10 tests, 48 s in total from a running stack. `pnpm test:local web`: 286 Chromium specs in 7.4 min. One story with `--grep` and a warm `--keep` set: 13 to 20 s.
+
+### Sandbox mode of the CI-only shim (security-engineer to approve before it is relied on)
+
+`backend/supabase/scripts/ci-only/guard.sh` still accepts `CI=true` with `GITHUB_ACTIONS=true`. It now also accepts a second, explicit mode. `CI` and `GITHUB_ACTIONS` are never faked: in sandbox mode they must be **unset**.
+
+All of these must hold. Every failure is listed and the script exits 78.
+
+| Check | Why it is a sound signal |
+| --- | --- |
+| `FHR_SANDBOX_E2E=1` | Explicit opt-in: nothing happens by accident. |
+| `CI` and `GITHUB_ACTIONS` both unset | A fake of one or both is refused instead of imitated. |
+| Linux and uid 0 | A developer laptop is not Linux-as-root in practice; the sandbox is. |
+| `IS_SANDBOX=1`, `CLAUDE_CODE_REMOTE=true`, and `/root/.ccr/ca-bundle.crt` is a root-owned regular file not writable by others | The first two are set by the sandbox runner. The file is the runner's egress CA, which only root can have put there: a variable can be typed by anyone, that file cannot be made without root. |
+| No `DISPLAY`, `WAYLAND_DISPLAY`, or x11 or wayland `XDG_SESSION_TYPE` | No desktop session: not somebody's workstation. |
+| No deploy, backup, store or signing credential in the environment (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_DB_POOLER_URL`, `B2_*`, `R2_*`, `CLOUDFLARE_*`, `AGE_*`, `EXPO_TOKEN`, `EAS_*`, `GOOGLE_PLAY_*`, `*KEYSTORE*`, `ANDROID_KEY*`; only names are checked, values are never read), no `*.keystore` or `*.jks` within three levels of `$HOME`, no `backend/supabase/.temp/project-ref` (project not linked to a remote) | Not a release or deploy machine. |
+| `DOCKER_HOST` unset or a unix socket | `docker cp` and `docker restart` can only touch this machine's containers, not a remote daemon. |
+| `FHR_SANDBOX_TMP` is an existing directory of ours with mode 700 | The PKI and the env files live in a private throw-away directory. |
+
+After the mode check the old guards still run: the target must be the `family-health-records` Supabase CLI Auth container (label and image) and its network.
+
+Guarantees, the same as CI:
+- The shim touches only the Auth container's own root bundle and one extra container on the stack's network. No host trust store, no `/etc/hosts`.
+- The CA is name-constrained to `accounts.google.com`, valid one day, `pathlen:0`, and its private key is deleted straight after signing the leaf.
+- `untrust-standin.sh` removes the CA block, the name container and the PKI at the end of every run (and on `--down` after a crash). The stand-in listens only on the stack's Docker bridge gateway (for example `172.18.0.1:54990`), not on `0.0.0.0`, which is narrower than CI.
+- The E2E web build never goes to `apps/web/dist` (it is built into the throw-away directory). The runner runs the positive control on it, and `check-no-standin-in-artefacts` on `apps/web/dist` at the end. The protected guard test `ops/test/STORY-085.standin-not-in-prod.test.ts` passes unchanged.
+
+What this does not prove: a root user who sets every variable and plants the CA file can still run it. The threat modelled is a mistake (a laptop, a release machine), not an attacker who already is root in the sandbox, where the shim adds nothing.
+
+### Readiness: what starts, and what says it is up
+
+| Started by | What | Ready when (bound) | On timeout |
+| --- | --- | --- | --- |
+| `start-supabase.sh` | the stack | `supabase start` returns; `export-stack-env.sh` then reads `status` | error with `docker ps`, `ss`, port range |
+| `wait-for-auth.sh` | Auth after the shim restart | `/auth/v1/health` is 200 (120 s) | error plus the last 30 Auth log lines |
+| ci.yml, step "Start the CI-only stand-in" | stand-in | discovery document answers (30 s) | error plus its log |
+| `serve-functions.sh` | Edge Functions | `ops-status` answers other than 000, 502, 503 or 504 (120 s), then every function answers an `OPTIONS` warm-up (30 s each) | error plus the serve log |
+| `trust-standin.sh` | name container | Auth fetches `https://accounts.google.com/...` (30 s) | error plus the container log |
+| `telemetry-trap.sh` | trap listener | the log says `listening` (10 s) | error |
+| `test-local.sh` | stand-in, preview server, Auth, functions | `wait_http`: a bounded poll of a real endpoint | error naming the endpoint and the last HTTP code |
+| `playwright.config.ts` | web server (CI) | the URL answers (`webServer.timeout` 120 s) | Playwright error |
+| `run-maestro.sh` | emulator, Maestro driver, app | `sys.boot_completed`, the driver warm-up, `launchApp` in the flow | warnings, then the start-retry rule |
+
+Polling loops sleep between polls of a real endpoint. The only fixed sleeps left are in `run-maestro.sh`: 5 s before `wait-for-device` after `adb reboot` (adb has no event for "device left"), 10 s driver settle after the reboot (the `warm_up_driver` call is the real signal and runs first), 3 s before a screenshot.
+
+### Retries (`scripts/ci/retry.sh`): one classified retry, never for a test
+
+`retry.sh --label <name> [--class network|registry] -- <command>` retries exactly once, after 15 s, and only when the failed command's output matches the class's transient patterns (resets, timeouts, DNS, 429 and 5xx, truncated downloads, a registry data limit). Anything else is returned at once. Each retry writes `::warning title=fhr-flake::label=... class=...` and a line to `$FHR_LEDGER_FILE`. `bash scripts/ci/test-retry.sh` is the self-test (it runs in `lint-types`).
+
+| Dependency | Where | Handling |
+| --- | --- | --- |
+| npm registry (pnpm) | `.github/actions/setup`, `changes` job | `retry.sh --label pnpm-install` |
+| GitHub release downloads: age, Maestro | `db`, `android` | `retry.sh`; Maestro's silent `curl --retry 3` is replaced so the retry is counted, and the SHA-256 check stays after it |
+| apt (PGDG key, `apt-get update`, install) | `db` | `retry.sh` per command |
+| Android SDK (`sdkmanager --install`) | `android` | `retry.sh --label sdkmanager-install` |
+| Gradle and Maven dependencies | `android` | `retry.sh --label gradle-build`; only network patterns match, a compile error is never retried |
+| Playwright browser download | `web-e2e` shards | `retry.sh --label playwright-install` |
+| ECR and Docker Hub image pulls | `start-supabase.sh` | already: one retry for a port bind, two with backoff for the registry data limit; counted by their warning titles |
+| GitHub-hosted actions (`checkout`, `setup-*`, cache), `supabase/setup-cli`, the emulator-runner's own SDK download | all | not ours to wrap; GitHub's re-run is the remedy. The AVD, pnpm and Supabase image caches keep most runs off the network |
+
+### Timeouts (measured on 17 runs of PR #13 and main, 20 Dec 2026, `gh api`; limit about 3 times the slowest run)
+
+| Job | Median / p90 / max, min | Limit, min | Note |
+| --- | --- | --- | --- |
+| changes | 0.4 / 0.4 / 0.4 | 5 | |
+| lint-types | 0.6 / 0.6 / 0.7 | 6 | was 10 |
+| unit | 0.4 / 0.5 / 0.6 | 6 | was 10 |
+| golden | 0.3 / 0.5 / 0.5 | 6 | was 10 |
+| security | 1.5 / 1.7 / 2.0 | 8 | was 15 |
+| db | 2.4 / 3.3 / 3.6 | 12 | was 15 |
+| functions | 2.5 / 3.6 / 3.8 | 12 | was 15 |
+| supabase-images | 0.2 / 2.5 / 2.5 | 15 | cold pull plus two backoffs (60 s, 180 s) |
+| web-e2e shard | 6.6 / 7.7 / 8.1 | 20 | per shard |
+| web-e2e (gate) | | 5 | |
+| android, pull request | 17.5 / 23.6 / 24.6 (all events) | 30 | |
+| android, nightly or `full-android` | | 75 | |
+| fail-fast | 17.8 / 20.1 / 20.1 | 80 | was 30: a `full-android` PR runs about 50 min, so the watcher would have timed out and turned red |
+| branch-ledger, flake-ledger, report-failure | | 5 | |
+
+Steps are bounded too: Start local Supabase 10 (max seen 3.0), Playwright shard 12 (max 5.0), Contract tests backend 8 and ops 6, serve functions 4, shim 4, Auth wait 4, stand-in start 2, E2E web build 5, Playwright install 8,
+Expo prebuild 8, Maestro install 5, Android SDK 10, Gradle 20 (max 13.3), emulator English flows 15 on a PR and 45 on the nightly set (max seen 15.0 on a PR run: that step is at its limit, watch it), pseudo-locale boot 6, AVD creation 8.
+Not verified: the lower job limits have not yet run in CI; if a cold-cache run trips one, raise it and record the measured time here.
+
+### Flake ledger (nightly)
+
+The `flake-ledger` job (schedule only; `contents`, `actions` and `checks: read`) reads the last 24 hours of `ci` runs and writes to the job summary: the retries that were absorbed, by label (from `fhr-flake` annotations and the three named supabase and Maestro warnings), and the failed jobs whose failure annotations match an infrastructure class (registry limit, port bind, network, runner lost, function cold start, stand-in or Auth start, Maestro driver, emulator boot). A failed job that matches none is listed as not classified and treated as real. Self-test: `node --test scripts/ci/flake-ledger.test.mjs`.
+A label that keeps appearing is a thing to fix, not to keep absorbing.
+
+### Branch ledger (nightly)
+
+The `branch-ledger` job (schedule only; `contents: read`, `pull-requests: read`, and `issues: write` for the one issue, the permission `report-failure` has) lists every branch other than the default with no open PR, every open PR with no commit for more than 2 days and every open PR older than 3 days (`scripts/ci/branch-ledger.mjs`: read-only REST calls with `GITHUB_TOKEN`, no PR number hard-coded). It writes the job summary and opens or updates one issue labelled `branch-ledger`, and closes it when the ledger is clean. Rules: `docs/team/TEAM_LEAD.md`, "Branches and PRs". Self-test: `node --test scripts/ci/branch-ledger.test.mjs`.
+
+### Identity switching on Android (proposal for android-qa; not applied)
+
+Web is already deterministic: the specs call the stand-in from the test process. On Android the harness switches before a flow with one synchronous host call (`set_identity`, which now fails unless the stand-in answers `{"ok":true}`) and passes `-e STANDIN_URL` to every flow. What still races is `subflows/sign-in-as.yaml`: `openLink: fhr-e2e://identity?name=${WHO}` makes the app POST to the stand-in asynchronously, and `tapOn: signin-google` can run first. Proposed replacement, which switches from the Maestro process itself (Maestro's JavaScript has an `http` object; **not verified here, there is no emulator in the sandbox**: check it on Maestro 2.14.0 first):
+
+```yaml
+# e2e/mobile/subflows/sign-in-as.yaml: replace the openLink step with
+- runScript:
+    file: set-identity.js
+    env:
+      WHO: ${WHO}
+      STANDIN_URL: ${STANDIN_URL}
+```
+```js
+// e2e/mobile/subflows/set-identity.js
+const r = http.post(STANDIN_URL + '/__identity', { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: WHO }) })
+if (!r.ok) throw new Error('stand-in refused the identity switch: HTTP ' + r.status)
+```
+The identity is then set before the tap, with no app link and no race. `fhr-e2e://identity` stays for the STORY-085 flow that tests the link handler itself.
