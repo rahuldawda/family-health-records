@@ -1,5 +1,5 @@
 {
   "_comment": "Golden targets (STORY-012 AC-1 and AC-6, STORY-015 AC-4, STORY-016 AC-7, STORY-018 AC-5). `floors` are the qa-lead's minimums and a test never accepts a target below them; `targets` are set from the golden run by the developer and may only be raised (the PR shows the diff). Values are fractions of 1.",
   "floors": { "recall": 0.85, "precision": 0.95, "markerRecall": 0.9, "locationRate": 0.95, "contextRecall": 0.9 },
-  "targets": { "recall": null, "precision": null, "markerRecall": null, "locationRate": null, "contextRecall": null }
+  "targets": { "recall": 0.92, "precision": 1, "markerRecall": 0.92, "locationRate": 1, "contextRecall": null }
 }

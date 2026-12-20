@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": { "types": ["node"], "paths": { "pdfjs-dist/legacy/build/pdf.mjs": ["./test/golden/pdfjs-types.d.ts"] } },
   "include": ["src", "test", "*.config.ts"]
 }

@@ -1,0 +1,324 @@
+// S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
+// A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
+// "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
+import { matchMarker, nameKey } from './matching.ts';
+import { dictEntries, entryOf, foldUnit } from './units.ts';
+
+export interface TextItem { text: string; x: number; y: number; w: number; h: number }
+/** Points, origin top-left, `y` the top of the item. */
+export interface PositionedText { page: number; width: number; height: number; items: TextItem[] }
+export type Box = [number, number, number, number];
+export interface ParsedRow {
+  raw_text: string; raw_name: string; marker_code: string | null;
+  value_text: string; value: number | null; qualifier: '<' | '>' | '<=' | '>=' | null;
+  unit_text: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null;
+  flag_printed: 'H' | 'L' | null; page: number; bbox: Box; value_bbox: Box; panel: string | null;
+  /** how the name matched (matching.ts `reason` and whether the printed name is a listed misspelling): used by the confidence score */
+  match: { reason: string; review: boolean; misspelling: boolean; suggestion: string | null };
+}
+/** What one page hands to the next: the document title, the panel a table continues under, and the names of the rows seen so far (the report's other names). */
+export interface PageState { title: string | null; panel: string | null; reportNames: string[] }
+export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [] });
+
+// ---------- shapes (formatting only: no medical value is written here)
+// digit grouping: Western (120,000) or Indian lakh and crore (1,20,000, 12,34,567); a comma anywhere else (5,5, 1,23) is not a number here, so the row is not read and nothing is guessed
+const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)`;
+const RE_NUM = new RegExp(`^${NUM}$`);
+const RE_QUALIFIED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s?(${NUM})$`);
+const RE_TEXT_RANGE = new RegExp(`^\\d+(?:\\.\\d+)?\\s?-\\s?\\d+(?:\\.\\d+)?$`);
+const RE_RANGE_BETWEEN = new RegExp(`^(${NUM})\\s*(?:-|\u2013|\u2014|to)\\s*(${NUM})$`, 'i');
+const RE_RANGE_ONE_SIDED = new RegExp(`^(<=|>=|<|>|\u2264|\u2265)\\s*(${NUM})$`);
+const RE_UNIT_SHAPE = /^[\w.\u00b5\u03bc%*^]*\/[\w.\u00b5\u03bc^*]+$|^%$/;
+const RE_FLAG = /^(?:H|L|HH|LL|High|Low|HIGH|LOW|\(H\)|\(L\)|\*|\u2191|\u2193)$/;
+const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
+const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
+const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
+const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
+
+// graded results as the dictionary lists them, plus the two the dictionary's range note names as text values
+const ORDINALS = new Set<string>();
+for (const e of dictEntries) for (const v of ((e as unknown as { ordinal_values?: string[] }).ordinal_values ?? [])) ORDINALS.add(v.toLowerCase());
+for (const w of ['occasional', 'few']) ORDINALS.add(w);
+const isOrdinal = (t: string): boolean => ORDINALS.has(t.toLowerCase()) || /^\d\+$/.test(t) || /^\+{1,4}$/.test(t);
+const KNOWN_UNITS = new Set<string>();
+for (const e of dictEntries) for (const u of e.accepted_units) if (u.unit !== '') KNOWN_UNITS.add(foldUnit(u.unit));
+const isUnitSpan = (s: string): boolean => KNOWN_UNITS.has(foldUnit(s)) || (!/\s/.test(s) && RE_UNIT_SHAPE.test(s));
+const num = (s: string): number => Number(s.replace(/,/g, ''));
+
+type ValueKind = 'number' | 'ordinal' | 'textrange';
+function valueKind(t: string): ValueKind | null {
+  if (RE_NUM.test(t) || RE_QUALIFIED.test(t)) return 'number';
+  if (isOrdinal(t)) return 'ordinal';
+  if (RE_TEXT_RANGE.test(t)) return 'textrange';
+  return null;
+}
+
+// ---------- tokens
+interface Tok { text: string; item: number; start: number; end: number }
+function tokenize(items: TextItem[]): Tok[] {
+  const out: Tok[] = [];
+  items.forEach((it, item) => { for (const m of it.text.matchAll(/\S+/g)) out.push({ text: m[0], item, start: m.index!, end: m.index! + m[0].length }); });
+  return out;
+}
+/** The printed text of tokens a..b-1 (b exclusive), with the item's own spacing inside an item and one space between items. */
+function spanText(items: TextItem[], toks: Tok[], a: number, b: number): string {
+  const parts: string[] = [];
+  let i = a;
+  while (i < b) {
+    let j = i;
+    while (j + 1 < b && toks[j + 1]!.item === toks[i]!.item) j++;
+    parts.push(items[toks[i]!.item]!.text.slice(toks[i]!.start, toks[j]!.end));
+    i = j + 1;
+  }
+  return parts.join(' ');
+}
+interface Rect { x: number; y: number; w: number; h: number }
+function spanRects(items: TextItem[], toks: Tok[], a: number, b: number): Rect[] {
+  const rects: Rect[] = [];
+  let i = a;
+  while (i < b) {
+    let j = i;
+    while (j + 1 < b && toks[j + 1]!.item === toks[i]!.item) j++;
+    const it = items[toks[i]!.item]!; const len = Math.max(1, it.text.length);
+    const s = toks[i]!.start; const e = toks[j]!.end;
+    rects.push({ x: it.x + (it.w * s) / len, y: it.y, w: (it.w * (e - s)) / len, h: it.h });
+    i = j + 1;
+  }
+  return rects;
+}
+function toBox(rects: Rect[], page: PositionedText): Box {
+  const w = page.width > 0 ? page.width : 1; const h = page.height > 0 ? page.height : 1;
+  const x0 = Math.min(...rects.map((r) => r.x)); const y0 = Math.min(...rects.map((r) => r.y));
+  const x1 = Math.max(...rects.map((r) => r.x + r.w)); const y1 = Math.max(...rects.map((r) => r.y + (r.h > 0 ? r.h : 1)));
+  const cx0 = Math.min(1, Math.max(0, x0 / w)); const cy0 = Math.min(1, Math.max(0, y0 / h));
+  const cx1 = Math.min(1, Math.max(cx0, x1 / w)); const cy1 = Math.min(1, Math.max(cy0, y1 / h));
+  return [cx0, cy0, cx1 - cx0, cy1 - cy0];
+}
+
+// ---------- one row from the items of one table line (or one dashboard card), left to right
+interface Structure {
+  name: string; value_text: string; value: number | null; qualifier: ParsedRow['qualifier'];
+  unit_text: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null;
+  flag: 'H' | 'L' | '*' | null; items: TextItem[]; valueRects: Rect[]; rects: Rect[];
+}
+interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null } | null }
+
+function parseRange(text: string): { low: number | null; high: number | null } | null {
+  const t = text.trim();
+  let m = RE_RANGE_BETWEEN.exec(t);
+  if (m) return { low: num(m[1]!), high: num(m[2]!) };
+  m = RE_RANGE_ONE_SIDED.exec(t);
+  if (m) return m[1] === '<' || m[1] === '<=' || m[1] === '\u2264' ? { low: null, high: num(m[2]!) } : { low: num(m[2]!), high: null };
+  if (isOrdinal(t)) return { low: null, high: null };
+  return null;
+}
+
+/** [flag] [unit] [flag] [range] [flag]: everything after the value, all of it consumed, at most one flag. */
+function parseTail(items: TextItem[], toks: Tok[], from: number): Tail | null {
+  const n = toks.length;
+  let k = from;
+  const hold: { flag: string | null } = { flag: null };
+  const takeFlag = (): void => { if (hold.flag === null && k < n && RE_FLAG.test(toks[k]!.text)) { hold.flag = toks[k]!.text; k++; } };
+  takeFlag();
+  let unit: [number, number] | null = null;
+  for (const len of [3, 2, 1]) {
+    if (k + len <= n && isUnitSpan(spanText(items, toks, k, k + len))) { unit = [k, k + len]; k += len; break; }
+  }
+  takeFlag();
+  let end = n;
+  if (hold.flag === null && end > k && RE_FLAG.test(toks[end - 1]!.text)) { hold.flag = toks[end - 1]!.text; end--; }
+  if (k >= end) return { flag: hold.flag, unit, range: null };
+  const text = spanText(items, toks, k, end);
+  const parsed = parseRange(text);
+  if (parsed) return { flag: hold.flag, unit, range: { a: k, b: end, text, ...parsed } };
+  // a printed range that is words ("Desirable: <200 Borderline: 200-239"): kept as text when it is whole cells, its bounds stay null
+  if (toks[k]!.start === 0 && end - k <= 14 && (end >= n || toks[end]!.item !== toks[end - 1]!.item)) return { flag: hold.flag, unit, range: { a: k, b: end, text, low: null, high: null } };
+  return null;
+}
+
+const flagOf = (t: string | null): 'H' | 'L' | '*' | null => (t === null ? null : t === '*' ? '*' : /^(?:H|HH|High|HIGH|\(H\)|\u2191)$/.test(t) ? 'H' : 'L');
+
+function structureOf(items: TextItem[]): Structure | null {
+  const toks = tokenize(items);
+  if (toks.length < 2) return null;
+  const single = items.length === 1;
+  for (let i = 1; i < toks.length; i++) {
+    const t = toks[i]!;
+    if (!(single || t.start === 0)) continue;
+    if (!single && t.item === 0) continue;
+    const kind = valueKind(t.text);
+    if (kind === null) continue;
+    const name = spanText(items, toks, 0, i);
+    if (name === '' || name.endsWith(':') || !/[A-Za-z\u00c0-\uffff]/.test(name) || name.length > 90) continue;
+    const tail = parseTail(items, toks, i + 1);
+    if (!tail) continue;
+    let value: number | null = null; let qualifier: Structure['qualifier'] = null;
+    if (kind === 'number') {
+      const q = RE_QUALIFIED.exec(t.text);
+      if (q) { qualifier = (q[1] === '\u2264' ? '<=' : q[1] === '\u2265' ? '>=' : q[1]) as Structure['qualifier']; value = num(q[2]!); } else value = num(t.text);
+    }
+    const flag = flagOf(tail.flag);
+    const rects: Rect[] = items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h }));
+    return {
+      name, value_text: t.text, value, qualifier, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
+      ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null,
+      flag, items, valueRects: spanRects(items, toks, i, i + 1), rects,
+    };
+  }
+  return null;
+}
+
+// ---------- the page
+interface Line { y: number; items: TextItem[]; virtual: boolean }
+interface HeaderLine { y: number; starts: number[] }
+
+const bottom = (i: TextItem): number => i.y + i.h;
+function groupLines(items: TextItem[]): Line[] {
+  const sorted = [...items].sort((a, b) => bottom(a) - bottom(b) || a.x - b.x);
+  const lines: Line[] = [];
+  for (const it of sorted) {
+    const last = lines[lines.length - 1];
+    if (last && Math.abs(bottom(it) - last.y) <= 2.5) last.items.push(it); else lines.push({ y: bottom(it), items: [it], virtual: false });
+  }
+  for (const l of lines) l.items.sort((a, b) => a.x - b.x);
+  return lines;
+}
+
+/** How far above its "Ref:" line a card reaches, in points: its name is the topmost item in that reach (a page heading above it is not part of the card). */
+const CARD_REACH = 70;
+
+/** Dashboard cards: a name, a big value, an optional flag, a unit and "Ref: range" in one column, one card per "Ref:" label. */
+function cardLines(items: TextItem[]): { lines: Line[]; used: Set<TextItem> } {
+  const refs = items.filter((i) => RE_REF_LABEL.test(i.text.trim()));
+  const used = new Set<TextItem>(); const lines: Line[] = [];
+  if (refs.length < 2) return { lines, used };
+  const cols = [...new Set(refs.map((r) => Math.round(r.x / 4)))].map((c) => c * 4).sort((a, b) => a - b);
+  const colOf = (x: number): number => { let c = 0; cols.forEach((s, k) => { if (x >= s - 6) c = k; }); return c; };
+  const byCol = new Map<number, TextItem[]>();
+  for (const r of refs) (byCol.get(colOf(r.x)) ?? byCol.set(colOf(r.x), []).get(colOf(r.x))!).push(r);
+  for (const [col, list] of byCol) {
+    list.sort((a, b) => a.y - b.y);
+    const x0 = cols[col]! - 6; const x1 = col + 1 < cols.length ? cols[col + 1]! - 6 : Infinity;
+    let prev = -Infinity;
+    for (const ref of list) {
+      const inCard = items.filter((i) => !used.has(i) && i !== ref && i.x >= x0 && i.x < x1 && bottom(i) > prev + 2 && bottom(i) <= bottom(ref) - 2 && bottom(ref) - bottom(i) <= CARD_REACH);
+      const sameRow = items.filter((i) => !used.has(i) && i !== ref && i.x > ref.x && i.x < x1 && Math.abs(bottom(i) - bottom(ref)) <= 2.5);
+      prev = bottom(ref);
+      if (inCard.length < 2) continue;
+      inCard.sort((a, b) => a.y - b.y || a.x - b.x);
+      const name = inCard[0]!;
+      const flag = inCard.find((i) => i !== name && RE_FLAG.test(i.text.trim()));
+      const rest = inCard.filter((i) => i !== name && i !== flag);
+      if (rest.length < 1) continue;
+      const value = [...rest].sort((a, b) => b.h - a.h || a.y - b.y)[0]!;
+      const unit = rest.filter((i) => i !== value);
+      const ordered = [name, value, ...(flag ? [flag] : []), ...unit.sort((a, b) => a.y - b.y), ...sameRow.sort((a, b) => a.x - b.x)];
+      for (const i of [...inCard, ref, ...sameRow]) used.add(i);
+      lines.push({ y: name.y + name.h, items: ordered, virtual: true });
+    }
+  }
+  return { lines, used };
+}
+
+function valid(p: unknown): p is PositionedText {
+  if (typeof p !== 'object' || p === null) return false;
+  const t = p as PositionedText;
+  if (!Array.isArray(t.items) || !Number.isFinite(t.width) || !Number.isFinite(t.height) || !Number.isFinite(t.page)) return false;
+  return t.items.every((i) => typeof i === 'object' && i !== null && typeof i.text === 'string' && [i.x, i.y, i.w, i.h].every((n) => typeof n === 'number' && Number.isFinite(n)));
+}
+
+interface RawRow { s: Structure; section: string; panel: string | null; lastY: number; seg: number }
+
+/** The rows of a page and the state the next page continues from; null when the page cannot be read (not an object, items not a list, a bad box). Never throws. */
+export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[]; state: PageState } | null {
+  try {
+    if (!valid(page)) return null;
+    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])] };
+    const items = page.items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text !== '');
+    const { lines: cards, used } = cardLines(items);
+    const lines = [...groupLines(items.filter((i) => !used.has(i))), ...cards].sort((a, b) => a.y - b.y);
+
+    // header lines of the tables ("Test | Result | Unit | Reference Range"), to cut two-column pages apart
+    const headers: HeaderLine[] = [];
+    const isHeader = (l: Line): boolean => !l.virtual && l.items.some((i) => HEADER_TEST.test(i.text)) && l.items.some((i) => HEADER_RESULT.test(i.text));
+    for (const l of lines) if (isHeader(l)) headers.push({ y: l.y, starts: l.items.filter((i) => HEADER_TEST.test(i.text)).map((i) => i.x).sort((a, b) => a - b) });
+    const startsFor = (y: number): number[] => {
+      const next = headers.find((h) => h.y > y + 1 && h.y - y <= 28);
+      if (next) return next.starts;
+      const before = [...headers].reverse().find((h) => h.y <= y + 1);
+      return before ? before.starts : [];
+    };
+
+    const raws: RawRow[] = [];
+    const panels: (string | null)[] = [state.panel];
+    const lastRow: (RawRow | null)[] = [];
+    for (const line of lines) {
+      if (isHeader(line)) continue;
+      const starts = line.virtual ? [] : startsFor(line.y);
+      const segs: TextItem[][] = starts.length >= 2 ? starts.map(() => []) : [[]];
+      for (const it of line.items) {
+        let k = 0;
+        if (starts.length >= 2) starts.forEach((s, idx) => { if (it.x >= s - 1) k = idx; });
+        segs[k]!.push(it);
+      }
+      segs.forEach((seg, s) => {
+        if (seg.length === 0) return;
+        const st = structureOf(seg);
+        if (st) {
+          const panel = panels[s] ?? panels[0] ?? null;
+          const section = [...new Set([state.title, panel].filter((x): x is string => !!x))].join(' ');
+          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s };
+          raws.push(raw); lastRow[s] = raw;
+          return;
+        }
+        if (seg.length !== 1) return;
+        const text = seg[0]!.text;
+        const prev = lastRow[s] ?? null;
+        // a name that wraps onto the next line: "(2 hours after meal)" under "Glucose, Post Prandial"
+        if (prev && line.y - prev.lastY <= 13 && /^[(a-z]/.test(text) && Math.abs(seg[0]!.x - prev.s.items[0]!.x) <= 3) {
+          prev.s.name = `${prev.s.name} ${text}`; prev.s.rects.push({ x: seg[0]!.x, y: seg[0]!.y, w: seg[0]!.w, h: seg[0]!.h }); prev.lastY = line.y;
+          return;
+        }
+        if (text.length > 60 || /[.]$/.test(text) || RE_PAGE_FOOTER.test(text) || line.y > page.height * 0.9 || /[|]/.test(text)) return;
+        if (text === text.toUpperCase() && /[A-Z]/.test(text)) state.title = text;
+        panels[s] = text;
+        lastRow[s] = null;
+      });
+    }
+    state.panel = panels[0] ?? null;
+
+    const names = [...state.reportNames, ...raws.map((r) => r.s.name)];
+    const rows: ParsedRow[] = [];
+    for (const r of raws) {
+      const s = r.s;
+      const m = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names });
+      const code = m.marker_code;
+      const entry = code ? entryOf(code) : undefined;
+      // the gate (DOCUMENT_PIPELINE 6.6): a marker, or a unit with a printed range; a numeric marker also needs a unit or a range
+      if (code === null && !(s.unit_text !== null && s.ref_range_text !== null)) continue;
+      if (entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null) continue;
+      let flag: 'H' | 'L' | null = null;
+      if (s.flag === 'H' || s.flag === 'L') flag = s.flag;
+      else if (s.flag === '*' && s.value !== null) flag = s.ref_high !== null && s.value > s.ref_high ? 'H' : s.ref_low !== null && s.value < s.ref_low ? 'L' : null;
+      const key = nameKey(s.name);
+      const misspelling = !!entry && entry.misspellings.some((x) => nameKey(x) === key) && !entry.synonyms.some((x) => nameKey(x) === key);
+      rows.push({
+        raw_text: s.items.map((i) => i.text).join(' '), raw_name: s.name, marker_code: code, value_text: s.value_text, value: s.value, qualifier: s.qualifier,
+        unit_text: s.unit_text, ref_range_text: s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, page: page.page,
+        bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
+        match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
+      });
+    }
+    rows.sort((a, b) => a.bbox[1] - b.bbox[1] || a.bbox[0] - b.bbox[0]);
+    state.reportNames = names;
+    return { rows, state };
+  } catch {
+    return null; // an unreadable page yields nothing; the caller lists it
+  }
+}
+
+/** The rows of one page; [] for a page that cannot be read. The input is not changed. */
+export function parsePage(text: PositionedText, carry?: PageState): ParsedRow[] {
+  return readPage(text, carry)?.rows ?? [];
+}
+
