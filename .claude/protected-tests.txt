@@ -270,3 +270,6 @@ docs/testing/s4-protected-amendments/amend-063-bool.mjs
 packages/core/test/STORY-096.logger.test.ts
 packages/core/test/STORY-096.no-console.test.ts
 packages/core/test/STORY-096.dependency-denylist.test.ts
+
+# S4-9 export log (STORY-087)
+backend/supabase/tests/STORY-087_export_log.test.sql
