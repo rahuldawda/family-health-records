@@ -42,14 +42,17 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
     </Sheet>
   ) : null;
 
+  // Every entry of the shipped text, in file order. One accessible block, so a screen reader and a UI test read the whole text from the node with the id.
+  const parts = [
+    t('consent.managed.intro', { name }), t('consent.managed.keep', { name }), t('consent.managed.promise', { name }), t('consent.managed.family', { name }),
+    t('consent.managed.where', { name }), t('consent.managed.notDevice', { name }), t('consent.managed.withdraw', { name }), t('consent.managed.grievance', { name }),
+  ];
   if (p.showText) {
     return (
       <Screen header={<BackButton onPress={p.onCloseText ?? p.onRead} />}>
         <Title testID="agree-read">{t('consent.managed.title', { name })}</Title>
-        <View testID="agree-text">
-          <Body>{t('consent.managed.intro', { name })}</Body><Body>{t('consent.managed.keep', { name })}</Body><Body>{t('consent.managed.promise', { name })}</Body>
-          <Body>{t('consent.managed.family', { name })}</Body><Body>{t('consent.managed.where', { name })}</Body><Body>{t('consent.managed.notDevice', { name })}</Body>
-          <Body>{t('consent.managed.withdraw', { name })}</Body><Body>{t('consent.managed.grievance', { name })}</Body>
+        <View testID="agree-text" accessible accessibilityLabel={parts.join(' ')}>
+          {parts.map((x) => <Body key={x}>{x}</Body>)}
         </View>
         {notSaved}
       </Screen>
