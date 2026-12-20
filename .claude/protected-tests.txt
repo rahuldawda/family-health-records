@@ -265,3 +265,8 @@ apps/mobile/test/STORY-073.calm-shell.test.tsx
 e2e/web/STORY-073-calm-shell.spec.ts
 e2e/mobile/STORY-073-calm-shell.yaml
 docs/testing/s4-protected-amendments/amend-063-bool.mjs
+
+# S5-0a
+packages/core/test/STORY-096.logger.test.ts
+packages/core/test/STORY-096.no-console.test.ts
+packages/core/test/STORY-096.dependency-denylist.test.ts
