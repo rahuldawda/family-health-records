@@ -15,7 +15,7 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good), and "Move to Trash" when the person doing it cannot undo it themselves (see `documents-filters-search.md`; OD-011, decided 19 Dec 2026).
 4. Status = icon + colour + word, beside the report's own range (tokens section 3). Unverified values are visibly distinct (hollow marker, word "Unverified"). Source-deleted values carry the words "Source deleted".
 5. Every value links to its source page ("See on report"), except when the source is deleted.
-6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8.
+6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8. Key mapping rule (N5): the spec names `m.<flow>.<screen>.<element>` (and `w.` for web-only) are working names. In code there is one shared catalogue in `packages/i18n/locales/en/*.json` with keys `<flow>.<...>` and no `m.`/`w.` prefix (for example `signin.*`, `family.*`, `consent.*`). Strip the prefix. Mobile and web share a key when the words are the same; a string whose words differ on one platform gets its own key (for example mobile `signin.again.body` and `signin.again.wiped`, not web `signin.status.again`).
 7. Disclaimer footer "Not a medical device; consult a doctor." sits on every screen that shows lab values, and on the visit summary, emergency card and Doctor Mode (STORY-090; placement from `CONSENT.md` C6). Key `disclaimer.footer`.
 8. No advice and no interpretation text anywhere ("better", "worse", "improving", "normal for your age" never appear).
 9. Touch targets at least 48 dp (Calm 64 dp for primary buttons, tabs 72 dp), at least 8 dp apart. Screens shown before a look is chosen use Standard sizes (56 dp main buttons); Calm sizes apply only after Calm is chosen (owner, 20 Dec 2026, option B).
@@ -78,7 +78,7 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | FS-1 | About you | both | 0 | family-setup |
 | FS-2 | Family | standard | 2 | family-setup |
 | FS-3 | Add a person | standard | 3 | family-setup |
-| FS-4 | You are adding a child | standard | 3 | family-setup |
+| FS-4 | You are adding a child's profile | standard | 3 | family-setup |
 | FS-5 | Person page (title = the person's name) | standard | 2 | family-setup |
 | FS-6 | Record agreement | standard | 3 | family-setup |
 | FS-7 | People and roles | standard | 3 | family-setup |
