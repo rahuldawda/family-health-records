@@ -329,3 +329,15 @@ packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
 docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
+
+# S5-A5 Android engines gates (STORY-006, ADR-010 D3)
+scripts/ci/check-pdfium-lock.test.mjs
+scripts/ci/verify-pdfium.test.mjs
+scripts/ci/check-apk-pdfium.test.mjs
+scripts/ci/check-engines-report.test.mjs
+scripts/ci/engine-decisions.test.mjs
+scripts/ci/android-engines-ci.test.mjs
+apps/mobile/test/STORY-006.android-engines.test.ts
+apps/mobile/test/STORY-006.android-service-isolation.test.ts
+e2e/mobile/STORY-006-android-engines.yaml
+apps/mobile/modules/fhr-pdf/hermes-thresholds.json
