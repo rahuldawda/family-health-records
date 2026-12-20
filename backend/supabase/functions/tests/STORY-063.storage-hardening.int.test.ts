@@ -39,6 +39,21 @@ describe('STORY-063 L3 the first bytes must match the declared type', () => {
   });
 });
 
+describe('STORY-063 L7 the hash is checked when length, type and first bytes are right', () => {
+  it('STORY-063 L7 other bytes of the declared length, type and first bytes are 409 upload_invalid and the row stays uploading', async () => {
+    const declared = pdf(256);
+    const created = await readJson(await createUpload(w.O, uploadReq(s.pO, declared)));
+    const other = pdf(256); // starts with %PDF-, same length, different content
+    expect(other.equals(declared)).toBe(false);
+    const put = await fetch(String(created.url), { method: 'PUT', body: new Uint8Array(other), headers: { 'content-type': 'application/pdf' } });
+    expect(put.status, 'the signed link accepts a body of the signed length and type').toBeLessThan(300);
+    const res = await completeUpload(w.O, created.document_id);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'upload_invalid' });
+    expect(await db.rows(`select status from public.documents where id = '${created.document_id}'`)).toEqual([['uploading']]);
+  });
+});
+
 describe('STORY-063 M1 the size is bounded before anything is written', () => {
   it('STORY-063 M1 a size above 64 MiB is 400 too_large and writes no row', async () => {
     const before = await db.rows(`select count(*) from public.documents`);
