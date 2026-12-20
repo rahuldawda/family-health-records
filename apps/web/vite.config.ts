@@ -59,9 +59,13 @@ function pdfjsData(): Plugin {
   return {
     name: 'fhr-pdfjs-data',
     configResolved: (c) => { outDir = c.build.outDir; },
-    closeBundle() { for (const d of PDFJS_DATA) cpSync(join(root, d), join(outDir, d), { recursive: true }); },
+    closeBundle() {
+      for (const d of PDFJS_DATA) cpSync(join(root, d), join(outDir, d), { recursive: true });
+      cpSync(join(root, 'build/pdf.worker.min.mjs'), join(outDir, PDFJS_WORKER.slice(1)));
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
+        if ((req.url ?? '').split('?')[0] === PDFJS_WORKER) { res.setHeader('Content-Type', 'text/javascript'); res.end(readFileSync(join(root, 'build/pdf.worker.min.mjs'))); return; }
         const m = /^\/(cmaps|standard_fonts|iccs)\/([\w.-]+)$/.exec((req.url ?? '').split('?')[0]!);
         const f = m ? join(root, m[1]!, m[2]!) : '';
         if (!m || !existsSync(f)) { next(); return; }
@@ -71,53 +75,52 @@ function pdfjsData(): Plugin {
   };
 }
 
-// The built output is scanned for worker starts (e2e/web/STORY-001-dist-scan.spec.ts reads each `new Worker(...)` up to its first closing bracket and expects `type: "module"` there and no blob, data or remote
-// address). A start whose first argument is itself a call, such as PDF.js's `new Worker(getWorkerSrc(x), {type:"module"})` or the bundler's `new Worker(new URL(a, b), {type:"module"})`, is rewritten
-// to the same call through a one-argument function, so every start shows its options on one line. The meaning is unchanged.
-function plainWorkerStarts(): Plugin {
-  const START = 'new Worker(';
-  const plugin: Plugin = {
-    name: 'fhr-plain-worker-starts',
-    enforce: 'post',
-    apply: 'build',
-    generateBundle(_o, bundle) {
-      for (const file of Object.values(bundle)) if (file.type === 'chunk') { const r = rewrite(file.code); if (r !== null) file.code = r; }
+// Worker starts in the built output are plain (e2e/web/STORY-001-dist-scan.spec.ts parses every script): the first argument of every `new Worker(...)` is a string literal, or `new URL("<literal>",
+// import.meta.url)`, of a file of ours, with `{type:"module"}`. Two things make that so. (1) PDF.js picks its worker file through a function call; the two starts in its source are pointed at fixed files
+// of ours (`/pdf.worker.mjs`, copied from the package by `pdfjsData`; the renderer start is never reached, since no page is ever rendered through PDF.js's own renderer worker). (2) The bundler writes
+// our own worker URLs as template strings; they are written back as plain strings. Anything else that starts a worker fails the build.
+const PDFJS_WORKER = '/pdf.worker.mjs';
+const PDFJS_RENDERER = '/pdf.renderer.mjs';
+function literalWorkerStarts(): Plugin[] {
+  return [
+    {
+      name: 'fhr-pdfjs-worker-files',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!/pdfjs-dist[\\/]build[\\/]pdf\.mjs$/.test(id.split('?')[0]!)) return null;
+        const out = code
+          .replace(/new Worker\(getWorkerSrc\(rendererSrc\),/, `new Worker(${JSON.stringify(PDFJS_RENDERER)},`)
+          .replace(/new Worker\(getWorkerSrc\(workerSrc\),/, `new Worker(${JSON.stringify(PDFJS_WORKER)},`);
+        if (out === code || /new Worker\(getWorkerSrc/.test(out)) throw new Error('fhr-pdfjs-worker-files: the worker starts of PDF.js are not as expected; check the pinned version');
+        return { code: out, map: null };
+      },
     },
-  };
-  return plugin;
-  function rewrite(code: string): string | null {
-      let out = ''; let i = 0; let changed = false;
-      for (;;) {
-        const at = code.indexOf(START, i);
-        if (at < 0) { out += code.slice(i); break; }
-        const from = at + START.length;
-        let depth = 1; let comma = -1; let j = from; let quote = '';
-        for (; j < code.length && depth > 0; j++) {
-          const c = code[j]!;
-          if (quote) { if (c === '\\') j++; else if (c === quote) quote = ''; continue; }
-          if (c === '"' || c === "'" || c === '`') quote = c;
-          else if (c === '(' || c === '[' || c === '{') depth++;
-          else if (c === ')' || c === ']' || c === '}') depth--;
-          else if (c === ',' && depth === 1 && comma < 0) comma = j;
+    {
+      name: 'fhr-literal-worker-starts',
+      enforce: 'post',
+      apply: 'build',
+      generateBundle(_o, bundle) {
+        for (const file of Object.values(bundle)) {
+          if (file.type !== 'chunk') continue;
+          // the bundler writes strings as templates; a template without a quote, a backslash or a placeholder is the same string written plainly
+          file.code = file.code.replace(/new Worker\((`[^`$\\"]*`|new URL\(`[^`$\\"]*`,(?:``\+)?import\.meta\.url\)),\{type:`module`\}\)/g,
+            (_m, first: string) => `new Worker(${first.replace(/``\+/g, '').replace(/`/g, '"')},{type:"module"})`);
+          for (const m of file.code.matchAll(/new Worker\(/g)) {
+            const rest = file.code.slice(m.index! + m[0].length, m.index! + m[0].length + 200);
+            if (!/^(?:"[^"\\]*"|new URL\("[^"\\]*",import\.meta\.url\)),\s*\{type:"module"\}\)/.test(rest)) throw new Error(`fhr-literal-worker-starts: a worker start in the build output is not a plain module worker: ${rest.slice(0, 120)}`);
+          }
         }
-        const first = comma < 0 ? '' : code.slice(from, comma);
-        if (depth !== 0 || comma < 0) throw new Error('fhr-plain-worker-starts: cannot read a worker start in the build output');
-        if (!first.includes('(')) { out += code.slice(i, from); i = from; continue; }
-        // only plain templates are turned into double-quoted strings: one that holds a quote, a backslash or a placeholder fails the build (until the dist scan reads the output with a real parser)
-        const options = code.slice(comma + 1, j - 1).replace(/`([^`]*)`/g, (_m, inner: string) => { if (/["\\$]/.test(inner)) throw new Error('fhr-plain-worker-starts: a worker option cannot be rewritten safely'); return `"${inner}"`; });
-        out += `${code.slice(i, at)}((u)=>new Worker(u,${options}))(${first})`;
-        i = j; changed = true;
-      }
-      return changed ? out : null;
-  }
+      },
+    },
+  ];
 }
 
 export default defineConfig(({ mode }) => {
   const csp = cspFor(supabaseOrigin(loadEnv(mode, process.cwd(), 'VITE_')['VITE_SUPABASE_URL']));
   return {
-  plugins: [react(), cspMeta(csp), headersFile(csp), pdfjsData(), plainWorkerStarts()],
+  plugins: [react(), cspMeta(csp), headersFile(csp), pdfjsData(), ...literalWorkerStarts()],
   build: { target: 'es2023', sourcemap: false },
-  worker: { format: 'es' as const, plugins: () => [plainWorkerStarts()] },
+  worker: { format: 'es' as const, plugins: () => literalWorkerStarts() },
   // Unit tests run in Vitest (node, no DOM); Playwright specs live in e2e/web and run via `pnpm e2e`.
   test: { include: ['test/**/*.test.{ts,tsx}'] },
   };

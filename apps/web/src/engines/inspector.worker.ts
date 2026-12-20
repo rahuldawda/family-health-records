@@ -2,11 +2,11 @@
 // S5-A3 (ADR-010 D1 `PdfInspector`): PDF.js in a module Web Worker served from our own origin. It reads page count, the text of every page, whether any action script exists and how many files
 // are attached. It never renders and never asks for a password; a locked file is a failure the caller turns into a plain refusal. No session, no storage, no network of its own.
 import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { PDFJS_DOCUMENT_OPTIONS } from './pdfjs-config.ts';
 import type { InspectorReply, InspectorRequest } from './messages.ts';
 
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+// PDF.js starts its own worker from this file of ours, which the build copies next to the app (apps/web/vite.config.ts); it only has to be a non-empty address here
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
 
 async function inspect(bytes: ArrayBuffer) {
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), ...PDFJS_DOCUMENT_OPTIONS });
