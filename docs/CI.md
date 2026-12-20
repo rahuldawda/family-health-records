@@ -124,6 +124,27 @@ shows the emulator boot time ("emulator booted" row, measured from the end of th
 the Maestro script) and each flow's time. After the first three runs, replace the estimates above with these numbers,
 and lower the `android` `timeout-minutes` from 25 to 20.
 
+## Update, 20 Dec 2026: fail-fast, port checks, x86_64 only on pull requests (owner approved)
+
+### `fail-fast`: stop a failing PR run early
+- A ninth job, `fail-fast`, **not a required check** and **only on `pull_request`** (`if: github.event_name == 'pull_request'`). It has no `needs`, so it starts with the others, no checkout and no secrets, and `permissions: actions: write` and nothing else.
+- Every 20 s it reads `gh api repos/$REPO/actions/runs/$RUN_ID/jobs` with `github.token`. When any other job has `conclusion == failure` it prints which job failed and runs `gh run cancel $RUN_ID`. It exits quietly when every other job has completed without a failure. Its own limit is 30 minutes.
+- `actions: write` is on this job only. The jobs that touch the stand-in or the trust shim keep `permissions: {contents: read}` (the STORY-085 guard test in `ops/test`), and `fail-fast` contains neither.
+- On `main`, nightly and manual runs it does not run, so those runs show the full picture. Fork and Dependabot pull requests get a read-only token: the cancel is refused, the job prints a warning, and the run goes on as before.
+- Cancelling marks the other jobs as cancelled; the run stays red because the job that failed stays failed.
+
+### `scripts/ci/check-ports.sh`: ports before the stack starts
+Run 50578273138 failed on fresh `ubuntu-latest` runners with "address already in use" (the stand-in on 54990 in `web-e2e`, Supabase's inbucket on 54324 in `functions` and `db`). The step "Check that the ports we bind are free" runs before `supabase start` and the stand-in in `db`, `functions`, `web-e2e` and `android`.
+- Ports: 54320 to 54327 and 54329 (Supabase CLI defaults in `backend/supabase/config.toml`, including 54325 and 54326, the commented inbucket mail ports), 8083 (function inspector), 54990 (the stand-in), 4173 (web preview), 19000 and 54399 (the backup test's MinIO and restore database). Keep the list in step with `config.toml` and the scripts.
+- For each taken port it prints the holder from `ss -ltnp` (process name and pid, nothing else). It stops the holder only if it is ours: a container named `supabase_*` or `fhr-standin*` (`docker rm -f`), or a process whose command line names `standin-oidc.ts` (kill). Anything else fails the job with `::error title=Port <n> is in use::` naming the port and the process. It re-checks after stopping something, and fails if `ss` is missing. Tested here with a stub `ss` for the "not ours" path; the container and kill paths and real `ss` output are untested (no `ss` or Docker in this session).
+- UNVERIFIED: which process held the ports on run 50578273138. This step shows it in the log on the next occurrence; the cause may be a service of the runner image, in which case the job now fails with its name instead of a vague bind error.
+
+### Android: x86_64 only on pull requests
+- On `pull_request` the Gradle release build uses `-PreactNativeArchitectures=x86_64` (the emulator's ABI); on `main`, nightly and manual runs it keeps `x86_64,arm64-v8a`. The step calls `./gradlew assembleRelease ...` with the list taken from the event, the same command as `build:apk` in `apps/mobile/package.json`; keep them in step.
+- The 16 KB checks (`zipalign -c -P 16` and `check-elf-alignment.sh`) still run on whatever libraries are in the APK: on a PR the x86_64 ones, which also need 16 KB alignment, so the check stays meaningful. The arm64-v8a libraries are checked on `main` and nightly only. **arm64 problems now surface after merge, not on the PR (owner decision, 20 Dec 2026).**
+- Checked for pinned ABI lists or library counts: no test, `check-target-sdk` or script pins them. `check-elf-alignment.sh` counts the libraries it finds and fails only on zero or on a misaligned one; the "48 native libraries" figure appeared in a log line only. No protected test needed a change.
+- Time saved: not measured; the next PR run gives it (Timings table, "gradle build").
+
 ## Budget risk (the `android` job)
 Measured on PR #2, all with a **cold Gradle cache** (the Gradle cache is written on `main` only, so a PR branch stays
 cold until `main` has run): 15.8, 17.2, 15.7 and 20.8 min per run. The Gradle release build alone took 11.6 to
