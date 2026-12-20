@@ -36,6 +36,21 @@ export function ExportScreen({ scope, view, online, lastExport, bufferWarning, o
     if (view.k !== 'idle') heading.current?.focus({ preventScroll: true });
   }, [view.k]);
 
+  const typeName = (type: string): string => {
+    switch (type) {
+      case 'lab_report': return t('export.type.lab_report');
+      case 'prescription': return t('export.type.prescription');
+      case 'imaging_report': return t('export.type.imaging_report');
+      case 'discharge_summary': return t('export.type.discharge_summary');
+      case 'consultation_note': return t('export.type.consultation_note');
+      case 'vaccination': return t('export.type.vaccination');
+      case 'bill': return t('export.type.bill');
+      case 'insurance_policy': return t('export.type.insurance_policy');
+      default: return t('export.type.other');
+    }
+  };
+  /** "Lab report, 14 Mar 2026": what the reader can recognise. No lab name, doctor or person. */
+  const missingLine = (m: { docType: string; docDate: string | null } | undefined): string => (m?.docDate ? t('export.missingItem', { what: typeName(m.docType), date: formatDate(m.docDate) }) : t('export.missingItemNoDate', { what: typeName(m?.docType ?? 'other') }));
   const label = running ? t('export.working') : finished ? t('export.doneButton') : retry ? t('export.retry') : scope === 'family' ? t('export.startFamily') : t('export.start');
   const testId = finished ? 'export-finish' : noRetry ? 'export-back-main' : retry ? 'export-retry' : 'export-start';
   const act = () => { if (mainDisabled) return; if (finished || noRetry) onBack(); else onStart(); };
@@ -84,7 +99,7 @@ export function ExportScreen({ scope, view, online, lastExport, bufferWarning, o
       {partial ? (
         <div className="banner" role="status" data-testid="export-partial">
           <p>{t('export.partial', { count: view.missing })}</p>
-          <ul>{(view.missingIds ?? []).map((id, i) => <li key={id} data-testid={`export-missing-${id}`}>{t('export.missingItem', { n: i + 1 })}</li>)}</ul>
+          <ul>{(view.missingIds ?? []).map((id) => <li key={id} data-testid={`export-missing-${id}`}>{missingLine(view.missingInfo?.[id])}</li>)}</ul>
           <p>{t('export.partialRetry')}</p>
           {main}
         </div>

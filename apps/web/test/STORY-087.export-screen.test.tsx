@@ -43,6 +43,11 @@ describe('STORY-087 CN-6 and SC-6 export screen (web)', () => {
     expect(p).toMatch(/data-testid="export-retry"/);
     expect(render({ view: { k: 'done', files: 2, missing: 1 } })).toContain('Saved, but 1 report could not be added.');
   });
+  it('STORY-087 partial: each missing report is named by its type and date, nothing else', () => {
+    const html = render({ view: { k: 'done', files: 1, missing: 1, missingIds: ['d1'], missingInfo: { d1: { docType: 'lab_report', docDate: '2026-03-14' } } } });
+    expect(html).toContain('Lab report, 14 Mar 2026');
+    expect(html).toMatch(/data-testid="export-missing-d1"/);
+  });
   it('STORY-087 offline: the reason sits by the button and is described by it; the button is aria-disabled', () => {
     const html = render({ online: false });
     expect(html).toContain('Needs a connection');

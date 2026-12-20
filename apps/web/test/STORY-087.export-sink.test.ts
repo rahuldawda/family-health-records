@@ -31,4 +31,10 @@ describe('STORY-087 browser sink', () => {
     vi.stubGlobal('showSaveFilePicker', async () => { throw new DOMException('x', 'AbortError'); });
     expect(await createBrowserSink('a.zip')).toEqual({ k: 'cancelled' });
   });
+
+  it('STORY-087 a save dialog refused for any reason but a dismissal falls back to the plain download, and says so', async () => {
+    vi.stubGlobal('showSaveFilePicker', async () => { throw new DOMException('stale', 'SecurityError'); });
+    const sink = await createBrowserSink('a.zip');
+    expect(sink).toMatchObject({ k: 'ready', fellBack: true });
+  });
 });

@@ -6,7 +6,7 @@ import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { DISK_THRESHOLD_BYTES, canStreamToDisk, createBrowserSink } from './export-sink.ts';
 import { setExportRunning } from './export-run.ts';
 import { loadRole, type Role } from './role.ts';
-import { navigate, pathOf } from './router.ts';
+import { navigate, pathOf, routeOf } from './router.ts';
 import { useOnline } from './useOnline.ts';
 import type { Services } from './App.tsx';
 
@@ -21,6 +21,7 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
   // SC-6: only the owner. The role comes from the server; until it is known nothing owner-only is offered (a typed address shows the notice, never the button).
   const [role, setRole] = useState<Role | undefined | 'loading'>(scope === 'family' ? 'loading' : undefined);
   const running = useRef(false);
+  const [fellBack, setFellBack] = useState(false);
 
   useEffect(() => {
     if (scope !== 'family') return;
@@ -46,12 +47,18 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
   const start = useCallback(async () => {
     if (running.current) return;
     running.current = true;
+    let info: Record<string, { docType: string; docDate: string | null }>;
     try {
       // A small export is an ordinary download. A large one is written straight to disk where the browser can: that save dialog needs this click, so it comes first,
       // and a dismissed dialog makes nothing.
-      const stored = await s.exportSource(scope).source.documents().then((d) => d.filter((x) => !x.deleted_at).reduce((n, x) => n + (typeof x['size_bytes'] === 'number' ? x['size_bytes'] : 0), 0), () => 0);
+      // The stored size and the type and date of each report come from rows the export reads anyway. A failed read counts as large (the dialog is tried; a refusal falls back).
+      const rows = await s.exportSource(scope).source.documents().catch(() => null);
+      const live = rows?.filter((x) => !x.deleted_at) ?? [];
+      const stored = rows ? live.reduce((n, x) => n + (typeof x['size_bytes'] === 'number' ? x['size_bytes'] : 0), 0) : Number.POSITIVE_INFINITY;
+      info = Object.fromEntries(live.map((x) => [x.id, { docType: x.doc_type, docDate: x.doc_date }]));
       const sink = await createBrowserSink(`${scope === 'family' ? 'fhr-family' : 'fhr-my-data'}-${dayOf(new Date())}.zip`, { bigExport: stored > DISK_THRESHOLD_BYTES });
       if (sink.k === 'cancelled') return;
+      setFellBack(sink.fellBack === true);
       setExportRunning(scope);
       setView({ k: 'running', done: 0, total: 0 });
       const announce = throttleProgress((p) => { setView({ k: 'running', ...p }); });
@@ -63,14 +70,20 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
         log: exportLog,
       });
       sink.save();
-      setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id) });
+      setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {
       setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });
-    } finally { running.current = false; setExportRunning(null); }
+    } finally {
+      running.current = false;
+      // After a browser Back the address is no longer this screen: bring it back (the same element, so its state is kept) before the running mark is cleared, so the result is seen.
+      const here = scope === 'family' ? 'exportFamily' : 'exportMine';
+      if (routeOf(location.pathname) !== here) navigate(pathOf(here), true);
+      setExportRunning(null);
+    }
   }, [s, scope]);
 
   if (scope === 'family' && role === 'loading') return <div className="page"><p role="status">{t('common.loading')}</p></div>;
   if (scope === 'family' && role !== 'owner') return <OwnerOnlyNotice onBack={() => navigate(pathOf('settingsPrivacy'))} />;
-  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} onStart={() => void start()} onBack={() => navigate(pathOf('settingsPrivacy'))} bufferWarning={!canStreamToDisk()} />;
+  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} onStart={() => void start()} onBack={() => navigate(pathOf('settingsPrivacy'))} bufferWarning={!canStreamToDisk() || fellBack} />;
 }

@@ -4,7 +4,7 @@ import type { ExportErrorCode } from './index.ts';
 export type ExportView =
   | { k: 'idle' }
   | { k: 'running'; done: number; total: number }
-  | { k: 'done'; files: number; missing: number; /** The documents whose file could not be added (ids only, for the list under the partial message). */ missingIds?: string[] }
+  | { k: 'done'; files: number; missing: number; /** The documents whose file could not be added (ids only, for the list under the partial message). */ missingIds?: string[]; /** Type and date of those reports, from the rows already read for the export (shown on screen only, never logged). */ missingInfo?: Record<string, { docType: string; docDate: string | null }> }
   | { k: 'failed'; code: ExportErrorCode };
 
 import { todayInIndia } from '../age.ts';

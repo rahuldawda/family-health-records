@@ -35,6 +35,18 @@
     "stopYes": "Stop",
     "stopNo": "Keep going",
     "failedTitle": "We could not finish",
-    "missingItem": "Report {{n}} could not be added"
+    "missingItem": "{{what}}, {{date}}",
+    "missingItemNoDate": "{{what}}",
+    "type": {
+      "lab_report": "Lab report",
+      "prescription": "Prescription",
+      "imaging_report": "Imaging report",
+      "discharge_summary": "Discharge summary",
+      "consultation_note": "Consultation note",
+      "vaccination": "Vaccination",
+      "bill": "Bill",
+      "insurance_policy": "Insurance policy",
+      "other": "Other report"
+    }
   }
 }

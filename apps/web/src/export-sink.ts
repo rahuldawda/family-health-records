@@ -14,7 +14,7 @@ const picker = (): SavePicker | null => {
 /** True when the archive can be written straight to disk (no whole-archive buffer). */
 export const canStreamToDisk = (): boolean => picker() !== null;
 
-export type BrowserSink = { k: 'ready'; writer: ArchiveWriter; /** Call after `writer.close()`: starts the download on the Blob path; does nothing when the file was written directly. */ save(): void } | { k: 'cancelled' };
+export type BrowserSink = { k: 'ready'; /** True when a large export had to use the in-memory download because the save dialog was refused. */ fellBack?: boolean; writer: ArchiveWriter; /** Call after `writer.close()`: starts the download on the Blob path; does nothing when the file was written directly. */ save(): void } | { k: 'cancelled' };
 
 /** Above this many bytes (the stored size of the reports) the archive is written straight to disk where the browser can; below it an ordinary download is used (no dialog, and the Blob is small). */
 export const DISK_THRESHOLD_BYTES = 200_000_000;
@@ -28,7 +28,11 @@ export async function createBrowserSink(fileName: string, o: { bigExport?: boole
     try {
       handle = await pick({ suggestedName: fileName, types: [{ description: 'ZIP', accept: { 'application/zip': ['.zip'] } }] });
       w = await handle.createWritable();
-    } catch { return { k: 'cancelled' }; }  // a dismissed dialog (AbortError) makes no file; a refused writable is the same: back to idle, nothing logged
+    } catch (e) {
+      // Only a dismissed dialog (AbortError) is a cancel: nothing is made, back to idle, nothing logged. Any other refusal (a stale click, a blocked picker) falls back to the plain download.
+      if (e instanceof DOMException && e.name === 'AbortError') return { k: 'cancelled' };
+      return plainDownload(fileName, true);
+    }
     const zip = createZipArchive(async (chunk) => { await w.write(chunk); });
     return {
       k: 'ready', save: () => {},
@@ -40,10 +44,15 @@ export async function createBrowserSink(fileName: string, o: { bigExport?: boole
       },
     };
   }
+  return plainDownload(fileName, false);
+}
+
+/** The ordinary download: the archive is built into a Blob and saved with a link; the chunks are dropped after saving. */
+function plainDownload(fileName: string, fellBack: boolean): BrowserSink {
   let parts: Uint8Array<ArrayBuffer>[] = [];
   const zip = createZipArchive((chunk) => { parts.push(chunk.slice()); });
   return {
-    k: 'ready',
+    k: 'ready', fellBack,
     writer: { add: (p, d) => zip.add(p, d), close: () => zip.close(), abort: async () => { await zip.abort(); parts = []; } },
     save() {
       const url = URL.createObjectURL(new Blob(parts, { type: 'application/zip' }));
