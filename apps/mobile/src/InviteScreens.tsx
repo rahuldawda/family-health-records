@@ -28,7 +28,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
     >
       <Title>{t('signin.invite.title')}</Title>
       {p.preview ? (
-        <Body testID="invite-preview">{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })} {t('signin.invite.people', { count: p.preview.memberCount })} {'olive@example.test'}</Body>
+        <Body testID="invite-preview">{t('signin.invite.body', { inviter: p.preview.inviterFirstName, family: p.preview.familyName })} {t('signin.invite.people', { count: p.preview.memberCount })}</Body>
       ) : p.failed ? (
         <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
       ) : (
