@@ -29,8 +29,8 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
       <p className="invite-link" data-testid="invite-link">{p.link}</p>
       <p data-testid="invite-expires">{t('signin.ready.expires', { date: formatDate(p.expiresOn) })}</p>
       <p data-testid="invite-once">{t('signin.ready.once')}</p>
-      <button type="button" className="btn btn-primary" data-testid="invite-share" onClick={() => { void press(); }}>{copy === 'copied' ? t('signin.ready.copied') : t('signin.ready.copy')}</button>
-      <p role="status" className="note">{copy === 'failed' ? t('signin.ready.copyFailed') : ''}</p>
+      <button type="button" className="btn btn-primary" data-testid="invite-share" aria-label={t('signin.ready.copy')} onClick={() => { void press(); }}>{copy === 'copied' ? t('signin.ready.copied') : t('signin.ready.copy')}</button>
+      <p role="status" className="note">{copy === 'failed' ? t('signin.ready.copyFailed') : copy === 'copied' ? t('signin.ready.copied') : ''}</p>
       <button type="button" className="btn btn-text" data-testid="invite-see-open" onClick={p.onSeeOpen}>{t('signin.ready.seeOpen')}</button>
     </main>
   );

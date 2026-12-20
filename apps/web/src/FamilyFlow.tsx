@@ -58,6 +58,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [doneName, setDoneName] = useState<string | null>(null);
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [rolesFailed, setRolesFailed] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [invites, setInvites] = useState<OpenInviteRow[] | null>(null);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
@@ -153,11 +154,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const target = sub.k === 'sheet' ? f.members.find((m) => m.id === sub.id) : undefined;
     return (
       <>
-        <PeopleAndRolesScreen members={f.members} onOpen={(id) => setSub({ k: 'sheet', id })} onTransfer={() => navigate(pathOf('familyTransfer'))} onBack={toList} />
+        <PeopleAndRolesScreen members={f.members} failed={rolesFailed} onOpen={(id) => { setRolesFailed(false); setSub({ k: 'sheet', id }); }} onTransfer={() => navigate(pathOf('familyTransfer'))} onBack={toList} />
         {target && target.role !== 'owner' ? (
           <RoleSheet
             name={target.name} current={target.role as ChangeableRole} onClose={() => setSub({ k: 'form' })}
-            onPick={(role) => { setSub({ k: 'form' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void run((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then((ok) => { if (ok) setSnack({ id: target.id, name: target.name, role, prev }); return load(); }); }}
+            onPick={(role) => { setRolesFailed(false); setSub({ k: 'form' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void run((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then((ok) => { if (ok) setSnack({ id: target.id, name: target.name, role, prev }); else setRolesFailed(true); return load(); }); }}
           />
         ) : null}
         {snack ? (

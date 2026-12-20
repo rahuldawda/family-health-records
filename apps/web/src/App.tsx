@@ -7,6 +7,7 @@ import {
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
 import { FamilyFlow } from './FamilyFlow.tsx';
+import { useOnline } from './useOnline.ts';
 import { MoreScreen } from './MoreScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -39,6 +40,7 @@ const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_
 /** Wires core logic to the screens. No decisions of its own: the flows are in @fhr/core. */
 export function App({ s }: { s: Services }) {
   const route = useRoute();
+  const online = useOnline();
   const [auth, setAuth] = useState<Auth>('loading');
   const [status, setStatus] = useState<SignInStatus>('idle');
   const [inviteOnly, setInviteOnly] = useState(false);
@@ -226,18 +228,18 @@ export function App({ s }: { s: Services }) {
   if (gate.k === 'form') {
     return (
       <AboutYouScreen
-        key="about" initialName={gate.name} initialDate={gate.date} handover={gate.handover} status={gate.status} today={todayInIndia(new Date())}
+        key="about" online={online} initialName={gate.name} initialDate={gate.date} handover={gate.handover} status={gate.status} today={todayInIndia(new Date())}
         onContinue={(v) => void saveAbout(v)} onOk={() => {}}
       />
     );
   }
-  if (route === 'more') return <AppNav route={route}><MoreScreen /></AppNav>;
+  if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'activity') {
-    return <AppNav route={route}><FamilyFlow key={route} api={s.family} route={route} token={getToken} /></AppNav>;
+    return <AppNav route={route} online={online}><FamilyFlow key={route} online={online} api={s.family} route={route} token={getToken} /></AppNav>;
   }
   if (route === 'settings') return <SettingsScreen />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
-  return <AppNav route={route}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
+  return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
 }
 
 function FamilyLoadFailed() {
