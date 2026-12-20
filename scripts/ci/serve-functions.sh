@@ -26,9 +26,24 @@ nohup supabase functions serve --workdir backend --env-file "${env_file}" > "${F
 echo "functions serve started (pid $!), log ${FUNCTIONS_LOG_FILE}"
 for i in $(seq 1 60); do
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "${SUPABASE_URL:-http://127.0.0.1:54321}/functions/v1/ops-status" || true)"
-  case "${code}" in 000|502|503|504) ;; *) echo "functions answered with HTTP ${code} after ${i} tries"; exit 0 ;; esac
+  case "${code}" in 000|502|503|504) ;; *) echo "functions answered with HTTP ${code} after ${i} tries"; break ;; esac
   sleep 2
 done
-echo "::error::Edge Functions did not answer within 120 s. Last lines of the serve log follow."
-tail -n 40 "${FUNCTIONS_LOG_FILE}" || true
-exit 1
+if [ "${code}" = "000" ] || [ "${code}" = "502" ] || [ "${code}" = "503" ] || [ "${code}" = "504" ]; then
+  echo "::error::Edge Functions did not answer within 120 s. Last lines of the serve log follow."
+  tail -n 40 "${FUNCTIONS_LOG_FILE}" || true
+  exit 1
+fi
+# Warm every function once: the edge runtime boots a function on its first request, and a test's first call met a 502 while it did
+# (PR #13 run 50616944869). An OPTIONS request writes nothing (each function answers its CORS preflight). Up to 30 s per function; a function
+# that never answers is reported but does not fail here (its own tests will).
+for dir in backend/supabase/functions/*/; do
+  name="$(basename "${dir}")"
+  case "${name}" in _shared|tests) continue ;; esac
+  for j in $(seq 1 15); do
+    wc="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X OPTIONS "${SUPABASE_URL:-http://127.0.0.1:54321}/functions/v1/${name}" || true)"
+    case "${wc}" in 000|502|503|504) sleep 2 ;; *) break ;; esac
+  done
+  echo "warm-up ${name}: HTTP ${wc}"
+done
+exit 0
