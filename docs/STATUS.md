@@ -7,7 +7,13 @@ Next: slice 4 as small PRs that merge one by one; plan in docs/stories/TRACEABIL
 ## Branch ledger (open PRs; update at every merge, see docs/team/TEAM_LEAD.md "Branches and PRs")
 | PR | Branch | Owner | Waiting for |
 | --- | --- | --- | --- |
-| (this PR) | `docs/team-rules-and-status` | team lead | merge: team rules and STATUS after slice 3 |
+| [#15](https://github.com/rahuldawda/family-health-records/pull/15) | `feat/s4-3-documents-schema` | backend-engineer | security re-check of the hardening (M3, M4, L13, L14), CI |
+| [#17](https://github.com/rahuldawda/family-health-records/pull/17) | `feat/s4-1-calm-choice` | react-developer | design-manager, CI (security approved) |
+| [#18](https://github.com/rahuldawda/family-health-records/pull/18) | `ci/local-loop` | devops-release | CI; auto-merge on (security approved) |
+| [#19](https://github.com/rahuldawda/family-health-records/pull/19) (this PR) | `feat/s4-4-consent-withdrawal` | backend-engineer | security, design-manager, compliance re-check, CI |
+| [#20](https://github.com/rahuldawda/family-health-records/pull/20) | `feat/s4-2-calm-shell` | react-developer | stacked on #17; design-manager |
+| none yet | `feat/s4-5-leave`, `feat/s4-6-remove-member`, `feat/s4-7-storage-links` (qa-lead tests) and their `-be` branches | backend-engineer | implementation in progress |
+| none yet | `ci/minio-storage` | devops-release | MinIO for the S4-7 storage tests, in progress |
 
 ## Overnight plan (19 to 20 Dec 2026; the owner is away; for whichever session continues)
 Work in this order. Use one branch and one PR each, and merge each PR when all 8 required checks are green (0 approvals).
@@ -97,6 +103,12 @@ Don't try workarounds for missing access.
    statement enough; who is the data fiduciary; and is storage outside India allowed.
    Release gate G25 also blocks release until in-app deletion and data download (STORY-087 and STORY-088, slice 4)
    exist, because the texts promise them.
+   **Release hold S4-4 (20 Dec 2026, compliance B1):** no build that contains the consent withdraw and undo screens
+   (STORY-101, PR #19) is released until S4-10 (the deletion job, STORY-101 AC12 and AC13) is merged and verified,
+   because those screens promise deletion by a date. Merging to main is allowed; nothing deploys the web app on merge.
+   Also before that release: the undo deadline must show the time as well as the date (compliance M3; the protected
+   STORY-101 UI tests pin date-only text, so the qa-lead amends them), and the owner and counsel decide what record of a
+   withdrawal is kept after deletion (compliance H2; recommendation: a minimal pseudonymised record for a fixed period).
 4. **Doctor Mode when the app lock is off** (touches OD-004). Security recommends that leaving Doctor Mode always
    asks for the phone's screen lock, even with the app lock off. Recommendation: yes. The test currently pins
    "leaving is immediate"; changing it is a small slice 7 change.
