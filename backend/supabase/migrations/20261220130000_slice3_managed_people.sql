@@ -7,7 +7,9 @@
 -- A profile with an account: the slice 2 consent rule. A profile without one (a managed person): its creator (while it has no account) and the owner
 -- always; everyone else only while a live managed_adult consent exists for it, or, for a child, while the owner has approved it AND a live parental
 -- consent exists. A member cannot read the creator's consent rows, hence the definer helper.
-create function app.managed_profile_visible(p_profile uuid, p_account uuid, p_managed_by uuid, p_approved_at timestamptz)
+-- The helper reads the profile row itself and answers only for a profile in the caller's own family (security review L11): handed an arbitrary
+-- profile id it says false, so it cannot be used to probe other families' profiles or their consent records.
+create function app.managed_profile_visible(p_profile uuid)
 returns boolean
 language sql
 stable
@@ -15,22 +17,24 @@ security definer
 set search_path = ''
 as $$
   select case
-    when p_account is not null then app.subject_has_consent(p_account)
-    else p_managed_by = (select auth.uid())
+    when p.account_id is not null then app.subject_has_consent(p.account_id)
+    else p.managed_by = (select auth.uid())
       or (select app.my_role()) = 'owner'
       or exists (select 1 from public.consent_records c
-                  where c.subject_profile_id = p_profile and c.kind = 'managed_adult' and c.withdrawn_at is null)
-      or (p_approved_at is not null and exists (select 1 from public.consent_records c
-                  where c.subject_profile_id = p_profile and c.kind = 'parental' and c.withdrawn_at is null))
+                  where c.subject_profile_id = p.id and c.kind = 'managed_adult' and c.withdrawn_at is null)
+      or (p.approved_at is not null and exists (select 1 from public.consent_records c
+                  where c.subject_profile_id = p.id and c.kind = 'parental' and c.withdrawn_at is null))
   end
+    from public.profiles p
+   where p.id = p_profile and p.group_id = (select app.my_group_id())
 $$;
-revoke all on function app.managed_profile_visible(uuid, uuid, uuid, timestamptz) from public, anon;
-grant execute on function app.managed_profile_visible(uuid, uuid, uuid, timestamptz) to authenticated;
+revoke all on function app.managed_profile_visible(uuid) from public, anon;
+grant execute on function app.managed_profile_visible(uuid) to authenticated;
 
 drop policy profiles_select_my_group on public.profiles;
 create policy profiles_select_my_group on public.profiles
   for select to authenticated
-  using (group_id = (select app.my_group_id()) and app.managed_profile_visible(id, account_id, managed_by, approved_at));
+  using (group_id = (select app.my_group_id()) and coalesce(app.managed_profile_visible(id), false));
 
 -- ---------- create a managed person and their consent record in one transaction (STORY-064 AC1-AC5, AC9, AC10; STORY-092 AC1, AC2, AC4-AC7)
 -- The kind comes from the date of birth, in India at p_now: 18 or over is a managed adult (consent managed_adult, capacity caregiver_on_behalf, method
@@ -81,6 +85,15 @@ begin
      or p_text_version is null
      or not exists (select 1 from public.consent_text_versions v where v.kind = v_kind and v.text_version = p_text_version) then
     raise exception 'consent_missing' using errcode = 'P0001';
+  end if;
+  -- limits (security review L10, team-lead decision 20 Dec 2026): at most 50 people without a login per family, and 20 added per hour by one
+  -- account; the cap first, then the counter, after every other check, so a refused call uses nothing. The group row is locked so the cap holds.
+  perform 1 from public.groups g where g.id = v_group for update;
+  if (select count(*) from public.profiles p where p.group_id = v_group and p.account_id is null) >= 50 then
+    raise exception 'too_many_profiles' using errcode = 'P0001';
+  end if;
+  if not public.rate_limit_hit(sha256(convert_to('create_profile:' || p_actor::text, 'UTF8')), 20, 3600, p_now) then
+    raise exception 'rate_limited' using errcode = 'P0001';
   end if;
 
   insert into public.profiles (group_id, account_id, managed_by, full_name, date_of_birth, relationship, approved_at, approved_by)
