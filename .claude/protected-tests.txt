@@ -213,3 +213,6 @@ docs/testing/s3-protected-amendments/amend-web-run-1.mjs
 
 # Slice 3 web run 2 follow-up, proposed by web-qa 20 Dec 2026
 docs/testing/s3-protected-amendments/amend-web-run-2.mjs
+
+# Slice 3 android run 1 follow-up, proposed by android-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-android-run-1.mjs
