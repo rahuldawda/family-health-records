@@ -4,7 +4,9 @@
 import { clientAddress, failFromError, fail, isTokenShape, preflight, readJson, reply, tokenHashArg, withinLimit } from '../_shared/invite.ts';
 import { rpc } from '../_shared/rest.ts';
 
-const PER_ADDRESS_PER_HOUR = 20; // THREAT_MODEL proposal; values still OPEN with the security reviewer
+// Owner decision 20 Dec 2026 (OD-025): 30 an hour per address, as for prepare-invite (shared Wi-Fi and carrier addresses); the per-token
+// limit stays the guard against enumeration of one invite.
+const PER_ADDRESS_PER_HOUR = 30;
 const PER_TOKEN_PER_HOUR = 10;
 
 Deno.serve(async (req) => {

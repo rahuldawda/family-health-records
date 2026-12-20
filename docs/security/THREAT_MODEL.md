@@ -487,7 +487,7 @@ Each SR becomes acceptance criteria in stories (requirements-analyst) and tests 
 | R14 | The kind of a managed profile follows the date of birth the creator types, so a caregiver who types an adult date for a child skips the owner's approval and parental consent. No activity entry is written when a profile is created | Low (trusted relatives; self-declaration, as the age gate itself) | STORY-064, STORY-092 |
 
 ## 10. Open items (security view; none of these were owner decisions)
-1. Rate limits for `prepare-invite`, `invite-preview` (F8, F10; implemented at the proposed values, 10/10 and 20/10 an hour, not yet confirmed) and the other functions (F5): values for backend. Decided 20 Dec 2026: `create-invite` 20 an hour per account and 20 open invites per group (F12).
+1. Rate limits for `prepare-invite`, `invite-preview` (F8, F10): decided 20 Dec 2026 (OD-025), 30 an hour per address for both, 10 an hour per subject (`prepare-invite`) and per token (`invite-preview`) and the other functions (F5): values for backend. Decided 20 Dec 2026: `create-invite` 20 an hour per account and 20 open invites per group (F12).
 2. Supabase's nonce handling in `signInWithIdToken` (verify in slice 2).
 3. Tombstones in B2 or an owner-kept list (6.12).
 4. Read-only backup role on Supabase (6.11): feasibility not verified.

@@ -8,7 +8,9 @@ import { clientAddress, failFromError, dbCode, fail, handoverEmailHmac, isTokenS
 import { isAllowedJwksOverride } from '../_shared/oidc-override.ts';
 import { rpc } from '../_shared/rest.ts';
 
-const PER_ADDRESS_PER_HOUR = 10; // THREAT_MODEL proposal; values still OPEN with the security reviewer
+// Owner decision 20 Dec 2026 (OD-025): 30 an hour per address, because relatives often share one Wi-Fi or a mobile carrier's shared
+// address (CGNAT); the per-subject limit is the abuse control.
+const PER_ADDRESS_PER_HOUR = 30;
 const PER_SUBJECT_PER_HOUR = 10;
 const STATUS: Record<string, number> = { invite_unusable: 400, invite_used: 409, invite_expired: 410 };
 
