@@ -331,3 +331,4 @@ packages/core/test/STORY-012.number-grouping.test.ts
 # S5-A2 clinical review cases (STORY-012)
 packages/core/test/STORY-012.clinical-60.test.ts
 docs/testing/s5-protected-amendments/amend-a2-log-capture-io.mjs
+docs/testing/s5-protected-amendments/amend-a2-units-bounds.mjs
