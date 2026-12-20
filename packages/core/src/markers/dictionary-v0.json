@@ -50,10 +50,10 @@
       "AUTHORED"
     ],
     "context_rule_types": {
-      "require_any_token": "label must contain at least one token (whole word, case-insensitive)",
+      "require_any_token": "documentation of the cue the label usually carries (whole word, case-insensitive); NOT enforced on names the dictionary prints, because printed misspellings such as \"Fee T3\" or \"TCHOL\" lack the token",
       "forbid_any_token": "label containing any token is rejected for this marker",
       "boost_by_panel_header": "raise confidence when the nearest panel header contains one of these",
-      "disambiguate_by_unit": "unit narrows the candidate marker",
+      "disambiguate_by_unit": "unit narrows the candidate marker; a unit listed here stands for every accepted unit of the entry with the same factor (or formula)",
       "method_select_loinc": "method words choose among LOINC codes without changing the marker",
       "ambiguous_label": "mandatory review flag",
       "default_for_bare_label": "weak default with review",
@@ -861,7 +861,8 @@
         "VLDL Chol",
         "VLDL Cholesterol (Calculated)",
         "Very Low Density Lipoprotein",
-        "Very Low Density Lipoprotein Cholesterol"
+        "Very Low Density Lipoprotein Cholesterol",
+        "V.L.D.L."
       ]
     },
     {
@@ -1527,9 +1528,12 @@
           "id": "plt-lakh",
           "type": "disambiguate_by_unit",
           "units": [
-            "lakhs/cumm"
+            "lakhs/cumm",
+            "/cumm",
+            "/uL",
+            "10^3/uL"
           ],
-          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review."
+          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review. A count printed in /cumm or /uL (factor 1, for example 120000 /cumm) is also in this rule. Every accepted unit with the same factor as a listed unit stands for it. 10^3/uL is in the rule too: its spellings (x10^3/uL, thou/uL, K/uL, x10^9/L, 10^9/L) share factor 1000 and stand for it."
         }
       ],
       "negative_patterns": [
@@ -1808,7 +1812,8 @@
         "Packed Cell Volume (PCV)",
         "HCT",
         "Haematocrit Value (PCV)",
-        "Hct (Calculated)"
+        "Hct (Calculated)",
+        "Hematocrit (PCV)"
       ]
     },
     {
@@ -2762,7 +2767,8 @@
         "Bilirubin (Direct)",
         "Bilirubin-Direct",
         "D. Bilirubin",
-        "Bilirubin Conjugated"
+        "Bilirubin Conjugated",
+        "S. Bilirubin (Direct)"
       ]
     },
     {
@@ -3347,7 +3353,8 @@
         "Serum Total Protein",
         "Proteins Total",
         "T. Protein",
-        "Total Proteins"
+        "Total Proteins",
+        "S. Protein, Total"
       ]
     },
     {
@@ -5186,7 +5193,8 @@
         "Blood Sugar Post Lunch",
         "2 Hour Post Prandial Glucose",
         "Post Meal Glucose",
-        "PPBS"
+        "PPBS",
+        "Glucose - Post Prandial (2 hr)"
       ]
     },
     {
@@ -5673,7 +5681,8 @@
         "25(OH)D",
         "25-OH D Total",
         "Calcidiol",
-        "Vitamin D, Total"
+        "Vitamin D, Total",
+        "25-Hydroxy Vitamin D (Total, serum)"
       ]
     },
     {
