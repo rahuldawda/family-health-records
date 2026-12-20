@@ -1,1 +1,27 @@
-{}
+{
+  "upload": {
+    "open": "Add a report",
+    "chooseTitle": "Add a report",
+    "chooseFile": "Choose a file",
+    "chooseHint": "A PDF from your computer or WhatsApp.",
+    "personTitle": "Who is this for?",
+    "personOwn": "Me",
+    "personContinue": "Continue",
+    "working": "Making the file safe to keep",
+    "readyTitle": "Check before saving",
+    "readyPages_one": "{{count}} page kept.",
+    "readyPages_other": "{{count}} pages kept.",
+    "close": "Close",
+    "refusedTitle": "This file cannot be added.",
+    "refused": {
+      "encrypted": "This PDF is locked with a password. We cannot open it. Remove the password in your PDF viewer, save a copy, and add that copy.",
+      "unreadable": "We could not read this file. Choose another file.",
+      "too_many_pages": "This file has too many pages to add. Split it into smaller files and add them one by one.",
+      "too_many_objects": "This file is too complicated for us to make safe. Choose another file.",
+      "too_large": "This file is too big for us to make safe. Choose a smaller file.",
+      "timeout": "This file took too long to check. Choose another file.",
+      "verification_failed": "We could not make this file safe to keep. Choose another file.",
+      "bad_pages": "We could not make this file safe to keep. Choose another file."
+    }
+  }
+}

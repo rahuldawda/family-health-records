@@ -17,6 +17,8 @@ export const MARKERS = [
   'fhr-e2e', // the Android debug scheme (fhr-e2e://identity)
   '/__identity', // the stand-in's identity endpoint
   '10.0.2.2:54990', // the stand-in as the emulator reaches it
+  '__fhr_canary', // the canary global of the engine e2e (S5-A3): read by the worker hook, never in a production build
+
   '__FHR_E2E_CRASH__', // the crash hook of the error boundary e2e (S5-0b)
   '__fhr_e2e', // the message tag of the engine-worker hook (probe, probe-result, csp; S5-A3)
   'engines-selftest', // the CI-only engine self-test link and screen of the E2E build (S5-A5)
