@@ -2,7 +2,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
-import { roleKeys, space, radius, typeCalm } from '@fhr/ui';
+import { roleKeys, space, radius, type } from '@fhr/ui';
 import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors } from './kit.tsx';
 
 export interface ConsentFlowScreenProps {
@@ -53,10 +53,10 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           <Pressable
             testID="consent-understood" accessibilityRole="checkbox" accessibilityState={{ checked: ticked }} accessibilityLabel={t('consent.family.understood')}
             onPress={() => act(() => flow.setUnderstood(!ticked))}
-            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 64, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
+            style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
           >
             <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <Text importantForAccessibility="no" style={{ color: c.onPrimary, fontSize: 22, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}</View>
-            <Text style={{ flex: 1, fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, color: c.onSurface }}>{t('consent.family.understood')}</Text>
+            <Text style={{ flex: 1, fontSize: type.body.size, lineHeight: type.body.lineHeight, color: c.onSurface }}>{t('consent.family.understood')}</Text>
           </Pressable>
           <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
           {ticked ? null : <Body testID="consent-reason" muted live>{t('consent.family.reason')}</Body>}

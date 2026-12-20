@@ -7,7 +7,7 @@ export interface InvitePreview { familyName: string; inviterFirstName: string; m
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; resume?: boolean; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
-    <main className="page page-calm">
+    <main className="page">
       <PageTitle>{t('signin.invite.title')}</PageTitle>
       {/* The id exists only once the preview has loaded, so a test or a reader never takes "Checking your invite..." for it. */}
       <div data-testid={p.preview ? 'invite-preview' : 'invite-preview-pending'}>
@@ -49,7 +49,7 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   const { t } = useTranslation();
   const title = kind === 'expired' ? t('signin.problem.expired') : kind === 'used' ? t('signin.problem.used') : kind === 'member' ? t('signin.problem.member') : t('signin.problem.unknown');
   return (
-    <main className="page page-calm">
+    <main className="page">
       <div data-testid="invite-problem">
         <PageTitle className="page-title page-title-error">{title}</PageTitle>
         {kind === 'member' ? null : <p>{t('signin.problem.ask')}</p>}

@@ -1,10 +1,13 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
-// Calm scale (22 sp text, 64 dp buttons) is used for everyone on sign-in, invite and lock screens: no look has been chosen yet (design-manager approved).
+// Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, radius, size, space, type ColorScheme, typeCalm } from '@fhr/ui';
+import { color, radius, space, type ColorScheme, type } from '@fhr/ui';
+
+// tokens.md section 6: main buttons and input fields are 56 dp tall (no token in packages/ui yet; size.target is the 48 dp minimum).
+const MAIN_BUTTON_MIN_HEIGHT = 56;
 
 export function useColors(): ColorScheme {
   return color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -111,16 +114,16 @@ export function Button({ kind, label, onPress, testID, disabled, icon }: { kind:
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'flex-start' },
   flex: { flex: 1 },
-  icon: { fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginRight: space[2] },
-  title: { fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: weight(typeCalm.headline.weight), marginBottom: space[4] },
-  heading: { fontSize: typeCalm.title.size, lineHeight: typeCalm.title.lineHeight, fontWeight: weight(typeCalm.title.weight), marginTop: space[5], marginBottom: space[2] },
-  body: { fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, fontWeight: weight(typeCalm.body.weight), marginBottom: space[4] },
+  icon: { fontSize: type.headline.size, lineHeight: type.headline.lineHeight, fontWeight: '700', marginRight: space[2] },
+  title: { fontSize: type.headline.size, lineHeight: type.headline.lineHeight, fontWeight: weight(type.headline.weight), marginBottom: space[4] },
+  heading: { fontSize: type.title.size, lineHeight: type.title.lineHeight, fontWeight: weight(type.title.weight), marginTop: space[5], marginBottom: space[2] },
+  body: { fontSize: type.body.size, lineHeight: type.body.lineHeight, fontWeight: weight(type.body.weight), marginBottom: space[4] },
   banner: { padding: space[4], borderRadius: radius.md, marginBottom: space[4] },
   button: {
-    minHeight: size.targetCalm, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2,
+    minHeight: MAIN_BUTTON_MIN_HEIGHT, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2,
     paddingHorizontal: space[5], marginTop: space[4],
   },
-  buttonText: { fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: weight(typeCalm.label.weight), textAlign: 'center' },
+  buttonText: { fontSize: type.label.size, lineHeight: type.label.lineHeight, fontWeight: weight(type.label.weight), textAlign: 'center' },
 });
 
 /** A settings sub-screen waiting for its data, with a labelled Back. */
