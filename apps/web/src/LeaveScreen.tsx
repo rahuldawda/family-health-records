@@ -15,6 +15,8 @@ export interface LeaveScreenProps {
   onConfirm: () => void;
   onCancel: () => void;
   onTransfer: () => void;
+  /** Withdraws the pending request (FS-9 "Cancel request"). */
+  onCancelRequest: () => void;
 }
 
 /** FS-9 Leave the family (STORY-068 AC1, AC7, AC8, AC10): the person reads what goes and what stays before asking. Asking sends a request; nothing moves until the owner approves. */
@@ -44,6 +46,11 @@ export function LeaveScreen(p: LeaveScreenProps) {
         <PageTitle testId="leave-title">{t('family.leave.title')}</PageTitle>
         <p className="banner" role="status" data-testid="leave-pending">{t('family.leave.pending')}</p>
         <p className="note">{t('family.leave.pendingNote')}</p>
+        {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="leave-banner">{t('family.nothingChanged')}</p> : null}
+        {reason ? <p id="leave-reason-text" className="note" data-testid="leave-reason">{reason}</p> : null}
+        <button type="button" className="btn btn-outlined" data-testid="leave-cancel-request" aria-disabled={disabled} aria-describedby={reason ? 'leave-reason-text' : undefined} onClick={() => { if (!disabled) p.onCancelRequest(); }}>
+          {busy === 'working' ? t('family.leave.cancelling') : t('family.leave.cancelRequest')}
+        </button>
       </main>
     );
   }

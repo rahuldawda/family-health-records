@@ -130,7 +130,9 @@
       "pending": "Waiting for the owner",
       "pendingNote": "You can keep using the app. The answer shows here and on the Family page.",
       "declined": "Your request was declined",
-      "ownerNote": "Make someone else the owner first"
+      "ownerNote": "Make someone else the owner first",
+      "cancelRequest": "Cancel request",
+      "cancelling": "Cancelling..."
     },
     "requests": {
       "title": "Leave requests",

@@ -126,6 +126,11 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('request-leave', accessToken, {});
       return r.ok ? { ok: true, requestId: str(r.json.request_id) } : fail(r);
     },
+    /** `cancel-leave` (FS-9 "Cancel request"): the person withdraws their own pending request. 409 not_pending means it was already decided or is gone. */
+    async cancelLeave(accessToken: string): Promise<FamilyResult<object>> {
+      const r = await post('cancel-leave', accessToken, {});
+      return r.ok ? { ok: true } : fail(r);
+    },
     /** `decide-leave` (owner only): approve moves the person and their page out of the family in one step; decline moves nothing. Codes: forbidden, not_found, not_pending (409). */
     async decideLeave(accessToken: string, i: { requestId: string; approve: boolean }): Promise<FamilyResult<{ status: 'approved' | 'declined' }>> {
       const r = await post('decide-leave', accessToken, { request_id: i.requestId, approve: i.approve });

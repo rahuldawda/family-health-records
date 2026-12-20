@@ -177,6 +177,15 @@ export function FamilyFlow(p: FamilyFlowProps) {
       <LeaveScreen
         isOwner={isOwner} counts={leave.mine.counts} status={leave.mine.status === 'pending' ? 'pending' : 'form'} declined={leave.mine.status === 'declined'} busy={asking} online={online}
         onCancel={toList} onTransfer={() => navigate(pathOf('familyTransfer'))}
+        onCancelRequest={() => {
+          setAsking('working');
+          void (async () => {
+            const token = await getToken();
+            const r = token ? await api.cancelLeave(token) : null;
+            // not_pending: it was decided or is gone; the reload shows what is true now.
+            if (r && (r.ok || r.code === 'not_pending')) { setAsking('idle'); await load(); } else setAsking('failed');
+          })();
+        }}
         onConfirm={() => {
           setAsking('working');
           void (async () => {

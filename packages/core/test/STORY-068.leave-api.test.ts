@@ -40,6 +40,18 @@ describe('STORY-068 request-leave and decide-leave', () => {
   });
 });
 
+describe('STORY-068 cancel-leave', () => {
+  it('STORY-068 FS-9 sends exactly {} with the token and reads 200 {ok}', async () => {
+    const t = api(() => ({ status: 200, json: { ok: true } }));
+    expect(await t.api.cancelLeave('tok')).toEqual({ ok: true });
+    expect(t.calls).toEqual([{ url: 'https://x.test/functions/v1/cancel-leave', body: {}, auth: 'Bearer tok' }]);
+  });
+  it('STORY-068 FS-9 keeps 409 not_pending, and offline is offline', async () => {
+    expect(await api(() => ({ status: 409, json: { error: 'not_pending' } })).api.cancelLeave('t')).toEqual({ ok: false, status: 409, code: 'not_pending' });
+    expect(await api(() => 'throw').api.cancelLeave('t')).toEqual({ ok: false, status: 0, code: 'offline' });
+  });
+});
+
 describe('STORY-069 remove-member', () => {
   it('STORY-069 cell 7 sends exactly {account_id}', async () => {
     const t = api(() => ({ status: 200, json: { ok: true } }));

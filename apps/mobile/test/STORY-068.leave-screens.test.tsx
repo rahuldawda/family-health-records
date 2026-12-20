@@ -17,7 +17,7 @@ const { RoleSheet } = await import('../src/RoleSheet.tsx');
 
 const render = (el: React.ReactElement, locale = 'en-IN') => renderToString(<I18nextProvider i18n={createI18n({ locale }).instance}>{el}</I18nextProvider>);
 const noop = () => {};
-const leave = (o: Record<string, unknown> = {}) => render(<LeaveScreen isOwner={false} counts={{ goes: 2, stays: 1 }} status="form" onConfirm={noop} onCancel={noop} onTransfer={noop} {...o} />);
+const leave = (o: Record<string, unknown> = {}) => render(<LeaveScreen isOwner={false} counts={{ goes: 2, stays: 1 }} status="form" onConfirm={noop} onCancel={noop} onTransfer={noop} onCancelRequest={noop} {...o} />);
 
 describe('STORY-068 AC10 the leave page says what goes and what stays before asking', () => {
   it('STORY-068 AC10 the title, your page with its number of reports, and what stays with its number', () => {
@@ -51,6 +51,18 @@ describe('STORY-068 AC10 the leave page says what goes and what stays before ask
     const html = leave({ status: 'pending' });
     expect(text(byId(html, 'leave-pending'))).toBe('Waiting for the owner');
     expect(byId(html, 'leave-confirm')).toBeNull();
+  });
+  it('STORY-068 FS-9 a pending request can be withdrawn: "Cancel request", "Cancelling..." while it works, disabled with "Needs a connection" offline, failure says nothing was changed', () => {
+    const html = leave({ status: 'pending' });
+    expect(text(byId(html, 'leave-cancel-request'))).toBe('Cancel request');
+    expect(isDisabled(byId(html, 'leave-cancel-request'))).toBe(false);
+    expect(text(byId(leave({ status: 'pending', busy: 'working' }), 'leave-cancel-request'))).toBe('Cancelling...');
+    expect(isDisabled(byId(leave({ status: 'pending', busy: 'working' }), 'leave-cancel-request'))).toBe(true);
+    const off = leave({ status: 'pending', online: false });
+    expect(isDisabled(byId(off, 'leave-cancel-request'))).toBe(true);
+    expect(text(byId(off, 'leave-reason'))).toBe('Needs a connection');
+    expect(text(byId(leave({ status: 'pending', busy: 'failed' }), 'leave-banner'))).toBe('Nothing was changed. Try again.');
+    expect(byId(leave(), 'leave-cancel-request')).toBeNull();
   });
   it('STORY-068 AC7 a declined person is told "Your request was declined" and may ask again', () => {
     const html = leave({ declined: true });
@@ -137,7 +149,7 @@ describe('STORY-069 the owner removes a member', () => {
     expect(text(byId(off, 'remove-reason'))).toBe('Needs a connection');
   });
   it('STORY-093 pseudo-locale: the leave and remove screens are catalogue strings, so no English is left in en-XA', () => {
-    const xa = pageText(render(<LeaveScreen isOwner={false} counts={{ goes: 2, stays: 1 }} status="form" onConfirm={noop} onCancel={noop} onTransfer={noop} />, 'en-XA'));
+    const xa = pageText(render(<LeaveScreen isOwner={false} counts={{ goes: 2, stays: 1 }} status="form" onConfirm={noop} onCancel={noop} onTransfer={noop} onCancelRequest={noop} />, 'en-XA'));
     for (const s of ['Leave the family', 'Ask to leave', 'What goes with you']) expect(xa, s).not.toContain(s);
     expect(pageText(render(<RemoveMemberDialog name="Mina" onCancel={noop} onConfirm={noop} />, 'en-XA'))).not.toContain('cannot be undone');
   });
