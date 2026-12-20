@@ -37,7 +37,7 @@ const count = async (sql: string) => Number((await db.rows(sql))[0]![0]);
 describe('STORY-082 the function is gated by the job secret', () => {
   it('STORY-082 no secret, a wrong one, an empty one: 401 and nothing is purged', async () => {
     const d = await realDoc(); await trashedAgo(d.id, '40 days');
-    for (const h of [{}, { 'x-job-secret': 'wrong' }, { 'x-job-secret': '' }]) expect((await purge(h)).status).toBe(401);
+    for (const h of [{}, { 'x-job-secret': 'wrong' }, { 'x-job-secret': '' }] as Record<string, string>[]) expect((await purge(h)).status).toBe(401);
     expect(await count(`select count(*) from public.documents where id = '${d.id}'`)).toBe(1);
     expect((await purge({ 'x-job-secret': jobSecret }, 'GET')).status, 'a GET with the right secret').toBe(405);
     expect(await count(`select count(*) from public.documents where id = '${d.id}'`)).toBe(1);
