@@ -8,8 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
 import { all, allById, byId, isDisabled, pageText, text, type El } from './helpers/html.ts';
 
-vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reactNativeStub);
-vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
+vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub);
+vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
 const { LookChoiceScreen } = await import('../src/LookChoiceScreen.tsx');
 const { SettingsScreen } = await import('../src/SettingsScreen.tsx');
 const { HomeScreen } = await import('../src/HomeScreen.tsx');
