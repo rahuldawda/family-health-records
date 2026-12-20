@@ -26,8 +26,6 @@ export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: 
           <Icon d={ICON.settings} /><span>{t('home.settings')}</span>
         </button>
       </header>
-      {p.online === false ? <p className="banner banner-error calm-offline" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p> : null}
-      <main className="calm-main">{p.children}</main>
       <nav className="calm-tabs" aria-label={t('calm.tab.nav')}>
         {tabs.map(([tab, label]) => (
           <a key={tab} className="calm-tab-link" href={PATH[tab]} data-testid={`calm-tab-${tab}`} aria-current={p.tab === tab ? 'page' : undefined} onClick={onLinkClick(PATH[tab])}>
@@ -35,6 +33,8 @@ export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: 
           </a>
         ))}
       </nav>
+      {p.online === false ? <p className="banner banner-error calm-offline" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p> : null}
+      <main className="calm-main">{p.children}</main>
     </div>
   );
 }

@@ -29,10 +29,10 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <View style={{ paddingTop: insets.top, paddingHorizontal: space[4], minHeight: 56 + insets.top, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: space[4], minHeight: 64 + insets.top, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('home.settings')} testID="settings-open" onPress={p.onSettings}
-          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3] }}
+          style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3] }}
         >
           <TabIcon tab="settings" on={false} />
           <Text style={{ marginLeft: space[2], color: c.primary, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('home.settings')}</Text>
