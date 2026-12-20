@@ -1,6 +1,7 @@
 # STORY-072 AC1, AC2, AC3, AC4 on Android: CM-1 after FS-1, choosing Calm, the system Back key leaving the app, and switching in Settings.
 # UNRUN (no emulator in the QA container, 20 Dec 2026). Ids and strings: docs/testing/SLICE4_ACCEPTANCE.md section S4-1 and docs/design/mobile/calm-mode.md CM-1.
-# Harness (as slice 3): seed-unconfirmed = member "sister" joined, FS-1 not done; stand-in identity sister. Her look has not been chosen.
+# Harness: `node e2e/support/seed-slice3.ts seed-unchosen-look` = member "sister" joined, FS-1 not done and her look not chosen (the e2e trigger of
+# amend-look-harness.mjs marks new accounts as chosen, and this seed clears it); stand-in identity sister.
 appId: dev.fhr.app
 name: STORY-072 choose the look at setup, Back leaves the app, switch in Settings
 tags:

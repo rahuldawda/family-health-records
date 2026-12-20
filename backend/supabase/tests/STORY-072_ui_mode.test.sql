@@ -8,6 +8,9 @@
 -- Uses the shared fixture (docs/testing/SLICE3_ACCEPTANCE.md section 4). Synthetic people only.
 begin;
 select plan(29);
+-- The local stack is shared with the e2e harness. Its reset installs a test-only trigger (schema e2e, amend-look-harness.mjs) that marks every new account as "chosen";
+-- this file needs the real first-time state (null), so it drops that trigger first. Inside this transaction only: the rollback puts it back for the e2e runs.
+drop trigger if exists e2e_choose_look on public.accounts;
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.set_mode(p_account uuid, p_mode text) returns text language plpgsql as $$
