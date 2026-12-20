@@ -305,3 +305,195 @@ undo, and no protected test reads `managed_by`. Decide this together with D1.
 - PR #27: L19 and L20 are small; fix them in this PR if possible.
 - PR #26: L21 to L23 are small; fix them in this PR if possible. L24 goes with D1.
 - M5 and M6 need decisions D1 and D2 before release. Record them in TRACEABILITY if they are deferred.
+
+---
+
+## Re-check of the fixes (20 Dec 2026)
+
+Re-checked, read only:
+- PR #26 at `6c92b68`;
+- PR #27 at `92f4ee2`, which includes S4-6 and the UI;
+- PR #29 at `f8eeb0c`, the M5 fix, stacked on #19.
+
+### Verdicts after the re-check
+
+| PR | Verdict | Why |
+| --- | --- | --- |
+| #26 (S4-6) | **APPROVED** | L21 (in the guard itself), L22 and L23 are fixed. L24 is fixed, but in a slightly wider form that causes L25 (Low). The M6 cap brings a new Medium, M7: once the group cap is reached, the owner can no longer remove anyone. M7 is not High, so it does not block, but it is a one-line fix and I recommend making it in this PR. |
+| #27 (S4-5) | **APPROVED** | L19 and L20 are fixed. The new `cancel_leave` is sound. New Low L26: the app's wired sync still treats a 401 as offline, so the L21 fix does not reach the phone. |
+| #29 (M5) | **APPROVED** | The recorder can now withdraw from outside the family, and nothing else changed for them. The read-policy change breaks no S4-4 reader (below). What remains is Low: L27 to L29, and the leaver cannot yet find what to withdraw (part of L27). |
+
+### How it was checked
+
+A fresh `supabase/postgres:17.12.0.009` container was used, with a unique name, 768 MB and no published port; it was removed afterwards. It
+held the merged state, 21 migrations in timestamp order:
+- `92f4ee2` (S4-3, S4-6 with the cap, S4-5 with cancel and retention);
+- S4-4's four migrations from `742150d`;
+- M5's `20261221020200`.
+
+All 42 pgTAP files ran, plus S4-4's versions of the three files that #19 amends, for 1,520 of 1,529 checks. Every failure belongs to the
+bare image or to the stale copy of a test that #19 amends:
+- pgTAP is installed in `public`, which `STORY-086` counts;
+- the image has no `auth.sessions` table;
+- `STORY-065_handover`, `STORY-065_handover_email` and `STORY-070_activity_log` fail as copied from S4-5, and pass as amended on #19 (59/59,
+  62/62, 47/47).
+
+Relevant results, all passing: `STORY-069_remove_member` (55/55), `STORY-069_remove_member_hardening` (18/18), `STORY-068_leave` (74/74),
+`STORY-068_leave_cancel` (11/11), `STORY-068_leave_retention_lock` (11/11), `STORY-101_recorder_withdraw_after_leave` (17/17),
+`STORY-101_withdraw_managed_consent` (100/100), `STORY-101_withdraw_backend` (54/54), `STORY-101_withdraw_activity_visibility` (13/13),
+`STORY-101_withdraw_hardening` (37/37), `STORY-101_withdrawn_documents` (20/20), `STORY-058_*`, `STORY-062_*` and `STORY-064_*`.
+
+The guard was run under Node with strip-types.
+
+### Each finding
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| L19 deadlock | **Fixed** | `decide_leave` reads the request without a lock, locks the memberships, then locks the request and checks it again. I re-ran the two-session race of the first review. There was no deadlock: the removal committed, and the approval answered `not_found`, with no second move and no `leave` entry. `cancel_leave` locks nothing but the request row, so it cannot close a cycle. |
+| L20 retention | **Fixed** | `20261221020110` keeps the future-clock guard and deletes decided rows older than 12 months; pending rows are never deleted. Executable by the service role only. Tested (11 checks). |
+| L21 guard | **Fixed in `group-guard.ts`; not in the app (L26)** | Overlapping syncs now share one run: `['left','left']` with one wipe and one sign-out. A thrown error with numeric `status` 401 or 403 is treated as `left`. A 500, a string `'401'` and a network error are `offline`. |
+| L22 open invites | **Fixed** | Probed: O created an invite and a claim, transferred ownership to C, and C removed O. Afterwards O's invite was expired and the claim was gone. |
+| L23 profile left behind | **Fixed** | Probed with `own_profile_id` set to null: the profile found by `account_id` moved. The move now raises `move_failed` if the profile is still in the old group. |
+| L24 `managed_by` | **Fixed, but see L25** | After C's removal, no G1 profile names C. |
+| M6 | **Mitigated with a cap; see M7** | `app.deployment_limits()` allows 60 accounts and 20 groups. The triggers are definer functions with an empty `search_path`, and nobody can execute them. An advisory lock per counter makes the count and the insert one step, and READ COMMITTED takes a fresh snapshot after the lock. Over the limit the answer is `deployment_full` (409), in `_shared/authed.ts` and `redeem-invite`. |
+| M5 | **Fixed in the database; L27 to L29 remain** | Probed after C was removed:<br>- C read 0 consent records about G1 profiles, and still read their own 2 records about themself;<br>- C withdrew P_X and P_K2, and the owner read the two entries, ids only;<br>- M could no longer see P_X;<br>- C's undo and C's preview both answered `not_found`;<br>- O2's withdrawal answered `not_found`;<br>- the `withdraw_managed_consent` body is S4-4's, character for character, apart from the target function. |
+
+### Does the M5 read-policy change break a reader S4-4 depends on? No.
+
+`consent_records_select_own` and `consent_records_select_owner` now add
+`subject_profile_id is null or app.profile_in_my_group(subject_profile_id)`. Every reader was checked:
+
+1. **The definer functions S4-4 relies on:** `managed_profile_visible`, `can_write_profile`, `managed_consent_target`, `managed_consent_live`,
+   `list_withdrawn_managed_profiles`, the preview, undo and withdraw functions, and the handover guard. They run as the owner, which has
+   BYPASSRLS, so they are unaffected. All STORY-101 and STORY-065 pgTAP files pass, as listed above.
+2. **`backend-api.ts:93`**, the own `privacy_notice` read: self records have no subject (every self-consent insert leaves
+   `subject_profile_id` null), so it is unaffected. The probe confirmed C still reads both self records.
+3. **`family-api.ts:172` (`recordedProfiles`)**, the S4-4 UI's list of profiles the caller may withdraw as recorder: unaffected inside the
+   family, because those profiles are in the caller's group.
+4. **The owner's family-wide read:** unchanged for profiles in the family. It only stops a person who now owns a new group from reading
+   their old records.
+
+The one change in behaviour: a recorder whose own consent is withdrawn, or whose age gate is not open, has a null `my_group_id`. They no longer
+read their records about family profiles. They could not act on them in S4-4 either (L29).
+
+### New findings
+
+#### M7 (Medium, PR #26): the group cap blocks removal and approved leave, and a removed person can fill it
+
+`20261221010100_slice4_deployment_cap.sql:36-51` counts every group, and the move inserts a group. Probed: with 20 groups, the owner's
+`remove_member` answered `deployment_full` and M stayed in G1. An approved leave also answered `deployment_full`.
+
+Every move needs a member who joined by invite. A removed person who now owns a group can therefore reach the cap on purpose:
+1. they invite about 18 fresh Google accounts, which fits under the 60-account cap;
+2. they remove each one, and each removal creates a group;
+3. from then on, no owner can remove anyone or approve a leave until someone changes the limit in SQL.
+
+Removal is the control that ends a hostile person's access. It must not depend on spare room in a cap.
+
+Fix:
+- **Do not count groups.** The account cap already bounds the cost that matters: storage and uploads come with accounts, and a group row is
+  tiny. Either drop the groups cap or raise it to a sanity bound such as 1,000.
+- **Or exempt the move:** `app.move_member_to_new_group` sets `set_config('fhr.move', 'on', true)` before its insert, and `groups_cap` skips
+  the check when it is set. Only definer code runs the move.
+- **Limit removals:** `remove_member` calls `rate_limit_hit('remove_member:' || p_actor, 10, 86400)`, so one owner cannot churn groups.
+- **D2 (b) remains the real answer to M6:** a group created by a removal cannot invite. Then a removed person cannot fill the 60 accounts and
+  lock the family out of inviting new relatives, which the account cap alone allows them to do.
+
+Add pgTAP cells for:
+- a removal at the group cap succeeds;
+- a leave approval at the group cap succeeds.
+
+#### L25 (Low, PR #26): L24 also clears `managed_by` on handover profiles, which turns an under-18 detach into a delete
+
+`:46` clears `managed_by` on every old-family profile that names the leaver, including profiles that already have an account through a
+handover. `save_about_you` decides between "detach" and "delete" on `managed_by is not null` (slice 3 M2).
+
+Probed:
+1. a7 claimed P_X by handover and had not yet answered FS-1;
+2. C was removed, which cleared P_X's `managed_by`;
+3. a7 answered FS-1 as 15, and the answer was `under_18`;
+4. P_X, the family's record of that person, was **deleted** instead of being detached and returned to the family.
+
+If P_X has documents, the delete hits `on delete restrict` and the refusal fails with a 500.
+
+Fix: `update public.profiles set managed_by = null where group_id = v_old and managed_by = p_target and account_id is null`. A profile with
+an account is read by its own consent, so its `managed_by` grants nothing. Add a pgTAP cell for this case.
+
+#### L26 (Low, PR #27): the app's wired sync still treats a 401 as offline
+
+- `packages/core/src/group-sync.ts`: `syncGroupMembership` catches every `readState` error and returns `'offline'` before the guard runs.
+- `apps/mobile/src/AppRoot.tsx:87` throws `new Error('not read')` with no `status`.
+
+So the L21 change in `group-guard.ts` never sees a refused session, and a revoked or deleted session still keeps the phone's data.
+
+Fix:
+1. `loadGroupState` already returns `status`. Throw `Object.assign(new Error('not read'), { status: r.status })`.
+2. In `syncGroupMembership`, let a 401 or 403 through to the guard (`readGroupId: () => Promise.reject(err)`), or wipe and sign out there
+   directly.
+3. Add a unit cell for a 401 from `readState`.
+
+Related, informational, for STORY-080: when the phone finds a known group for a different account (the `learned` branch), it records the new
+account and wipes nothing. THREAT_MODEL 6.6 asks for a wipe in that case once the cache exists. `loadGroupState` reads
+`memberships?select=group_id&limit=1`, which can return another member's row of the same group. The answer is correct, but
+`account_id=eq.<me>` would be clearer.
+
+#### L27 (Low, PR #29; decision D4): the leaver cannot find what to withdraw, and the owner can undo the leaver's withdrawal
+
+**The leaver cannot find what to withdraw.** The new read policy hides the leaver's records about profiles outside their family. That is
+right, but `recordedProfiles` was the only way the app learned the ids. The new withdraw path therefore works in SQL but cannot be reached from
+the app.
+
+Fix: add a service-role-only function, `list_my_consents_elsewhere(p_actor)`. It returns, for the actor's **live** `managed_adult` and
+`parental` records about profiles outside their family:
+- the profile id, the kind and `granted_at`;
+- no name, no family id.
+
+The app then offers "You gave consent for N people in your previous family: Withdraw".
+
+Decide (D4): may the list show the first name the leaver typed when they created the profile? The leaver typed it, and for a child they are
+the guardian. Without it, a parent of two children cannot tell the two apart. I recommend showing it for `parental` records only.
+
+**The owner can undo the leaver's withdrawal.** Probed: after C withdrew P_X from outside the family, O's
+`undo_managed_consent_withdrawal(..., 'oral', true)` succeeded. That brings the profile back on the owner's attestation, against the wish of
+the person who gave the consent.
+
+Recommendation: refuse undo with `forbidden` when the withdrawal being undone was made by someone outside the family. The family can still
+record a fresh consent the normal way. This needs the withdrawing actor recorded: the `consent_withdraw` entry already has it, or add
+`consent_records.withdrawn_by`.
+
+The response also gives the leaver an `undo_until` date they cannot use. The app should not show it to them.
+
+#### L28 (Low, PR #29): a parent outside the family cannot withdraw for a child still waiting for approval
+
+Probed: P_K has a live `parental` record by C and `approved_at` null. C's withdrawal from outside answered `invalid_target`. The waiting
+child stays in the old family, visible to the owner, on a consent the parent cannot take back.
+
+Fix: for a waiting child, let the outside recorder's withdrawal decline it. Do what `decline_child_profile` does, or withdraw the record
+and let S4-10 delete it.
+
+#### L29 (Low, PR #29, since S4-4): a recorder inside the family whose own consent is withdrawn cannot withdraw either
+
+Probed: C withdrew their own `privacy_notice` and stayed in G1. C's withdrawal for P_K answered `not_found`. Because C still has a G1
+membership, the code takes the inside-family path, `app.managed_consent_target`, which needs `group_of`. C is now worse off than someone who
+has left.
+
+Fix: in `managed_consent_withdraw_target`, use the inside-family path only when `app.group_of(p_actor) = v_p.group_id`. Otherwise use the
+recorder path.
+
+### Informational
+
+- **I30:** `cancel_leave` deletes only the caller's own pending row. It writes no entry. Canceled asks still count toward the 5 a day. It
+  answers `not_pending` (409) to everyone else. That is fine.
+- **I31:** the guard treats any 403 as "left". The port's JSDoc says the adapter must pass a status only for a refusal from Supabase Auth or
+  PostgREST. A 403 from a network proxy would cause a needless sign-out and wipe. That is recoverable, since everything is on the server, so
+  it is acceptable.
+- **I32:** after a withdrawal from outside, a second call answers `not_found`, not the earlier dates as inside the family. That is
+  acceptable and reveals nothing.
+
+### Required or recommended before merge
+
+1. PR #26: M7. Do not let the cap block a move, and ideally add D2 (b). Strongly recommended in this PR. L25 is a one-line fix in the same
+   migration.
+2. PR #27: L26, small.
+3. PR #29: L27 (the list function, and decision D4 on the undo rule), L28 and L29. They can follow in a later PR, but M5 is not usable from
+   the app until L27's list exists.
