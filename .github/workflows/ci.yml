@@ -598,8 +598,10 @@ jobs:
     env:
       MAESTRO_OUT: ${{ github.workspace }}/maestro-out
       # Design screenshots only on request (owner decision 20 Dec 2026): the PR label design-screenshots, or a manual run with the box
-      # ticked. The nightly run will set it too once the nightly workflow lands (CI-speed branch).
+      # ticked, and the nightly run (OD-024).
       DESIGN_SCREENS: ${{ ((github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.design_screens) || github.event_name == 'schedule') && '1' || '0' }}
+      # The 5-minute lock flow (STORY-078 AC re-lock) runs only in the nightly run (STATUS follow-up: it had never run).
+      RUN_NIGHTLY: ${{ github.event_name == 'schedule' && '1' || '0' }}
     steps:
       - name: Not affected by this change
         if: needs.changes.outputs.android == 'false'
