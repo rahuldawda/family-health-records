@@ -207,3 +207,6 @@ docs/testing/s3-protected-amendments/amend-ci-run-2.mjs
 
 # Slice 3 CI run 3 follow-up, proposed by qa-lead 20 Dec 2026
 docs/testing/s3-protected-amendments/amend-ci-run-3.mjs
+
+# Slice 3 web run 1 follow-up, proposed by web-qa 20 Dec 2026
+docs/testing/s3-protected-amendments/amend-web-run-1.mjs
