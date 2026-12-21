@@ -465,4 +465,5 @@ docs/testing/s4/amend-s4-10-c9-keys.mjs
 docs/testing/s4/amend-s4-10-time-managed.mjs
 docs/testing/s4/amend-s4-10-seed-backdate.mjs
 docs/testing/s5-protected-amendments/amend-001-csp-source.mjs
+docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
 docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs

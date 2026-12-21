@@ -920,6 +920,12 @@ jobs:
           # default; these two Gradle properties (not in the user guide, found in Gradle 8.14.3 and measured there, docs/CI.md "Maven Central 429") make it
           # 6 tries with a 2 s doubling backoff (about 60 s in all) before the failure reaches retry.sh, which then waits 60 s and runs the build once more.
           bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}"
+      # Known-vulnerability audit of the resolved Android dependencies (docs/CI.md, "Gradle dependency audit"): osv-scanner (pinned, SHA-256 checked),
+      # no account. Runs on the dependencies the build above just downloaded, so it adds well under a minute. Allow-list: scripts/ci/osv-scanner.toml.
+      - name: Audit Gradle dependencies (osv-scanner)
+        if: needs.changes.outputs.android != 'false'
+        timeout-minutes: 6
+        run: bash scripts/ci/gradle-audit.sh
       - name: Locate the APK
         if: needs.changes.outputs.android != 'false'
         run: |
