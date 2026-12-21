@@ -25,7 +25,7 @@ create function pg_temp.rows_of(p_acct text) returns int language sql as $f$ sel
 create function pg_temp.live(p_acct text) returns int language sql as $f$ select count(*)::int from public.consent_records where account_id = pg_temp.id(p_acct) and subject_profile_id is null and kind in ('privacy_notice', 'family_visibility') and withdrawn_at is null $f$;
 
 -- the current texts are the newest ALREADY published ones (published_at <= now()); the fixture's own versions are older; two newer texts dated tomorrow are not published yet, so they are not current
-update public.consent_text_versions set published_at = now() - interval '1 day' where text_version in ('privacy-0a1b2c3d', 'family-4e5f6a7b');
+update public.consent_text_versions set published_at = now() - interval '1 day' where kind in ('privacy_notice', 'family_visibility'); -- every text there is so far, the seed's drafts included (they are published when the database is created)
 insert into public.consent_text_versions (kind, text_version, published_at) values
   ('privacy_notice', 'privacy-aaaaaaaa', now() - interval '1 minute'), ('family_visibility', 'family-bbbbbbbb', now() - interval '1 minute'),
   ('privacy_notice', 'privacy-cccccccc', now() + interval '1 day'), ('family_visibility', 'family-dddddddd', now() + interval '1 day');
