@@ -366,6 +366,12 @@ packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
 
+# S4-8 purge claim (STORY-082, 061)
+backend/supabase/tests/STORY-082_purge_claim.test.sql
+backend/supabase/tests/STORY-061_restore_purging.test.sql
+backend/supabase/functions/tests/STORY-082.claim-restore-race.int.test.ts
+docs/testing/s4/amend-s4-8-purge-claim.mjs
+docs/testing/s4/amend-s4-8-claim-083.mjs
 # S5-A2 parser, confidence, routing, goldens (STORY-012, 013, 015, 016, 017, 018, 096)
 packages/core/test/STORY-012.row-parse.test.ts
 packages/core/test/STORY-012.value-shape.test.ts
