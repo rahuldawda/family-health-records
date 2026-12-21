@@ -58,9 +58,12 @@ name=""
 for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; done
 [ -n "${name}" ] || exec "${real}" test "$@"
 rc=0
+"${ADB_REAL:-adb}" logcat -c > /dev/null 2>&1 || true # so the codes printed below are this flow's
 timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
 # `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and s5a7_checks dumps the diagnostics when the driver script has returned
 if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/a7-driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+# the app's code-only upload_* log tokens after each flow of the driver script (so a failed save shows which step failed)
+echo "--- upload_* codes of the app after ${name}"; bash "${FHR_REPO_ROOT}/scripts/ci/print-app-codes.sh" 'upload_[a-z0-9_]+'
 exit "${rc}"
 SHIM
   sed -i "s|__REAL_MAESTRO__|${real}|" "${dir}/maestro"
@@ -120,7 +123,7 @@ s5a7_checks() {
   fi
   export FLOW_TIMEOUT=240
   ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
-  export MAESTRO_OUT
+  export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)"
   rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
   a7_seed seed-upload-roles
@@ -158,7 +161,9 @@ s5a7_checks() {
   canary="cnry-${RANDOM}${RANDOM}" # short: the picker shortens a long name in the middle, and the flow taps the whole name
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
   adb logcat -c
+  adb logcat -c
   run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
+  echo "--- upload_* codes of the app after the canary flow"; bash scripts/ci/print-app-codes.sh 'upload_[a-z0-9_]+'
   a7_canary_check "${canary}" || failed="${failed} canary-in-log"
   adb shell rm -f "/sdcard/Download/${canary}.pdf" > /dev/null 2>&1 || true
 
