@@ -60,7 +60,11 @@ test.describe('STORY-006 R4 R5 R6 R7 the order, the page text, the URLs and the 
     const w = await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('hostile-e1.pdf', Buffer.from(hostileE1())), fam.owner.profileId)).toBe('review');
     await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
     const order = w.kinds().filter((k, i, a) => a[i - 1] !== k); expect(order).toEqual(['create-upload', 'pages', 'put', 'complete-upload']);
-    for (const s of w.sent) { expect(HEX64.test(s.url), `${s.kind} URL has no hash`).toBe(false); const text = (s.body ?? Buffer.alloc(0)).toString('latin1'); expect(text).not.toContain('auto_accepted'); if (s.kind !== 'put') expect(text).not.toContain(CANARY_REMOVED_PAGE); }
+    const storedBody = w.sent.find((s) => s.kind === 'put')!.body!; const fileHashes = [sha(Buffer.from(hostileE1())), sha(storedBody)];
+    for (const s of w.sent) {
+      const u = new URL(s.url); for (const k of [...u.searchParams.keys()]) if (/^x-amz-(signature|credential)$/i.test(k)) u.searchParams.delete(k); // a SigV4 signature is 64 hex characters and is not a file hash
+      expect(HEX64.test(u.href), `${s.kind} URL has no hash`).toBe(false); for (const h of fileHashes) expect(decodeURIComponent(s.url).toLowerCase(), `${s.kind} URL holds no hash of the file`).not.toContain(h);
+      const text = (s.body ?? Buffer.alloc(0)).toString('latin1'); expect(text).not.toContain('auto_accepted'); if (s.kind !== 'put') expect(text).not.toContain(CANARY_REMOVED_PAGE); }
     const created = JSON.parse(w.sent.find((s) => s.kind === 'create-upload')!.body!.toString('utf8')) as Record<string, unknown>; expect(typeof created.sha256).toBe('string'); expect(created).not.toHaveProperty('name'); expect(created).not.toHaveProperty('file_name');
     const pages = await db().rows(`select page_no, text_source, text from public.document_pages order by page_no`); expect(pages.map((p) => p[0])).toEqual(pages.map((_, i) => String(i + 1))); for (const p of pages) { expect(p[1]).toBe('text_layer'); expect(p[2]).not.toContain(CANARY_REMOVED_PAGE); }
   });

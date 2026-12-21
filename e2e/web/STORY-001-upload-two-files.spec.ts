@@ -20,7 +20,7 @@ test.describe('STORY-001 AC2 a PDF and a JPEG, each its own document', () => {
       expect(await startUpload(page, file, fam.owner.profileId, kind)).toBe('review');
       await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await page.getByTestId('upload-done').click();
     }
-    const rows = await db().rows(`select mime_type, status, uploaded_by = '${fam.owner.userId}', object_key::text, size_bytes from public.documents where profile_id = '${fam.owner.profileId}' order by created_at`);
+    const rows = await db().rows(`select mime_type, status, (uploaded_by = '${fam.owner.userId}')::text, object_key::text, size_bytes from public.documents where profile_id = '${fam.owner.profileId}' order by created_at`);
     expect(rows.map((r) => [r[0], r[1], r[2]])).toEqual([['application/pdf', 'ready', 'true'], ['image/jpeg', 'ready', 'true']]);
     expect(rows[0]![3]).toMatch(UUID); expect(rows[1]![3]).toMatch(UUID); expect(rows[0]![3]).not.toBe(rows[1]![3]); for (const r of rows) expect(Number(r[4])).toBeGreaterThan(0);
   });
