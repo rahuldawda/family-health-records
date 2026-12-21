@@ -32,8 +32,9 @@ AFTER triggers (log and effects); S4-8's trash and restore path on the same row.
 2. **Grants, exactly these columns:**
    - `grant update (doc_type, doc_date, lab_or_hospital, doctor) on public.documents to authenticated;`
    - `grant update (<value columns>, verification_status) on public.lab_values to authenticated;`. The value columns are exactly the ones the VR-3
-     "No, change it" screen edits, fixed in the S5-A10 contract (expected: `marker_code`, `value_original`, `unit_original`, `value_normalised`,
-     `unit_normalised`, `taken_on`; the contract decides whether `ref_low`, `ref_high`, `ref_range_text` and `flag` are editable);
+     "No, change it" screen edits. The qa-lead's acceptance plan (`docs/testing/s5/S5-A10.md`, item 1) lists `value_original`, `unit_original`,
+     `value_normalised`, `unit_normalised` and `marker_code`, and security accepts that list. `taken_on` stays read-only and follows `doc_date` by a
+     trigger, if the team lead accepts the plan's D3. That trigger runs in the same statement as the date edit and writes no entry beyond the one `edit`;
    - **never granted:** `id`, `profile_id`, `document_id`, `uploaded_by`, `status`, `deleted_by`, `replaced_by`, `object_key`, `storage_provider`,
      `sha256`, `source_sha256`, `size_bytes`, `mime_type`, `page_count`, `removed_page_count`, `encryption_version`, `created_at`, `is_handwritten`,
      `labels` (decision D1); on `lab_values`: `page_no`, `bbox`, `raw_text` (it keeps what was read, STORY-014 AC2), `origin`, `confidence`,
@@ -77,8 +78,9 @@ AFTER triggers (log and effects); S4-8's trash and restore path on the same row.
      (STORY-014 AC8). The database cannot check the dictionary: residual risk, recorded below.
 6. **Log entries, definer AFTER triggers** (EXECUTE revoked from clients), in the same statement, so a failing log write fails the update:
    - `documents`: one `edit` per row whose metadata changed (group, actor `auth.uid()`, `profile_id`, `document_id`);
-   - `lab_values`: one entry per row update: `edit` if any value column changed, else `confirm` (to `confirmed` or `rejected`, as STORY-070 AC4 reads:
-     "a value confirmed or rejected ... one `edit` or `confirm` entry"). Ids and the word only;
+   - `lab_values`: one `edit` when a value column changed, and one `confirm` when the status changed to `confirmed` or `rejected`. A save that does both
+     writes both, as the qa-lead's plan (item 5) has it. A rejection is a `confirm` (STORY-070 AC4: "a value confirmed or rejected"). Ids and the word
+     only;
    - no entry for a refused attempt, and no entry for a no-op update (`OLD = NEW`);
    - with no signed-in caller (service role, a migration), the guards and log triggers do nothing, as in S4-8. Service-role updates of these tables
      (leave, handover) are unchanged and must still be validated before any constraint (ADR-003 slice 4 addendum).
@@ -117,8 +119,8 @@ plus security cases in a `STORY-059` or `STORY-060` file. Seed inside the test. 
 8. **Role change:** C made viewer, then the next statement's edit is refused (STORY-059 #21).
 9. **Validation and no data in errors:** for each field rule, both sides of the boundary. A `lab_or_hospital` holding U+202E or a newline, and one of
    201 characters, are refused. Each refusal's `SQLERRM` equals the fixed code exactly, for a value carrying `CANARY-<field>`.
-10. **Log:** exactly one `edit` or `confirm` row per updated row, with the right action word, actor, profile and document, and no other column set. Ten
-    values confirmed in one PATCH give ten entries. A refused attempt writes none.
+10. **Log:** the entries in rule 2.6 and no others: the right action word, actor, profile and document, and no other column set. Ten values confirmed
+    in one PATCH give ten `confirm` entries, and an edit-and-confirm gives one `edit` and one `confirm`. A refused attempt writes none.
 11. **P-M1:** with the switch off, an `auto_accepted` insert is refused for every role. With the switch set by the service role inside the
     transaction, a parser `auto_accepted` insert into an `uploading` document is allowed. `authenticated` cannot read or write `app.settings`.
 12. **TL-4:** an insert without `page_no`, and one without `document_id`, give 23514 with the constraint name only. The purge (`claim_for_purge` then
@@ -135,8 +137,10 @@ Run the full local db suite (`pnpm db:test`) before push, and paste the real out
   Recommendation: **A**. The S6-A5 handwritten switch is set at upload.
 - **D2, P-M1 (server switch on `auto_accepted`).** The plan review recommended A (the switch in this migration). I find no record of a decision. Until
   it lands, any writer can insert `auto_accepted` values that S5-B6 then charts. Recommendation: **A**, in this PR.
-- **D3, the log word for a rejection.** STORY-070 AC4 has only `edit` and `confirm`. This note logs a rejection as `confirm`. If the
-  requirements-analyst wants a `reject` word, it is a small change to the action check, and it must come in this migration.
+- **D3, the log word for a rejection.** STORY-070 AC4 has only `edit` and `confirm`. This note and the qa-lead's plan log a rejection as `confirm`.
+  If the requirements-analyst wants a `reject` word, it is a small change to the action check, and it must come in this migration.
+- The qa-lead's plan allows only `pending` or `auto_accepted` to `confirmed` or `rejected`, but it fixes a mis-tap by editing the value. That needs
+  `confirmed` to `confirmed` (an edit), as in rule 2.5. The two plans agree once the qa-lead adds that row; no decision is needed.
 
 ## 5. Residual risk
 A family member with write rights can still store a wrong but valid-looking value (for example a wrong conversion from a modified client). The
