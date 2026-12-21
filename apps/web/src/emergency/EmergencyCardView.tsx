@@ -27,8 +27,8 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   }
   const card = p.status === 'online' ? p.card : null;
   const url = card?.contact.phone ? callUrl(card.contact.phone) : null;
-  const one = (heading: string, id: string, value: string, big = false) => (
-    <section><h2 className="ec-label">{heading}</h2><p className={big && value !== '' ? 'ec-value' : undefined} data-testid={id}>{value === '' ? notRecorded : value}</p></section>
+  const one = (heading: string, id: string, value: string, big = false, sub = false) => (
+    <section>{sub ? <h3 className="ec-label">{heading}</h3> : <h2 className="ec-label">{heading}</h2>}<p className={big && value !== '' ? 'ec-value' : undefined} data-testid={id}>{value === '' ? notRecorded : value}</p></section>
   );
   const list = (heading: string, id: string, items: string[]) => (
     <section><h2 className="ec-label">{heading}</h2>{items.length === 0 ? <p data-testid={id}>{notRecorded}</p> : <ul data-testid={id} className="ec-items" style={{ listStyle: 'none', padding: 0 }}>{items.map((x, n) => <li key={`${n}-${x}`}>{x}</li>)}</ul>}</section>
@@ -41,7 +41,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
       {card && p.updatedAt ? <p className="note" data-testid="ec-last-updated">{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</p> : null}
       {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {p.status === 'failed' ? <div><p role="alert">{t('family.loadFailed')}</p>{p.onRetry ? <button type="button" className="btn btn-primary" data-testid="ec-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}</div> : null}
-      {p.status === 'online' && !card ? <p data-testid="ec-empty">{p.look === 'calm' ? t('emergency.emptyCalm', { name: p.ownerName ?? '' }) : t('emergency.empty')}</p> : null}
+      {p.status === 'online' && !card ? <p data-testid="ec-empty">{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</p> : null}
       {card ? (
         <>
           {one(t('emergency.bloodGroup'), 'ec-blood-group', card.bloodGroup ?? '', true)}
@@ -49,15 +49,16 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
           {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
           {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
           <h2 className="ec-label" data-testid="ec-contact">{t('emergency.contactLabel')}</h2>
-          {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name)}
-          {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship)}
-          {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone)}
+          {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
+          {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
+          {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
           {url ? (
             <a className={p.look === 'calm' ? 'btn btn-primary ec-call ec-call--calm' : 'btn btn-primary ec-call'} data-testid="ec-call" href={url}
               aria-label={card.contact.relationship ? t('emergency.callLabel', { name: card.contact.name, relationship: card.contact.relationship }) : t('emergency.call', { name: card.contact.name })}>
               {t('emergency.call', { name: card.contact.name })}
             </a>
           ) : null}
+          {url ? <p className="note" data-testid="ec-no-call">{t('emergency.noCall')}</p> : null}
           {p.canEdit && p.look === 'standard' ? <button type="button" className="btn btn-outlined ec-button" data-testid="ec-edit" onClick={p.onEdit}>{t('emergency.edit')}</button> : null}
         </>
       ) : null}

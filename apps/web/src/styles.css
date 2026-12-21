@@ -282,9 +282,14 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .snackbar-inline { display: flex; align-items: center; gap: var(--space-3); }
 
 /* S5-B3: the Home entry "Emergency card" and the "Call <name>" link, 56 high in Standard and 64 in Calm (OD-023), from the tokens; they grow with the text, never a fixed height */
-.ec-home, .ec-call { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; }
+.ec-home, .ec-call { gap: var(--space-2); display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; }
 .ec-home--calm, .ec-call--calm { min-height: var(--size-target-calm); }
 .ec-person { display: block; min-height: 72px; box-sizing: border-box; padding: var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); color: inherit; text-decoration: none; overflow-wrap: break-word; }
 .ec-person-name { display: block; font-size: var(--type-title-size, 1.375rem); font-weight: 500; }
 .ec-value { font-size: 2.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
 .ec-card--calm .ec-value { font-size: 2.75rem; }
+
+.ec-whose--calm .ec-person { display: flex; align-items: center; gap: var(--space-4); font-size: var(--text-calm-title-size, 1.5rem); min-height: var(--size-target-calm); }
+.ec-whose--calm .ec-person-name { font-size: var(--text-calm-title-size, 1.5rem); }
+.ec-initial { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: var(--color-primary-container, #e0e0ff); color: var(--color-on-primary-container, inherit); font-weight: 700; }
+.ec-person-text { display: flex; flex-direction: column; }

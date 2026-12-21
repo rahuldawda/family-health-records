@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { accountIdFromToken, callUrl, staleOfflineIds, ageInYears, planEmergencyEntry, rowToCard, saveEmergencyCard, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { accountIdFromToken, callUrl, canEditCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveEmergencyCard, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
 import { toServerCards } from '../offline/foreground-sync.ts';
@@ -17,14 +17,14 @@ interface Props {
   onFamilyRows?: (rows: Parameters<typeof staleOfflineIds>[1], me: string, withdrawn: string[]) => void;
 }
 type Step = { k: 'loading' } | { k: 'list'; rows: EntryRow[]; othersOnline?: boolean } | { k: 'card'; profileId: string; entry: 'direct' | 'list' } | { k: 'edit'; profileId: string; entry: 'direct' | 'list' };
-interface Shown { name: string; age: number | null; card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed: boolean; canEdit: boolean }
+interface Shown { name: string; age: number | null; card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed: boolean; canEdit: boolean; ownerName?: string }
 
 /** EC-1 and EC-2 on Android (STORY-051): the Home button opens the list ("Whose card?"), or the card at once when only one can be opened. Online the card is read from the server and the offline copy is replaced in one
  *  call afterwards; offline it is read from the saved copy. All the decisions (which cards, which entry) are core's: `planEmergencyEntry`. */
 export function EmergencyFlow(p: Props) {
   const [step, setStep] = useState<Step>({ k: 'loading' });
   const [shown, setShown] = useState<Shown | null>(null);
-  const [people, setPeople] = useState<{ list: EntryPerson[]; own: string | null; managed: string[]; editable: Set<string>; known: boolean }>({ list: [], own: null, managed: [], editable: new Set(), known: true });
+  const [people, setPeople] = useState<{ list: EntryPerson[]; own: string | null; managed: string[]; editable: Set<string>; asks: Map<string, string | null>; known: boolean }>({ list: [], own: null, managed: [], editable: new Set(), asks: new Map(), known: true });
   const [tick, setTick] = useState(0);
   const [canDial, setCanDial] = useState(true);
   const [edit, setEdit] = useState<{ draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed'; errors?: EmergencyCardErrors }>({ status: 'idle' });
@@ -34,7 +34,7 @@ export function EmergencyFlow(p: Props) {
     let live = true;
     void (async () => {
       const today = todayInIndia(new Date());
-      let list: EntryPerson[] = []; let own: string | null = null; let managed: string[] = []; const editable = new Set<string>();
+      let list: EntryPerson[] = []; let own: string | null = null; let managed: string[] = []; const editable = new Set<string>(); const asks = new Map<string, string | null>();
       if (p.online) {
         const token = await p.token(); const me = accountIdFromToken(token);
         const r = token ? await p.api.loadFamilyRows(token).catch(() => null) : null;
@@ -42,7 +42,8 @@ export function EmergencyFlow(p: Props) {
           list = r.profiles.map((x) => ({ id: x.id, name: x.full_name, age: x.date_of_birth ? ageInYears(x.date_of_birth, today) : null }));
           own = r.memberships.find((m) => m.account_id === me)?.own_profile_id ?? null;
           managed = r.profiles.filter((x) => x.managed_by === me).map((x) => x.id);
-          for (const id of [...managed, ...(own ? [own] : [])]) editable.add(id);
+          const role = r.memberships.find((m) => m.account_id === me)?.role;
+          for (const x of r.profiles) { if (canEditCard(role, x.id, own)) editable.add(x.id); asks.set(x.id, whoToAsk(r, x.id, me)); }
           p.onFamilyRows?.(r, me, []);
         }
       }
@@ -55,7 +56,7 @@ export function EmergencyFlow(p: Props) {
         managed = list.map((x) => x.id);
       }
       if (!live) return;
-      setPeople({ list, own, managed, editable, known });
+      setPeople({ list, own, managed, editable, asks, known });
       const plan = planEmergencyEntry({ platform: 'android', online: p.online, ownProfileId: own, managedIds: managed, people: list, familyKnown: known });
       if (plan.kind === 'direct') setStep({ k: 'card', profileId: plan.profileId, entry: 'direct' });
       else if (plan.kind === 'list') setStep({ k: 'list', rows: plan.rows, othersOnline: plan.othersOnline });
@@ -69,7 +70,7 @@ export function EmergencyFlow(p: Props) {
     if (!profileId) return;
     let live = true;
     const person = people.list.find((x) => x.id === profileId);
-    const base = { name: person?.name ?? '', age: person?.age ?? null, canEdit: people.editable.has(profileId) };
+    const base = { name: person?.name ?? '', age: person?.age ?? null, canEdit: people.editable.has(profileId), ownerName: people.asks.get(profileId) ?? undefined };
     void (async () => {
       const saved = (await p.store?.read(profileId)) ?? { state: 'none' as const };
       const asSaved = (): Shown => {
@@ -138,7 +139,7 @@ export function EmergencyFlow(p: Props) {
   return (
     <EmergencyCardView
       name={s?.name ?? ''} age={s?.age ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
-      canEdit={s?.canEdit ?? false} canDial={canDial} onCall={p.onCall} onEdit={() => { setEdit({ status: 'idle' }); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry }); }} onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
+      canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall} onEdit={() => { setEdit({ status: 'idle' }); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry }); }} onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
     />
   );
 }

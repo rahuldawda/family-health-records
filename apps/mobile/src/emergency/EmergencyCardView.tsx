@@ -35,9 +35,9 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const phone = card?.contact.phone ?? '';
   const url = phone ? callUrl(phone) : null;
   const showCall = !!card && !!url && p.canDial;
-  const one = (heading: string, id: string, value: string, big = false) => (
+  const one = (heading: string, id: string, value: string, big = false, sub = false) => (
     <View>
-      <Text accessibilityRole="header" style={label}>{heading}</Text>
+      <Text accessibilityRole={sub ? undefined : 'header'} style={label}>{heading}</Text>
       <Text testID={id} style={big && value !== '' ? { color: c.onSurface, fontSize: p.look === 'calm' ? typeCalm.value.size : type.value.size, lineHeight: p.look === 'calm' ? typeCalm.value.lineHeight : type.value.lineHeight, fontWeight: '700', marginBottom: space[2] } : body}>{value === '' ? notRecorded : value}</Text>
     </View>
   );
@@ -80,7 +80,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             <Pressable testID="ec-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={p.onRetry} style={btn(true)}><Text style={btnText(true)}>{t('common.tryAgain')}</Text></Pressable>
           </View>
         ) : null}
-        {(p.status === 'online' || p.status === 'offline_saved') && !card ? <Text testID="ec-empty" style={body}>{p.look === 'calm' ? t('emergency.emptyCalm', { name: p.ownerName ?? '' }) : t('emergency.empty')}</Text> : null}
+        {(p.status === 'online' || p.status === 'offline_saved') && !card ? <Text testID="ec-empty" style={body}>{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</Text> : null}
         {card ? (
           <View>
             {one(t('emergency.bloodGroup'), 'ec-blood-group', card.bloodGroup ?? '', true)}
@@ -88,9 +88,9 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
             {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
             <Text testID="ec-contact" accessibilityRole="header" style={label}>{t('emergency.contactLabel')}</Text>
-            {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name)}
-            {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship)}
-            {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone)}
+            {one(t('emergency.contactName'), 'ec-contact-name', card.contact.name, false, true)}
+            {one(t('emergency.relationship'), 'ec-contact-relationship', card.contact.relationship, false, true)}
+            {one(t('emergency.phone'), 'ec-contact-phone', card.contact.phone, false, true)}
             {phone && !p.canDial ? <Text testID="ec-no-dialler" style={body}>{t('emergency.noDialler', { number: phone })}</Text> : null}
           </View>
         ) : null}

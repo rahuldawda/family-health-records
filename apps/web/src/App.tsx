@@ -340,7 +340,11 @@ export function App({ s }: { s: Services }) {
   // Calm: the three-tab shell replaces the Standard frame (STORY-073). Reports and Trends have no Standard page yet, so Standard shows Home for them.
   // Calm has no More, Family or Activity: an address to one of them opens Calm Home. Settings stays reachable from the top bar.
   const calmTab = route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'familyLeave' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
-  if (route === 'emergency' || route === 'emergencyPerson') return <AppNav route={route} online={online}><EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} /></AppNav>;
+  // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
+  if (route === 'emergency' || route === 'emergencyPerson') {
+    const flow = <EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />;
+    return look.mode === 'calm' ? flow : <AppNav route={route} online={online}>{flow}</AppNav>;
+  }
   const openEmergency = () => navigate('/emergency');
   if (look.mode === 'calm' && calmTab) return <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} onOpenEmergency={openEmergency} />;
   // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.

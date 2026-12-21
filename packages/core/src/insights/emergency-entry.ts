@@ -44,3 +44,17 @@ export function staleOfflineIds(stored: string[], rows: { profiles: { id: string
   for (const id of withdrawn) keep.delete(id);
   return stored.filter((id) => !keep.has(id));
 }
+
+type RoleName = 'owner' | 'caregiver' | 'member' | 'viewer';
+/** Who may edit a card, as the server enforces it (S5-B2 `app.can_write_profile`, PRD role matrix): the Owner and a Caregiver on any person, a Member on their own person, a Viewer on nobody. */
+export function canEditCard(role: RoleName | null | undefined, profileId: string, ownProfileId: string | null): boolean {
+  if (role === 'owner' || role === 'caregiver') return true;
+  return role === 'member' && ownProfileId !== null && ownProfileId === profileId;
+}
+
+/** The name of the person to ask when a card is missing (Calm cannot add one): the caregiver who manages that person, else the owner of the family; null when it is the person asking or no name is known. */
+export function whoToAsk(rows: { profiles: { id: string; full_name: string; account_id: string | null; managed_by: string | null }[]; memberships: { account_id: string; role: string }[] }, profileId: string, me: string): string | null {
+  const nameOf = (account: string | null) => (account && account !== me ? rows.profiles.find((x) => x.account_id === account)?.full_name ?? null : null);
+  const target = rows.profiles.find((x) => x.id === profileId);
+  return nameOf(target?.managed_by ?? null) ?? nameOf(rows.memberships.find((m) => m.role === 'owner')?.account_id ?? null);
+}

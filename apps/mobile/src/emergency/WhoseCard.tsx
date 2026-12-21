@@ -17,25 +17,26 @@ export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: 
         <Text testID="ec-whose-title" accessibilityRole="header" style={{ color: c.onSurface, fontSize: ty.headline.size, lineHeight: ty.headline.lineHeight, fontWeight: '500', marginBottom: space[4] }}>{t('emergency.whoseTitle')}</Text>
         <View testID="ec-whose">
           {rows.map((r) => {
-            const age = t('family.list.age', { age: r.age ?? '' });
+            const age = r.age === null ? null : t('family.list.age', { age: r.age });
             const you = t('family.list.you');
             const name = r.isYou ? [r.name, you].join(' ') : r.name;
             const online = t('emergency.availableOnline');
-            const label = (r.available ? [name, age] : [name, age, online]).join(', ');
+            const label = (r.available ? [name, age] : [name, age, online]).filter((x): x is string => x !== null).join(', ');
             return (
               <Pressable
                 key={r.profileId} testID={`ec-person-${r.profileId}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !r.available }} disabled={!r.available}
                 onPress={() => onOpen(r.profileId)}
                 style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outline, opacity: r.available ? 1 : 0.7 }}
               >
+                {look === 'calm' ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', marginBottom: space[1] }}><Text style={{ color: c.onPrimary, fontSize: ty.title.size, fontWeight: '700' }}>{r.name.trim().charAt(0).toUpperCase()}</Text></View> : null}
                 <Text style={{ color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{name}</Text>
-                <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{age}</Text>
+                {age === null ? null : <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{age}</Text>}
                 {r.available ? null : <Text testID={`ec-person-${r.profileId}-offline`} style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{t('emergency.availableOnline')}</Text>}
               </Pressable>
             );
           })}
           {othersOnline ? (
-            <View testID="ec-others-offline" accessibilityLabel={[t('emergency.otherCards'), t('emergency.availableOnline')].join(', ')} accessible style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outline, opacity: 0.7 }}>
+            <View testID="ec-others-offline" accessibilityLabel={[t('emergency.otherCards'), t('emergency.availableOnline')].join(', ')} accessible accessibilityState={{ disabled: true }} style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outline, opacity: 0.7 }}>
               <Text style={{ color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{t('emergency.otherCards')}</Text>
               <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{t('emergency.availableOnline')}</Text>
             </View>

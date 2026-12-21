@@ -1,0 +1,30 @@
+// STORY-051 (S5-B3 design review): the sentence with no name, the h3 sub-labels, the no-calls line, the age line and Back on the list, and the bar that does not mark "More" on the emergency pages.
+import { renderToString } from 'react-dom/server';
+import { I18nextProvider } from 'react-i18next';
+import { describe, expect, it } from 'vitest';
+import { createI18n } from '@fhr/i18n';
+import { EmergencyCardView } from '../src/emergency/EmergencyCardView.tsx';
+import { WhoseCard } from '../src/emergency/WhoseCard.tsx';
+import { AppNav } from '../src/AppNav.tsx';
+
+const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>).replace(/<!-- -->/g, '');
+const card = { bloodGroup: 'O+', allergies: [], conditions: [], medicines: [], contact: { name: 'Asha Synthetic', relationship: 'Daughter', phone: '+91 98765 43210', told: true } };
+const view = (o: Record<string, unknown> = {}) => render(<EmergencyCardView name="Ravi Synthetic" age={72} look="standard" entry="list" card={card as never} updatedAt="2026-12-19T08:30:00.000Z" status="online" canEdit={false} {...o} />);
+
+describe('STORY-051 design review fixes (web)', () => {
+  it('STORY-051 Calm, no card: the sentence names the person to ask, or says "your family" when no name is known (never a hole)', () => {
+    expect(view({ card: null, look: 'calm', ownerName: 'Olive Owner' })).toContain('Ask Olive Owner or switch');
+    const none = view({ card: null, look: 'calm' }); expect(none).toContain('Ask your family or switch'); expect(none).not.toMatch(/Ask\s+or/);
+  });
+  it('STORY-051 the contact sub-labels are h3 under the h2 contact heading, and a line says what to do if the computer cannot call', () => {
+    const html = view(); expect(html).toMatch(/<h3[^>]*>Emergency contact name<\/h3>/); expect(html).toMatch(/<h3[^>]*>Phone number<\/h3>/); expect(html).not.toMatch(/<h2[^>]*>Phone number/);
+    expect(html).toContain('data-testid="ec-no-call"');
+  });
+  it('STORY-051 a person with no age shows no "Age" text, and the list has a Back', () => {
+    const html = render(<WhoseCard rows={[{ profileId: 'p1', name: 'Kid', age: null, isYou: false, available: true }]} look="calm" onOpen={() => {}} onBack={() => {}} />);
+    expect(html).not.toMatch(/Age/); expect(html).toContain('data-testid="ec-back"'); expect(html).toContain('ec-initial');
+  });
+  it('STORY-051 on the emergency pages the Standard bar marks neither Home nor More as current', () => {
+    for (const route of ['emergency', 'emergencyPerson'] as const) expect(render(<AppNav route={route}>x</AppNav>)).not.toContain('aria-current');
+  });
+});

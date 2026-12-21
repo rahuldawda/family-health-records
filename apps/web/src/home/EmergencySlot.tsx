@@ -7,5 +7,5 @@ export function EmergencySlot({ look = 'standard', onOpen }: { look?: 'standard'
 
 function EmergencyButton({ look, onOpen }: { look: 'standard' | 'calm'; onOpen: () => void }) {
   const { t } = useTranslation();
-  return <button type="button" className={look === 'calm' ? 'btn btn-outlined ec-home ec-home--calm' : 'btn btn-outlined ec-home'} data-testid="home-emergency" onClick={onOpen}>{t('emergency.whoseTitle')}</button>;
+  return <button type="button" className={look === 'calm' ? 'btn btn-outlined ec-home ec-home--calm' : 'btn btn-outlined ec-home'} data-testid="home-emergency" onClick={onOpen}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="currentColor" /></svg>{t('emergency.whoseTitle')}</button>;
 }

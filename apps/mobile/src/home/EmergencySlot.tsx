@@ -1,4 +1,4 @@
-import { Pressable, Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
@@ -15,8 +15,12 @@ function EmergencyButton({ look, onOpen }: { look: 'standard' | 'calm'; onOpen: 
   return (
     <Pressable
       testID="home-emergency" accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen}
-      style={{ minHeight: look === 'calm' ? size.targetCalm : size.targetMain, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginBottom: space[4] }}
+      style={{ minHeight: look === 'calm' ? size.targetCalm : size.targetMain, alignSelf: 'stretch', flexDirection: 'row', gap: space[2], justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginBottom: space[4] }}
     >
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 24, height: 24 }}>
+        <View style={{ position: 'absolute', left: 9, top: 2, width: 6, height: 20, backgroundColor: c.primary }} />
+        <View style={{ position: 'absolute', left: 2, top: 9, width: 20, height: 6, backgroundColor: c.primary }} />
+      </View>
       <Text style={{ color: c.primary, fontSize: ty.size, lineHeight: ty.lineHeight, fontWeight: '500', textAlign: 'center' }}>{t('emergency.whoseTitle')}</Text>
     </Pressable>
   );
