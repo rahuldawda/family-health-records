@@ -24,7 +24,8 @@ if [ "${rc}" -ne 0 ]; then
   adb shell uiautomator dump /sdcard/fhr-ui.xml > /dev/null 2>&1 || true
   adb shell cat /sdcard/fhr-ui.xml 2>/dev/null | grep -o 'resource-id="[^"]*"\|text="[^"]*"\|package="[^"]*"' | sort -u | head -40 || true
   echo "--- crash buffer"; adb logcat -d -b crash -t 80 2>&1 | tr -d '\r' | cut -c1-300 || true
-  echo "--- app log (errors)"; adb logcat -d -t 3000 2>&1 | tr -d '\r' | grep -E "dev.fhr|ReactNativeJS|FhrPdf|AndroidRuntime|DEBUG|Hermes" | cut -c1-300 | tail -60 || true
+  echo "--- was the link delivered to the app, and what did the app log (Maestro's own lines left out)"
+  adb logcat -d -t 6000 2>&1 | tr -d '\r' | grep -v "Maestro" | grep -E "fhr-e2e|engines-selftest|link_received|ReactNativeJS|FhrPdf|AndroidRuntime|Hermes|ActivityTaskManager.*dev.fhr|ActivityRecord.*dev.fhr" | cut -c1-300 | tail -60 || true
   exit "${rc}"
 fi
 
