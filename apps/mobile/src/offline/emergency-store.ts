@@ -88,9 +88,11 @@ export function createEmergencyStore(p: StorePorts) {
   let db: CardsDb | null = null;
   let account: string | null = null;
   let unavailable = false;
+  /** Bumped by every wipe (STORY-080 AC3): a sync or an open that began before a wipe writes nothing after it (no file, no key), whatever the server answers later. */
+  let gen = 0;
 
   /** The wipe, in this order: the marker FIRST, the handle closed, every file with the database name as prefix, the key, the marker LAST. A failure leaves the marker (the next launch finishes it) and is thrown to the caller. */
-  async function wipe(): Promise<void> {
+  async function doWipe(): Promise<void> {
     await p.fs.write(path(WIPE_MARKER), '1');
     const open = db; db = null;
     if (open) { try { await open.close(); } catch { /* the files are deleted all the same */ } }
@@ -99,7 +101,12 @@ export function createEmergencyStore(p: StorePorts) {
     await p.secure.delete(KEY_NAME);
     await p.fs.remove(path(WIPE_MARKER));
   }
-  async function tryWipe(): Promise<void> { try { await wipe(); } catch { /* the marker stays: finished at the next launch, before anything is read */ } }
+  /** The wipe of a sign-out or any other way out of the account: it also forgets the account and bumps the generation, so a sync that was already under way writes nothing after it. */
+  async function wipe(): Promise<void> {
+    gen += 1; account = null;
+    return doWipe();
+  }
+  async function tryWipe(): Promise<void> { try { await doWipe(); } catch { /* the marker stays: finished at the next launch, before anything is read */ } }
 
   async function storeDamaged(): Promise<void> {
     await tryWipe();
@@ -128,21 +135,35 @@ export function createEmergencyStore(p: StorePorts) {
   async function openForWrite(): Promise<CardsDb | null> {
     if (db) return db;
     if (unavailable || account === null) return null;
+    const g = gen; const who = account;
     let key = await p.secure.get(KEY_NAME);
-    if (!key) { key = hex(p.randomBytes(32)); await p.secure.set(KEY_NAME, key); }
+    if (g !== gen) return null;
+    if (!key) {
+      key = hex(p.randomBytes(32));
+      await p.secure.set(KEY_NAME, key);
+      if (g !== gen) { await p.secure.delete(KEY_NAME).catch(() => {}); return null; } // a wipe ran while the key was being saved: it is not kept
+    }
     let handle: CardsDb | null;
-    try { handle = await p.openCards(path(DB_FILE), key); } catch { await storeDamaged(); return null; }
+    try { handle = await p.openCards(path(DB_FILE), key); } catch { if (g !== gen) { await cleanupAfterWipe(); return null; } await storeDamaged(); return null; }
+    if (g !== gen) { if (handle) { try { await handle.close(); } catch { /* ignore */ } } await cleanupAfterWipe(); return null; }
     if (!handle) { unavailable = true; await tryWipe(); p.log('offline_store_unavailable', { errorCode: 'sqlcipher_missing' }); return null; }
-    await handle.setAccountId(account);
+    await handle.setAccountId(who);
+    if (g !== gen) { try { await handle.close(); } catch { /* ignore */ } await cleanupAfterWipe(); return null; }
     db = handle;
     return handle;
+  }
+
+  /** A wipe ran while this call was creating the key or the file: when no account has been opened since, take away what it made. */
+  async function cleanupAfterWipe(): Promise<void> {
+    if (account === null) await tryWipe();
   }
 
   /** True when the copy was written; false when no copy is kept (SQLCipher is not active, or the write failed). */
   async function sync(cards: ServerCard[]): Promise<boolean> {
     if (account === null) throw new Error('store_not_open');
+    const g = gen;
     const handle = await openForWrite();
-    if (!handle) return false;
+    if (!handle || g !== gen) return false;
     const syncedAt = p.now().toISOString();
     const rows = cards.map((c) => ({
       profile_id: c.profileId, profile_name: c.profileName, birth_date: c.birthDate, blood_group: c.row.blood_group,
@@ -151,7 +172,8 @@ export function createEmergencyStore(p: StorePorts) {
       updated_at: c.updatedAt, synced_at: syncedAt,
     }));
     for (const r of rows) if (Object.keys(r).length !== ALLOWED_COLUMNS.emergency_cards.length) throw new Error('store_schema');
-    try { await handle.replaceAll(rows); } catch { await storeDamaged(); return false; }
+    try { await handle.replaceAll(rows); } catch { if (g !== gen) return false; await storeDamaged(); return false; }
+    if (g !== gen) { await cleanupAfterWipe(); return false; }
     return true;
   }
 
