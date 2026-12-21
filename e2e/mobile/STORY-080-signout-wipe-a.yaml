@@ -17,7 +17,15 @@ tags:
     visible:
       id: ec-card
     timeout: 15000
-- assertVisible: ${NAME_A}
+# the name sits at the bottom of the card, below the fold: scroll to it, then check it is the seeded contact
+- scrollUntilVisible:
+    element:
+      id: ec-contact-name
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: ec-contact-name
+    text: ${NAME_A}
 - back
 - assertVisible:
     id: home-title
