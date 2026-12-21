@@ -18,7 +18,7 @@ const jobs = [
     ['    id: error-code\n    text: "sync_failed"\n', '    id: error-code\n    text: "Reference code: sync_failed"\n'],
   ] },
   { file: 'apps/mobile/test/STORY-096.error-scale.test.tsx', edits: [
-    ['and the code sits alone in its element, with a label.', 'and the code sits in one Text with its label (a nested Text loses its testID on Android).'],
+    ['and the code sits alone in its element with a label.', 'and the code sits in one Text with its label (a nested Text loses its testID on Android).'],
     ["  it('STORY-096 AC4 the code is alone in its element, with a label', () => {\n    const html = render(<ErrorFallback code=\"sync_failed\" onRetry={() => {}} />);\n    expect(html).toMatch(/data-testid=\"error-code\"[^>]*>sync_failed</);\n    expect(html).toContain('Reference code:');\n",
      "  it('STORY-096 AC4 the element with the test id error-code holds the label and the code as one text: \"Reference code: sync_failed\"', () => {\n    const html = render(<ErrorFallback code=\"sync_failed\" onRetry={() => {}} />).replace(/<!-- -->/g, '');\n    expect(html).toMatch(/data-testid=\"error-code\"[^>]*>Reference code: sync_failed</);\n    expect(html.split('data-testid=\"error-code\"').length - 1).toBe(1);\n"],
   ] },
