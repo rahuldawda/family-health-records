@@ -94,6 +94,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             {phone && !p.canDial ? <Text testID="ec-no-dialler" style={body}>{t('emergency.noDialler', { number: phone })}</Text> : null}
           </View>
         ) : null}
+        {p.canEdit && p.look === 'standard' && p.status === 'online' && !card ? <Pressable testID="ec-add" accessibilityRole="button" accessibilityLabel={t('emergency.addCard')} onPress={p.onEdit} style={btn(true)}><Text style={btnText(true)}>{t('emergency.addCard')}</Text></Pressable> : null}
         {p.canEdit && p.look === 'standard' && card ? <Pressable testID="ec-edit" accessibilityRole="button" accessibilityLabel={t('emergency.edit')} onPress={p.onEdit} style={btn(false)}><Text style={btnText(false)}>{t('emergency.edit')}</Text></Pressable> : null}
         <DisclaimerFooter mode={p.look} />
       </ScrollView>

@@ -28,3 +28,11 @@ describe('STORY-051 design review fixes (web)', () => {
     for (const route of ['emergency', 'emergencyPerson'] as const) expect(render(<AppNav route={route}>x</AppNav>)).not.toContain('aria-current');
   });
 });
+
+describe('STORY-051 adding the first card (web)', () => {
+  it('STORY-051 no card, an editor in Standard: "Add emergency card" (ec-add); Calm, a non-editor, or a card present: none', () => {
+    expect(view({ card: null, canEdit: true })).toContain('data-testid="ec-add"');
+    expect(view({ card: null, canEdit: true })).toContain('Add emergency card');
+    expect(view({ card: null, canEdit: false })).not.toContain('ec-add'); expect(view({ card: null, canEdit: true, look: 'calm' })).not.toContain('ec-add'); expect(view({ canEdit: true })).not.toContain('ec-add');
+  });
+});

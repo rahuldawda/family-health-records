@@ -42,6 +42,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
       {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {p.status === 'failed' ? <div><p role="alert">{t('family.loadFailed')}</p>{p.onRetry ? <button type="button" className="btn btn-primary" data-testid="ec-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}</div> : null}
       {p.status === 'online' && !card ? <p data-testid="ec-empty">{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</p> : null}
+      {p.canEdit && p.look === 'standard' && p.status === 'online' && !card ? <button type="button" className="btn btn-primary ec-button" data-testid="ec-add" onClick={p.onEdit}>{t('emergency.addCard')}</button> : null}
       {card ? (
         <>
           {one(t('emergency.bloodGroup'), 'ec-blood-group', card.bloodGroup ?? '', true)}

@@ -30,3 +30,10 @@ describe('STORY-051 design review fixes (Android)', () => {
     expect(by(html, 'ec-others-offline')!.props.accessibilityState).toEqual({ disabled: true });
   });
 });
+
+describe('STORY-051 adding the first card (Android)', () => {
+  it('STORY-051 no card, an editor in Standard: "Add emergency card" (ec-add); Calm, a non-editor, or a card present: none', () => {
+    const add = by(view({ card: null, canEdit: true }), 'ec-add')!; expect(add).toBeDefined(); expect(add.props.accessibilityLabel).toBe('Add emergency card');
+    expect(by(view({ card: null, canEdit: false }), 'ec-add')).toBeUndefined(); expect(by(view({ card: null, canEdit: true, look: 'calm' }), 'ec-add')).toBeUndefined(); expect(by(view({ canEdit: true }), 'ec-add')).toBeUndefined();
+  });
+});
