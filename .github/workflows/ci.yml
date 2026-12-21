@@ -704,18 +704,38 @@ jobs:
         run: node scripts/ci/check-release-artefacts.mjs --expect-found --web apps/web/dist
       - if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh mark "web build"
-      # Browser downloads are cached by lockfile hash (Playwright version changes the lockfile).
-      # System libraries are not cached, so --with-deps always runs; it is fast when browsers exist.
+      # Browser binaries are cached against the Playwright version (the one @playwright/test resolves to in pnpm-lock.yaml) and the browser list, as the
+      # Playwright CI docs describe (https://playwright.dev/docs/ci#caching-browsers, read 21 Dec 2026). The old key hashed the whole lockfile, so almost every
+      # PR missed, and the install step then timed out at 8 min three times on 21 Dec 2026 waiting on the browser CDN. The system libraries are not part of
+      # the cache: `playwright install-deps` runs on every run (apt; the Microsoft source is already disabled by the setup action).
+      - name: Playwright version from the lockfile
+        id: pwver
+        if: needs.changes.outputs.web_e2e != 'false'
+        run: |
+          set -euo pipefail
+          v="$(grep -m1 -oE "^  '@playwright/test@[0-9][^']*'" pnpm-lock.yaml | sed -E "s/.*@([0-9][^']*)'/\1/")"
+          [[ "${v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::could not read the @playwright/test version from pnpm-lock.yaml (got '${v}')"; exit 1; }
+          echo "version=${v}" >> "${GITHUB_OUTPUT}"
       - name: Cache Playwright browsers
+        id: pwcache
         if: needs.changes.outputs.web_e2e != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install Playwright browsers
+          key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}-chromium-firefox-webkit
+      - name: Install Playwright browsers (miss) or system libraries only (hit)
         timeout-minutes: 8
         if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/retry.sh --label playwright-install -- pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
+        env:
+          CACHE_HIT: ${{ steps.pwcache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          if [ "${CACHE_HIT}" = "true" ]; then
+            echo "Playwright browsers restored from the cache: installing the system libraries only"
+            bash scripts/ci/retry.sh --label playwright-install-deps -- pnpm --filter @fhr/web exec playwright install-deps chromium firefox webkit
+          else
+            bash scripts/ci/retry.sh --label playwright-install -- pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
+          fi
       - if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh mark "playwright install"
       # workers: 1 in the config: every spec shares the one local database and resets it.
