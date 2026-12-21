@@ -1,6 +1,8 @@
 // S5-B6 (STORY-026, STORY-016 AC-8, STORY-083 AC8): chart rows -> series, ready to draw (drawing is S5-B7). Pure: rows in, series out, no I/O, nothing logged.
 // The value and unit of a point are the stored normalised ones (S5-A1: mg/dL where the dictionary lists it), so one marker is on one axis whatever the reports printed.
 // Each point carries its own report's band, its range status, and marks (icon, word key and colour role; a shape for confirmed or unverified); never averaged or merged.
+import { foldUnit, normaliseValue } from '../extraction/units.ts';
+import { formatDisplay } from './display-unit.ts';
 import { statusOf, type Status } from './status.ts';
 
 /** Exactly the columns of `public.chart_values`, in the function's order (security note S5-B6 2.4). */
@@ -63,6 +65,17 @@ const LEGEND: Record<LegendEntry['kind'], LegendEntry> = {
   source_deleted: { kind: 'source_deleted', shape: SHAPE_SOURCE_DELETED, wordKey: 'status.sourceDeleted' },
 };
 
+/** The printed bounds in the unit of the point (unit_normalised). Same unit printed: as printed. Another unit: the dictionary's conversion, rounded as the value is. Unknown unit or marker: null (the printed range text stays on the row). */
+function bandOf(r: ChartRow, low: number | null, high: number | null): Point['band'] {
+  if (low === null && high === null) return null;
+  if (r.unit_original !== null && r.unit_normalised !== null && foldUnit(r.unit_original) === foldUnit(r.unit_normalised)) return { low, high };
+  if (!r.marker_code || r.unit_original === null) return null;
+  const n = normaliseValue({ markerCode: r.marker_code, value: '0', unit: r.unit_original, refLow: low, refHigh: high });
+  if (n.reason !== 'ok') return null;
+  const round = (printed: number | null, converted: number | null): number | null => (printed === null || converted === null ? null : Number(formatDisplay(converted, { printed: String(printed), converted: true })));
+  return { low: round(low, n.ref_low_normalised), high: round(high, n.ref_high_normalised) };
+}
+
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
@@ -76,12 +89,16 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
     if (!r.marker_code || !finite(r.value_normalised) || !r.unit_normalised || !r.taken_on || !DATE.test(r.taken_on)) continue;
-    const status = statusOf({ flag: r.flag, value: r.value_normalised, refLow: finite(r.ref_low) ? r.ref_low : null, refHigh: finite(r.ref_high) ? r.ref_high : null }, onCode);
+    // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
+    // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
+    const printed = r.value_original !== null && /^-?(?:\d+\.?\d*|\.\d+)$/.test(r.value_original.trim()) ? Number(r.value_original) : null;
+    const rawLow = finite(r.ref_low) ? r.ref_low : null;
+    const rawHigh = finite(r.ref_high) ? r.ref_high : null;
+    const status = statusOf({ flag: r.flag, value: printed, refLow: rawLow, refHigh: rawHigh }, onCode);
     const verified = r.verification_status === 'confirmed';
-    const low = finite(r.ref_low) ? r.ref_low : null;
-    const high = finite(r.ref_high) ? r.ref_high : null;
+    const band = bandOf(r, rawLow, rawHigh);
     const point: Point = {
-      id: r.id, date: r.taken_on.slice(0, 10), value: r.value_normalised, unit: r.unit_normalised, band: low === null && high === null ? null : { low, high },
+      id: r.id, date: r.taken_on.slice(0, 10), value: r.value_normalised, unit: r.unit_normalised, band,
       status, mark: STATUS_MARKS[status], shape: verified ? SHAPE_CONFIRMED : SHAPE_UNVERIFIED, verified, sourceDeleted: r.source_deleted === true,
     };
     const list = byMarker.get(r.marker_code);
