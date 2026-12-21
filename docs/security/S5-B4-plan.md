@@ -34,11 +34,11 @@ Boundaries: browser storage on a shared PC (B1 and B6 in THREAT_MODEL); the clie
 1. **RLS is the authority, the stored id is a hint.** On every load the app checks the stored id against the people list the server returned (RLS,
    STORY-058). If the id is absent, the app falls back to the own person (the contract's "gone" rule). A stored id never makes the app request a
    profile's data on its own: every health read still goes through RLS with that id, so a stale id returns nothing.
-2. **No name of a person who is no longer listed.** The `person.gone` message ("Asha is not available any more. Showing you.") may use a name only if the
-   app already showed that name **in this session** from a server answer. After a reload, a new sign-in or on another device, the app no longer knows the
-   name, and it must not get it from anywhere: the server never returns the name of a profile the caller cannot see, and the client stores no names.
-   In that case the message uses a nameless string ("The person you chose is not available any more. Showing you."). The design-manager adds that key.
-   It never says why (hidden, withdrawn, left, removed), as the contract already requires.
+2. **No name of a person who is no longer listed.** The `person.gone` message never names the person who is gone. Use one nameless string, for
+   example "The person you chose is not available any more. Showing you." The contract's "Asha is not available any more" needs the old name, and after a
+   reload, a new sign-in or on another device the app could only get that name by storing names or by asking the server for a profile the caller can
+   no longer see. Both are forbidden. The design-manager changes the `person.gone` words (this matches the qa-lead's mutant "reveal the old name in
+   `whose-gone`"). The message never says why the person is gone (hidden, withdrawn, left, removed), as the contract already requires.
 3. **Rows that cannot be chosen are not chosen.** A child waiting for approval and a withdrawn managed adult are listed for the owner and the creator,
    but they are disabled (contract OPEN-2). The server must refuse them as a stored choice too (A, rule 4.3), so a modified client cannot make them the
    default scope.
@@ -51,8 +51,9 @@ Boundaries: browser storage on a shared PC (B1 and B6 in THREAT_MODEL); the clie
 
 ## 3. Storage
 ### Option A (the ruling): stored in the account (MUST if A)
-1. **Migration**, in the slot the team lead assigns, forward-only: two nullable columns on `public.accounts`, each a `uuid references public.profiles (id)
-   on delete set null`, with an index each (so deleting a profile does not scan `accounts`). The Reports choice also needs to say "Everyone". Use a
+1. **Migration**, in the slot the team lead assigns, forward-only: two nullable `uuid` columns on `public.accounts`. Either kind is acceptable: plain
+   columns with no foreign key (the qa-lead's D1), or `references public.profiles (id) on delete set null` with an index each. Rule 2.1 makes a dangling
+   or stale id harmless. A foreign key must never block a profile deletion (STORY-065, STORY-088). The Reports choice also needs to say "Everyone". Use a
    separate boolean or a check that allows exactly one of the two, never a magic uuid. Column names are the backend-engineer's.
 2. **Clients still cannot write `accounts`.** The one write path is a function in the pattern of `set_my_ui_mode`
    (`20261220180000_slice4_ui_mode.sql`): `public.set_my_person_choice(...)` (name is the developer's), `security definer`, `set search_path = ''`, acting on
@@ -79,12 +80,12 @@ Boundaries: browser storage on a shared PC (B1 and B6 in THREAT_MODEL); the clie
 
 ## 4. Tests the qa-lead writes (names carry STORY-058)
 - **UI (both apps, `STORY-058.profile-switcher.test.tsx`):** the list equals the server answer for O, C, M and V (the contract's table). A stored id that
-  is absent from the list falls back to the own person and shows `whose-gone`. After a reload (a fresh render with no session memory) the message has
-  no name: a canary name `CANARY-GONE` is in no rendered text. Disabled rows cannot be chosen.
+  is absent from the list falls back to the own person and shows `whose-gone`, and the gone person's name (a canary `CANARY-GONE`) is in no rendered
+  text. Disabled rows cannot be chosen.
 - **pgTAP (option A), `STORY-058_person_choice.test.sql`:** each role sets a visible person (allowed). Each role sets P_O2 (another family), a random
   uuid, and for M and V P_Y and P_K: all give `not_found` with the same message. O and C setting P_Y or P_K (visible to them, consent not live) give
   `not_found`. `anon` has no EXECUTE. A caller cannot change another account's row: there is no parameter for it, and a direct UPDATE of `accounts` gives
-  42501. Deleting the chosen profile sets the column to null.
+  42501. Deleting a profile that is someone's choice still succeeds.
 - **e2e web:** after a choice, Playwright reads `localStorage`, `sessionStorage`, IndexedDB, Cache Storage, `document.cookie`, `location.href`,
   `history.state` and `document.title`, and finds no person name. With option A it also finds no profile id. With option B, the id is absent after each
   exit path in B.2 (one test per path; the sign-out, delete and refused-refresh paths at least).
@@ -92,6 +93,6 @@ Boundaries: browser storage on a shared PC (B1 and B6 in THREAT_MODEL); the clie
 
 ## 5. What I check at review
 - The migration and function against section 3, `search_path = ''`, the revokes, and that the function answers no profile data.
-- That the list rendered equals the RLS answer (no client-side "add" of a cached person), the fallback path, and the nameless `person.gone` after reload.
+- That the list rendered equals the RLS answer (no client-side "add" of a cached person), the fallback path, and the nameless `person.gone`.
 - On the web, every storage write in `apps/web/src/person/**`, and that no person appears in the URL or the title.
 - On Android, the sheet is in `SECURE_SCREENS` and nothing is persisted.
