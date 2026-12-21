@@ -3,6 +3,7 @@
 // fictional; example.test is a reserved test domain.
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { CONSENT_VERSIONS } from '../../packages/core/src/consent-versions.ts';
 
 export const IDS = {
   owner: '00000000-0000-0000-0000-0000000000a1',
@@ -42,7 +43,7 @@ export const resetSql = () => `
     end if;
   end $$;
   -- STORY-090 (slice 5, S5-B5): test-only. An account created while the harness runs has already read the current disclaimer, so the older flows are not stopped by the "Please read" step.
-  -- The version is the newest published one at the time the account is created (nothing is typed here); until one is published (before the migration) the trigger writes nothing.
+  -- The version is the one the app ships (CONSENT_VERSIONS.disclaimer, imported), if it is published; until it is (before the migration) the trigger writes nothing.
   -- The STORY-090 specs and seeds clear or avoid this themselves.
   -- Scoped: installed only when E2E_ACK_DISCLAIMER is '1' (the browser and Maestro harness set it); otherwise dropped, so the functions int tests, which count consent_records, see the database as before.
   drop trigger if exists e2e_acknowledge_disclaimer on public.accounts;
@@ -52,7 +53,7 @@ export const resetSql = () => `
       create or replace function e2e.acknowledge_disclaimer() returns trigger language plpgsql security definer set search_path = '' as $f$
       declare v text;
       begin
-        select t.text_version into v from public.consent_text_versions t where t.kind = 'disclaimer' and t.published_at <= now() order by t.published_at desc limit 1;
+        select t.text_version into v from public.consent_text_versions t where t.kind = 'disclaimer' and t.text_version = '${(CONSENT_VERSIONS as Record<string, string>).disclaimer}' and t.published_at <= now();
         if v is not null then
           insert into public.consent_records (account_id, kind, capacity, text_version, method) values (new.id, 'disclaimer', 'self', v, 'button');
         end if;

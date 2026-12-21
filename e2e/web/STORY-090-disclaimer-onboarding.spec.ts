@@ -64,7 +64,7 @@ test('STORY-090 a person who has read the current text never meets the step, not
 });
 
 test('STORY-090 a person who read an older wording meets the step again, and the old record stays beside the new one (web)', async ({ page }) => {
-  await db().exec(`${publishSql('disclaimer-aaaaaaa1', 100)} insert into public.consent_records (account_id, kind, capacity, text_version, method) values ('${memberId()}', 'disclaimer', 'self', 'disclaimer-aaaaaaa1', 'button');`);
+  await db().exec(`${publishSql('disclaimer-aaaaaaa1', 8640000)} insert into public.consent_records (account_id, kind, capacity, text_version, method) values ('${memberId()}', 'disclaimer', 'self', 'disclaimer-aaaaaaa1', 'button');`);
   await startSignIn(page);
   await stepReady(page);
   await page.getByTestId('disclaimer-understand').click();
@@ -240,6 +240,7 @@ test('STORY-090 a person who joins through an invite reads CN-4 in the join sequ
   await installStandIn(page);
   const seen = await watchStep(page);
   await page.goto(inviteUrl(token));
+  await page.getByTestId('invite-join').click();
   await acceptConsent(page);
   await completeAboutYou(page);
   if (await page.getByTestId('look-screen').isVisible().catch(() => false)) { await page.getByTestId('look-choice-standard').check(); await page.getByTestId('look-submit').click(); }

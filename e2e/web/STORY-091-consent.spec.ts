@@ -111,6 +111,6 @@ test.describe('STORY-091 consent screens before sign-in (web)', () => {
     await completeAboutYou(page); // STORY-100: FS-1 comes first after joining
     await expect(page.getByTestId('home-title')).toBeVisible();
     expect(google.calls()).toBe(1);
-    expect(await db().rows(`select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${sister}'`)).toEqual([['2']]);
+    expect(await db().rows(`select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${sister}' and c.kind <> 'disclaimer'`)).toEqual([['2']]);
   });
 });
