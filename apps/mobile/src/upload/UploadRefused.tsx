@@ -21,7 +21,7 @@ export function UploadRefused(p: UploadRefusedProps) {
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </>}
     >
-      <Title error testID="upload-refused">{large ? t('upload.tooLargeTitle') : t('upload.refusedTitle')}</Title>
+      <Title focus error testID="upload-refused">{large ? t('upload.tooLargeTitle') : t('upload.refusedTitle')}</Title>
       <Body testID="upload-refused-body">{body}</Body>
     </UploadFrame>
   );

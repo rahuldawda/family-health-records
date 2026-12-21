@@ -39,7 +39,7 @@ export function UploadPersonScreen(p: UploadPersonProps) {
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </>}
     >
-      <Title testID="upload-person-title">{t('upload.personTitle')}</Title>
+      <Title focus testID="upload-person-title">{t('upload.personTitle')}</Title>
       {p.people.map((x) => {
         const blocked = limited && x.id !== p.onlyId;
         const off = x.waiting === true || blocked;

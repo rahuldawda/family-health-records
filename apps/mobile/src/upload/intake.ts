@@ -82,3 +82,22 @@ export function createIntake(o: { native: IntakeNative; packageName: string; max
 export async function withIntake<T>(intake: Intake, run: () => Promise<T>): Promise<T> {
   try { return await run(); } finally { await intake.endJob(); }
 }
+
+export type CopiedFile = Extract<IntakeAnswer, { ok: true }>;
+/**
+ * Copies several picks, one by one, against ONE total cap (security L-A7-2): each copy gets only what is left of the cap, a running total is kept, and as soon as a copy is refused or the total would pass the cap every
+ * copy made so far in this call is removed and the refusal is returned, so many photos can never fill the phone before the check. `already` is the size of the copies held before this call.
+ */
+export async function copyMany(intake: Intake, uris: readonly string[], cap: number | null, already = 0): Promise<{ ok: true; copies: CopiedFile[] } | { ok: false; code: IntakeRefusal }> {
+  const made: CopiedFile[] = []; let total = already;
+  const undo = async () => { for (const m of made) await m.discard(); };
+  for (const uri of uris) {
+    const left = cap === null ? null : cap - total;
+    if (left !== null && left < 1) { await undo(); return { ok: false, code: 'too_large' }; }
+    const a = await intake.copy(uri, left);
+    if (!a.ok) { await undo(); return { ok: false, code: a.code }; }
+    made.push(a); total += a.file.size;
+    if (cap !== null && total > cap) { await undo(); return { ok: false, code: 'too_large' }; }
+  }
+  return { ok: true, copies: made };
+}

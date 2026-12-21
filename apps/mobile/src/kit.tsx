@@ -1,10 +1,11 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, useColorScheme, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
+import { focusNode } from './upload/focus.ts';
 
 // tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
 const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
@@ -66,13 +67,15 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
   );
 }
 
-export function Title({ children, testID, error }: { children: ReactNode; testID?: string; error?: boolean }) {
+export function Title({ children, testID, error, focus }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean }) {
   const c = useColors();
   const sc = useScale();
+  const ref = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text accessibilityRole="header" testID={testID} style={[styles.title, styles.flex, sc.title, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.title, styles.flex, sc.title, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }
@@ -226,14 +229,20 @@ const styles = StyleSheet.create({
 });
 
 /** A snackbar with Undo: 8 seconds, then it goes. Sits above the bottom bar. */
-export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string }) {
+/** How long a note stays: 8 seconds, 15 with TalkBack on (NAVIGATION). */
+export function useSnackbarMs(): number {
+  const [reader, setReader] = useState(false);
+  useEffect(() => { let live = true; void AccessibilityInfo.isScreenReaderEnabled().then((on) => { if (live) setReader(on); }).catch(() => undefined); return () => { live = false; }; }, []);
+  return reader ? 15000 : 8000;
+}
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durationMs = 8000 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; durationMs?: number }) {
   const c = useColors();
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
   useEffect(() => {
-    const id = setTimeout(() => done.current(), 8000);
+    const id = setTimeout(() => done.current(), durationMs);
     return () => clearTimeout(id);
-  }, [message]);
+  }, [message, durationMs]);
   return (
     <View style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
       <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>

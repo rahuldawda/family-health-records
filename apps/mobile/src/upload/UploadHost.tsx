@@ -2,15 +2,17 @@
 // (the web's); this holds the screens, the picker hand-off, the cleanup of every copy and who may add. A picked file is copied by the intake into the app's own folder and judged by its bytes; it is read once, and every copy is
 // removed at the end of the job: saved, cancelled, refused, failed, left, or signed out. Nothing of a file is logged. The lock covers the picker: this host is unmounted by the lock screen and ends its job when it goes.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler } from 'react-native';
+import { AccessibilityInfo, BackHandler, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, assemblePhotos, buildFamily, prepareUpload, todayInIndia, type FamilyApi, type FamilyView, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
 import { afterPicker, pickFiles, uploadScreenFor, type UploadPhase } from './picker.ts';
+import { removeAt, restore, type Removed } from './page-undo.ts';
+import { PageRemovedNote } from './UploadNotes.tsx';
 import { phoneNative, type PhoneNative } from './nativeUpload.ts';
-import type { IntakeFile } from './intake.ts';
+import { copyMany, type IntakeFile } from './intake.ts';
 import { UploadPages, type UploadPage } from './UploadPages.tsx';
 import { UploadPersonScreen } from './UploadPersonScreen.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
@@ -28,13 +30,15 @@ type Phase =
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable', empty: 'unreadable' };
 
-export interface AddReportEntry { canAdd: boolean; onOpen: () => void }
+export interface AddReportEntry { canAdd: boolean; onOpen: () => void; /** Changes each time the flow closes: the button takes TalkBack focus back. */ focusKey: number }
 export interface UploadHostProps {
   api: FamilyApi;
   token: () => Promise<string | null>;
   online: boolean;
   look?: Scale;
   /** Called with the name of the screen the flow is on (for FLAG_SECURE: all of them are secure), or null when the flow is closed. */
+  /** True while a report is being added (the lock uses it to tell Home that one was dropped). */
+  onActive?: (active: boolean) => void;
   onScreen?: (name: ReturnType<typeof uploadScreenFor> | null) => void;
   /** The native side; given only by tests. */
   native?: () => PhoneNative;
@@ -57,7 +61,9 @@ export function UploadHost(p: UploadHostProps) {
   const getNative = p.native ?? phoneNative;
   // a build without the native module (an old dev build, a test) simply has no way in: Home is drawn without the button
   const native = useMemo<PhoneNative | null>(() => { try { return getNative(); } catch { return null; } }, [getNative]);
-  const { api, token, online, onScreen } = p;
+  const { api, token, online, onScreen, onActive } = p;
+  const [focusKey, setFocusKey] = useState(0);
+  const [undo, setUndo] = useState<{ removed: Removed<Copy>; n: number } | null>(null);
   const up = useMemo(() => (native ? native.upload({ api, token }) : null), [native, api, token]);
 
   // who the person is and who they may add for
@@ -75,12 +81,14 @@ export function UploadHost(p: UploadHostProps) {
   // every copy goes when the flow ends or this host is left (the lock screen, a sign-out): the job ends, the engines' temporary copies are swept
   const cleanup = useCallback(async () => { if (!native) return; await native.intake.endJob(); await native.sweepEngineTemps(); }, [native]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cancelled.current = true; void cleanup(); void native?.stopEngines().catch(() => undefined); }; }, [cleanup, native]);
+  const flowOpen = phase.k !== 'closed' && phase.k !== 'saved' && phase.k !== 'refused';
+  useEffect(() => { onActive?.(flowOpen); }, [flowOpen, onActive]); // no call on unmount: the lock reads the last value
   useEffect(() => { const k = PHASE_OF[phase.k]; onScreen?.(k ? uploadScreenFor(k) : null); }, [phase.k, onScreen]);
 
   const close = useCallback(() => {
     cancelled.current = true;
     void native?.stopEngines().catch(() => undefined);
-    void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setPhase({ k: 'closed' }); } });
+    void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setUndo(null); setPhase({ k: 'closed' }); setFocusKey((n) => n + 1); } });
   }, [cleanup, native]);
 
   /** A refusal: the copies are gone before the screen shows (security R3). */
@@ -137,14 +145,12 @@ export function UploadHost(p: UploadHostProps) {
     const step = afterPicker({ locked: false, picked });
     if (step.next === 'cancelled') { if (keep.length > 0) setPhase({ k: 'pages', open: null }); else close(); return; }
     if (!picked.ok) { refuse('unreadable'); return; }
-    const added: Copy[] = [];
-    for (const uri of picked.uris) {
-      const a = await native.intake.copy(uri, DEFAULT_LIMITS.maxInputBytes);
-      if (!alive.current) { void cleanup(); return; }
-      if (!a.ok) { refuse(a.code); return; }
-      if (kind === 'photos' && a.file.type === 'application/pdf') { await a.discard(); refuse('unsupported_type'); return; }
-      added.push({ id: `c${nextId.current++}`, file: a.file, src: native.intake.srcOf(a.file), discard: a.discard });
-    }
+    // all the picks against one total cap, with a running total: the first one that passes it stops the copying and removes what was copied (security L-A7-2)
+    const many = await copyMany(native.intake, picked.uris, DEFAULT_LIMITS.maxInputBytes, keep.reduce((n, c) => n + c.file.size, 0));
+    if (!alive.current) { void cleanup(); return; }
+    if (!many.ok) { refuse(many.code); return; }
+    if (kind === 'photos' && many.copies.some((a) => a.file.type === 'application/pdf')) { for (const a of many.copies) await a.discard(); refuse('unsupported_type'); return; }
+    const added: Copy[] = many.copies.map((a) => ({ id: `c${nextId.current++}`, file: a.file, src: native.intake.srcOf(a.file), discard: a.discard }));
     const all = [...keep, ...added];
     if (all.length > DEFAULT_LIMITS.maxPages) { refuse('too_many_pages'); return; }
     setCopies(all);
@@ -167,26 +173,37 @@ export function UploadHost(p: UploadHostProps) {
     setPhase({ k: 'pages', open: null });
     void AccessibilityInfo.announceForAccessibility(t('upload.pageMoved', { n, to }));
   };
-  const entry: AddReportEntry = { canAdd, onOpen: openSheet };
+  const entry: AddReportEntry = { canAdd, onOpen: openSheet, focusKey };
   const who = people.find((x) => x.id === chosen)?.name ?? '';
 
   if (phase.k === 'pages') {
     const first = copies.find((c) => c.src)?.src ?? '';
     const dir = first.startsWith('file://') ? first.slice('file://'.length, first.lastIndexOf('/')) : '/';
     const pages: UploadPage[] = copies.map((c) => ({ id: c.id, src: c.src ?? '', state: c.src ? undefined : 'failed' }));
-    return (
+    const page = (
       <UploadPages
         pages={pages} openPage={phase.open} look={p.look} privateDir={dir}
         onOpen={(n) => setPhase({ k: 'pages', open: n >= 1 ? n : null })}
         onMoveEarlier={(n) => movePage(n, n - 1)} onMoveLater={(n) => movePage(n, n + 1)}
         onDelete={(n) => {
-          const gone = copies[n - 1]; if (!gone) return;
-          void gone.discard();
-          const rest = copies.filter((c) => c !== gone); setCopies(rest);
-          if (rest.length === 0) close(); else setPhase({ k: 'pages', open: null });
+          // the page leaves the list now; its copy is kept for Undo until the note ends, the flow closes or Done is pressed (then every copy goes)
+          if (undo) void undo.removed.item.discard();
+          const { rest, removed } = removeAt(copies, n); if (!removed) return;
+          setCopies(rest); setUndo({ removed, n }); setPhase({ k: 'pages', open: null });
         }}
-        onAddPage={() => void pick('photos', copies)} onDone={() => continueFrom(copies)}
+        onAddPage={() => void pick('photos', copies)} onDone={() => { if (copies.length === 0) return; if (undo) { void undo.removed.item.discard(); setUndo(null); } continueFrom(copies); }}
       />
+    );
+    return (
+      <View style={{ flex: 1 }}>
+        {page}
+        {undo ? (
+          <PageRemovedNote
+            n={undo.n} onUndo={() => { setCopies((cur) => restore(cur, undo.removed)); setUndo(null); }}
+            onDismiss={() => { void undo.removed.item.discard(); setUndo(null); if (copies.length === 0) close(); }}
+          />
+        ) : null}
+      </View>
     );
   }
   if (phase.k === 'person') {
@@ -200,7 +217,7 @@ export function UploadHost(p: UploadHostProps) {
   if (phase.k === 'working') {
     return (
       <UploadFrame look={p.look} footer={<Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={close} />}>
-        <Title testID="upload-working-title">{t('upload.chooseTitle')}</Title>
+        <Title focus testID="upload-working-title">{t('upload.chooseTitle')}</Title>
         <Body testID="upload-progress" live>{t('upload.working')}</Body>
       </UploadFrame>
     );

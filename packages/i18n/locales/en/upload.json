@@ -71,6 +71,8 @@
     "savedTo": "Saved to {{name}}'s reports.",
     "heicPhone": "This photo is in a format the app cannot add (HEIC). Take a screenshot of the photo, then add the screenshot.",
     "offlineSavePhone": "Needs a connection to save. If you leave this screen, you will need to choose the file again.",
-    "chooseFirst": "Choose a person to continue."
+    "chooseFirst": "Choose a person to continue.",
+    "pageRemoved": "Page {{n}} removed.",
+    "droppedByLock": "The report you were adding was not saved. Add it again."
   }
 }

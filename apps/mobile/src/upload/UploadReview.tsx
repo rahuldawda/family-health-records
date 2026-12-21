@@ -30,7 +30,7 @@ export function UploadReview(p: UploadReviewProps) {
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </>}
     >
-      <Title testID="upload-review-title">{t('upload.readyTitle')}</Title>
+      <Title focus testID="upload-review-title">{t('upload.readyTitle')}</Title>
       <Body testID="upload-person-line">{t('upload.personLine', { name: p.person })}</Body>
       {r.kind === 'made_smaller' ? <Body testID="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</Body> : null}
       {r.kind === 'not_optimised' ? <View><Body testID="upload-not-optimised">{t('upload.notOptimised')}</Body></View> : null}

@@ -8,7 +8,7 @@ export function UploadSaved({ result, personName, look, onDone }: { result: Uplo
   const { t } = useTranslation();
   return (
     <UploadFrame look={look} footer={<Button kind="primary" testID="upload-done" label={t('upload.done')} onPress={onDone} />}>
-      <Title testID="upload-saved">{t('upload.saved')}</Title>
+      <Title focus testID="upload-saved">{t('upload.saved')}</Title>
       <Body testID="upload-saved-to">{t('upload.savedTo', { name: personName })}</Body>
       {result.kind === 'photo' || result.hasText === false ? <Body testID="upload-values-not-read">{t('upload.savedNotRead')}</Body> : null}
       {result.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.removedPages', { count: result.removedPages })}</Body> : null}

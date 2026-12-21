@@ -4,6 +4,9 @@ type Sweeper = { sweepEngineTemps(): Promise<void> };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const loadNative = (): Sweeper => require('../modules/fhr-pdf/native.ts') as Sweeper;
 
+let last: Promise<void> = Promise.resolve();
 export function sweepEngineTemps(load: () => Sweeper = loadNative): void {
-  try { void load().sweepEngineTemps(); } catch { /* nothing to sweep */ }
+  last = (async () => { try { await load().sweepEngineTemps(); } catch { /* nothing to sweep */ } })();
 }
+/** Settles when the last sweep has finished (never rejects): sign-out waits for it before the sign-in screen draws (security L-A7-1). */
+export const sweepSettled = (): Promise<void> => last;

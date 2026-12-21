@@ -41,14 +41,14 @@ export function UploadPages(p: UploadPagesProps) {
       look={p.look} testID="upload-pages"
       footer={<Button kind="primary" testID="upload-pages-done" label={t('upload.done')} onPress={p.onDone} />}
     >
-      <Title testID="upload-pages-title">{t('upload.pagesTitle')}</Title>
+      <Title focus testID="upload-pages-title">{t('upload.pagesTitle')}</Title>
       <View style={styles.grid}>
         {p.pages.map((page, i) => <Tile key={page.id} n={i + 1} total={total} page={page} privateDir={p.privateDir} wide={wide} onOpen={() => p.onOpen(i + 1)} />)}
       </View>
       <Button kind="outlined" testID="upload-add-page" label={t('upload.addPage')} onPress={p.onAddPage} />
       {open !== null && open >= 1 && open <= total ? (
         <Sheet onClose={() => p.onOpen(0)}>
-          <Title>{t('upload.pageLabel', { n: open })}</Title>
+          <Title focus>{t('upload.pageLabel', { n: open })}</Title>
           {open > 1 ? <Button kind="outlined" testID="upload-page-earlier" label={t('upload.earlier')} onPress={() => p.onMoveEarlier(open)} /> : null}
           {open < total ? <Button kind="outlined" testID="upload-page-later" label={t('upload.later')} onPress={() => p.onMoveLater(open)} /> : null}
           <Button kind="outlined" danger testID="upload-page-delete" label={t('upload.deletePage')} onPress={() => p.onDelete(open)} />

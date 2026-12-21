@@ -11,7 +11,7 @@ import {
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log } from '@fhr/core';
-import { sweepEngineTemps } from './engine-temps.ts';
+import { sweepEngineTemps, sweepSettled } from './engine-temps.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -22,6 +22,7 @@ import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { UploadHost } from './upload/UploadHost.tsx';
+import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import type { CalmTabName } from './CalmShell.tsx';
@@ -102,6 +103,9 @@ export function AppRoot() {
   const [, setTick] = useState(0);
   const bump = () => setTick((n) => n + 1);
   const [lockProblem, setLockProblem] = useState<'no_screen_lock' | 'failed' | null>(null);
+  const [sweeping, setSweeping] = useState(false); // after a sign-out: nothing draws until the picked-file copies are gone
+  const [dropped, setDropped] = useState(false); // the lock ended a report being added: Home says so once
+  const flowActive = useRef(false);
   const [explain, setExplain] = useState<LockExplain>(null);
   const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
   // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
@@ -125,6 +129,8 @@ export function AppRoot() {
   const preview: PreviewValue | null = invite.value;
   const snap = lock?.snapshot();
   const locked = signedIn && (snap?.locked ?? true);
+  // The lock ends a report that was being added (the host goes, every copy goes with it): after unlock Home says it was not saved, once.
+  useEffect(() => { if (locked && flowActive.current) { flowActive.current = false; setDropped(true); } }, [locked]);
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
@@ -253,7 +259,7 @@ export function AppRoot() {
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5).
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); setSweeping(true); void sweepSettled().then(() => setSweeping(false)); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp]);
@@ -445,7 +451,7 @@ export function AppRoot() {
     return <EnginesSelfTest />;
   }
   if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && crash) throw crash;
-  if (screen === 'boot' || !lock) return null;
+  if (screen === 'boot' || !lock || sweeping) return null;
   if (isSecureScreen(effective) && !windowSecure) return null;
 
   let body;
@@ -535,7 +541,7 @@ export function AppRoot() {
   } else {
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
-      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode}>
+      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a) => { flowActive.current = a; }}>
         {(entry) => look.mode === 'calm'
           ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} addReport={entry} />
           : <WithTabs current="home" go={setScreen}><HomeScreen addReport={entry} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>}
@@ -545,6 +551,7 @@ export function AppRoot() {
 
   return (
     <>
+      {dropped && !locked && screen === 'home' ? <DroppedNote onDismiss={() => setDropped(false)} /> : null}
       {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }} /> : null}
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
       <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
