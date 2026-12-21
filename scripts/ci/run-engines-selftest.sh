@@ -10,7 +10,18 @@ APP_ID="dev.fhr.app"
 mkdir -p "$(dirname "${ENGINES_REPORT}")"
 
 adb install -r "${APK_PATH}"
-timeout 900 maestro test --format junit --output "${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml" e2e/mobile/STORY-006-android-engines.yaml
+JUNIT="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml"
+rc=0
+timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug" e2e/mobile/STORY-006-android-engines.yaml || rc=$?
+if [ "${rc}" -ne 0 ]; then
+  # Synthetic files only, no real data: say why the flow failed (what Maestro reports, whether the link resolves, what the app logged as fatal).
+  echo "--- maestro junit"; head -c 4000 "${JUNIT}" 2> /dev/null || true
+  echo "--- which activity the self-test link resolves to"
+  adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "fhr-e2e://engines-selftest" 2>&1 | tr -d '\r' || true
+  echo "--- crash buffer"; adb logcat -d -b crash -t 80 2>&1 | tr -d '\r' | cut -c1-300 || true
+  echo "--- app log (errors)"; adb logcat -d -t 400 '*:E' 2>&1 | tr -d '\r' | grep -E "dev.fhr|ReactNative|ReactNativeJS|Hermes|FhrPdf|AndroidRuntime" | cut -c1-300 | tail -60 || true
+  exit "${rc}"
+fi
 
 adb root
 adb wait-for-device
