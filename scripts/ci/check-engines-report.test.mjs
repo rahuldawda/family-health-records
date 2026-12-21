@@ -30,7 +30,7 @@ const good = () => ({
       { name: 'flate-bomb', decision: 'refuse', reason: 'too_large', pageCount: 0, pageKeys: [], forbiddenNames: [], canaryPresent: false },
     ],
     timing: { fivePageMs: 4000, twoHundredPageMs: 30000, capFiresMs: 50000, longestJsBlockMs: 900, anr: false },
-    memory: { capFilePssIncreaseMb: 200, oom: false, lowMemoryKill: false },
+    memory: { capFilePssIncreaseMb: 200, capFilePssRunsMb: [180, 200, 220], oom: false, lowMemoryKill: false },
     caps: [{ name: 'flate-bomb', refused: true, ms: 3000, appAlive: true, stored: false }, { name: 'many-objects', refused: true, ms: 4000, appAlive: true, stored: false }],
   },
   expected: { fixtures: { 'clean-3': { decision: 'accept', pageCount: 3, pageKeys: KEYS }, 'hostile-e1': { decision: 'accept', pageCount: 2, pageKeys: KEYS }, encrypted: { decision: 'refuse', reason: 'encrypted' }, 'flate-bomb': { decision: 'refuse', reason: 'too_large' } } },
@@ -115,8 +115,17 @@ test('H3: the longest JS-thread block is bounded for the whole run, for every fi
 test('H4: no out-of-memory, no low-memory kill, and the PSS increase at the cap-size file within the threshold', () => {
   fails((d) => { d.report.memory.oom = true; }, 'H4');
   fails((d) => { d.report.memory.lowMemoryKill = true; }, 'H4');
-  fails((d) => { d.report.memory.capFilePssIncreaseMb = 401; }, 'H4');
-  assert.equal(run((d) => { d.report.memory.capFilePssIncreaseMb = 400; }).status, 0);
+  const pss = (...runs) => (d) => { d.report.memory.capFilePssRunsMb = runs; d.report.memory.capFilePssIncreaseMb = [...runs].sort((a, b) => a - b)[1]; };
+  fails(pss(401, 401, 401), 'H4');
+  fails(pss(100, 401, 900), 'H4'); // the median is what is bounded
+  assert.equal(run(pss(100, 400, 900)).status, 0, 'a median of exactly the limit passes, whatever the highest run');
+  assert.equal(run(pss(300, 100, 200)).status, 0, 'the runs need not be sorted');
+  // the median must be checkable: three numbers, and the figure is their median
+  fails((d) => { delete d.report.memory.capFilePssRunsMb; }, 'H4');
+  fails((d) => { d.report.memory.capFilePssRunsMb = [100, 200]; }, 'H4');
+  fails((d) => { d.report.memory.capFilePssRunsMb = [100, 200, 300, 400]; }, 'H4');
+  fails((d) => { d.report.memory.capFilePssRunsMb = [100, '200', 300]; }, 'H4');
+  fails((d) => { d.report.memory.capFilePssRunsMb = [100, 200, 300]; d.report.memory.capFilePssIncreaseMb = 150; }, 'H4');
 });
 
 test('H5: every cap case is refused within the time, the app stays alive, and nothing is stored; at least the Flate bomb and a many-objects file are in the report', () => {

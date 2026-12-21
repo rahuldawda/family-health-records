@@ -74,6 +74,9 @@ export function checkReport(report, expected, thr, { allowProvisional = false } 
   if (m.oom !== false) f('H4', 'out of memory happened, or was not recorded');
   if (m.lowMemoryKill !== false) f('H4', 'a low-memory kill happened, or was not recorded');
   if (!num(m.capFilePssIncreaseMb) || m.capFilePssIncreaseMb > thr.h4?.maxPssIncreaseMb) f('H4', `PSS rose by ${m.capFilePssIncreaseMb} MB at the cap-size file, limit ${thr.h4?.maxPssIncreaseMb} MB (emulator)`);
+  const runs = m.capFilePssRunsMb;
+  if (!Array.isArray(runs) || runs.length !== 3 || !runs.every(num)) f('H4', 'the three settled PSS runs (memory.capFilePssRunsMb) are missing, not three, or not numbers');
+  else if (m.capFilePssIncreaseMb !== [...runs].sort((a, b) => a - b)[1]) f('H4', `the reported PSS increase ${m.capFilePssIncreaseMb} MB is not the median of its three runs (${runs.join(', ')} MB)`);
   const caps = Array.isArray(report.caps) ? report.caps : [];
   for (const need of ['flate-bomb', 'many-objects']) if (!caps.some((c) => c.name === need)) f('H5', `cap case ${need} is missing from the report`);
   for (const c of caps) {
