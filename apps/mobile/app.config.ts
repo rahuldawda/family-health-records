@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 import withE2eNetwork from './plugins/with-e2e-network.ts';
+import withE2eDbSelfcheck from './plugins/with-e2e-db-selfcheck.ts';
 import withDataExtractionRules from './plugins/with-data-extraction-rules.ts';
 import withDialQuery from './plugins/with-dial-query.ts';
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
@@ -84,4 +85,4 @@ const config: ExpoConfig = {
 };
 
 // Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
-export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withE2eNetwork(config) : config;
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withE2eDbSelfcheck(withE2eNetwork(config)) : config;

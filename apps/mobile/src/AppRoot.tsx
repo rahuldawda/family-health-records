@@ -113,6 +113,8 @@ export function AppRoot() {
   useEffect(() => { let live = true; void offlineRuntime.then((rt) => { if (live && rt) setEmergencyStore(rt.store); }); return () => { live = false; }; }, []);
   // E2E build only: set by fhr-e2e://crash, thrown on the next render, so the outermost ErrorBoundary shows its screen (it is a fresh component after "Try again", so the crash is one shot).
   const [crash, setCrash] = useState<Error | null>(null);
+  // E2E build only: set by fhr-e2e://db-selfcheck (STORY-051 R1.3): 'pass' or 'fail', drawn as an empty marker with a test id.
+  const [selfCheck, setSelfCheck] = useState<'pass' | 'fail' | null>(null);
   const exportBack = useRef<(() => boolean) | null>(null);
   // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -180,6 +182,12 @@ export function AppRoot() {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const crashLink = (require('./crash-link.ts') as typeof import('./crash-link.ts')).parseCrashLink(url);
       if (crashLink) { setCrash(crashLink); return; }
+    }
+    if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.replace(/\/+$/, '') === 'fhr-e2e://db-selfcheck') {
+      // STORY-051 R1.3 (E2E build only): the app reopens its own offline database with the stored key (must open) and a random key (must fail). The answer is one word; no key, path or card text leaves the check.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      void (require('./offline/db-selfcheck-device.ts') as typeof import('./offline/db-selfcheck-device.ts')).dbSelfCheck().then(setSelfCheck);
+      return;
     }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -563,6 +571,7 @@ export function AppRoot() {
         {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
         <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || (screen === 'family' && leaveFromSettings)) ? 'calm' : 'standard'}>{body}</ScaleProvider>
       </View>
+      {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );
 }
