@@ -439,6 +439,19 @@ apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
 docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
 docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
 
+# S5-B2 emergency card (STORY-050)
+backend/supabase/tests/STORY-050_emergency_card.test.sql
+backend/supabase/tests/STORY-050_emergency_card_purge.test.sql
+packages/core/test/STORY-050.emergency-card.test.ts
+packages/core/test/STORY-050.emergency-export.test.ts
+apps/web/test/STORY-050.emergency-card-form.test.tsx
+apps/mobile/test/STORY-050.emergency-card-form.test.tsx
+
+# S5-B2 emergency card limits and log (STORY-050)
+backend/supabase/tests/STORY-050_emergency_card_limits.test.sql
+
+# S5-B2 emergency edit log actor (STORY-050)
+backend/supabase/tests/STORY-050_emergency_card_actor.test.sql
 # S4-10 record consent again (STORY-088 AC12)
 backend/supabase/tests/STORY-088_record_consent_again.test.sql
 docs/testing/s4/amend-s4-10-race-deterministic.mjs
@@ -452,3 +465,5 @@ docs/testing/s4/amend-s4-10-c9-keys.mjs
 docs/testing/s4/amend-s4-10-time-managed.mjs
 docs/testing/s4/amend-s4-10-seed-backdate.mjs
 docs/testing/s5-protected-amendments/amend-001-csp-source.mjs
+docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
+docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs
