@@ -45,7 +45,7 @@ android {
 tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(fetchPdfium) }
 tasks.matching { it.name.endsWith('JniLibFolders') || it.name.endsWith('Assets') }.configureEach { dependsOn(fetchPdfium) }
 
-// The binding 2.0.3 is compiled with Kotlin 2.4 metadata; Expo SDK 58's Kotlin plugin is 2.2.0 and refuses to read it (CI run 50699947409). The module's own Kotlin uses only plain classes and functions of the
+// TEMPORARY, must go before merge (team lead's call): the binding 2.0.2 and 2.0.3 (pdfiumandroid-api and pdfiumandroid-core) are compiled with Kotlin 2.4 metadata (kotlin_module version 2.4.0); Expo SDK 58's Kotlin plugin is 2.2.0 and refuses to read it (CI run 50699947409). The module's own Kotlin uses only plain classes and functions of the
 // binding, so the compiler is told to read the newer metadata for this module. UNVERIFIED beyond that: the build and the emulator self-test show whether it holds.
 tasks.configureEach { task ->
   if (task.name.startsWith('compile') && task.name.endsWith('Kotlin')) task.compilerOptions.freeCompilerArgs.add('-Xskip-metadata-version-check')

@@ -19,8 +19,12 @@ if [ "${rc}" -ne 0 ]; then
   echo "--- which activity the self-test link resolves to"
   adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "fhr-e2e://engines-selftest" 2>&1 | tr -d '\r' || true
   echo "--- last stage the self-test reached (files/engines-report.json while it runs)"; adb root > /dev/null 2>&1 || true; adb wait-for-device; adb shell cat "/data/data/${APP_ID}/files/engines-report.json" 2>&1 | head -c 1500 || true; echo
+  echo "--- is the app running, and what is on the screen (ids and texts of the view hierarchy)"
+  adb shell pidof "${APP_ID}" 2>&1 | tr -d '\r' || true
+  adb shell uiautomator dump /sdcard/fhr-ui.xml > /dev/null 2>&1 || true
+  adb shell cat /sdcard/fhr-ui.xml 2>/dev/null | grep -o 'resource-id="[^"]*"\|text="[^"]*"\|package="[^"]*"' | sort -u | head -40 || true
   echo "--- crash buffer"; adb logcat -d -b crash -t 80 2>&1 | tr -d '\r' | cut -c1-300 || true
-  echo "--- app log (errors)"; adb logcat -d -t 400 '*:E' 2>&1 | tr -d '\r' | grep -E "dev.fhr|ReactNative|ReactNativeJS|Hermes|FhrPdf|AndroidRuntime|pdfium" | cut -c1-300 | tail -60 || true
+  echo "--- app log (errors)"; adb logcat -d -t 3000 2>&1 | tr -d '\r' | grep -E "dev.fhr|ReactNativeJS|FhrPdf|AndroidRuntime|DEBUG|Hermes" | cut -c1-300 | tail -60 || true
   exit "${rc}"
 fi
 

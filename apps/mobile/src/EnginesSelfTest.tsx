@@ -7,9 +7,11 @@ export function EnginesSelfTest() {
   const [state, setState] = useState<'running' | 'done' | 'failed'>('running');
   useEffect(() => {
     let live = true;
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { runSelfTest } = require('../modules/fhr-pdf/selftest.ts') as typeof import('../modules/fhr-pdf/selftest.ts');
-    runSelfTest().then(() => { if (live) setState('done'); }, () => { if (live) setState('failed'); });
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { runSelfTest } = require('../modules/fhr-pdf/selftest.ts') as typeof import('../modules/fhr-pdf/selftest.ts');
+      runSelfTest().then(() => { if (live) setState('done'); }, () => { if (live) setState('failed'); });
+    } catch { setState('failed'); } // a module that cannot even load must show as failed, not as a screen that never finishes
     return () => { live = false; };
   }, []);
   return (
