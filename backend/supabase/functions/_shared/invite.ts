@@ -2,17 +2,9 @@
 // value (token, ID token, nonce, address, email) is ever written anywhere unhashed.
 import { rpc } from './rest.ts';
 
-// The callers are the app's web origin and the Android app, with bearer tokens in headers (no cookies), so any origin may read the answer.
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
-  'access-control-allow-methods': 'POST, OPTIONS',
-};
+import { fail, preflight, reply } from './cors.ts';
 
-export const reply = (status: number, body: unknown): Response =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...CORS } });
-export const fail = (status: number, code: string): Response => reply(status, { error: code });
-export const preflight = (): Response => new Response(null, { status: 204, headers: CORS });
+export { fail, preflight, reply };
 
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');

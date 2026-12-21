@@ -15,7 +15,8 @@
     "deletion.done",
     "deletion.failures",
     "render_failed",
-    "handler_failed"
+    "handler_failed",
+    "uncaught"
   ],
   "errorCodes": [
     "ok",

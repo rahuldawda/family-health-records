@@ -1,7 +1,8 @@
 // STORY-096 AC4 and AC6: what an Edge Function answers, and logs, when a handler fails. A database error reaches the client as a status and a CODE only: the message, details and hint of
 // a PostgreSQL error can hold record values ("duplicate key ... (full_name)=(...)"), so none of them is ever read into an answer or a log line. Pure: no Deno global, no console, no network.
 // The table: 23505 and 23503 conflict 409. 23502, 23514, 22P02, 22001, 22003 and 22007 bad_request 400. 42501 forbidden 403. 40001 and 40P01 service_unavailable 503.
-// P0001 (our own `raise exception 'owner_must_transfer'`): the message IS the code when it has the shape [a-z][a-z0-9_]{0,63}, status 409, else server_error. Everything else is server_error 500.
+// P0001 (our own `raise exception 'owner_must_transfer'`): the message IS the code when it is one of OWN_CODES, status 409, else server_error. The answer carries the CORS headers of every other reply, so a browser can read the code. Everything else is server_error 500.
+import { reply } from './cors.ts';
 import { logHandlerFailure } from './log.ts';
 
 const DB_TABLE: Record<string, { status: number; error: string }> = {
@@ -11,7 +12,15 @@ const DB_TABLE: Record<string, { status: number; error: string }> = {
   '42501': { status: 403, error: 'forbidden' },
   '40001': { status: 503, error: 'service_unavailable' }, '40P01': { status: 503, error: 'service_unavailable' },
 };
-const OWN_CODE = /^[a-z][a-z0-9_]{0,63}$/;
+/** The codes our own `raise exception '<code>'` statements use (P0001), the keys of DB_STATUS in authed.ts and the words the migrations raise. Only these pass to a client and a log: any other P0001 text is `server_error`.
+ *  A test reads the migrations and fails when one raises a word that is not here, so the list cannot drift. */
+export const OWN_CODES: ReadonlySet<string> = new Set([
+  'adult_not_confirmed', 'already_member', 'already_saved', 'bad_request', 'cancel_window_closed', 'claim_expired', 'claim_mismatch', 'consent_missing', 'date_of_birth_in_future',
+  'deletion_open', 'deployment_full', 'forbidden', 'handover_invalid', 'invalid_date', 'invalid_email', 'invalid_name', 'invalid_now', 'invalid_provider', 'invalid_relationship',
+  'invalid_role', 'invalid_target', 'invalid_ui_mode', 'invite_expired', 'invite_not_allowed', 'invite_unusable', 'invite_used', 'managed_profiles_remain', 'move_failed',
+  'not_allowed', 'not_found', 'not_pending', 'not_withdrawn', 'owner_exists', 'owner_must_transfer', 'rate_limited', 'relationship_not_allowed', 'restore_expired',
+  'too_many_open_invites', 'too_many_profiles', 'unauthorized', 'under_18', 'undo_expired',
+]);
 const SERVER_ERROR = { status: 500, body: { error: 'server_error' } } as const;
 
 /** An OWN data property that is a string, or undefined. A getter, a proxy or an inherited property is never run or read. */
@@ -32,7 +41,7 @@ export function errorResponseFor(err: unknown): { status: number; body: { error:
   if (hit) return { status: hit.status, body: { error: hit.error } };
   if (code === 'P0001') {
     const message = ownString(err, 'message');
-    if (message !== undefined && OWN_CODE.test(message)) return { status: 409, body: { error: message } };
+    if (message !== undefined && OWN_CODES.has(message)) return { status: 409, body: { error: message } };
   }
   return { ...SERVER_ERROR, body: { ...SERVER_ERROR.body } };
 }
@@ -50,7 +59,7 @@ export function withErrorBoundary(
       try {
         if (deps.log) deps.log('handler_failed', { errorCode: body.error }); else logHandlerFailure(body.error);
       } catch { /* a failing logger never changes the answer */ }
-      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+      return reply(status, body);
     }
   };
 }

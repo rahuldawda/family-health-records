@@ -20,25 +20,28 @@ export type ScreenName =
   | 'emergencyWho' | 'emergencyCard' | 'emergencyEdit' | 'emergencyAbout' | 'visitSummary' | 'trash' | 'medicines' | 'insurance' | 'help';
 
 const NOT_SECURE: ReadonlySet<ScreenName> = new Set<ScreenName>(['boot', 'signin', 'inviteOnly', 'useInvite', 'policy', 'invite', 'problem', 'consent', 'joining']);
-const ALL: readonly ScreenName[] = [
-  'boot', 'signin', 'inviteOnly', 'useInvite', 'policy', 'invite', 'problem', 'consent', 'joining',
-  'home', 'settings', 'settingsPrivacy', 'lock', 'gate', 'aboutYou', 'more', 'family', 'activity', 'removed',
-  'addReport', 'whoIsThisFor', 'cameraAccess', 'yourPages', 'gettingReady', 'checkBeforeSaving', 'importMany', 'saved', 'sharedToApp', 'notOptimised',
-  'valuesToCheck', 'checkValue', 'unreadableRow', 'reportChecked',
-  'reports', 'report', 'reportPage', 'editDetails', 'trends', 'trend', 'addTest',
-  'doctorMode', 'doctorTrend', 'doctorPage',
-  'emergencyWho', 'emergencyCard', 'emergencyEdit', 'emergencyAbout', 'visitSummary', 'trash', 'medicines', 'insurance', 'help',
-];
+/** Every name of the type, once: `satisfies Record<ScreenName, true>` fails the type check when a name is added to the type and not here (and when a name here is not in the type). */
+const EVERY_SCREEN = {
+  boot: true, signin: true, inviteOnly: true, useInvite: true, policy: true, invite: true, problem: true, consent: true, joining: true,
+  home: true, settings: true, settingsPrivacy: true, lock: true, gate: true, aboutYou: true, more: true, family: true, activity: true, removed: true,
+  addReport: true, whoIsThisFor: true, cameraAccess: true, yourPages: true, gettingReady: true, checkBeforeSaving: true, importMany: true, saved: true, sharedToApp: true, notOptimised: true,
+  valuesToCheck: true, checkValue: true, unreadableRow: true, reportChecked: true,
+  reports: true, report: true, reportPage: true, editDetails: true, trends: true, trend: true, addTest: true,
+  doctorMode: true, doctorTrend: true, doctorPage: true,
+  emergencyWho: true, emergencyCard: true, emergencyEdit: true, emergencyAbout: true, visitSummary: true, trash: true, medicines: true, insurance: true, help: true,
+} as const satisfies Record<ScreenName, true>;
 
-/** Every screen draws behind FLAG_SECURE except the closed list above. */
-export const SECURE_SCREENS: ReadonlySet<ScreenName> = new Set<ScreenName>(ALL.filter((n) => !NOT_SECURE.has(n)));
+/** Every screen draws behind FLAG_SECURE except the closed list above: the decision is "not on the closed list", never "on a list of secure ones". */
+export const isSecureScreen = (screen: ScreenName): boolean => !NOT_SECURE.has(screen);
+
+export const SECURE_SCREENS: ReadonlySet<ScreenName> = new Set<ScreenName>((Object.keys(EVERY_SCREEN) as ScreenName[]).filter(isSecureScreen));
 
 /** Call show() on every screen change. Returns false when a secure screen could not get a secure window: it must then not draw records. */
 export function createScreenSecurity(win: SecureWindow) {
   let inside = false;
   return {
     async show(screen: ScreenName): Promise<boolean> {
-      const wants = SECURE_SCREENS.has(screen);
+      const wants = isSecureScreen(screen);
       if (wants && !inside) {
         if (!(await win.enter())) return false;
         inside = true;
