@@ -1,6 +1,6 @@
 // STORY-001 AC3, security S5-A7 R3, R5 (Android ports): the engines work on a temporary copy that is removed whatever happens, a photo is cleaned by the web's code and its EXIF turn is kept as the page turn, and the
 // pieces of the photo document are the cleaned bytes in the picked order. Fakes for the engines and the network; synthetic bytes only.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { assemblePhotos } from '@fhr/core';
 import { phoneUpload, type PhoneDeps } from '../src/upload/ports.ts';
 
