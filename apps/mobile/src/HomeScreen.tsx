@@ -14,7 +14,7 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings, choice, online = true }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -36,7 +36,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, choice, online = true }:
       <ShowDoctorSlot />
       <SummarySlot />
       <ValuesToCheckSlot />
-      <EmergencySlot />
+      <EmergencySlot onOpen={onOpenEmergency} />
       <AddReportFab />
       <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
         <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>

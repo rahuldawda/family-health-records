@@ -3,17 +3,20 @@
 import { useEffect, useState } from 'react';
 
 export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy' | 'exportMine' | 'exportFamily' | 'settingsDelete' | 'settingsLook' | 'reports' | 'trends'
-  | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson';
+  | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson' | 'emergency' | 'emergencyPerson';
 const PATHS: Record<string, RouteName> = {
   '/': 'home', '/join': 'join', '/privacy': 'privacy', '/delete-account': 'deleteAccount', '/settings': 'settings', '/settings/privacy': 'settingsPrivacy', '/settings/privacy/download': 'exportMine', '/settings/privacy/export-family': 'exportFamily', '/settings/privacy/delete': 'settingsDelete', '/settings/look': 'settingsLook', '/reports': 'reports', '/trends': 'trends',
   '/more': 'more', '/family': 'family', '/family/add': 'familyAdd', '/family/roles': 'familyRoles', '/family/transfer': 'familyTransfer',
-  '/family/invite': 'familyInvite', '/family/invites': 'familyInvites', '/family/leave': 'familyLeave', '/family/requests': 'familyRequests', '/activity': 'activity',
+  '/family/invite': 'familyInvite', '/family/invites': 'familyInvites', '/family/leave': 'familyLeave', '/family/requests': 'familyRequests', '/activity': 'activity', '/emergency': 'emergency',
 };
 export const pathOf = (r: RouteName): string => Object.entries(PATHS).find(([, v]) => v === r)?.[0] ?? '/';
+const EC_PERSON = /^\/emergency\/([A-Za-z0-9-]{1,64})\/?$/;
+/** The profile id in /emergency/<id>, or null. */
+export const emergencyIdOf = (pathname: string): string | null => EC_PERSON.exec(pathname)?.[1] ?? null;
 const PERSON = /^\/family\/person\/([A-Za-z0-9-]{1,64})\/?$/;
 /** The profile id in /family/person/<id>, or null. */
 export const personIdOf = (pathname: string): string | null => PERSON.exec(pathname)?.[1] ?? null;
-export const routeOf = (pathname: string): RouteName => (PERSON.test(pathname) ? 'familyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
+export const routeOf = (pathname: string): RouteName => (PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
 
 const EVENT = 'fhr:navigate';
 let pushed = false;

@@ -98,6 +98,7 @@ restore_state() {
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
 }
 trap restore_state EXIT
 
@@ -347,6 +348,150 @@ logcat_proof() {
   return "${rc}"
 }
 
+# S5-B3 (STORY-051, STORY-080): the emergency card flows, and the two device scripts (e2e/mobile/STORY-051-device-checks.sh, STORY-080-signout-wipe.sh).
+# Seeds: e2e/support/seed-s5b.ts. Each seed prints NAME=value lines (ids and synthetic names the flows need); seed_b exports them, so no name is written here.
+seed_b() {
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-s5b.ts "$1")
+}
+# The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
+# emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
+# falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
+install_runas_shim() {
+  local real dir bt
+  real="$(command -v adb)"
+  dir="${RUNNER_TEMP:-/tmp}/adb-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/adb" << 'SHIM'
+#!/bin/sh
+real="__REAL_ADB__"
+if { [ "$1" = shell ] || [ "$1" = exec-out ]; } && [ "$2" = run-as ] && "$real" shell "su 0 id" 2> /dev/null | grep -q 'uid=0'; then
+  mode="$1"; pkg="$3"; shift 3
+  cmd="cd /data/data/$pkg &&"
+  for a in "$@"; do cmd="$cmd '$a'"; done
+  exec "$real" "$mode" "su 0 sh -c \"$cmd\""
+fi
+exec "$real" "$@"
+SHIM
+  sed -i "s|__REAL_ADB__|${real}|" "${dir}/adb"
+  chmod +x "${dir}/adb"
+  export PATH="${dir}:${PATH}"
+  bt="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2> /dev/null | sort -V | tail -n 1 || true)"
+  [ -z "${bt}" ] || export PATH="${bt}:${PATH}" # aapt2, for the `backup` check
+  echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true); aapt2: $(command -v aapt2 || echo none)"
+}
+s5b3_checks() {
+  local failed="" step
+  if [ ! -d apps/mobile/src/emergency ] || [ ! -f e2e/mobile/STORY-051-emergency-card-offline.yaml ]; then
+    echo "::notice title=S5-B3 flows skipped::apps/mobile/src/emergency or the STORY-051 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  export FLOW_TIMEOUT=240
+  install_runas_shim
+  # 1. the offline cold start (cards saved online, then flight mode). Leaves the encrypted store on the phone for the device checks below.
+  seed_b seed-emergency-offline
+  run_flow "STORY-051-emergency-card-offline" -e "WHO=sister" -e "MANAGED_ID=${MANAGED_ID}" -e "OTHER_ID=${OTHER_ID}" -e "OTHER_NAME=${OTHER_NAME}" || failed="${failed} offline-flow"
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  for step in encrypted prefs backup permissions; do
+    echo "--- STORY-051-device-checks.sh ${step}"
+    sh e2e/mobile/STORY-051-device-checks.sh "${step}" || failed="${failed} device-${step}"
+  done
+  echo "--- STORY-051-device-checks.sh keyed (needs plain sqlite3 on the runner: $(command -v sqlite3 || echo MISSING))"
+  sh e2e/mobile/STORY-051-device-checks.sh keyed || failed="${failed} device-keyed"
+  echo "--- bmgr (R3.4, informational): what the backup manager says about the package"
+  adb shell bmgr backupnow "${APP_ID}" 2>&1 | tr -d '\r' | head -n 8 || true
+  # R5.4: damage the saved store on disk, then a flow checks that the app survives a cold start offline and says the cards are not saved (a damaged store reads as none).
+  echo "--- STORY-051-device-checks.sh damaged, then STORY-051-damaged-store"
+  sh e2e/mobile/STORY-051-device-checks.sh damaged || failed="${failed} device-damaged"
+  run_flow "STORY-051-damaged-store" || failed="${failed} damaged-store-flow"
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  # 2. the single-card rule
+  seed_b seed-emergency-alone
+  run_flow "STORY-051-emergency-card-single" -e "WHO=owner" || failed="${failed} single-flow"
+  # the app's own proof that the store is encrypted with the key it keeps (the key never leaves the app); needs a single card, so the owner-alone seed above
+  adb logcat -c
+  run_flow "STORY-051-db-selfcheck" -e "WHO=owner" || failed="${failed} db-selfcheck"
+  print_selfcheck_codes
+  # 3. two taps, Standard and Calm
+  seed_b seed-emergency-standard
+  run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-standard" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-standard"
+  seed_b seed-emergency-calm
+  run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-calm" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-calm"
+  # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
+  seed_b seed-emergency-two-accounts
+  echo "--- STORY-080-signout-wipe.sh"
+  local mshim; mshim="$(install_maestro_shim)"
+  export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)"
+  rm -f "${MAESTRO_OUT}/driver-failed.txt"
+  adb logcat -c # so the offline_* codes printed after each part are the ones around this sign-out
+  PATH="${mshim}:${PATH}" WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || {
+    failed="${failed} signout-wipe"
+    # what is on disk when the wipe check failed: names, sizes and times only (no content)
+    echo "--- no_backup after the failed wipe check (ls -la, names and sizes only)"
+    adb shell "su 0 sh -c 'ls -la /data/data/${APP_ID}/no_backup'" 2>&1 | tr -d '\r' | head -n 20 || true
+    adb shell "date" 2>&1 | tr -d '\r' || true
+  }
+  # the diagnostics of any flow the driver script's maestro shim saw fail (run_flow's own dump, which the shim cannot call)
+  if [ -r "${MAESTRO_OUT}/driver-failed.txt" ]; then
+    while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/driver-failed.txt"
+  fi
+  # 5. the locked deep link: the card route fhr://emergency behind the app lock. The device needs a credential (PIN 1234, as the lock flows set it).
+  # The flow turns the app lock on itself (Settings, lock-toggle) and waits 8 s; the E2E build locks after 5 s (E2E_BACKGROUND_LOCK_MS), so no run waits 5 minutes.
+  seed_b seed-emergency-alone
+  adb shell locksettings set-pin 1234
+  run_flow "STORY-051-locked-deeplink" -e "WHO=owner" -e "ROUTE=fhr://emergency" || failed="${failed} locked-deeplink"
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  export FLOW_TIMEOUT=120
+  bash scripts/ci/timing.sh mark "S5-B3 flows and device checks"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-B3 checks failed::${failed}"
+    return 1
+  fi
+}
+
+# A `maestro` shim for scripts that call `maestro test` themselves (STORY-080-signout-wipe.sh, protected): it adds the JUnit output and --debug-output that run_flow adds, and on a
+# failure runs dump_diagnostics (exported below), so a failure shows where the flow stopped. A call that already has --debug-output (run_flow's) passes through unchanged.
+install_maestro_shim() {
+  local real dir
+  real="$(command -v maestro)"
+  dir="${RUNNER_TEMP:-/tmp}/maestro-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/maestro" << 'SHIM'
+#!/usr/bin/env bash
+real="__REAL_MAESTRO__"
+case " $* " in *" --debug-output "*) exec "${real}" "$@" ;; esac
+[ "${1:-}" = test ] || exec "${real}" "$@"
+shift
+name=""
+for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; done
+[ -n "${name}" ] || exec "${real}" test "$@"
+rc=0
+timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
+# `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and run-maestro.sh dumps the diagnostics when the driver script has returned
+if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+# after a STORY-080 flow, before the driver script's next step (the disk check): the app's code-only offline_* lifecycle lines, in order
+case "${name}" in STORY-080-*) echo "--- offline_* codes of the app after ${name}"; bash "${FHR_REPO_ROOT}/scripts/ci/print-offline-codes.sh" ;; esac
+exit "${rc}"
+SHIM
+  sed -i "s|__REAL_MAESTRO__|${real}|" "${dir}/maestro"
+  chmod +x "${dir}/maestro"
+  echo "${dir}"
+}
+# Prints, from the app's own process, the code-only db_selfcheck_* log lines (the step codes of the self-check), for the flow that just ran. Codes only: the match, cut at 160 characters, 64-hex runs masked.
+print_selfcheck_codes() {
+  local f="${RUNNER_TEMP:-/tmp}/logcat-selfcheck.txt" live pids
+  adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
+  live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
+  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
+  echo "db_selfcheck_* log codes from the app's process (pids: ${pids:-none}):"
+  # shellcheck disable=SC2086
+  awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) && /db_selfcheck_/' "${f}" \
+    | sed -E 's/^.*(db_selfcheck_[^}]*\}?).*$/\1/; s/[0-9a-fA-F]{64,}/<hex>/g' | cut -c1-160 | head -n 40 || true
+  rm -f "${f}"
+}
+
 relaunch() {
   adb shell am force-stop "${APP_ID}" || true
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
@@ -393,6 +538,7 @@ if [ "${MODE}" = "english" ]; then
   adb logcat -c
   run_flow "STORY-096-error-boundary"
   logcat_proof
+  s5b3_checks
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
   # offline in the middle, so flight mode is switched off again afterwards whatever the result.
   if [ -f e2e/mobile/STORY-058-whose-reports.yaml ] && [ -f e2e/support/seed-person-choice.ts ]; then

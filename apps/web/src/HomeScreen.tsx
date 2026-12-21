@@ -11,7 +11,7 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 /** Signed-in Home. Until the real Home arrives (Q1) it keeps the slice 1 content, plus the sign-out and settings controls, and the five slots of the plan in the order of NAVIGATION.md (each draws nothing until its own PR).
  *  `upload` is the interim add-a-report flow of S5-A3, passed in by the app so that Home itself draws only its own parts. */
-export function HomeScreen({ onSignOut, onOpenSettings, upload, choice, online = true }: { onSignOut?: () => void; onOpenSettings?: () => void; upload?: ReactNode; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, upload, choice, online = true }: { onSignOut?: () => void; onOpenSettings?: () => void; upload?: ReactNode; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   const title = t('home.title');
@@ -29,7 +29,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, upload, choice, online =
       <ShowDoctorSlot />
       <SummarySlot />
       <ValuesToCheckSlot />
-      <EmergencySlot />
+      <EmergencySlot look="standard" onOpen={onOpenEmergency} />
       <AddReportFab />
       {upload}
       <p className="home-pages" data-testid="home-pages">{t('common.pages', { count: 2 })}</p>

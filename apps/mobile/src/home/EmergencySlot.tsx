@@ -1,4 +1,27 @@
-// S5-0b seam: the Home slot for the emergency card. It draws nothing until the PR that owns it (docs/stories/SLICE5_6_PLAN.md, "Home"); that PR fills this file and nothing else on Home.
-export function EmergencySlot(_props: Record<string, never> = {}): null {
-  return null;
+import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { useColors } from '../kit.tsx';
+
+/** S5-B3, STORY-051 AC1 and STORY-073 AC5: the Home entry "Emergency card", full width, outlined, 56 high in Standard and 64 in Calm (OD-023). With no `onOpen` (a build without the feature) it draws nothing. */
+export function EmergencySlot({ look = 'standard', onOpen }: { look?: 'standard' | 'calm'; onOpen?: () => void } = {}) {
+  return onOpen ? <EmergencyButton look={look} onOpen={onOpen} /> : null;
+}
+
+function EmergencyButton({ look, onOpen }: { look: 'standard' | 'calm'; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const ty = look === 'calm' ? typeCalm.label : type.label;
+  return (
+    <Pressable
+      testID="home-emergency" accessibilityRole="button" accessibilityLabel={t('emergency.whoseTitle')} onPress={onOpen}
+      style={{ minHeight: look === 'calm' ? size.targetCalm : size.targetMain, alignSelf: 'stretch', flexDirection: 'row', gap: space[2], justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginBottom: space[4] }}
+    >
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 24, height: 24 }}>
+        <View style={{ position: 'absolute', left: 9, top: 2, width: 6, height: 20, backgroundColor: c.primary }} />
+        <View style={{ position: 'absolute', left: 2, top: 9, width: 20, height: 6, backgroundColor: c.primary }} />
+      </View>
+      <Text style={{ color: c.primary, fontSize: ty.size, lineHeight: ty.lineHeight, fontWeight: '500', textAlign: 'center' }}>{t('emergency.whoseTitle')}</Text>
+    </Pressable>
+  );
 }

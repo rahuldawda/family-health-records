@@ -1,0 +1,45 @@
+# STORY-051 AC1 on Android (S5-B3): from Home, the card is fully shown after exactly two taps, in Standard and in Calm; with no other card to open, the first tap opens it.
+# UNRUN until the screens exist and an emulator job runs it. Env: SEED = the harness seed (`seed-emergency-standard` or `seed-emergency-calm`: a family with a caregiver who has a card, and a card for
+# the member PERSON_ID, Standard or Calm look), PERSON_ID = that member's profile id, WHO = the stand-in identity (sister, a caregiver). Ids: docs/testing/s5/S5-B3.md.
+appId: dev.fhr.app
+name: STORY-051 emergency card in two taps
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+# tap 1: the Home button; tap 2: the person. Nothing else is tapped.
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-whose
+    timeout: 15000
+- assertVisible:
+    id: ec-whose-title
+- tapOn:
+    id: ec-person-${PERSON_ID}
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- assertVisible:
+    id: ec-title
+- assertVisible:
+    id: ec-last-updated
+- assertVisible:
+    id: ec-blood-group
+- assertVisible:
+    id: ec-allergies
+- assertVisible:
+    id: ec-call
+# Back from a card opened from the list returns to the list; Back again returns to Home
+- back
+- assertVisible:
+    id: ec-whose
+- back
+- assertVisible:
+    id: home-title

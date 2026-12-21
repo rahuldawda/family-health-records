@@ -19,3 +19,8 @@ export function watchOnline(onChange: (online: boolean) => void): () => void {
     return () => {};
   }
 }
+
+/** The phone's connection right now (one read, no request). Unknown or a failed read counts as online, as everywhere here. */
+export async function phoneOnline(): Promise<boolean> {
+  try { return isOnline(await NetInfo.fetch()); } catch { return true; }
+}
