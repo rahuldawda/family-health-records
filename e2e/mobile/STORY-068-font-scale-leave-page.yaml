@@ -1,0 +1,68 @@
+# STORY-068 the leave page at font scale 1.0 and 2.0: title, both lists and both buttons are whole
+# FONT-SCALE CHECK (no screenshots: every screen here is FLAG_SECURE, so a capture is blank). Run by scripts/ci/run-maestro.sh (font_scale_shots) once at font scale 1.0 and once at 2.0, only on a run that has
+# DESIGN_SCREENS=1 (label design-screenshots). Data: `seed-calm-family` (synthetic: owner, sister
+# member, brother caregiver; owner and sister in Calm). UNRUN when written (no emulator on the authoring machine); CI is the test.
+# The assertions read the accessibility tree, so they work although the screen is FLAG_SECURE.
+appId: dev.fhr.app
+name: STORY-068 font scale, leave page (member)
+tags:
+  - font-scale
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: sister
+- tapOn:
+    id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-leave
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: settings-leave
+- extendedWaitUntil:
+    visible:
+      id: leave-title
+    timeout: 30000
+- assertVisible:
+    id: leave-title
+    text: "Leave the family"
+# the page scrolls under a pinned footer, so a line below the fold is scrolled to, and must then fit whole on screen (run 50690262371: 320x640
+# emulator, leave-stays below the fold at font scale 1.0). Whole on screen is not enough: "above" compares bounds, so a line under the footer button
+# fails. Each line is checked right after it is scrolled to (a later scroll moves the earlier line off the top). A failure at 2.0 is an app defect.
+- scrollUntilVisible:
+    element:
+      id: leave-goes
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: leave-goes
+    above:
+      id: leave-confirm
+- scrollUntilVisible:
+    element:
+      id: leave-stays
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: leave-stays
+    above:
+      id: leave-confirm
+- scrollUntilVisible:
+    element:
+      id: leave-confirm
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: leave-confirm
+- scrollUntilVisible:
+    element:
+      id: leave-cancel
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: leave-cancel
+# nothing is asked: the flow leaves with Cancel
+- tapOn:
+    id: leave-cancel
