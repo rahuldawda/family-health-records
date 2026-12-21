@@ -33,7 +33,7 @@ grant execute on function app.profile_records_live(uuid) to authenticated;
 -- Rows: the profile's confirmed and auto_accepted values (pending and rejected never; STORY-013 AC6), not those of an unfinished upload, trashed documents'
 -- values included with source_deleted = true (STORY-083 AC1, AC8), purged documents' values included (document_id null). Nothing at all for a profile
 -- without live consent. Columns are the least the chart needs: no raw_text, source_summary, bbox, confidence, origin, verified_by or verified_at.
--- p_markers: null = every marker; else 1 to 10 entries (the series maximum, mirrored from the core chart config), each 1 to 100 characters.
+-- p_markers: null = every marker; else 1 to 8 entries (the series maximum, mirrored from the core chart config), each 1 to 100 characters.
 -- Anything else raises P0001 `invalid_markers`, with no marker text in the message.
 -- The document check reads `documents` under the caller's RLS: a document the caller cannot see leaves the value out (safe side).
 create function public.chart_values(p_profile uuid, p_markers text[] default null)
@@ -62,7 +62,7 @@ set search_path = ''
 as $$
 begin
   if p_markers is not null and (
-       cardinality(p_markers) not between 1 and 10
+       cardinality(p_markers) not between 1 and 8
        or array_ndims(p_markers) <> 1
        or exists (select 1 from unnest(p_markers) m where m is null or char_length(m) not between 1 and 100)
      ) then
