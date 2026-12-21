@@ -17,13 +17,14 @@ import emergency from '../locales/en/emergency.json' with { type: 'json' };
 import disclaimer from '../locales/en/disclaimer.json' with { type: 'json' };
 import trash from '../locales/en/trash.json' with { type: 'json' };
 import exportCatalogue from '../locales/en/export.json' with { type: 'json' };
+import deleteCatalogue from '../locales/en/delete.json' with { type: 'json' };
 import person from '../locales/en/person.json' with { type: 'json' };
 import { pseudoLocalize } from './pseudo.ts';
 
 export { pseudoLocalize };
 
 export const PSEUDO_LOCALE = 'en-XA';
-export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...upload, ...review, ...trends, ...summary, ...reports, ...doctor, ...emergency, ...disclaimer, ...trash, ...person, ...exportCatalogue, ...calm } } };
+export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...upload, ...review, ...trends, ...summary, ...reports, ...doctor, ...emergency, ...disclaimer, ...trash, ...person, ...exportCatalogue, ...deleteCatalogue, ...calm } } };
 
 export interface I18nOptions {
   locale: string;
@@ -56,6 +57,11 @@ export function formatDate(d: Date | string): string {
   return new Intl.DateTimeFormat(FORMAT_LOCALE, {
     day: 'numeric', month: 'short', year: 'numeric', ...(m ? { timeZone: 'UTC' } : {}),
   }).format(date);
+}
+
+/** A moment as "27 Dec 2026, 3:30 pm" (the day a request can still be cancelled closes at this time). */
+export function formatDateTime(d: Date | string): string {
+  return new Intl.DateTimeFormat(FORMAT_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(typeof d === 'string' ? new Date(d) : d);
 }
 
 function pseudoResources<T>(node: T): T {
