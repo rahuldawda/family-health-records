@@ -88,20 +88,20 @@ The rule allows the web app's own address and nothing else. That address is the 
 | Allowed origin | the value of `WEB_ORIGIN`, and no other (no `*`) |
 | Allowed methods | `PUT` (web uploads, S5-A6) and `GET` (the data export); nothing else (`HEAD` too only if the screen insists) |
 | Allowed request headers | `content-type` only: the one header the web client sends on the PUT (`create-upload` answers `headers: {content-type}`; the browser sets `content-length` itself) |
-| Allowed origin, extra | the production web origin only: no preview or local origin on a production bucket. No credentials. Exposed headers: `content-length` at most |
+| Allowed origin, extra | the production web origin only: no preview or local origin on a production bucket. No credentials. No exposed headers needed |
 | Max age | 3600 seconds, if asked |
 
-- **R2:** dash.cloudflare.com → R2 object storage → the bucket → **Settings** → **CORS Policy** → Add CORS policy → JSON. Paste (replace the origin with your `WEB_ORIGIN`):
+- **R2:** dash.cloudflare.com → R2 object storage → the bucket → **Settings** → **CORS Policy** → **Add CORS policy** → the **JSON** tab → paste (replace the origin with your `WEB_ORIGIN`), then **Save**:
   ```json
-  [{ "AllowedOrigins": ["https://YOUR-WEB-ORIGIN"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "ExposeHeaders": ["content-length"], "MaxAgeSeconds": 3600 }]
+  [{ "AllowedOrigins": ["https://YOUR-WEB-ORIGIN"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
   ```
-  Documentation: https://developers.cloudflare.com/r2/buckets/cors/ (**UNVERIFIED**: the page could not be opened on 22 Dec 2026, so this JSON shape is from memory; compare the field names and the screen with the page, which may also show a `{"rules": [...]}` form).
-- **B2:** backblaze.com → **Buckets** → the bucket → **CORS Rules** → custom rules (not "share everything"). One rule: origin = your `WEB_ORIGIN`, S3 operations `s3_put` and `s3_get`, allowed headers `content-type`, exposed header `content-length`, max age 3600.
-  The same rule as a file for the B2 CLI (`b2 bucket update --cors-rules "$(cat rule.json)" BUCKET`, the flag name needs checking):
+  Verified 22 Dec 2026 against `src/content/docs/r2/buckets/cors.mdx` in https://github.com/cloudflare/cloudflare-docs at commit faf1eabfdef622d066cf57b8d40d16cb59bea257: the dashboard JSON is an array of rules with `AllowedOrigins`, `AllowedMethods`, `AllowedHeaders`, `ExposeHeaders` and `MaxAgeSeconds`; the screens are the ones named above; the page's own presigned-upload example is `PUT` with `Content-Type`. The page's CLI form is a different shape (`{"rules": [{"allowed": {"origins": [...], "methods": [...]}}]}`) and does not show the header fields, so use the dashboard JSON. Propagation can take up to 30 seconds.
+- **B2:** backblaze.com → **Buckets** → the bucket → **CORS Rules** → custom rules (not "share everything"). One rule: origin = your `WEB_ORIGIN`, operations `s3_put` and `s3_get`, allowed headers `content-type`, max age 3600. Or with the B2 CLI (`b2 bucket update BUCKET --cors-rules '<json>'`):
   ```json
-  [{ "corsRuleName": "web-upload", "allowedOrigins": ["https://YOUR-WEB-ORIGIN"], "allowedOperations": ["s3_put", "s3_get"], "allowedHeaders": ["content-type"], "exposeHeaders": ["content-length"], "maxAgeSeconds": 3600 }]
+  [{ "corsRuleName": "web-upload", "allowedOrigins": ["https://YOUR-WEB-ORIGIN"], "allowedOperations": ["s3_put", "s3_get"], "allowedHeaders": ["content-type"], "maxAgeSeconds": 3600 }]
   ```
-  Documentation: https://www.backblaze.com/docs/cloud-storage-cross-origin-resource-sharing (**UNVERIFIED**: the page could not be opened on 22 Dec 2026; the rule fields and the CLI command are from memory, and the console wording may differ).
+  Verified 22 Dec 2026: the command and the `--cors-rules` flag (a JSON string) in `b2/_internal/console_tool.py`, and the rule field names `corsRuleName`, `allowedOrigins`, `allowedOperations`, `allowedHeaders`, `exposeHeaders`, `maxAgeSeconds` in `.sdkharness/tests/conformance-file-lifecycle.py` (`bucket_cors`), both in https://github.com/Backblaze/B2_Command_Line_Tool at commit 0f11aea06fd038d5f8c0a3b4c9af1a7ce9bf3b6d.
+  **UNVERIFIED:** the operation names `s3_put` and `s3_get`. Neither that repo nor https://github.com/Backblaze/b2-sdk-python (ab0b1875b3f424835df848f28641e368fc90862c) contains them (the repo's test only uses `b2_download_file_by_id` and `b2_download_file_by_name`), because the server defines the list. A browser PUT to the S3-compatible endpoint is believed to need `s3_put`, not a `b2_` operation. In the console, pick the operations whose names say S3 and upload; if the CLI refuses the names, read the allowed list from its error.
 - Check afterwards: upload a small PDF from the web app. If the browser console says a request to the bucket was "blocked by CORS policy", the origin or the header in the rule does not match.
 
 ## 2. GitHub variables (safe to publish)
