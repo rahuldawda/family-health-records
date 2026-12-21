@@ -7,8 +7,9 @@ import { rpc } from '../_shared/rest.ts';
 import { log } from '../_shared/log.ts';
 import { purgeDue, purgeResult, type DueDocument } from '../_shared/purge.ts';
 import { isProvider, link } from '../_shared/storage.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorBoundary(async (req) => {
   if (!(await hasSecret(req, 'x-job-secret', 'JOB_SECRET'))) return unauthorized();
   if (req.method !== 'POST') return methodNotAllowed();
   try {
@@ -45,4 +46,4 @@ Deno.serve(async (req) => {
   } catch {
     return serverError();
   }
-});
+}));

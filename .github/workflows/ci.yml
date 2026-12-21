@@ -185,6 +185,9 @@ jobs:
       - name: Maestro start-failure decision self-test
         if: needs.changes.outputs.lint_types != 'false'
         run: bash scripts/ci/test-maestro-start-failure.sh
+      - name: Logcat proof self-test (M-86-1)
+        if: needs.changes.outputs.lint_types != 'false'
+        run: bash scripts/ci/test-logcat-proof.sh
       - name: supabase start retry self-test
         if: needs.changes.outputs.lint_types != 'false'
         run: bash scripts/ci/test-start-supabase.sh

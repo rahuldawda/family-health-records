@@ -8,6 +8,7 @@
 import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
 import { log } from '../_shared/log.ts';
 import { asUser, countAsUser, extensionFor, isProvider, link, settings, StorageConfigError } from '../_shared/storage.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const WINDOW_MINUTES = 60;
 const MAX_WINDOWS_PER_HOUR = 3;
@@ -15,7 +16,7 @@ const MAX_IDS = 25;
 
 const hex = (b: ArrayBuffer): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 
-Deno.serve(authedPost(async (userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (userId, req) => {
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')![1]!;
   if (new URL(req.url).search !== '') return fail(400, 'bad_request'); // nothing travels in the URL
   const body = await strictBody(req, ['document_ids']);
@@ -68,4 +69,4 @@ Deno.serve(authedPost(async (userId, req) => {
   } catch (e) { return e instanceof StorageConfigError ? fail(503, 'try_again_later') : fail(500, 'server_error'); }
   log('export.sign', { count: links.length });
   return reply(200, { links, expires_in: cfg.ttl });
-}));
+})));

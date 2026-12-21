@@ -7,6 +7,7 @@ import { GOOGLE_JWKS_URL, verifyGoogleIdToken } from '../_shared/id-token.ts';
 import { clientAddress, failFromError, dbCode, fail, handoverEmailHmac, isTokenShape, preflight, readJson, reply, tokenHashArg, withinLimit } from '../_shared/invite.ts';
 import { isAllowedJwksOverride } from '../_shared/oidc-override.ts';
 import { rpc } from '../_shared/rest.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 // Owner decision 20 Dec 2026 (OD-025): 30 an hour per address, because relatives often share one Wi-Fi or a mobile carrier's shared
 // address (CGNAT); the per-subject limit is the abuse control.
@@ -20,7 +21,7 @@ function jwksUrl(): string {
   return override && isAllowedJwksOverride(override) ? override : GOOGLE_JWKS_URL;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorBoundary(async (req) => {
   if (req.method === 'OPTIONS') return preflight();
   if (req.method !== 'POST') return fail(405, 'method_not_allowed');
   try {
@@ -59,4 +60,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return failFromError(e);
   }
-});
+}));

@@ -5,11 +5,12 @@
 // `duplicate` is true when the profile already has a document with the same file or the same original (REQ-006); the app decides whether to go on. Codes only; nothing is logged.
 import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
 import { asUser, link, settings, StorageConfigError, type Provider } from '../_shared/storage.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const MIMES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const HEX64 = /^[0-9a-f]{64}$/;
 
-Deno.serve(authedPost(async (userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (userId, req) => {
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')![1]!;
   const body = await strictBody(req, ['profile_id', 'size', 'sha256', 'source_sha256', 'mime']);
   if (!body || !isUuid(body.profile_id)) return fail(400, 'bad_request');
@@ -46,4 +47,4 @@ Deno.serve(authedPost(async (userId, req) => {
   try { url = await link(provider, 'PUT', row.object_key, cfg.ttl, undefined, { 'content-length': String(size), 'content-type': mime }); } catch (e) { return e instanceof StorageConfigError ? fail(503, 'try_again_later') : fail(500, 'server_error'); }
   void userId;
   return reply(200, { document_id: row.id, url, expires_in: cfg.ttl, headers: { 'content-type': mime }, duplicate: (dup.data?.length ?? 0) > 0 });
-}));
+})));

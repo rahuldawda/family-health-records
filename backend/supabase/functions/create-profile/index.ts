@@ -3,10 +3,11 @@
 // the consent keys are all optional but nothing else is allowed, at either level. The account is the verified session. The kind (adult or child) is
 // decided in the database from the date of birth in India. 200 {profile_id, status: 'active' | 'waiting_for_approval'}. Codes only; nothing logged.
 import { authedPost, dbCode, fail, isoDate, isUuid, reply, rpc, statusOf, strictBody } from '../_shared/authed.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const CONSENT_KEYS = ['text_version', 'method', 'attested'];
 
-Deno.serve(authedPost(async (userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (userId, req) => {
   const body = await strictBody(req, ['group_id', 'full_name', 'date_of_birth', 'relationship', 'consent']);
   if (!body || !isUuid(body.group_id)) return fail(400, 'bad_request');
   const consent = body.consent;
@@ -33,4 +34,4 @@ Deno.serve(authedPost(async (userId, req) => {
   // never answer 'active' for a profile whose state could not be read (security review I13)
   if (st.error || (st.data !== 'active' && st.data !== 'waiting_for_approval')) return fail(500, 'server_error');
   return reply(200, { profile_id: data, status: st.data });
-}));
+})));
