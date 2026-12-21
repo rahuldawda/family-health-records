@@ -157,11 +157,10 @@ export function AppRoot() {
     }
     if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://crash')) {
-      // STORY-096 AC4 (E2E build only): a one-shot crash for the error boundary proof. fhr-e2e://crash?message=<text>&code=<value>, both optional and percent-encoded. Reads nothing, sends nothing.
-      const q = new Map((url.split('?')[1] ?? '').split('&').filter(Boolean).map((kv) => { const [k, ...v] = kv.split('='); return [k ?? '', decodeURIComponent(v.join('='))] as const; }));
-      const code = q.get('code');
-      setCrash(Object.assign(new Error(q.get('message') ?? 'synthetic crash'), code === undefined ? {} : { code }));
-      return;
+      // STORY-096 AC4 (E2E build only): a one-shot crash for the error boundary proof, acted on whenever it arrives (after sign-in too: before any invite or signed-in check).
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const crashLink = (require('./crash-link.ts') as typeof import('./crash-link.ts')).parseCrashLink(url);
+      if (crashLink) { setCrash(crashLink); return; }
     }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
