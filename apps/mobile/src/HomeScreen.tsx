@@ -11,7 +11,7 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings, addReport }: { onSignOut?: () => void; onOpenSettings?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; onOpen: () => void } } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, addReport }: { onSignOut?: () => void; onOpenSettings?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; onOpen: () => void } } = {}) {
   const { t } = useTranslation();
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
@@ -33,7 +33,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, addReport }: { onSignOut
       <ShowDoctorSlot />
       <SummarySlot />
       <ValuesToCheckSlot />
-      <EmergencySlot />
+      <EmergencySlot onOpen={onOpenEmergency} />
       <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
         <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>
           {t('common.pages', { count: 2 })}

@@ -24,6 +24,8 @@ export const MARKERS = [
   'engines-selftest', // the CI-only engine self-test link and screen of the E2E build (S5-A5)
   'fhr-e2e://crash', // the Android crash hook of the error boundary e2e (S5-0b): a deep link, E2E build only
   'E2E_REMOVAL_THRESHOLDS', // the provisional page-removal thresholds of the E2E builds (web VITE_ and Android EXPO_PUBLIC_ names): never shipped
+  'db-selfcheck', // the E2E-only database self-check of the offline card store (S5-B3): the link fhr-e2e://db-selfcheck and the ids db-selfcheck-pass and db-selfcheck-fail
+  'E2E_BACKGROUND_LOCK_MS', // the E2E-only 5-second background lock time of the locked deep link flow (S5-B3): never in a production build
 ] as const;
 
 export interface Finding { file: string; marker: string }

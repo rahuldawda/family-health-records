@@ -1,0 +1,2 @@
+# S5-B3 database self-check (STORY-051)
+e2e/mobile/STORY-051-db-selfcheck.yaml

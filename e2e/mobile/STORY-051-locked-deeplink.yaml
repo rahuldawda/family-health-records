@@ -1,0 +1,39 @@
+# STORY-051 and security R7.2 (S5-B3, Android): the emergency card sits behind the app lock. With the lock on and the app locked, a link to the card route shows the lock screen and not the card; there is no
+# other way in (no widget, shortcut or notification is built). UNRUN until the screens exist. Env: WHO = a stand-in identity with a card, ROUTE = the link of the card route in the build (for example fhr://emergency).
+# Harness: the emulator has the device PIN 1234 (`adb shell locksettings set-pin 1234`). The flow turns the app lock on from Settings (as STORY-078-lock-after-5-min.yaml does), sends the app to the background and waits 8 seconds:
+# the E2E build locks after 5 seconds (E2E_BACKGROUND_LOCK_MS, apps/mobile/src/lock-timeout.ts, docs/testing/s5/S5-B3.md), so the 5-minute rule stays proved by the unit test and no run waits 5 minutes.
+appId: dev.fhr.app
+name: STORY-051 locked card
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: settings-open
+- tapOn:
+    id: lock-toggle
+- tapOn:
+    id: settings-back
+- assertVisible:
+    id: home-title
+# away from the app for longer than the E2E lock time (5 s) with a margin
+- pressKey: home
+- extendedWaitUntil:
+    visible: "NEVER-VISIBLE-MARKER"
+    timeout: 8000
+    optional: true
+- openLink: ${ROUTE}
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertNotVisible:
+    id: ec-card
+- assertNotVisible:
+    id: ec-whose
+- assertNotVisible:
+    id: ec-blood-group
