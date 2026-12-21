@@ -21,6 +21,7 @@ import { DeletionPendingScreen } from './DeletionPendingScreen.tsx';
 import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
+import { UploadHost } from './upload/UploadHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import type { CalmTabName } from './CalmShell.tsx';
@@ -224,6 +225,7 @@ export function AppRoot() {
   // Boot: the lock preference, the stored session, then the link that opened the app.
   useEffect(() => {
     let live = true;
+    sweepEngineTemps(); // a crash or a kill can leave picked-file copies and engine temporaries: they go at every start (security S5-A7 R3.3)
     void (async () => {
       // A failure to read the stored state must never leave the app on a blank boot screen. The lock preference already fails closed
       // (lockPreference.load); an unreadable session is treated as signed out, which shows the sign-in screen.
@@ -531,9 +533,14 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
-    body = look.mode === 'calm'
-      ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
-      : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+    // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
+    body = (
+      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode}>
+        {(entry) => look.mode === 'calm'
+          ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} addReport={entry} />
+          : <WithTabs current="home" go={setScreen}><HomeScreen addReport={entry} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>}
+      </UploadHost>
+    );
   }
 
   return (

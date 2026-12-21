@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { color, radius, space, type } from '@fhr/ui';
+import { color, radius, size, space, type } from '@fhr/ui';
 import { Button } from './kit.tsx';
 import { AddReportFab } from './home/AddReportFab.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
@@ -11,16 +11,19 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings }: { onSignOut?: () => void; onOpenSettings?: () => void } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, addReport }: { onSignOut?: () => void; onOpenSettings?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; onOpen: () => void } } = {}) {
   const { t } = useTranslation();
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
+  // the pinned button never covers the last line: the scroll content keeps its height plus space 4 free (NAVIGATION 11.3, rule 5)
+  const pinned = addReport?.canAdd === true ? size.targetMain + space[4] : 0;
   return (
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView
-      style={{ backgroundColor: c.surface }}
+      style={{ flex: 1 }}
       contentContainerStyle={[
-        { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
+        { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4] + pinned, paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
       <Text accessibilityRole="header" testID="home-title" style={[styles.title, { color: c.onSurface }]}>
@@ -31,7 +34,6 @@ export function HomeScreen({ onSignOut, onOpenSettings }: { onSignOut?: () => vo
       <SummarySlot />
       <ValuesToCheckSlot />
       <EmergencySlot />
-      <AddReportFab />
       <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
         <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>
           {t('common.pages', { count: 2 })}
@@ -40,6 +42,9 @@ export function HomeScreen({ onSignOut, onOpenSettings }: { onSignOut?: () => vo
       {onOpenSettings ? <Button kind="outlined" testID="settings-open" onPress={onOpenSettings} label={t('home.settings')} /> : null}
       {onSignOut ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
     </ScrollView>
+    {/* drawn after the scroll content, so TalkBack reaches it last (design A) */}
+    <AddReportFab canAdd={addReport?.canAdd} onOpen={addReport?.onOpen} look="standard" />
+    </View>
   );
 }
 

@@ -1,0 +1,224 @@
+// "Add a report" on the phone (S5-A7): UP-1 (sheet and the system picker), UP-2 (who), UP-5 (your pages, for photos), UP-6 (reading), UP-7 (check), UP-9 (saved) and the plain refusals. The job itself is `prepareUpload` of core
+// (the web's); this holds the screens, the picker hand-off, the cleanup of every copy and who may add. A picked file is copied by the intake into the app's own folder and judged by its bytes; it is read once, and every copy is
+// removed at the end of the job: saved, cancelled, refused, failed, left, or signed out. Nothing of a file is logged. The lock covers the picker: this host is unmounted by the lock screen and ends its job when it goes.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, BackHandler } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { accountIdFromToken, assemblePhotos, buildFamily, prepareUpload, todayInIndia, type FamilyApi, type FamilyView, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
+import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
+import { UploadFrame } from './frame.tsx';
+import { afterPicker, pickFiles, uploadScreenFor, type UploadPhase } from './picker.ts';
+import { phoneNative, type PhoneNative } from './nativeUpload.ts';
+import type { IntakeFile } from './intake.ts';
+import { UploadPages, type UploadPage } from './UploadPages.tsx';
+import { UploadPersonScreen } from './UploadPersonScreen.tsx';
+import { UploadRefused } from './UploadRefused.tsx';
+import { UploadReview, type UploadResult } from './UploadReview.tsx';
+import { UploadSaved } from './UploadSaved.tsx';
+import { UploadSourceSheet } from './UploadSourceSheet.tsx';
+
+interface Copy { id: string; file: IntakeFile; src: string | null; discard: () => Promise<void> }
+type Phase =
+  | { k: 'closed' } | { k: 'sheet' } | { k: 'picking' }
+  | { k: 'pages'; open: number | null } | { k: 'person' } | { k: 'working' }
+  | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string };
+
+const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
+const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable', empty: 'unreadable' };
+
+export interface AddReportEntry { canAdd: boolean; onOpen: () => void }
+export interface UploadHostProps {
+  api: FamilyApi;
+  token: () => Promise<string | null>;
+  online: boolean;
+  look?: Scale;
+  /** Called with the name of the screen the flow is on (for FLAG_SECURE: all of them are secure), or null when the flow is closed. */
+  onScreen?: (name: ReturnType<typeof uploadScreenFor> | null) => void;
+  /** The native side; given only by tests. */
+  native?: () => PhoneNative;
+  /** The page the flow started from: given the way in (`canAdd` false for a viewer, who has none). While UP-2 to UP-9 are open it is not drawn. */
+  children: (entry: AddReportEntry) => ReactNode;
+}
+
+/** The page the flow started from, drawn by the caller's function (a component of its own, so the caller's function is not called inside the host's render). */
+function Page({ render, entry }: { render: (e: AddReportEntry) => ReactNode; entry: AddReportEntry }) { return <>{render(entry)}</>; }
+
+export function UploadHost(p: UploadHostProps) {
+  const { t } = useTranslation();
+  const [fam, setFam] = useState<FamilyView | null>(null);
+  const [phase, setPhase] = useState<Phase>({ k: 'closed' });
+  const [copies, setCopies] = useState<Copy[]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  const alive = useRef(true);
+  const nextId = useRef(1);
+  const getNative = p.native ?? phoneNative;
+  // a build without the native module (an old dev build, a test) simply has no way in: Home is drawn without the button
+  const native = useMemo<PhoneNative | null>(() => { try { return getNative(); } catch { return null; } }, [getNative]);
+  const { api, token, online, onScreen } = p;
+  const up = useMemo(() => (native ? native.upload({ api, token }) : null), [native, api, token]);
+
+  // who the person is and who they may add for
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const t0 = await token();
+      const me = t0 ? accountIdFromToken(t0) : null;
+      const r = t0 && me ? await api.loadFamilyRows(t0) : null;
+      if (live) setFam(r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null);
+    })().catch(() => { if (live) setFam(null); });
+    return () => { live = false; };
+  }, [api, token, online]);
+
+  // every copy goes when the flow ends or this host is left (the lock screen, a sign-out): the job ends, the engines' temporary copies are swept
+  const cleanup = useCallback(async () => { if (!native) return; await native.intake.endJob(); await native.sweepEngineTemps(); }, [native]);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; cancelled.current = true; void cleanup(); void native?.stopEngines().catch(() => undefined); }; }, [cleanup, native]);
+  useEffect(() => { const k = PHASE_OF[phase.k]; onScreen?.(k ? uploadScreenFor(k) : null); }, [phase.k, onScreen]);
+
+  const close = useCallback(() => {
+    cancelled.current = true;
+    void native?.stopEngines().catch(() => undefined);
+    void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setPhase({ k: 'closed' }); } });
+  }, [cleanup, native]);
+
+  /** A refusal: the copies are gone before the screen shows (security R3). */
+  const refuse = useCallback((reason: string) => { void cleanup().then(() => { if (alive.current) { setCopies([]); setPhase({ k: 'refused', reason }); } }); }, [cleanup]);
+
+  // hardware Back is Cancel and asks nothing
+  const active = phase.k !== 'closed' && phase.k !== 'picking';
+  useEffect(() => {
+    if (!active) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
+    return () => sub.remove();
+  }, [active, close]);
+
+  const openSheet = useCallback(() => { cancelled.current = false; setPhase({ k: 'sheet' }); }, []);
+  const canAdd = native !== null && fam !== null && fam.role !== 'viewer';
+  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
+  const onlyId = fam && fam.role === 'member' ? fam.ownProfileId : null;
+  const choosable = people.filter((x) => !x.waiting && (onlyId === null || x.id === onlyId));
+
+  const prepare = async (list: Copy[], profileId: string) => {
+    if (!up) return;
+    cancelled.current = false; setPhase({ k: 'working' });
+    const photos = list.length > 1 || list[0]?.file.type !== 'application/pdf';
+    let file: IntakeFile = list[0]!.file; let pickedBytes = 0; let pageCount = 1;
+    if (photos) {
+      const a = await assemblePhotos(list.map((c) => c.file), up.photoPorts(DEFAULT_LIMITS.maxPages));
+      if (cancelled.current || !alive.current) return;
+      if (!a.ok) { refuse(REFUSAL_OF[a.code] ?? a.code); return; }
+      file = a.file; pickedBytes = a.pickedBytes; pageCount = a.pageCount;
+    }
+    const r = await prepareUpload({ profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file }, up.ports);
+    if (cancelled.current || !alive.current) return;
+    if (!r.ok) { refuse(REFUSAL_OF[r.code] ?? r.code); return; }
+    // the picked files are not needed any more: the bytes are in memory and every copy is removed before the check screen
+    await cleanup();
+    if (cancelled.current || !alive.current) return;
+    setCopies([]);
+    const preview: UploadPreview = photos ? { ...r.preview, kind: 'photo', beforeBytes: pickedBytes, keptPages: pageCount, removedPages: 0, hasText: false } : r.preview;
+    setPhase({ k: 'review', preview, commit: r.commit, saving: false, failed: false });
+  };
+
+  const continueFrom = (list: Copy[]) => {
+    const only = choosable.length === 1 ? choosable[0]! : null;
+    if (only) { setChosen(only.id); void prepare(list, only.id); return; }
+    setChosen(null); setPhase({ k: 'person' });
+  };
+
+  /** The system picker, then the copy of each pick into our own folder. */
+  const pick = async (kind: 'file' | 'photos', keep: Copy[]) => {
+    if (!native) return;
+    cancelled.current = false; setPhase({ k: 'picking' });
+    const picked = await pickFiles(native.picker, kind);
+    if (!alive.current) return; // left while the picker was open (the lock): the host's own cleanup already ran
+    const step = afterPicker({ locked: false, picked });
+    if (step.next === 'cancelled') { if (keep.length > 0) setPhase({ k: 'pages', open: null }); else close(); return; }
+    if (!picked.ok) { refuse('unreadable'); return; }
+    const added: Copy[] = [];
+    for (const uri of picked.uris) {
+      const a = await native.intake.copy(uri, DEFAULT_LIMITS.maxInputBytes);
+      if (!alive.current) { void cleanup(); return; }
+      if (!a.ok) { refuse(a.code); return; }
+      if (kind === 'photos' && a.file.type === 'application/pdf') { await a.discard(); refuse('unsupported_type'); return; }
+      added.push({ id: `c${nextId.current++}`, file: a.file, src: native.intake.srcOf(a.file), discard: a.discard });
+    }
+    const all = [...keep, ...added];
+    if (all.length > DEFAULT_LIMITS.maxPages) { refuse('too_many_pages'); return; }
+    setCopies(all);
+    if (kind === 'photos') { setPhase({ k: 'pages', open: null }); return; }
+    continueFrom(all);
+  };
+
+  const save = (cur: Extract<Phase, { k: 'review' }>) => {
+    setPhase({ ...cur, saving: true, failed: false });
+    void cur.commit().then((o) => {
+      if (cancelled.current || !alive.current) return;
+      if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
+      if (o.code === 'too_large' || o.code === 'unsupported_type') { refuse(o.code); return; }
+      setPhase({ ...cur, saving: false, failed: true });
+    });
+  };
+
+  const movePage = (n: number, to: number) => {
+    setCopies((cur) => { const a = [...cur]; const [m] = a.splice(n - 1, 1); a.splice(to - 1, 0, m!); return a; });
+    setPhase({ k: 'pages', open: null });
+    void AccessibilityInfo.announceForAccessibility(t('upload.pageMoved', { n, to }));
+  };
+  const entry: AddReportEntry = { canAdd, onOpen: openSheet };
+  const who = people.find((x) => x.id === chosen)?.name ?? '';
+
+  if (phase.k === 'pages') {
+    const first = copies.find((c) => c.src)?.src ?? '';
+    const dir = first.startsWith('file://') ? first.slice('file://'.length, first.lastIndexOf('/')) : '/';
+    const pages: UploadPage[] = copies.map((c) => ({ id: c.id, src: c.src ?? '', state: c.src ? undefined : 'failed' }));
+    return (
+      <UploadPages
+        pages={pages} openPage={phase.open} look={p.look} privateDir={dir}
+        onOpen={(n) => setPhase({ k: 'pages', open: n >= 1 ? n : null })}
+        onMoveEarlier={(n) => movePage(n, n - 1)} onMoveLater={(n) => movePage(n, n + 1)}
+        onDelete={(n) => {
+          const gone = copies[n - 1]; if (!gone) return;
+          void gone.discard();
+          const rest = copies.filter((c) => c !== gone); setCopies(rest);
+          if (rest.length === 0) close(); else setPhase({ k: 'pages', open: null });
+        }}
+        onAddPage={() => void pick('photos', copies)} onDone={() => continueFrom(copies)}
+      />
+    );
+  }
+  if (phase.k === 'person') {
+    return (
+      <UploadPersonScreen
+        people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} onlyId={onlyId} chosen={chosen} look={p.look}
+        onChoose={setChosen} onContinue={() => { if (chosen) void prepare(copies, chosen); }} onCancel={close}
+      />
+    );
+  }
+  if (phase.k === 'working') {
+    return (
+      <UploadFrame look={p.look} footer={<Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={close} />}>
+        <Title testID="upload-working-title">{t('upload.chooseTitle')}</Title>
+        <Body testID="upload-progress" live>{t('upload.working')}</Body>
+      </UploadFrame>
+    );
+  }
+  if (phase.k === 'review') {
+    const cur = phase;
+    return <UploadReview person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={() => save(cur)} onCancel={close} />;
+  }
+  if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close} />;
+  if (phase.k === 'refused') return <UploadRefused reason={phase.reason} look={p.look} onChooseAnother={() => { setPhase({ k: 'sheet' }); }} onCancel={close} />;
+  return (
+    <>
+      <Page render={p.children} entry={entry} />
+      {phase.k === 'sheet' ? (
+        <Sheet onClose={close}>
+          <UploadSourceSheet look={p.look} onChooseFile={() => void pick('file', [])} onChoosePhotos={() => void pick('photos', [])} onCancel={close} />
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
