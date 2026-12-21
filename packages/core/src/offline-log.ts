@@ -7,6 +7,9 @@ export function offlineLog(event: string, fields?: { errorCode?: unknown }): voi
     case 'offline_store_unavailable': log('offline_store_unavailable', { errorCode: 'sqlcipher_missing' }); return;
     case 'offline_card_damaged': log('offline_card_damaged', { errorCode: 'card_invalid' }); return;
     case 'offline_store_damaged': log('offline_store_damaged', { errorCode: 'store_unreadable' }); return;
+    case 'offline_store_opened': log('offline_store_opened'); return;
+    case 'offline_store_created': log('offline_store_created'); return;
+    case 'offline_wipe_done': log('offline_wipe_done'); return;
     default: void fields;
   }
 }

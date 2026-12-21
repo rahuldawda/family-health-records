@@ -26,6 +26,8 @@ export interface StorePorts {
   /** The encrypted database at `path` opened with the 64-hex key, or null when SQLCipher is not active (openEncryptedDb says so). */
   openCards(path: string, keyHex: string): Promise<CardsDb | null>;
   log(event: string, fields?: { errorCode: string }): void;
+  /** Code-only lifecycle lines for the device runs: offline_store_opened, offline_store_created, offline_wipe_done. No field, no text. */
+  trace?(event: string): void;
   now(): Date;
 }
 export interface ServerCard {
@@ -107,6 +109,7 @@ export function createEmergencyStore(p: StorePorts) {
     if ((await p.fs.list(p.dir)).some((x) => x.startsWith(DB_FILE))) throw new Error('wipe_incomplete');
     await p.secure.delete(KEY_NAME);
     await p.fs.remove(path(WIPE_MARKER));
+    p.trace?.('offline_wipe_done');
   }
   /** The wipe of a sign-out or any other way out of the account: it also forgets the account and bumps the generation, so a sync that was already under way writes nothing after it. */
   async function wipe(): Promise<void> {
@@ -120,7 +123,10 @@ export function createEmergencyStore(p: StorePorts) {
     p.log('offline_store_damaged', { errorCode: 'store_unreadable' });
   }
 
-  async function open(accountId: string): Promise<OpenState> {
+  /** `since` is the generation the caller saw when its sign-in began (`generation()`): when a wipe has run since, the start is stale (the person signed out meanwhile) and sets no account. */
+  async function open(accountId: string, since?: number): Promise<OpenState> {
+    if (since !== undefined && since !== gen) return 'empty';
+    const g0 = gen;
     account = accountId;
     if (unavailable) return 'unavailable';
     // a wipe that did not finish comes first, before anything is read
@@ -134,7 +140,9 @@ export function createEmergencyStore(p: StorePorts) {
     if (!handle) { unavailable = true; await tryWipe(); p.log('offline_store_unavailable', { errorCode: 'sqlcipher_missing' }); return 'unavailable'; }
     const kept = await handle.accountId().catch(() => null);
     if (kept !== accountId) { try { await handle.close(); } catch { /* ignore */ } await tryWipe(); return 'empty'; }
+    if (g0 !== gen) { try { await handle.close(); } catch { /* ignore */ } return 'empty'; }
     db = handle;
+    p.trace?.('offline_store_opened');
     return 'ready';
   }
 
@@ -157,6 +165,7 @@ export function createEmergencyStore(p: StorePorts) {
     await handle.setAccountId(who);
     if (g !== gen) { try { await handle.close(); } catch { /* ignore */ } await cleanupAfterWipe(); return null; }
     db = handle;
+    p.trace?.('offline_store_created');
     return handle;
   }
 
@@ -208,6 +217,6 @@ export function createEmergencyStore(p: StorePorts) {
     try { await db.remove(profileId); } catch { await storeDamaged(); }
   }
 
-  return { open, sync, read, ids, remove, wipe };
+  return { open, sync, read, ids, remove, wipe, generation: () => gen };
 }
 export type EmergencyStore = ReturnType<typeof createEmergencyStore>;

@@ -241,11 +241,15 @@ export function AppRoot() {
   const enterApp = useCallback(async () => {
     setLookSetup(false); setLookOpen(false); setPick(null);
     setGate({ failed: false }); setDeletion(null); setScreen('gate');
+    // the generation of the saved copy when this sign-in began: a sign-out (a wipe) meanwhile makes this start stale, so it opens nothing and sets no account (STORY-080)
+    const rt0 = await offlineRuntime; const seen = rt0?.session.generation();
     const token = await accessToken();
+    if (!signedInRef.current) return;
     // The saved emergency cards: a pending wipe is finished, a different account's copy is wiped, before anything of the account is drawn (STORY-080 AC4, AC6).
     const me = token ? accountIdFromToken(token) : null;
     let savedCopy: 'ready' | 'empty' | 'unavailable' | null = null;
-    if (me) { const rt = await offlineRuntime; if (rt) savedCopy = await rt.session.start(me).catch(() => 'empty' as const); }
+    if (me) { const rt = await offlineRuntime; if (rt) savedCopy = await rt.session.start(me, seen).catch(() => 'empty' as const); }
+    if (!signedInRef.current) return;
     // No connection and a saved copy: Home with the emergency card from that copy; nothing of the gate can be read (design EC-1, offline cold start).
     const reachHomeOffline = async () => {
       if (!me || !mayEnterOffline({ phoneOnline: await phoneOnline(), savedCopy })) return false;
@@ -254,10 +258,12 @@ export function AppRoot() {
     };
     // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
     const st = token ? await familyApi.deletionStatus(token) : null;
+    if (!signedInRef.current) return;
     const after = afterSignIn(st);
     if (after === 'retry') { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
     if (after !== 'family' && st) { setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
     const r = token ? await familyApi.getAboutYou(token) : null;
+    if (!signedInRef.current) return;
     if (!r || !r.ok) { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
     if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;

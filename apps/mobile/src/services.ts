@@ -73,6 +73,6 @@ export const offlineLocal = createOfflineLocal(secureStorePort);
 /** The encrypted offline copy of the emergency cards and the session that starts and ends it (S5-B3). Null when the no-backup folder cannot be found: the app then keeps no offline copy at all (fail closed). */
 export const offlineRuntime: Promise<{ store: EmergencyStore; session: ReturnType<typeof createOfflineSession> } | null> = offlineDir().then(async (dir) => {
   const { openSqlCipherCards } = await import('./offline/sqlite-adapter.ts');
-  const store = createEmergencyStore({ dir, fs: fileSystemPort, secure: secureStorePort, randomBytes: (n) => Crypto.getRandomBytes(n), openCards: openSqlCipherCards, log: offlineLog, now: () => new Date() });
+  const store = createEmergencyStore({ dir, fs: fileSystemPort, secure: secureStorePort, randomBytes: (n) => Crypto.getRandomBytes(n), openCards: openSqlCipherCards, log: offlineLog, trace: (e) => offlineLog(e), now: () => new Date() });
   return { store, session: createOfflineSession({ store, local: offlineLocal }) };
 }).catch(() => null);
