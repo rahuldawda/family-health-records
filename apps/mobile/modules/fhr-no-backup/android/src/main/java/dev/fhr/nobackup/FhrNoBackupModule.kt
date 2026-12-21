@@ -10,7 +10,7 @@ class FhrNoBackupModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("FhrNoBackup")
 
-    AsyncFunction("getPath") {
+    AsyncFunction("noBackupDir") {
       val context = appContext.reactContext ?: throw CodedException("no_context", "no context", null)
       context.getNoBackupFilesDir().absolutePath
     }

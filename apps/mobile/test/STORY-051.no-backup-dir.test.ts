@@ -1,22 +1,22 @@
 // STORY-051 R3 (S5-B3, security plan): the JS wrapper of the no-backup-folder module. Module under test: apps/mobile/modules/fhr-no-backup/index.ts. The native side (Context.getNoBackupFilesDir) runs only on a device.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const native = vi.hoisted(() => ({ getPath: vi.fn<() => Promise<string>>() }));
+const native = vi.hoisted(() => ({ noBackupDir: vi.fn<() => Promise<string>>() }));
 const require_ = vi.hoisted(() => vi.fn((_name: string) => native));
 vi.mock('expo', () => ({ requireNativeModule: require_ }));
 
-import { noBackupDir } from '../modules/fhr-no-backup/index.ts';
+import { noBackupDir as noBackupDirJs } from '../modules/fhr-no-backup/index.ts';
 
 describe('STORY-051 R3 the no-backup folder path', () => {
-  beforeEach(() => { native.getPath.mockReset(); require_.mockClear(); });
+  beforeEach(() => { native.noBackupDir.mockReset(); require_.mockClear(); });
   it('STORY-051 R3 it asks the FhrNoBackup module and returns the absolute path without a trailing slash', async () => {
-    native.getPath.mockResolvedValue('/data/user/0/dev.fhr.app/no_backup/');
-    expect(await noBackupDir()).toBe('/data/user/0/dev.fhr.app/no_backup');
+    native.noBackupDir.mockResolvedValue('/data/user/0/dev.fhr.app/no_backup/');
+    expect(await noBackupDirJs()).toBe('/data/user/0/dev.fhr.app/no_backup');
     expect(require_).toHaveBeenCalledWith('FhrNoBackup');
   });
   it('STORY-051 R3 a path that is not absolute, empty or not text is refused (the caller then keeps no offline copy)', async () => {
-    for (const bad of ['', 'no_backup', 'files/x', '/data/\0x']) { native.getPath.mockResolvedValue(bad); await expect(noBackupDir()).rejects.toThrow('no_backup_dir_invalid'); }
-    native.getPath.mockResolvedValue(undefined as unknown as string); await expect(noBackupDir()).rejects.toThrow('no_backup_dir_invalid');
+    for (const bad of ['', 'no_backup', 'files/x', '/data/\0x']) { native.noBackupDir.mockResolvedValue(bad); await expect(noBackupDir()).rejects.toThrow('no_backup_dir_invalid'); }
+    native.noBackupDir.mockResolvedValue(undefined as unknown as string); await expect(noBackupDir()).rejects.toThrow('no_backup_dir_invalid');
   });
   it('STORY-051 R3 a missing native module rejects instead of returning a made-up path', async () => {
     require_.mockImplementationOnce(() => { throw new Error('module not found'); });
