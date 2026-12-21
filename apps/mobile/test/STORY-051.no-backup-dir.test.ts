@@ -22,13 +22,14 @@ describe('STORY-051 R3 the no-backup folder path', () => {
     require_.mockImplementationOnce(() => { throw new Error('module not found'); });
     await expect(noBackupDirJs()).rejects.toThrow('module not found');
   });
-  it('STORY-051 R3 the module declares no permission and no component, and its Kotlin has one function', async () => {
+  it('STORY-051 R3 the module declares no permission and no component, and exposes only the folder path and four file operations by bare name', async () => {
     const { readFileSync } = await import('node:fs');
     const dir = new URL('../modules/fhr-no-backup/android/src/main/', import.meta.url);
     const manifest = readFileSync(new URL('AndroidManifest.xml', dir), 'utf8');
     expect(manifest).not.toMatch(/<uses-permission|<permission|<activity|<service|<receiver|<provider/);
     const kt = readFileSync(new URL('java/dev/fhr/nobackup/FhrNoBackupModule.kt', dir), 'utf8');
-    expect(kt.match(/AsyncFunction\(/g)).toHaveLength(1); expect(kt).toContain('getNoBackupFilesDir()');
-    expect(kt).not.toMatch(/FileInputStream|FileOutputStream|\.delete\(|java\.net|SharedPreferences/);
+    const files = readFileSync(new URL('java/dev/fhr/nobackup/NoBackupFiles.kt', dir), 'utf8');
+    expect([...kt.matchAll(/AsyncFunction\("(\w+)"\)/g)].map((m) => m[1])).toEqual(['noBackupDir', 'writeText', 'remove', 'list', 'exists']); expect(kt).toContain('getNoBackupFilesDir()');
+    expect(kt + files).not.toMatch(/FileInputStream|FileOutputStream|java\.net|SharedPreferences|Log\./);
   });
 });

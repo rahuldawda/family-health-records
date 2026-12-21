@@ -74,5 +74,5 @@ export const offlineLocal = createOfflineLocal(secureStorePort);
 export const offlineRuntime: Promise<{ store: EmergencyStore; session: ReturnType<typeof createOfflineSession> } | null> = offlineDir().then(async (dir) => {
   const { openSqlCipherCards } = await import('./offline/sqlite-adapter.ts');
   const store = createEmergencyStore({ dir, fs: fileSystemPort, secure: secureStorePort, randomBytes: (n) => Crypto.getRandomBytes(n), openCards: openSqlCipherCards, log: offlineLog, trace: (e) => offlineLog(e), now: () => new Date() });
-  return { store, session: createOfflineSession({ store, local: offlineLocal }) };
+  return { store, session: createOfflineSession({ store, local: offlineLocal, log: (e) => offlineLog(e) }) };
 }).catch(() => null);

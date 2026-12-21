@@ -24,6 +24,7 @@
     "offline_store_opened",
     "offline_store_created",
     "offline_wipe_done",
+    "offline_wipe_failed",
     "db_selfcheck_start",
     "db_selfcheck_stored_open_ok",
     "db_selfcheck_stored_open_fail",

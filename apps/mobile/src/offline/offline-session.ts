@@ -5,13 +5,14 @@ import type { EmergencyStore, OpenState } from './emergency-store.ts';
 
 export type EndReason = 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended';
 
-export function createOfflineSession(o: { store: Pick<EmergencyStore, 'open' | 'wipe' | 'remove'> & { generation?: () => number }; local?: { clear(): Promise<void> } }) {
+export function createOfflineSession(o: { store: Pick<EmergencyStore, 'open' | 'wipe' | 'remove'> & { generation?: () => number }; local?: { clear(): Promise<void> }; log?: (event: string) => void }) {
   return {
     /** The generation to pass to `start`: taken when a sign-in begins, so a start that lands after a sign-out sets no account. */
     generation(): number | undefined { return o.store.generation?.(); },
     start(accountId: string, since?: number): Promise<OpenState> { return o.store.open(accountId, since); },
     async end(_reason: EndReason, next: () => void): Promise<void> {
-      try { await o.store.wipe(); } catch { /* recorded as pending by the marker, never logged with the error */ }
+      // A wipe that fails is recorded as pending by the marker and logged as ONE registered code (offline_wipe_failed): never the error, which can carry a path (STORY-080; the sign-in screen is still drawn).
+      try { await o.store.wipe(); } catch { try { o.log?.('offline_wipe_failed'); } catch { /* a logger must never stop the sign-out */ } }
       try { await o.local?.clear(); } catch { /* ignored for any other account anyway */ }
       next();
     },

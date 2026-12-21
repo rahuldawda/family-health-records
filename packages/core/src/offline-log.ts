@@ -10,6 +10,7 @@ export function offlineLog(event: string, fields?: { errorCode?: unknown }): voi
     case 'offline_store_opened': log('offline_store_opened'); return;
     case 'offline_store_created': log('offline_store_created'); return;
     case 'offline_wipe_done': log('offline_wipe_done'); return;
+    case 'offline_wipe_failed': log('offline_wipe_failed'); return;
     default: void fields;
   }
 }
