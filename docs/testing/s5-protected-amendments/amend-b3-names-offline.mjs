@@ -4,7 +4,9 @@
 // and never stored. Nothing else of the profile is stored.
 //   sync(cards): each entry gains `profileName` and `birthDate` next to `profileId`; the row gains `profile_name` and `birth_date` (right after profile_id); read() answers { state: 'ok', profileName, birthDate, card, updatedAt, syncedAt }
 //   and no `age`; a row whose name is missing, empty, not text or over 100 characters, or whose birth date is missing or not a real YYYY-MM-DD date, is damaged.
-// What changes: the shared fake card (helpers/offline-fakes.ts) gets the two values; in STORY-051.emergency-cache.test.ts the allowed columns, the read-back, the written row, eight new damaged cases, the log-capture patterns
+// The server side: the scoped function public.my_offline_emergency_cards() returns profile_name and birth_date too (twelve columns, `profiles.full_name` and `profiles.date_of_birth`), so it is the ONE source of what the phone keeps;
+// STORY-051_offline_scope.test.sql pins the twelve columns, the values, and that they come only for the in-scope rows (plan 23 to 25).
+// What changes on the phone side: the shared fake card (helpers/offline-fakes.ts) gets the two values; in STORY-051.emergency-cache.test.ts the allowed columns, the read-back, the written row, eight new damaged cases, the log-capture patterns
 // (neither value may reach a log), and one new case (the values live in the card's row and leave with it). The checks that nothing else of the profile is stored are kept and widened (no age, no birth year).
 //
 //   node docs/testing/s5-protected-amendments/amend-b3-names-offline.mjs --check
@@ -15,6 +17,17 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../../..');
 const check = process.argv.includes('--check');
 const jobs = [
+  { file: 'backend/supabase/tests/STORY-051_offline_scope.test.sql', edits: [
+    ["--   Columns, exactly: profile_id, blood_group,", "--   Columns, exactly: profile_id, profile_name, birth_date, blood_group,", 1],
+    ["select plan(23);", "select plan(25);", 1],
+    ["  array['profile_id', 'blood_group', 'allergies',", "  array['profile_id', 'profile_name', 'birth_date', 'blood_group', 'allergies',", 1],
+    ["'STORY-051 R4 it returns exactly the card columns and the update time: no created_by, updated_by or created_at'", "'STORY-051 R4 it returns exactly the twelve columns: the card, the update time, and the name and birth date of the person (the phone keeps no age): no created_by, updated_by or created_at'", 1],
+    ["'STORY-051 R4 and the time of the last update, for \"Last updated\"');\n",
+     "'STORY-051 R4 and the time of the last update, for \"Last updated\"');\n"
+     + "select is((select string_agg(profile_name || '|' || birth_date::text, ',' order by profile_id) from public.my_offline_emergency_cards()), 'Carol Caregiver|1980-05-02,Xavier Xtra|1950-03-12,Kavi Kid|2018-06-06', 'STORY-051 R4 the name and the full birth date come with each in-scope card (own, managed with live consent, approved child) and with no other: not the owner''s, the member''s, the viewer''s, the withdrawn adult''s or the unapproved child''s');\n"
+     + "reset role; select set_config('request.jwt.claims', '', true);\nselect pg_temp.act(pg_temp.id('a1'));\n"
+     + "select is((select string_agg(profile_name || '|' || birth_date::text, ',') from public.my_offline_emergency_cards()), 'Olive Owner|1975-04-01', 'STORY-051 R4 the owner, who can read every profile online, gets the name and birth date of their own card only');\n", 1],
+  ] },
   { file: 'apps/mobile/test/helpers/offline-fakes.ts', edits: [
     ["  profileId, updatedAt: '2026-12-19T08:30:00.000Z',", "  profileId, profileName: 'Ravi Synthetic', birthDate: '1952-03-12', updatedAt: '2026-12-19T08:30:00.000Z',", 1],
   ] },
