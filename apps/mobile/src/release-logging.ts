@@ -53,9 +53,31 @@ export function installGlobalErrorHandler(errorUtils: ErrorUtilsLike | undefined
   });
 }
 
-/** Release: both of the above. Development: neither (the red box and the console are the developer's). */
-export function installReleaseLogging(o: { console: Parameters<typeof silenceConsole>[0]; errorUtils: ErrorUtilsLike | undefined; release: boolean; log?: (event: string, fields?: unknown) => void; errorDialog?: ErrorDialogLike }): void {
+/** The path below ErrorUtils and the console: React Native's ExceptionsManager.handleException first tries the C++ error handler, `global.RN$handleException(error, isFatal, reportToConsole)`, which writes
+ *  "Error: <message>" to logcat (a glog line, tag unknown:ReactNative) whatever the JS side does. Every JS route to it (the renderer's error dialog, console.error, the default global handler) goes through that one function,
+ *  so in release it is wrapped: it is handed a new error whose message is the CODE, with no stack. If it is not defined yet, the wrapper is put in when it is. Returns true when it is in place. */
+export function silenceNativeExceptionPath(target: Record<string, unknown>, release: boolean): boolean {
+  if (!release) return false;
+  const wrap = (original: unknown): unknown => (typeof original !== 'function' ? original : (e: unknown, isFatal?: boolean, reportToConsole?: boolean) => {
+    const clean = new Error(appErrorCode(e));
+    delete clean.stack;
+    return (original as (...a: unknown[]) => unknown)(clean, isFatal, reportToConsole);
+  });
+  const KEY = 'RN$handleException';
+  if (typeof target[KEY] === 'function') { target[KEY] = wrap(target[KEY]); return true; }
+  // not assigned yet: whoever assigns it gets the wrapped one
+  let value: unknown = target[KEY];
+  try {
+    Object.defineProperty(target, KEY, { configurable: true, enumerable: true, get: () => value, set: (v: unknown) => { value = wrap(v); } });
+  } catch { return false; }
+  return true;
+}
+
+/** Release: all of the above. Development: neither (the red box and the console are the developer's). */
+export function installReleaseLogging(o: { console: Parameters<typeof silenceConsole>[0]; errorUtils: ErrorUtilsLike | undefined; release: boolean; log?: (event: string, fields?: unknown) => void; errorDialog?: ErrorDialogLike; global?: Record<string, unknown> }): number {
   silenceConsole(o.console, o.release);
   silenceErrorDialog(o.errorDialog, o.errorUtils, o.release);
   if (o.release) installGlobalErrorHandler(o.errorUtils, o.log);
+  // how many of the four seams are in place (the startup line says so, so a logcat shows whether the install ran)
+  return o.release ? 2 + (o.errorDialog ? 1 : 0) + (o.global && silenceNativeExceptionPath(o.global, true) ? 1 : 0) : 0;
 }
