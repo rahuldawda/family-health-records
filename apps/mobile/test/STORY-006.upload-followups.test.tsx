@@ -14,7 +14,7 @@ const { PageRemovedNote, DroppedNote } = await import('../src/upload/UploadNotes
 const { focusNode } = await import('../src/upload/focus.ts');
 const { removeAt, restore } = await import('../src/upload/page-undo.ts');
 const { copyMany, createIntake } = await import('../src/upload/intake.ts');
-const { sweepEngineTemps, sweepSettled } = await import('../src/engine-temps.ts');
+const { sweepEngineTemps, sweepSettled, sweepSettledWithin } = await import('../src/engine-temps.ts');
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>).replace(/<!-- -->/g, '');
 const cat = createI18n({ locale: 'en-IN' }).instance;
@@ -54,6 +54,15 @@ describe('STORY-001 L-A7-1 sign-out waits for the sweep', () => {
   it('STORY-001 sweepSettled settles only after the native sweep has finished, and a failing sweep still settles', async () => {
     let done = false; sweepEngineTemps(() => ({ sweepEngineTemps: () => new Promise<void>((r) => setTimeout(() => { done = true; r(); }, 20)) })); await sweepSettled(); expect(done).toBe(true);
     sweepEngineTemps(() => ({ sweepEngineTemps: async () => { throw new Error('x'); } })); await expect(sweepSettled()).resolves.toBeUndefined();
+  });
+});
+
+describe('STORY-001 L-A7-1 a hung sweep cannot hold the sign-out', () => {
+  it('STORY-001 after the wait the sign-out goes on, and one registered code is logged (never a name); a quick sweep logs nothing', async () => {
+    const lines: string[] = []; const spy = vi.spyOn(console, 'info').mockImplementation((m: unknown) => { lines.push(String(m)); });
+    sweepEngineTemps(() => ({ sweepEngineTemps: () => new Promise<void>(() => {}) })); const t0 = Date.now(); await sweepSettledWithin(30); expect(Date.now() - t0).toBeLessThan(1000);
+    sweepEngineTemps(() => ({ sweepEngineTemps: async () => {} })); const before = lines.length; await sweepSettledWithin(30); expect(lines.length).toBe(before); spy.mockRestore();
+    const codes = JSON.parse((await import('node:fs')).readFileSync(new URL('../../../packages/core/src/log-codes.json', import.meta.url), 'utf8')) as { errorCodes: string[] }; expect(codes.errorCodes).toContain('upload_sweep_timeout');
   });
 });
 

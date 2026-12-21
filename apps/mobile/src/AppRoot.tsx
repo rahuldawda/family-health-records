@@ -11,7 +11,7 @@ import {
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log } from '@fhr/core';
-import { sweepEngineTemps, sweepSettled } from './engine-temps.ts';
+import { sweepEngineTemps, sweepSettledWithin } from './engine-temps.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -259,7 +259,7 @@ export function AppRoot() {
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5).
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); setSweeping(true); void sweepSettled().then(() => setSweeping(false)); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); setSweeping(true); void sweepSettledWithin().then(() => setSweeping(false)); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp]);
