@@ -1,0 +1,51 @@
+# STORY-096 AC4 on Android: a real render crash in the E2E build shows the generic message and one code, no message, name or health value, and "Try again" returns to Home.
+# Hook (E2E build only, docs/testing/s5/S5-0b.md "Mobile crash proof"): the deep link fhr-e2e://crash?message=<text>&code=<value>, one shot. Synthetic values only (invented).
+# UNRUN until an emulator job runs it. Stand-in identity owner (an account that has done FS-1, as the harness seeds).
+appId: dev.fhr.app
+name: STORY-096 error boundary
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+# a message and a code made of health-like text: the code is not code-shaped, so the screen says render_error
+- openLink: "fhr-e2e://crash?message=Hemoglobin%2013.2%20g%2FdL&code=Total%20Cholesterol%20182"
+- extendedWaitUntil:
+    visible:
+      id: error-boundary
+    timeout: 15000
+- assertVisible: "Something went wrong. Please try again."
+- assertVisible:
+    id: error-code
+    text: "Reference code: render_error"
+- assertNotVisible: ".*Hemoglobin.*"
+- assertNotVisible: ".*13\\.2.*"
+- assertNotVisible: ".*Cholesterol.*"
+- assertNotVisible: ".*182.*"
+- tapOn:
+    id: error-retry
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 15000
+- assertNotVisible:
+    id: error-boundary
+# a code-shaped code is shown as it is, and nothing else of the error
+- openLink: "fhr-e2e://crash?message=Total%20Cholesterol%20182&code=sync_failed"
+- extendedWaitUntil:
+    visible:
+      id: error-boundary
+    timeout: 15000
+- assertVisible:
+    id: error-code
+    text: "Reference code: sync_failed"
+- assertNotVisible: ".*Cholesterol.*"
+- tapOn:
+    id: error-retry
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 15000

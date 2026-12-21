@@ -1,6 +1,7 @@
 // STORY-097 AC6: the watchdog's view of the heartbeats. Authenticated by x-watchdog-secret (never the job secret).
 // Answers only on_time or late for the five job names.
 import { hasSecret, json, methodNotAllowed, serverError, serviceClient, unauthorized } from '../_shared/http.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const HOUR_MS = 3_600_000;
 const MAX_AGE_MS: Record<string, number> = {
@@ -11,7 +12,7 @@ const MAX_AGE_MS: Record<string, number> = {
   'restore-test': 35 * 24 * HOUR_MS,
 };
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorBoundary(async (req) => {
   if (!(await hasSecret(req, 'x-watchdog-secret', 'WATCHDOG_SECRET'))) return unauthorized();
   if (req.method !== 'GET') return methodNotAllowed();
 
@@ -32,4 +33,4 @@ Deno.serve(async (req) => {
     out[job] = at !== undefined && now - at <= maxAge ? 'on_time' : 'late';
   }
   return json(200, out);
-});
+}));

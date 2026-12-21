@@ -465,5 +465,29 @@ docs/testing/s4/amend-s4-10-c9-keys.mjs
 docs/testing/s4/amend-s4-10-time-managed.mjs
 docs/testing/s4/amend-s4-10-seed-backdate.mjs
 docs/testing/s5-protected-amendments/amend-001-csp-source.mjs
+# S5-0b app shell seams (STORY-096, 093, 078)
+packages/core/test/STORY-096.error-code.test.ts
+apps/web/test/STORY-096.error-boundary.test.tsx
+apps/mobile/test/STORY-096.error-boundary.test.tsx
+backend/supabase/functions/tests/STORY-096.error-mapping.int.test.ts
+apps/web/test/STORY-093.home-slots.test.tsx
+apps/mobile/test/STORY-093.home-slots.test.tsx
+apps/mobile/test/STORY-078.secure-screens-slices-5-6.test.ts
+
+# S5-0b error boundary crash e2e (STORY-096)
+e2e/web/STORY-096-error-boundary.spec.ts
+docs/testing/s5-protected-amendments/amend-s5-0b-secure-screens.mjs
+docs/testing/s5-protected-amendments/amend-096-prod-build-storage-origin.mjs
+
+# S5-0b mobile crash proof (STORY-096)
+e2e/mobile/STORY-096-error-boundary.yaml
+
+# S5-0b release logging on Android (STORY-096, M-86-1)
+apps/mobile/test/STORY-096.release-logging.test.ts
+docs/testing/s5-protected-amendments/amend-096-release-logging-cast.mjs
+docs/testing/s5-protected-amendments/amend-artefact-marker-crash-link.mjs
 docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
 docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs
+docs/testing/s5-protected-amendments/amend-096-log-registry-release-logging.mjs
+docs/testing/s5-protected-amendments/amend-085-e2e-crash-host.mjs
+docs/testing/s5-protected-amendments/amend-096-error-code-text.mjs

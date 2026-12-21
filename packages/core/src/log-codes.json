@@ -13,7 +13,11 @@
     "export.sign",
     "export_not_started",
     "deletion.done",
-    "deletion.failures"
+    "deletion.failures",
+    "render_failed",
+    "handler_failed",
+    "release_logging_installed",
+    "release_logging_degraded"
   ],
   "errorCodes": [
     "ok",
@@ -35,6 +39,16 @@
     "archive_too_large",
     "unavailable",
     "failed",
-    "deletion_step_failed"
+    "deletion_step_failed",
+    "render_error",
+    "conflict",
+    "bad_request",
+    "forbidden",
+    "service_unavailable",
+    "server_error",
+    "seam_console",
+    "seam_handler",
+    "seam_dialog",
+    "seam_manager"
   ]
 }

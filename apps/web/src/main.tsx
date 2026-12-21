@@ -5,6 +5,8 @@ import { I18nextProvider } from 'react-i18next';
 import { createBackend, createExportSource, createFamilyApi, createSignExport, createSessionManager } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
+import { CrashProbe } from './e2e-crash.tsx';
+import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { createGoogleFactory } from './google-port.ts';
 import { takeGoogleReturn } from './google-redirect.ts';
 import { createSessionStore } from './session-store.ts';
@@ -59,10 +61,14 @@ document.documentElement.lang = i18n.instance.resolvedLanguage ?? 'en';
 
 // Render synchronously so the screen is in the DOM before the load event (no empty first paint).
 flushSync(() => {
-  createRoot(document.getElementById('root')!).render(
+  // React prints a caught render error with console.error by default, with its message: the error boundary is the only place that reports, and it reports a code (STORY-096 AC4).
+  createRoot(document.getElementById('root')!, { onCaughtError: () => {}, onUncaughtError: () => {}, onRecoverableError: () => {} }).render(
     <StrictMode>
       <I18nextProvider i18n={i18n.instance}>
+        <ErrorBoundary>
+        {import.meta.env.VITE_E2E_STANDIN === '1' ? <CrashProbe /> : null}
         <App s={{ backend, family, exportSource, manager, google, initialInviteToken, googleReturn, origin: location.origin }} />
+        </ErrorBoundary>
       </I18nextProvider>
     </StrictMode>,
   );
