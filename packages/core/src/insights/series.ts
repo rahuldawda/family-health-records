@@ -1,7 +1,7 @@
 // S5-B6 (STORY-026, STORY-016 AC-8, STORY-083 AC8): chart rows -> series, ready to draw (drawing is S5-B7). Pure: rows in, series out, no I/O, nothing logged.
 // The value and unit of a point are the stored normalised ones (S5-A1: mg/dL where the dictionary lists it), so one marker is on one axis whatever the reports printed.
 // Each point carries its own report's band, its range status, and marks (icon, word key and colour role; a shape for confirmed or unverified); never averaged or merged.
-import { entryOf, foldUnit, normaliseValue } from '../extraction/units.ts';
+import { entryOf, foldUnit, isPlainNumber, normaliseValue } from '../extraction/units.ts';
 import { formatDisplay, roundHalfAway } from './display-unit.ts';
 import { statusOf, type Status } from './status.ts';
 
@@ -96,7 +96,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     if (!r.marker_code || !finite(r.value_normalised) || !r.unit_normalised || !r.taken_on || !DATE.test(r.taken_on)) continue;
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
-    const printed = r.value_original !== null && /^-?(?:\d+\.?\d*|\.\d+)$/.test(r.value_original.trim()) ? Number(r.value_original) : null;
+    const printed = r.value_original !== null && isPlainNumber(r.value_original.trim()) ? Number(r.value_original) : null;
     const rawLow = finite(r.ref_low) ? r.ref_low : null;
     const rawHigh = finite(r.ref_high) ? r.ref_high : null;
     const status = statusOf({ flag: r.flag, value: printed, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text }, onCode);
