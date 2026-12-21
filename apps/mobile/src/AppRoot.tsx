@@ -24,7 +24,7 @@ import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
-import { mayEnterOffline, offlineBody } from './offline/cold-start.ts';
+import { mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -238,7 +238,7 @@ export function AppRoot() {
     if (u.state().needsSetup) { setPick(null); setLookSetup(true); setScreen('gate'); } else { setLookSetup(false); setScreen('home'); }
   }, []);
 
-  const enterApp = useCallback(async (afterOffline = false) => {
+  const enterApp = useCallback(async () => {
     setLookSetup(false); setLookOpen(false); setPick(null);
     setGate({ failed: false }); setDeletion(null); setScreen('gate');
     const token = await accessToken();
@@ -247,8 +247,6 @@ export function AppRoot() {
     let savedCopy: 'ready' | 'empty' | 'unavailable' | null = null;
     if (me) { const rt = await offlineRuntime; if (rt) savedCopy = await rt.session.start(me).catch(() => 'empty' as const); }
     // No connection and a saved copy: Home with the emergency card from that copy; nothing of the gate can be read (design EC-1, offline cold start).
-    // after an offline start, a check that cannot be made on reconnect signs the person out and wipes the copy (security condition c)
-    const signOutAfterOffline = async () => { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('signin'); };
     const reachHomeOffline = async () => {
       if (!me || !mayEnterOffline({ phoneOnline: await phoneOnline(), savedCopy })) return false;
       const local = await offlineLocal.load(me);
@@ -257,10 +255,10 @@ export function AppRoot() {
     // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
     const st = token ? await familyApi.deletionStatus(token) : null;
     const after = afterSignIn(st);
-    if (after === 'retry') { if (!(await reachHomeOffline())) { if (afterOffline) { void signOutAfterOffline(); return; } setGate({ failed: true }); } return; }
+    if (after === 'retry') { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
     if (after !== 'family' && st) { setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
     const r = token ? await familyApi.getAboutYou(token) : null;
-    if (!r || !r.ok) { if (!(await reachHomeOffline())) { if (afterOffline) { void signOutAfterOffline(); return; } setGate({ failed: true }); } return; }
+    if (!r || !r.ok) { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
     if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
     setAbout({
@@ -268,18 +266,29 @@ export function AppRoot() {
       date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
     });
     setScreen('aboutYou');
-  }, [afterAbout, syncGroup, endOffline, setIn]);
+  }, [afterAbout, syncGroup]);
 
   // The phone is back online: the deletion and membership checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now signs the person out and wipes the copy.
   useEffect(() => {
     if (!offlineOnly || !online) return;
-    let live = true;
-    void (async () => {
-      if (!(await phoneOnline()) || !live) return;
-      setOfflineOnly(null);
-      await enterApp(true);
-    })();
-    return () => { live = false; };
+    let live = true; let timer: ReturnType<typeof setTimeout> | undefined;
+    const attempt = async (n: number): Promise<void> => {
+      if (!live || !(await phoneOnline())) return;
+      let verdict: 'pass' | 'negative' | 'unknown';
+      try {
+        const token = await accessToken();
+        const st = token ? await familyApi.deletionStatus(token) : null;
+        const about = token && st ? await familyApi.getAboutYou(token) : null;
+        verdict = recheckVerdict({ status: st, about: about === null ? null : about.ok ? { confirmed: about.about.confirmed } : null });
+      } catch { verdict = 'unknown'; }
+      if (!live) return;
+      if (verdict === 'pass') { setOfflineOnly(null); await enterApp(); return; }
+      if (verdict === 'negative') { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('signin'); return; }
+      // no answer: stay on the saved copy and ask again, slower each time (2 s, 4 s ... at most 60 s)
+      timer = setTimeout(() => { void attempt(n + 1); }, Math.min(60_000, 2000 * 2 ** n));
+    };
+    void attempt(0);
+    return () => { live = false; if (timer) clearTimeout(timer); };
   }, [offlineOnly, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {

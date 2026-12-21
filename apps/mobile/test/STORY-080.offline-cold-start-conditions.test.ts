@@ -1,7 +1,7 @@
 // STORY-051 and STORY-080 (security conditions a to e of the offline cold start): the lock first, only the saved-copy screens, the local look and own id by account and wiped with the copy, the own card first offline.
 import { describe, expect, it, vi } from 'vitest';
 import { planEmergencyEntry } from '@fhr/core';
-import { offlineBody } from '../src/offline/cold-start.ts';
+import { offlineBody, recheckVerdict } from '../src/offline/cold-start.ts';
 import { createOfflineLocal, LOCAL_NAME } from '../src/offline/offline-local.ts';
 import { createOfflineSession } from '../src/offline/offline-session.ts';
 
@@ -39,4 +39,16 @@ describe('STORY-080 offline cold start (d, e): the local look and own profile id
     const r = planEmergencyEntry({ platform: 'android', online: false, ownProfileId: 'p-asha', managedIds: ['p-meena', 'p-asha'], people, familyKnown: false });
     expect(r).toMatchObject({ kind: 'list', othersOnline: true }); expect((r as { rows: { profileId: string; isYou: boolean }[] }).rows.map((x) => [x.profileId, x.isYou])).toEqual([['p-asha', true], ['p-meena', false]]);
   });
+});
+
+describe('STORY-080 offline cold start (c): the checks made again on reconnect', () => {
+  it('STORY-080 a definite no (deletion requested or locked, About you not done) is negative: wipe and sign out', () => {
+    for (const state of ['cancellable', 'locked']) expect(recheckVerdict({ status: { state } as never, about: { confirmed: true } })).toBe('negative');
+    expect(recheckVerdict({ status: { state: 'none' } as never, about: { confirmed: false } })).toBe('negative');
+  });
+  it('STORY-080 an error or no answer is unknown: the copy stays and the checks are asked again, nothing is wiped', () => {
+    expect(recheckVerdict({ status: null, about: null })).toBe('unknown'); expect(recheckVerdict({ status: undefined, about: { confirmed: true } })).toBe('unknown');
+    expect(recheckVerdict({ status: { state: 'none' } as never, about: null })).toBe('unknown');
+  });
+  it('STORY-080 both checks fine is pass', () => { expect(recheckVerdict({ status: { state: 'none' } as never, about: { confirmed: true } })).toBe('pass'); });
 });
