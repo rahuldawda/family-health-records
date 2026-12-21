@@ -1,0 +1,27 @@
+# STORY-051 and security R7.2 (S5-B3, Android): the emergency card sits behind the app lock. With the lock on and the app locked, a link to the card route shows the lock screen and not the card; there is no
+# other way in (no widget, shortcut or notification is built). UNRUN until the screens exist. Env: WHO = a stand-in identity with a card, ROUTE = the link of the card route in the build (for example fhr://emergency).
+# The lock is turned on by the harness seed `seed-app-lock-on`; the app is locked by sending it to the background for the lock time (see STORY-078-lock-after-5-min.yaml).
+appId: dev.fhr.app
+name: STORY-051 locked card
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- pressKey: home
+- waitForAnimationToEnd:
+    timeout: 400000
+- openLink: ${ROUTE}
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertNotVisible:
+    id: ec-card
+- assertNotVisible:
+    id: ec-whose
+- assertNotVisible:
+    id: ec-blood-group

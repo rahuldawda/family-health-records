@@ -1,0 +1,30 @@
+# STORY-080 AC3 and AC4 on Android (S5-B3), part A: sign in as the first account, open the emergency card online (this saves the copy), sign out. The sign-in screen must show only after the wipe.
+# The driver e2e/mobile/STORY-080-signout-wipe.sh then runs the disk checks (e2e/mobile/STORY-051-device-checks.sh wiped) and part B. UNRUN until the screens exist.
+# Env: WHO_A = a stand-in identity with a card (the harness seed `seed-emergency-two-accounts`), NAME_A = the contact name on that card.
+appId: dev.fhr.app
+name: STORY-080 sign-out wipe, part A
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO_A}
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- assertVisible: ${NAME_A}
+- back
+- assertVisible:
+    id: home-title
+- tapOn:
+    id: signout-button
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 15000
+- assertNotVisible: ${NAME_A}

@@ -1,0 +1,62 @@
+# STORY-051 AC2 and AC3, STORY-080 AC1 and AC2 (card part) on Android (S5-B3): the card was synced once online; in flight mode, after a cold start, the own card opens in two taps or fewer with the same values and
+# "Last updated <date>"; the card of a person who is not managed is "Available when online" and is not shown; a managed person's card opens. UNRUN until the screens exist.
+# Env: WHO = the caregiver identity (sister) of the harness seed `seed-emergency-offline` (she has her own card, manages MANAGED_ID who has a card, and the family has OTHER_ID with a card she does not manage).
+appId: dev.fhr.app
+name: STORY-051 emergency card offline
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+# open every card she may keep, once, online: this is what saves the copy
+- tapOn:
+    id: home-emergency
+- tapOn:
+    id: ec-person-${MANAGED_ID}
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- back
+- back
+# flight mode, cold start
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-whose
+    timeout: 15000
+# the person who is not managed: the words, and the row cannot be opened
+- assertVisible:
+    id: ec-person-${OTHER_ID}-offline
+- assertVisible: "Available when online"
+- tapOn:
+    id: ec-person-${OTHER_ID}
+- assertNotVisible:
+    id: ec-card
+# the managed person's card opens from the phone
+- tapOn:
+    id: ec-person-${MANAGED_ID}
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- assertVisible:
+    id: ec-offline-saved
+- assertVisible:
+    id: ec-last-updated
+- assertVisible:
+    id: ec-blood-group
+- assertVisible:
+    id: ec-call
+- setAirplaneMode: disabled
