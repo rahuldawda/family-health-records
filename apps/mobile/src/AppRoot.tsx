@@ -250,7 +250,8 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
+      // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5).
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp]);
