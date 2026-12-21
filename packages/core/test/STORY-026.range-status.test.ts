@@ -70,10 +70,13 @@ describe('STORY-026 no flag and no range: "No range on report", never a guessed 
 });
 
 describe('STORY-074 an unknown status is "No range on report" and logs a registered code, never the value', () => {
-  it('STORY-074 a flag the app does not know gives no_range and reports exactly one registered code that holds neither the flag nor the value', () => {
+  it('STORY-074 a flag the app does not know reports exactly one registered code that holds neither the flag nor the value, and the printed range decides (no range when none is printed)', () => {
     const codes: string[] = [];
     const out = statusOf({ flag: 'CANARY-FLAG', value: 4242.5, refLow: 1, refHigh: 2 }, (c) => codes.push(c));
-    expect(out).toBe('no_range');
+    expect(out).toBe('high');
+    expect(statusOf({ flag: 'CANARY-FLAG', value: 1.5, refLow: 1, refHigh: 2 })).toBe('in_range');
+    expect(statusOf({ flag: 'CANARY-FLAG', value: 0.5, refLow: 1, refHigh: 2 })).toBe('low');
+    expect(statusOf({ flag: 'CANARY-FLAG', value: 4242.5, refLow: null, refHigh: null })).toBe('no_range');
     expect(codes).toHaveLength(1);
     expect((JSON.parse(readFileSync(join(import.meta.dirname, '../src/log-codes.json'), 'utf8')) as { events: string[] }).events).toContain(codes[0]);
     expect(codes[0]).not.toMatch(/CANARY|4242/);
@@ -88,6 +91,22 @@ describe('STORY-074 an unknown status is "No range on report" and logs a registe
     expect(() => s(null, Number.NaN, 1, 2)).not.toThrow();
     expect(s(null, Number.NaN, 1, 2)).toBe('no_range');
     expect(() => s(null, Number.POSITIVE_INFINITY, 1, 2)).not.toThrow();
+  });
+});
+
+describe('STORY-026 the double flags and N', () => {
+  it('STORY-026 HH is high and LL is low, whatever the range says; the case and the spaces of the printed flag do not matter', () => {
+    expect(s('HH', 150, 100, 200)).toBe('high');
+    expect(s('LL', 150, 100, 200)).toBe('low');
+    expect(s(' h ', 150, 100, 200)).toBe('high');
+    expect(s('ll', 150, 100, 200)).toBe('low');
+  });
+  it('STORY-026 N (normal) lets the printed range decide, and reports nothing', () => {
+    const codes: string[] = [];
+    expect(statusOf({ flag: 'N', value: 150, refLow: 100, refHigh: 200 }, (c) => codes.push(c))).toBe('in_range');
+    expect(statusOf({ flag: 'N', value: 250, refLow: 100, refHigh: 200 }, (c) => codes.push(c))).toBe('high');
+    expect(statusOf({ flag: 'N', value: 250, refLow: null, refHigh: null }, (c) => codes.push(c))).toBe('no_range');
+    expect(codes).toEqual([]);
   });
 });
 

@@ -7,7 +7,7 @@
 //     addSeries(chart: Chart, series: Series, opts?: { maxSeries?: number }): { ok: true; chart: Chart } | { ok: false; messageKey: string; chart: Chart }
 //        refusals: 'chart.tooMany' (one over the maximum), 'chart.unitMismatch' (a different canonical unit: Q13 working interpretation A), 'chart.alreadyThere'; a refusal returns the chart unchanged
 //     xAxis(series: Series[]): { years: number[]; position(date: string): number }   years = every calendar year from the first point's to the last point's, all labelled; position is 0..1 and linear in days
-//     seriesStyle(index: number): { pattern: string; shape: string; colorRole: string }   differs in pattern AND shape between any two indexes below chartConfig.maxSeries (not colour alone)
+//     seriesStyle(index: number): { pattern: string; colorRole: string }   differs in line pattern AND in colour between any two indexes below chartConfig.maxSeries (point shapes are status-only: design, 21 Dec 2026)
 //     bandsToDraw(chart: Chart): string[]      marker codes whose band is drawn: only the selected series' (Q13: bands of several series would overlap)
 import { describe, expect, it } from 'vitest';
 import { addSeries, bandsToDraw, chartConfig, emptyChart, seriesStyle, xAxis } from '../src/insights/chart.ts';
@@ -64,14 +64,19 @@ describe('STORY-027 AC-4 twelve years on one axis', () => {
 });
 
 describe('STORY-027 AC-5 series differ by more than colour', () => {
-  it('STORY-027 AC-5 for every index below the maximum the style differs from every other in pattern and in shape', () => {
+  it('STORY-027 AC-5 for every index below the maximum the style differs from every other in line pattern AND in colour', () => {
     const styles = Array.from({ length: chartConfig.maxSeries }, (_, i) => seriesStyle(i));
     for (let i = 0; i < styles.length; i++) for (let j = i + 1; j < styles.length; j++) {
       expect(styles[i]!.pattern, `${i} and ${j} share a pattern`).not.toBe(styles[j]!.pattern);
-      expect(styles[i]!.shape, `${i} and ${j} share a shape`).not.toBe(styles[j]!.shape);
+      expect(styles[i]!.colorRole, `${i} and ${j} share a colour`).not.toBe(styles[j]!.colorRole);
     }
   });
-  it('STORY-027 AC-5 every series style also names a colour role (colour is added to the pattern and shape, not instead of them)', () => {
+  it('STORY-027 AC-5 the series limit never exceeds the number of distinct line patterns, so no two series can share one', () => {
+    const patterns = new Set(Array.from({ length: 16 }, (_, i) => seriesStyle(i).pattern));
+    expect(chartConfig.maxSeries).toBeLessThanOrEqual(patterns.size);
+    expect(new Set(Array.from({ length: chartConfig.maxSeries }, (_, i) => seriesStyle(i).pattern)).size).toBe(chartConfig.maxSeries);
+  });
+  it('STORY-027 AC-5 every series style also names a colour role (colour is added to the line pattern, not instead of it)', () => {
     for (let i = 0; i < chartConfig.maxSeries; i++) expect(seriesStyle(i).colorRole).toBeTruthy();
   });
 });

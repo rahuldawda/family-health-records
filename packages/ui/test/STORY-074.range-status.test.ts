@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '../../i18n/src/index.ts';
 import { color } from '../src/tokens.ts';
-import { RANGE_STATES, rangeStatusLabel, rangeStatusSpec } from '../src/range-status.ts';
+import { RANGE_STATES, STATUS_CHIPS, rangeStatusLabel, rangeStatusSpec } from '../src/range-status.ts';
 
 const t = createI18n({ locale: 'en-IN' }).instance.t.bind(createI18n({ locale: 'en-IN' }).instance) as (k: string) => string;
 const word = (s: string) => t(rangeStatusSpec(s).wordKey);
@@ -84,6 +84,26 @@ describe('STORY-074 AC4 contrast', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 1);
     expect(contrast('#999999', '#FFFFFF')).toBeLessThan(4.5);
   });
+});
+
+describe('STORY-074 AC4 more contrast pairs (design L3)', () => {
+  const containerOf = (role: string) => `${role}Container` as keyof typeof color.light;
+  const onContainerOf = (role: string) => `${role}OnContainer` as keyof typeof color.light;
+  for (const scheme of ['light', 'dark'] as const) {
+    it(`STORY-074 AC4 ${scheme}: icon and word on the container surface have at least 3:1 and 4.5:1 for all four states`, () => {
+      for (const s of RANGE_STATES) {
+        const fg = color[scheme][rangeStatusSpec(s).colorRole];
+        const bg = color[scheme].surfaceContainer;
+        expect(contrast(fg, bg), `${s} ${scheme} icon on surfaceContainer`).toBeGreaterThanOrEqual(3);
+        expect(contrast(fg, bg), `${s} ${scheme} word on surfaceContainer`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+    it(`STORY-074 AC4 ${scheme}: the chip text (onContainer) on its container has at least 8.5:1 for the four states and for Unverified and Source deleted`, () => {
+      const roles = [...RANGE_STATES.map((s) => rangeStatusSpec(s).colorRole as string), STATUS_CHIPS.unverified.colorRole, STATUS_CHIPS.sourceDeleted.colorRole];
+      expect(roles).toHaveLength(6);
+      for (const r of roles) expect(contrast(color[scheme][onContainerOf(r)], color[scheme][containerOf(r)]), `${r} ${scheme} chip`).toBeGreaterThanOrEqual(8.5);
+    });
+  }
 });
 
 describe('STORY-074 AC5 no advice, no interpretation', () => {
