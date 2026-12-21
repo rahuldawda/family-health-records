@@ -36,3 +36,4 @@ blob-report/
 
 # Subagents' isolated git worktrees
 .claude/worktrees/
+apps/mobile/modules/fhr-pdf/selftest-fixtures.generated.ts

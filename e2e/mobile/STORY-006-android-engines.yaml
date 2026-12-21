@@ -1,0 +1,25 @@
+# S5-A5 gate 3 (ADR-010 D3, D4, D4a), CI-emulator only (this machine has no KVM): runs the engine self-test of the E2E build on the emulator. The self-test (fixtures pushed to the app's private folder by
+# the CI step, the same names as scripts/ci/engine-decisions.mjs) runs the isolated PDFium service and the pdf-lib strip in Hermes on every fixture and writes files/engines-report.json, which the CI step pulls and
+# checks with scripts/ci/check-engines-report.mjs. Not part of the user-facing flows: it opens the CI-only link fhr-e2e://engines-selftest (the E2E build only; absent from a production artefact, see
+# scripts/ci/check-no-standin-in-artefacts.ts, marker `engines-selftest`). Contract: docs/testing/s5/S5-A5.md.
+appId: dev.fhr.app
+name: Android document engines self-test (CI emulator)
+tags:
+  - engines
+---
+- launchApp:
+    clearState: true
+# the app has booted when the sign-in screen is drawn; a link sent earlier reaches the activity before the JS listener exists and is lost
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: fhr-e2e://engines-selftest
+- extendedWaitUntil:
+    visible:
+      id: engines-selftest-done
+    timeout: 600000
+- assertVisible:
+    id: engines-selftest-done
+- assertVisible:
+    id: engines-selftest-wrote-report

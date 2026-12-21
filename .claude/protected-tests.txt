@@ -432,12 +432,26 @@ packages/core/test/golden/STORY-007.page-removal-drops.test.ts
 packages/core/test/golden/STORY-006.optimise-text-layer.test.ts
 docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
 
+# S5-A5 Android engines gates (STORY-006, ADR-010 D3)
+scripts/ci/check-pdfium-lock.test.mjs
+scripts/ci/verify-pdfium.test.mjs
+scripts/ci/check-apk-pdfium.test.mjs
+scripts/ci/check-engines-report.test.mjs
+scripts/ci/engine-decisions.test.mjs
+scripts/ci/android-engines-ci.test.mjs
+apps/mobile/test/STORY-006.android-engines.test.ts
+apps/mobile/test/STORY-006.android-service-isolation.test.ts
+e2e/mobile/STORY-006-android-engines.yaml
+apps/mobile/modules/fhr-pdf/hermes-thresholds.json
+docs/testing/s5-protected-amendments/amend-artefact-marker-engines.mjs
+docs/testing/s5-protected-amendments/amend-a5-lint.mjs
 # S5-B1 disclaimer footer (STORY-090)
 packages/i18n/test/STORY-090.disclaimer-string.test.ts
 apps/web/test/STORY-090.disclaimer-footer.test.tsx
 apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
 docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
 docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
+docs/testing/s5-protected-amendments/amend-a5-binding-201.mjs
 
 # S5-B2 emergency card (STORY-050)
 backend/supabase/tests/STORY-050_emergency_card.test.sql
@@ -465,6 +479,11 @@ docs/testing/s4/amend-s4-10-c9-keys.mjs
 docs/testing/s4/amend-s4-10-time-managed.mjs
 docs/testing/s4/amend-s4-10-seed-backdate.mjs
 docs/testing/s5-protected-amendments/amend-001-csp-source.mjs
+docs/testing/s5-protected-amendments/amend-a5-fresh-process.mjs
+docs/testing/s5-protected-amendments/amend-a5-boot-wait.mjs
+docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
+docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs
+docs/testing/s5-protected-amendments/amend-a5-js-block-reasons.mjs
 # S5-0b app shell seams (STORY-096, 093, 078)
 packages/core/test/STORY-096.error-code.test.ts
 apps/web/test/STORY-096.error-boundary.test.tsx
@@ -486,8 +505,6 @@ e2e/mobile/STORY-096-error-boundary.yaml
 apps/mobile/test/STORY-096.release-logging.test.ts
 docs/testing/s5-protected-amendments/amend-096-release-logging-cast.mjs
 docs/testing/s5-protected-amendments/amend-artefact-marker-crash-link.mjs
-docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
-docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs
 docs/testing/s5-protected-amendments/amend-096-log-registry-release-logging.mjs
 docs/testing/s5-protected-amendments/amend-085-e2e-crash-host.mjs
 docs/testing/s5-protected-amendments/amend-096-error-code-text.mjs

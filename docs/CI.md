@@ -23,7 +23,7 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
 | `.github/actions/setup/action.yml` | Local composite action: pnpm, Node (from `.nvmrc`), pnpm store cache, Turborepo cache, `pnpm install --frozen-lockfile`. |
 | `.github/actions/minio-image/action.yml` | Local composite action: restores or builds the cache of the pinned MinIO image ("S3 stand-in: MinIO"). |
 | `.github/dependabot.yml` | Weekly grouped updates: npm (root workspace and `fixtures/generator`) and GitHub Actions. |
-| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs` (with `check-migrations.mjs`), `telemetry-trap.sh` (CLI telemetry proof). |
+| `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `verify-pdfium.mjs`, `check-pdfium-lock.mjs`, `check-apk-pdfium.mjs`, `check-engines-report.mjs`, `engine-decisions.mjs`, `fetch-pdfium.mjs`, `lock-for-abis.mjs`, `write-engine-fixtures.mjs` and `run-engines-selftest.sh` (the PDFium pin and the Android engine gates of S5-A5, `apps/mobile/README.md`), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs` (with `check-migrations.mjs`), `telemetry-trap.sh` (CLI telemetry proof). |
 
 | `scripts/ci/` | `changes.mjs` and `changes.test.mjs` (which jobs run on a PR), `timing.sh` (job summary timings), `run-maestro.sh` (flows on the emulator), `secret-scan.mjs`, `check-licenses.mjs`, `check-repo-hygiene.mjs`, `telemetry-trap.sh` (CLI telemetry proof), `minio.sh`, `minio-image.txt` and `s3-sigv4.mjs` (the S3 stand-in). |
 

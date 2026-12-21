@@ -1,0 +1,126 @@
+// S5-A5, ADR-010 D3: the Android document engines as the app's JavaScript sees them.
+//   - PDFium (a pinned build, see pdfium.lock.json) runs in an isolated Kotlin service and answers with page sizes, counts and characters with boxes. It never writes a byte the app stores.
+//   - The SR-40 strip (`@fhr/core/pdf`, the same code as the web, in Hermes) runs on the app's OWN copy of the file; its output is what is stored. The service is asked only about temporary copies
+//     (the source and the exact bytes the strip returns), and what it says (page count, text) is compared by the strip; the JS scans of the strip decide on active content.
+// This file is plain TypeScript with no native import, so it runs under Vitest and is type-checked with the Node-side tests (Expo's global types must not reach them); native.ts wires it to the native module.
+import { DEFAULT_LIMITS, stripActiveContent, type Inspect, type Limits, type StripReason } from '@fhr/core/pdf';
+import { countObjects, inflatesOverBudget } from './preflight.ts';
+
+/** A character as PDFium reports it: points, origin BOTTOM-left. */
+export interface PdfiumChar { c: string; left: number; right: number; bottom: number; top: number }
+export interface TextItem { text: string; x: number; y: number; w: number; h: number }
+/** The shape the parser of S5-A2 reads: the same as the web adapter makes from PDF.js (origin top-left). */
+export interface PositionedText { page: number; width: number; height: number; items: TextItem[] }
+export type FaultCode = 'oom' | 'crash' | 'password' | 'bad_pdf' | 'timeout';
+export interface ServicePage { page: number; width: number; height: number; chars: PdfiumChar[] }
+export interface ServiceResult { pageCount: number; pages: ServicePage[] }
+export interface PdfService { inspect(path: string): Promise<ServiceResult>; stop(): Promise<void> }
+export interface TempFile { path: string; remove(): Promise<void> }
+export interface EngineDeps {
+  service: PdfService;
+  readFile(path: string): Promise<Uint8Array>;
+  writeTemp(bytes: Uint8Array): Promise<TempFile>;
+  digest(bytes: Uint8Array): Promise<string>;
+  timeoutMs?: number;
+}
+export type PrepareResult = { ok: true; bytes: Uint8Array; sha256: string; pageCount: number; keptPages: number[] } | { ok: false; reason: StripReason };
+export interface PrepareOptions { keepPages?: number[]; limits?: Partial<Limits>; signal?: AbortSignal }
+export interface AndroidEngines {
+  positioned(path: string): Promise<PositionedText[]>;
+  prepare(path: string, opts?: PrepareOptions): Promise<PrepareResult>;
+}
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+const GAP_IN_CHARACTERS = 2; // a gap wider than this many characters starts a new run (a table column); a normal space does not
+const isControl = (c: string): boolean => c.length === 0 || c.charCodeAt(0) < 0x20 || c === '\u007f';
+
+/** PDFium characters (points, origin bottom-left) to text runs (origin top-left): one run per line segment, ordered top to bottom and then left to right. */
+export function groupPdfiumChars(chars: readonly PdfiumChar[], pageHeight: number): TextItem[] {
+  const usable = chars.filter((ch) => !isControl(ch.c) && ch.right >= ch.left && ch.top >= ch.bottom);
+  // Lines: characters whose baselines are within a third of the character height of the line's first character.
+  const byBaseline = [...usable].sort((a, b) => b.bottom - a.bottom || a.left - b.left);
+  const lines: { bottom: number; chars: PdfiumChar[] }[] = [];
+  for (const ch of byBaseline) {
+    const line = lines.find((l) => Math.abs(l.bottom - ch.bottom) <= Math.max(0.5, (ch.top - ch.bottom) / 3));
+    if (line) line.chars.push(ch); else lines.push({ bottom: ch.bottom, chars: [ch] });
+  }
+  lines.sort((a, b) => b.bottom - a.bottom);
+  const items: TextItem[] = [];
+  for (const line of lines) {
+    const row = [...line.chars].sort((a, b) => a.left - b.left || a.right - b.right);
+    let run: PdfiumChar[] = []; let widthSum = 0;
+    const flush = (): void => {
+      let from = 0; let to = run.length;
+      while (from < to && run[from]!.c.trim() === '') from++;
+      while (to > from && run[to - 1]!.c.trim() === '') to--;
+      if (to > from) {
+        const kept = run.slice(from, to);
+        const left = Math.min(...kept.map((k) => k.left)); const right = Math.max(...kept.map((k) => k.right));
+        const bottom = Math.min(...kept.map((k) => k.bottom)); const top = Math.max(...kept.map((k) => k.top));
+        items.push({ text: kept.map((k) => k.c).join(''), x: left, y: pageHeight - top, w: right - left, h: top - bottom });
+      }
+      run = []; widthSum = 0;
+    };
+    for (const ch of row) {
+      if (run.length > 0) {
+        const prev = run[run.length - 1]!; const typical = widthSum / run.length;
+        if (ch.left - prev.right > GAP_IN_CHARACTERS * typical) flush();
+      }
+      run.push(ch); widthSum += ch.right - ch.left;
+    }
+    flush();
+  }
+  return items;
+}
+
+const faultOf = (e: unknown): FaultCode => {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === 'oom' || code === 'password' || code === 'bad_pdf' || code === 'timeout' ? code : 'crash';
+};
+const reasonOfSourceFault = (f: FaultCode): StripReason => (f === 'oom' ? 'too_large' : f === 'password' ? 'encrypted' : f === 'timeout' ? 'timeout' : 'unreadable');
+
+function withTimeout<T>(work: Promise<T>, ms: number, onTimeout: () => Promise<void>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => { void onTimeout().catch(() => undefined); reject({ code: 'timeout' }); }, ms);
+    work.then((v) => { clearTimeout(timer); resolve(v); }, (e: unknown) => { clearTimeout(timer); reject(e); });
+  });
+}
+const pageText = (p: ServicePage): string => p.chars.map((c) => c.c).join('').replace(/\s+/g, ' ').trim();
+
+export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  /** The service looks at a temporary copy of `bytes`, which is removed whatever happens. */
+  async function ask(bytes: Uint8Array): Promise<ServiceResult> {
+    const temp = await deps.writeTemp(bytes);
+    try { return await withTimeout(deps.service.inspect(temp.path), timeoutMs, () => deps.service.stop()); }
+    finally { await temp.remove().catch(() => undefined); }
+  }
+  return {
+    async positioned(path) {
+      const r = await ask(await deps.readFile(path));
+      return r.pages.map((p) => ({ page: p.page, width: p.width, height: p.height, items: groupPdfiumChars(p.chars, p.height) }));
+    },
+    async prepare(path, opts = {}) {
+      let source: Uint8Array;
+      try { source = await deps.readFile(path); } catch { return { ok: false, reason: 'unreadable' }; }
+      // Before pdf-lib parses anything: too many objects is refused here, fast, with the web's code (parsing 100,500 objects in Hermes held the JavaScript thread for 15 s).
+      const objects = await countObjects(source, opts.limits?.maxObjects ?? DEFAULT_LIMITS.maxObjects);
+      if (objects.over) return { ok: false, reason: 'too_many_objects' };
+      // And a Flate bomb is refused the same way, inflated in slices that yield (the strip inflates a stream in one call).
+      if (await inflatesOverBudget(source, opts.limits?.maxInflatedBytes ?? DEFAULT_LIMITS.maxInflatedBytes)) return { ok: false, reason: 'too_large' };
+      let calls = 0; let firstFault: { code: FaultCode; call: number } | null = null;
+      // The service cannot see active content (the binding has no such call); the strip's own scans decide, so these two are fixed.
+      const inspect: Inspect = async (bytes) => {
+        const call = ++calls;
+        try { const r = await ask(bytes); return { pageCount: r.pageCount, pageTexts: r.pages.map(pageText), hasJSActions: false, attachments: 0 }; }
+        catch (e) { firstFault ??= { code: faultOf(e), call }; throw e; }
+      };
+      const r = await stripActiveContent(source, { inspect, keepPages: opts.keepPages, limits: opts.limits, signal: opts.signal });
+      if (r.ok) return { ok: true, bytes: r.bytes, sha256: (await deps.digest(r.bytes)).toLowerCase(), pageCount: r.pageCount, keptPages: r.keptPages };
+      const fault = firstFault as { code: FaultCode; call: number } | null;
+      if (fault?.code === 'timeout') return { ok: false, reason: 'timeout' };
+      if (fault?.call === 1 && r.reason === 'unreadable') return { ok: false, reason: reasonOfSourceFault(fault.code) };
+      return { ok: false, reason: r.reason };
+    },
+  };
+}
