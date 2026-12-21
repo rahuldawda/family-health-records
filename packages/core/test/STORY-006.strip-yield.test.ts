@@ -2,7 +2,7 @@
 // nothing about the answer. Module under test: packages/core/src/pdf/strip.ts, option `pace: { sliceMs, yieldNow }`. Synthetic fixtures only.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stripActiveContent } from '../src/pdf/strip.ts';
 import { inspect } from './helpers/pdf-scan.ts';
 // @ts-expect-error plain ESM script shared with the web e2e
@@ -60,5 +60,47 @@ describe('STORY-006 the strip hands control back in slices and the slicing chang
     const pace = sliced({ n: 0 });
     expect(await stripActiveContent(fx.namesInFlateStream('/Launch'), { inspect, pace })).toEqual({ ok: false, reason: 'verification_failed' });
     expect(await stripActiveContent(fx.namesInStream('/JavaScript'), { inspect, pace })).toEqual({ ok: false, reason: 'verification_failed' });
+  });
+});
+
+describe('STORY-006 the strip works on its own copy and obeys its deadline at every hand-back', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('STORY-006 a caller that changes its buffer while the strip hands control back does not change the output: the strip read one copy, taken on entry', async () => {
+    const input: Uint8Array = fx.manyPages(40);
+    const want = await stripActiveContent(Uint8Array.from(input), { inspect, pace: plain });
+    expect(want.ok).toBe(true);
+    const mutating = { sliceMs: 0, yieldNow: async () => { input.fill(32); await Promise.resolve(); } }; // the caller overwrites its buffer at every hand-back
+    const got = await stripActiveContent(input, { inspect, pace: mutating });
+    expect(got.ok).toBe(true);
+    if (want.ok && got.ok) expect(same(want.bytes, got.bytes)).toBe(true);
+  });
+
+  it('STORY-006 an expired deadline fires at the next hand-back, inside a long phase, not only at the end of it', async () => {
+    const input: Uint8Array = fx.manyPages(200);
+    const total = { n: 0 };
+    expect((await stripActiveContent(input, { inspect, pace: sliced(total) })).ok).toBe(true);
+    expect(total.n, 'a run with many hand-backs').toBeGreaterThan(20);
+    const jump = total.n - 6; // the deadline passes with a few hand-backs of the last phases still to come
+    let now = 1_000_000; vi.spyOn(Date, 'now').mockImplementation(() => now);
+    let calls = 0;
+    const pace = { sliceMs: 0, yieldNow: async () => { calls++; if (calls === jump) now += 3_600_000; await Promise.resolve(); } };
+    expect(await stripActiveContent(input, { inspect, pace })).toEqual({ ok: false, reason: 'timeout' });
+    expect(calls, 'it stopped at the hand-back where the deadline had passed').toBeLessThanOrEqual(jump + 1);
+  });
+
+  it('STORY-006 an abort during a hand-back ends the strip as a timeout at once', async () => {
+    const ac = new AbortController(); let calls = 0;
+    const pace = { sliceMs: 0, yieldNow: async () => { calls++; if (calls === 4) ac.abort(); await Promise.resolve(); } };
+    const r = await stripActiveContent(fx.manyPages(120), { inspect, pace, signal: ac.signal });
+    expect(r).toEqual({ ok: false, reason: 'timeout' });
+    expect(calls).toBeLessThanOrEqual(5);
+  });
+
+  it('STORY-006 the deadline check does not change a run that finishes in time: the same bytes as before', async () => {
+    const input: Uint8Array = fx.manyPages(30);
+    const a = await stripActiveContent(input, { inspect, pace: plain }); const b = await stripActiveContent(input, { inspect, pace: sliced({ n: 0 }), limits: { timeoutMs: 600_000 } });
+    expect(a.ok && b.ok).toBe(true);
+    if (a.ok && b.ok) expect(same(a.bytes, b.bytes)).toBe(true);
   });
 });

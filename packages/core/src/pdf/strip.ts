@@ -38,10 +38,11 @@ const INFLATE_STEP = 262144; // compressed bytes fed to the inflater per call
 const WINDOW = 1048576; // characters scanned for names per call
 const OVERLAP = 64; // longer than any forbidden name written with #xx escapes (13 letters of 3 characters) plus the look-ahead
 type Pace = () => Promise<void>;
-function makePace(p: StripPace | undefined): Pace {
+function makePace(p: StripPace | undefined, tick: () => void): Pace {
   const slice = p?.sliceMs ?? SLICE_MS; const yieldNow = p?.yieldNow ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
   let last = Date.now();
-  return async () => { if (Date.now() - last >= slice) { await yieldNow(); last = Date.now(); } };
+  // every call checks the deadline and the abort signal, and so does every hand-back: on a phone this is the only limit on how long the strip may run
+  return async () => { tick(); if (Date.now() - last >= slice) { await yieldNow(); last = Date.now(); tick(); } };
 }
 /** Bytes as one character each. `apply` is several times faster than spreading the bytes, and the text is built a slice at a time with a hand-back between slices. */
 const latin1Sync = (b: Uint8Array): string => String.fromCharCode.apply(null, b as unknown as number[]);
@@ -136,18 +137,21 @@ async function walk(doc: PDFDocument, fromRoot: boolean, visit: (o: PDFObject) =
 
 export async function stripActiveContent(input: Uint8Array, opts: StripOptions): Promise<StripResult> {
   const limits: Limits = { ...DEFAULT_LIMITS, ...(opts.limits ?? {}) };
-  const t0 = Date.now(); const pace = makePace(opts.pace);
+  const t0 = Date.now();
   const tick = (): void => { if (opts.signal?.aborted || Date.now() - t0 >= limits.timeoutMs) throw new Refuse('timeout'); };
+  const pace = makePace(opts.pace, tick);
   try {
     tick();
     if (!(input instanceof Uint8Array) || input.length === 0) throw new Refuse('unreadable');
     if (input.length > limits.maxInputBytes) throw new Refuse('too_large');
     if (latin1Sync(input.subarray(0, 1024)).indexOf('%PDF-') < 0) throw new Refuse('unreadable');
+    // one copy on entry: the budget scan, the parser and the engine all see the same bytes, even if the caller changes its buffer while the strip hands control back
+    const data = input.slice();
 
-    await objectStreamBudget(await latin1(input, pace), input, limits.maxInflatedBytes, tick, pace);
+    await objectStreamBudget(await latin1(data, pace), data, limits.maxInflatedBytes, tick, pace);
     let src: PDFDocument;
-    // the parser only reads the bytes, so the input is not copied for it
-    try { src = await PDFDocument.load(input, { updateMetadata: false }); } catch (e) { throw new Refuse(e instanceof Error && /encrypt/i.test(e.name + e.message) ? 'encrypted' : 'unreadable'); }
+    // the parser only reads the bytes, so it gets the entry copy and no other
+    try { src = await PDFDocument.load(data, { updateMetadata: false }); } catch (e) { throw new Refuse(e instanceof Error && /encrypt/i.test(e.name + e.message) ? 'encrypted' : 'unreadable'); }
     tick();
     const pageCount = src.getPageCount();
     if (pageCount > limits.maxPages) throw new Refuse('too_many_pages');
@@ -157,7 +161,7 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
 
     // the engine's own view of the source: the text that every kept page must still have
     let before: Inspected;
-    try { before = await opts.inspect(input.slice()); } catch { throw new Refuse('unreadable'); }
+    try { before = await opts.inspect(data.slice()); } catch { throw new Refuse('unreadable'); }
     tick();
 
     // an inherited attribute becomes the page's own before the copy, so a page keeps its fonts, its size and its rotation
