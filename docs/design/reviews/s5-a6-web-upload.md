@@ -115,9 +115,15 @@ The designs are complete on order, states and most copy. What was missing for a 
 - Refusal: title (focused), body, "Choose another file", "Cancel".
 - UP-9: h1 focused, then "Done", then the snackbar's Undo once S4-8 is on `main` (W-4).
 
-## Open questions (team lead)
-- **Q1. Removed-page preview in S5-A6?** The web design has "Show removed pages", with a thumbnail and "Keep this page" for each removed page. STORY-007 Q6 says the preview is optional (OD-013) and "not part of this story".
-  - **Recommendation: not in S5-A6.** Show the count line (B3) only, and add the preview later with its own design check, once `PageImage` exists. "Keep this page" also needs a second pass of the optimiser, which the plan does not cover.
-- **Q2. TL-7, the size cap number.** It is still open in the plan. The copy works without it (B4 drops the number), so it does not block the design. The number must be in `create-upload` config before the e2e fixtures for "too large" can be written.
+## Decisions (team lead, 21 Dec 2026)
+- **Q1. No removed-page preview in S5-A6: the count line only (B3).** "Show removed pages" and "Keep this page" are not rendered.
+  - This holds as long as the qa-lead confirms STORY-007 AC6 does not need the preview. AC6 as written is the pgTAP check of `documents.removed_page_count`, and Q6 calls the preview optional.
+  - The UP-7 focus order (G) has no preview step.
+- **Q2. TL-7: the production cap is PROVISIONAL** and equal to the engines' existing input limit in `packages/core/src/pdf/limits.ts`. It could not be measured here, because the owner's reports are not in this environment. The e2e fixtures set their own value in config.
+  - While the cap is provisional, the "too large" copy is number-free: `upload.tooLargeTitle` "This file is too large to add." plus `upload.tooLargeBodyNoLimit` = "Choose a smaller file, or split it into parts and add each part."
+  - The numbered body `upload.tooLargeBody` is not used until the team lead fixes the cap.
+- **The B5 copy change is accepted.** The S5-A3 refusal bodies become "We could not open this file. Choose another file, or ask for a new copy of the report.", and `upload.working` becomes "Reading the file". The qa-lead amends any protected test that pins the old words.
 
-Signed off for build, apart from Q1 and Q2: design-manager, 21 Dec 2026.
+## Sign-off
+
+Signed off for build: design-manager, 21 Dec 2026.
