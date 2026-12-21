@@ -6,7 +6,7 @@ import { BackButton, useColors } from '../kit.tsx';
 
 /** EC-1 "Whose card?" (STORY-051 AC1, AC3). One row per person, own person first; a row is one element for TalkBack ("Asha (you), Age 72"). Offline, a person whose card is not saved is faded, cannot be pressed
  *  and says "Available when online". No line limits and no fixed heights: at 200% text a name wraps at whole words. */
-export function WhoseCard({ rows, look, onOpen, onBack }: { rows: EntryRow[]; look: 'standard' | 'calm'; onOpen: (profileId: string) => void; onBack: () => void }) {
+export function WhoseCard({ rows, look, onOpen, onBack, othersOnline }: { rows: EntryRow[]; othersOnline?: boolean; look: 'standard' | 'calm'; onOpen: (profileId: string) => void; onBack: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const ty = look === 'calm' ? typeCalm : type;
