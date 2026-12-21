@@ -74,6 +74,9 @@ class PdfiumService : Service() {
     val reply = Message.obtain(null, Protocol.REPLY)
     reply.data = result
     try { replyTo.send(reply) } catch (e: Exception) { /* the app went away: nothing to tell */ }
+    // One call, one process (ADR-010 D3.2): the service ends itself once the reply is queued. The pipe was closed above and the reply is a Binder transaction already handed over; the short delay is
+    // only a margin so that nothing in flight is lost. The app reads the end of the process after a reply as normal (ServiceCall keeps the first status it was given).
+    Handler(worker.looper).postDelayed({ Process.killProcess(Process.myPid()) }, END_DELAY_MS)
   }
 
   /** Page count, then for each page its size in points, its character count and each character with its box (left, right, bottom, top). */
@@ -139,6 +142,10 @@ class PdfiumService : Service() {
       }
     }
     return Protocol.OK
+  }
+
+  private companion object {
+    const val END_DELAY_MS = 300L
   }
 
   private fun isIsolatedProcess(): Boolean =

@@ -76,8 +76,9 @@ export async function runSelfTest(): Promise<EnginesReport> {
     try {
       const r = await nativeService().inspect(path); smoke.serviceStarted = true; smoke.pageCount = r.pageCount; smoke.firstPageText = (r.pages[0]?.chars.length ?? 0) > 0;
       const raw = await native().inspect(path); smoke.isolated = raw.isolated;
-      // D3 says one bind is one fresh isolated process; Android may reuse a cached one, so this is measured, not assumed (security review of #74, L-74-4).
-      const again = await native().inspect(path); smoke.freshProcessPerCall = raw.pid !== again.pid;
+      // D3.2: one call is one process, because the service ends itself after its reply; measured here with three calls (security review of #74, L-74-4).
+      const again = await native().inspect(path); const third = await native().inspect(path);
+      smoke.freshProcessPerCall = new Set([raw.pid, again.pid, third.pid]).size === 3 && raw.pid > 0; // the service ends itself after each reply (PdfiumService), so three calls give three processes
       const png = await native().render(path, 0, 600); smoke.rasterised = png.nonBlank && png.width > 0; smoke.isolated = smoke.isolated && png.isolated;
       await native().removeTemp(png.path);
     } catch { /* the entry stays false and the gate says which part */ }
