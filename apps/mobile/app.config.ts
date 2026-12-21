@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 import withE2eNetwork from './plugins/with-e2e-network.ts';
+import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
 
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
@@ -53,6 +54,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-dev-client',
+    // Fixed versions of Gradle dependencies the audit flags in the shipped classpath (docs/CI.md). A function entry, so no `mods` appear on the exported config (STORY-085).
+    withGradleDependencyPins as unknown as string,
     [
       'expo-build-properties',
       {

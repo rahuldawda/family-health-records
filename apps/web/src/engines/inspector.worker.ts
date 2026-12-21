@@ -2,8 +2,13 @@
 // S5-A3 (ADR-010 D1 `PdfInspector`): PDF.js in a module Web Worker served from our own origin. It reads page count, the text of every page, whether any action script exists and how many files
 // are attached. It never renders and never asks for a password; a locked file is a failure the caller turns into a plain refusal. No session, no storage, no network of its own.
 import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
+import { WorkerMessageHandler } from 'pdfjs-dist/build/pdf.worker.min.mjs';
 import { PDFJS_DOCUMENT_OPTIONS } from './pdfjs-config.ts';
 import type { InspectorReply, InspectorRequest } from './messages.ts';
+
+// PDF.js parses in this worker (its "fake worker" mode) and starts no worker of its own: a worker inside a worker is not needed, and a nested module worker was the one engine part that did not end in
+// Firefox over the report fixtures. The page still has two workers (inspector and editor), both ours.
+(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = { WorkerMessageHandler };
 
 async function inspect(bytes: ArrayBuffer) {
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes), ...PDFJS_DOCUMENT_OPTIONS });

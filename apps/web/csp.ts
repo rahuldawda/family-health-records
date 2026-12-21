@@ -1,7 +1,7 @@
 // The Content-Security-Policy of the web app, one template (STORY-091, STORY-087 security design). Only `connect-src` varies: our own origin, the Supabase project,
 // and the document storage origins the data export downloads from (signed links point there). Used by vite.config.ts for the meta tag and the generated `_headers`.
 
-/** The local MinIO stand-in's address (scripts/ci/minio.sh, default port 54991), used outside production when no value is given, so a development or CI build does not block storage downloads. */
+/** The local MinIO S3 emulator's address (scripts/ci/minio.sh, default port 54991), used outside production when no value is given, so a development or CI build does not block storage downloads. */
 export const LOCAL_STORAGE_ORIGIN = 'http://127.0.0.1:54991';
 
 /** Exact `https://host` origins: no path, no port, no wildcard, at most two (the R2 and B2 endpoints). Outside production a missing value is the local MinIO origin, and a plain `http://host:port` is allowed too. */
