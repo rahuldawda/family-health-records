@@ -3,8 +3,7 @@
 // files/engines-report.json: codes, names and numbers only, never text of a file. The shape is documented in scripts/ci/check-engines-report.test.mjs. Every figure is an emulator figure.
 import type { AndroidEngines, PrepareResult } from './index.ts';
 import { bigFile, manyObjects } from './many-objects.ts';
-import { decodeBase64, decodeBase64Async, encodeBase64 } from './base64.ts';
-import { countObjects, inflatesOverBudget } from './preflight.ts';
+import { decodeBase64, encodeBase64, encodeBase64Async } from './base64.ts';
 import { createNativeEngines, native, nativeService } from './native.ts';
 
 type Fixture = { b64: string; keepPages?: number[] };
@@ -15,16 +14,15 @@ export interface EnginesReport {
   h1: { loaded: boolean; error: string | null; missingGlobals: string[]; shims: string[] };
   fixtures: FixtureEntry[];
   timing: { fivePageMs: number | null; twoHundredPageMs: number | null; capFiresMs: number | null; longestJsBlockMs: number; anr: boolean };
-  memory: { capFilePssIncreaseMb: number | null; oom: boolean; lowMemoryKill: boolean };
+  memory: { capFilePssIncreaseMb: number | null; capFilePssRunsMb: number[]; oom: boolean; lowMemoryKill: boolean };
   caps: { name: string; refused: boolean; ms: number; appAlive: boolean; stored: boolean; longestJsBlockMs: number }[];
-  /** Longest JavaScript-thread block of each step on the 24 MB file (ms): diagnostic, not a gate. */
-  capFileStagesMs: Record<string, number>;
 }
 
 const FORBIDDEN = ['JS', 'JavaScript', 'Launch', 'OpenAction', 'EmbeddedFile', 'EmbeddedFiles', 'FileAttachment', 'Filespec', 'AA', 'RichMedia', 'SubmitForm', 'ImportData', 'GoToR', 'Metadata'];
 const CANARY = 'CANARY-REMOVED-PAGE';
 const latin1 = (b: Uint8Array): string => { const parts: string[] = []; for (let i = 0; i < b.length; i += 16384) parts.push(String.fromCharCode(...b.subarray(i, Math.min(b.length, i + 16384)))); return parts.join(''); };
 const decodeNames = (s: string): string => s.replace(/#([0-9a-fA-F]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
+const settle = (ms: number): Promise<void> => new Promise<void>((r) => setTimeout(r, ms));
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 // pdf-lib is the strip's own library; the self-test loads it on its own to read the page keys and to report whether it loads at all (H1).
@@ -94,10 +92,13 @@ export async function runSelfTest(): Promise<EnginesReport> {
     meter.lap(); const t0 = now(); const r = await withFile(bytes, (path) => engines.prepare(path, { keepPages, limits })); const ms = Math.round(now() - t0);
     blocksMs[name] = Math.max(blocksMs[name] ?? 0, meter.lap()); return { r, ms };
   };
+  // Test files that are built here are built first and the thread is given a pause, so the gate times only the engines, not the test's own setup (many-objects took 2423 ms with its build inside the timed call).
+  const manyObjectsBytes = manyObjects(100_500);
+  await settle(300);
   const names = [...Object.keys(FIXTURES_B64).filter((n) => !n.startsWith('timing-')), 'many-objects'];
   for (const name of names) {
     await mark(`fixture ${name}`);
-    const bytes = name === 'many-objects' ? manyObjects(100_500) : bytesOf(name);
+    const bytes = name === 'many-objects' ? manyObjectsBytes : bytesOf(name);
     const { r } = await run(name, bytes, FIXTURES_B64[name]?.keepPages);
     if (!r.ok) { fixtures.push({ name, decision: 'refuse', reason: r.reason, pageCount: 0, pageKeys: [], forbiddenNames: [], canaryPresent: false, longestJsBlockMs: blocksMs[name] ?? 0 }); continue; }
     const text = decodeNames(latin1(r.bytes));
@@ -119,33 +120,27 @@ export async function runSelfTest(): Promise<EnginesReport> {
   // H5: the cap cases.
   const caps: EnginesReport['caps'] = [];
   for (const name of ['flate-bomb', 'many-objects']) {
-    const { r, ms } = await run(name, name === 'many-objects' ? manyObjects(100_500) : bytesOf(name));
+    const { r, ms } = await run(name, name === 'many-objects' ? manyObjectsBytes : bytesOf(name));
     caps.push({ name, refused: !r.ok, ms, appAlive: true, stored: r.ok, longestJsBlockMs: blocksMs[name] ?? 0 });
   }
 
   await mark('memory');
   // H4: peak memory of this process while the cap-size file (24 MB) goes through the strip. The file is built and written before sampling starts; reading it back is part of what is measured.
-  const capPath = await native().createTemp(encodeBase64(bigFile(24)));
-  // Where the 24 MB file's block comes from: each step the engines take before and inside the strip, one by one (the numbers are for the qa-lead; nothing here changes what prepare() does).
-  const stages: Record<string, number> = {};
-  // A short pause after each step, so the block of that step is seen by the timer before the lap is read (a block only shows once the timer runs again).
-  const pause = (): Promise<void> => new Promise<void>((r) => setTimeout(r, 120));
-  const stage = async (name: string, work: () => unknown): Promise<void> => { meter.lap(); await work(); await pause(); stages[name] = meter.lap(); };
-  {
-    let raw = ''; let bytes: Uint8Array = new Uint8Array(0);
-    await stage('readFileBridge', async () => { raw = await native().readFile(capPath); });
-    await stage('decodeBase64Async', async () => { bytes = await decodeBase64Async(raw); });
-    await stage('countObjects', () => countObjects(bytes, 100_000));
-    await stage('inflateProbe', () => inflatesOverBudget(bytes, 50 * 1024 * 1024));
-    // What the strip itself does in one synchronous call on this much data (packages/core/src/pdf/strip.ts: `latin1` over the whole file, `input.slice()`): the same operations, timed here so the cause is a number.
-    await stage('stripLikeSliceCopy', () => bytes.slice());
-    await stage('stripLikeLatin1', () => { const parts: string[] = []; for (let k = 0; k < bytes.length; k += 16384) parts.push(String.fromCharCode(...bytes.subarray(k, Math.min(bytes.length, k + 16384)))); return parts.join('').length; });
+  const capPath = await native().createTemp(await encodeBase64Async(bigFile(24)));
+  await settle(300);
+  // H4 on the 24 MB file, repeated three times after a settle each, and the MEDIAN of the three increases is the figure: one run's peak swings with when Hermes collects garbage (+58 to +322 MB on the same code, runs 50741969596 and 50780433472).
+  // The three values are in the report too. Each run starts from a quiet process (a pause first), with its own baseline.
+  const pssRuns: number[] = []; let oom = false;
+  for (let n = 0; n < 3; n++) {
+    await settle(1000);
+    await native().startMemorySampling();
+    meter.lap();
+    oom = await engines.prepare(capPath).then((r) => oom || (!r.ok && r.reason === 'too_large'), () => true);
+    blocksMs['cap-size-24mb'] = Math.max(blocksMs['cap-size-24mb'] ?? 0, meter.lap());
+    const m = await native().stopMemorySampling();
+    pssRuns.push(Math.round((m.peakMb - m.baseMb) * 10) / 10);
   }
-  await native().startMemorySampling();
-  meter.lap();
-  const oom = await engines.prepare(capPath).then((r) => !r.ok && r.reason === 'too_large', () => true);
-  blocksMs['cap-size-24mb'] = meter.lap();
-  const mem = await native().stopMemorySampling();
+  const median = [...pssRuns].sort((a, b) => a - b)[1]!;
   await native().removeTemp(capPath);
   const health = await native().processHealth();
 
@@ -153,8 +148,8 @@ export async function runSelfTest(): Promise<EnginesReport> {
     runtime: { engine: (globalThis as { HermesInternal?: unknown }).HermesInternal !== undefined ? 'hermes' : 'other', build: __DEV__ ? 'debug' : 'release', device: info.emulator ? 'emulator' : 'device', abi: info.abi },
     smoke: [smoke], h1, fixtures,
     timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: (meter.stop(), Math.max(0, ...Object.values(blocksMs))), anr: health.anr },
-    memory: { capFilePssIncreaseMb: Math.round((mem.peakMb - mem.baseMb) * 10) / 10, oom, lowMemoryKill: health.lowMemory },
-    caps, capFileStagesMs: { ...stages, prepareTotal: blocksMs['cap-size-24mb'] ?? 0 },
+    memory: { capFilePssIncreaseMb: median, capFilePssRunsMb: pssRuns, oom, lowMemoryKill: health.lowMemory },
+    caps,
   };
   await native().writeReport(JSON.stringify(report));
   return report;
