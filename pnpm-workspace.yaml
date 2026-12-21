@@ -19,6 +19,10 @@ overrides:
   # GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (minimatch DoS, fixed in 11.0.1 and 11.0.8): @expo/fingerprint 0.22.0, the newest Expo SDK 58 line, asks for ^10.2.6 and
   # minimatch 10 has no fix. Checked 21 Dec 2026; remove when an @expo/fingerprint release that depends on minimatch >=11.0.8 is in the Expo SDK.
   '@expo/fingerprint>minimatch': 11.0.20
+  # GHSA-rwwr-mcmf-whxp (plist <5.0.1: exponential recursion in the binary plist parser, high; published 6 Nov 2026 in the GitHub advisory database,
+  # https://github.com/advisories/GHSA-rwwr-mcmf-whxp, read 21 Dec 2026). plist 3.1.1 comes only through expo > @expo/config-plugins > xcode > simple-plist, which asks for ^3.0.5.
+  # The newest 5.x is used (the smallest step past the fix). Remove when simple-plist or xcode releases a version that depends on plist >=5.0.1 and Expo SDK takes it.
+  'simple-plist>plist': 5.2.2
 
 permissions:
   expo-sqlite:
