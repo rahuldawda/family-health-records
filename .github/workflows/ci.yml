@@ -194,7 +194,7 @@ jobs:
           set -euo pipefail
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-functions-log-report.sh
-          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs
+          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/protected-list.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
       - name: i18n key check
         if: needs.changes.outputs.lint_types != 'false'
@@ -933,6 +933,12 @@ jobs:
           echo "native architectures: ${NATIVE_ARCHITECTURES}"
           cd apps/mobile/android
           bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}" "-Ppdfium.archives=${RUNNER_TEMP}/pdfium"
+      # Known-vulnerability audit of the resolved Android dependencies (docs/CI.md, "Gradle dependency audit"): osv-scanner (pinned, SHA-256 checked),
+      # no account. Runs on the dependencies the build above just downloaded, so it adds well under a minute. Allow-list: scripts/ci/osv-scanner.toml.
+      - name: Audit Gradle dependencies (osv-scanner)
+        if: needs.changes.outputs.android != 'false'
+        timeout-minutes: 6
+        run: bash scripts/ci/gradle-audit.sh
       - name: Locate the APK
         if: needs.changes.outputs.android != 'false'
         run: |

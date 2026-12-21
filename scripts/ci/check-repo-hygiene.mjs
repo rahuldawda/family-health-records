@@ -1,5 +1,5 @@
 // Repository hygiene gates (the `security` CI job):
-//  1. every path listed in the protected-tests list exists and is tracked (protected-test integrity);
+//  1. every path in the protected-tests lists (the frozen list and every file in the .d directory) exists and is tracked (protected-test integrity);
 //  2. nothing under private-fixtures/, no environment file, no key or keystore file is tracked;
 //  3. every fixtures/**/expected.json carries "synthetic": true (TEST_STRATEGY section 13);
 //  4. migration file names: 14-digit versions, no two files with the same version (scripts/ci/check-migrations.mjs);
@@ -10,8 +10,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checkAgainstBase, checkMigrations } from './check-migrations.mjs';
+import { LIST, readProtected } from './protected-list.mjs';
 
-const LIST = '.claude/protected-tests.txt';
 const rootArg = process.argv.indexOf('--root');
 const root = resolve(rootArg > 0 ? process.argv[rootArg + 1] : '.');
 const errors = [];
@@ -22,7 +22,8 @@ let protectedCount = 0;
 if (!existsSync(resolve(root, LIST))) {
   errors.push(`${LIST} is missing`);
 } else {
-  const paths = readFileSync(resolve(root, LIST), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  // The union of the frozen list and every ${DIR}/*.txt; a path that is in several files counts once.
+  const paths = readProtected(root);
   protectedCount = paths.length;
   for (const p of paths) {
     if (!existsSync(resolve(root, p))) errors.push(`protected test is missing: ${p}`);
