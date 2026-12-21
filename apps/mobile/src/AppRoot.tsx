@@ -40,6 +40,7 @@ import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
+import { backgroundLockMs } from './lock-timeout.ts';
 import { DELETE_PAGE_URL, backend, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import type { EmergencyStore } from './offline/emergency-store.ts';
@@ -264,7 +265,7 @@ export function AppRoot() {
         hasSession = !!(await Promise.race([supabase.auth.getSession().then((x) => x.data.session), new Promise<null>((r) => setTimeout(() => r(null), 5000))]));
       } catch { /* unreadable session: signed out */ }
       if (!live) return;
-      setLock(createAppLock({ now: () => Date.now(), enabled: on }));
+      setLock(createAppLock({ now: () => Date.now(), enabled: on, backgroundMs: backgroundLockMs(process.env.EXPO_PUBLIC_E2E_STANDIN) }));
       setIn(hasSession);
       setScreen(hasSession ? 'gate' : 'signin');
       if (hasSession) void enterApp();

@@ -31,9 +31,11 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
     return () => { live = false; };
   }, [p.online, p.api, p.token, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // what was opened while online stays on screen when the connection drops under it; a NEW visit offline (this flow mounted offline) has nothing to show
+  const [startedOnline] = useState(p.online);
   let step: Step = { k: 'loading' };
   if (people) {
-    const plan = planEmergencyEntry({ platform: 'web', online: p.online, ownProfileId: people.own, managedIds: [], people: people.list });
+    const plan = planEmergencyEntry({ platform: 'web', online: p.online || people !== null, ownProfileId: people.own, managedIds: [], people: people.list });
     if (p.personId) step = { k: 'card', profileId: p.personId, entry: 'list' };
     else if (plan.kind === 'direct') step = { k: 'card', profileId: plan.profileId, entry: 'direct' };
     else if (plan.kind === 'list') step = { k: 'list', rows: plan.rows };
@@ -53,12 +55,14 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   }, [profileId, p.online, p.api, p.token, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const home = () => navigate('/');
-  if (!p.online) return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="offline" canEdit={false} onBack={home} />;
+  // a card already on screen stays while it is in memory (the connection may drop under it); a NEW visit offline has nothing to show
+  const held = startedOnline;
+  if (!p.online && !held) return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="offline" canEdit={false} onBack={home} />;
   if (failed) return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="failed" canEdit={false} onRetry={() => { setFailed(false); setTick((n) => n + 1); }} onBack={home} />;
-  if (step.k === 'loading') return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status="loading" canEdit={false} onBack={home} />;
+  if (step.k === 'loading') return <EmergencyCardView name="" age={null} look={p.look} entry="list" card={null} updatedAt={null} status={p.online ? 'loading' : 'failed'} canEdit={false} onBack={home} />;
   if (step.k === 'list') return <WhoseCard rows={step.rows} look={p.look} onOpen={(id) => navigate(`/emergency/${encodeURIComponent(id)}`)} />;
   const person = people?.list.find((x) => x.id === step.profileId);
-  const v = shown && shown.id === step.profileId ? shown.v : { card: null, updatedAt: null, status: 'loading' as const };
+  const v = shown && shown.id === step.profileId ? shown.v : { card: null, updatedAt: null, status: p.online ? ('loading' as const) : ('failed' as const) };
   return (
     <EmergencyCardView name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={people?.editable.has(step.profileId) ?? false}
       onRetry={() => setTick((n) => n + 1)} onBack={() => (step.entry === 'list' ? navigate('/emergency') : home())} />
