@@ -7,7 +7,7 @@ import { decodeBase64, encodeBase64 } from './base64.ts';
 import { createNativeEngines, native, nativeService } from './native.ts';
 
 type Fixture = { b64: string; keepPages?: number[] };
-interface FixtureEntry { name: string; decision: 'accept' | 'refuse'; reason: string | null; pageCount: number; pageKeys: string[]; forbiddenNames: string[]; canaryPresent: boolean }
+interface FixtureEntry { name: string; decision: 'accept' | 'refuse'; reason: string | null; pageCount: number; pageKeys: string[]; forbiddenNames: string[]; canaryPresent: boolean; longestJsBlockMs: number }
 export interface EnginesReport {
   runtime: { engine: string; build: string; device: string; abi: string };
   smoke: { abi: string; serviceStarted: boolean; isolated: boolean; pageCount: number; firstPageText: boolean; rasterised: boolean; freshProcessPerCall: boolean }[];
@@ -15,9 +15,7 @@ export interface EnginesReport {
   fixtures: FixtureEntry[];
   timing: { fivePageMs: number | null; twoHundredPageMs: number | null; capFiresMs: number | null; longestJsBlockMs: number; anr: boolean };
   memory: { capFilePssIncreaseMb: number | null; oom: boolean; lowMemoryKill: boolean };
-  caps: { name: string; refused: boolean; ms: number; appAlive: boolean; stored: boolean }[];
-  /** Longest JavaScript-thread block per fixture (ms), for the bound the qa-lead sets. */
-  blocksMs: Record<string, number>;
+  caps: { name: string; refused: boolean; ms: number; appAlive: boolean; stored: boolean; longestJsBlockMs: number }[];
 }
 
 const FORBIDDEN = ['JS', 'JavaScript', 'Launch', 'OpenAction', 'EmbeddedFile', 'EmbeddedFiles', 'FileAttachment', 'Filespec', 'AA', 'RichMedia', 'SubmitForm', 'ImportData', 'GoToR', 'Metadata'];
@@ -97,10 +95,10 @@ export async function runSelfTest(): Promise<EnginesReport> {
     await mark(`fixture ${name}`);
     const bytes = name === 'many-objects' ? manyObjects(100_500) : bytesOf(name);
     const { r } = await run(name, bytes, FIXTURES_B64[name]?.keepPages);
-    if (!r.ok) { fixtures.push({ name, decision: 'refuse', reason: r.reason, pageCount: 0, pageKeys: [], forbiddenNames: [], canaryPresent: false }); continue; }
+    if (!r.ok) { fixtures.push({ name, decision: 'refuse', reason: r.reason, pageCount: 0, pageKeys: [], forbiddenNames: [], canaryPresent: false, longestJsBlockMs: blocksMs[name] ?? 0 }); continue; }
     const text = decodeNames(latin1(r.bytes));
     const pageKeys = await pageKeysOf(r.bytes).catch(() => ['unreadable_output']);
-    fixtures.push({ name, decision: 'accept', reason: null, pageCount: r.pageCount, pageKeys, forbiddenNames: FORBIDDEN.filter((n) => new RegExp(`/${n}(?![A-Za-z0-9_.\\-])`).test(text)), canaryPresent: text.includes(CANARY) });
+    fixtures.push({ name, decision: 'accept', reason: null, pageCount: r.pageCount, pageKeys, forbiddenNames: FORBIDDEN.filter((n) => new RegExp(`/${n}(?![A-Za-z0-9_.\\-])`).test(text)), canaryPresent: text.includes(CANARY), longestJsBlockMs: blocksMs[name] ?? 0 });
   }
 
   await mark('timing');
@@ -118,7 +116,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   const caps: EnginesReport['caps'] = [];
   for (const name of ['flate-bomb', 'many-objects']) {
     const { r, ms } = await run(name, name === 'many-objects' ? manyObjects(100_500) : bytesOf(name));
-    caps.push({ name, refused: !r.ok, ms, appAlive: true, stored: r.ok });
+    caps.push({ name, refused: !r.ok, ms, appAlive: true, stored: r.ok, longestJsBlockMs: blocksMs[name] ?? 0 });
   }
 
   await mark('memory');
@@ -135,7 +133,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
     smoke: [smoke], h1, fixtures,
     timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: meter.stop(), anr: health.anr },
     memory: { capFilePssIncreaseMb: Math.round((mem.peakMb - mem.baseMb) * 10) / 10, oom, lowMemoryKill: health.lowMemory },
-    caps, blocksMs,
+    caps,
   };
   await native().writeReport(JSON.stringify(report));
   return report;
