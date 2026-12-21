@@ -52,6 +52,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   const info = await native().deviceInfo();
   await mark('device info read');
   const engines: AndroidEngines = createNativeEngines(60_000);
+  // The block that counts is the one while the engines work (each prepare call, and the cap-size file): building a test file or encoding it for the bridge is the test's own setup, not what a person waits for.
   const meter = meterJsBlocks(); const blocksMs: Record<string, number> = {};
 
   const withFile = async <T>(bytes: Uint8Array, fn: (path: string) => Promise<T>): Promise<T> => {
@@ -123,7 +124,9 @@ export async function runSelfTest(): Promise<EnginesReport> {
   // H4: peak memory of this process while the cap-size file (24 MB) goes through the strip. The file is built and written before sampling starts; reading it back is part of what is measured.
   const capPath = await native().createTemp(encodeBase64(bigFile(24)));
   await native().startMemorySampling();
+  meter.lap();
   const oom = await engines.prepare(capPath).then((r) => !r.ok && r.reason === 'too_large', () => true);
+  blocksMs['cap-size-24mb'] = meter.lap();
   const mem = await native().stopMemorySampling();
   await native().removeTemp(capPath);
   const health = await native().processHealth();
@@ -131,7 +134,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   const report: EnginesReport = {
     runtime: { engine: (globalThis as { HermesInternal?: unknown }).HermesInternal !== undefined ? 'hermes' : 'other', build: __DEV__ ? 'debug' : 'release', device: info.emulator ? 'emulator' : 'device', abi: info.abi },
     smoke: [smoke], h1, fixtures,
-    timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: meter.stop(), anr: health.anr },
+    timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: (meter.stop(), Math.max(0, ...Object.values(blocksMs))), anr: health.anr },
     memory: { capFilePssIncreaseMb: Math.round((mem.peakMb - mem.baseMb) * 10) / 10, oom, lowMemoryKill: health.lowMemory },
     caps,
   };

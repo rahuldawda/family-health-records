@@ -4,7 +4,7 @@
 //     (the source and the exact bytes the strip returns), and what it says (page count, text) is compared by the strip; the JS scans of the strip decide on active content.
 // This file is plain TypeScript with no native import, so it runs under Vitest and is type-checked with the Node-side tests (Expo's global types must not reach them); native.ts wires it to the native module.
 import { DEFAULT_LIMITS, stripActiveContent, type Inspect, type Limits, type StripReason } from '@fhr/core/pdf';
-import { countObjects } from './preflight.ts';
+import { countObjects, inflatesOverBudget } from './preflight.ts';
 
 /** A character as PDFium reports it: points, origin BOTTOM-left. */
 export interface PdfiumChar { c: string; left: number; right: number; bottom: number; top: number }
@@ -106,6 +106,8 @@ export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
       // Before pdf-lib parses anything: too many objects is refused here, fast, with the web's code (parsing 100,500 objects in Hermes held the JavaScript thread for 15 s).
       const objects = await countObjects(source, opts.limits?.maxObjects ?? DEFAULT_LIMITS.maxObjects);
       if (objects.over) return { ok: false, reason: 'too_many_objects' };
+      // And a Flate bomb is refused the same way, inflated in slices that yield (the strip inflates a stream in one call).
+      if (await inflatesOverBudget(source, opts.limits?.maxInflatedBytes ?? DEFAULT_LIMITS.maxInflatedBytes)) return { ok: false, reason: 'too_large' };
       let calls = 0; let firstFault: { code: FaultCode; call: number } | null = null;
       // The service cannot see active content (the binding has no such call); the strip's own scans decide, so these two are fixed.
       const inspect: Inspect = async (bytes) => {

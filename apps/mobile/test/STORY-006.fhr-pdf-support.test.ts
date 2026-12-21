@@ -75,3 +75,16 @@ describe('STORY-006 the object preflight (before pdf-lib parses)', () => {
     expect((await countObjects(manyObjects(500), 100_000, 64)).count).toBe(503); // chunk edges do not lose or double a header
   });
 });
+
+describe('STORY-006 the Flate probe (before the strip inflates)', () => {
+  it('STORY-006 a 64 MB Flate bomb is over the 50 MB budget, a small clean file and a file with no Flate stream are not, and a stream that is not Flate is skipped', async () => {
+    const { inflatesOverBudget } = await import('../modules/fhr-pdf/preflight.ts');
+    // @ts-expect-error plain ESM script shared with the web e2e
+    const fx = await import('../../../fixtures/hostile/hostile-pdfs.mjs');
+    expect(await inflatesOverBudget(fx.flateBomb(64), 50 * 1024 * 1024)).toBe(true);
+    expect(await inflatesOverBudget(fx.flateBomb(8), 50 * 1024 * 1024)).toBe(false);
+    expect(await inflatesOverBudget(fx.clean(3), 50 * 1024 * 1024)).toBe(false);
+    expect(await inflatesOverBudget(fx.namesInStream('/JavaScript'), 50 * 1024 * 1024)).toBe(false); // an unfiltered stream: not Flate, skipped
+    expect(await inflatesOverBudget(new Uint8Array(0), 10)).toBe(false);
+  });
+});
