@@ -1,0 +1,2 @@
+# S5-A6 upload cleanup per flow (STORY-006)
+e2e/web/STORY-006-upload-cleanup.spec.ts
