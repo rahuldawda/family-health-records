@@ -15,6 +15,7 @@ import { sweepEngineTemps } from './engine-temps.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
+import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
@@ -36,7 +37,7 @@ import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
-import { DELETE_PAGE_URL, backend, deviceAuth, familyApi, google, groupStore, inviteOrigins, lockPreference, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, backend, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, saf, secureWindow, supabase } from './services.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -96,6 +97,10 @@ export function AppRoot() {
   const [lockProblem, setLockProblem] = useState<'no_screen_lock' | 'failed' | null>(null);
   const [explain, setExplain] = useState<LockExplain>(null);
   const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
+  // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
+  const [role, setRole] = useState<'owner' | 'caregiver' | 'member' | 'viewer' | undefined>(undefined);
+  const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
+  const exportBack = useRef<(() => boolean) | null>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
   const consentBack = useRef<(() => void) | null>(null);
@@ -297,7 +302,10 @@ export function AppRoot() {
     void (async () => {
       const token = await accessToken();
       const r = token ? await backend.myPrivacyConsent(token).catch(() => null) : null;
-      if (live) setConsentRec(r ?? 'failed');
+      const fam = token ? await familyApi.loadFamilyRows(token).catch(() => null) : null;
+      const me = token ? accountIdFromToken(token) : null;
+      const mine = fam && fam.ok ? fam.memberships.find((m) => m.account_id === me)?.role : undefined;
+      if (live) { setRole(mine === 'owner' || mine === 'caregiver' || mine === 'member' || mine === 'viewer' ? mine : undefined); setConsentRec(r ?? 'failed'); }
     })();
     return () => { live = false; };
   }, [screen, consentTry]);
@@ -306,6 +314,7 @@ export function AppRoot() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
+      if (screen === 'settingsPrivacy' && exportScope) { if (!exportBack.current?.()) setExportScope(null); return true; } // a running export asks "Stop making your file?" first
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
@@ -316,7 +325,7 @@ export function AppRoot() {
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope]);
 
   async function doSignIn() {
     setStatus('busy');
@@ -446,13 +455,15 @@ export function AppRoot() {
     body = (
       <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
-        onOpenPrivacy={() => { setConsentRec(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
+        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
       />
     );
   } else if (screen === 'settingsPrivacy') {
-    body = consentRec && consentRec !== 'failed' ? (
+    body = exportScope ? (
+      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
+    ) : consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
-        agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
+        agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} role={role} onDownloadMine={() => setExportScope('mine')} onExportFamily={() => setExportScope('family')} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
         onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }}
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;

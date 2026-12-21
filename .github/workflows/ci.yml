@@ -1173,6 +1173,9 @@ jobs:
       # release APK itself is checked by the release workflow with the same script (docs/CI.md).
       - name: Production web build (no E2E flag)
         if: needs.changes.outputs.security != 'false'
+        # A sample of the production storage origins (the real ones are the owner's repository variable, docs/OWNER_SETUP.md): the build fails without a valid value.
+        env:
+          VITE_STORAGE_ORIGINS: "https://sample-account.r2.cloudflarestorage.com https://s3.us-west-004.backblazeb2.com"
         run: pnpm --filter @fhr/web build
       - name: Production Android JS bundle and resolved Expo config (no E2E flag)
         if: needs.changes.outputs.security != 'false'

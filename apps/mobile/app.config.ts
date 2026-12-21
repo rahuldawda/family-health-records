@@ -3,6 +3,8 @@ import withE2eNetwork from './plugins/with-e2e-network.ts';
 import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
 import withPdfiumPackaging from './plugins/with-pdfium-packaging.ts';
 
+import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
+
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
 // scripts/check-target-sdk.ts verifies the built APK. Add to this list when a library adds another.
@@ -57,6 +59,9 @@ const config: ExpoConfig = {
     'expo-dev-client',
     // The pinned PDFium library, not the binding's own, ships (ADR-010 D3.1; proved on the APK by scripts/ci/check-apk-pdfium.mjs). A function entry, so no `mods` appear on the exported config.
     withPdfiumPackaging as unknown as string, // Expo accepts a plugin function here; the cast is only for the narrow type of ExpoConfig.plugins
+
+    // Fixed versions of Gradle dependencies the audit flags in the shipped classpath (docs/CI.md). A function entry, so no `mods` appear on the exported config (STORY-085).
+    withGradleDependencyPins as unknown as string,
     [
       'expo-build-properties',
       {

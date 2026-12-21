@@ -8,6 +8,8 @@ select plan(33);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 \ir fixtures/trash_docs.psql
+-- the job claims a document before it deletes the object, and the purge acts only on a claimed row (S4-8 claim fix); the claim itself is tested in STORY-082_purge_claim.test.sql
+create function pg_temp.claim_job(p_doc text) returns void language plpgsql as $f$ begin set local role service_role; perform public.claim_for_purge(pg_temp.id(p_doc)); reset role; perform set_config('request.jwt.claims', '', true); end $f$;
 
 delete from public.lab_values where document_id in (pg_temp.id('d3'), pg_temp.id('d4'));
 insert into public.lab_values (id, document_id, profile_id, page_no, bbox, raw_text, marker_code, value_original, unit_original, value_normalised, unit_normalised, ref_range_text, ref_low, ref_high, flag, confidence,
@@ -63,6 +65,7 @@ select is(pg_temp.sd('a1') and pg_temp.sd('a2'), true, 'STORY-083 AC1 and AC2: t
 -- (a document trashed before this PR existed) is labelled by the purge. The purge is the STORY-082 function, called as the service role; it acts only on a document trashed 30 days ago.
 select pg_temp.owner_trash('d3', now() - interval '31 days');
 update public.lab_values set source_deleted = false where id = '00000000-0000-0000-0000-00000000a0a2';
+select pg_temp.claim_job('d3');
 select is(pg_temp.purge('d3'), 'true', 'STORY-083 AC3 setup: the purge removes D_X_C');
 select is((select count(*)::int from public.documents where id = pg_temp.id('d3')), 0, 'STORY-083 AC3 the document row is gone');
 select is((select count(*)::int from public.document_pages where document_id = pg_temp.id('d3')), 0, 'STORY-083 AC3 and its pages');

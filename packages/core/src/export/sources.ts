@@ -1,0 +1,132 @@
+// STORY-087: the real ports for `runExport`: reads as the signed-in account through the REST API (RLS decides what comes back), a signed link per file from the
+// `sign-download` Edge Function (S4-7), and a streamed download of that link. Our own origin and the signed link's origin only; no cookie, no referrer. A network
+// failure is a thrown TypeError (the export reads that as "offline"); nothing here logs, and no name, id or value is put in an error.
+import { accountIdFromToken } from '../account-id.ts';
+import type { BackendOptions } from '../backend-api.ts';
+import { ExportError, type ExportMe, type ExportPorts } from './index.ts';
+
+const PAGE = 1000;
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+function claim(token: string, name: string): string {
+  const part = token.split('.')[1];
+  if (!part) return '';
+  try {
+    const json: unknown = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')));
+    const v = isRecord(json) ? json[name] : undefined;
+    return typeof v === 'string' ? v : '';
+  } catch { return ''; }
+}
+
+/** An async iterable over a response body, one chunk at a time (back pressure: the next chunk is read when the last was taken). */
+export async function* bodyChunks(res: Pick<Response, 'body'>): AsyncGenerator<Uint8Array> {
+  const reader = res.body?.getReader();
+  if (!reader) return;
+  try {
+    for (;;) { const r = await reader.read(); if (r.done) return; yield r.value; }
+  } finally { reader.releaseLock?.(); }
+}
+
+/** Gets one signed link for a stored file, or null when there is none to give. The default asks `sign-download`; a bulk function can replace it without touching the export or the screens. */
+export type SignLink = (documentId: string, ctx: { base: string; token: string; publishableKey: string; fetchFn: typeof fetch; /** The ids still to come, this one first, in the order they will be asked for. */ upcoming: string[] }) => Promise<string | null>;
+
+/** The owner's family export (backend `sign-export`, security design of S4-9): POST `{ document_ids }` (1 to 25), answer `{ links: [{ document_id, url }], expires_in }`. Ids the server will not sign are
+ *  simply absent, so they are listed as missing. A batch is signed just before its files are downloaded, and only after `record_export()` succeeded (runExport records first). If the function is not
+ *  there (404) or storage is not configured (503) the export fails closed with `unavailable`: there is no fallback to `sign-download` (its cap and `view` entries are what `sign-export` replaces). */
+export const SIGN_EXPORT_BATCH = 10;
+export function createSignExport(): SignLink {
+  const links = new Map<string, string>();
+  const tried = new Set<string>();
+  return async (documentId, ctx) => {
+    const have = links.get(documentId);
+    if (have) { links.delete(documentId); return have; }
+    if (tried.has(documentId)) return null;
+    const ids = ctx.upcoming.filter((id) => !tried.has(id)).slice(0, SIGN_EXPORT_BATCH);
+    if (!ids.includes(documentId)) ids.unshift(documentId);
+    for (const id of ids) tried.add(id);
+    const res = await ctx.fetchFn(`${ctx.base}/functions/v1/sign-export`, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_ids: ids }),
+      headers: { apikey: ctx.publishableKey, authorization: `Bearer ${ctx.token}`, 'content-type': 'application/json' },
+    });
+    if (res.status === 404 || res.status === 503) throw new ExportError('unavailable');
+    if (!res.ok) { for (const id of ids) if (id !== documentId) tried.delete(id); return null; }
+    const body: unknown = await res.json().catch(() => null);
+    const list = isRecord(body) && Array.isArray(body.links) ? body.links : [];
+    for (const l of list) if (isRecord(l) && typeof l.document_id === 'string' && typeof l.url === 'string') links.set(l.document_id, l.url);
+    const mine = links.get(documentId) ?? null;
+    links.delete(documentId);
+    return mine;
+  };
+}
+
+const signDownload: SignLink = async (documentId, { base, token, publishableKey, fetchFn }) => {
+  const res = await fetchFn(`${base}/functions/v1/sign-download`, {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_id: documentId }),
+    headers: { apikey: publishableKey, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+  });
+  if (!res.ok) return null;
+  const body: unknown = await res.json().catch(() => null);
+  return isRecord(body) && typeof body.url === 'string' ? body.url : null;
+};
+
+export function createExportSource(o: BackendOptions, getToken: () => Promise<string | null>, signLink: SignLink = signDownload): Pick<ExportPorts, 'source' | 'openFile'> & { lastFamilyExport(): Promise<string | null> } {
+  let end = o.url.length;
+  while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
+  const base = o.url.slice(0, end);
+  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  let order: string[] = [];
+  const token = async () => { const t = await getToken(); if (!t) throw new Error('no_session'); return t; };
+  const headers = (t: string) => ({ apikey: o.publishableKey, authorization: `Bearer ${t}` });
+
+  /** Every row of a table as the account may read it, a page at a time. */
+  async function rows(query: string): Promise<Record<string, unknown>[]> {
+    const t = await token();
+    const all: Record<string, unknown>[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const res = await doFetch(`${base}/rest/v1/${query}`, {
+        method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { ...headers(t), range: `${from}-${from + PAGE - 1}`, 'range-unit': 'items' },
+      });
+      if (!res.ok) throw new Error('read_failed');
+      const page: unknown = await res.json();
+      if (!Array.isArray(page)) throw new Error('read_failed');
+      all.push(...page.filter(isRecord));
+      if (page.length < PAGE) return all;
+    }
+  }
+
+  return {
+    source: {
+      async me(): Promise<ExportMe> {
+        const t = await token();
+        const id = accountIdFromToken(t) ?? '';
+        const [m] = await rows(`memberships?select=account_id,group_id,role,own_profile_id&account_id=eq.${encodeURIComponent(id)}`);
+        const [a] = await rows(`accounts?select=display_name&id=eq.${encodeURIComponent(id)}`);
+        if (!m || typeof m.role !== 'string' || typeof m.group_id !== 'string') throw new Error('no_membership');
+        return { accountId: id, role: m.role, groupId: m.group_id, ownProfileId: typeof m.own_profile_id === 'string' ? m.own_profile_id : null, displayName: typeof a?.display_name === 'string' ? a.display_name : '', email: claim(t, 'email') };
+      },
+      profiles: async () => (await rows('profiles?select=*&order=id')) as never,
+      documents: async () => {
+        const all = await rows('documents?select=*&order=id');
+        order = all.filter((d) => !d['deleted_at'] && typeof d['id'] === 'string').map((d) => d['id'] as string);
+        return all as never;
+      },
+      labValues: async () => (await rows('lab_values?select=*&order=id')) as never,
+      activity: async () => (await rows('activity_log?select=*&order=at.desc,id')) as never,
+      /** A signed link for one stored file, or null when the server has none to give (not found, rate limited, storage unavailable): the file is then listed as missing. */
+      async fileLink(documentId: string): Promise<string | null> {
+        const at = order.indexOf(documentId);
+        return signLink(documentId, { base, token: await token(), publishableKey: o.publishableKey, fetchFn: doFetch, upcoming: at >= 0 ? order.slice(at) : [documentId] });
+      },
+    },
+    async openFile(url: string) {
+      const res = await doFetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+      if (!res.ok) throw new Error('download_failed');
+      return bodyChunks(res);
+    },
+    /** When the owner last exported the family, as the log shows it (ISO time), or null. */
+    async lastFamilyExport(): Promise<string | null> {
+      const [r] = await rows('activity_log?select=at&action=eq.export&order=at.desc&limit=1').catch(() => []);
+      return r && typeof r.at === 'string' ? r.at : null;
+    },
+  };
+}
