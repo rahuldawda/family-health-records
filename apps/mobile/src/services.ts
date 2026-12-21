@@ -1,9 +1,11 @@
 // The app's real adapters, built once. Imported only by the app root (never by unit tests): it needs the native modules and the
 // EXPO_PUBLIC_* values, which Metro inlines only when read as literal `process.env.EXPO_PUBLIC_*` expressions.
+import { Directory } from 'expo-file-system';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import { createBackend, createFamilyApi, type KnownGroup } from '@fhr/core';
+import { createBackend, createExportSource, createFamilyApi, createSignExport, type KnownGroup } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
+import type { SafApi } from './export-sink.ts';
 import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
 import { setSecure } from '../modules/fhr-secure-window/index.ts';
@@ -24,6 +26,13 @@ export const familyApi = createFamilyApi({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
 });
+/** STORY-087: reads, signed links and file downloads of the data export, as the signed-in account. */
+export const exportSource = (scope: 'mine' | 'family') => createExportSource({
+  url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+  publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+}, async () => (await supabase.auth.getSession()).data.session?.access_token ?? null, scope === 'family' ? createSignExport() : undefined);
+/** The system "Save to" folder picker (Storage Access Framework): no default shared folder, no storage permission. */
+export const saf: SafApi = { pickDirectory: async () => Directory.pickDirectoryAsync() };
 export const google = createMobileGoogleAdapter();
 export const secureWindow = createSecureWindow({ preventScreenCaptureAsync: () => setSecure(true), allowScreenCaptureAsync: () => setSecure(false) });
 export { supabase };

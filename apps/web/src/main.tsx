@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { createBackend, createFamilyApi, createSessionManager } from '@fhr/core';
+import { createBackend, createExportSource, createFamilyApi, createSignExport, createSessionManager } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
 import { createGoogleFactory } from './google-port.ts';
@@ -43,6 +43,8 @@ const manager = createSessionManager({
   now: () => Date.now(),
   wipeCache: async () => { /* the web keeps no health data in the browser (ADR-006 item 8) */ },
 });
+// The owner's family export signs its links in batches with `sign-export`; the own export keeps `sign-download`.
+const exportSource = (scope: 'mine' | 'family') => createExportSource({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' }, () => manager.getAccessToken(), scope === 'family' ? createSignExport() : undefined);
 const google = createGoogleFactory({
   clientId: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ?? '',
   redirectUri: `${location.origin}/`,
@@ -60,7 +62,7 @@ flushSync(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <I18nextProvider i18n={i18n.instance}>
-        <App s={{ backend, family, manager, google, initialInviteToken, googleReturn, origin: location.origin }} />
+        <App s={{ backend, family, exportSource, manager, google, initialInviteToken, googleReturn, origin: location.origin }} />
       </I18nextProvider>
     </StrictMode>,
   );

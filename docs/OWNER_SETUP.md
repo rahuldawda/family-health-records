@@ -81,8 +81,9 @@ The rule allows the web app's own address and nothing else. That address is the 
 | Setting | Value |
 | --- | --- |
 | Allowed origin | the value of `WEB_ORIGIN`, and no other (no `*`) |
-| Allowed methods | `PUT` and `GET` (`HEAD` too if the screen offers it) |
-| Allowed request headers | `content-type` (a PUT that carries a content type is refused by the browser without it) |
+| Allowed methods | `GET` for the data export (web); `PUT` is added when web uploads ship (S5-A6). Do not add `PUT` earlier (`HEAD` too only if the screen insists) |
+| Allowed request headers | none for `GET`; `content-type` is added with `PUT` (a PUT that carries a content type is refused by the browser without it) |
+| Allowed origin, extra | the production web origin only: no preview or local origin on a production bucket. No credentials. Exposed headers: `content-length` at most |
 | Max age | 3600 seconds, if asked |
 
 - **R2:** dash.cloudflare.com → R2 object storage → the bucket → **Settings** → **CORS Policy** → Add CORS policy. The policy is JSON; the fields are `AllowedOrigins`, `AllowedMethods`, `AllowedHeaders`, `MaxAgeSeconds`.
@@ -114,6 +115,7 @@ gh variable set SUPABASE_PROJECT_REF --repo rahuldawda/family-health-records
 | `R2_ACCOUNT_ID`, `R2_BUCKET` | as in section 1 | as in section 1 | Slice 4 |
 | `CLOUDFLARE_ACCOUNT_ID` | the same value as `R2_ACCOUNT_ID` | as in section 1 | Slice 10 |
 | `PAGES_PROJECT_NAME` | `fhr-web` | Cloudflare → Workers & Pages → Create → Pages → Direct Upload, with a one-line `index.html` as a placeholder | Slice 10 |
+| `VITE_STORAGE_ORIGINS` | the exact origins of your two storage endpoints, separated by a space: `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com https://s3.<B2_REGION>.backblazeb2.com` (at most two; `https` and the host only: no path, no port, no `*`) | Build variable of the web build (Cloudflare Pages build settings, or where the production build runs). It lets the web app's content security policy allow downloads from the signed links of "Download my data" and "Export everything I can see". **The production build fails, with a message, without it.** It is a repository *variable*, not a secret: the origins are public. The build or deploy workflow reads it as `VITE_STORAGE_ORIGINS` The host form is **UNVERIFIED**: the signer uses path-style addressing with the host of `R2_S3_ENDPOINT` / `B2_S3_ENDPOINT` (`backend/supabase/functions/_shared/storage.ts`), so copy the host of the endpoint you set in section 1, and check Cloudflare's and Backblaze's S3 endpoint pages (not re-read on 20 Dec 2026) | Slice 4 (the data export) |
 
 ## 3. GitHub environment secrets
 Where: github.com → the repository → **Settings → Environments** → click the environment (`ops`, `preview` or

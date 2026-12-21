@@ -1,0 +1,18 @@
+{
+  "version": "unset",
+  "autoAccept": {
+    "digital": null,
+    "embedded-ocr": null,
+    "ocr": null
+  },
+  "autoAcceptMaxErrorRate": null,
+  "removal": {
+    "blankInkMax": null,
+    "blankTextItemsMax": null,
+    "graphAreaMin": null,
+    "graphTextItemsMax": null,
+    "minSignals": null,
+    "maxRemovedFraction": null,
+    "removalRateTarget": null
+  }
+}

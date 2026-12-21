@@ -55,3 +55,12 @@ export type { TrashAction, TrashRole } from './trash.ts';
 export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log } from './logger.ts';
 export * from './extraction/index.ts';
 export * from './insights/index.ts';
+
+export { createZipArchive, ExportError, ownerExportOffered, runExport, ZipError } from './export/index.ts';
+export type { ArchiveWriter, ExportMe, ExportPorts, ExportResult, ExportScope } from './export/index.ts';
+export { bodyChunks, createExportSource, createSignExport, SIGN_EXPORT_BATCH } from './export/sources.ts';
+export type { SignLink } from './export/sources.ts';
+export type { ExportView } from './export/view.ts';
+export { exportIsDue, throttleProgress } from './export/view.ts';
+export type { ExportErrorCode } from './export/index.ts';
+export { exportLog } from './export/log.ts';

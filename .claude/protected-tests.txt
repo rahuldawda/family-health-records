@@ -316,8 +316,32 @@ packages/core/test/STORY-096.no-console.test.ts
 packages/core/test/STORY-096.dependency-denylist.test.ts
 docs/testing/s4-protected-amendments/amend-068-offline-scope.mjs
 
+# S4-9 (STORY-087 owner export)
+packages/core/test/STORY-087.export-contents.test.ts
+packages/core/test/STORY-087.owner-export.test.ts
+packages/core/test/STORY-087.zip-archive.test.ts
+packages/core/test/helpers/export-world.ts
+apps/web/test/STORY-087.owner-export-menu.test.tsx
+apps/mobile/test/STORY-087.owner-export-menu.test.tsx
+# S4-9 sign-export (STORY-087)
+backend/supabase/functions/tests/STORY-087.sign-export.int.test.ts
+packages/core/test/STORY-087.sign-client.test.ts
+apps/web/test/STORY-087.csp-storage.test.ts
+docs/testing/s4-protected-amendments/amend-087-sign-log-scope.mjs
+
+# S4-9 sign-export cap and rate limit (STORY-087)
+backend/supabase/tests/STORY-087_rate_limit_take.test.sql
+backend/supabase/functions/tests/STORY-087.sign-export-cap.int.test.ts
+# S4-9 owner export web e2e (STORY-087)
+e2e/web/STORY-087-owner-export.spec.ts
+e2e/web/support/export-world.ts
+e2e/web/support/zip-read.ts
+
+# S4-9 sign-export empty family (STORY-087)
+backend/supabase/functions/tests/STORY-087.sign-export-empty.int.test.ts
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql
+docs/testing/s4-protected-amendments/amend-087-partial-wording.mjs
 
 # S5-A3 web engines, active content removed (STORY-001, 006)
 packages/core/test/STORY-006.strip-active-content.test.ts
@@ -341,9 +365,43 @@ packages/core/test/STORY-017.loinc.test.ts
 packages/core/test/STORY-018.context-matching.test.ts
 packages/core/test/STORY-018.context-rules-schema.test.ts
 packages/core/test/helpers/dictionary.ts
+
+# S5-A2 parser, confidence, routing, goldens (STORY-012, 013, 015, 016, 017, 018, 096)
+packages/core/test/STORY-012.row-parse.test.ts
+packages/core/test/STORY-012.value-shape.test.ts
+packages/core/test/STORY-012.confidence-model.test.ts
+packages/core/test/STORY-013.routing.test.ts
+packages/core/test/helpers/page.ts
+packages/core/test/golden/harness.ts
+packages/core/test/golden/STORY-012.extraction.test.ts
+packages/core/test/golden/STORY-012.confidence-calibration.test.ts
+packages/core/test/golden/STORY-016.marker-matching.test.ts
+packages/core/test/golden/STORY-017.units.test.ts
+packages/core/test/golden/STORY-018.context-matching.test.ts
+packages/core/test/golden/STORY-015.source-location.test.ts
+packages/core/test/golden/STORY-096.log-capture.test.ts
+docs/testing/s5-protected-amendments/amend-a2-harness-eval-option.mjs
+
+# S5-A2 number grouping (STORY-012)
+packages/core/test/STORY-012.number-grouping.test.ts
+
+# S5-A2 clinical review cases (STORY-012)
+packages/core/test/STORY-012.clinical-60.test.ts
+docs/testing/s5-protected-amendments/amend-a2-log-capture-io.mjs
+docs/testing/s5-protected-amendments/amend-a2-units-bounds.mjs
 docs/testing/s5-protected-amendments/amend-001-report-fixtures.mjs
 docs/testing/s5-protected-amendments/amend-a3-dist-scan-parser.mjs
 docs/testing/s5-protected-amendments/amend-artefact-marker-canary.mjs
+
+# S5-A4 page removal and optimisation (STORY-006, 007, 015)
+packages/core/test/STORY-007.page-classifier.test.ts
+packages/core/test/STORY-006.optimise-verify.test.ts
+packages/core/test/STORY-006.optimise-size.test.ts
+packages/core/test/STORY-015.page-mapping.test.ts
+packages/core/test/golden/removal-harness.ts
+packages/core/test/golden/STORY-007.page-removal-keeps-values.test.ts
+packages/core/test/golden/STORY-007.page-removal-drops.test.ts
+packages/core/test/golden/STORY-006.optimise-text-layer.test.ts
 docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
 
 # S5-B1 disclaimer footer (STORY-090)
@@ -352,3 +410,4 @@ apps/web/test/STORY-090.disclaimer-footer.test.tsx
 apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
 docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
 docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
+docs/testing/s5-protected-amendments/amend-001-csp-source.mjs

@@ -8,6 +8,8 @@ export const PDFJS_DOCUMENT_OPTIONS = {
   verbosity: 0,
   maxImageSize: 16 * 1024 * 1024,
   canvasMaxAreaInBytes: 64 * 1024 * 1024,
+  // the parser fetches cMaps, fonts and ICC data itself, from our own files, through relative addresses: no round trip to a page that does not exist in a worker
+  useWorkerFetch: true,
   cMapUrl: '/cmaps/',
   cMapPacked: true,
   standardFontDataUrl: '/standard_fonts/',
