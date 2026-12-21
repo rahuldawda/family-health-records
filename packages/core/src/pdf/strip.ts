@@ -2,7 +2,7 @@
 // Steps: refuse encrypted files; copy only the kept pages into a new document (a new catalog, so the old one's actions, names, forms, outlines and XMP are gone); rebuild each page from an
 // allow-list of keys; drop /Metadata and the other action keys from every object that is left; sweep every object that is no longer reachable; save in full; then verify, with three
 // independent checks, that nothing is left. A kept stream that happens to hold a forbidden name fails closed. Nothing in a result carries text of the file.
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFObjectCopier, PDFPage, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
 import { Unzlib } from 'fflate';
 import { DEFAULT_LIMITS, type Limits } from './limits.ts';
 
@@ -13,7 +13,10 @@ export type { Limits };
 export { DEFAULT_LIMITS };
 export type StripReason = 'encrypted' | 'unreadable' | 'too_many_pages' | 'too_many_objects' | 'too_large' | 'timeout' | 'verification_failed' | 'bad_pages';
 export type StripResult = { ok: true; bytes: Uint8Array; pageCount: number; keptPages: number[] } | { ok: false; reason: StripReason };
-export interface StripOptions { inspect: Inspect; keepPages?: number[]; limits?: Partial<Limits>; signal?: AbortSignal }
+/** Cooperative scheduling: every step that works over the whole input hands control back to the event loop after `sliceMs` of work (default 25), by `yieldNow` (default: a zero-delay timer), so a phone's JS thread
+ * never blocks for seconds on a large file. Nothing about the result depends on it: `sliceMs: Infinity` never yields and gives the same bytes. */
+export interface StripPace { sliceMs?: number; yieldNow?: () => Promise<void> }
+export interface StripOptions { inspect: Inspect; keepPages?: number[]; limits?: Partial<Limits>; signal?: AbortSignal; pace?: StripPace }
 
 /** Names that must not be in an output (ADR-010 step 6b), and the page and catalog keys the allow-list drops. A key or a name value in either list is a failure. */
 const FORBIDDEN = ['JS', 'JavaScript', 'Launch', 'OpenAction', 'EmbeddedFile', 'EmbeddedFiles', 'FileAttachment', 'Filespec', 'AA', 'RichMedia', 'SubmitForm', 'ImportData', 'GoToR', 'Metadata',
@@ -29,57 +32,98 @@ class Refuse extends Error {
   constructor(reason: StripReason) { super(reason); this.reason = reason; }
 }
 
-const latin1 = (b: Uint8Array): string => {
+const SLICE_MS = 25; // work between two hand-backs
+const BYTES_PER_STEP = 16384; // bytes turned into text per call
+const INFLATE_STEP = 262144; // compressed bytes fed to the inflater per call
+const WINDOW = 1048576; // characters scanned for names per call
+const OVERLAP = 64; // longer than any forbidden name written with #xx escapes (13 letters of 3 characters) plus the look-ahead
+type Pace = () => Promise<void>;
+function makePace(p: StripPace | undefined): Pace {
+  const slice = p?.sliceMs ?? SLICE_MS; const yieldNow = p?.yieldNow ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
+  let last = Date.now();
+  return async () => { if (Date.now() - last >= slice) { await yieldNow(); last = Date.now(); } };
+}
+/** Bytes as one character each. `apply` is several times faster than spreading the bytes, and the text is built a slice at a time with a hand-back between slices. */
+const latin1Sync = (b: Uint8Array): string => String.fromCharCode.apply(null, b as unknown as number[]);
+async function latin1(b: Uint8Array, pace: Pace): Promise<string> {
   const parts: string[] = [];
-  for (let i = 0; i < b.length; i += 16384) parts.push(String.fromCharCode(...b.subarray(i, Math.min(b.length, i + 16384))));
+  for (let i = 0; i < b.length; i += BYTES_PER_STEP) { parts.push(latin1Sync(b.subarray(i, Math.min(b.length, i + BYTES_PER_STEP)))); await pace(); }
   return parts.join('');
-};
+}
 /** `/J#61vaScript` is the name `/JavaScript`: names are read the way a PDF reader reads them. */
 const decodeNames = (s: string): string => s.replace(/#([0-9a-fA-F]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
 const NAME_RE = new RegExp(`/(${FORBIDDEN.join('|')})(?![A-Za-z0-9_.\\-])`);
-
-/** The raw file text outside the streams, each stream as it is and inflated when it is Flate, with one budget for everything inflated; over the budget is a refusal (a Flate bomb). */
-function scanText(bytes: Uint8Array, cap: number, tick: () => void): string[] {
-  const text = latin1(bytes); const texts: string[] = []; let last = 0; let inflated = 0;
-  const re = /(?<!end)stream\r?\n/g; let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    tick();
-    const start = m.index + m[0].length; const end = text.indexOf('endstream', start);
-    if (end < 0) break;
-    texts.push(text.slice(last, start)); last = end;
-    const raw = bytes.subarray(start, end);
-    texts.push(text.slice(start, end));
-    const chunks: Uint8Array[] = []; let ok = true;
-    try {
-      const z = new Unzlib((chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); chunks.push(chunk); });
-      z.push(raw, true);
-    } catch (e) { if (e instanceof Refuse) throw e; ok = false; } // not a Flate stream: the raw text above is what there is to scan
-    if (ok && chunks.length > 0) { const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; } texts.push(latin1(all)); }
-    re.lastIndex = end + 9;
+/** A forbidden name anywhere in the text, read in windows that overlap, so that the answer is that of the whole text. */
+async function hasName(text: string, pace: Pace): Promise<boolean> {
+  if (text.length <= WINDOW) return NAME_RE.test(decodeNames(text));
+  for (let i = 0; i < text.length; i += WINDOW - OVERLAP) {
+    if (NAME_RE.test(decodeNames(text.slice(i, i + WINDOW)))) return true;
+    await pace();
   }
-  texts.push(text.slice(last));
-  return texts;
+  return false;
+}
+/** The streams of a file, as the pattern `stream` (not `endstream`) followed by an optional CR and a LF: `at` is where the keyword starts, `start` and `end` bound the data. */
+async function eachStream(text: string, pace: Pace, tick: () => void, on: (at: number, start: number, end: number) => Promise<boolean | void>): Promise<void> {
+  let pos = 0;
+  for (;;) {
+    const at = text.indexOf('stream', pos);
+    if (at < 0) return;
+    pos = at + 1;
+    if (at >= 3 && text.startsWith('end', at - 3)) continue;
+    let start = at + 6;
+    if (text[start] === '\r') start++;
+    if (text[start] !== '\n') continue;
+    start++;
+    const end = text.indexOf('endstream', start);
+    if (end < 0) return;
+    tick();
+    if ((await on(at, start, end)) === false) return;
+    pos = end + 9;
+    await pace();
+  }
+}
+/** Inflates a stream into `sink`, a slice of the compressed bytes at a time, with one budget for all streams; a stream that is not Flate is left (false). Over the budget is a refusal (a Flate bomb). */
+async function inflate(raw: Uint8Array, sink: (chunk: Uint8Array) => void, pace: Pace): Promise<boolean> {
+  try {
+    const z = new Unzlib(sink);
+    if (raw.length === 0) z.push(raw, true);
+    for (let o = 0; o < raw.length; o += INFLATE_STEP) { z.push(raw.subarray(o, Math.min(raw.length, o + INFLATE_STEP)), o + INFLATE_STEP >= raw.length); await pace(); }
+    return true;
+  } catch (e) { if (e instanceof Refuse) throw e; return false; }
+}
+
+/** Is a forbidden name in the file outside its streams, in each stream as it is, or in each stream inflated (one budget for everything inflated; over it is a refusal)? Nothing is kept: each piece is scanned when it is met. */
+async function scanFile(bytes: Uint8Array, cap: number, tick: () => void, pace: Pace): Promise<boolean> {
+  const text = await latin1(bytes, pace); let last = 0; let inflated = 0; let found = false;
+  await eachStream(text, pace, tick, async (_at, start, end) => {
+    found = (await hasName(text.slice(last, start), pace)) || found; last = end;
+    found = (await hasName(text.slice(start, end), pace)) || found;
+    const chunks: Uint8Array[] = [];
+    const ok = await inflate(bytes.subarray(start, end), (chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); chunks.push(chunk); }, pace);
+    if (ok && chunks.length > 0) {
+      const all = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0)); let o = 0;
+      for (const c of chunks) { all.set(c, o); o += c.length; }
+      found = (await hasName(await latin1(all, pace), pace)) || found;
+    }
+  });
+  found = (await hasName(text.slice(last), pace)) || found;
+  return found;
 }
 /** Before the source is parsed: the object streams (/ObjStm) are inflated within the budget, so one that inflates without end is refused instead of loaded (a bomb in the parser itself). */
-function objectStreamBudget(bytes: Uint8Array, cap: number, tick: () => void): void {
-  const text = latin1(bytes); let inflated = 0;
-  const re = /(?<!end)stream\r?\n/g; let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    tick();
-    const start = m.index + m[0].length; const end = text.indexOf('endstream', start);
-    if (end < 0) break;
-    re.lastIndex = end + 9;
-    if (!/\/ObjStm/.test(decodeNames(text.slice(Math.max(0, m.index - 400), m.index)))) continue;
-    try { const z = new Unzlib((chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); }); z.push(bytes.subarray(start, end), true); } catch (e) { if (e instanceof Refuse) throw e; }
-  }
+async function objectStreamBudget(text: string, bytes: Uint8Array, cap: number, tick: () => void, pace: Pace): Promise<void> {
+  let inflated = 0;
+  await eachStream(text, pace, tick, async (at, start, end) => {
+    if (!/\/ObjStm/.test(decodeNames(text.slice(Math.max(0, at - 400), at)))) return;
+    await inflate(bytes.subarray(start, end), (chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); }, pace);
+  });
 }
-const hasForbiddenName = (texts: string[]): boolean => texts.some((t) => NAME_RE.test(decodeNames(t)));
 
 /** Every object of a document, reached from the root only (the swept set), as a visitor over the parsed graph. */
-function walk(doc: PDFDocument, fromRoot: boolean, visit: (o: PDFObject) => void): Set<string> {
-  const ctx = doc.context; const seen = new Set<string>(); const stack: PDFObject[] = [];
+async function walk(doc: PDFDocument, fromRoot: boolean, visit: (o: PDFObject) => void, pace: Pace): Promise<Set<string>> {
+  const ctx = doc.context; const seen = new Set<string>(); const stack: PDFObject[] = []; let n = 0;
   if (fromRoot) { const root = ctx.trailerInfo.Root; if (root) stack.push(root); } else for (const [ref] of ctx.enumerateIndirectObjects()) stack.push(ref);
   while (stack.length > 0) {
+    if ((++n & 255) === 0) await pace();
     const o = stack.pop()!;
     if (o instanceof PDFRef) { if (seen.has(o.tag)) continue; seen.add(o.tag); const t = ctx.lookup(o); if (t) stack.push(t); continue; }
     visit(o);
@@ -92,17 +136,18 @@ function walk(doc: PDFDocument, fromRoot: boolean, visit: (o: PDFObject) => void
 
 export async function stripActiveContent(input: Uint8Array, opts: StripOptions): Promise<StripResult> {
   const limits: Limits = { ...DEFAULT_LIMITS, ...(opts.limits ?? {}) };
-  const t0 = Date.now();
+  const t0 = Date.now(); const pace = makePace(opts.pace);
   const tick = (): void => { if (opts.signal?.aborted || Date.now() - t0 >= limits.timeoutMs) throw new Refuse('timeout'); };
   try {
     tick();
     if (!(input instanceof Uint8Array) || input.length === 0) throw new Refuse('unreadable');
     if (input.length > limits.maxInputBytes) throw new Refuse('too_large');
-    if (latin1(input.subarray(0, 1024)).indexOf('%PDF-') < 0) throw new Refuse('unreadable');
+    if (latin1Sync(input.subarray(0, 1024)).indexOf('%PDF-') < 0) throw new Refuse('unreadable');
 
-    objectStreamBudget(input, limits.maxInflatedBytes, tick);
+    await objectStreamBudget(await latin1(input, pace), input, limits.maxInflatedBytes, tick, pace);
     let src: PDFDocument;
-    try { src = await PDFDocument.load(input.slice(), { updateMetadata: false }); } catch (e) { throw new Refuse(e instanceof Error && /encrypt/i.test(e.name + e.message) ? 'encrypted' : 'unreadable'); }
+    // the parser only reads the bytes, so the input is not copied for it
+    try { src = await PDFDocument.load(input, { updateMetadata: false }); } catch (e) { throw new Refuse(e instanceof Error && /encrypt/i.test(e.name + e.message) ? 'encrypted' : 'unreadable'); }
     tick();
     const pageCount = src.getPageCount();
     if (pageCount > limits.maxPages) throw new Refuse('too_many_pages');
@@ -122,32 +167,37 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
       for (const k of INHERITED) { const name = PDFName.of(k); if (node.get(name) === undefined) { const v = node.getInheritableAttribute(name); if (v !== undefined) node.set(name, v); } }
     }
     const out = await PDFDocument.create({ updateMetadata: false });
-    const copies = await out.copyPages(src, keep.map((p) => p - 1));
+    // what `copyPages` does (one copier for all pages, so shared fonts and images are copied once), a page at a time with a hand-back between pages
+    await src.flush();
+    const copier = PDFObjectCopier.for(src.context, out.context);
+    const nodes = [];
+    for (const i of keep.map((p) => p - 1)) { nodes.push(copier.copy(srcPages[i]!.node)); await pace(); }
+    const copies: PDFPage[] = nodes.map((copy) => PDFPage.of(copy, out.context.register(copy), out)); // registered after all are copied, as `copyPages` does, so the object numbers are the same
     for (const page of copies) {
       for (const key of [...page.node.keys()]) if (!PAGE_KEYS.has(key.decodeText())) page.node.delete(key);
       out.addPage(page);
     }
     tick();
     // drop the action and metadata keys from every object that stays, then sweep what is not reachable
-    const reached = walk(out, true, (o) => {
+    const reached = await walk(out, true, (o) => {
       const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
       if (d) for (const key of [...d.keys()]) if (STRIP_KEYS.has(key.decodeText())) d.delete(key);
-    });
-    for (const [ref] of out.context.enumerateIndirectObjects()) if (!reached.has(ref.tag)) out.context.delete(ref);
+    }, pace);
+    let swept = 0;
+    for (const [ref] of out.context.enumerateIndirectObjects()) { if (!reached.has(ref.tag)) out.context.delete(ref); if ((++swept & 255) === 0) await pace(); }
     tick();
     const bytes = await out.save({ useObjectStreams: false });
     tick();
 
     // verification, three independent checks (ADR-010 step 6): the parsed graph, the raw and inflated bytes, and the engine's own view
-    const texts = scanText(bytes, limits.maxInflatedBytes, tick);
-    let bad = hasForbiddenName(texts);
+    let bad = await scanFile(bytes, limits.maxInflatedBytes, tick, pace);
     if (!bad) {
-      const check = await PDFDocument.load(bytes.slice(), { updateMetadata: false });
-      walk(check, false, (o) => {
+      const check = await PDFDocument.load(bytes, { updateMetadata: false });
+      await walk(check, false, (o) => {
         if (o instanceof PDFName) { if (FORBIDDEN_SET.has(o.decodeText())) bad = true; return; }
         const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
         if (d) for (const key of d.keys()) if (FORBIDDEN_SET.has(key.decodeText())) bad = true;
-      });
+      }, pace);
     }
     if (bad) throw new Refuse('verification_failed');
     tick();
