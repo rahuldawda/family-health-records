@@ -18,7 +18,16 @@ create table public.emergency_cards (
   created_by           uuid references public.accounts (id) on delete set null,
   updated_at           timestamptz not null default now(),
   updated_by           uuid references public.accounts (id) on delete set null,
-  constraint emergency_cards_contact_needs_tick check ((contact_name is null and contact_relationship is null and contact_phone is null) or contact_told_at is not null)
+  constraint emergency_cards_contact_needs_tick check ((contact_name is null and contact_relationship is null and contact_phone is null) or contact_told_at is not null),
+  -- size and format limits on the server, so a direct REST call cannot fill the free database or store free text as a phone (security review M-81-1). The error carries the constraint name only.
+  -- A list has at most 30 items of 1 to 200 characters each, none null (items are joined with chr(1), which no item may contain).
+  constraint emergency_cards_allergies_size check (cardinality(allergies) = 0 or (cardinality(allergies) <= 30 and array_position(allergies, null) is null and array_to_string(allergies, chr(1)) ~ ('^[^' || chr(1) || ']{1,200}(' || chr(1) || '[^' || chr(1) || ']{1,200})*$'))),
+  constraint emergency_cards_conditions_size check (cardinality(conditions) = 0 or (cardinality(conditions) <= 30 and array_position(conditions, null) is null and array_to_string(conditions, chr(1)) ~ ('^[^' || chr(1) || ']{1,200}(' || chr(1) || '[^' || chr(1) || ']{1,200})*$'))),
+  constraint emergency_cards_medicines_size check (cardinality(medicines) = 0 or (cardinality(medicines) <= 30 and array_position(medicines, null) is null and array_to_string(medicines, chr(1)) ~ ('^[^' || chr(1) || ']{1,200}(' || chr(1) || '[^' || chr(1) || ']{1,200})*$'))),
+  constraint emergency_cards_contact_name_size check (char_length(contact_name) between 1 and 100),
+  constraint emergency_cards_contact_relationship_size check (char_length(contact_relationship) between 1 and 100),
+  -- digits with spaces, plus, minus and brackets, 1 to 20 characters, at least one digit: core's rule (EC-3) and a ceiling
+  constraint emergency_cards_contact_phone_format check (contact_phone ~ '^[0-9 +()-]{1,20}$' and contact_phone ~ '[0-9]')
 );
 create index emergency_cards_created_by_idx on public.emergency_cards (created_by) where created_by is not null;
 create index emergency_cards_updated_by_idx on public.emergency_cards (updated_by) where updated_by is not null;
@@ -60,7 +69,13 @@ begin
   else
     new.profile_id := old.profile_id; new.created_by := old.created_by; new.created_at := old.created_at;
     new.updated_by := v_uid; new.updated_at := now();
-    if new.contact_told_at is not null then new.contact_told_at := coalesce(old.contact_told_at, now()); end if;
+    if (new.contact_name is distinct from old.contact_name or new.contact_relationship is distinct from old.contact_relationship or new.contact_phone is distinct from old.contact_phone)
+       and (new.contact_name is not null or new.contact_relationship is not null or new.contact_phone is not null) then
+      -- a changed contact needs a fresh tick: the client must send its own new time (the echo of the old one is not an attestation about the new person); the stored time is the database's (security review M-81-2)
+      if new.contact_told_at is null or new.contact_told_at is not distinct from old.contact_told_at then raise exception 'contact_tick_needed' using errcode = 'P0001'; end if;
+      new.contact_told_at := now();
+    elsif new.contact_told_at is not null then new.contact_told_at := coalesce(old.contact_told_at, now());
+    end if;
   end if;
   return new;
 end
@@ -68,3 +83,40 @@ $$;
 revoke all on function app.emergency_cards_guard() from public, anon, authenticated;
 create trigger emergency_cards_guard before insert or update on public.emergency_cards
   for each row execute function app.emergency_cards_guard();
+
+-- ---------- every save leaves one ids-only entry (security review M-81-3; the rule of the slice 4 addendum: no UPDATE without its log entry). The new action word joins the live list, as the export log migration did:
+-- the list is read from the constraint itself, so no earlier word is lost whatever other migration added words.
+do $$
+declare
+  v_def   text;
+  v_words text[];
+begin
+  select pg_get_constraintdef(c.oid) into v_def from pg_constraint c
+   where c.conrelid = 'public.activity_log'::regclass and c.conname = 'activity_log_action_check';
+  select coalesce(array_agg(distinct m[1]), '{}') into v_words from regexp_matches(v_def, '''([a-z_]+)''::text', 'g') m;
+  if cardinality(v_words) < 13 then raise exception 'activity_log_action_check not understood'; end if;
+  v_words := array_append(array_remove(v_words, 'emergency_edit'), 'emergency_edit');
+  alter table public.activity_log drop constraint activity_log_action_check;
+  execute format('alter table public.activity_log add constraint activity_log_action_check check (action in (%s))',
+                 (select string_agg(quote_literal(w), ', ' order by w) from unnest(v_words) w));
+end
+$$;
+
+-- the entry: group, actor (the caller), the profile, the action word. Never a field of the card. Written in the same transaction, so a failing log write fails the save.
+create function app.emergency_cards_log()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  insert into public.activity_log (group_id, actor_account_id, action, profile_id)
+  select p.group_id, v_uid, 'emergency_edit', new.profile_id from public.profiles p where p.id = new.profile_id;
+  return null;
+end
+$$;
+revoke all on function app.emergency_cards_log() from public, anon, authenticated;
+create trigger emergency_cards_log after insert or update on public.emergency_cards
+  for each row execute function app.emergency_cards_log();

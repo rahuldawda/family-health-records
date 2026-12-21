@@ -29,7 +29,7 @@ export const emptyCard = (): EmergencyCardInput => ({ bloodGroup: null, allergie
 
 const isGroup = (v: unknown): v is BloodGroup => typeof v === 'string' && (BLOOD_GROUPS as readonly string[]).includes(v);
 /** Digits with spaces, plus, minus and brackets, at least one digit, no letter (EC-3 "Enter a phone number"). */
-const PHONE = /^[0-9 +()-]+$/;
+const PHONE = /^[0-9 +()-]{1,20}$/; // 20 characters at most: the table refuses more (emergency_cards_contact_phone_format)
 const isPhone = (s: string) => PHONE.test(s) && /[0-9]/.test(s);
 
 /** Trims every text, drops empty list items, keeps the order, never guesses. All errors are reported together. A shape that is not a card fails without throwing. */
@@ -87,6 +87,10 @@ export function rowToCard(row: Partial<EmergencyCardRow> | null | undefined): Em
   };
 }
 
+/**
+ * The port the apps implement. `upsert` is NOT PostgREST's merge-duplicates (that would try to update profile_id, which has no update grant): it is INSERT for a new card and, when that answers 23505
+ * (a card exists), PATCH by profile_id with the card columns; either way ONE saved card, and an error with the database code (42501 for a refusal). See docs/adr/ADR-003-addendum-slice5-emergency-card.md.
+ */
 export interface EmergencyCardPort {
   get(profileId: string): Promise<{ data: EmergencyCardRow | null; error: { code?: string } | null }>;
   upsert(profileId: string, row: EmergencyCardRow): Promise<{ error: { code?: string } | null } | undefined>;
