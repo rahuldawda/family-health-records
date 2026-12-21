@@ -99,6 +99,8 @@ All new keys go in `packages/i18n/locales/en/emergency.json`. Reuse `family.list
 - S5-B2 built the C7 text and the "I have told them" tick inside EC-3. That was approved in the S5-B2 review, item 9.
 - The EC-4 spec is a separate page before the first save, with "Skip for now".
 - **Recommendation: keep the inline version and do not build an EC-4 page in S5-B3.** "Skip for now" is covered by leaving the contact empty, which needs no tick.
-- Compliance must confirm that the C7 sentence "It is saved on your phone so it works without internet." (mobile) now ships with S5-B3, and is true only on Android.
+- Compliance amended the C7 text on 21 Dec 2026 (CONSENT.md, commit b150788): "...It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family."
+- If Q2 is answered "inline", that amended body must appear in EC-3 on Android, before the tick, as a new key `emergency.c7Body`. S5-B2 shows only `c7Visible` and `c7Removal`.
+- On web, the body is the web variant: the card is not stored in the browser.
 
 Everything else in S5-B3 is signed off for build as specified above.
