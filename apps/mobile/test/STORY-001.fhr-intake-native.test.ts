@@ -67,7 +67,7 @@ describe('STORY-001 R2 WebP to PNG (lossless, inside files/inbox)', () => {
   });
   it('STORY-001 R2 the Kotlin works only on a WebP copy inside files/inbox, checks the size before decoding, counts the PNG against the cap, and removes the WebP', () => {
     const k = kt('IntakeEngine.kt');
-    for (const s of ['inboxFile(path) ?: return refuse("unreadable")', 'Sniff.kind(head, if (n < 0) 0 else n) != Sniff.WEBP', 'inJustDecodeBounds = true', 'MAX_DECODE_PIXELS', 'CompressFormat.PNG, 100', 'sink.over', 'source.delete()', 'File(inboxDir(), UUID.randomUUID().toString())']) expect(k, s).toContain(s);
+    for (const s of ['inboxFile(path) ?: return refuse("unreadable")', 'Sniff.kind(head, if (n < 0) 0 else n) != Sniff.WEBP', 'inJustDecodeBounds = true', 'MAX_DECODE_PIXELS', 'CompressFormat.PNG, 100', 'if (sink.over) { target.delete(); return refuse("too_large") }', 'source.delete()', 'File(inboxDir(), UUID.randomUUID().toString())']) expect(k, s).toContain(s);
     expect(k).not.toMatch(/ExifInterface|CompressFormat\.(JPEG|WEBP)|Log\./);
     expect(k).toMatch(/return mapOf\("ok" to true, "path" to target\.absolutePath, "size" to sink\.count\.toInt\(\)\)/);
   });

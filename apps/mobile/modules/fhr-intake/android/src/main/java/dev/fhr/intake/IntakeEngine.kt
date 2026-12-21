@@ -110,6 +110,8 @@ internal class IntakeEngine(private val context: Context) {
         if (sink.over) { target.delete(); return refuse("too_large") }
         throw e
       }
+      // Bitmap.compress does not pass an exception of the stream on: it stops and answers false (CI run of cad9431: the cap case came back `unreadable`). So the cap is read from the sink, not from an exception.
+      if (sink.over) { target.delete(); return refuse("too_large") }
       if (!written || sink.count < 1) { target.delete(); return refuse("unreadable") }
       source.delete()
       return mapOf("ok" to true, "path" to target.absolutePath, "size" to sink.count.toInt())
