@@ -33,9 +33,12 @@ export interface RangeStatusProps {
 export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status' }: RangeStatusProps) {
   const { t } = useTranslation();
   const spec = rangeStatusSpec(state);
+  // one literal t() call per sentence, so the key checker sees each key
+  const sentence = (key: string, vars: Record<string, string>): string =>
+    key === 'status.label.range' ? t('status.label.range', vars) : key === 'status.label.under' ? t('status.label.under', vars) : t('status.label.over', vars);
   // one literal t() call per word, so the key checker sees each key
   const word = spec.state === 'high' ? t('status.high') : spec.state === 'low' ? t('status.low') : spec.state === 'in_range' ? t('status.inRange') : t('status.noRange');
-  const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }) : undefined);
+  const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }, sentence) : undefined);
   return (
     <span className={`range-status range-status--${spec.state} range-status--${size}`} data-testid={testId} data-state={spec.state} role="group" aria-label={name}>
       <Icon name={spec.icon} id={`${testId}-icon-${spec.icon}`} />

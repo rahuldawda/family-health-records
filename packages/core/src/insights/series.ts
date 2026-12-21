@@ -1,8 +1,8 @@
 // S5-B6 (STORY-026, STORY-016 AC-8, STORY-083 AC8): chart rows -> series, ready to draw (drawing is S5-B7). Pure: rows in, series out, no I/O, nothing logged.
 // The value and unit of a point are the stored normalised ones (S5-A1: mg/dL where the dictionary lists it), so one marker is on one axis whatever the reports printed.
 // Each point carries its own report's band, its range status, and marks (icon, word key and colour role; a shape for confirmed or unverified); never averaged or merged.
-import { foldUnit, normaliseValue } from '../extraction/units.ts';
-import { formatDisplay } from './display-unit.ts';
+import { entryOf, foldUnit, normaliseValue } from '../extraction/units.ts';
+import { formatDisplay, roundHalfAway } from './display-unit.ts';
 import { statusOf, type Status } from './status.ts';
 
 /** Exactly the columns of `public.chart_values`, in the function's order (security note S5-B6 2.4). */
@@ -72,7 +72,12 @@ function bandOf(r: ChartRow, low: number | null, high: number | null): Point['ba
   if (!r.marker_code || r.unit_original === null) return null;
   const n = normaliseValue({ markerCode: r.marker_code, value: '0', unit: r.unit_original, refLow: low, refHigh: high });
   if (n.reason !== 'ok') return null;
-  const round = (printed: number | null, converted: number | null): number | null => (printed === null || converted === null ? null : Number(formatDisplay(converted, { printed: String(printed), converted: true })));
+  // display_decimals (dictionary) wins, as for a value, when the band is in the canonical unit
+  const decimals = (entryOf(r.marker_code) as unknown as { display_decimals?: number } | undefined)?.display_decimals;
+  const round = (printed: number | null, converted: number | null): number | null => {
+    if (printed === null || converted === null) return null;
+    return Number(typeof decimals === 'number' ? roundHalfAway(converted, decimals) : formatDisplay(converted, { printed: String(printed), converted: true }));
+  };
   return { low: round(low, n.ref_low_normalised), high: round(high, n.ref_high_normalised) };
 }
 
@@ -94,7 +99,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     const printed = r.value_original !== null && /^-?(?:\d+\.?\d*|\.\d+)$/.test(r.value_original.trim()) ? Number(r.value_original) : null;
     const rawLow = finite(r.ref_low) ? r.ref_low : null;
     const rawHigh = finite(r.ref_high) ? r.ref_high : null;
-    const status = statusOf({ flag: r.flag, value: printed, refLow: rawLow, refHigh: rawHigh }, onCode);
+    const status = statusOf({ flag: r.flag, value: printed, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text }, onCode);
     const verified = r.verification_status === 'confirmed';
     const band = bandOf(r, rawLow, rawHigh);
     const point: Point = {
@@ -102,7 +107,8 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
       status, mark: STATUS_MARKS[status], shape: verified ? SHAPE_CONFIRMED : SHAPE_UNVERIFIED, verified, sourceDeleted: r.source_deleted === true,
     };
     const list = byMarker.get(r.marker_code);
-    if (list) list.push(point); else byMarker.set(r.marker_code, [point]);
+    // all points of a series share one unit (the first seen): a point in another unit is dropped, never plotted on the same axis
+    if (list) { if (list[0]!.unit === point.unit) list.push(point); } else byMarker.set(r.marker_code, [point]);
   }
   return [...byMarker.entries()].map(([markerCode, points]) => {
     points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

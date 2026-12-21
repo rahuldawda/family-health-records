@@ -39,6 +39,14 @@ export const colorLight = {
   statusNoRange: '#6B5200',
   statusNoRangeContainer: '#EFE6C8',
   statusNoRangeOnContainer: '#2E2300',
+  chartSeries1: '#B3590D',
+  chartSeries2: '#0072B2',
+  chartSeries3: '#00785A',
+  chartSeries4: '#B0428A',
+  chartSeries5: '#6A5A00',
+  chartSeries6: '#C62828',
+  chartSeries7: '#5B5FC7',
+  chartSeries8: '#3E3E3E',
 } as const;
 
 export const colorDark = {
@@ -79,6 +87,14 @@ export const colorDark = {
   statusNoRange: '#E3CF85',
   statusNoRangeContainer: '#4A3D0F',
   statusNoRangeOnContainer: '#F3EBC9',
+  chartSeries1: '#F5A33B',
+  chartSeries2: '#56B4E9',
+  chartSeries3: '#4DD0A8',
+  chartSeries4: '#F29AD0',
+  chartSeries5: '#E6D84A',
+  chartSeries6: '#FF8A80',
+  chartSeries7: '#A9ADFF',
+  chartSeries8: '#D0D0D0',
 } as const;
 
 export type ColorRole = keyof typeof colorLight;

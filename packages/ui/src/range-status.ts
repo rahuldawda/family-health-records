@@ -26,15 +26,26 @@ export const STATUS_CHIPS = {
 
 export interface RangeLabelInput { marker: string; value: string; unit: string; word: string; low?: string | null; high?: string | null }
 
+/** The catalogue's English sentences (packages/i18n/locales/en/status.json, `status.label.*`), used when the caller passes no `t`. A ui test keeps the two in step. */
+export const LABEL_TEMPLATES = {
+  'status.label.range': '{{head}}, report range {{low}} to {{high}}',
+  'status.label.under': '{{head}}, report range under {{high}}',
+  'status.label.over': '{{head}}, report range over {{low}}',
+} as const;
+type LabelKey = keyof typeof LABEL_TEMPLATES;
+export type Translate = (key: string, vars: Record<string, string>) => string;
+const fill = (key: LabelKey, vars: Record<string, string>): string => LABEL_TEMPLATES[key].replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? '');
+
 /**
- * "<marker> <value> <unit>, <status word>, report range <low> to <high>". With no range printed there is no range part (the word says "No range on report"), and a missing bound is
- * never replaced by a made-up number: an upper-only range reads "under <high>", a lower-only one "over <low>".
+ * "<marker> <value> <unit>, <status word>, report range <low> to <high>", from the catalogue sentences (pass the app's `t` so a translation can reorder the words).
+ * With no range printed there is no range part (the word says "No range on report"), and a missing bound is never replaced by a made-up number.
  */
-export function rangeStatusLabel(i: RangeLabelInput): string {
+export function rangeStatusLabel(i: RangeLabelInput, t?: Translate): string {
   const head = `${i.marker} ${i.value} ${i.unit}, ${i.word}`;
   const lo = i.low ?? null; const hi = i.high ?? null;
-  if (lo !== null && hi !== null) return `${head}, report range ${lo} to ${hi}`;
-  if (hi !== null) return `${head}, report range under ${hi}`;
-  if (lo !== null) return `${head}, report range over ${lo}`;
+  const say = (key: LabelKey, vars: Record<string, string>): string => (t ? t(key, vars) : fill(key, vars));
+  if (lo !== null && hi !== null) return say('status.label.range', { head, low: lo, high: hi });
+  if (hi !== null) return say('status.label.under', { head, high: hi });
+  if (lo !== null) return say('status.label.over', { head, low: lo });
   return head;
 }

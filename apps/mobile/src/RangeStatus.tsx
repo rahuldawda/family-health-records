@@ -44,8 +44,11 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   const { t } = useTranslation();
   const c = useColors();
   const spec = rangeStatusSpec(state);
+  // one literal t() call per sentence, so the key checker sees each key
+  const sentence = (key: string, vars: Record<string, string>): string =>
+    key === 'status.label.range' ? t('status.label.range', vars) : key === 'status.label.under' ? t('status.label.under', vars) : t('status.label.over', vars);
   const word = spec.state === 'high' ? t('status.high') : spec.state === 'low' ? t('status.low') : spec.state === 'in_range' ? t('status.inRange') : t('status.noRange');
-  const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }) : undefined);
+  const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }, sentence) : undefined);
   const ts = TEXT[size];
   const fg = c[spec.colorRole];
   return (

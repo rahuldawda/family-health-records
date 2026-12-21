@@ -33,14 +33,13 @@ export function xAxis(series: readonly Series[]): { years: number[]; position(da
   };
 }
 
-export interface SeriesStyle { pattern: string; shape: string; colorRole: string }
-const PATTERNS = ['solid', 'dashed', 'dotted', 'dash_dot', 'long_dash', 'dash_dot_dot', 'short_dash', 'dense_dot'];
-const SHAPES = ['circle', 'square', 'diamond', 'triangle_up', 'triangle_down', 'cross', 'star', 'hexagon'];
-const COLOURS = ['primary', 'secondary', 'onSurface', 'outline', 'error', 'onSurfaceVariant', 'primaryContainer', 'secondaryContainer'];
-/** Pattern and shape both change with the index, so any two series below the first eight differ in both, never by colour alone. */
+/** A series is told apart by colour, line pattern and the end label, never by marker shape: a point's shape comes only from its own status (tokens.md 4.1, 4.2). */
+export interface SeriesStyle { pattern: string; colorRole: string; /** Never set: a series has no marker shape. */ shape?: undefined }
+/** tokens.md 4.1 rule 2: series 1 to 4 solid, dashed, dotted, dash-dot; series 5 to 8 repeat them. The colour is chart.series<n+1> (tokens.ts chartSeries1 to chartSeries8). */
+const PATTERNS = ['solid', 'dashed', 'dotted', 'dash_dot'];
 export const seriesStyle = (index: number): SeriesStyle => {
-  const n = Math.max(0, Math.floor(index));
-  return { pattern: PATTERNS[n % PATTERNS.length]!, shape: SHAPES[n % SHAPES.length]!, colorRole: COLOURS[n % COLOURS.length]! };
+  const n = Math.max(0, Math.floor(index)) % 8;
+  return { pattern: PATTERNS[n % PATTERNS.length]!, colorRole: `chartSeries${n + 1}` };
 };
 
 /** Marker codes whose band is drawn: only the selected series' (several bands would overlap). */
