@@ -410,7 +410,9 @@ s5b3_checks() {
   seed_b seed-emergency-alone
   run_flow "STORY-051-emergency-card-single" -e "WHO=owner" || failed="${failed} single-flow"
   # the app's own proof that the store is encrypted with the key it keeps (the key never leaves the app); needs a single card, so the owner-alone seed above
+  adb logcat -c
   run_flow "STORY-051-db-selfcheck" -e "WHO=owner" || failed="${failed} db-selfcheck"
+  print_selfcheck_codes
   # 3. two taps, Standard and Calm
   seed_b seed-emergency-standard
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-standard" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-standard"
@@ -419,7 +421,10 @@ s5b3_checks() {
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"
-  WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || failed="${failed} signout-wipe"
+  local mshim; mshim="$(install_maestro_shim)"
+  export -f dump_diagnostics redact_link_line # the shim (a separate bash) calls them; they are defined in this script
+  export MAESTRO_OUT
+  PATH="${mshim}:${PATH}" WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || failed="${failed} signout-wipe"
   # 5. the locked deep link: the card route fhr://emergency behind the app lock. The device needs a credential (PIN 1234, as the lock flows set it).
   # The flow turns the app lock on itself (Settings, lock-toggle) and waits 8 s; the E2E build locks after 5 s (E2E_BACKGROUND_LOCK_MS), so no run waits 5 minutes.
   seed_b seed-emergency-alone
@@ -432,6 +437,44 @@ s5b3_checks() {
     echo "::error title=S5-B3 checks failed::${failed}"
     return 1
   fi
+}
+
+# A `maestro` shim for scripts that call `maestro test` themselves (STORY-080-signout-wipe.sh, protected): it adds the JUnit output and --debug-output that run_flow adds, and on a
+# failure runs dump_diagnostics (exported below), so a failure shows where the flow stopped. A call that already has --debug-output (run_flow's) passes through unchanged.
+install_maestro_shim() {
+  local real dir
+  real="$(command -v maestro)"
+  dir="${RUNNER_TEMP:-/tmp}/maestro-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/maestro" << 'SHIM'
+#!/usr/bin/env bash
+real="__REAL_MAESTRO__"
+case " $* " in *" --debug-output "*) exec "${real}" "$@" ;; esac
+[ "${1:-}" = test ] || exec "${real}" "$@"
+shift
+name=""
+for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; done
+[ -n "${name}" ] || exec "${real}" test "$@"
+rc=0
+timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
+if [ "${rc}" -ne 0 ]; then dump_diagnostics "${name}"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+exit "${rc}"
+SHIM
+  sed -i "s|__REAL_MAESTRO__|${real}|" "${dir}/maestro"
+  chmod +x "${dir}/maestro"
+  echo "${dir}"
+}
+# Prints, from the app's own process, the code-only db_selfcheck_* log lines (the step codes of the self-check), for the flow that just ran. Codes only: the match, cut at 160 characters, 64-hex runs masked.
+print_selfcheck_codes() {
+  local f="${RUNNER_TEMP:-/tmp}/logcat-selfcheck.txt" live pids
+  adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
+  live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
+  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
+  echo "db_selfcheck_* log codes from the app's process (pids: ${pids:-none}):"
+  # shellcheck disable=SC2086
+  awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) && /db_selfcheck_/' "${f}" \
+    | sed -E 's/^.*(db_selfcheck_[^}]*\}?).*$/\1/; s/[0-9a-fA-F]{64,}/<hex>/g' | cut -c1-160 | head -n 40 || true
+  rm -f "${f}"
 }
 
 relaunch() {
