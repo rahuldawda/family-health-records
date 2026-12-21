@@ -1,4 +1,6 @@
 // STORY-050 compliance 1 (web, S5-B2): the C7 lines under the contact in the form, and the read-only card never shows the form's notes. Wording is the compliance-reviewer's to confirm (docs/compliance/EMERGENCY_CONTACT.md section 2).
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +16,7 @@ describe('STORY-050 compliance 1: what the person is told about the contact', ()
   it('STORY-050 C7 the form says everyone in the family can see the contact and that the contact can ask for removal', () => {
     const html = render(<EditEmergencyCard {...props} editing />);
     expect(html).toContain('Everyone in your family can see this contact, as they see the rest of your card.');
-    expect(html).toMatch(/They can ask us to remove their number/);
+    expect(html).toContain('The contact can ask us to remove their number. They can write to the grievance contact named in the privacy policy.');
   });
   it('STORY-050 C7 the notes belong to the form: the read-only card does not repeat them', () => {
     expect(render(<EditEmergencyCard {...props} editing={false} />)).not.toContain('Everyone in your family');
@@ -36,9 +38,42 @@ describe('STORY-050 the server limits are in the form', () => {
   it('STORY-050 limits: at 30 items the list says so in words and Add is off; at 29 it is on', () => {
     const full = render(<EditEmergencyCard {...props} editing draft={{ ...emptyCard(), allergies: many }} />);
     expect(full).toContain('You can add up to 30. Remove one to add another.');
-    expect(/<button[^>]*data-testid="ec-add-allergy"[^>]*>/.exec(full)![0]).toMatch(/\bdisabled\b/);
+    const addFull = /<button[^>]*data-testid="ec-add-allergy"[^>]*>/.exec(full)![0];
+    expect(addFull).toContain('aria-disabled="true"');
+    expect(addFull).toContain('aria-describedby="ec-full-allergy"');
+    expect(full).toContain('id="ec-full-allergy"');
     const room = render(<EditEmergencyCard {...props} editing draft={{ ...emptyCard(), allergies: many.slice(1) }} />);
     expect(room).not.toContain('You can add up to 30');
-    expect(/<button[^>]*data-testid="ec-add-allergy"[^>]*>/.exec(room)![0]).not.toMatch(/\bdisabled\b/);
+    expect(/<button[^>]*data-testid="ec-add-allergy"[^>]*>/.exec(room)![0]).not.toMatch(/disabled/);
+  });
+});
+
+describe('STORY-050 review fixes (web): offline Save, headings, wrapping, the add-card name', () => {
+  it('STORY-050 offline: Save is aria-disabled (not skipped by Tab) and points at the reason, which sits right above it', () => {
+    const html = render(<EditEmergencyCard {...props} editing online={false} />);
+    const save = /<button[^>]*data-testid="ec-save"[^>]*>/.exec(html)![0];
+    expect(save).toContain('aria-disabled="true"'); expect(save).toContain('aria-describedby="ec-offline-reason"'); expect(save).not.toMatch(/ disabled/);
+    expect(html.indexOf('id="ec-offline-reason"')).toBeLessThan(html.indexOf('data-testid="ec-save"'));
+    expect(html.slice(html.indexOf('id="ec-offline-reason"'), html.indexOf('<button type="submit"'))).not.toContain('<button');
+    expect(/<button[^>]*data-testid="ec-save"[^>]*>/.exec(render(<EditEmergencyCard {...props} editing />))![0]).not.toMatch(/aria-disabled|aria-describedby/);
+  });
+  it('STORY-050 headings: every section of the read-only card is a heading', () => {
+    const html = render(<EditEmergencyCard {...props} card={{ ...emptyCard(), allergies: ['Penicillin'] }} editing={false} />);
+    for (const label of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Relationship', 'Phone number']) expect(html, label).toContain(`<h2 class="ec-label">${label}</h2>`);
+  });
+  it('STORY-050 the list boxes are named by the visible heading, and the medicine hint says one at a time', () => {
+    const html = render(<EditEmergencyCard {...props} editing />);
+    expect(/<input[^>]*data-testid="ec-input-allergy"[^>]*>/.exec(html)![0]).toContain('aria-labelledby="ec-label-allergy"');
+    expect(html).toContain('Add one medicine at a time.');
+  });
+  it('STORY-050 the empty-card button is named "Add emergency card" for a screen reader and says "Add"', () => {
+    const html = render(<EditEmergencyCard {...props} card={null} editing={false} />);
+    expect(/<button[^>]*data-testid="ec-add"[^>]*>/.exec(html)![0]).toContain('aria-label="Add emergency card"');
+  });
+  it('STORY-050 wrapping: whole words wrap, the Remove label is never split, and the row can stack at large text', () => {
+    const css = readFileSync(resolve(import.meta.dirname, '../src/styles.css'), 'utf8');
+    expect(css).toMatch(/\.ec-item\s*\{[^}]*flex-wrap\s*:\s*wrap/);
+    expect(css).toMatch(/\.ec-item > span\s*\{[^}]*min-width\s*:\s*0[^}]*overflow-wrap\s*:\s*break-word|\.ec-item > span\s*\{[^}]*overflow-wrap\s*:\s*break-word[^}]*min-width\s*:\s*0/);
+    expect(css).toMatch(/\.ec-item \.ec-button\s*\{[^}]*word-break\s*:\s*keep-all/);
   });
 });

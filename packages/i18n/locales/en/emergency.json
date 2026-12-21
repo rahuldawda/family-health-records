@@ -15,10 +15,7 @@
     "addAllergy": "Add allergy",
     "addCondition": "Add condition",
     "addMedicine": "Add medicine",
-    "newAllergy": "New allergy",
-    "newCondition": "New condition",
-    "newMedicine": "New medicine",
-    "medicineHint": "Type each medicine on its own line",
+    "medicineHint": "Add one medicine at a time.",
     "remove": "Remove",
     "removeItem": "Remove {{item}}",
     "removed": "{{item}} removed",
@@ -26,7 +23,7 @@
     "toldQuestion": "Have you told {{name}}?",
     "toldQuestionNobody": "Have you told your emergency contact?",
     "c7Visible": "Everyone in your family can see this contact, as they see the rest of your card.",
-    "c7Removal": "They can ask us to remove their number. They can write to the grievance contact named in the privacy policy.",
+    "c7Removal": "The contact can ask us to remove their number. They can write to the grievance contact named in the privacy policy.",
     "save": "Save",
     "saving": "Saving...",
     "offline": "Needs a connection to save",
@@ -35,6 +32,7 @@
     "errorPhone": "Enter a phone number",
     "errorContact": "Tick that you have told them, or clear the contact",
     "bloodGroupOption": "Blood group {{value}}",
-    "listFull": "You can add up to {{count}}. Remove one to add another."
+    "listFull": "You can add up to {{count}}. Remove one to add another.",
+    "addCard": "Add emergency card"
   }
 }

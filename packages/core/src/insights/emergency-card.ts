@@ -119,3 +119,29 @@ export async function loadEmergencyCard(port: EmergencyCardPort, profileId: stri
   if (answer.error) throw new Error('emergency_card_unavailable');
   return answer.data ? rowToCard(answer.data) : null;
 }
+
+export type ListKey = 'allergies' | 'conditions' | 'medicines';
+/** The server's limit: at most 30 items to a list (security review of S5-B2). */
+export const LIST_MAX_ITEMS = 30;
+export type Typed = Record<ListKey, string>;
+
+/** Adds the trimmed text to one list. Empty text changes nothing; a full list keeps the text out and says so (`full`). Never changes its inputs. */
+export function addTyped(draft: EmergencyCardInput, key: ListKey, text: string): { draft: EmergencyCardInput; added: boolean; full: boolean } {
+  const v = text.trim();
+  if (v === '') return { draft, added: false, full: false };
+  if (draft[key].length >= LIST_MAX_ITEMS) return { draft, added: false, full: true };
+  return { draft: { ...draft, [key]: [...draft[key], v] }, added: true, full: false };
+}
+
+/** What Save sends: everything typed in a list box and not yet added is added first, so nothing typed is lost. If a list is full the text stays in its box (`stuck`) and the card must not be saved. */
+export function foldTyped(draft: EmergencyCardInput, typed: Typed): { draft: EmergencyCardInput; left: Typed; stuck: ListKey[] } {
+  let d = draft;
+  const left: Typed = { allergies: '', conditions: '', medicines: '' };
+  const stuck: ListKey[] = [];
+  for (const key of ['allergies', 'conditions', 'medicines'] as const) {
+    const r = addTyped(d, key, typed[key]);
+    d = r.draft;
+    if (r.full) { left[key] = typed[key]; stuck.push(key); }
+  }
+  return { draft: d, left, stuck };
+}
