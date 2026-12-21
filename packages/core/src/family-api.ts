@@ -316,11 +316,12 @@ export function createFamilyApi(o: BackendOptions) {
       const m = str(r.json.message);
       return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
     },
-    /** The caller's own disclaimer acknowledgements (RLS lets a person read only their own rows): the text versions, and the time of the current one. Null when it could not be read (the step then shows, Decision 8). */
-    async myDisclaimerAcks(accessToken: string, currentVersion: string): Promise<{ versions: string[]; agreedAt: string | null } | null> {
-      const r = await get('consent_records?select=text_version,granted_at&kind=eq.disclaimer&order=granted_at.asc', accessToken);
+    /** The caller's own disclaimer acknowledgements (filtered on the caller's account id; RLS alone would also show an owner their members' rows): the text versions, and the time of the current one. Null when it could not be read (the step then shows, Decision 8). */
+    async myDisclaimerAcks(accessToken: string, accountId: string, currentVersion: string): Promise<{ versions: string[]; agreedAt: string | null } | null> {
+      // an owner can read every member's records (the owner policy), so the read names the caller: only the caller's own acknowledgement counts
+      const r = await get(`consent_records?select=account_id,text_version,granted_at&kind=eq.disclaimer&account_id=eq.${encodeURIComponent(accountId)}&order=granted_at.asc`, accessToken);
       if (!r.ok || !Array.isArray(r.json)) return null;
-      const rows = r.json.filter(isRecord);
+      const rows = r.json.filter(isRecord).filter((x) => x.account_id === accountId);
       const mine = rows.find((x) => x.text_version === currentVersion);
       return { versions: rows.map((x) => str(x.text_version)), agreedAt: mine && typeof mine.granted_at === 'string' ? mine.granted_at : null };
     },

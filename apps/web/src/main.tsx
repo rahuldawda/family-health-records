@@ -51,7 +51,7 @@ const disclaimer = createDisclaimerAck({
   version: CONSENT_VERSIONS.disclaimer,
   ...createAckQueueStore(localStorage),
   token: () => manager.getAccessToken(),
-  read: (token, _account, version) => family.myDisclaimerAcks(token, version),
+  read: (token, account, version) => family.myDisclaimerAcks(token, account, version),
   send: (token, version) => family.recordDisclaimerAck(token, version),
   now: () => new Date().toISOString(),
   log: () => log('disclaimer.ack'),

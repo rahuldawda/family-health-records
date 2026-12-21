@@ -80,7 +80,7 @@ export const disclaimerAck = createDisclaimerAck({
   removeQueue: ackLocal.removeQueue,
   localFlag: ackLocal.localFlag,
   token: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
-  read: (token, _account, version) => familyApi.myDisclaimerAcks(token, version),
+  read: (token, account, version) => familyApi.myDisclaimerAcks(token, account, version),
   send: (token, version) => familyApi.recordDisclaimerAck(token, version),
   now: () => new Date().toISOString(),
   log: () => log('disclaimer.ack'),

@@ -31,7 +31,7 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
       <Button kind="outlined" testID="settings-privacy" onPress={onOpenPrivacy} icon={t('common.iconInfo')} label={t('settings.yourPrivacy')} />
       {roleLoading ? <Body testID="settings-role-loading" muted live>{t('common.loading')}</Body> : null}
       {onLeave && !roleLoading ? <Button kind="outlined" testID="settings-leave" onPress={onLeave} icon={t('common.iconLeave')} label={t('family.list.leave.label')} /> : null}
-      {roleLoading || !onOpenAbout ? null : <Button kind="outlined" testID="settings-about" onPress={onOpenAbout} icon={t('common.iconInfo')} label={t('settings.about')} />}
+      {!onOpenAbout ? null : <Button kind="outlined" testID="settings-about" onPress={onOpenAbout} icon={t('common.iconInfo')} label={t('settings.about')} />}
       {onSignOut && !roleLoading ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
     </LockSettings>
   );
