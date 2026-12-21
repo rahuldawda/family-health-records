@@ -118,9 +118,9 @@ describe('STORY-006 R8 and design B a refused file: a fixed message per reason, 
     const html = refused('encrypted'); expect(tag(html, 'upload-refused')).toMatch(/data-reason="encrypted"/); expect(text(html, 'upload-refused')).toBe(cat.refusedTitle); expect(html).toMatch(/role="alert"/); expect(tag(html, 'upload-choose-another')).toMatch(/^<button\b/); expect(tag(html, 'upload-cancel')).toMatch(/^<button\b/);
     expect(html.indexOf('upload-choose-another')).toBeLessThan(html.indexOf('upload-cancel')); expect(rule('.upload-choose-another')).toMatch(/min-height\s*:\s*var\(--size-target-main\)/);
   });
-  it('STORY-006 A-3 too large with the numbers: "This file is too large to add." and the limit and the size in MB; without a limit only the title', () => {
+  it('STORY-006 A-3 too large: with the numbers the limit and the size in MB; with no numbers (the cap is provisional, team lead Q2) the title and the number-free body', () => {
     const html = refused('too_large', { limitMb: 64, sizeMb: 70.5 }); expect(text(html, 'upload-refused')).toBe(cat.tooLargeTitle); expect(text(html, 'upload-refused-body')).toBe(fmt(cat.tooLargeBody!, { limit: 64, size: 70.5 }));
-    const bare = refused('too_large'); expect(text(bare, 'upload-refused')).toBe(cat.tooLargeTitle); expect(tag(bare, 'upload-refused-body')).toBeNull(); expect(tag(html, 'upload-too-large')).not.toBeNull(); expect(tag(bare, 'upload-too-large')).not.toBeNull(); expect(tag(refused('encrypted'), 'upload-too-large')).toBeNull();
+    const bare = refused('too_large'); expect(text(bare, 'upload-refused')).toBe(cat.tooLargeTitle); expect(text(bare, 'upload-refused-body')).toBe(cat.tooLargeBodyNoLimit); expect(visible(bare)).not.toMatch(/\d+ MB/); expect(tag(html, 'upload-too-large')).not.toBeNull(); expect(tag(bare, 'upload-too-large')).not.toBeNull(); expect(tag(refused('encrypted'), 'upload-too-large')).toBeNull();
   });
   it('STORY-006 an unknown reason is still a fixed message, never a thrown error and never the code', () => {
     const html = refused('something_else'); expect(text(html, 'upload-refused-body')).toBe(cat.refused.cannotOpen); expect(visible(html)).not.toContain('something_else');

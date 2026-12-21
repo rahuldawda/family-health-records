@@ -82,10 +82,10 @@ test.describe('STORY-006 R4 R5 R6 R7 the order, the page text, the URLs and the 
 });
 
 test.describe('STORY-006 R3 the cap', () => {
-  test('STORY-006 R3 a file one byte over the cap is refused on choosing, with the two numbers, before any request or any reading', async ({ page }) => {
+  test('STORY-006 R3 a file one byte over the cap is refused on choosing, with the number-free copy, before any request or any reading', async ({ page }) => {
     const cap = Number(process.env.E2E_MAX_UPLOAD_BYTES); if (!Number.isSafeInteger(cap) || cap < 1) throw new Error('E2E_MAX_UPLOAD_BYTES must be set');
     const w = await watchUpload(page); await signInAs(page, 'owner'); const big = tempFile('big.pdf', Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(cap + 1 - 9)]));
     await page.getByTestId('add-report').click(); await page.getByTestId('upload-choose-file').click(); await page.getByTestId('upload-file-input').setInputFiles(big);
-    await expect(page.getByTestId('upload-too-large')).toBeVisible(); await expect(page.getByTestId('upload-refused')).toBeFocused(); await expect(page.getByTestId('upload-refused-body')).toContainText(/\d+(\.\d+)? MB/); await expect(page.getByTestId('upload-progress')).toHaveCount(0); expect(w.sent).toEqual([]);
+    await expect(page.getByTestId('upload-too-large')).toBeVisible(); await expect(page.getByTestId('upload-refused')).toBeFocused(); await expect(page.getByTestId('upload-refused-body')).not.toContainText(/\d+ MB/); /* the cap is provisional: the copy has no number (team lead, Q2) */ await expect(page.getByTestId('upload-progress')).toHaveCount(0); expect(w.sent).toEqual([]);
   });
 });

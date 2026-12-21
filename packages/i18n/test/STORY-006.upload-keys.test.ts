@@ -9,7 +9,7 @@ const u = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../locales/en/u
 const get = (k: string): unknown => k.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown> | undefined)?.[p], u);
 const NEEDED: Record<string, string[]> = {
   madeSmaller: ['before', 'after'], sizeMb: ['n'], sizeKb: ['n'], notOptimised: [], notOptimisedChip: [], photosAsIs: [], removedPages_one: [], removedPages_other: ['count'], readyPages_one: ['count'], readyPages_other: ['count'],
-  offlineSave: [], saveFailed: [], tooLargeTitle: [], tooLargeBody: ['limit', 'size'], 'refused.cannotOpen': [], 'refused.encrypted': [], 'refused.unreadable': [], 'refused.too_many_pages': [], 'refused.too_many_objects': [], 'refused.too_large': [], 'refused.timeout': [],
+  offlineSave: [], saveFailed: [], tooLargeTitle: [], tooLargeBody: ['limit', 'size'], tooLargeBodyNoLimit: [], 'refused.cannotOpen': [], 'refused.encrypted': [], 'refused.unreadable': [], 'refused.too_many_pages': [], 'refused.too_many_objects': [], 'refused.too_large': [], 'refused.timeout': [],
   'refused.verification_failed': [], 'refused.bad_pages': [], refusedTitle: [], notAllowed: [], unsupportedType: [], heic: [], folder: [], noOcrYet: [], chooseAnother: [], cancel: [], saveReport: [], saved: [], done: [], saving: [], open: [], working: [], pageUnavailable: [],
 };
 
