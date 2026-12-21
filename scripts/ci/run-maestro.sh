@@ -138,6 +138,20 @@ dump_diagnostics() { # $1: flow name
     echo "--- Auth (GoTrue) log, last 40 lines, redacted"
     docker ps --format '{{.Names}}' 2> /dev/null | grep -E '^supabase_auth' | head -n 1 \
       | xargs -r -I{} docker logs --tail 40 {} 2>&1 | grep -v -E 'eyJ|Bearer' | redact_link_line | cut -c1-400
+    # Maestro 2.14 leaves no maestro.log for a real failure, but --debug-output keeps commands-*.json: one entry per command with its status. Shows which
+    # command failed and why (run 50737686595: STORY-096 failed at 7 s with an empty JUnit <failure>). Command kind, status and error text only, redacted.
+    echo "--- Maestro commands and status (commands-*.json in the debug output)"
+    local cj
+    for cj in "${MAESTRO_OUT}/${1}-debug"/commands-*.json "${HOME}"/.maestro/tests/*/commands-*.json; do
+      [ -r "${cj}" ] || continue
+      if command -v jq > /dev/null 2>&1; then
+        jq -r '.[] | "\(.metadata.status // "?") \((.command | keys[0]) // "?") \(.metadata.error.message // "" | .[0:200])"' "${cj}" 2> /dev/null \
+          | redact_link_line | grep -v -E 'eyJ|Bearer' | tail -n 40
+      else
+        echo "(jq not available)"
+      fi
+      break
+    done
     echo "--- Maestro's own log, last 40 lines"
     local f
     f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
