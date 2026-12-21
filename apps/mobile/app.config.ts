@@ -1,5 +1,8 @@
 import type { ExpoConfig } from 'expo/config';
 import withE2eNetwork from './plugins/with-e2e-network.ts';
+import withE2eDbSelfcheck from './plugins/with-e2e-db-selfcheck.ts';
+import withDataExtractionRules from './plugins/with-data-extraction-rules.ts';
+import withDialQuery from './plugins/with-dial-query.ts';
 import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
 import withPdfiumPackaging from './plugins/with-pdfium-packaging.ts';
 
@@ -28,6 +31,8 @@ const BLOCKED_PERMISSIONS = [
   'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.WAKE_LOCK',
   'android.permission.FOREGROUND_SERVICE',
+  // The app opens the dialler (a tel: link) and never places a call itself (S5-B3, security R7.3).
+  'android.permission.CALL_PHONE',
 ];
 
 // en-XA is the pseudo-locale for STORY-093; per-app locale selection needs it listed here.
@@ -62,6 +67,10 @@ const config: ExpoConfig = {
 
     // Fixed versions of Gradle dependencies the audit flags in the shipped classpath (docs/CI.md). A function entry, so no `mods` appear on the exported config (STORY-085).
     withGradleDependencyPins as unknown as string,
+    // Nothing saved on the phone leaves through backup or device transfer (S5-B3, security R3).
+    withDataExtractionRules as unknown as string,
+    // "Can the phone dial?" (tel: query, no permission) so the card can print the number when it cannot.
+    withDialQuery as unknown as string,
     [
       'expo-build-properties',
       {
@@ -82,5 +91,5 @@ const config: ExpoConfig = {
 };
 
 // Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
-// The engine self-test link is for the E2E build only (the pinned PDFium packaging is in `plugins` above and ships in every build).
-export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eNetwork(config)) : config;
+// The E2E-only links: the engine self-test (S5-A5) and the database self-check (S5-B3); the pinned PDFium packaging is in `plugins` above and ships in every build.
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(config))) : config;

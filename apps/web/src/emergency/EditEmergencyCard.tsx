@@ -116,6 +116,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             <label htmlFor="ec-contact-phone" className="ec-label">{t('emergency.phone')}</label>
             <input id="ec-contact-phone" className="ec-input" data-testid="ec-input-contact-phone" type="tel" maxLength={EC_LIMITS.phone} autoComplete="off" value={d.contact.phone} aria-invalid={p.errors?.phone ? true : undefined} aria-describedby={p.errors?.phone ? 'ec-error-phone' : undefined} onChange={(e) => setContact({ phone: e.target.value })} />
             {p.errors?.phone ? <p id="ec-error-phone" className="error-text" data-testid="ec-error-phone">{t('emergency.errorPhone')}</p> : null}
+            <p className="note" data-testid="ec-c7-body">{t('emergency.webC7Body')}</p>
             <p className="ec-label" id="ec-told-question">{asked}</p>
             <label className="check-row" htmlFor="ec-told">
               <input id="ec-told" type="checkbox" data-testid="ec-told" aria-describedby="ec-told-question" checked={d.contact.told} onChange={(e) => setContact({ told: e.target.checked })} />

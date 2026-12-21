@@ -3,9 +3,14 @@
 import { Directory } from 'expo-file-system';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import { createBackend, createExportSource, createFamilyApi, createSignExport, type KnownGroup } from '@fhr/core';
+import * as Crypto from 'expo-crypto';
+import { createBackend, createExportSource, createFamilyApi, createSignExport, offlineLog, type KnownGroup } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
 import type { SafApi } from './export-sink.ts';
+import { fileSystemPort, offlineDir, secureStorePort } from './offline/adapters.ts';
+import { createEmergencyStore, type EmergencyStore } from './offline/emergency-store.ts';
+import { createOfflineLocal } from './offline/offline-local.ts';
+import { createOfflineSession } from './offline/offline-session.ts';
 import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
 import { setSecure } from '../modules/fhr-secure-window/index.ts';
@@ -61,3 +66,13 @@ export const groupStore = {
   async save(k: KnownGroup): Promise<void> { await SecureStore.setItemAsync(GROUP_KEY, JSON.stringify(k)); },
   async clear(): Promise<void> { await SecureStore.deleteItemAsync(GROUP_KEY); },
 };
+
+/** The look and the own profile id an offline cold start needs (security conditions d and e); wiped with the copy. */
+export const offlineLocal = createOfflineLocal(secureStorePort);
+
+/** The encrypted offline copy of the emergency cards and the session that starts and ends it (S5-B3). Null when the no-backup folder cannot be found: the app then keeps no offline copy at all (fail closed). */
+export const offlineRuntime: Promise<{ store: EmergencyStore; session: ReturnType<typeof createOfflineSession> } | null> = offlineDir().then(async (dir) => {
+  const { openSqlCipherCards } = await import('./offline/sqlite-adapter.ts');
+  const store = createEmergencyStore({ dir, fs: fileSystemPort, secure: secureStorePort, randomBytes: (n) => Crypto.getRandomBytes(n), openCards: openSqlCipherCards, log: offlineLog, trace: (e) => offlineLog(e), now: () => new Date() });
+  return { store, session: createOfflineSession({ store, local: offlineLocal, log: (e) => offlineLog(e) }) };
+}).catch(() => null);

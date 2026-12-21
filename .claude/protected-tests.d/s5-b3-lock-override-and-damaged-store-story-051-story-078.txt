@@ -1,0 +1,4 @@
+# S5-B3 lock override and damaged store (STORY-051, STORY-078)
+packages/core/test/STORY-078.lock-timer-override.test.ts
+apps/mobile/test/STORY-051.lock-timeout-override.test.ts
+e2e/mobile/STORY-051-damaged-store.yaml
