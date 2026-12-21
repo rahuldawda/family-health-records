@@ -13,3 +13,4 @@ apps/web/test/STORY-074.range-status.test.tsx
 apps/mobile/test/STORY-074.range-status.test.tsx
 backend/supabase/tests/STORY-013_chart_eligibility.test.sql
 backend/supabase/tests/STORY-083_chart_source_deleted.test.sql
+packages/core/test/STORY-026.band-units.test.ts
