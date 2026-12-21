@@ -400,3 +400,11 @@ apps/web/test/STORY-090.disclaimer-footer.test.tsx
 apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
 docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
 docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
+
+# S5-B2 emergency card (STORY-050)
+backend/supabase/tests/STORY-050_emergency_card.test.sql
+backend/supabase/tests/STORY-050_emergency_card_purge.test.sql
+packages/core/test/STORY-050.emergency-card.test.ts
+packages/core/test/STORY-050.emergency-export.test.ts
+apps/web/test/STORY-050.emergency-card-form.test.tsx
+apps/mobile/test/STORY-050.emergency-card-form.test.tsx
