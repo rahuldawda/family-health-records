@@ -422,8 +422,8 @@ s5b3_checks() {
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"
   local mshim; mshim="$(install_maestro_shim)"
-  export -f dump_diagnostics redact_link_line print_offline_codes logcat_app_pids # the shim (a separate bash) calls them; they are defined in this script
-  export MAESTRO_OUT APP_ID
+  export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)"
+  rm -f "${MAESTRO_OUT}/driver-failed.txt"
   adb logcat -c # so the offline_* codes printed after each part are the ones around this sign-out
   PATH="${mshim}:${PATH}" WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || {
     failed="${failed} signout-wipe"
@@ -432,6 +432,10 @@ s5b3_checks() {
     adb shell "su 0 sh -c 'ls -la /data/data/${APP_ID}/no_backup'" 2>&1 | tr -d '\r' | head -n 20 || true
     adb shell "date" 2>&1 | tr -d '\r' || true
   }
+  # the diagnostics of any flow the driver script's maestro shim saw fail (run_flow's own dump, which the shim cannot call)
+  if [ -r "${MAESTRO_OUT}/driver-failed.txt" ]; then
+    while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/driver-failed.txt"
+  fi
   # 5. the locked deep link: the card route fhr://emergency behind the app lock. The device needs a credential (PIN 1234, as the lock flows set it).
   # The flow turns the app lock on itself (Settings, lock-toggle) and waits 8 s; the E2E build locks after 5 s (E2E_BACKGROUND_LOCK_MS), so no run waits 5 minutes.
   seed_b seed-emergency-alone
@@ -464,26 +468,16 @@ for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; do
 [ -n "${name}" ] || exec "${real}" test "$@"
 rc=0
 timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
-if [ "${rc}" -ne 0 ]; then dump_diagnostics "${name}"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+# `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and run-maestro.sh dumps the diagnostics when the driver script has returned
+if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
 # after a STORY-080 flow, before the driver script's next step (the disk check): the app's code-only offline_* lifecycle lines, in order
-case "${name}" in STORY-080-*) echo "--- offline_* codes of the app after ${name}"; print_offline_codes ;; esac
+case "${name}" in STORY-080-*) echo "--- offline_* codes of the app after ${name}"; bash "${FHR_REPO_ROOT}/scripts/ci/print-offline-codes.sh" ;; esac
 exit "${rc}"
 SHIM
   sed -i "s|__REAL_MAESTRO__|${real}|" "${dir}/maestro"
   chmod +x "${dir}/maestro"
   echo "${dir}"
 }
-# Prints, in order, the app process's code-only offline_* log lines (offline_store_opened, offline_store_created, offline_wipe_done, ...): a time and the code only, nothing else of the line.
-print_offline_codes() {
-  local f="${RUNNER_TEMP:-/tmp}/logcat-offline.txt" live pids
-  adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
-  live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
-  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
-  # shellcheck disable=SC2086
-  awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) && match($0, /offline_[a-z_]+/) { print $2 " pid " $3 " " substr($0, RSTART, RLENGTH) }' "${f}" | head -n 60 || true
-  rm -f "${f}"
-}
-
 # Prints, from the app's own process, the code-only db_selfcheck_* log lines (the step codes of the self-check), for the flow that just ran. Codes only: the match, cut at 160 characters, 64-hex runs masked.
 print_selfcheck_codes() {
   local f="${RUNNER_TEMP:-/tmp}/logcat-selfcheck.txt" live pids
