@@ -1,6 +1,6 @@
 # STORY-051 AC2 and AC3, STORY-080 AC1 and AC2 (card part) on Android (S5-B3): the card was synced once online; in flight mode, after a cold start, the own card opens in two taps or fewer with the same values and
-# "Last updated <date>"; the card of a person who is not managed is "Available when online" and is not shown; a managed person's card opens. UNRUN until the screens exist.
-# Env: WHO = the caregiver identity (sister) of the harness seed `seed-emergency-offline` (she has her own card, manages MANAGED_ID who has a card, and the family has OTHER_ID with a card she does not manage).
+# "Last updated <date>"; the cards that are not saved are one generic row "Other cards, Available when online" and nobody is named; a managed person's card opens. UNRUN until the screens exist.
+# Env: WHO = the caregiver identity (sister) of the harness seed `seed-emergency-offline` (she has her own card, manages MANAGED_ID who has a card, and the family has OTHER_ID, named OTHER_NAME, with a card she does not manage and that is not saved on the phone).
 appId: dev.fhr.app
 name: STORY-051 emergency card offline
 tags:
@@ -36,12 +36,17 @@ tags:
     visible:
       id: ec-whose
     timeout: 15000
-# the person who is not managed: the words, and the row cannot be opened
+# cold start: the cards that are not saved are ONE row with no name; the relative has no row and is not named anywhere
 - assertVisible:
-    id: ec-person-${OTHER_ID}-offline
+    id: ec-others-offline
 - assertVisible: "Available when online"
-- tapOn:
+- assertNotVisible:
     id: ec-person-${OTHER_ID}
+- assertNotVisible:
+    id: ec-person-${OTHER_ID}-offline
+- assertNotVisible: ${OTHER_NAME}
+- tapOn:
+    id: ec-others-offline
 - assertNotVisible:
     id: ec-card
 # the managed person's card opens from the phone
