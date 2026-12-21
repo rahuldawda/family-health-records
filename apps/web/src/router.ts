@@ -2,10 +2,10 @@
 // (or Home when signed in).
 import { useEffect, useState } from 'react';
 
-export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy' | 'exportMine' | 'exportFamily' | 'settingsLook' | 'reports' | 'trends'
+export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy' | 'exportMine' | 'exportFamily' | 'settingsDelete' | 'settingsLook' | 'reports' | 'trends'
   | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson';
 const PATHS: Record<string, RouteName> = {
-  '/': 'home', '/join': 'join', '/privacy': 'privacy', '/delete-account': 'deleteAccount', '/settings': 'settings', '/settings/privacy': 'settingsPrivacy', '/settings/privacy/download': 'exportMine', '/settings/privacy/export-family': 'exportFamily', '/settings/look': 'settingsLook', '/reports': 'reports', '/trends': 'trends',
+  '/': 'home', '/join': 'join', '/privacy': 'privacy', '/delete-account': 'deleteAccount', '/settings': 'settings', '/settings/privacy': 'settingsPrivacy', '/settings/privacy/download': 'exportMine', '/settings/privacy/export-family': 'exportFamily', '/settings/privacy/delete': 'settingsDelete', '/settings/look': 'settingsLook', '/reports': 'reports', '/trends': 'trends',
   '/more': 'more', '/family': 'family', '/family/add': 'familyAdd', '/family/roles': 'familyRoles', '/family/transfer': 'familyTransfer',
   '/family/invite': 'familyInvite', '/family/invites': 'familyInvites', '/family/leave': 'familyLeave', '/family/requests': 'familyRequests', '/activity': 'activity',
 };

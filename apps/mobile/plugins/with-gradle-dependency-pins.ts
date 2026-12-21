@@ -10,7 +10,8 @@ export const PINS: readonly Pin[] = [
   // react-native 0.88.2 pins okio 2.9.0 and okhttp 4.9.2 itself (node_modules/react-native/gradle/libs.versions.toml). The last 2.x, 2.10.0, is not a fixed version: the advisory is fixed in 3.4.0.
   // Okio 3 keeps the 2.x package and API for the JVM; okhttp 4.9.2 running on okio 3.4.0 is UNVERIFIED until a build and a run on the emulator.
   { module: 'com.squareup.okio:okio', version: '3.4.0', was: '2.9.0', advisory: 'GHSA-w33c-445m-f8w7 (CVSS 5.9)', fixedIn: '3.4.0' },
-  { module: 'commons-io:commons-io', version: '2.7', was: '1.4', advisory: 'GHSA-gwrp-pvrq-jmwv (CVSS 4.8)', fixedIn: '2.7' },
+  // 2.7 fixed GHSA-gwrp-pvrq-jmwv but the audit then flagged 2.7 for GHSA-78wr-2p64-hpwj (CVSS 8.7, fixed in 2.14.0); the pin is the latest 2.x on Maven Central (read 21 Dec 2026), so the audit has the fewest known findings to report.
+  { module: 'commons-io:commons-io', version: '2.22.0', was: '1.4', advisory: 'GHSA-gwrp-pvrq-jmwv (CVSS 4.8), GHSA-78wr-2p64-hpwj (CVSS 8.7)', fixedIn: '2.14.0' },
 ];
 
 export const PINS_MARKER = '// fhr: Gradle dependency pins (docs/CI.md, "Gradle dependency pins")';

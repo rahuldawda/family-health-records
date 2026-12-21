@@ -341,6 +341,28 @@ e2e/web/support/zip-read.ts
 backend/supabase/functions/tests/STORY-087.sign-export-empty.int.test.ts
 # S4-9 export log (STORY-087)
 backend/supabase/tests/STORY-087_export_log.test.sql
+
+# S4-10 delete my account (STORY-088, 083, 101)
+apps/mobile/test/STORY-088.delete-account-screen.test.tsx
+apps/web/test/STORY-088.delete-account-screen.test.tsx
+backend/supabase/functions/tests/STORY-088.delete-account.int.test.ts
+backend/supabase/functions/tests/STORY-088.deletion-sequence.int.test.ts
+backend/supabase/tests/STORY-083_source_deleted_account_deletion.test.sql
+backend/supabase/tests/STORY-088_delete_account.test.sql
+backend/supabase/tests/STORY-088_purge_account.test.sql
+backend/supabase/tests/STORY-101_withdrawn_profile_purge.test.sql
+packages/core/test/STORY-088.request-flow.test.ts
+
+# S4-10 managed profiles remain (STORY-088)
+backend/supabase/tests/STORY-088_managed_profiles_remain.test.sql
+docs/testing/s4/amend-s4-10-decisions.mjs
+docs/testing/s4/amend-s4-10-backdate.mjs
+
+# S4-10 security fixes (STORY-088, 101)
+backend/supabase/tests/STORY-088_purge_leaves_no_id.test.sql
+backend/supabase/functions/tests/STORY-101.purge-undo-race.int.test.ts
+docs/testing/s4/amend-s4-10-audit-scope.mjs
+docs/testing/s4/amend-s4-10-ask-twice.mjs
 docs/testing/s4-protected-amendments/amend-087-partial-wording.mjs
 
 # S5-A3 web engines, active content removed (STORY-001, 006)
@@ -430,6 +452,19 @@ apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
 docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
 docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
 docs/testing/s5-protected-amendments/amend-a5-binding-201.mjs
+
+# S4-10 record consent again (STORY-088 AC12)
+backend/supabase/tests/STORY-088_record_consent_again.test.sql
+docs/testing/s4/amend-s4-10-race-deterministic.mjs
+# S4-10 delete account web e2e (STORY-088)
+e2e/web/STORY-088-delete-account.spec.ts
+
+# S4-10 consent-again race (STORY-088)
+backend/supabase/functions/tests/STORY-088.consent-again-race.int.test.ts
+docs/testing/s4/amend-s4-10-consent-again.mjs
+docs/testing/s4/amend-s4-10-c9-keys.mjs
+docs/testing/s4/amend-s4-10-time-managed.mjs
+docs/testing/s4/amend-s4-10-seed-backdate.mjs
 docs/testing/s5-protected-amendments/amend-001-csp-source.mjs
 docs/testing/s5-protected-amendments/amend-a5-fresh-process.mjs
 docs/testing/s5-protected-amendments/amend-a5-boot-wait.mjs

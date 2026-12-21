@@ -4,6 +4,7 @@
 import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
+import type { DeletionStatus } from './account-deletion.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
 
@@ -232,6 +233,35 @@ export function createFamilyApi(o: BackendOptions) {
     async recordExport(accessToken: string): Promise<boolean> {
       const r = await post('rest/v1/rpc/record_export', accessToken, {});
       return r.ok;
+    },
+    /** `request-account-deletion` (STORY-088): the Edge Function's status and body as they are. A network failure rejects (the flow reads that as offline). The server has already signed every device out when it answers 200. */
+    async requestDeletion(accessToken: string, channel: 'app' | 'web'): Promise<{ status: number; body: unknown }> {
+      const res = await doFetch(`${base}/functions/v1/request-account-deletion`, {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ channel }),
+        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+      });
+      let body: unknown = null;
+      try { body = await res.json(); } catch { /* an empty or non-JSON body */ }
+      return { status: res.status, body };
+    },
+    /** `my_deletion_status()`: { state: 'none' | 'cancellable' | 'locked', delete_by?, cancel_until?, backups_gone_by? }, or null when it could not be read (the app then never opens the family on a guess). */
+    async deletionStatus(accessToken: string): Promise<(DeletionStatus & { backups_gone_by?: string }) | null> {
+      const r = await post('rest/v1/rpc/my_deletion_status', accessToken, {});
+      return r.ok && isRecord(r.json) && typeof r.json.state === 'string' ? (r.json as unknown as DeletionStatus & { backups_gone_by?: string }) : null;
+    },
+    /** `cancel_my_deletion()`: 'ok' when the request was cancelled, 'offline' for a network failure. Consent is not restored: the person goes through the consent screens again. */
+    async cancelDeletion(accessToken: string): Promise<'ok' | 'offline' | 'failed'> {
+      const r = await post('rest/v1/rpc/cancel_my_deletion', accessToken, {});
+      return r.ok ? 'ok' : r.status === 0 ? 'offline' : 'failed';
+    },
+    /** `record_my_consent_again(p_privacy_text_version, p_family_text_version)` (STORY-088 AC12): after "Keep my account" the person agrees again; the server records both consents. The server's code comes back
+     *  (`consent_missing`: the text versions are not the current ones, so the texts are loaded again; `deletion_open` and `not_allowed`: a plain error). */
+    async recordConsentAgain(accessToken: string, v: { privacyTextVersion: string; familyTextVersion: string }): Promise<{ ok: true } | { ok: false; code: 'consent_missing' | 'deletion_open' | 'not_allowed' | 'offline' | 'failed' }> {
+      const r = await post('rest/v1/rpc/record_my_consent_again', accessToken, { p_privacy_text_version: v.privacyTextVersion, p_family_text_version: v.familyTextVersion });
+      if (r.ok) return { ok: true };
+      if (r.status === 0) return { ok: false, code: 'offline' };
+      const m = str(r.json.message);
+      return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {

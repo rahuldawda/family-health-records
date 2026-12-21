@@ -259,6 +259,50 @@ design_screens() {
   echo "design screens ${prefix}: ${found} file(s) in ${MAESTRO_OUT#"${root}/"}/screens"
   bash scripts/ci/timing.sh mark "design screens ${prefix}"
 }
+# Font-scale checks (STORY-068, 087, 090). Opt-in with the design screenshots (DESIGN_SCREENS=1). Each flow runs at font scale 1.0 and 2.0 and
+# asserts that its key control is whole and on screen. Unlike design_screens these ARE checks: a failed flow fails the job, after every flow has run.
+# A flow whose screen is not in the tree yet is skipped with a notice, never failed. These screens are FLAG_SECURE, so NO screenshots are taken (they would be blank);
+# the assertions read the accessibility tree (see docs/CI.md). Synthetic data only.
+font_flow() { # $1: flow name, $2: scale label (scale1 or scale2)
+  local name="$1" shot="$2" rc=0
+  rm -f "${MAESTRO_OUT}/${name}-${shot}.xml"
+  timeout 180 maestro test --format junit --output "${MAESTRO_OUT}/${name}-${shot}.xml" \
+    --debug-output "${MAESTRO_OUT}/${name}-${shot}-debug" -e "STANDIN_URL=${STANDIN_URL:-}" -e "FONT_SCALE=${FONT_SCALE_NOW:-1.0}" "${FLOW_DIR}/${name}.yaml" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    dump_diagnostics "${name}-${shot}"
+    echo "::error title=Font-scale flow failed::${name} at ${shot} (maestro exit ${rc})"
+  fi
+  return "${rc}"
+}
+font_scale_shots() {
+  local failed="" scale shot flow flows="STORY-068-font-scale-settings-member STORY-068-font-scale-settings-owner STORY-068-font-scale-leave-page STORY-090-font-scale-calm-home"
+  if [ -f apps/mobile/src/ExportScreen.tsx ]; then
+    flows="${flows} STORY-087-font-scale-export"
+  else
+    echo "::notice title=STORY-087 export screenshot skipped::apps/mobile/src/ExportScreen.tsx is not in this tree (PR #49 has not merged); STORY-087-font-scale-export is not run."
+  fi
+  mkdir -p "${MAESTRO_OUT}/screens"
+  if ! node e2e/support/seed-slice3.ts seed-calm-family; then
+    echo "::error title=Font-scale flows not run::seed-calm-family failed"
+    return 1
+  fi
+  for scale in 1.0 2.0; do
+    shot="scale${scale%.*}"
+    export FONT_SCALE_NOW="${scale}"
+    adb shell settings put system font_scale "${scale}"
+    echo "font_scale is now: $(adb shell settings get system font_scale | tr -d '\r') (${shot})"
+    for flow in ${flows}; do
+      font_flow "${flow}" "${shot}" || failed="${failed} ${flow}@${scale}"
+    done
+  done
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  bash scripts/ci/timing.sh mark "font-scale flows"
+  if [ -n "${failed}" ]; then
+    echo "font-scale flows that failed:${failed}"
+    return 1
+  fi
+}
+
 relaunch() {
   adb shell am force-stop "${APP_ID}" || true
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
@@ -360,6 +404,8 @@ if [ "${MODE}" = "english" ]; then
     else
       echo "::warning title=English screenshots skipped::the device locale is '${en_locale:-not reported}', not en-US."
     fi
+    # Font-scale flows (STORY-068, 087, 090): checks, so a failure fails the job. Also run by the nightly (DESIGN_SCREENS is 1 there).
+    font_scale_shots
   else
     echo "design screenshots not requested (DESIGN_SCREENS is not 1)"
   fi

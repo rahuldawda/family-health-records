@@ -1,0 +1,41 @@
+# STORY-068 Calm Settings at font scale 1.0 and 2.0, member: the "Leave the family" row is whole and on screen
+# FONT-SCALE CHECK (no screenshots: every screen here is FLAG_SECURE, so a capture is blank). Run by scripts/ci/run-maestro.sh (font_scale_shots) once at font scale 1.0 and once at 2.0, only on a run that has
+# DESIGN_SCREENS=1 (label design-screenshots). Data: `seed-calm-family` (synthetic: owner, sister
+# member, brother caregiver; owner and sister in Calm). UNRUN when written (no emulator on the authoring machine); CI is the test.
+# The assertions read the accessibility tree, so they work although the screen is FLAG_SECURE.
+appId: dev.fhr.app
+name: STORY-068 font scale, Calm Settings (member)
+tags:
+  - font-scale
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: sister
+- tapOn:
+    id: settings-open
+- extendedWaitUntil:
+    visible:
+      id: settings-look
+    timeout: 30000
+# the row is drawn after the role is known; scrollUntilVisible needs the whole row inside the screen (visibilityPercentage 100 is the default)
+- scrollUntilVisible:
+    element:
+      id: settings-leave
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: settings-leave
+    text: ".*Leave the family.*"
+- scrollUntilVisible:
+    element:
+      id: signout-button
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: signout-button
+- scrollUntilVisible:
+    element:
+      id: settings-leave
+    direction: UP
+    timeout: 20000
