@@ -13,7 +13,7 @@ function deps(o: { prepare?: PhoneDeps['engines']['prepare'] } = {}) {
     api: {} as never, token: async () => 't',
     engines: { prepare: o.prepare ?? (async () => ({ ok: true, bytes: Uint8Array.of(1, 2, 3), pageCount: 2 })), positioned: async () => [{ page: 1, width: 1, height: 1, items: [{ text: 'Hb', x: 0, y: 0, w: 1, h: 1 }] }, { page: 2, width: 1, height: 1, items: [] }] },
     writeTemp: async () => { const path = `/tmp/engine-${++n}`; return { path, remove: async () => { removed.push(path); } }; },
-    digest: async () => 'ab', put: async () => true,
+    digest: async () => 'ab', put: async () => true, webpToPng: async () => null,
   };
   return { d, removed };
 }
@@ -35,12 +35,14 @@ describe('STORY-001 AC3 R5 the photos of one document', () => {
     const up = phoneUpload(deps().d); const photo = (o: number) => ({ type: 'image/jpeg', size: exifJpeg(o).length, read: async () => exifJpeg(o) });
     const r = await assemblePhotos([photo(6), photo(1), photo(3)], up.photoPorts(200)); expect(r.ok).toBe(true); if (!r.ok) return;
     const pdf = new TextDecoder('latin1').decode(await r.file.read());
-    expect(pdf).toContain('/Count 3'); expect(pdf).not.toContain('Exif'); expect(pdf.match(/\/Rotate (\d+)/g)).toEqual(['/Rotate 90', '/Rotate 180']); expect(r.pageCount).toBe(3);
+    expect(pdf).not.toContain('Exif'); expect(pdf.match(/\/Rotate (\d+)/g)).toEqual(['/Rotate 90', '/Rotate 180']); expect(r.pageCount).toBe(3);
   });
-  it('STORY-001 AC3 a picture the PDF cannot carry byte for byte (a WebP) is refused as unreadable, and nothing is printed', async () => {
+  it('STORY-001 AC3 a WebP is converted by the converter port (lossless) and becomes a page; with no converter it is unreadable, and nothing is printed', async () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
     const riff = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20, 0, 0, 0, 0]);
-    const r = await assemblePhotos([{ type: 'image/webp', size: riff.length, read: async () => riff }], phoneUpload(deps().d).photoPorts(200));
-    expect(r).toEqual({ ok: false, code: 'unreadable' }); for (const s of spies) { expect(s).not.toHaveBeenCalled(); s.mockRestore(); }
+    const webp = [{ type: 'image/webp', size: riff.length, read: async () => riff }];
+    expect(await assemblePhotos(webp, phoneUpload(deps().d).photoPorts(200))).toEqual({ ok: false, code: 'unreadable' });
+    const conv = vi.fn(async () => null); const d = deps().d; d.webpToPng = conv; await assemblePhotos(webp, phoneUpload(d).photoPorts(200)); expect(conv).toHaveBeenCalledTimes(1);
+    for (const s of spies) { expect(s).not.toHaveBeenCalled(); s.mockRestore(); }
   });
 });

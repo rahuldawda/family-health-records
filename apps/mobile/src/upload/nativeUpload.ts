@@ -26,7 +26,7 @@ export function phoneNative(): PhoneNative {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const n = require('../../modules/fhr-pdf/native.ts') as typeof import('../../modules/fhr-pdf/native.ts');
   const picker = require('expo-document-picker') as typeof import('expo-document-picker');
-  const { fhrIntake } = require('../../modules/fhr-intake/index.ts') as typeof import('../../modules/fhr-intake/index.ts');
+  const { fhrIntake, webpToPng } = require('../../modules/fhr-intake/index.ts') as typeof import('../../modules/fhr-intake/index.ts');
   /* eslint-enable @typescript-eslint/no-require-imports */
   const mod = n.native();
   const deps = n.nativeDeps();
@@ -39,6 +39,7 @@ export function phoneNative(): PhoneNative {
       engines: { prepare: (path, opts) => engines.prepare(path, opts), positioned: (path) => engines.positioned(path) },
       writeTemp: deps.writeTemp,
       digest: deps.digest,
+      webpToPng,
       put: async (url, headers, bytes) => {
         const res = await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer>, credentials: 'omit', cache: 'no-store' });
         return res.ok;

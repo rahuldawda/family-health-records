@@ -13,7 +13,7 @@ export interface IntakeNative {
   removeInbox(path: string): Promise<void>;
   sweepInbox(): Promise<void>;
 }
-export interface Raw { copyIntake(uri: string, maxBytes: number): Promise<unknown>; readInbox(path: string): Promise<string>; removeInbox(path: string): Promise<void>; sweepInbox(): Promise<void> }
+export interface Raw { copyIntake(uri: string, maxBytes: number): Promise<unknown>; readInbox(path: string): Promise<string>; removeInbox(path: string): Promise<void>; sweepInbox(): Promise<void>; webpToPng?(webpBase64: string): Promise<string> }
 
 const KINDS: readonly string[] = ['pdf', 'jpeg', 'png', 'webp'];
 const CODES: readonly string[] = ['too_large', 'unreadable', 'unsupported_type', 'heic'];
@@ -37,5 +37,18 @@ export function createFhrIntake(load: () => Raw): IntakeNative {
     async readInbox(path) { return decodeBase64Async(await raw().readInbox(path)); },
     removeInbox: (path) => raw().removeInbox(path),
     sweepInbox: () => raw().sweepInbox(),
+  };
+}
+
+/** WebP to PNG, lossless (S5-A7, decision of the team lead: screenshots are often WebP or PNG with transparency, and a JPEG would be a lossy re-encode). Native name `webpToPng(base64) -> base64` (Android Bitmap decode, then PNG compress); null when it fails. */
+export function createWebpToPng(load: () => Raw): (bytes: Uint8Array) => Promise<Uint8Array | null> {
+  let cached: Raw | undefined;
+  return async (bytes) => {
+    try {
+      cached ??= load();
+      const { encodeBase64Async } = await import('../fhr-pdf/base64.ts');
+      const out = await cached.webpToPng?.(await encodeBase64Async(bytes));
+      return typeof out === 'string' && out.length > 0 ? await decodeBase64Async(out) : null;
+    } catch { return null; }
   };
 }

@@ -17,6 +17,8 @@ export interface PhoneDeps {
   writeTemp(bytes: Uint8Array): Promise<{ path: string; remove(): Promise<void> }>;
   digest(bytes: Uint8Array): Promise<string>;
   put(url: string, headers: Record<string, string>, bytes: Uint8Array): Promise<boolean>;
+  /** WebP bytes to PNG bytes, lossless (FhrIntake, Android's decoder); null when it cannot. */
+  webpToPng(bytes: Uint8Array): Promise<Uint8Array | null>;
 }
 
 /** The cap while no server cap is known (TL-7, provisional): the engines' own input limit, so a file is never read whole before it is known to fit. */
@@ -110,7 +112,7 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
     photoPorts: (maxPages) => ({
       limits: { maxUploadBytes: PHONE_CAP, maxPages },
       cleanImage: async (bytes, mime) => { const r = await cleanImage(bytes, mime); return r.ok ? { ok: true, bytes: r.bytes } : { ok: false }; },
-      buildPdf: async (images) => buildPhotoPdf(images.map((i) => ({ bytes: i.bytes, mime: i.mime, rotate: turns.get(i.bytes) }))),
+      buildPdf: async (images) => buildPhotoPdf(images.map((i) => ({ bytes: i.bytes, mime: i.mime, rotate: turns.get(i.bytes) })), { webpToPng: deps.webpToPng }),
     }),
   };
 }
