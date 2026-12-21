@@ -7,9 +7,11 @@ export interface EntryRow { profileId: string; name: string; age: number | null;
 export type EmergencyEntryPlan =
   | { kind: 'offline_web' }
   | { kind: 'direct'; profileId: string }
-  | { kind: 'list'; rows: EntryRow[] };
+  | { kind: 'list'; rows: EntryRow[]; othersOnline?: boolean };
 
-export function planEmergencyEntry(i: { platform: 'android' | 'web'; online: boolean; ownProfileId: string | null; managedIds: string[]; people: EntryPerson[] }): EmergencyEntryPlan {
+export function planEmergencyEntry(i: { platform: 'android' | 'web'; online: boolean; ownProfileId: string | null; managedIds: string[]; people: EntryPerson[];
+  /** false on an offline cold start: the family list is not in memory and `people` holds only the people whose saved card gives a name; the list then adds one unnamed "other cards" row (default true). */
+  familyKnown?: boolean }): EmergencyEntryPlan {
   if (i.platform === 'web' && !i.online) return { kind: 'offline_web' };
   const managed = new Set(i.managedIds);
   const everyone = i.online || i.platform === 'web';
@@ -21,7 +23,8 @@ export function planEmergencyEntry(i: { platform: 'android' | 'web'; online: boo
   }));
   const open = rows.filter((r) => r.available);
   if (open.length === 1) return { kind: 'direct', profileId: open[0]!.profileId };
-  return { kind: 'list', rows };
+  const othersOnline = i.platform === 'android' && !i.online && i.familyKnown === false;
+  return othersOnline ? { kind: 'list', rows, othersOnline: true } : { kind: 'list', rows };
 }
 
 /** "tel:" and the characters 0-9 and + of the phone, nothing else (security R7.3); null when there is no digit or the value is not a text. The app never asks for CALL_PHONE: the dialler opens, the person presses call. */

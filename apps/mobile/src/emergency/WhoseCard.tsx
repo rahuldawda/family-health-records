@@ -34,6 +34,12 @@ export function WhoseCard({ rows, look, onOpen, onBack }: { rows: EntryRow[]; lo
               </Pressable>
             );
           })}
+          {othersOnline ? (
+            <View testID="ec-others-offline" accessibilityLabel={[t('emergency.otherCards'), t('emergency.availableOnline')].join(', ')} accessible style={{ minHeight: 72, justifyContent: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outline, opacity: 0.7 }}>
+              <Text style={{ color: c.onSurface, fontSize: ty.title.size, lineHeight: ty.title.lineHeight, fontWeight: '500' }}>{t('emergency.otherCards')}</Text>
+              <Text style={{ color: c.onSurfaceVariant, fontSize: ty.body.size, lineHeight: ty.body.lineHeight }}>{t('emergency.availableOnline')}</Text>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     </View>

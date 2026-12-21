@@ -1,6 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 import withE2eNetwork from './plugins/with-e2e-network.ts';
 import withDataExtractionRules from './plugins/with-data-extraction-rules.ts';
+import withDialQuery from './plugins/with-dial-query.ts';
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
 
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
@@ -61,6 +62,8 @@ const config: ExpoConfig = {
     withGradleDependencyPins as unknown as string,
     // Nothing saved on the phone leaves through backup or device transfer (S5-B3, security R3).
     withDataExtractionRules as unknown as string,
+    // "Can the phone dial?" (tel: query, no permission) so the card can print the number when it cannot.
+    withDialQuery as unknown as string,
     [
       'expo-build-properties',
       {

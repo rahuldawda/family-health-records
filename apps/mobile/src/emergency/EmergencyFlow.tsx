@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { accountIdFromToken, ageInYears, planEmergencyEntry, rowToCard, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { accountIdFromToken, callUrl, staleOfflineIds, ageInYears, planEmergencyEntry, rowToCard, saveEmergencyCard, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
+import { EditEmergencyCard } from './EditEmergencyCard.tsx';
 import { WhoseCard } from './WhoseCard.tsx';
 
 interface Props {
-  api: FamilyApi; store: EmergencyStore | null; backRef?: { current: (() => boolean) | null }; token: () => Promise<string>; online: boolean; look: 'standard' | 'calm'; canDial: boolean;
-  /** Opens a tel: link in the dialler (the app never asks for CALL_PHONE). */
+  api: FamilyApi; store: EmergencyStore | null; backRef?: { current: (() => boolean) | null }; token: () => Promise<string>; online: boolean; look: 'standard' | 'calm';
+  /** Whether a dialler can open this tel: URL (Linking.canOpenURL; the app never asks for CALL_PHONE). */
+  canOpen: (url: string) => Promise<boolean>;
+  /** Opens a tel: link in the dialler. */
   onCall: (url: string) => void; onExit: () => void;
+  /** The family rows just read: lets the saved copy drop a person who is no longer mine to keep (STORY-080). */
+  onFamilyRows?: (rows: Parameters<typeof staleOfflineIds>[1], me: string, withdrawn: string[]) => void;
 }
-type Step = { k: 'loading' } | { k: 'list'; rows: EntryRow[] } | { k: 'card'; profileId: string; entry: 'direct' | 'list' };
+type Step = { k: 'loading' } | { k: 'list'; rows: EntryRow[] } | { k: 'card'; profileId: string; entry: 'direct' | 'list' } | { k: 'edit'; profileId: string; entry: 'direct' | 'list' };
 interface Shown { name: string; age: number | null; card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed: boolean; canEdit: boolean }
 
 /** EC-1 and EC-2 on Android (STORY-051): the Home button opens the list ("Whose card?"), or the card at once when only one can be opened. Online the card is read from the server and the offline copy is replaced in one
@@ -20,6 +25,8 @@ export function EmergencyFlow(p: Props) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [people, setPeople] = useState<{ list: EntryPerson[]; own: string | null; managed: string[]; editable: Set<string> }>({ list: [], own: null, managed: [], editable: new Set() });
   const [tick, setTick] = useState(0);
+  const [canDial, setCanDial] = useState(true);
+  const [edit, setEdit] = useState<{ draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed'; errors?: EmergencyCardErrors }>({ status: 'idle' });
 
   // who can be listed: the family as the server shows it, or, offline, the people whose cards are saved on this phone
   useEffect(() => {
@@ -35,6 +42,7 @@ export function EmergencyFlow(p: Props) {
           own = r.memberships.find((m) => m.account_id === me)?.own_profile_id ?? null;
           managed = r.profiles.filter((x) => x.managed_by === me).map((x) => x.id);
           for (const id of [...managed, ...(own ? [own] : [])]) editable.add(id);
+          p.onFamilyRows?.(r, me, []);
         }
       }
       if (list.length === 0) {
@@ -54,7 +62,7 @@ export function EmergencyFlow(p: Props) {
   }, [p.online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the card of one person
-  const profileId = step.k === 'card' ? step.profileId : null;
+  const profileId = step.k === 'card' || step.k === 'edit' ? step.profileId : null;
   useEffect(() => {
     if (!profileId) return;
     let live = true;
@@ -88,6 +96,7 @@ export function EmergencyFlow(p: Props) {
 
   // Back from a card opened from the list returns to the list; from a card opened straight from Home, or from the list, to Home
   const back = useCallback((): boolean => {
+    if (step.k === 'edit') { setEdit({ status: 'idle' }); setStep({ k: 'card', profileId: step.profileId, entry: step.entry }); return true; }
     if (step.k === 'card' && step.entry === 'list') { setShown(null); setStep({ k: 'list', rows: planRows(people, p.online) }); return true; }
     return false;
   }, [step, people, p.online]);
@@ -98,13 +107,36 @@ export function EmergencyFlow(p: Props) {
     return () => { backRef.current = null; };
   }, [back, backRef]);
 
+  // whether a dialler can open the number on show: when none can, the card says so and prints the number (EC-2)
+  const phoneUrl = shown?.card?.contact.phone ? callUrl(shown.card.contact.phone) : null;
+  const { canOpen } = p;
+  useEffect(() => {
+    if (!phoneUrl) return;
+    let live = true;
+    void canOpen(phoneUrl).then((ok) => { if (live) setCanDial(ok); }, () => { if (live) setCanDial(false); });
+    return () => { live = false; };
+  }, [phoneUrl, canOpen]);
+
   if (step.k === 'loading') return <View style={{ flex: 1 }} />;
+  if (step.k === 'edit') {
+    const pid = step.profileId;
+    const save = async (card: EmergencyCardInput) => {
+      setEdit((e) => ({ ...e, status: 'saving', errors: undefined }));
+      const r = await saveEmergencyCard(p.api.emergencyCardPort(await p.token()), pid, card);
+      if (r.ok) { setEdit({ status: 'idle' }); setShown(null); setStep({ k: 'card', profileId: pid, entry: step.entry }); setTick((n) => n + 1); return; }
+      setEdit((e) => ({ ...e, status: r.code === 'validation' ? 'idle' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
+    };
+    return (
+      <EditEmergencyCard card={shown?.card ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft}
+        onAdd={() => {}} onEdit={() => {}} onChange={(draft) => setEdit((e) => ({ ...e, draft }))} onSave={(c) => { void save(c); }} onCancel={() => { back(); }} />
+    );
+  }
   if (step.k === 'list') return <WhoseCard rows={step.rows} look={p.look} onOpen={(id) => { setShown(null); setStep({ k: 'card', profileId: id, entry: 'list' }); }} onBack={p.onExit} />;
   const s = shown;
   return (
     <EmergencyCardView
       name={s?.name ?? ''} age={s?.age ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
-      canEdit={s?.canEdit ?? false} canDial={p.canDial} onCall={p.onCall} onEdit={() => {}} onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
+      canEdit={s?.canEdit ?? false} canDial={canDial} onCall={p.onCall} onEdit={() => { setEdit({ status: 'idle' }); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry }); }} onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
     />
   );
 }

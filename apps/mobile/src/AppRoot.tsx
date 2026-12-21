@@ -10,7 +10,7 @@ import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
-import { log } from '@fhr/core';
+import { log, staleOfflineIds } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -109,7 +109,6 @@ export function AppRoot() {
   const keeping = useRef(false);
   // S5-B3: the emergency card screens (EC-1, EC-2); `emergencyStore` is null until the no-backup folder is known (then there is no saved copy).
   const [emergencyStore, setEmergencyStore] = useState<EmergencyStore | null>(null);
-  const [canDial, setCanDial] = useState(true);
   const emergencyBack = useRef<(() => boolean) | null>(null);
   useEffect(() => { let live = true; void offlineRuntime.then((rt) => { if (live && rt) setEmergencyStore(rt.store); }); return () => { live = false; }; }, []);
   // E2E build only: set by fhr-e2e://crash, thrown on the next render, so the outermost ErrorBoundary shows its screen (it is a fresh component after "Try again", so the crash is one shot).
@@ -136,6 +135,13 @@ export function AppRoot() {
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
     const rt = await offlineRuntime;
     if (rt) await rt.session.end(reason, next); else next();
+  }, []);
+
+  // STORY-080 / R4.3: a person who is no longer mine to keep (handed over, not managed any more, consent withdrawn, profile deleted) loses their saved card as soon as the family is read again.
+  const dropStaleCards = useCallback(async (rows: Parameters<typeof staleOfflineIds>[1], me: string, withdrawn: string[]): Promise<void> => {
+    const rt = await offlineRuntime; if (!rt) return;
+    const stored = await rt.store.ids().catch(() => [] as string[]);
+    for (const id of staleOfflineIds(stored, rows, me, withdrawn)) await rt.session.profileLeft(id);
   }, []);
 
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
@@ -508,7 +514,7 @@ export function AppRoot() {
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
+    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -525,7 +531,7 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'emergencyWho') {
-    body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canDial={canDial} onCall={(url) => { void NativeLinking.openURL(url).catch(() => setCanDial(false)); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
+    body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
   } else if (screen === 'settingsPrivacy') {
     body = deleteOpen ? (
       <DeleteFlow

@@ -35,6 +35,7 @@
     "listFull": "You can add up to {{count}}. Remove one to add another.",
     "addCard": "Add emergency card",
     "whoseTitle": "Emergency card",
+    "otherCards": "Other cards",
     "availableOnline": "Available when online",
     "lastUpdated": "Last updated {{date}}",
     "call": "Call {{name}}",

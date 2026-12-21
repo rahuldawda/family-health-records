@@ -44,6 +44,12 @@ The designs are complete on content, order and states. What was missing for a bu
   - On EC-2 opened straight from Home, the root element carries `data-testid="ec-card"` (web) or `testID="ec-card"` (Android), with `data-entry="direct"` (web) or the prop `entry="direct"` (Android). Opened from EC-1, the entry is `"list"`.
   - Tests: one card makes the button land on `ec-card` with no `ec-whose` rendered; two or more cards land on `ec-whose`.
   - Back from a direct EC-2 returns to Home, not to EC-1.
+- **Offline cold start (team lead with qa-lead, 21 Dec 2026; security R4.1, compliance row 12b).** The phone keeps names only for the cards it may save. So on an offline cold start, EC-1 lists the saved cards (own first, then managed) and then ONE unnamed row for everyone else. Named relatives show as offline rows only while the session already holds the family list (warm offline).
+  - Wording: line 1 `emergency.otherCards` = "Other people's cards". It says whose they are, where "Other cards" is vague for an older reader. Line 2 is the existing `emergency.availableOnline` = "Available when online". No count and no names.
+  - Look: the same as an offline row in B. It is the last row, 72 dp minimum, `opacity 0.7`, not pressable, not a tap target. Icon `groups` with the words (no initials circle).
+  - Sizes: Standard `type.title` / `type.body`; Calm `type.calm.title` / `type.calm.body`. At 200% text both lines wrap at whole words and the row grows in height.
+  - TalkBack: one element, read as "Other people's cards, Available when online, disabled" (web is not affected: it has no offline EC-1).
+  - Test id: `ec-others-offline`. It is shown only when at least one other person's card exists in the family and is not saved; it is never shown in a family of one.
 - **Web offline.** EC-1 is not shown: the card needs a connection on the web (`w.emergency.offline`).
 
 ## C. EC-2 card
