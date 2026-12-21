@@ -186,6 +186,8 @@ export function AppRoot() {
       void (require('./google-standin.ts') as typeof import('./google-standin.ts')).handleStandinLink(url);
       return;
     }
+    // STORY-051 R7.2: `fhr://emergency` asks for the emergency card list when signed in. It only asks: the app lock still comes first (`effective` shows the lock screen while locked), and a signed-out person is not taken anywhere.
+    if (url.replace(/\/+$/, '') === 'fhr://emergency') { if (signedInRef.current) setScreen('emergencyWho'); return; }
     const parsed = parseInviteLink(url, { allowedOrigins: inviteOrigins });
     if (!parsed) return;
     if (signedInRef.current) { setProblem('member'); setScreen('problem'); return; }
