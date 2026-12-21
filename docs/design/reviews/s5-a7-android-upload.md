@@ -134,10 +134,14 @@ Screens on Android in S5-A7: UP-1 (sheet), UP-2, UP-5 (only for "Choose photos")
 - Shared with the web: `add-report`, `upload-choose-file`, `upload-choose-photos`, `upload-person-<id>`, `upload-continue`, `upload-progress`, `upload-cancel`, `upload-made-smaller`, `upload-not-optimised`, `upload-photos-as-is`, `upload-removed-pages`, `upload-kept-pages`, `upload-offline-reason`, `upload-save`, `upload-save-failed`, `upload-refused`, `upload-refused-body`, `upload-choose-another`, `upload-saved`, `upload-chip-not-optimised`, `upload-values-not-read`, `upload-done`, `document-update-app`, `document-back`.
 - Android only: `upload-sheet` and the UP-5 ids in C.
 
-## Open questions (team lead)
-- **Q1. The WhatsApp help sheet (UP-12) in S5-A7?** The mobile design puts a text button "Adding a PDF from WhatsApp" under the UP-1 rows. Its steps are marked UNVERIFIED (menu words and folder names differ by phone and WhatsApp version) and must be checked on a real phone with WhatsApp first.
-  - **Recommendation: not in S5-A7.** The "Choose a file" grey line already says "from your phone or WhatsApp". Add the sheet in its own small PR once android-qa has checked the steps on a real phone.
-- **Q2. Value counts and "What the app read" on Android.** I have applied the web's S5-A6 follow-up to Android too: no count lines in S5-A7, the photo and scan line only.
-  - **Recommendation:** confirm that the follow-up covers both platforms, so the two stay the same.
+## Decisions (team lead, 21 Dec 2026)
+- **Q1. No WhatsApp help sheet (UP-12) in S5-A7.**
+  - The plan row lists only UP-1, UP-2 and UP-5 to UP-9, and the "Choose a file" hint already names WhatsApp. UP-1 shows no help text button.
+  - Follow-up: UP-12 ships in its own PR once android-qa has checked its steps on a real phone with WhatsApp installed.
+- **Q2. The value-count follow-up (S5-A6) covers Android too.**
+  - S5-A7 shows only the photo and scan line (`upload.noOcrYet` on UP-7, `upload.savedNotRead` on UP-9).
+  - The "What the app read" card and the count lines come with that follow-up, on both platforms at once.
 
-Ready to build, apart from Q1 and Q2: design-manager, 21 Dec 2026.
+## Sign-off
+
+Signed off for build: design-manager, 21 Dec 2026.
