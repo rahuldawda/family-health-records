@@ -1,0 +1,22 @@
+{
+  "status": "CONFIRMED for H3 and H4 from the green CI-emulator run 50785942980 (head 955494c, 21 Dec 2026, qa-lead), which replaces the first run: 5 pages in 1571 ms and 200 pages in 2130 ms against limits of 10000 and 60000 ms, the time cap fired after 848 ms, the longest JS-thread block 1603 ms in the run and at most 726 ms per fixture against 3000 ms, PSS median 106 MB of three settled runs (106, 95.3 and 142.2) against 400 MB, no out-of-memory. The numbers are emulator numbers, not phone numbers; the margins (4.7x, 28x, 1.9x on the block, 3.8x on memory) are what leave room for a slower phone, and they are re-read at the first run on a real low-end phone. maxJsBlockMs (3000) bounds the longest JS-thread block of every fixture and cap case, a frozen app to an older user (amend-a5-js-block-reasons).",
+  "confirmed": {
+    "h3": true,
+    "h4": true,
+    "by": "qa-lead",
+    "on": "2026-12-21",
+    "firstRun": "50785942980"
+  },
+  "allowedShims": [],
+  "h3": {
+    "fivePageMs": 10000,
+    "twoHundredPageMs": 60000,
+    "maxJsBlockMs": 3000
+  },
+  "h4": {
+    "maxPssIncreaseMb": 400
+  },
+  "h5": {
+    "maxMs": 60000
+  }
+}

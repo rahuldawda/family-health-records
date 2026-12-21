@@ -11,6 +11,7 @@ import {
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
+import { sweepEngineTemps } from './engine-temps.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -73,6 +74,7 @@ export function AppRoot() {
   const { t } = useTranslation();
   const online = useOnline();
   const [screen, setScreen] = useState<ScreenName>('boot');
+  const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   const [signedIn, setSignedIn] = useState(false);
@@ -178,6 +180,7 @@ export function AppRoot() {
       (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logLink(url, inviteOrigins);
     }
     if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
+    if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://engines-selftest')) { setEngineSelfTest(true); return; }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://crash')) {
       // STORY-096 AC4 (E2E build only): a one-shot crash for the error boundary proof, acted on whenever it arrives (after sign-in too: before any invite or signed-in check).
       // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -280,8 +283,9 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      // Any sign-out (a refresh that cannot be fixed included) wipes the saved cards first, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); });
+      // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
+      // then the saved cards are wiped, and only then is the next screen drawn.
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
   }, [handleUrl, setIn, enterApp, endOffline]);
@@ -433,6 +437,7 @@ export function AppRoot() {
   async function signOut() {
     await endOffline('sign_out');
     await supabase.auth.signOut({ scope: 'local' });
+    sweepEngineTemps(); // leftover temporary copies of reports (THREAT_MODEL P-M5)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
     setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }
@@ -468,6 +473,12 @@ export function AppRoot() {
     bump();
   }
 
+  // The literal flag lets Metro drop the self-test, and the module code it pulls in, from every build that is not the E2E build.
+  if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && engineSelfTest) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { EnginesSelfTest } = require('./EnginesSelfTest.tsx') as typeof import('./EnginesSelfTest.tsx');
+    return <EnginesSelfTest />;
+  }
   if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && crash) throw crash;
   if (screen === 'boot' || !lock) return null;
   if (isSecureScreen(effective) && !windowSecure) return null;

@@ -45,6 +45,21 @@ Per-app locales are enabled for `en-US`, `en-IN`, `en-XA`, `hi`.
    `adb shell cmd locale set-app-locales dev.fhr.app --locales ""` after. Run the STORY-095 flow with an English device locale.
 10. Linux smoke for iOS: `pnpm --filter @fhr/mobile check:ios-prebuild`.
 
+## PDF engines on Android (S5-A5, ADR-010 D3)
+`modules/fhr-pdf` is an Expo module: `index.ts` (the adapter, plain TypeScript, tested under Vitest), `native.ts` (the glue, loaded on first use), `android/` (Kotlin). PDFium runs in an `isolatedProcess` service
+(`PdfiumService`: no permission, not exported, no access to the app's files or keys; it gets file descriptors and writes only to the descriptor it is given). The SR-40 strip of `@fhr/core/pdf` runs in Hermes on the app's
+own copy of the file and its output is what is stored; the service is only asked about temporary copies.
+- **The library is pinned, not committed.** `modules/fhr-pdf/pdfium.lock.json` holds the pdfium-binaries release (`chromium/8218`, PDFium `5eeb6e4b`), the SHA-256 of every archive and `libpdfium.so`, the build arguments (V8 and XFA off),
+  the wrapper's patch list with hashes, and the AAR's own hashes. The Gradle build runs `node scripts/ci/fetch-pdfium.mjs` (needs Node and, the first time, the network), which downloads and checks the three shipped ABIs
+  (arm64-v8a, armeabi-v7a, x86_64) into `android/build/pdfium/`; the archives' `licenses/` are copied into the app's assets (`pdfium-licenses/`) for the open-source notices. No binary is committed.
+- **Update path** (`chore/pdfium-<NNNN>` PR, at least every quarter and within 14 days of a relevant Chrome security fix): change the tag, commit and hashes in the lock; `node scripts/ci/check-pdfium-lock.mjs`, `node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir <folder> --download` and the security review of the patch list.
+- **Gates in CI** (`android` job, all without `continue-on-error`): lock check and archive verification (hash, `gh attestation verify`, build arguments, PDFium commit) before the build; the APK gate after it (`scripts/ci/check-apk-pdfium.mjs`: our library on each ABI built,
+  the AAR's copy nowhere, 16 KB alignment on 64-bit, no V8 or XFA symbol); the engine self-test on the emulator and `scripts/ci/check-engines-report.mjs` on its report. The PR build makes x86_64 only, main x86_64 and arm64-v8a, so only those ABIs are gated in a run.
+- **Engine self-test** (E2E build only, link `fhr-e2e://engines-selftest`, Maestro flow `e2e/mobile/STORY-006-android-engines.yaml`): `scripts/ci/write-engine-fixtures.mjs` writes the synthetic fixtures into the build (`selftest-fixtures.generated.ts`, gitignored);
+  the app writes `files/engines-report.json`; the CI step pulls it (needs `adb root`, UNVERIFIED on the emulator image). H3 and H4 thresholds (`hermes-thresholds.json`) stay unconfirmed until the qa-lead confirms them from the first run's `engines-report` artefact.
+- Local commands: `node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs`
+  and `pnpm --filter @fhr/mobile test`. The Kotlin and the self-test run only in CI (no emulator or Android SDK on a developer machine without KVM).
+
 ## Hermes Intl.PluralRules (ADR-007 item 2)
 Decided by the Maestro flow `e2e/mobile/STORY-095-api36-smoke.yaml`: `home-pages` must read exactly `2 pages`.
 If it fails on that text, add the pinned polyfill `@formatjs/intl-pluralrules` 7.2.2 with `en` data (import it before i18next

@@ -65,3 +65,9 @@ Facts checked on 19 Dec 2026:
 - Installing means "allow installs from this browser" once. The install guide (slice 10)
   covers it in plain words with screenshots.
 - Update checks depend on GitHub's API being reachable. The app works without it.
+
+## Addendum, 20 Dec 2026: PDFium gate on the release APK (security review of #74, condition before the first release)
+The release workflow, once it exists (slice 10), runs `node scripts/ci/check-apk-pdfium.mjs --apk <release.apk> --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json` on the **signed release APK**, with the lock as it is
+checked in (every ABI with `shipped: true`: arm64-v8a, armeabi-v7a and x86_64), and a failure **blocks the release**: no GitHub Release is created. The check only unzips and hashes the APK and reads its ELF files, so it needs no emulator.
+Why: the pull request and main builds make fewer ABIs (ADR-008 update), so armeabi-v7a is not gated there, and a 32-bit phone could otherwise get the binding's own unidentified PDFium if the packaging picked it
+(ADR-010 D3.1). armeabi-v7a stays shipped. Source: security review of PR #74 (20 Dec 2026, finding 5). Open: the workflow itself does not exist yet; until it does, no APK is released.

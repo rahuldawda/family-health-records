@@ -1,0 +1,52 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.fhr.pdf'
+version = '0.0.0'
+
+// The pinned PDFium build (ADR-010 D3.1): fetched and checked against pdfium.lock.json by scripts/ci/fetch-pdfium.mjs (needs only Node), never committed. The libraries land in build/pdfium/jniLibs,
+// the archives' licences in build/pdfium/assets/pdfium-licenses/ (open-source notices of the app). In CI the archives verified by scripts/ci/verify-pdfium.mjs are reused: -Ppdfium.archives=<folder>.
+def pdfiumLock = file('../pdfium.lock.json')
+def pdfiumOut = layout.buildDirectory.dir('pdfium')
+def pdfiumArchives = findProperty('pdfium.archives')
+
+def fetchPdfium = tasks.register('fetchPdfium', Exec) {
+  group = 'fhr'
+  description = 'Fetches the PDFium build pinned in pdfium.lock.json and checks its hashes'
+  inputs.file(pdfiumLock)
+  outputs.dir(pdfiumOut)
+  def script = file('../../../../../scripts/ci/fetch-pdfium.mjs')
+  inputs.file(script)
+  def args = ['node', script.absolutePath, '--lock', pdfiumLock.absolutePath, '--out', pdfiumOut.get().asFile.absolutePath]
+  if (pdfiumArchives) args += ['--archives', pdfiumArchives.toString()]
+  commandLine args
+}
+
+android {
+  namespace "dev.fhr.pdf"
+  defaultConfig {
+    versionCode 1
+    versionName '0.0.0'
+    ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+  }
+  sourceSets {
+    main {
+      // Plain folders: the AGP source set API does not take a Provider. fetchPdfium fills them and the merge tasks depend on it (below).
+      jniLibs.srcDir(new File(pdfiumOut.get().asFile, 'jniLibs'))
+      assets.srcDir(new File(pdfiumOut.get().asFile, 'assets'))
+    }
+  }
+}
+
+// Our libpdfium.so replaces the AAR's: the app module's packaging (plugins/with-pdfium-packaging.ts) keeps the first one found and this module's libraries come before the dependencies'. That order is
+// UNVERIFIED reading; scripts/ci/check-apk-pdfium.mjs proves it on the built APK on every run.
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(fetchPdfium) }
+tasks.matching { it.name.endsWith('JniLibFolders') || it.name.endsWith('Assets') }.configureEach { dependsOn(fetchPdfium) }
+
+dependencies {
+  // The binding (Apache-2.0): its Kotlin API and JNI glue. Its own libpdfium.so is not used. Exact release, no range (ADR-010 D3, amended to 2.0.1 in D3.2: 2.0.2 and 2.0.3 are compiled with Kotlin 2.4 metadata, which
+// the Kotlin 2.2.0 of Expo SDK 58 cannot read; 2.0.1 has 2.3 metadata, which it can).
+  implementation 'io.legere:pdfiumandroid:2.0.1'
+}

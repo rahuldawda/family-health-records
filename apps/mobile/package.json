@@ -33,6 +33,7 @@
     "expo-secure-store": "58.0.4",
     "expo-sqlite": "58.0.19",
     "expo-status-bar": "58.0.6",
+    "fflate": "0.8.4",
     "i18next": "27.2.15",
     "react": "19.3.0",
     "react-i18next": "18.0.3",
@@ -41,6 +42,7 @@
     "react-native-screens": "4.31.0"
   },
   "devDependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "@expo/config": "58.0.13",
     "@types/node": "26.6.12",
     "@types/react": "19.3.0",
