@@ -90,6 +90,21 @@ a7_canary_check() { # $1: the canary
   return "${rc}"
 }
 
+# R2.4 and L-A7-3: the instrumented tests of IntakeEngine (apps/mobile/modules/fhr-intake/android/src/androidTest, STORY001CopyIntakeTest) on this emulator. A debug build of the module and its test APK: it takes
+# a few minutes, so it runs last. Prints the count of tests, failures and errors from the result files (names of failing tests only, never their messages' contents beyond the assertion text).
+a7_instrumented() {
+  local rc=0 results n f
+  echo "--- connectedDebugAndroidTest of :fhr-intake (STORY-001.copyIntake)"
+  ( cd apps/mobile/android && bash "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/retry.sh" --label gradle-androidtest -- ./gradlew :fhr-intake:connectedDebugAndroidTest --no-daemon --console=plain ) || rc=$?
+  results="$(find apps/mobile -path '*androidTest-results*' -name 'TEST-*.xml' 2> /dev/null | head -n 5)"
+  for f in ${results}; do
+    n="$(grep -o '<testsuite [^>]*' "${f}" | head -n 1 | grep -oE '(tests|failures|errors|skipped)="[0-9]+"' | tr '\n' ' ')"
+    echo "instrumented result file $(basename "${f}"): ${n}"
+    grep -B1 '<failure' "${f}" 2> /dev/null | grep -o 'testcase name="[^"]*"' | head -n 20 | sed 's/^/  FAILED: /'
+  done
+  return "${rc}"
+}
+
 s5a7_checks() {
   local failed="" pkg="${APP_ID}" ashim mshim counts left t0 i canary
   if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
@@ -143,6 +158,8 @@ s5a7_checks() {
   else
     echo "::notice title=S5-A7 lock across the picker skipped::apps/mobile/src/lock-timeout.ts (the E2E lock time of S5-B3) is not in this tree."
   fi
+  # the instrumented tests of the intake module (last: a Gradle debug build of the module and its test APK)
+  a7_instrumented || failed="${failed} instrumented-intake-tests"
   export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-A7 flows and device checks"
   if [ -n "${failed}" ]; then
