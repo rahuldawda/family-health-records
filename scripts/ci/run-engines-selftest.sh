@@ -40,3 +40,5 @@ adb wait-for-device
 adb pull "/data/data/${APP_ID}/files/engines-report.json" "${ENGINES_REPORT}"
 test -s "${ENGINES_REPORT}"
 echo "engines report pulled: $(wc -c < "${ENGINES_REPORT}") bytes"
+# Codes, fixture names and numbers only (no text of any file); printed so the numbers are readable in the log without downloading the artefact.
+echo "--- engines-report.json"; cat "${ENGINES_REPORT}"; echo

@@ -763,9 +763,8 @@ jobs:
     # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots, the 5-minute lock flow (about
     # 10 min) and the six slice 3 flows (about 18 min). A PR with the label full-android runs the same flows (x86_64 only): about 50 min
     # estimated from run 50599074402, so it gets the same 75 min limit as the other runs. Unlabelled PRs keep 30.
-    # S5-A5: 45 on pull requests while the engine self-test is new (run 50706730452 was cancelled at the old 30 minutes with the self-test still running; it adds about 11 minutes). The PR budget
-    # (20 minutes, docs/CI.md) is the team lead's to re-decide from the first measured self-test time.
-    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 45 || 75 }}
+    # S5-A5: 35 on pull requests. The android job with the engine self-test took 26.6 minutes (run 50734203612); the old 30 left too little margin. The PR budget (20 minutes, docs/CI.md) is the team lead's to re-decide.
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 35 || 75 }}
     permissions:
       contents: read
     env:

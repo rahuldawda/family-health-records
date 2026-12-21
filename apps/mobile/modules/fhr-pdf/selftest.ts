@@ -104,7 +104,8 @@ export async function runSelfTest(): Promise<EnginesReport> {
   // H3: times (the first run is the one reported here; the median of five is for the ADR addendum). The cap is shown by a run whose time limit is a quarter of the 200-page time.
   const five = await run('timing-5', bytesOf('timing-5'));
   const two = await run('timing-200', bytesOf('timing-200'));
-  const capLimit = Math.max(1000, Math.floor(two.ms / 4));
+  const warm = await run('timing-200', bytesOf('timing-200')); // a second, warm run: the first CI run showed that a limit taken from the cold run can be longer than the warm run, which then simply finishes
+  const capLimit = Math.max(50, Math.floor(warm.ms / 4));
   const capRun = await run('timing-200', bytesOf('timing-200'), undefined, { timeoutMs: capLimit });
   const fivePageMs = five.r.ok ? five.ms : null; const twoHundredPageMs = two.r.ok ? two.ms : null;
   const capFiresMs = !capRun.r.ok && capRun.r.reason === 'timeout' ? capRun.ms : null;
