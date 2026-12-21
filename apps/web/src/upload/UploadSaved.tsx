@@ -9,6 +9,7 @@ export function UploadSaved({ result, look, onDone }: { result: UploadResult; lo
   return (
     <main className="page upload-page">
       <PageTitle testId="upload-saved">{t('upload.saved')}</PageTitle>
+      {result.kind === 'photo' || result.hasText === false ? <p className="upload-line" data-testid="upload-values-not-read">{t('upload.savedNotRead')}</p> : null}
       {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.removedPages', { count: result.removedPages })}</p> : null}
       {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}
       <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-done" onClick={onDone}>{t('upload.done')}</button>

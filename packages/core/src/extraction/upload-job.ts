@@ -77,7 +77,7 @@ class Stop extends Error {
 const failure = (e: unknown): Stop => (e instanceof Stop ? e : new Stop(e instanceof TypeError ? 'offline' : 'save_failed'));
 
 /** What the check screen shows before anything is stored (UP-7): the sizes, the pages and which of the three result lines applies. */
-export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number }
+export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean }
 export type Prepared = { ok: true; preview: UploadPreview; commit(): Promise<UploadOutcome> } | { ok: false; code: UploadCode };
 
 const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.log('upload_failed', { errorCode: code }); } catch { /* logging never breaks the answer */ } };
@@ -89,7 +89,7 @@ const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.l
 export async function prepareUpload(input: UploadInput, ports: UploadPorts): Promise<Prepared> {
   try {
     const p = await prepare(input, ports);
-    const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages };
+    const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== '') };
     return {
       ok: true, preview,
       async commit(): Promise<UploadOutcome> {

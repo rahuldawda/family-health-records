@@ -1,5 +1,5 @@
 // An incremental SHA-256 (FIPS 180-4), small and dependency-free, so complete-upload can hash an object chunk by chunk (S5-A6, security R3.4). Pure: no Deno global, no import.
-// Checked against the standard vectors and against node's crypto over random cuts of random bytes (functions/tests/STORY-006.stream-hash.int.test.ts). Not for secrets: no constant-time claim.
+// Checked against the standard vectors and against node's crypto over random cuts of random bytes (functions/tests/STORY-006.stream-hash.int.test.ts). Not for secrets: no constant-time claim. `digest()` is single-use: it pads into the state, so make a new instance for every object.
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
   0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,

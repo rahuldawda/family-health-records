@@ -7,7 +7,7 @@
     "choosePhotos": "Choose photos",
     "choosePhotosHint": "A photo of a report.",
     "dropRegion": "Add reports by dropping files",
-    "dropText": "Drop files here, or choose them",
+    "dropText": "Drop a file here",
     "dropOne": "Drop one file at a time.",
     "personTitle": "Who is this for?",
     "personContinue": "Continue",
@@ -39,7 +39,7 @@
     "tooLargeBody": "The limit is {{limit}} MB and this file is {{size}} MB. Choose a smaller file, or split it into parts and add each part.",
     "tooLargeBodyNoLimit": "Choose a smaller file, or split it into parts and add each part.",
     "unsupportedType": "This file type can't be added. Use PDF or a photo.",
-    "heic": "This photo is in HEIC format. Save or share it as a JPEG, then add that.",
+    "heic": "This photo is in a format the app cannot add (HEIC, from an iPhone). Share it again as a JPEG, or take a screenshot of it, then add that.",
     "folder": "Folders can't be added. Choose the files inside.",
     "notAllowed": "Only the owner, a caregiver or the person themselves can add reports.",
     "pageUnavailable": "This page cannot be shown.",
@@ -54,6 +54,7 @@
       "verification_failed": "We could not open this file. Choose another file, or ask for a new copy of the report.",
       "bad_pages": "We could not open this file. Choose another file, or ask for a new copy of the report."
     },
-    "personNeedsConsent": "Consent needed first"
+    "personNeedsConsent": "Consent needed first",
+    "savedNotRead": "The app has not read the values in this file yet."
   }
 }

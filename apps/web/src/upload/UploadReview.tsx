@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../Heading.tsx';
 import { sizePair, type SizeText } from './sizes.ts';
 
-export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number }
+export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
 export interface UploadReviewProps { person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: 'standard' | 'calm'; onSave: () => void; onCancel: () => void }
 
 export function useSize() {

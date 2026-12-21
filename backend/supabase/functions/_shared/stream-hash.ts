@@ -1,5 +1,5 @@
 // S5-A6 (STORY-006 R3, security R3.4): read a stored object in chunks and hash it incrementally, so memory stays bounded whatever the Edge Function memory limit is.
-// Pure: no Deno global, no console, no network. The digest is injected (complete-upload passes jsr:@std/crypto's incremental SHA-256), so the cap logic is testable.
+// Pure: no Deno global, no console, no network. The digest is injected (complete-upload passes the incremental Sha256 of ./sha256.ts), so the cap logic is testable.
 // Refuses as soon as the bytes read pass `maxBytes` or `expectedBytes`, without reading the rest, and when the stream ends short of `expectedBytes`.
 export type Digest = (chunks: AsyncIterable<Uint8Array>) => Promise<ArrayBuffer | Uint8Array>;
 export type StreamHash = { ok: true; hex: string; head: Uint8Array; bytes: number } | { ok: false };

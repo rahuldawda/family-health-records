@@ -18,6 +18,8 @@ export function UploadDialog(p: UploadDialogProps) {
     const d = ref.current;
     if (!d) return;
     if (!d.open) d.showModal();
+    // first focus is the first row (W-3), never the hidden file input
+    d.querySelector<HTMLElement>('[data-testid="upload-choose-file"]')?.focus();
     return () => { if (d.open) d.close(); };
   }, []);
   const choose = (accept: string) => { const i = file.current; if (!i) return; i.accept = accept; i.click(); };
@@ -26,12 +28,12 @@ export function UploadDialog(p: UploadDialogProps) {
   return (
     <dialog ref={ref} className="upload-dialog" data-testid="upload-dialog" aria-labelledby="upload-dialog-title" onCancel={(e) => { if (e.target !== e.currentTarget) return; /* the file input's own cancel event bubbles up here: only the dialog's Escape closes it */ e.preventDefault(); p.onClose(); }}>
       <h2 id="upload-dialog-title">{t('upload.chooseTitle')}</h2>
-      <input ref={file} type="file" className="visually-hidden" data-testid="upload-file-input" accept={FILES} tabIndex={-1} aria-hidden="true" onChange={onChange} />
       <ul className="upload-rows">
         <li><button type="button" className="upload-row upload-row-main" data-testid="upload-choose-file" autoFocus onClick={() => choose(FILES)}><strong>{t('upload.chooseFile')}</strong><span className="note">{t('upload.chooseHint')}</span></button></li>
         <li><button type="button" className="upload-row" data-testid="upload-choose-photos" onClick={() => choose(PHOTOS)}><strong>{t('upload.choosePhotos')}</strong><span className="note">{t('upload.choosePhotosHint')}</span></button></li>
       </ul>
       <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-dialog-close" onClick={p.onClose}>{t('upload.cancel')}</button>
+      <input ref={file} type="file" className="visually-hidden" data-testid="upload-file-input" accept={FILES} tabIndex={-1} aria-hidden="true" onChange={onChange} />
     </dialog>
   );
 }

@@ -148,3 +148,9 @@ The web screen maps core's `update_app` code to `document.updateAppWeb`, because
   - web: the filled button "Reload page" (`document.reload`), 56 px Standard / 64 px Calm, then "Back";
   - Android: "Back" only. The update banner (STORY-089) carries "Download" once it exists, and no download link is invented here.
 - 200% text: it wraps at whole words. Same words in Calm, at Calm sizes.
+
+## Follow-ups after the build review, 21 Dec 2026 (team lead decision)
+- **UP-9 value lines (addendum A-5).** This PR ships the photo and scan line only: "The app has not read the values in this file yet." (`upload.savedNotRead`, shown for a photo or a PDF with no text layer). The lines with value counts ("<n> values were read from this report...", "No values were read...") come with S5-A11, which is the first PR that reads values on the web. Never "0 values added".
+- **UP-6 progress words.** The reading step says "Reading the file" without page numbers: the engine workers report no progress yet. "Reading page 2 of 5" needs a progress message from the inspector worker; recorded as a gap, not built here.
+- **UP-2 per-row reason.** The one note under the list stays ("You can add reports only for yourself.").
+- `UploadNotAllowed` and `DocumentUpdateApp` are not mounted anywhere yet (no address for the flow, no document screen); recheck when DF-3 lands.
