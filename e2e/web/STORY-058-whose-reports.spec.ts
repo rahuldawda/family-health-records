@@ -3,9 +3,9 @@
 // Synthetic people only. Needs local Supabase and the stand-in. The Everyone row and the Reports/Trends tabs arrive in S5-B9; the cross-tab half of the one-pick rule is proved in core, here only Home.
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
-import { CHILD_DOB, OLD_DOB, WHO, addChild, addManagedAdult, newSessionAs, seedFamily, signInAs, tabTo, VIEWPORTS, watchWrites, failWrites, type Family } from './support/family.ts';
+import { CHILD_DOB, OLD_DOB, WHO, addChild, addManagedAdult, newSessionAs, seedFamily, signInAs, tabTo, VIEWPORTS, failWrites, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
-import { addOtherFamily, browserState, buttonText, expectNoButton, openSheet, pickPerson, recordButtonTexts, rows, withdrawManaged } from './support/person.ts';
+import { addOtherFamily, browserState, buttonText, expectNoButton, openSheet, pickPerson, recordButtonTexts, rows, watchRealWrites, withdrawManaged } from './support/person.ts';
 
 let fam: Family;
 let X: string; let Y: string; let K: string; let K2: string; let OTHER: string;
@@ -15,7 +15,7 @@ test.beforeEach(async () => {
   requireEnv();
   fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']);
   X = await addManagedAdult(db(), fam, { name: NAMES.X, dob: OLD_DOB, relationship: 'grandparent' });
-  Y = await addManagedAdult(db(), fam, { name: NAMES.Y, dob: OLD_DOB, relationship: 'grandparent' });
+  Y = await addManagedAdult(db(), fam, { name: NAMES.Y, dob: OLD_DOB, relationship: 'grandparent', by: 'caregiver' });
   await withdrawManaged(db(), Y);
   K2 = await addChild(db(), fam, { name: NAMES.K2, dob: CHILD_DOB(), by: 'owner' });
   K = await addChild(db(), fam, { name: NAMES.K, dob: CHILD_DOB(), by: 'caregiver', approved: false });
@@ -42,7 +42,7 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
       await expect(page.getByTestId(`whose-withdrawn-${Y}`)).toBeVisible();
       for (const id of [K, Y]) expect(list.find((r) => r.id === id)!.disabled, `${id} cannot be chosen`).toBe(true);
       // clicking a row that cannot be chosen changes nothing and writes nothing
-      const w = watchWrites(page);
+      const w = watchRealWrites(page);
       await page.getByTestId(`whose-row-${K}`).click({ force: true });
       await expect(page.getByTestId('whose-sheet')).toBeVisible();
       expect(w.count()).toBe(0);
@@ -69,7 +69,7 @@ test('STORY-058 a pick closes the sheet, changes the button and returns focus; t
   await expect(page.getByTestId('whose-button')).toBeFocused();
   await page.reload();
   expect(await buttonText(page)).toBe(`Showing: ${NAMES.X}`);
-  const w = watchWrites(page);
+  const w = watchRealWrites(page);
   await openSheet(page);
   await page.getByTestId(`whose-row-${X}`).click();
   await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
@@ -228,7 +228,7 @@ test('STORY-058 keyboard: Enter or Space opens, first focus is on the selected r
   await page.keyboard.press('Space');
   await expect(page.getByTestId('whose-sheet')).toBeVisible();
   await expect.poll(focusId).toBe(`whose-row-${own}`);
-  const w = watchWrites(page);
+  const w = watchRealWrites(page);
   await page.keyboard.press('ArrowDown');
   const moved = await focusId();
   expect(moved).toMatch(/^whose-row-/);

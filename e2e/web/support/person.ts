@@ -67,6 +67,25 @@ export async function recordButtonTexts(page: Page): Promise<() => Promise<strin
   });
   return () => page.evaluate(() => (window as unknown as { __whoseTexts: string[] }).__whoseTexts);
 }
+/** Known read-only POST endpoints: opening the sheet may call them, and they write nothing. */
+export const READ_ONLY_POSTS = ['/functions/v1/list-withdrawn-profiles'];
+/**
+ * Counts real writes to the Supabase origin: every PATCH, PUT and DELETE, and every POST except the known read functions (the set_my_* RPCs are POSTs, so they count).
+ * Unlike `watchWrites` of family.ts it does not count the sheet's own read-only POST.
+ */
+export function watchRealWrites(page: Page): { count: () => number; urls: () => string[] } {
+  const seen: string[] = [];
+  const api = new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin;
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.origin !== api || u.pathname.startsWith('/auth/v1/token')) return;
+    const m = r.method();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(m)) return;
+    if (m === 'POST' && READ_ONLY_POSTS.includes(u.pathname)) return;
+    seen.push(`${m} ${u.pathname}`);
+  });
+  return { count: () => seen.length, urls: () => [...seen] };
+}
 export const profileIdOf = (f: Family, role: 'owner' | 'caregiver' | 'member' | 'viewer'): string => {
   const m = f.members[role];
   if (!m) throw new Error(`no ${role} in the seeded family`);
