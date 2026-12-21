@@ -1,1 +1,5 @@
-{}
+{
+  "disclaimer": {
+    "footer": "This app is not a medical device. It does not diagnose or give medical advice. Numbers can be wrong, so check them against your report. Always consult a doctor before any health decision."
+  }
+}

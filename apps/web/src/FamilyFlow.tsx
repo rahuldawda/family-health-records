@@ -47,6 +47,8 @@ export interface FamilyFlowProps {
   /** The profile id of /family/person/<id>. */
   personId?: string | null;
   online?: boolean;
+  /** Calm look: the leave page is reached from Settings, so Back and Cancel return there. */
+  calm?: boolean;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
 }
@@ -146,7 +148,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const f = fam;
   const isOwner = f.role === 'owner';
   const canAdd = isOwner || f.role === 'caregiver';
-  const toList = () => { void load(); navigate('/family'); };
+  const toList = () => { void load(); navigate(p.calm ? '/settings' : '/family'); };
   const toMore = () => navigate('/more');
   const toPerson = (id: string) => { void load(); setSub({ k: 'form' }); setBusy('idle'); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setNotParent(false); setLeftWithout(null); navigate(`/family/person/${id}`); };
   const ownerRoute = route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyRequests';
