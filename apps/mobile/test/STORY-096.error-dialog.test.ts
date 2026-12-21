@@ -74,6 +74,18 @@ describe('STORY-096 M-86-1 the React Native seam is still what the fix relies on
       expect(t, f).toMatch(/function nativeOnCaughtError\([^)]*\)\s*\{\s*!1 !==\s*reactPrivateInterface\.ReactFiberErrorDialog\.showErrorDialog\(/);
     }
   });
+  it('STORY-096 ExceptionsManager.js: a default-export object with handleException, which tries global.RN$handleException (the C++ handler) before its own JS path', () => {
+    const t = read('Libraries/Core/ExceptionsManager.js');
+    expect(t).toMatch(/const ExceptionsManager = \{[\s\S]*?\bhandleException,[\s\S]*?\};/);
+    expect(t).toMatch(/export default ExceptionsManager;/);
+    expect(t).toMatch(/function handleException\(e: unknown, isFatal: boolean\) \{[\s\S]*?!global\.RN\$handleException\s*\|\|\s*!global\.RN\$handleException\(e, isFatal, reportToConsole\)/);
+  });
+  it('STORY-096 the default global handler reaches it as ExceptionsManager.handleException(e, isFatal) (a property of the object the app wraps)', () => {
+    expect(read('Libraries/Core/setUpErrorHandling.js')).toContain('ExceptionsManager.handleException(e, isFatal)');
+  });
+  it('STORY-096 global.RN$handleException is defined READ-ONLY by the runtime (so it is wrapped one level up, never assigned: assigning to it threw at start in run 50769550545)', () => {
+    expect(read('ReactCommon/react/runtime/ReactInstance.cpp')).toMatch(/defineReadOnlyGlobal\(\s*runtime,\s*"RN\$handleException"/);
+  });
   it('STORY-096 the private interface hands out the same module the app patches (the getter returns the default export of Libraries/Core/ReactFiberErrorDialog)', () => {
     const t = read('src/react-private-interface.js');
     expect(t).toMatch(/get ReactFiberErrorDialog\(\)[^{]*\{\s*return require\('\.\.\/Libraries\/Core\/ReactFiberErrorDialog'\)\.default;/);
