@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 // S5-A3 (ADR-010 D1 `PdfEditor`): the SR-40 strip of core in a module Web Worker, never on the page that holds the session tokens, so a hang or a crash on a hostile file does not take the app down.
 // The strip asks "what does the engine see?" through the page, which forwards the question to the inspector worker; this worker has no PDF.js, no session and no network.
+import { optimiseDigital } from '@fhr/core/extraction/optimise';
 import { stripActiveContent, type Inspected } from '@fhr/core/pdf';
 import type { EditorReply, EditorRequest } from './messages.ts';
 
@@ -17,6 +18,13 @@ self.addEventListener('message', (e: MessageEvent<EditorRequest | { __fhr_e2e?: 
   const m = e.data;
   if (!m || !('type' in m)) return;
   if (m.type === 'inspected') { const w = waiting.get(m.id); waiting.delete(m.id); w?.({ ok: m.ok, result: m.result }); return; }
+  if (m.type === 'optimise') {
+    void optimiseDigital(new Uint8Array(m.bytes), { inspect, plan: m.plan }).then((r) => {
+      if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'optimised', id: m.id, ok: true, bytes: out, pageCount: r.pageCount, removedPageCount: r.removedPageCount } satisfies EditorReply, { transfer: [out] }); }
+      else self.postMessage({ type: 'optimised', id: m.id, ok: false, reason: r.reason } satisfies EditorReply);
+    });
+    return;
+  }
   if (m.type === 'strip') {
     void stripActiveContent(new Uint8Array(m.bytes), { inspect }).then((r) => {
       if (r.ok) { const out = r.bytes.slice().buffer; self.postMessage({ type: 'stripped', id: m.id, ok: true, bytes: out, pageCount: r.pageCount } satisfies EditorReply, { transfer: [out] }); }

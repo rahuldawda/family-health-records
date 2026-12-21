@@ -119,6 +119,8 @@ export PATH="${STATE}/bin:${PATH}"
 # Same dummy settings as ci.yml's env block: the local Auth reads both with env().
 export GOOGLE_WEB_CLIENT_ID="fhr-standin-client" SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET="ci-dummy-not-a-secret"
 export TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1
+# The upload cap of the E2E stack (S5-A6; the production cap is provisional, TL-7): the functions, the web build and the specs all read this one number.
+export E2E_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES:-5000000}"
 unset CI GITHUB_ACTIONS     # never faked: the sandbox mode of guard.sh needs them unset
 export FHR_SANDBOX_E2E=1
 AUTH="supabase_auth_${PROJECT}"; NETWORK="supabase_network_${PROJECT}"; EDGE="supabase_edge_runtime_${PROJECT}"
@@ -320,7 +322,7 @@ ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing
   warm_functions_cache
   say "serving the Edge Functions with the CI env file"
   local jobs watch; jobs="$(openssl rand -hex 32)"; watch="$(openssl rand -hex 32)"
-  ( umask 077; printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${jobs}" "${watch}" > "${STATE}/functions.env" )
+  ( umask 077; printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\nMAX_UPLOAD_BYTES=%s\n' "${jobs}" "${watch}" "${E2E_MAX_UPLOAD_BYTES}" > "${STATE}/functions.env" )
   RUNNER_TEMP="${STATE}" FUNCTIONS_ENV_FILE="${STATE}/functions.env" MINIO_ENV_FILE="${STATE}/minio-functions.env" FUNCTIONS_LOG_FILE="${STATE}/logs/functions-serve.log" FUNCTIONS_PID_FILE="${STATE}/functions.pid" \
     FHR_TEST_OIDC_JWKS_URL="http://${gw}:${STANDIN_PORT}/jwks.json" bash scripts/ci/serve-functions.sh > "${STATE}/logs/serve.log" 2>&1 9>&- \
     || { tail -n 30 "${STATE}/logs/serve.log"; [ -f "${STATE}/functions.pid" ] && echo "FUNCTIONS_PID=$(cat "${STATE}/functions.pid")" >> "${UP}"; die "functions did not come up (log: ${STATE}/logs/serve.log)"; }
@@ -370,7 +372,7 @@ ensure_web() {   # E2E build into a folder outside the repository, then the prev
     say "building the E2E web build into ${out} (outside the repository: apps/web/dist stays untouched)"
     # The signed storage links point at the MinIO stand-in on the stack's Docker bridge (not 127.0.0.1), so that is the origin the page's CSP must allow.
     local gw; gw="$( . "${UP}" > /dev/null 2>&1; echo "${GATEWAY:-127.0.0.1}" )"
-    VITE_E2E_STANDIN=1 VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
+    VITE_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES}" VITE_E2E_STANDIN=1 VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
       pnpm --filter @fhr/web exec vite build --outDir "${out}" --emptyOutDir > "${STATE}/logs/web-build.log" 2>&1 \
       || { tail -n 25 "${STATE}/logs/web-build.log"; die "the web build failed"; }
     node scripts/ci/check-release-artefacts.mjs --expect-found --web "${out}" > /dev/null || die "positive control failed: the E2E build does not hold the test switch"

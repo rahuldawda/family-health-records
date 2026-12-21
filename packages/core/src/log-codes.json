@@ -17,7 +17,8 @@
     "render_failed",
     "handler_failed",
     "release_logging_installed",
-    "release_logging_degraded"
+    "release_logging_degraded",
+    "upload_failed"
   ],
   "errorCodes": [
     "ok",
@@ -49,6 +50,18 @@
     "seam_console",
     "seam_handler",
     "seam_dialog",
-    "seam_manager"
+    "seam_manager",
+    "too_large",
+    "unsupported_type",
+    "page_too_long",
+    "not_found",
+    "try_again_later",
+    "save_failed",
+    "encrypted",
+    "unreadable",
+    "too_many_pages",
+    "too_many_objects",
+    "verification_failed",
+    "bad_pages"
   ]
 }
