@@ -109,6 +109,8 @@
     "title": "Your privacy",
     "agreed": "You agreed on {{date}} to policy version {{version}}",
     "read": "Read the privacy policy",
+    "exportMine": "Download my data",
+    "exportFamily": "Export everything I can see",
     "delete": "Delete my account",
     "complain": "How to complain",
     "complainBody": "Write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",

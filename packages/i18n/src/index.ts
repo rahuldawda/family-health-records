@@ -16,13 +16,14 @@ import doctor from '../locales/en/doctor.json' with { type: 'json' };
 import emergency from '../locales/en/emergency.json' with { type: 'json' };
 import disclaimer from '../locales/en/disclaimer.json' with { type: 'json' };
 import trash from '../locales/en/trash.json' with { type: 'json' };
+import exportCatalogue from '../locales/en/export.json' with { type: 'json' };
 import person from '../locales/en/person.json' with { type: 'json' };
 import { pseudoLocalize } from './pseudo.ts';
 
 export { pseudoLocalize };
 
 export const PSEUDO_LOCALE = 'en-XA';
-export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...upload, ...review, ...trends, ...summary, ...reports, ...doctor, ...emergency, ...disclaimer, ...trash, ...person, ...calm } } };
+export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...upload, ...review, ...trends, ...summary, ...reports, ...doctor, ...emergency, ...disclaimer, ...trash, ...person, ...exportCatalogue, ...calm } } };
 
 export interface I18nOptions {
   locale: string;
