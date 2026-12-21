@@ -7,13 +7,16 @@ import { decodeBase64Async } from '../fhr-pdf/base64.ts';
 export type IntakeKind = 'pdf' | 'jpeg' | 'png' | 'webp';
 export type IntakeRefusal = 'too_large' | 'unreadable' | 'unsupported_type' | 'heic';
 export type CopyIntakeResult = { ok: true; path: string; size: number; kind: IntakeKind } | { ok: false; code: IntakeRefusal };
+export type WebpToPngResult = { ok: true; path: string; size: number } | { ok: false; code: 'too_large' | 'unreadable' | 'unsupported_type' };
 export interface IntakeNative {
   copyIntake(uri: string, maxBytes: number): Promise<CopyIntakeResult>;
+  /** Lossless WebP to PNG, both in files/inbox: the WebP copy is removed, the PNG has a new random name and the cap applies to it. */
+  webpToPng(path: string, maxBytes: number): Promise<WebpToPngResult>;
   readInbox(path: string): Promise<Uint8Array>;
   removeInbox(path: string): Promise<void>;
   sweepInbox(): Promise<void>;
 }
-export interface Raw { copyIntake(uri: string, maxBytes: number): Promise<unknown>; readInbox(path: string): Promise<string>; removeInbox(path: string): Promise<void>; sweepInbox(): Promise<void>; webpToPng?(webpBase64: string): Promise<string> }
+export interface Raw { copyIntake(uri: string, maxBytes: number): Promise<unknown>; webpToPng(path: string, maxBytes: number): Promise<unknown>; readInbox(path: string): Promise<string>; removeInbox(path: string): Promise<void>; sweepInbox(): Promise<void> }
 
 const KINDS: readonly string[] = ['pdf', 'jpeg', 'png', 'webp'];
 const CODES: readonly string[] = ['too_large', 'unreadable', 'unsupported_type', 'heic'];
@@ -28,27 +31,22 @@ export function parseCopyAnswer(a: unknown): CopyIntakeResult {
   return { ok: false, code: 'unreadable' };
 }
 
+export function parseWebpAnswer(a: unknown): WebpToPngResult {
+  const o = a as { ok?: unknown; path?: unknown; size?: unknown; code?: unknown } | null;
+  if (o && o.ok === true && typeof o.path === 'string' && o.path.startsWith('/') && typeof o.size === 'number' && Number.isInteger(o.size) && o.size > 0) return { ok: true, path: o.path, size: o.size };
+  if (o && o.ok === false && (o.code === 'too_large' || o.code === 'unreadable' || o.code === 'unsupported_type')) return { ok: false, code: o.code };
+  return { ok: false, code: 'unreadable' };
+}
+
 /** The port over a loader of the raw module. The module is loaded on first call and cached, so a missing module cannot break startup: the call then rejects, which the intake reads as 'unreadable'. */
 export function createFhrIntake(load: () => Raw): IntakeNative {
   let cached: Raw | undefined;
   const raw = (): Raw => (cached ??= load());
   return {
     async copyIntake(uri, maxBytes) { return parseCopyAnswer(await raw().copyIntake(uri, maxBytes)); },
+    async webpToPng(path, maxBytes) { return parseWebpAnswer(await raw().webpToPng(path, maxBytes)); },
     async readInbox(path) { return decodeBase64Async(await raw().readInbox(path)); },
     removeInbox: (path) => raw().removeInbox(path),
     sweepInbox: () => raw().sweepInbox(),
-  };
-}
-
-/** WebP to PNG, lossless (S5-A7, decision of the team lead: screenshots are often WebP or PNG with transparency, and a JPEG would be a lossy re-encode). Native name `webpToPng(base64) -> base64` (Android Bitmap decode, then PNG compress); null when it fails. */
-export function createWebpToPng(load: () => Raw): (bytes: Uint8Array) => Promise<Uint8Array | null> {
-  let cached: Raw | undefined;
-  return async (bytes) => {
-    try {
-      cached ??= load();
-      const { encodeBase64Async } = await import('../fhr-pdf/base64.ts');
-      const out = await cached.webpToPng?.(await encodeBase64Async(bytes));
-      return typeof out === 'string' && out.length > 0 ? await decodeBase64Async(out) : null;
-    } catch { return null; }
   };
 }

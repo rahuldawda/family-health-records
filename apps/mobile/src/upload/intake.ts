@@ -9,6 +9,8 @@ export interface IntakeNative {
   readInbox(path: string): Promise<Uint8Array>;
   removeInbox(path: string): Promise<void>;
   sweepInbox(): Promise<void>;
+  /** Lossless WebP to PNG inside files/inbox (Android's decoder): the WebP copy is removed, the PNG has a new random name and the cap applies to it. When absent, a WebP stays a WebP. */
+  webpToPng?(path: string, maxBytes: number): Promise<{ ok: true; path: string; size: number } | { ok: false; code: 'too_large' | 'unreadable' | 'unsupported_type' }>;
 }
 export interface IntakeFile { type: string; size: number; read(): Promise<Uint8Array> }
 export type IntakeAnswer = { ok: true; file: IntakeFile; discard(): Promise<void> } | { ok: false; code: IntakeRefusal };
@@ -54,7 +56,16 @@ export function createIntake(o: { native: IntakeNative; packageName: string; max
       if (typeof a !== 'object' || a === null) return UNREADABLE;
       if (a.ok === false) return typeof a.code === 'string' && REFUSALS.includes(a.code) ? { ok: false, code: a.code as IntakeRefusal } : UNREADABLE;
       if (a.ok !== true || typeof a.path !== 'string' || typeof a.size !== 'number' || !Number.isFinite(a.size) || a.size < 0 || typeof a.kind !== 'string' || !Object.hasOwn(TYPE_OF, a.kind)) return UNREADABLE;
-      const path = a.path; const size = a.size; const type = TYPE_OF[a.kind as IntakeKind];
+      let path = a.path; let size = a.size; let kind = a.kind as IntakeKind;
+      // a WebP becomes a PNG at once (lossless), so nothing after this has to read WebP; the PNG is the copy this job holds
+      if (kind === 'webp' && native.webpToPng) {
+        let w: unknown;
+        try { w = await native.webpToPng(path, max); } catch { w = null; }
+        const q = w as Partial<{ ok: unknown; code: unknown; path: unknown; size: unknown }> | null;
+        if (typeof q === 'object' && q !== null && q.ok === true && typeof q.path === 'string' && typeof q.size === 'number' && Number.isFinite(q.size) && q.size >= 0) { path = q.path; size = q.size; kind = 'png'; }
+        else { try { await native.removeInbox(path); } catch { /* the sweep takes it */ } return typeof q === 'object' && q !== null && q.ok === false && (q.code === 'too_large' || q.code === 'unsupported_type') ? { ok: false, code: q.code } : UNREADABLE; }
+      }
+      const type = TYPE_OF[kind];
       held.add(path);
       const file: IntakeFile = { type, size, read: () => native.readInbox(path) };
       paths.set(file, path);
