@@ -60,6 +60,8 @@ Body from CONSENT.md C7 (verbatim as mobile): "This card shows your blood group,
 | Locked | Not applicable (no web app lock; calm-mode.md W-5). No lock-screen access (not in the MVP) |
 | No permission | Every role views any card read-only. "Edit card" for Owner and Caregiver (any person) and Member (own person); Viewer and Member-on-another-person have no Edit control (not rendered). Calm: no edit control for anyone |
 
+S5-B3 build details (keys, test ids, OD-023 sizes: "Call" and the Home button are 56 px in Standard, 64 px in Calm) are in `docs/design/reviews/s5-b3-emergency-offline.md` (design sign-off, 21 Dec 2026).
+
 ## Calm Mode on web
 Home has a large "Emergency card" button. The card is read-only, in one column at every width, at `type.calm.*` sizes; "Call" 64 px. Level 2.
 

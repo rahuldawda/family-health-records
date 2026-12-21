@@ -1,0 +1,15 @@
+# S5-B6 chart data range status display unit
+packages/core/test/STORY-026.range-status.test.ts
+packages/core/test/STORY-026.trend-series.test.ts
+packages/core/test/STORY-027.multi-series.test.ts
+packages/core/test/STORY-016.series-merge.test.ts
+packages/core/test/STORY-094.display-unit.test.ts
+packages/core/test/STORY-094.display-rounding.test.ts
+packages/core/test/STORY-094.dictionary-display-decimals.test.ts
+packages/core/test/STORY-013.chart-column-whitelist.test.ts
+packages/core/test/STORY-013.chart-request.test.ts
+packages/ui/test/STORY-074.range-status.test.ts
+apps/web/test/STORY-074.range-status.test.tsx
+apps/mobile/test/STORY-074.range-status.test.tsx
+backend/supabase/tests/STORY-013_chart_eligibility.test.sql
+backend/supabase/tests/STORY-083_chart_source_deleted.test.sql

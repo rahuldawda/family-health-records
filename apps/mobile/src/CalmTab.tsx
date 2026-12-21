@@ -5,10 +5,11 @@ import type { RoleWord } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
 import { InShellScroll, type CalmTabName } from './CalmShell.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
+import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { useColors } from './kit.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
-export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void }) {
+export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void; onOpenEmergency?: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const inShell = useContext(InShellScroll);
@@ -19,6 +20,7 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
   const content = (
     <>
       <Text accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
+      {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={body}>{t('common.loading')}</Text> : null}
       {p.status === 'error' ? (
         <>

@@ -1,0 +1,25 @@
+# STORY-051 AC1 on Android (S5-B3), the single-card rule: when exactly one card can be opened, the Home button opens it at once (ec-card with entry "direct", no list) and Back returns to Home.
+# UNRUN until the screens exist. Env: WHO = a stand-in identity whose family has only that person (the harness seed `seed-emergency-alone`, the owner with a card and nobody else).
+appId: dev.fhr.app
+name: STORY-051 emergency card, one card, one tap
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- assertNotVisible:
+    id: ec-whose
+- assertVisible:
+    id: ec-last-updated
+- back
+- assertVisible:
+    id: home-title

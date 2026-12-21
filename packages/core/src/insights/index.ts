@@ -10,3 +10,4 @@ export {
 export type { AddSeriesResult, ChartAxis, ChartRow, LegendEntry, Mark, MarkShape, Series, SeriesPoint, SeriesStyle } from './series.ts';
 export { CHART_ERROR_KEYS, createChartApi, toChartRow } from './chart-api.ts';
 export type { ChartApi, ChartReadResult } from './chart-api.ts';
+export * from './emergency-entry.ts';

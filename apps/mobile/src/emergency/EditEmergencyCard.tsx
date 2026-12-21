@@ -122,6 +122,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         <Text style={label}>{t('emergency.phone')}</Text>
         <TextInput testID="ec-input-contact-phone" maxLength={EC_LIMITS.phone} accessibilityLabel={t('emergency.phone')} keyboardType="phone-pad" autoComplete="off" value={d.contact.phone} onChangeText={(v) => setContact({ phone: v })} style={[input, p.errors?.phone ? { borderColor: c.error } : null]} {...invalid} />
         {p.errors?.phone ? <Text testID="ec-error-phone" accessibilityRole="alert" style={err}>{t('emergency.errorPhone')}</Text> : null}
+        <Text testID="ec-c7-body" style={body}>{t('emergency.c7Body')}</Text>
         <Text style={label}>{asked}</Text>
         <Pressable testID="ec-told" accessibilityRole="checkbox" accessibilityLabel={t('emergency.told')} accessibilityState={{ checked: d.contact.told }} onPress={() => setContact({ told: !d.contact.told })}
           style={{ minHeight: size.targetMain, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: d.contact.told ? c.primary : c.outlineVariant }}>

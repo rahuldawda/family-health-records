@@ -46,12 +46,15 @@ export interface FamilyFlowProps {
   onExit: () => void;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
+  /** Every time the family is read from the server: lets the saved emergency cards drop a person who is no longer managed (handover, consent withdrawn, profile deleted). */
+  onFamilyRows?: (rows: { profiles: { id: string; managed_by: string | null }[]; memberships: { account_id: string; own_profile_id: string | null }[] }, me: string, withdrawn: string[]) => void;
 }
 
 const PAGE = 50;
 
 export function FamilyFlow(p: FamilyFlowProps) {
   const { t } = useTranslation();
+  const { onFamilyRows } = p;
   const { api, token: getToken } = p;
   const today = todayInIndia(new Date());
   const [fam, setFam] = useState<FamilyView | null | 'loading' | 'failed'>('loading');
@@ -93,11 +96,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const [mine, gone] = await Promise.all([api.recordedProfiles(token), mayHaveWithdrawn ? api.listWithdrawn(token) : Promise.resolve(null)]);
     const list = gone && gone.ok ? gone.withdrawn : [];
     setRecorded(new Set(mine)); setWithdrawn(list);
+    onFamilyRows?.(r, me, list.map((w) => w.profileId));
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
     // The leave requests and the report counts behind them. A failure here never hides the family: the leave screens say so themselves.
     const lr = built ? await api.loadLeaveRows(token) : null;
     setLeave(built && lr && lr.ok ? buildLeave(lr, built) : built ? 'failed' : null);
-  }, [api, getToken]);
+  }, [api, getToken, onFamilyRows]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
 
