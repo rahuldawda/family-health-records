@@ -10,48 +10,53 @@ import type { FamilyApi } from './family-api.ts';
 export interface ChoicePerson { id: string; name: string; age: number; isYou?: boolean; waiting?: boolean; withdrawn?: boolean }
 export type ChoiceTab = 'home' | 'reports' | 'trends' | 'doctor';
 /** What the account stores: the person for Home, Trends and Show Doctor; the Reports person; and whether Reports shows Everyone. */
-export interface StoredChoice { home: string | null; reports: string | null; everyone: boolean }
-export const NO_CHOICE: StoredChoice = { home: null, reports: null, everyone: false };
+export interface Stored { person: string | null; reports: string | null; reportsEveryone: boolean }
+export const NO_CHOICE: Stored = { person: null, reports: null, reportsEveryone: false };
+export type Pick = { kind: 'person'; id: string } | { kind: 'everyone' };
 
 export interface ResolvedChoice {
-  /** The person shown. On Reports with Everyone this is the last single person (the one Trends shows). Null only when the list is empty. */
+  /** The person shown. Null only when "Everyone" is chosen on Reports. */
   personId: string | null;
   everyone: boolean;
-  /** A stored id is not in the list any more (any cause). */
+  /** The stored id for this tab is not in the list (or is listed but cannot be chosen), whatever the cause. */
   gone: boolean;
-  /** At least two people can be chosen. */
-  showButton: boolean;
 }
 
-/** The people who can be chosen: not a child waiting for approval, not a managed adult whose consent is withdrawn. Own person first; nothing else is added or removed. */
-export function choosablePeople(people: readonly ChoicePerson[]): ChoicePerson[] {
+/** The people who can be chosen: not a child waiting for approval, not a managed adult whose consent is withdrawn. Own person first, the rest in the order given. Pure. */
+export function choosablePeople<T extends ChoicePerson>(people: readonly T[]): T[] {
   const ok = people.filter((p) => !p.waiting && !p.withdrawn);
   return [...ok.filter((p) => p.isYou), ...ok.filter((p) => !p.isYou)];
 }
 
-export function resolveChoice(i: { people: readonly ChoicePerson[]; stored: StoredChoice; tab: ChoiceTab }): ResolvedChoice {
+/** At least two people can be chosen (a family of one, or one adult plus a waiting child, has nobody to switch to). */
+export const showPersonButton = (people: readonly ChoicePerson[]): boolean => choosablePeople(people).length >= 2;
+
+/** What a stored choice means on a tab. An id that is not choosable falls back to the own person on every tab, with no hint why. A stored Everyone is not "gone"; it is dropped silently when the family shrinks to one. */
+export function resolveChoice(i: { people: readonly ChoicePerson[]; stored: Stored; tab: ChoiceTab; ownId: string | null }): ResolvedChoice {
   const ok = choosablePeople(i.people);
-  const showButton = ok.length >= 2;
-  const own = ok.find((p) => p.isYou)?.id ?? ok[0]?.id ?? null;
   const has = (id: string | null): id is string => id !== null && ok.some((p) => p.id === id);
-  const homeGone = i.stored.home !== null && !has(i.stored.home);
-  const reportsGone = i.stored.reports !== null && !has(i.stored.reports);
-  const home = has(i.stored.home) ? i.stored.home : own;
-  const gone = homeGone || reportsGone;
-  // A stored Everyone is not "gone"; it is dropped silently when the family shrinks to one choosable person.
-  const everyone = i.tab === 'reports' && i.stored.everyone && showButton;
+  const own = i.ownId ?? ok[0]?.id ?? null;
+  const single = (id: string | null): { personId: string | null; gone: boolean } => (id === null ? { personId: own, gone: false } : has(id) ? { personId: id, gone: false } : { personId: own, gone: true });
   if (i.tab === 'reports') {
-    // Falling back goes to the own person on every tab, so the one message is true everywhere.
-    const reports = reportsGone || homeGone ? own : has(i.stored.reports) ? i.stored.reports : home;
-    return { personId: everyone ? home : reports, everyone, gone, showButton };
+    if (i.stored.reportsEveryone && ok.length >= 2) return { personId: null, everyone: true, gone: false };
+    // Reports follows the Reports person, else the shared person.
+    return { ...single(i.stored.reports ?? i.stored.person), everyone: false };
   }
-  return { personId: homeGone || reportsGone ? own : home, everyone: false, gone, showButton };
+  return { ...single(i.stored.person), everyone: false };
 }
+
+/** The one pick rule: a single person, from any tab, sets both stored choices and turns Everyone off; Everyone sets the Reports choice only. */
+export function applyPick(stored: Stored, pick: Pick): Stored {
+  return pick.kind === 'person' ? { person: pick.id, reports: pick.id, reportsEveryone: false } : { person: stored.person, reports: null, reportsEveryone: true };
+}
+
+/** How long the "person gone" message stays: 8 seconds, 15 with a screen reader on. */
+export const goneDismissMs = (screenReaderOn: boolean): number => (screenReaderOn ? 15_000 : 8_000);
 
 export interface PersonChoicePort {
   /** The people the server lists for the caller (own first is not assumed). Null when they could not be read. */
   readPeople(): Promise<ChoicePerson[] | null>;
-  readChoice(): Promise<StoredChoice | null>;
+  readChoice(): Promise<Stored | null>;
   /** A single-person pick sets both stored choices and turns Everyone off; null clears both. False when it was not saved. */
   setPerson(id: string | null): Promise<boolean>;
   /** Reports only. */
@@ -60,8 +65,10 @@ export interface PersonChoicePort {
 
 export interface PersonChoiceState {
   status: 'loading' | 'ready' | 'error';
+  /** What the server listed, own person first. */
   people: ChoicePerson[];
-  stored: StoredChoice;
+  ownId: string | null;
+  stored: Stored;
   /** The one "person gone" message is due (until dismissed). */
   goneNotice: boolean;
   /** The last pick could not be saved: it holds for this session only. */
@@ -70,29 +77,27 @@ export interface PersonChoiceState {
   refresh: 'idle' | 'loading' | 'failed';
 }
 
+const ownFirst = (people: ChoicePerson[]): ChoicePerson[] => [...people.filter((p) => p.isYou), ...people.filter((p) => !p.isYou)];
+
 export function createPersonChoice(port: PersonChoicePort) {
-  let state: PersonChoiceState = { status: 'loading', people: [], stored: NO_CHOICE, goneNotice: false, notSaved: false, refresh: 'idle' };
+  let state: PersonChoiceState = { status: 'loading', people: [], ownId: null, stored: NO_CHOICE, goneNotice: false, notSaved: false, refresh: 'idle' };
   const listeners = new Set<() => void>();
   let seq = 0;
   const set = (next: Partial<PersonChoiceState>) => { state = { ...state, ...next }; for (const l of [...listeners]) l(); };
   const safe = async <T,>(fn: () => Promise<T>, otherwise: T): Promise<T> => { try { return await fn(); } catch { return otherwise; } };
+  const resolve = (tab: ChoiceTab): ResolvedChoice => resolveChoice({ people: state.people, stored: state.stored, tab, ownId: state.ownId });
 
+  /** The people and the stored choice load together; either failing is one error with one retry. */
   async function load(): Promise<void> {
     const mine = ++seq;
     set({ status: 'loading' });
-    const [people, stored] = await Promise.all([safe(() => port.readPeople(), null), safe(() => port.readChoice(), null)]);
+    const [list, stored] = await Promise.all([safe(() => port.readPeople(), null), safe(() => port.readChoice(), null)]);
     if (mine !== seq) return;
-    if (!people || !stored) { set({ status: 'error' }); return; }
-    const home = resolveChoice({ people, stored, tab: 'home' });
-    const everyoneKept = stored.everyone && home.showButton;
-    set({ status: 'ready', people, stored: { ...stored, everyone: everyoneKept }, goneNotice: home.gone, notSaved: false });
-    // A stale id is dropped from the account once, so the message is shown once and not on every load (best effort; a failure is tried again next load).
-    if (home.gone) {
-      void (async () => {
-        if (await safe(() => port.setPerson(null), false) && everyoneKept) await safe(() => port.setEveryone(true), false);
-      })();
-      set({ stored: { home: null, reports: null, everyone: everyoneKept } });
-    }
+    if (!list || !stored) { set({ status: 'error' }); return; }
+    const people = ownFirst(list);
+    const ownId = people.find((p) => p.isYou)?.id ?? null;
+    const gone = (['home', 'reports'] as const).some((tab) => resolveChoice({ people, stored, tab, ownId }).gone);
+    set({ status: 'ready', people, ownId, stored, goneNotice: gone, notSaved: false });
   }
 
   return {
@@ -103,26 +108,24 @@ export function createPersonChoice(port: PersonChoicePort) {
     async refreshPeople(): Promise<void> {
       if (state.status !== 'ready') return;
       set({ refresh: 'loading' });
-      const people = await safe(() => port.readPeople(), null);
-      if (!people) { set({ refresh: 'failed' }); return; }
-      set({ people, refresh: 'idle' });
+      const list = await safe(() => port.readPeople(), null);
+      if (!list) { set({ refresh: 'failed' }); return; }
+      set({ people: ownFirst(list), refresh: 'idle' });
     },
     /** A single person, from any tab: both stored choices become that person. The tab switches at once; a failed save only says so. */
     async pick(id: string): Promise<void> {
       if (state.status !== 'ready') return;
-      set({ stored: { home: id, reports: id, everyone: false }, notSaved: false, goneNotice: false });
-      const ok = await safe(() => port.setPerson(id), false);
-      if (!ok) set({ notSaved: true });
+      set({ stored: applyPick(state.stored, { kind: 'person', id }), notSaved: false, goneNotice: false });
+      if (!(await safe(() => port.setPerson(id), false))) set({ notSaved: true });
     },
     /** "Everyone", Reports only: the other stored choice stays as it was. */
     async pickEveryone(): Promise<void> {
       if (state.status !== 'ready') return;
-      set({ stored: { ...state.stored, reports: null, everyone: true }, notSaved: false, goneNotice: false });
-      const ok = await safe(() => port.setEveryone(true), false);
-      if (!ok) set({ notSaved: true });
+      set({ stored: applyPick(state.stored, { kind: 'everyone' }), notSaved: false, goneNotice: false });
+      if (!(await safe(() => port.setEveryone(true), false))) set({ notSaved: true });
     },
     dismissGone(): void { if (state.goneNotice) set({ goneNotice: false }); },
-    resolve(tab: ChoiceTab): ResolvedChoice { return resolveChoice({ people: state.people, stored: state.stored, tab }); },
+    resolve,
   };
 }
 export type PersonChoiceController = ReturnType<typeof createPersonChoice>;

@@ -265,12 +265,12 @@ export function createFamilyApi(o: BackendOptions) {
       return r.ok;
     },
     /** The account's two stored choices (RLS lets a person read only their own accounts row). Null when they could not be read. A missing or unreadable column is "no choice". */
-    async readPersonChoice(accessToken: string, accountId: string): Promise<{ home: string | null; reports: string | null; everyone: boolean } | null> {
+    async readPersonChoice(accessToken: string, accountId: string): Promise<{ person: string | null; reports: string | null; reportsEveryone: boolean } | null> {
       const r = await get(`accounts?select=person_choice_profile_id,reports_choice_profile_id,reports_choice_everyone&id=eq.${encodeURIComponent(accountId)}`, accessToken);
       const row = r.ok && Array.isArray(r.json) && isRecord(r.json[0]) ? r.json[0] : null;
       if (!row) return null;
       const id = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
-      return { home: id(row.person_choice_profile_id), reports: id(row.reports_choice_profile_id), everyone: row.reports_choice_everyone === true };
+      return { person: id(row.person_choice_profile_id), reports: id(row.reports_choice_profile_id), reportsEveryone: row.reports_choice_everyone === true };
     },
     /** `set_my_person_choice` (S5-B4): a single-person pick sets both stored choices and turns Everyone off; null clears both. False when it was not saved (P0001 not_found, 42501, offline). */
     async setPersonChoice(accessToken: string, profileId: string | null): Promise<boolean> {

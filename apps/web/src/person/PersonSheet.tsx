@@ -1,8 +1,8 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ChoicePerson } from '@fhr/core';
+import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 
-export interface WhoseSheetProps {
+export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
   people: ChoicePerson[];
   selectedId: string | null;
@@ -11,7 +11,8 @@ export interface WhoseSheetProps {
   /** Reports only: the first row is "Everyone". */
   showEveryone?: boolean;
   status?: 'ready' | 'loading' | 'error';
-  online?: boolean;
+  /** The device has no connection: every row but the selected one is disabled and says "Needs a connection". */
+  offline?: boolean;
   onPick: (id: string) => void;
   onPickEveryone?: () => void;
   onClose: () => void;
@@ -23,10 +24,15 @@ const initialsOf = (name: string): string => {
   return ((w[0]?.[0] ?? '') + (w.length > 1 ? (w[w.length - 1]?.[0] ?? '') : '')).toUpperCase();
 };
 
-/** CM-4 "Whose reports?" (S5-B4). A modal dialog: focus moves in (first on the selected row), Escape closes, and focus goes back to the person button. At 360 it is a full-width dialog, from 48 rem a popover 22 rem wide. */
-export function WhoseSheet(p: WhoseSheetProps) {
+function Selected({ id }: { id: string }) {
   const { t } = useTranslation();
-  const online = p.online ?? true;
+  return <span className="whose-selected" data-testid={`whose-selected-${id}`}>{t('person.selected')}</span>;
+}
+
+/** CM-4 "Whose reports?" (S5-B4). A modal dialog: focus moves in (first on the selected row), Escape closes, and focus goes back to the person button. At 360 it is a full-width dialog, from 48 rem a popover 22 rem wide. */
+export function PersonSheet(p: PersonSheetProps) {
+  const { t } = useTranslation();
+  const online = !(p.offline ?? false);
   const status = p.status ?? 'ready';
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(p.onClose);
@@ -56,10 +62,9 @@ export function WhoseSheet(p: WhoseSheetProps) {
     next?.focus();
   };
   const disabledOffline = (selected: boolean) => !online && !selected;
-  const Selected = ({ id }: { id: string }) => <span className="whose-selected" data-testid={`whose-selected-${id}`}>{t('person.selected')}</span>;
 
   return (
-    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" aria-labelledby="whose-title" onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
+    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
       <div className="whose-head">
         <h2 id="whose-title" data-testid="whose-title">{t('person.sheet.title')}</h2>
         <button type="button" className="btn btn-text whose-close" data-testid="whose-close" onClick={p.onClose}>{t('person.sheet.close')}</button>
@@ -116,4 +121,36 @@ export function WhoseSheet(p: WhoseSheetProps) {
       ) : null}
     </dialog>
   );
+}
+
+/** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". The accessible name is its text; expanded is set while the sheet is open. Long names wrap. */
+export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const label = p.everyone ? t('person.showingEveryone') : p.isYou ? t('person.showingYou', { name: p.name }) : t('person.showing', { name: p.name });
+  return <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}>{label}</button>;
+}
+
+/** The "person gone" message: one nameless string, announced, dismissible with a labelled text button, hidden by itself (8 s here; paused while the pointer or focus is on it). */
+export function WhoseGone({ onDismiss, ms = goneDismissMs(false) }: { onDismiss: () => void; ms?: number }) {
+  const { t } = useTranslation();
+  const [paused, setPaused] = useState(false);
+  const done = useRef(onDismiss);
+  useEffect(() => { done.current = onDismiss; });
+  useEffect(() => {
+    if (paused) return;
+    const id = setTimeout(() => done.current(), ms);
+    return () => clearTimeout(id);
+  }, [paused, ms]);
+  return (
+    <div className="whose-gone" role="status" data-testid="whose-gone" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <span>{t('person.gone')}</span>
+      <button type="button" className="btn btn-text whose-gone-dismiss" data-testid="whose-gone-dismiss" onClick={onDismiss}>{t('common.dismiss')}</button>
+    </div>
+  );
+}
+
+/** "We could not remember your choice." under the button when a pick could not be saved (the tab switched for this session anyway). */
+export function WhoseNotSaved() {
+  const { t } = useTranslation();
+  return <p className="note whose-not-saved" role="status" data-testid="whose-not-saved">{t('person.notSaved')}</p>;
 }
