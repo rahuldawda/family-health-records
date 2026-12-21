@@ -54,10 +54,26 @@ and should be stated in the PR.
 
 ## 3. Client rules (MUST)
 1. The step's "I understand" sends the version the step **displayed** (from `CONSENT_VERSIONS.disclaimer`), never a version from the server.
-2. Until the server answers true or false, the app does not mark the step done. On failure it shows the step again with a fixed retry message; it never
-   skips the step offline. On the web, nothing about the acknowledgement goes in browser storage (the server record is the truth).
-3. When `CONSENT_VERSIONS.disclaimer` changes (a new wording), people who acknowledged an older version see the step again at the next launch.
-4. About (AC4) shows the bundled string, with no network fetch. It is reachable signed out too if the design puts it there, because it holds no data.
+2. **Offline queue (decided 21 Dec 2026; supersedes the earlier "never skips the step offline").** The approved contract (2534ffd) lets the step
+   finish offline, with the acknowledgement queued until it is sent. Security accepts this, on these conditions:
+   - **Web:** `localStorage` is acceptable, like `fhr.session` (ADR-006 "Web session storage"). Use one key, `fhr.disclaimerAck`, whose value is
+     `{accountId, textVersion, ackedAt}`: no name, no health data, no other field. It is read only when `accountId` equals the signed-in account and
+     `textVersion` equals `CONSENT_VERSIONS.disclaimer`; anything else is deleted. It is removed as soon as the server answers true or false. It is
+     also removed in the session store's `clear()`, so sign-out, account deletion, a refused refresh and every other way out remove it (the S5-B4
+     note's list of exit paths). sessionStorage would also be acceptable, but it loses the queued acknowledgement when the tab closes, so
+     `localStorage` is the better fit here;
+   - **Android:** the same three fields, in `expo-secure-store` (where the session tokens are), cleared with the session;
+   - **`ackedAt` is for the UI only.** It is never sent: the record's `granted_at` is the server's `now()` when the call arrives (rule 2.3). A
+     client-chosen time would let a record claim an earlier acknowledgement than really happened;
+   - the queued call is `record_my_disclaimer_ack(textVersion)` and nothing else. A `disclaimer_version` refusal (the wording changed meanwhile)
+     deletes the queued item and shows the step again.
+   - **Tests:** after the step offline, the key holds exactly those three fields. After sign-out the key is gone. A key for another account is
+     ignored and deleted. The record's `granted_at` is the server time, not the stored `ackedAt`.
+3. **Joining (decided 21 Dec 2026):** a new person's acknowledgement in the join sequence is recorded by the same `record_my_disclaimer_ack` call right
+   after the join succeeds, queued like any other, with no change to `redeem-invite`. This meets rule 2.3: the function needs only an account row, not a
+   membership, and it acts on `auth.uid()`. Keeping `redeem-invite` unchanged keeps the invite path's review intact.
+4. When `CONSENT_VERSIONS.disclaimer` changes (a new wording), people who acknowledged an older version see the step again at the next launch.
+5. About (AC4) shows the bundled string, with no network fetch. It is reachable signed out too if the design puts it there, because it holds no data.
 
 ## 4. pgTAP cases I require (`STORY-090_disclaimer_ack.test.sql`)
 1. **Shape:** `record_my_disclaimer_ack(text)` is `prosecdef`, its `proconfig` holds `search_path=""`, it has no account parameter, `anon` and
@@ -79,4 +95,4 @@ and should be stated in the PR.
 ## 5. What I check at review
 The migration against section 2, especially that the published version matches the approved string and that nothing is published from a draft. The
 function's checks and order. That `subject_has_consent` and `withdraw_my_consent` are unchanged. The client never sends a server-chosen version,
-and nothing goes into browser storage.
+and browser storage holds only the queued `fhr.disclaimerAck` item (rule 3.2), removed on every way out.
