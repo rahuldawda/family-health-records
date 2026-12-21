@@ -1,0 +1,9 @@
+# S5-B4 whose reports person choice STORY-058
+packages/core/test/STORY-058.person-choice.test.ts
+apps/web/test/STORY-058.person-sheet.test.tsx
+apps/mobile/test/STORY-058.person-sheet.test.tsx
+apps/web/test/STORY-058.no-browser-storage.test.ts
+e2e/web/STORY-058-whose-reports.spec.ts
+e2e/web/support/person.ts
+e2e/mobile/STORY-058-whose-reports.yaml
+backend/supabase/tests/STORY-058_person_choice.test.sql
