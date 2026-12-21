@@ -18,7 +18,7 @@
     "@fhr/core": "workspace:*",
     "@fhr/i18n": "workspace:*",
     "@fhr/ui": "workspace:*",
-    "@react-native-community/netinfo": "12.0.1",
+    "@react-native-community/netinfo": "12.1.2",
     "@supabase/supabase-js": "2.120.1",
     "expo": "58.1.4",
     "expo-build-properties": "58.0.12",
