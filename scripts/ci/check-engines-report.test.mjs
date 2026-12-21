@@ -3,7 +3,7 @@
 //   node scripts/ci/check-engines-report.mjs --report <engines-report.json> --expected <web-decisions.json> --thresholds <hermes-thresholds.json> [--allow-provisional]
 //   exit 0 or 1; H3 and H4 must be CONFIRMED in the thresholds file (by, on, firstRun) unless --allow-provisional is given (local runs and the very first CI run); every failure is printed, labelled with its gate (smoke, H1, H2, H3, H4, H5); the output always says whether the numbers come from an "emulator".
 // The report is written by the app's engine self-test on the emulator (release build, Hermes), pulled by CI. `expected` is what the WEB code decides for the same fixtures (written in Node by the same CI job).
-//   report   = { runtime: { engine, build, device, abi }, smoke: [{ abi, serviceStarted, isolated, pageCount, firstPageText, rasterised }], h1: { loaded, error, missingGlobals: string[], shims: string[] },
+//   report   = { runtime: { engine, build, device, abi }, smoke: [{ abi, serviceStarted, isolated, pageCount, firstPageText, rasterised, freshProcessPerCall }], h1: { loaded, error, missingGlobals: string[], shims: string[] },
 //               fixtures: [{ name, decision: 'accept'|'refuse', reason, pageCount, pageKeys: string[], forbiddenNames: string[], canaryPresent }],
 //               timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs, anr }, memory: { capFilePssIncreaseMb, oom, lowMemoryKill }, caps: [{ name, refused, ms, appAlive, stored }] }
 //   expected = { fixtures: { <name>: { decision, reason?, pageCount?, pageKeys? } } }
@@ -21,7 +21,7 @@ const KEYS = ['Type', 'Parent', 'MediaBox', 'Resources', 'Contents'];
 const good = () => ({
   report: {
     runtime: { engine: 'hermes', build: 'release', device: 'emulator', abi: 'x86_64' },
-    smoke: [{ abi: 'x86_64', serviceStarted: true, isolated: true, pageCount: 3, firstPageText: true, rasterised: true }],
+    smoke: [{ abi: 'x86_64', serviceStarted: true, isolated: true, pageCount: 3, firstPageText: true, rasterised: true, freshProcessPerCall: true }],
     h1: { loaded: true, error: null, missingGlobals: [], shims: [] },
     fixtures: [
       { name: 'clean-3', decision: 'accept', reason: null, pageCount: 3, pageKeys: KEYS, forbiddenNames: [], canaryPresent: false },
@@ -54,6 +54,10 @@ test('smoke: the isolated service must start on the emulator, report pages and t
   fails((d) => { d.report.smoke[0].pageCount = 0; }, 'smoke');
   fails((d) => { d.report.smoke[0].firstPageText = false; }, 'smoke');
   fails((d) => { d.report.smoke[0].rasterised = false; }, 'smoke');
+  // ADR-010 D3.2: one process per call. The key is required and must be exactly true.
+  fails((d) => { delete d.report.smoke[0].freshProcessPerCall; }, 'smoke');
+  for (const bad of [false, 'true', 1, null, 0, {}]) fails((d) => { d.report.smoke[0].freshProcessPerCall = bad; }, 'smoke');
+  fails((d) => { delete d.report.smoke[0].freshProcessPerCall; d.report.smoke.push({ abi: 'arm64-v8a', serviceStarted: true, isolated: true, pageCount: 3, firstPageText: true, rasterised: true, freshProcessPerCall: true }); }, 'smoke'); // every ABI entry, not just one
   fails((d) => { d.report.smoke[0].abi = 'arm64-v8a'; }, 'smoke');
 });
 
