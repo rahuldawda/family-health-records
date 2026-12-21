@@ -2,7 +2,7 @@
 // (index.ts, createNativeEngines), so Vitest and the web never load it.
 import { requireNativeModule } from 'expo';
 import * as Crypto from 'expo-crypto';
-import { decodeBase64, encodeBase64 } from './base64.ts';
+import { decodeBase64Async, encodeBase64Async } from './base64.ts';
 import { createAndroidEngines, type AndroidEngines, type EngineDeps, type PdfService, type TempFile } from './index.ts';
 import { parseInspect } from './inspect-format.ts';
 
@@ -27,7 +27,7 @@ export const native = (): Native => (cached ??= requireNativeModule<Native>('Fhr
 
 export function nativeService(): PdfService {
   return {
-    async inspect(path) { return parseInspect(decodeBase64((await native().inspect(path)).data)); },
+    async inspect(path) { return parseInspect(await decodeBase64Async((await native().inspect(path)).data)); },
     stop: () => native().stop(),
   };
 }
@@ -35,8 +35,8 @@ export function nativeService(): PdfService {
 export function nativeDeps(): Omit<EngineDeps, 'timeoutMs'> {
   return {
     service: nativeService(),
-    readFile: async (path) => decodeBase64(await native().readFile(path)),
-    writeTemp: async (bytes): Promise<TempFile> => { const path = await native().createTemp(encodeBase64(bytes)); return { path, remove: () => native().removeTemp(path) }; },
+    readFile: async (path) => decodeBase64Async(await native().readFile(path)),
+    writeTemp: async (bytes): Promise<TempFile> => { const path = await native().createTemp(await encodeBase64Async(bytes)); return { path, remove: () => native().removeTemp(path) }; },
     digest: async (bytes) => {
       const out = new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>));
       let hex = ''; for (const b of out) hex += b.toString(16).padStart(2, '0');

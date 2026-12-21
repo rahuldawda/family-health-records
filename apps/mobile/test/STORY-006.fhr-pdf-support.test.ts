@@ -88,3 +88,15 @@ describe('STORY-006 the Flate probe (before the strip inflates)', () => {
     expect(await inflatesOverBudget(new Uint8Array(0), 10)).toBe(false);
   });
 });
+
+describe('STORY-006 base64 in slices that yield', () => {
+  it('STORY-006 the sliced versions give exactly the bytes and the text of the plain ones, across slice edges', async () => {
+    const { decodeBase64Async, encodeBase64Async } = await import('../modules/fhr-pdf/base64.ts');
+    const data = Uint8Array.from({ length: 800_001 }, (_v, i) => (i * 131 + 7) & 255);
+    const text = await encodeBase64Async(data);
+    expect(text).toBe(encodeBase64(data));
+    expect([...(await decodeBase64Async(text))]).toEqual([...data]);
+    await expect(decodeBase64Async('ab$d')).rejects.toThrow('bad_base64');
+    expect((await decodeBase64Async('')).length).toBe(0);
+  });
+});
