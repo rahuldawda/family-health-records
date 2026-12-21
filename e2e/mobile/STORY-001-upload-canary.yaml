@@ -20,11 +20,9 @@ tags:
 - tapOn:
     id: upload-choose-file
 - runFlow:
-    when:
-      notVisible: ${CANARY_FILE}
-    commands:
-      - tapOn: "Downloads"
-- tapOn: ${CANARY_FILE}
+    file: subflows/pick-from-downloads.yaml
+    env:
+      FILE: ${CANARY_FILE}
 - runFlow:
     when:
       visible:

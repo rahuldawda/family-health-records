@@ -20,11 +20,9 @@ tags:
 - tapOn:
     id: upload-choose-file
 - runFlow:
-    when:
-      notVisible: "fhr-fixture-report.pdf"
-    commands:
-      - tapOn: "Downloads"
-- tapOn: "fhr-fixture-report.pdf"
+    file: subflows/pick-from-downloads.yaml
+    env:
+      FILE: "fhr-fixture-report.pdf"
 - runFlow:
     when:
       visible:

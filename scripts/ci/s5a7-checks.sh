@@ -28,6 +28,12 @@ if { [ "$1" = shell ] || [ "$1" = exec-out ]; } && [ "$2" = run-as ] && "$real" 
   for a in "$@"; do cmd="$cmd '$a'"; done
   exec "$real" "$mode" "su 0 sh -c \"$cmd\""
 fi
+if [ "$1" = push ]; then
+  "$real" "$@"; rc=$?
+  # a file pushed under /sdcard is not always in the media index when the system picker lists it: ask for a scan
+  for a in "$@"; do case "$a" in /sdcard/*) "$real" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$a" > /dev/null 2>&1 ;; esac; done
+  exit "$rc"
+fi
 exec "$real" "$@"
 SHIM
   sed -i "s|__REAL_ADB__|${real}|" "${dir}/adb"
@@ -53,7 +59,8 @@ for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; do
 [ -n "${name}" ] || exec "${real}" test "$@"
 rc=0
 timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
-if [ "${rc}" -ne 0 ]; then dump_diagnostics "${name}"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+# `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and s5a7_checks dumps the diagnostics when the driver script has returned
+if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/a7-driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
 exit "${rc}"
 SHIM
   sed -i "s|__REAL_MAESTRO__|${real}|" "${dir}/maestro"
@@ -113,15 +120,21 @@ s5a7_checks() {
   fi
   export FLOW_TIMEOUT=240
   ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
-  export -f dump_diagnostics redact_link_line
   export MAESTRO_OUT
+  rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
   a7_seed seed-upload-roles
   mapfile -t counts < <(a7_page_counts)
   export REMOVED="${counts[0]}" KEPT="${counts[1]}" SIZES; SIZES="$(a7_sizes_regex)"
   export PSQL="psql ${SUPABASE_DB_URL}"
   echo "--- STORY-001-upload.sh (the file, optimise, removal, three photos and viewer flows, with the device checks between them): REMOVED=${REMOVED} KEPT=${KEPT}"
+  # the picker opens where the app last picked from: one real pick from Downloads first (our warm-up flow), so the protected flows start in Downloads
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-warmup.pdf > /dev/null
+  run_flow "STORY-001-picker-warmup" -e "WHO=${WHO}" -e "WARMUP_FILE=fhr-warmup.pdf" || echo "::warning title=Picker warm-up failed::STORY-001-picker-warmup did not finish; the upload flows may not find their files"
   PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
+  if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
+    while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
+  fi
 
   # R3: kill the app in the middle of a job. The flow picks a file and stops on the review screen, so a copy sits in files/inbox. Then am force-stop, relaunch, and the inbox is empty at the moment
   # Home is first drawn (the app sweeps the inbox at start, before Home).
@@ -143,7 +156,7 @@ s5a7_checks() {
   # R4: a picked file whose display name is a unique canary; the name must not appear in the app's log.
   a7_seed seed-upload-roles
   canary="fhr-canary-${RANDOM}${RANDOM}${RANDOM}"
-  adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
   adb logcat -c
   run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
   a7_canary_check "${canary}" || failed="${failed} canary-in-log"

@@ -1,0 +1,20 @@
+# S5-A7: in the Android system file picker (DocumentsUI), pick the file named FILE from the Downloads root. On API 36 the picker opens on "Recent" with its drawer closed, so the root list is opened first
+# (the toolbar's "Show roots", or a swipe from the left edge), then Downloads, then the file. Env: FILE = the file name as shown in the picker.
+appId: dev.fhr.app
+---
+- runFlow:
+    when:
+      notVisible: ${FILE}
+    commands:
+      - tapOn:
+          text: "Show roots"
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "Downloads"
+          commands:
+            - swipe:
+                start: 2%, 50%
+                end: 80%, 50%
+      - tapOn: "Downloads"
+- tapOn: ${FILE}
