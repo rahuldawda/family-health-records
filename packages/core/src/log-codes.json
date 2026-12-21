@@ -1,5 +1,6 @@
 {
   "events": [
+    "chart_status_unknown",
     "link_received",
     "invite_preview",
     "supabase_env_missing",
@@ -79,7 +80,6 @@
     "too_many_pages",
     "too_many_objects",
     "verification_failed",
-    "bad_pages",
-    "range_flag_unknown"
+    "bad_pages"
   ]
 }

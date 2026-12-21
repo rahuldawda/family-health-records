@@ -1,5 +1,4 @@
 {
-  "maxSeries": 4,
-  "serverMaxMarkers": 10,
-  "note": "maxSeries is PROVISIONAL (team lead, 21 Dec 2026): design confirms the number in S5-B7. STORY-027 AC-7. serverMaxMarkers mirrors the cap in public.chart_values (migration 20261222040000), a safety bound only; maxSeries must never exceed it."
+  "maxSeries": 8,
+  "note": "The series limit (STORY-027 AC-7): the design contract's trend-limit, decided by the team lead on 21 Dec 2026. public.chart_values mirrors it as its markers cap; change both together."
 }

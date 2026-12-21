@@ -2,6 +2,7 @@
 // caller's own rights and the hidden-profile rule apply on the server. It is called with POST only: marker codes and the profile id travel in the body, never in a URL
 // (security note S5-B6, 2.2). Same style as family-api.ts: plain fetch, our own origin, no cookie, no referrer. Nothing is cached or logged here: rows live in memory (ADR-006).
 import type { BackendOptions } from '../backend-api.ts';
+import { chartValuesRequest } from './chart-request.ts';
 import type { ChartRow } from './series.ts';
 
 export type ChartReadResult =
@@ -14,7 +15,10 @@ const fail = (status: number, code: keyof typeof CHART_ERROR_KEYS): ChartReadRes
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const numOrNull = (v: unknown): number | string | null => (typeof v === 'number' || typeof v === 'string' ? v : null);
+const numOrNull = (v: unknown): number | null => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN;
+  return Number.isFinite(n) ? n : null;
+};
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 
 /** Keeps only the function's documented columns; a row without an id or a status is dropped. */
@@ -25,7 +29,7 @@ export function toChartRow(x: unknown): ChartRow | null {
     marker_code: strOrNull(x.marker_code), value_normalised: numOrNull(x.value_normalised), unit_normalised: strOrNull(x.unit_normalised),
     value_original: strOrNull(x.value_original), unit_original: strOrNull(x.unit_original), ref_low: numOrNull(x.ref_low), ref_high: numOrNull(x.ref_high),
     ref_range_text: strOrNull(x.ref_range_text), flag: strOrNull(x.flag), taken_on: strOrNull(x.taken_on),
-    verification_status: x.verification_status, source_deleted: x.source_deleted === true,
+    verification_status: x.verification_status as ChartRow['verification_status'], source_deleted: x.source_deleted === true,
   };
 }
 
@@ -37,11 +41,12 @@ export function createChartApi(o: BackendOptions) {
   return {
     /** `markers` null or omitted: every marker of the profile. A profile whose records are not live, or one the caller may not view, gives no rows and no error. */
     async chartValues(accessToken: string, profileId: string, markers?: readonly string[] | null): Promise<ChartReadResult> {
+      let req;
+      try { req = chartValuesRequest(profileId, markers ?? null); } catch { return fail(0, 'invalid_markers'); }
       let res: Response;
       try {
-        res = await doFetch(`${base}/rest/v1/rpc/chart_values`, {
-          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-          body: JSON.stringify({ p_profile: profileId, p_markers: markers ? [...markers] : null }),
+        res = await doFetch(`${base}/${req.path}`, {
+          method: req.method, credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(req.body),
           headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
         });
       } catch {

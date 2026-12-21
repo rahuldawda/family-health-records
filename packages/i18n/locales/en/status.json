@@ -1,0 +1,10 @@
+{
+  "status": {
+    "high": "High",
+    "low": "Low",
+    "inRange": "In range",
+    "noRange": "No range on report",
+    "unverified": "Unverified",
+    "sourceDeleted": "Source deleted"
+  }
+}

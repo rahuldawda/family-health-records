@@ -1,13 +1,13 @@
-// S5-B6 (STORY-094, STORY-026 AC-7): the unit and the decimals a value is shown in. Pure, no I/O, nothing is logged. Every factor and formula comes from the marker
-// dictionary through extraction/units.ts; no number about a marker is typed here. The stored value is never changed: only the string that is shown.
+// S5-B6 (STORY-094): the unit and the digits a value is shown in. Pure, no I/O, nothing is logged. Every factor and formula comes from the marker dictionary through
+// extraction/units.ts (the stored `value_normalised` is that conversion); no number about a marker is typed here. The stored value is never changed: only the text shown.
 //
 // Rounding (team lead, 21 Dec 2026; dictionary conventions.display_decimals):
-//  1. display_decimals on the entry, where set, wins (half away from zero), for a value in the entry's canonical unit;
+//  1. `display_decimals` on the entry, where set, wins (half away from zero), for a value in the entry's canonical unit;
 //  2. otherwise a value shown in the unit it was printed in keeps exactly the decimals the report printed;
 //  3. otherwise (converted) it shows as many significant figures as the printed value, at least 3.
 import { entryOf, foldUnit, normaliseValue, parseUnit, type AcceptedUnit, type DictEntry } from '../extraction/units.ts';
 
-export interface DisplayRow {
+export interface DisplayInput {
   marker_code: string | null;
   value_original: string | null;
   unit_original: string | null;
@@ -16,18 +16,17 @@ export interface DisplayRow {
 }
 
 export interface DisplayValue {
-  /** The text to show: rounded for display, or the value as printed. Never used for storage or arithmetic. */
-  value: string;
-  /** The unit to show next to it. */
-  unit: string | null;
-  /** The unrounded number in `unit`, for placing a point on a chart. Null when the value is shown as reported (it cannot be plotted with the others). */
-  amount: number | null;
-  /** The original value and unit exactly as stored: "Reported as <value> <unit>" (STORY-094 AC2). */
-  reported: { value: string | null; unit: string | null };
-  /** True when the value is shown as reported because the app could not convert it (unknown marker, unit not accepted, unreadable number). It goes to review (AC5). */
-  review: boolean;
-  /** True when the shown number is a conversion of the printed one. */
+  /** The stored normalised number (never rounded), or null when the value is shown as reported. */
+  value: number | null;
+  /** The text to show (rounded for reading). */
+  text: string;
+  unit: string;
+  /** "Reported as <text> <unit>": the value and unit exactly as stored from the report (STORY-094 AC2). */
+  reported: { text: string; unit: string };
+  /** True when the unit shown is not the unit printed. */
   converted: boolean;
+  /** True when the value could not be converted: it is shown as reported and goes to review (AC5). */
+  review: boolean;
 }
 
 const MG_DL = 'mg/dl';
@@ -35,18 +34,10 @@ const MG_DL = 'mg/dl';
 const identityRow = (e: DictEntry): AcceptedUnit | undefined =>
   e.accepted_units.find((u) => u.factor_to_canonical === 1 && /^canonical/.test(u.derivation)) ?? e.accepted_units.find((u) => u.unit === e.canonical_unit && u.factor_to_canonical === 1);
 
-/** The unit values of this marker are shown in by default: mg/dL where the entry lists it, else its canonical unit (STORY-094 AC1, AC3). Null for an unknown marker. */
-export function defaultDisplayUnit(markerCode: string | null | undefined): string | null {
-  const e = markerCode ? entryOf(markerCode) : undefined;
-  if (!e) return null;
-  return e.accepted_units.find((u) => foldUnit(u.unit) === MG_DL)?.unit ?? identityRow(e)?.unit ?? null;
-}
-
 // ---- decimal-string rounding: half away from zero on the shortest decimal form of the number, so 6.05 gives 6.1 and 1.005 gives 1.01 (no binary float error) ----
 
 function expand(x: number): { digits: string; point: number } {
-  const s = Math.abs(x).toString();
-  const m = /^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(s);
+  const m = /^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(Math.abs(x).toString());
   if (!m) return { digits: '0', point: 1 };
   const mi = m[1] ?? '0'; const mf = m[2] ?? ''; const exp = m[3] ? Number(m[3]) : 0;
   let digits = mi + mf; let point = mi.length + exp;
@@ -68,82 +59,84 @@ export function roundHalfAway(x: number, decimals: number): string {
     const t = n.toString().padStart(decimals + 1, '0');
     body = `${t.slice(0, -decimals)}.${t.slice(-decimals)}`;
   } else body = n.toString() + '0'.repeat(-decimals);
-  const zero = /^[0.]*$/.test(body);
-  return x < 0 && !zero ? `-${body}` : body;
+  return x < 0 && !/^[0.]*$/.test(body) ? `-${body}` : body;
 }
 
 /** x with `figures` significant figures, half away from zero, keeping trailing zeros after the point. */
-export function roundSignificant(x: number, figures: number): string {
-  if (x === 0 || !Number.isFinite(x)) return x === 0 ? '0' : '';
+function roundSignificant(x: number, figures: number): string {
+  if (x === 0) return '0';
   const { digits, point } = expand(x);
   const first = digits.search(/[1-9]/);
-  const lead = point - first - 1; // power of ten of the first significant digit
-  return roundHalfAway(x, figures - 1 - lead);
+  return roundHalfAway(x, figures - 1 - (point - first - 1));
 }
 
-/** Significant figures of a printed number, as printed: leading zeros never count, trailing zeros do. */
-export function printedFigures(printed: string): number {
-  const t = printed.trim().replace(/^[+-]/, '').replace('.', '');
-  const stripped = t.replace(/^0+/, '');
+/** Digits from the first non-zero digit to the last digit of a printed number: '0.9' 1, '5.2' 2, '180' 3, '5.20' 3, '0.05' 1, '1000' 4. */
+export function significantFigures(printed: string): number {
+  const stripped = printed.trim().replace(/^[+-]/, '').replace('.', '').replace(/^0+/, '');
   return stripped === '' ? 1 : stripped.length;
 }
 
-/** Decimals the report printed ("5.60" is 2, "212" is 0). */
-export function printedDecimals(printed: string): number {
-  const dot = printed.trim().indexOf('.');
-  return dot < 0 ? 0 : printed.trim().length - dot - 1;
+const printedDecimals = (printed: string): number => { const t = printed.trim(); const dot = t.indexOf('.'); return dot < 0 ? 0 : t.length - dot - 1; };
+
+/** The text of a number for reading, by the rounding rule above. */
+export function formatDisplay(value: number, o: { printed: string; converted: boolean; displayDecimals?: number | null }): string {
+  if (typeof o.displayDecimals === 'number') return roundHalfAway(value, o.displayDecimals);
+  if (o.converted) return roundSignificant(value, Math.max(3, significantFigures(o.printed)));
+  return roundHalfAway(value, printedDecimals(o.printed));
 }
 
-/** A number in the marker's canonical unit expressed in `unit` (default: the display unit), by the dictionary's multiplicative factor only. Null when the dictionary has no such factor. */
-export function fromCanonical(markerCode: string, canonical: number, unit?: string): number | null {
-  const e = entryOf(markerCode);
-  const canon = e ? identityRow(e) : undefined;
-  const to = unit ?? defaultDisplayUnit(markerCode);
-  const row = e && to ? e.accepted_units.find((u) => foldUnit(u.unit) === foldUnit(to)) : undefined;
-  if (!e || !canon || !row || !Number.isFinite(canonical)) return null;
-  if (foldUnit(row.unit) === foldUnit(canon.unit)) return canonical;
-  return row.factor_to_canonical !== null && row.factor_to_canonical > 0 ? canonical / row.factor_to_canonical : null;
-}
+const asReported = (row: DisplayInput, review: boolean): DisplayValue => {
+  const text = row.value_original ?? ''; const unit = row.unit_original ?? '';
+  return { value: null, text, unit, reported: { text, unit }, converted: false, review };
+};
 
-const asReported = (row: DisplayRow, review: boolean): DisplayValue => ({
-  value: row.value_original ?? '', unit: row.unit_original, amount: null, reported: { value: row.value_original, unit: row.unit_original }, review, converted: false,
-});
+/** The unit values of a marker are shown in: mg/dL where the entry lists it, else its canonical unit (STORY-094 AC1, AC3). Null for an unknown marker. */
+export function displayUnitOf(markerCode: string | null): string | null {
+  const e = markerCode ? entryOf(markerCode) : undefined;
+  if (!e) return null;
+  return e.accepted_units.find((u) => foldUnit(u.unit) === MG_DL)?.unit ?? identityRow(e)?.unit ?? null;
+}
 
 /**
- * The text and unit to show for one stored value. `opts.unit` picks another unit the dictionary lists for the marker (default: mg/dL where listed, else the canonical unit).
- * A marker, unit or number the dictionary cannot handle is shown as reported (`review` true for a number that should have converted), never converted silently.
+ * What to show for one stored value. A marker, unit or number the dictionary cannot handle is shown as reported (`review` true when it should have converted),
+ * never converted silently. A text result (Trace, Positive) is shown as printed and is not a review.
  */
-export function displayValue(row: DisplayRow, opts: { unit?: string } = {}): DisplayValue {
+export function displayValue(row: DisplayInput): DisplayValue {
   const e = row.marker_code ? entryOf(row.marker_code) : undefined;
   if (!e || row.value_original === null) return asReported(row, true);
   const n = normaliseValue({ markerCode: e.code, value: row.value_original, unit: row.unit_original });
   if (n.reason === 'kept_as_printed') return asReported(row, false);
+  if ((n.reason === 'no_canonical_unit' || n.reason === 'unit_not_listed') && e.canonical_unit) {
+    // unitless markers (ratios, pH, counts per field): no accepted row is spelt like the canonical unit, yet a value printed in the canonical unit, or in a unit the entry lists
+    // with factor 1, is already in it: shown as printed, in the canonical unit, with no conversion
+    const listed = e.accepted_units.find((u) => u.unit === parseUnit(row.unit_original ?? '', e.code));
+    if (row.unit_original === e.canonical_unit || (listed && listed.factor_to_canonical === 1)) {
+      const printedText = row.value_original;
+      return { value: Number(printedText), text: printedText, unit: e.canonical_unit, reported: { text: printedText, unit: row.unit_original ?? '' }, converted: false, review: false };
+    }
+  }
   if (n.reason !== 'ok' || n.value_normalised === null || n.unit_normalised === null) return asReported(row, true);
 
-  const printed = row.value_original.trim();
-  const canonRow = identityRow(e);
-  const target = opts.unit ? e.accepted_units.find((u) => foldUnit(u.unit) === foldUnit(opts.unit as string)) : undefined;
-  if (opts.unit && !target) return asReported(row, true);
-  const targetUnit = target?.unit ?? defaultDisplayUnit(e.code) ?? n.unit_normalised;
-  const targetRow = e.accepted_units.find((u) => u.unit === targetUnit);
+  const targetUnit = displayUnitOf(e.code);
+  const target = e.accepted_units.find((u) => u.unit === targetUnit);
   const sourceUnit = parseUnit(row.unit_original ?? '', e.code);
-  const sourceRow = e.accepted_units.find((u) => u.unit === sourceUnit);
-  if (!targetRow || !sourceRow) return asReported(row, true);
+  const source = e.accepted_units.find((u) => u.unit === sourceUnit);
+  const canon = identityRow(e);
+  if (!target || !source || !canon) return asReported(row, true);
 
-  // the canonical value: the stored one when it is in the canonical unit, else what the dictionary gives for the printed number
-  const canonical = row.value_normalised !== null && Number.isFinite(row.value_normalised) && row.unit_normalised !== null && foldUnit(row.unit_normalised) === foldUnit(n.unit_normalised)
-    ? row.value_normalised : n.value_normalised;
-  const targetIsCanonical = canonRow !== undefined && foldUnit(targetRow.unit) === foldUnit(canonRow.unit);
+  // the stored number when it is in the canonical unit, else what the dictionary gives for the printed number
+  const stored = row.value_normalised !== null && Number.isFinite(row.value_normalised) && row.unit_normalised !== null && foldUnit(row.unit_normalised) === foldUnit(canon.unit) ? row.value_normalised : n.value_normalised;
   let shown: number;
-  if (targetIsCanonical) shown = canonical;
-  else if (targetRow.factor_to_canonical !== null && targetRow.factor_to_canonical > 0) shown = canonical / targetRow.factor_to_canonical; // the dictionary has no inverse for a formula: refused below
+  if (foldUnit(target.unit) === foldUnit(canon.unit)) shown = stored;
+  else if (target.factor_to_canonical !== null && target.factor_to_canonical > 0) shown = stored / target.factor_to_canonical;
   else return asReported(row, true);
 
-  const sameNumber = sourceRow.factor_to_canonical !== null && sourceRow.factor_to_canonical === targetRow.factor_to_canonical;
+  const converted = foldUnit(source.unit) !== foldUnit(target.unit);
+  // the same factor under another spelling (mg/100ml for mg/dL) changes no digit: the printed digits stay
+  const sameNumber = source.factor_to_canonical !== null && source.factor_to_canonical === target.factor_to_canonical;
   const decimals = (e as unknown as { display_decimals?: number }).display_decimals;
-  let text: string;
-  if (typeof decimals === 'number' && targetIsCanonical) text = roundHalfAway(shown, decimals);
-  else if (sameNumber) text = printed;
-  else text = roundSignificant(shown, Math.max(3, printedFigures(printed)));
-  return { value: text, unit: targetRow.unit, amount: shown, reported: { value: row.value_original, unit: row.unit_original }, review: false, converted: !sameNumber };
+  const atCanonical = foldUnit(target.unit) === foldUnit(canon.unit);
+  const printed = row.value_original.trim();
+  const text = formatDisplay(shown, { printed, converted: converted && !sameNumber, displayDecimals: atCanonical && typeof decimals === 'number' ? decimals : null });
+  return { value: shown, text, unit: target.unit, reported: { text: row.value_original, unit: row.unit_original ?? '' }, converted, review: false };
 }

@@ -1,13 +1,15 @@
 // Track B (slices 5 and 6): trends and insights. S5-B PRs add to it, so packages/core/src/index.ts has one writer.
 export * from './emergency-card.ts';
-export { statusDetail, statusOf, UNKNOWN_FLAG_CODE } from './status.ts';
-export type { RangeStatus, StatusInput, StatusResult } from './status.ts';
-export { defaultDisplayUnit, displayValue, fromCanonical, printedDecimals, printedFigures, roundHalfAway, roundSignificant } from './display-unit.ts';
-export type { DisplayRow, DisplayValue } from './display-unit.ts';
-export {
-  addSeries, buildAxis, buildSeries, CHART_WORD_KEYS, MAX_SERIES, SERVER_MAX_MARKERS, NO_RESULTS_WORD_KEY, SOURCE_DELETED_MARK, STATUS_MARKS, styleFor, UNVERIFIED_MARK, xOf,
-} from './series.ts';
-export type { AddSeriesResult, ChartAxis, ChartRow, LegendEntry, Mark, MarkShape, Series, SeriesPoint, SeriesStyle } from './series.ts';
+export * from './emergency-entry.ts';
+export { statusOf, UNKNOWN_STATUS_CODE } from './status.ts';
+export type { Status, StatusInput } from './status.ts';
+export { displayUnitOf, displayValue, formatDisplay, roundHalfAway, significantFigures } from './display-unit.ts';
+export type { DisplayInput, DisplayValue } from './display-unit.ts';
+export { buildSeries, CHART_COLUMNS, STATUS_MARKS } from './series.ts';
+export type { ChartRow, LegendEntry, Point, Series, StatusMark } from './series.ts';
+export { addSeries, bandsToDraw, chartConfig, emptyChart, seriesStyle, xAxis } from './chart.ts';
+export type { AddResult, Chart, SeriesStyle } from './chart.ts';
+export { chartValuesRequest, MAX_MARKERS_PER_READ } from './chart-request.ts';
+export type { ChartValuesRequest } from './chart-request.ts';
 export { CHART_ERROR_KEYS, createChartApi, toChartRow } from './chart-api.ts';
 export type { ChartApi, ChartReadResult } from './chart-api.ts';
-export * from './emergency-entry.ts';
