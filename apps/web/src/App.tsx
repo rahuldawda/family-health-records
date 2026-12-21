@@ -23,6 +23,7 @@ import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
+import { UploadFlow } from './UploadFlow.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
 import { portFromReturn, type GoogleReturn, type Intent } from './google-redirect.ts';
@@ -352,7 +353,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
+  return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={<UploadFlow />} /></AppNav>;
 }
 
 function FamilyLoadFailed() {

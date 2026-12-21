@@ -6,6 +6,8 @@
 /** The closed list of field names, in the order they are written. Adding one needs the qa-lead, the security-engineer and the team lead. */
 export const ALLOWED_LOG_FIELDS = ['appVersion', 'count', 'durationMs', 'errorCode'] as const;
 
+import { renderErrorLog } from './error-code.ts';
+
 const EVENT_CODE = /^[a-z][a-z0-9_.]{0,63}$/;
 const ERROR_CODE = /^[a-z0-9_]{1,64}$/;
 const APP_VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:[-+][0-9A-Za-z.-]{1,32})?$/;
@@ -41,6 +43,12 @@ export function createLogger(write: (line: string) => void): { log(event: string
       try { write(formatLogLine(event, fields)); } catch { /* a failing sink is not worth failing the app */ }
     },
   };
+}
+
+/** The error boundary's default log call (STORY-096 AC4): one line, the event `render_failed` and the CODE of the error, read by error-code.ts (never its message, name or stack). Lives here because it passes the code on as a value. */
+export function logRenderFailure(e: unknown): void {
+  const { event, fields } = renderErrorLog(e);
+  log(event, fields);
 }
 
 /** The default logger: the only code in the product that touches `console` (one call, one string). */

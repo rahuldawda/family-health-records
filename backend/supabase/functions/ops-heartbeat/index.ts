@@ -1,9 +1,10 @@
 // STORY-097 AC6: records that a scheduled job ran. Authenticated by x-job-secret, checked before the body is read.
 import { badRequest, hasSecret, json, methodNotAllowed, serverError, serviceClient, unauthorized } from '../_shared/http.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const JOBS = new Set(['keep-alive', 'backup', 'restore-test', 'usage', 'purge']);
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorBoundary(async (req) => {
   if (!(await hasSecret(req, 'x-job-secret', 'JOB_SECRET'))) return unauthorized();
   if (req.method !== 'POST') return methodNotAllowed();
 
@@ -24,4 +25,4 @@ Deno.serve(async (req) => {
     return serverError();
   }
   return json(200, { ok: true });
-});
+}));

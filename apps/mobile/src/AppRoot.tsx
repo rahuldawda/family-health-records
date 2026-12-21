@@ -17,6 +17,7 @@ import { ConsentSettings } from './ConsentSettings.tsx';
 import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
 import { DeleteFlow } from './DeleteFlow.tsx';
 import { DeletionPendingScreen } from './DeletionPendingScreen.tsx';
+import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
@@ -35,7 +36,7 @@ import { PolicyScreen } from './PolicyScreen.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
 import { screenAfterSignedOut } from './auth-route.ts';
-import { SECURE_SCREENS, createScreenSecurity, type ScreenName } from './secure-screens.ts';
+import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
@@ -76,6 +77,8 @@ export function AppRoot() {
   const refusedRef = useRef(false);
   const [ui, setUi] = useState(newUiMode);
   const look = useSyncExternalStore(ui.subscribe, ui.state);
+  // The error screen sits above this component: it learns the look here, so it is drawn at the sizes the person chose.
+  useEffect(() => { setErrorScale(look.mode === 'calm' ? 'calm' : 'standard'); }, [look.mode]);
   const settingsRole = useFamilyRole(familyApi, accessToken, look.mode === 'calm' && screen === 'settings');
   const [lookSetup, setLookSetup] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -102,6 +105,8 @@ export function AppRoot() {
   const [role, setRole] = useState<'owner' | 'caregiver' | 'member' | 'viewer' | undefined>(undefined);
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
   const keeping = useRef(false);
+  // E2E build only: set by fhr-e2e://crash, thrown on the next render, so the outermost ErrorBoundary shows its screen (it is a fresh component after "Try again", so the crash is one shot).
+  const [crash, setCrash] = useState<Error | null>(null);
   const exportBack = useRef<(() => boolean) | null>(null);
   // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -151,6 +156,12 @@ export function AppRoot() {
       (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logLink(url, inviteOrigins);
     }
     if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
+    if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://crash')) {
+      // STORY-096 AC4 (E2E build only): a one-shot crash for the error boundary proof, acted on whenever it arrives (after sign-in too: before any invite or signed-in check).
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const crashLink = (require('./crash-link.ts') as typeof import('./crash-link.ts')).parseCrashLink(url);
+      if (crashLink) { setCrash(crashLink); return; }
+    }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://')) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       void (require('./google-standin.ts') as typeof import('./google-standin.ts')).handleStandinLink(url);
@@ -278,7 +289,7 @@ export function AppRoot() {
   // FLAG_SECURE: a secure screen draws only once the window is secure (fail closed).
   useEffect(() => {
     let live = true;
-    void security.show(effective).then((ok) => { if (live) setWindowSecure(SECURE_SCREENS.has(effective) ? ok : false); });
+    void security.show(effective).then((ok) => { if (live) setWindowSecure(isSecureScreen(effective) ? ok : false); });
     return () => { live = false; };
   }, [effective]);
 
@@ -420,8 +431,9 @@ export function AppRoot() {
     bump();
   }
 
+  if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && crash) throw crash;
   if (screen === 'boot' || !lock) return null;
-  if (SECURE_SCREENS.has(effective) && !windowSecure) return null;
+  if (isSecureScreen(effective) && !windowSecure) return null;
 
   let body;
   if (deleted) {

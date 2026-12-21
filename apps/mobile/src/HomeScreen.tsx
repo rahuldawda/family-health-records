@@ -3,6 +3,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { color, radius, space, type } from '@fhr/ui';
 import { Button } from './kit.tsx';
+import { AddReportFab } from './home/AddReportFab.tsx';
+import { EmergencySlot } from './home/EmergencySlot.tsx';
+import { ShowDoctorSlot } from './home/ShowDoctorSlot.tsx';
+import { SummarySlot } from './home/SummarySlot.tsx';
+import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
@@ -22,6 +27,11 @@ export function HomeScreen({ onSignOut, onOpenSettings }: { onSignOut?: () => vo
         {t('home.title')}
       </Text>
       <Text style={[styles.body, styles.tagline, { color: c.onSurfaceVariant }]}>{t('home.tagline')}</Text>
+      <ShowDoctorSlot />
+      <SummarySlot />
+      <ValuesToCheckSlot />
+      <EmergencySlot />
+      <AddReportFab />
       <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
         <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>
           {t('common.pages', { count: 2 })}

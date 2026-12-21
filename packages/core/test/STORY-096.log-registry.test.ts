@@ -80,7 +80,8 @@ function walk(dir: string, out: string[] = []): string[] {
 describe('STORY-096 AC1 no alias of console in product code', () => {
   it('STORY-096 AC1 the identifier `console` appears only in the logger modules (and the lint tools that name it)', () => {
     const roots = [...['apps', 'packages'].flatMap((d) => readdirSync(join(ROOT, d)).map((n) => join(ROOT, d, n))), join(ROOT, 'backend/supabase/functions')].filter((p) => statSync(p).isDirectory());
-    const loggers = ['packages/core/src/logger.ts', 'backend/supabase/functions/_shared/log.ts', ...LINT_TOOL_FILES];
+    // the Android release-logging seams (M-86-1, S5-0b.md "Release logging on Android") silence console, so they name it
+    const loggers = ['packages/core/src/logger.ts', 'backend/supabase/functions/_shared/log.ts', 'apps/mobile/src/release-logging.ts', 'apps/mobile/src/install-release-logging.ts', ...LINT_TOOL_FILES];
     const offenders = roots.flatMap((r) => walk(r)).map((f) => relative(ROOT, f).split(sep).join('/')).filter((f) => !loggers.includes(f))
       .filter((f) => readFileSync(join(ROOT, f), 'utf8').split('\n').some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && /\bconsole\b/.test(l)));
     expect(offenders).toEqual([]);

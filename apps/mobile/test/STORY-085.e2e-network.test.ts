@@ -12,11 +12,12 @@ describe('STORY-085 E2E network configuration', () => {
     expect(x).toContain('includeSubdomains="false"');
     expect(x).not.toContain('<base-config');
   });
-  it('STORY-085 the E2E intent filters cover the invite preview origin and the identity link only', () => {
+  it('STORY-085 the E2E intent filters cover the invite preview origin, the identity link and the crash link only', () => {
     const d = e2eIntentFilters().flatMap((f) => f.data.map((x) => x.$));
     expect(d).toEqual([
       { 'android:scheme': 'http', 'android:host': '10.0.2.2', 'android:port': '4173', 'android:pathPrefix': '/join' },
       { 'android:scheme': 'fhr-e2e', 'android:host': 'identity' },
+      { 'android:scheme': 'fhr-e2e', 'android:host': 'crash' },
     ]);
   });
   it('STORY-085 the plugin is applied only when the E2E flag is set', async () => {

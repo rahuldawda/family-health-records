@@ -5,8 +5,9 @@
 import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
 import { log } from '../_shared/log.ts';
 import { asUser, extensionFor, isProvider, link, settings, StorageConfigError } from '../_shared/storage.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
-Deno.serve(authedPost(async (userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (userId, req) => {
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')![1]!;
   const body = await strictBody(req, ['document_id']);
   if (!body || !isUuid(body.document_id)) return fail(400, 'bad_request');
@@ -39,4 +40,4 @@ Deno.serve(authedPost(async (userId, req) => {
   // A fixed word only: no ids, no row data (STORY-070 edge case; the view is still served and the failure is counted in the function log).
   if (logged.error) log('view_log_failed');
   return reply(200, { url, expires_in: cfg.ttl });
-}));
+})));

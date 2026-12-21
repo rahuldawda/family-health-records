@@ -7,8 +7,9 @@
 // Writes lint_types=true|false ... and reason=... to $GITHUB_OUTPUT, and a table to $GITHUB_STEP_SUMMARY.
 // Fails safe: anything this script cannot classify, and any error, means "run everything".
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { readProtected } from './protected-list.mjs';
 
 export const JOBS = ['lint-types', 'unit', 'db', 'functions', 'golden', 'web-e2e', 'android', 'security'];
 // Run for every non-docs change: cheap (about 0.5 and 1.3 min) and cross-cutting (lint, types, hygiene, secrets, audit).
@@ -44,6 +45,7 @@ export const RUN_ALL = [
   /^\.gitattributes$/,
   /^\.github\//,
   /^\.claude\/protected-tests\.txt$/,
+  /^\.claude\/protected-tests\.d\//,
   /^scripts\/ci\//,
   /(^|\/)vitest[^/]*\.config\.[cm]?[jt]s$/,
   /(^|\/)playwright[^/]*\.config\.[cm]?[jt]s$/,
@@ -149,8 +151,7 @@ function main(argv) {
   const files = git(['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean);
   const packages = turboLs([], {});
   const affected = turboLs(['--affected'], { TURBO_SCM_BASE: base, TURBO_SCM_HEAD: head }).map((p) => p.name);
-  const list = '.claude/protected-tests.txt';
-  const protectedTests = existsSync(list) ? readFileSync(list, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : [];
+  const protectedTests = readProtected('.'); // the frozen list plus every file in the .d directory
   emit(decide(files, packages, affected, protectedTests));
 }
 

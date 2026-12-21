@@ -33,6 +33,8 @@ export function e2eIntentFilters(): IntentFilter[] {
     { ...base, data: [{ $: { 'android:scheme': 'http', 'android:host': E2E_HOST, 'android:port': '4173', 'android:pathPrefix': '/join' } }] },
     // the debug link that tells the test OIDC provider who signs in next
     { ...base, data: [{ $: { 'android:scheme': 'fhr-e2e', 'android:host': 'identity' } }] },
+    // the debug link that makes the app throw once, for the error boundary proof (STORY-096 AC4)
+    { ...base, data: [{ $: { 'android:scheme': 'fhr-e2e', 'android:host': 'crash' } }] },
   ];
 }
 
