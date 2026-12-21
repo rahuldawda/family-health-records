@@ -18,6 +18,7 @@ Deno.serve(async (req) => {
         if (r.error || !Array.isArray(r.data)) throw new Error('list');
         return r.data;
       },
+      claim: async (id) => { const r = await rpc<boolean>('claim_for_purge', { p_document_id: id }); if (r.error) throw new Error('claim'); return r.data === true; },
       deleteObject: async (provider, key) => {
         if (!isProvider(provider)) return false;
         const res = await fetch(await link(provider, 'DELETE', key, 60), { method: 'DELETE' });
