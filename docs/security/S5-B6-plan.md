@@ -28,17 +28,17 @@ rows into series (the O5 status rule).
 ## 2. Migration shape (MUST)
 1. **Number:** `20261222040000` or later in the S5-B6 range, above `main`'s newest when it merges (TL-8). Forward-only. No clash with an open PR today:
    #92 holds `20261222030000` (in S5-B5's range, see the report), and nothing holds `2026122204xxxx`.
-2. **One read function, not a view:** `public.chart_values(p_profile uuid, p_markers text[] default null)` returning a table, `language sql` (or
+2. **One read function, not a view:** `public.chart_values(p_profile uuid, p_markers text[] default null)` (a single `p_marker text` is fine too) returning a table, `language sql` (or
    `plpgsql` for the input check), `stable`, **`security invoker`**, `set search_path = ''`. Why a function and not a view: a view is read with GET, which
    puts the marker codes and the profile id in the URL. URLs end up in proxy and API logs, and marker codes are health data. The client calls it with POST
    only. If the team lead prefers a view, it **must** be created `with (security_invoker = true)`, and the client must still not filter it by marker in a
    URL.
 3. **Never** a SECURITY DEFINER function, a plain (owner-rights) view, a materialized view or a cache table over `lab_values`. Each of them bypasses
    RLS (section 0).
-4. **What it returns** (least data): `id`, `profile_id`, `document_id`, `marker_code`, `value_normalised`, `unit_normalised`, `value_original`,
-   `unit_original`, `ref_low`, `ref_high`, `ref_range_text`, `flag`, `taken_on`, `verification_status`, `source_deleted`. It does **not** return
-   `raw_text`, `source_summary`, `bbox`, `page_no`, `confidence`, `origin`, `verified_by` or `verified_at`. "See on report" (S5-B10) reads those for one
-   value by id, through RLS.
+4. **What it returns** (least data, the qa-lead's list): `id`, `profile_id`, `document_id`, `page_no`, `marker_code`, `value_normalised`,
+   `unit_normalised`, `value_original`, `unit_original`, `ref_low`, `ref_high`, `ref_range_text`, `flag`, `taken_on`, `verification_status`,
+   `source_deleted`. It does **not** return `raw_text`, `source_summary`, `bbox`, `confidence`, `origin`, `verified_by` or `verified_at`. "See on report"
+   (S5-B10) reads those for one value by id, through RLS.
 5. **Which rows** (all of these, on top of the caller's RLS):
    - `profile_id = p_profile`;
    - `verification_status in ('auto_accepted', 'confirmed')` (STORY-013 AC6);
@@ -98,7 +98,7 @@ Seed inside the test, rolled back. Do not edit the shared fixture.
 Plus, outside pgTAP: unit tests for `insights/**` per the stories, and an int test that calls `rpc/chart_values` through PostgREST with POST and asserts
 that the request URL holds no marker code.
 
-## 5. Decision for the team lead
+## 5. Decisions for the team lead
 **D1, charts for a profile whose consent is not live (P_Y withdrawn, P_K waiting), as seen by the owner and the creator.** RLS lets them read those
 rows (STORY-058 cells 14, 15: "so the record can be fixed or the profile removed").
 - **A)** `chart_values` returns nothing for them, for everyone (rule 2.5). The stories give those two people sight of the record to fix or remove it,
@@ -106,6 +106,12 @@ rows (STORY-058 cells 14, 15: "so the record can be fixed or the profile removed
   and the B4 contract (OPEN-2: those rows cannot be chosen).
 - **B)** follow RLS: the owner and the creator see trends of a withdrawn adult.
 Recommendation: **A**. If the team lead reads CONSENT.md 4.1 as needing B, the owner decides (it changes how withdrawn data is used).
+
+**D2, view or function.** The qa-lead's plan (`docs/testing/s5/S5-B6.md`, D1) recommends a `security_invoker` view. Both apply RLS. The view is read
+with GET and filtered in the URL, so the marker codes travel in the URL. Recommendation: the function, called with POST (rule 2.2).
+
+**Clash with the qa-lead's plan:** its case "P_Y and P_K rows: O and C read them" is option B of D1. If the team lead picks A, that row changes to
+"0 rows for O and C too". The qa-lead aligns the test in the draft PR.
 
 ## 6. What I check at review
 The migration against section 2 (invoker, empty `search_path`, revokes, no definer or materialized object, the returned columns). That the client
