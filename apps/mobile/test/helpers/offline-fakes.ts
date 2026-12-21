@@ -52,7 +52,7 @@ export function fakeCards(fs: ReturnType<typeof memFs>, o: { cipher?: boolean } 
 
 /** A server card row as the sync passes it on. */
 export const serverCard = (profileId: string, over: Record<string, unknown> = {}) => ({
-  profileId, updatedAt: '2026-12-19T08:30:00.000Z',
+  profileId, profileName: 'Ravi Synthetic', birthDate: '1952-03-12', updatedAt: '2026-12-19T08:30:00.000Z',
   row: { blood_group: 'O+', allergies: ['Penicillin'], conditions: ['Asthma'], medicines: ['Salbutamol 100 mcg'], contact_name: 'Zebulon Contactperson', contact_relationship: 'Sister', contact_phone: '+91 70000 11223', contact_told_at: '2026-12-01T09:00:00.000Z', ...over },
 });
 
