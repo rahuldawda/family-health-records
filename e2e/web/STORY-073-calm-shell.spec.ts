@@ -50,7 +50,8 @@ test.describe('STORY-073 the Calm shell (web)', () => {
         expect(box.height, `${t} height is the designed 72`).toBeGreaterThanOrEqual(71.5);
       }
       await expect(page.getByTestId('nav-more')).toHaveCount(0);
-      await expect(page.getByText(/show doctor|emergency card/i)).toHaveCount(0);
+      await expect(page.getByText(/show doctor/i)).toHaveCount(0);
+      await expect(page.getByTestId('home-emergency')).toHaveCount(1); // STORY-073 AC5: Calm Home has the "Emergency card" entry, once
       await expectNoHorizontalOverflow(page, `Calm shell ${vp.name}`);
     });
   }

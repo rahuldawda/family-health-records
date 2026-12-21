@@ -66,15 +66,19 @@ test.describe('STORY-051 AC5 the card on the web', () => {
     await expect(page.getByTestId('ec-whose')).toHaveCount(0);
   });
 
-  test('STORY-051 AC5 offline, a reload cannot show the card: the page says the web needs a connection and holds no card text', async ({ page, context }) => {
+  test('STORY-051 AC5 offline, a new visit cannot show the card: the page says the web needs a connection and holds no card text', async ({ page, context }) => {
     const fam = await seedFamily(db(), []);
     await seedCard(fam.owner.profileId);
     await signInAs(page, 'owner');
     await page.getByTestId('home-emergency').click();
     await expect(page.getByTestId('ec-card')).toBeVisible();
+    // the card already on screen stays in memory; a NEW visit offline cannot show it. No reload: offline Chromium answers a reload with its own error page, and a service worker is not allowed (ADR-006 item 8).
     await context.setOffline(true);
-    await page.reload().catch(() => {});
+    await expect(page.getByTestId('ec-card')).toBeVisible();
+    await page.goBack();
+    await page.getByTestId('home-emergency').click();
     await expect(page.getByTestId('ec-offline-web')).toBeVisible();
+    await expect(page.getByTestId('ec-call')).toHaveCount(0);
     const body = await page.locator('body').innerText();
     for (const s of SECRETS) expect(body).not.toContain(s);
   });
