@@ -11,5 +11,17 @@ android {
   defaultConfig {
     versionCode 1
     versionName '0.0.0'
+    // The instrumented tests (src/androidTest, STORY-001.copyIntake): run with `./gradlew :fhr-intake:connectedDebugAndroidTest` on an emulator. Nothing of them is shipped.
+    testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
   }
+}
+
+// androidTestImplementation only: these never reach the app. The versions are the ones the project's own expo-modules-core 58.2.3 uses for its instrumented tests (its android/build.gradle, lines 339 to 341:
+// androidx.test runner, core and rules 1.7.0), which resolve from Google's Maven in this project's builds; maven.google.com itself was not reachable from the authoring machine on 21 Dec 2026, so they are not
+// re-read there. JUnit 4.13.2 is the version the same file uses for its unit tests.
+dependencies {
+  androidTestImplementation 'androidx.test:runner:1.7.0'
+  androidTestImplementation 'androidx.test:core:1.7.0'
+  androidTestImplementation 'androidx.test:rules:1.7.0'
+  androidTestImplementation 'junit:junit:4.13.2'
 }
