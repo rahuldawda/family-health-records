@@ -42,10 +42,15 @@ function watchJsBlocks(): () => number {
   return () => { clearInterval(id); return Math.round(Math.max(0, longest)); };
 }
 
+/** Where the run is, written to the report file as it goes: if a stage hangs, the CI step prints this file and the stage is known. Stage names and numbers only. */
+const mark = (stage: string): Promise<void> => native().writeReport(JSON.stringify({ stage, atMs: Math.round(now()) })).catch(() => undefined);
+
 export async function runSelfTest(): Promise<EnginesReport> {
+  await mark('start');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { FIXTURES_B64 } = require('./selftest-fixtures.generated.ts') as { FIXTURES_B64: Record<string, Fixture> };
   const info = await native().deviceInfo();
+  await mark('device info read');
   const engines: AndroidEngines = createNativeEngines(60_000);
   const stopBlocks = watchJsBlocks();
 
@@ -55,6 +60,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   };
   const bytesOf = (name: string): Uint8Array => decodeBase64(FIXTURES_B64[name]!.b64);
 
+  await mark('h1');
   // H1: pdf-lib loads in this runtime (the release build, Hermes). A missing global is reported only when the load or a run hit it.
   const h1: EnginesReport['h1'] = { loaded: false, error: null, missingGlobals: [], shims: [] };
   try { const { PDFDocument } = loadPdfLib(); await PDFDocument.load(bytesOf('clean-3')); h1.loaded = true; }
@@ -63,6 +69,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
     const m = /([A-Za-z_$][\w$]*) is not defined/.exec(text); if (m) h1.missingGlobals.push(m[1]!);
   }
 
+  await mark('smoke');
   // smoke: the isolated service on this device: starts, is isolated, gives pages and text, renders.
   const smoke: EnginesReport['smoke'][number] = { abi: info.abi, serviceStarted: false, isolated: false, pageCount: 0, firstPageText: false, rasterised: false, freshProcessPerCall: false };
   await withFile(bytesOf('clean-3'), async (path) => {
@@ -83,6 +90,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   };
   const names = [...Object.keys(FIXTURES_B64).filter((n) => !n.startsWith('timing-')), 'many-objects'];
   for (const name of names) {
+    await mark(`fixture ${name}`);
     const bytes = name === 'many-objects' ? manyObjects(100_500) : bytesOf(name);
     const { r } = await run(name, bytes, FIXTURES_B64[name]?.keepPages);
     if (!r.ok) { fixtures.push({ name, decision: 'refuse', reason: r.reason, pageCount: 0, pageKeys: [], forbiddenNames: [], canaryPresent: false }); continue; }
@@ -91,6 +99,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
     fixtures.push({ name, decision: 'accept', reason: null, pageCount: r.pageCount, pageKeys, forbiddenNames: FORBIDDEN.filter((n) => new RegExp(`/${n}(?![A-Za-z0-9_.\\-])`).test(text)), canaryPresent: text.includes(CANARY) });
   }
 
+  await mark('timing');
   // H3: times (the first run is the one reported here; the median of five is for the ADR addendum). The cap is shown by a run whose time limit is a quarter of the 200-page time.
   const five = await run('timing-5', bytesOf('timing-5'));
   const two = await run('timing-200', bytesOf('timing-200'));
@@ -99,6 +108,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   const fivePageMs = five.r.ok ? five.ms : null; const twoHundredPageMs = two.r.ok ? two.ms : null;
   const capFiresMs = !capRun.r.ok && capRun.r.reason === 'timeout' ? capRun.ms : null;
 
+  await mark('caps');
   // H5: the cap cases.
   const caps: EnginesReport['caps'] = [];
   for (const name of ['flate-bomb', 'many-objects']) {
@@ -106,6 +116,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
     caps.push({ name, refused: !r.ok, ms, appAlive: true, stored: r.ok });
   }
 
+  await mark('memory');
   // H4: peak memory of this process while the cap-size file (24 MB) goes through the strip. The file is built and written before sampling starts; reading it back is part of what is measured.
   const capPath = await native().createTemp(encodeBase64(bigFile(24)));
   await native().startMemorySampling();

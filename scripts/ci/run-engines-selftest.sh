@@ -18,8 +18,9 @@ if [ "${rc}" -ne 0 ]; then
   echo "--- maestro junit"; head -c 4000 "${JUNIT}" 2> /dev/null || true
   echo "--- which activity the self-test link resolves to"
   adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "fhr-e2e://engines-selftest" 2>&1 | tr -d '\r' || true
+  echo "--- last stage the self-test reached (files/engines-report.json while it runs)"; adb root > /dev/null 2>&1 || true; adb wait-for-device; adb shell cat "/data/data/${APP_ID}/files/engines-report.json" 2>&1 | head -c 1500 || true; echo
   echo "--- crash buffer"; adb logcat -d -b crash -t 80 2>&1 | tr -d '\r' | cut -c1-300 || true
-  echo "--- app log (errors)"; adb logcat -d -t 400 '*:E' 2>&1 | tr -d '\r' | grep -E "dev.fhr|ReactNative|ReactNativeJS|Hermes|FhrPdf|AndroidRuntime" | cut -c1-300 | tail -60 || true
+  echo "--- app log (errors)"; adb logcat -d -t 400 '*:E' 2>&1 | tr -d '\r' | grep -E "dev.fhr|ReactNative|ReactNativeJS|Hermes|FhrPdf|AndroidRuntime|pdfium" | cut -c1-300 | tail -60 || true
   exit "${rc}"
 fi
 
