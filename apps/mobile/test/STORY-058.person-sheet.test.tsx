@@ -164,7 +164,7 @@ describe('STORY-058 the person button', () => {
 describe('STORY-058 the short messages', () => {
   it('STORY-058 "person gone" is one nameless string with a Dismiss text button of at least 48 dp, no placeholder, no name', () => {
     const html = render(<WhoseGone onDismiss={noop} />);
-    expect(text(byId(html, 'whose-gone'))).toContain('This person is not available any more. Showing your own reports.');
+    expect(text(byId(html, 'whose-gone'))).toContain('This person is not available any more. Showing you.');
     expect(pageText(html)).not.toMatch(/\{\{|undefined|CANARY/);
     expect(text(byId(html, 'whose-gone-dismiss'))).toBe('Dismiss');
     expect(byId(html, 'whose-gone-dismiss')!.tag).toBe('button');

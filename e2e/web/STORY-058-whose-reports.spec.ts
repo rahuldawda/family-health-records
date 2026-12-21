@@ -135,7 +135,7 @@ test('STORY-058 a chosen person who is no longer available: your own person, one
   expect(await buttonText(page)).toBe(`Showing: ${WHO.member.name} (you)`);
   const gone = page.getByTestId('whose-gone');
   await expect(gone).toBeVisible();
-  await expect(gone).toHaveText(/This person is not available any more\. Showing your own reports\./);
+  await expect(gone).toHaveText(/This person is not available any more\. Showing you\./);
   await expect(gone).toHaveAttribute('role', 'status');
   const body = await page.locator('body').innerText();
   expect(body).not.toContain(NAMES.X);
