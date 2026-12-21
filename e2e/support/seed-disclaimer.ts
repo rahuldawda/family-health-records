@@ -22,11 +22,11 @@ export async function seedDisclaimer(everyone: boolean): Promise<void> {
   const db = psqlDb(url);
   await run('seed-owner-family', db);
   const ids = (await db.rows('select id, email from auth.users')).map((r) => ({ id: r[0]!, email: r[1]! }));
-  for (const who of ['owner', 'sister', 'brother'] as const) {
-    if (who === 'sister' && !everyone) continue;
-    const u = ids.find((x) => x.email === IDENTITIES[who]!.email);
-    if (!u) throw new Error(`seed-owner-family did not create ${who}`);
-    await db.exec(acknowledgeSql(u.id));
+  // the harness trigger (resetSql in e2e/support/seed.ts) has already given every account the current acknowledgement; sister is the one who has not read it
+  if (!everyone) {
+    const sister = ids.find((x) => x.email === IDENTITIES.sister!.email);
+    if (!sister) throw new Error('seed-owner-family did not create sister');
+    await db.exec(`delete from public.consent_records where account_id = '${sister.id}' and kind = 'disclaimer'`);
   }
 }
 

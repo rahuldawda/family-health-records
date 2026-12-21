@@ -234,6 +234,7 @@ test('STORY-090 a person who joins through an invite reads CN-4 in the join sequ
   fam = await seedFamily(db(), ['member']);   // the stand-in has four identities; this leaves "stranger" free to be the newcomer
   await db().exec(publishSql(currentVersion()));
   await allAcknowledgedExcept(db(), fam, []);
+  await db().exec('drop trigger if exists e2e_acknowledge_disclaimer on public.accounts');   // the harness would acknowledge the newcomer itself: here the join must do it
   const token = await newInviteFor(db(), fam, { role: 'viewer' });
   await setIdentity('stranger');
   await installStandIn(page);
