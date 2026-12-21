@@ -4,6 +4,7 @@
 import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
+import type { DeletionStatus } from './account-deletion.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
 
@@ -231,6 +232,26 @@ export function createFamilyApi(o: BackendOptions) {
     /** `record_export` (SR-17, backend migration 20261221110000): logs the owner's family export. No parameters, returns void; 42501 means the caller is not an owner. Any failure is `false`, and the export is then refused. */
     async recordExport(accessToken: string): Promise<boolean> {
       const r = await post('rest/v1/rpc/record_export', accessToken, {});
+      return r.ok;
+    },
+    /** `request-account-deletion` (STORY-088): the Edge Function's status and body as they are. A network failure rejects (the flow reads that as offline). The server has already signed every device out when it answers 200. */
+    async requestDeletion(accessToken: string, channel: 'app' | 'web'): Promise<{ status: number; body: unknown }> {
+      const res = await doFetch(`${base}/functions/v1/request-account-deletion`, {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ channel }),
+        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+      });
+      let body: unknown = null;
+      try { body = await res.json(); } catch { /* an empty or non-JSON body */ }
+      return { status: res.status, body };
+    },
+    /** `my_deletion_status()`: { state: 'none' | 'cancellable' | 'locked', delete_by?, cancel_until?, backups_gone_by? }, or null when it could not be read (the app then never opens the family on a guess). */
+    async deletionStatus(accessToken: string): Promise<(DeletionStatus & { backups_gone_by?: string }) | null> {
+      const r = await post('rest/v1/rpc/my_deletion_status', accessToken, {});
+      return r.ok && isRecord(r.json) && typeof r.json.state === 'string' ? (r.json as unknown as DeletionStatus & { backups_gone_by?: string }) : null;
+    },
+    /** `cancel_my_deletion()`: true when the request was cancelled. Consent is not restored: the person goes through the consent screens again. */
+    async cancelDeletion(accessToken: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/cancel_my_deletion', accessToken, {});
       return r.ok;
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */

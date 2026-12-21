@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, createUiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createUiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
   type AuthPort, type Backend, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
@@ -14,6 +14,9 @@ import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
+import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
+import { DeleteFlow } from './DeleteFlow.tsx';
+import { DeletionPendingScreen } from './DeletionPendingScreen.tsx';
 import { ExportPage } from './ExportPage.tsx';
 import { useExportRunning } from './export-run.ts';
 import { loadRole } from './role.ts';
@@ -67,9 +70,11 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'deletion'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
+  // The confirmation of a request just made: the person is signed out, and this is shown until OK (STORY-088 AC9, AC11).
+  const [deleted, setDeleted] = useState<DeleteResult | null>(null);
   useEffect(() => {
     // A new sign-in starts the check again; the refusal screen is kept until its OK.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -77,6 +82,12 @@ export function App({ s }: { s: Services }) {
     let live = true;
     void (async () => {
       const token = await s.manager.getAccessToken();
+      // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
+      const st = token ? await s.family.deletionStatus(token) : null;
+      if (!live) return;
+      const after = afterSignIn(st);
+      if (after === 'retry') { setGate({ k: 'failed' }); return; }
+      if (after !== 'family' && st) { setGate({ k: 'deletion', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
       const r = token ? await s.family.getAboutYou(token) : null;
       if (!live) return;
       if (!r || !r.ok) { setGate({ k: 'failed' }); return; }
@@ -216,6 +227,11 @@ export function App({ s }: { s: Services }) {
     setInviteOnly(false); setInvite((cur) => openInvite(cur, p.token)); setProblem(null); setConsentOpen(false); navigate('/join');
     return true;
   };
+  // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
+  async function keepAccount() {
+    const token = await s.manager.getAccessToken();
+    if (token && (await s.family.cancelDeletion(token)) && afterKeep() === 'consent') { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }
+  }
   const signOut = async () => { await s.manager.signOut(); clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
   if (route === 'privacy') return <PolicyPage />;
@@ -247,6 +263,11 @@ export function App({ s }: { s: Services }) {
     );
   }
 
+  if (deleted) {
+    const none = () => {};
+    return <DeleteAccountScreen step="done" result={deleted} onDownloadFirst={none} onStart={none} onKeep={none} onConfirm={none} onConfirmLast={none} onTransfer={none} onRetry={none} onDone={() => { setDeleted(null); navigate('/', true); }} />;
+  }
+
   if (auth !== 'in') {
     if (inviteOnly) return <InviteOnlyScreen onBack={() => setInviteOnly(false)} onUseInviteLink={useInviteLink} />;
     return (
@@ -264,6 +285,14 @@ export function App({ s }: { s: Services }) {
       <main className="page">
         {gate.k === 'failed' ? <><p className="banner banner-error" role="alert" data-testid="gate-failed">{<FamilyLoadFailed />}</p><button type="button" className="btn btn-primary" data-testid="gate-retry" onClick={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }}><TryAgain /></button></> : <p role="status"><Loading /></p>}
       </main>
+    );
+  }
+  if (gate.k === 'deletion') {
+    return (
+      <DeletionPendingScreen
+        deleteBy={gate.deleteBy} cancelUntil={gate.cancelUntil} backupsGoneBy={gate.backupsGoneBy} canKeep={gate.canKeep}
+        onKeep={() => void keepAccount()} onSignOut={() => void signOut()}
+      />
     );
   }
   if (gate.k === 'form') {
@@ -287,7 +316,7 @@ export function App({ s }: { s: Services }) {
   }
   // Calm: the three-tab shell replaces the Standard frame (STORY-073). Reports and Trends have no Standard page yet, so Standard shows Home for them.
   // Calm has no More, Family or Activity: an address to one of them opens Calm Home. Settings stays reachable from the top bar.
-  const calmTab = route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'familyLeave' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
+  const calmTab = route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'familyLeave' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   if (look.mode === 'calm' && calmTab) return <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} />;
   // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.
   if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
@@ -297,6 +326,9 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'settings') return <SettingsScreen uiMode={look.mode} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} showLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner'} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
+  if (route === 'settingsDelete') {
+    return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={(r) => { clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }} />;
+  }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
   return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} /></AppNav>;
@@ -336,7 +368,7 @@ function PrivacySettingsPage({ s }: { s: Services }) {
     })();
     return () => { live = false; };
   }, [s, again]);
-  if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} role={role} onDownloadMine={() => navigate('/settings/privacy/download')} onExportFamily={() => navigate('/settings/privacy/export-family')} onDeleteAccount={() => navigate('/delete-account')} onBack={() => navigate('/settings')} />;
+  if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} role={role} onDownloadMine={() => navigate('/settings/privacy/download')} onExportFamily={() => navigate('/settings/privacy/export-family')} onDeleteAccount={() => navigate('/settings/privacy/delete')} onBack={() => navigate('/settings')} />;
   return (
     <main className="page">
       <PageTitle>{t('privacy.title')}</PageTitle>
