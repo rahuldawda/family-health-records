@@ -112,7 +112,8 @@ Rationale: owner decision "Visibility: every group member sees every profile" is
 ### 1.7 Screen C7: Emergency card and emergency contact
 
 > **Emergency card**
-> This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet.
+> This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family.
+> If you look after other people, their cards are saved the same way on your phone. They are removed when you sign out, stop looking after that person, or that person's consent is withdrawn.
 > The contact person is someone you choose. Please tell them you have added their name and number. [ ] I have told them.
 > [Save]  [Skip for now]
 
