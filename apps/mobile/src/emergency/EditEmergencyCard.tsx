@@ -89,8 +89,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               <Text accessibilityRole="header" style={label}>{k.heading}</Text>
               {k.kind === 'medicine' ? <Text style={note}>{t('emergency.medicineHint')}</Text> : null}
               {d[k.key].map((item, n) => (
-                <View key={`${n}-${item}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={[body, { flex: 1 }]}>{item}</Text>
+                <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={[body, { flexGrow: 1, flexShrink: 1, flexBasis: type.body.size * 8, minWidth: 0 }]}>{item}</Text>
                   <Pressable testID={`ec-remove-${k.kind}-${n}`} accessibilityRole="button" accessibilityLabel={t('emergency.removeItem', { item })} style={small}
                     onPress={() => { set({ [k.key]: d[k.key].filter((_, i) => i !== n) }); setUndo({ key: k.key, at: n, item }); }}>
                     <Text style={buttonText(false)}>{t('emergency.remove')}</Text>
