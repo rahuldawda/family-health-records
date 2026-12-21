@@ -29,7 +29,9 @@ declare s text; begin perform pg_temp.act(pg_temp.id(p_who));
   begin execute q; s := 'ok'; exception when others then get stacked diagnostics s = returned_sqlstate; end;
   reset role; perform set_config('request.jwt.claims', '', true); return s; end $f$;
 
--- Published disclaimer texts: an older one, the current one (a minute ago) and a future-dated one. (The migration publishes none: no approved wording yet.)
+-- The migration publishes the approved text (disclaimer-ca2e694a); it is dated back here so the versions below are the ones that compare.
+update public.consent_text_versions set published_at = now() - interval '3 days' where kind = 'disclaimer';
+-- Published disclaimer texts: an older one, the current one (a minute ago) and a future-dated one.
 insert into public.consent_text_versions (kind, text_version, published_at) values
   ('disclaimer', 'disclaimer-0a0a0a0a', now() - interval '2 days'), ('disclaimer', 'disclaimer-aaaaaaaa', now() - interval '1 minute'), ('disclaimer', 'disclaimer-ffffffff', now() + interval '1 day');
 -- an account that belongs to no family
