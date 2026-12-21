@@ -29,12 +29,23 @@ const repoRel = (p) => {
 
 // The protected set is the union of the frozen protected-tests.txt and every protected-tests.d/*.txt (one file per story, same line format).
 // The same rule as scripts/ci/protected-list.mjs, which CI uses (docs/CI.md, "Protected list: one file per story").
-const protectedTests = (() => {
-  const base = join(projectRoot, '.claude');
+// It is read from the main folder AND from the checkout (git worktree) that holds the cwd or the file: a story branch protects its tests in its own
+// .claude/protected-tests.d/ before they reach main, and agents work in their own worktrees (21 Dec 2026: an edit to a branch-protected test passed).
+const checkoutRoot = (p) => {
+  let dir = resolve(cwd, p);
+  while (!existsSync(join(dir, '.git'))) {
+    const up = dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+  return dir;
+};
+const listsIn = (root, set) => {
+  if (!root) return;
+  const base = join(root, '.claude');
   const dir = join(base, 'protected-tests.d');
   const files = [join(base, 'protected-tests.txt')];
   if (existsSync(dir)) files.push(...readdirSync(dir).filter((n) => n.endsWith('.txt')).sort().map((n) => join(dir, n)));
-  const set = new Set();
   for (const f of files) {
     if (!existsSync(f)) continue;
     for (const l of readFileSync(f, 'utf8').split(/\r?\n/)) {
@@ -42,6 +53,13 @@ const protectedTests = (() => {
       if (t && !t.startsWith('#')) set.add(norm(t));
     }
   }
+};
+const protectedTests = (() => {
+  const set = new Set();
+  listsIn(projectRoot, set);
+  listsIn(checkoutRoot('.'), set);
+  const fp = ti.file_path || ti.notebook_path;
+  if (fp) listsIn(checkoutRoot(dirname(resolve(cwd, fp))), set);
   return [...set];
 })();
 
