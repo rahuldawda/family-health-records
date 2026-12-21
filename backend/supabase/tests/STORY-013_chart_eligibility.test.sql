@@ -159,7 +159,7 @@ update public.documents set status = 'ready' where id = pg_temp.id('d1');
 select is(pg_temp.cv('a1', pg_temp.id('c3'), array['718-7']), '1', 'STORY-013 markers: a list returns only those markers');
 select is(pg_temp.cv('a1', pg_temp.id('c3'), array['718-7', '13457-7']), '5', 'STORY-013 markers: two markers');
 select is(pg_temp.cv('a1', pg_temp.id('c3'), array['no-such-marker']), '0', 'STORY-013 markers: an unknown marker gives 0 rows, no error');
-select is(pg_temp.cverr('a1', array_fill('x'::text, array[11])), 'invalid_markers', 'STORY-013 markers: one entry over the maximum (10) raises invalid_markers exactly');
+select is(pg_temp.cverr('a1', array_fill('x'::text, array[11])), 'invalid_markers', 'STORY-013 markers: one entry over the maximum (8) raises invalid_markers exactly');
 select is(pg_temp.cverr('a1', array[''])           , 'invalid_markers', 'STORY-013 markers: an empty string raises invalid_markers exactly');
 select is(pg_temp.cverr('a1', array[repeat('m', 101)]), 'invalid_markers', 'STORY-013 markers: a 101-character entry raises invalid_markers exactly');
 select is(pg_temp.cverr('a1', array['CANARY-MARKER', '']), 'invalid_markers', 'STORY-013 markers: an entry CANARY-MARKER beside a bad one is not echoed');
