@@ -20,6 +20,8 @@ insert into public.activity_log (id, group_id, actor_account_id, action, invite_
 insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes, status) values ('00000000-0000-0000-0000-00000000f008', '00000000-0000-0000-0000-00000000f003', '00000000-0000-0000-0000-00000000f001', repeat('0', 64), repeat('0', 64), 'application/pdf', 1, 'ready') on conflict (id) do nothing;
 insert into public.document_pages (document_id, page_no, text) values ('00000000-0000-0000-0000-00000000f008', 1, 'Synthetic restore fixture page') on conflict do nothing;
 insert into public.lab_values (id, document_id, profile_id, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-00000000f009', '00000000-0000-0000-0000-00000000f008', '00000000-0000-0000-0000-00000000f003', 'Synthetic restore fixture value', 'parser', 'pending') on conflict (id) do nothing;
+-- Slice 4 (S4-10): one closed deletion request (no account, as a completed one is stored).
+insert into public.deletion_requests (id, account_id, requested_at, due_by, completed_at, channel) values ('00000000-0000-0000-0000-00000000f00a', null, now() - interval '9 days', now() + interval '21 days', now(), 'app') on conflict (id) do nothing;
 -- Slice 4 (S4-5): one synthetic pending leave request (ids only; the account is the fixture's own).
 insert into public.leave_requests (id, account_id, group_id) values ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000f002') on conflict (id) do nothing;
 -- Slice 5 (S5-B2): one synthetic emergency card (no contact: the contact is a third person's data and needs the tick).

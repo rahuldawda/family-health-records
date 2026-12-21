@@ -384,6 +384,13 @@ The nightly run sets it too (owner decision OD-024): `ci.yml` has a `schedule` t
 - This seeding wipes the database, so the pseudo boot re-seeds `sister` as a joined member (it already does).
 - States in the design review's list that this flow does not reach: "Signing in...", "You need internet", the sign-in failure banner, the invite loading and "could not check" states, CN-4 signing in and the join-failure banner, the policy screen, and everything behind `FLAG_SECURE`. They need a deliberately broken backend or a scripted state and are for a follow-up.
 
+#### Font-scale flows (STORY-068, 087, 090)
+Added 20 Dec 2026. Five checks named `STORY-nnn-font-scale-*.yaml` in `e2e/mobile/` (Calm Settings as member and as owner, the leave page, Calm Home with the disclaimer footer, the owner's export screen). `run-maestro.sh` (`font_scale_shots`) runs them at the end of the English boot, with the design screenshots (same switch: `DESIGN_SCREENS=1`), after `seed-calm-family` (owner, sister and brother; owner and sister in Calm). Each is run at `settings put system font_scale 1.0` and again at `2.0`; the font scale is restored afterwards and by the exit trap. The step timeout is 25 min instead of 15 when `DESIGN_SCREENS` is 1.
+- They are checks, not only evidence: each flow uses `scrollUntilVisible` (which needs the whole element inside the screen) and `assertVisible` on the key control. A failed flow fails the job, after the others have run. They carry the tag `font-scale` only, so `pnpm e2e:mobile` (`pr-smoke`) does not run them (they need `SHOT`).
+- STORY-087 is skipped with a `::notice` while `apps/mobile/src/ExportScreen.tsx` is not in the tree (PR #49). Its ids come from #49's branch and are unverified until that merges.
+- The owner has no "Leave the family" row in Calm Settings on main (`AppRoot.tsx` passes `onLeave` only to a non-owner); the owner flow asserts that it is absent.
+- No screenshots: Settings, Home, the leave page and Your privacy (the export screen) are `FLAG_SECURE` and capture blank (owner decision 20 Dec 2026: it stays, no E2E build skips it). The assertions read the accessibility tree, so they are the check. They run with `DESIGN_SCREENS=1`: the `design-screenshots` label, a manual run, and the nightly.
+
 #### Maestro flow order and what each flow needs in the database
 Every seed in `scripts/ci/maestro-seed.ts` wipes the synthetic data first, so the order in `run-maestro.sh` is fixed. Member "sister" (stand-in
 identity `sister`) is made a member only through the real join flow (`prepare-invite`, Auth sign-in with the stand-in, `redeem-invite` with
@@ -594,6 +601,8 @@ leaves the job skipped silently.
 Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-readiness Part B.
 
 ### Scheduled workflows (all in GitHub environment `ops`)
+
+**Order (STORY-088, security review L-62-1).** `purge.yml` (04:27 UTC, which runs `process-deletions`) must stay later than `backup.yml` (02:05 UTC) by more than the backup takes: a deletion writes its tombstone and purges the account after that night's dump, so no dump taken after a tombstone exists still holds the account. Keep it so when either cron changes. The tombstone lives 30 days (a lifecycle rule scoped to `tombstones/`, UNVERIFIED, OWNER_SETUP); if the rule cannot be scoped, the bucket-wide rule deletes it about 6 days later, which still outlives the 7-day dumps except by hours, so ask the team lead first.
 
 | Workflow | Cron (UTC) | What it does | Heartbeat | Story |
 | --- | --- | --- | --- | --- |
@@ -982,7 +991,7 @@ The Gradle dependency audit (#75) found three known vulnerabilities in the `rele
 | --- | --- | --- | --- | --- |
 | `com.google.code.gson:gson` | 2.8.6 | 2.8.9 | GHSA-4jrv-ppp4-jm57 (CVSS 7.7) | The smallest fixed version; a patch release of the same line. Which dependency brings 2.8.6 was not found (it is not in React Native's or Expo's Gradle files in `node_modules`); the pin applies whoever asks for it. |
 | `com.squareup.okio:okio` | 2.9.0 | 3.4.0 | GHSA-w33c-445m-f8w7 (CVSS 5.9) | The only fixed version: the last 2.x, 2.10.0, is below the fix. React Native 0.88.2 pins okio 2.9.0 and okhttp 4.9.2 itself (`node_modules/react-native/gradle/libs.versions.toml`). Okio 3 keeps the JVM package and API of 2.x. |
-| `commons-io:commons-io` | 1.4 | 2.7 | GHSA-gwrp-pvrq-jmwv (CVSS 4.8) | The smallest fixed version. Which dependency brings 1.4 was not found. A jump of one major version of a 2009 library: its users could call a method removed in 2.x. |
+| `commons-io:commons-io` | 1.4 | 2.22.0 | GHSA-gwrp-pvrq-jmwv (CVSS 4.8), then GHSA-78wr-2p64-hpwj (CVSS 8.7, fixed in 2.14.0) | First pinned to 2.7, the smallest fix of the first advisory; the audit then flagged 2.7 itself, so the pin is the latest 2.x on Maven Central (2.22.0, `maven-metadata.xml` and `.pom` read 21 Dec 2026), the version with the fewest known findings. Which dependency brings 1.4 was not found. A jump of one major version of a 2009 library: its users could call a method removed in 2.x, and 2.22.0 may need newer Java APIs than the old caller expects (UNVERIFIED until CI).
 
 Versions exist on Maven Central (`maven-metadata.xml` and the `.pom` of each, read 21 Dec 2026; okio 3.4.0 resolves to `okio-jvm` 3.4.0 through its Gradle module file). **UNVERIFIED until CI runs the build, the audit and the app:** that okhttp 4.9.2 and Fresco run on okio 3.4.0, and that whatever uses commons-io 1.4 and gson 2.8.6 works on 2.7 and 2.8.9. The first CI run is the test; if one pin breaks the build or a flow, say which and the pin is reviewed, not silenced.
 A pin is removed when the module that brings the old version has moved past it and the audit stays clean without it. A pin for guava 33.7.2-android lives in `apps/mobile/plugins/with-pdfium-packaging.ts` on the S5-A5 branch and moves into this plugin when both are on main.

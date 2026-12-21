@@ -7,13 +7,16 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, syncGroupMembership, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
+import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
+import { DeleteFlow } from './DeleteFlow.tsx';
+import { DeletionPendingScreen } from './DeletionPendingScreen.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
@@ -98,7 +101,13 @@ export function AppRoot() {
   // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
   const [role, setRole] = useState<'owner' | 'caregiver' | 'member' | 'viewer' | undefined>(undefined);
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
+  const keeping = useRef(false);
   const exportBack = useRef<(() => boolean) | null>(null);
+  // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleted, setDeleted] = useState<DeleteResult | null>(null);
+  const [reconsent, setReconsent] = useState<{ memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | null>(null);
+  const [deletion, setDeletion] = useState<{ keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
   const consentBack = useRef<(() => void) | null>(null);
@@ -163,8 +172,13 @@ export function AppRoot() {
 
   const enterApp = useCallback(async () => {
     setLookSetup(false); setLookOpen(false); setPick(null);
-    setGate({ failed: false }); setScreen('gate');
+    setGate({ failed: false }); setDeletion(null); setScreen('gate');
     const token = await accessToken();
+    // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
+    const st = token ? await familyApi.deletionStatus(token) : null;
+    const after = afterSignIn(st);
+    if (after === 'retry') { setGate({ failed: true }); return; }
+    if (after !== 'family' && st) { setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
     const r = token ? await familyApi.getAboutYou(token) : null;
     if (!r || !r.ok) { setGate({ failed: true }); return; }
     if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
@@ -311,6 +325,7 @@ export function AppRoot() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
+      if (screen === 'settingsPrivacy' && deleteOpen) { setDeleteOpen(false); return true; }
       if (screen === 'settingsPrivacy' && exportScope) { if (!exportBack.current?.()) setExportScope(null); return true; } // a running export asks "Stop making your file?" first
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
@@ -322,7 +337,7 @@ export function AppRoot() {
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen]);
 
   async function doSignIn() {
     setStatus('busy');
@@ -345,6 +360,28 @@ export function AppRoot() {
     else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
     else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
     else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
+  }
+
+  // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
+  async function keepAccount() {
+    if (keeping.current) return;
+    keeping.current = true;
+    setDeletion((d) => (d ? { ...d, keep: 'busy' } : d));
+    try {
+      const token = await accessToken();
+      const r = token ? await familyApi.cancelDeletion(token) : 'failed';
+      if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
+      const fam = await familyApi.loadFamilyRows(token).catch(() => null);
+      setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+    } finally { keeping.current = false; }
+  }
+  // The person agrees again (CN-1 to CN-4); the server records both consents, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
+  async function recordAgain(c: ConsentResult) {
+    setReconsent((g) => (g ? { ...g, busy: true, error: null } : g));
+    const token = await accessToken();
+    const r = token ? await familyApi.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    if (r.ok) { setReconsent(null); void enterApp(); return; }
+    setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
 
   async function signOut() {
@@ -387,7 +424,10 @@ export function AppRoot() {
   if (SECURE_SCREENS.has(effective) && !windowSecure) return null;
 
   let body;
-  if (locked) {
+  if (deleted) {
+    const none = () => {};
+    body = <DeleteAccountScreen step="done" result={deleted} onDownloadFirst={none} onStart={none} onKeep={none} onConfirm={none} onConfirmLast={none} onTransfer={none} onRetry={none} onDone={() => { setDeleted(null); setScreen('signin'); }} />;
+  } else if (locked) {
     body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
@@ -420,6 +460,10 @@ export function AppRoot() {
         onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); setLookSetup(false); setScreen('home'); } }}
       />
     );
+  } else if (screen === 'gate' && reconsent) {
+    body = <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={t('del.keptAgree')} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
+  } else if (screen === 'gate' && deletion) {
+    body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
     body = <GateWaiting failed={gate.failed} onRetry={() => void enterApp()} />;
   } else if (screen === 'aboutYou') {
@@ -445,16 +489,22 @@ export function AppRoot() {
     body = (
       <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
-        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
+        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
       />
     );
   } else if (screen === 'settingsPrivacy') {
-    body = exportScope ? (
+    body = deleteOpen ? (
+      <DeleteFlow
+        family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={groupStore.clear}
+        onDeleted={(r) => { setDeleteOpen(false); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
+        onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
+      />
+    ) : exportScope ? (
       <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
     ) : consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
         agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} role={role} onDownloadMine={() => setExportScope('mine')} onExportFamily={() => setExportScope('family')} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
-        onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }}
+        onDeleteAccount={() => setDeleteOpen(true)}
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
