@@ -70,7 +70,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'deletion'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   // The confirmation of a request just made: the person is signed out, and this is shown until OK (STORY-088 AC9, AC11).
@@ -230,7 +230,17 @@ export function App({ s }: { s: Services }) {
   // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
   async function keepAccount() {
     const token = await s.manager.getAccessToken();
-    if (token && (await s.family.cancelDeletion(token)) && afterKeep() === 'consent') { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }
+    if (!token || !(await s.family.cancelDeletion(token)) || afterKeep() !== 'consent') return;
+    const fam = await s.family.loadFamilyRows(token).catch(() => null);
+    setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+  }
+  // The person agrees again (CN-1 to CN-4); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
+  async function reconsent(c: ConsentResult) {
+    setGate((g) => (g.k === 'reconsent' ? { ...g, busy: true, error: null } : g));
+    const token = await s.manager.getAccessToken();
+    const r = token ? await s.family.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
+    setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
   const signOut = async () => { await s.manager.signOut(); clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
@@ -286,6 +296,9 @@ export function App({ s }: { s: Services }) {
         {gate.k === 'failed' ? <><p className="banner banner-error" role="alert" data-testid="gate-failed">{<FamilyLoadFailed />}</p><button type="button" className="btn btn-primary" data-testid="gate-retry" onClick={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }}><TryAgain /></button></> : <p role="status"><Loading /></p>}
       </main>
     );
+  }
+  if (gate.k === 'reconsent') {
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
   }
   if (gate.k === 'deletion') {
     return (

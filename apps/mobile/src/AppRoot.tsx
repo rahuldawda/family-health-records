@@ -105,6 +105,7 @@ export function AppRoot() {
   // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleted, setDeleted] = useState<DeleteResult | null>(null);
+  const [reconsent, setReconsent] = useState<{ memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | null>(null);
   const [deletion, setDeletion] = useState<{ canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
@@ -363,7 +364,17 @@ export function AppRoot() {
   // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
   async function keepAccount() {
     const token = await accessToken();
-    if (token && (await familyApi.cancelDeletion(token)) && afterKeep() === 'consent') void enterApp();
+    if (!token || !(await familyApi.cancelDeletion(token)) || afterKeep() !== 'consent') return;
+    const fam = await familyApi.loadFamilyRows(token).catch(() => null);
+    setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+  }
+  // The person agrees again (CN-1 to CN-4); the server records both consents, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
+  async function recordAgain(c: ConsentResult) {
+    setReconsent((g) => (g ? { ...g, busy: true, error: null } : g));
+    const token = await accessToken();
+    const r = token ? await familyApi.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    if (r.ok) { setReconsent(null); void enterApp(); return; }
+    setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
 
   async function signOut() {
@@ -442,6 +453,8 @@ export function AppRoot() {
         onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); setLookSetup(false); setScreen('home'); } }}
       />
     );
+  } else if (screen === 'gate' && reconsent) {
+    body = <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {

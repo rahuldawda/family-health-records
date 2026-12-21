@@ -254,6 +254,15 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('rest/v1/rpc/cancel_my_deletion', accessToken, {});
       return r.ok;
     },
+    /** `record_my_consent_again(p_privacy_text_version, p_family_text_version)` (STORY-088 AC12): after "Keep my account" the person agrees again; the server records both consents. The server's code comes back
+     *  (`consent_missing`: the text versions are not the current ones, so the texts are loaded again; `deletion_open` and `not_allowed`: a plain error). */
+    async recordConsentAgain(accessToken: string, v: { privacyTextVersion: string; familyTextVersion: string }): Promise<{ ok: true } | { ok: false; code: 'consent_missing' | 'deletion_open' | 'not_allowed' | 'offline' | 'failed' }> {
+      const r = await post('rest/v1/rpc/record_my_consent_again', accessToken, { p_privacy_text_version: v.privacyTextVersion, p_family_text_version: v.familyTextVersion });
+      if (r.ok) return { ok: true };
+      if (r.status === 0) return { ok: false, code: 'offline' };
+      const m = str(r.json.message);
+      return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
+    },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
       const r = await post('list-invites', accessToken, { group_id: i.groupId });
