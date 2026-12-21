@@ -32,6 +32,7 @@ if [ "$1" = push ]; then
   "$real" "$@"; rc=$?
   # a file pushed under /sdcard is not always in the media index when the system picker lists it: ask for a scan
   for a in "$@"; do case "$a" in /sdcard/*) "$real" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$a" > /dev/null 2>&1 ;; esac; done
+  "$real" shell content call --uri content://media/external_primary/file --method scan_volume --arg external_primary > /dev/null 2>&1
   exit "$rc"
 fi
 exec "$real" "$@"
@@ -132,7 +133,17 @@ s5a7_checks() {
   export PSQL="psql ${SUPABASE_DB_URL}"
   echo "--- STORY-001-upload.sh (the file, optimise, removal, three photos and viewer flows, with the device checks between them): REMOVED=${REMOVED} KEPT=${KEPT}"
   # the picker opens where the app last picked from: one real pick from Downloads first (our warm-up flow), so the protected flows start in Downloads
+  # everything the picker will be asked for is pushed BEFORE the warm-up, so the media index has it when needed (run 50888034526: a file pushed a few minutes later was not listed)
+  canary="cnry-${RANDOM}${RANDOM}" # short: the picker shortens a long name in the middle, and the flow taps the whole name
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-warmup.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx21-scanned-pdf-no-text-layer/report.pdf /sdcard/Download/fhr-fixture-scan.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx18-cover-summary-blank-removed-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-fixture-report.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/report.jpg /sdcard/Pictures/fhr-photo-1.jpg > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/dim-photo.jpg /sdcard/Pictures/fhr-photo-2.jpg > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/low-dpi.jpg /sdcard/Pictures/fhr-photo-3.jpg > /dev/null
+  sleep 5
   run_flow "STORY-001-picker-warmup" -e "WHO=${WHO}" -e "WARMUP_FILE=fhr-warmup.pdf" || echo "::warning title=Picker warm-up failed::STORY-001-picker-warmup did not finish; the upload flows may not find their files"
   PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
   if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
@@ -158,8 +169,6 @@ s5a7_checks() {
 
   # R4: a picked file whose display name is a unique canary; the name must not appear in the app's log.
   a7_seed seed-upload-roles
-  canary="cnry-${RANDOM}${RANDOM}" # short: the picker shortens a long name in the middle, and the flow taps the whole name
-  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
   adb logcat -c
   adb logcat -c
   run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
