@@ -12,7 +12,7 @@ export function WhoseCard({ rows, look: _look, onOpen }: { rows: EntryRow[]; loo
         {rows.map((r) => (
           <li key={r.profileId}>
             <a className="ec-person" data-testid={`ec-person-${r.profileId}`} href={`/emergency/${encodeURIComponent(r.profileId)}`} onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); onOpen(r.profileId); } }}>
-              <span className="ec-person-name">{r.name}{r.isYou ? ` ${t('family.list.you')}` : ''}</span>
+              <span className="ec-person-name">{[r.name, r.isYou ? t('family.list.you') : ''].filter(Boolean).join(' ')}</span>
               <span>{t('family.list.age', { age: r.age ?? '' })}</span>
             </a>
           </li>

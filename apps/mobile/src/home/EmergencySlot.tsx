@@ -5,9 +5,12 @@ import { useColors } from '../kit.tsx';
 
 /** S5-B3, STORY-051 AC1 and STORY-073 AC5: the Home entry "Emergency card", full width, outlined, 56 high in Standard and 64 in Calm (OD-023). With no `onOpen` (a build without the feature) it draws nothing. */
 export function EmergencySlot({ look = 'standard', onOpen }: { look?: 'standard' | 'calm'; onOpen?: () => void } = {}) {
+  return onOpen ? <EmergencyButton look={look} onOpen={onOpen} /> : null;
+}
+
+function EmergencyButton({ look, onOpen }: { look: 'standard' | 'calm'; onOpen: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
-  if (!onOpen) return null;
   const ty = look === 'calm' ? typeCalm.label : type.label;
   return (
     <Pressable

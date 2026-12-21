@@ -4,7 +4,7 @@ import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
 
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
-export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null>; tab: CalmTabName; online: boolean }) {
+export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null>; tab: CalmTabName; online: boolean; onOpenEmergency?: () => void }) {
   const { api, token: getToken } = p;
   const [state, setState] = useState<{ k: 'loading' } | { k: 'error' } | { k: 'ok'; role: RoleWord }>({ k: 'loading' });
   const load = useCallback(async () => {
@@ -26,7 +26,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
   const status = state.k === 'ok' ? 'empty' : state.k === 'error' && !p.online ? 'offline' : state.k;
   return (
     <CalmShell tab={p.tab} online={p.online}>
-      <CalmTab tab={p.tab} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+      <CalmTab tab={p.tab} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} onOpenEmergency={p.onOpenEmergency} />
     </CalmShell>
   );
 }

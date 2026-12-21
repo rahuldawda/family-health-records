@@ -28,7 +28,8 @@ import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
 import { portFromReturn, type GoogleReturn, type Intent } from './google-redirect.ts';
 import { DeleteAccountPage, PolicyPage } from './PublicPages.tsx';
-import { navigate, personIdOf, useRoute } from './router.ts';
+import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
+import { emergencyIdOf, navigate, personIdOf, useRoute } from './router.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 
@@ -339,7 +340,9 @@ export function App({ s }: { s: Services }) {
   // Calm: the three-tab shell replaces the Standard frame (STORY-073). Reports and Trends have no Standard page yet, so Standard shows Home for them.
   // Calm has no More, Family or Activity: an address to one of them opens Calm Home. Settings stays reachable from the top bar.
   const calmTab = route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'familyLeave' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
-  if (look.mode === 'calm' && calmTab) return <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} />;
+  if (route === 'emergency' || route === 'emergencyPerson') return <AppNav route={route} online={online}><EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} /></AppNav>;
+  const openEmergency = () => navigate('/emergency');
+  if (look.mode === 'calm' && calmTab) return <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} onOpenEmergency={openEmergency} />;
   // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.
   if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
@@ -353,7 +356,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <AppNav route={route} online={online}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={<UploadFlow />} /></AppNav>;
+  return <AppNav route={route} online={online}><HomeScreen onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={<UploadFlow />} /></AppNav>;
 }
 
 function FamilyLoadFailed() {

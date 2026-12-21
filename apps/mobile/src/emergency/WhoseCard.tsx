@@ -18,8 +18,10 @@ export function WhoseCard({ rows, look, onOpen, onBack }: { rows: EntryRow[]; lo
         <View testID="ec-whose">
           {rows.map((r) => {
             const age = t('family.list.age', { age: r.age ?? '' });
-            const name = r.isYou ? `${r.name} ${t('family.list.you')}` : r.name;
-            const label = r.available ? `${name}, ${age}` : `${name}, ${age}, ${t('emergency.availableOnline')}`;
+            const you = t('family.list.you');
+            const name = r.isYou ? [r.name, you].join(' ') : r.name;
+            const online = t('emergency.availableOnline');
+            const label = (r.available ? [name, age] : [name, age, online]).join(', ');
             return (
               <Pressable
                 key={r.profileId} testID={`ec-person-${r.profileId}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !r.available }} disabled={!r.available}
