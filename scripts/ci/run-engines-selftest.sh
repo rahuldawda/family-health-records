@@ -35,8 +35,14 @@ if [ "${rc}" -ne 0 ]; then
 fi
 
 kill "${LOGCAT_PID}" 2> /dev/null || true
-adb root
-adb wait-for-device
+# `adb root` restarts adbd: the device is "not found" for a few seconds (run 50737840485), so wait until a root shell answers.
+adb root || true
+rooted=0
+for _ in $(seq 1 30); do
+  if [ "$(adb shell id -u 2> /dev/null | tr -d '\r')" = "0" ]; then rooted=1; break; fi
+  sleep 2
+done
+[ "${rooted}" = "1" ] || { echo "::error::no root shell on the emulator after adb root"; exit 1; }
 adb pull "/data/data/${APP_ID}/files/engines-report.json" "${ENGINES_REPORT}"
 test -s "${ENGINES_REPORT}"
 echo "engines report pulled: $(wc -c < "${ENGINES_REPORT}") bytes"
