@@ -138,10 +138,11 @@ export function createEmergencyStore(p: StorePorts) {
     return handle;
   }
 
-  async function sync(cards: ServerCard[]): Promise<void> {
+  /** True when the copy was written; false when no copy is kept (SQLCipher is not active, or the write failed). */
+  async function sync(cards: ServerCard[]): Promise<boolean> {
     if (account === null) throw new Error('store_not_open');
     const handle = await openForWrite();
-    if (!handle) return;
+    if (!handle) return false;
     const syncedAt = p.now().toISOString();
     const rows = cards.map((c) => ({
       profile_id: c.profileId, profile_name: c.profileName, birth_date: c.birthDate, blood_group: c.row.blood_group,
@@ -150,7 +151,8 @@ export function createEmergencyStore(p: StorePorts) {
       updated_at: c.updatedAt, synced_at: syncedAt,
     }));
     for (const r of rows) if (Object.keys(r).length !== ALLOWED_COLUMNS.emergency_cards.length) throw new Error('store_schema');
-    try { await handle.replaceAll(rows); } catch { await storeDamaged(); }
+    try { await handle.replaceAll(rows); } catch { await storeDamaged(); return false; }
+    return true;
   }
 
   async function read(profileId: string): Promise<ReadResult> {

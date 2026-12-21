@@ -40,7 +40,9 @@ import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
-import { DELETE_PAGE_URL, backend, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, saf, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, backend, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
+import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
+import type { EmergencyStore } from './offline/emergency-store.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -105,6 +107,11 @@ export function AppRoot() {
   const [role, setRole] = useState<'owner' | 'caregiver' | 'member' | 'viewer' | undefined>(undefined);
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
   const keeping = useRef(false);
+  // S5-B3: the emergency card screens (EC-1, EC-2); `emergencyStore` is null until the no-backup folder is known (then there is no saved copy).
+  const [emergencyStore, setEmergencyStore] = useState<EmergencyStore | null>(null);
+  const [canDial, setCanDial] = useState(true);
+  const emergencyBack = useRef<(() => boolean) | null>(null);
+  useEffect(() => { let live = true; void offlineRuntime.then((rt) => { if (live && rt) setEmergencyStore(rt.store); }); return () => { live = false; }; }, []);
   // E2E build only: set by fhr-e2e://crash, thrown on the next render, so the outermost ErrorBoundary shows its screen (it is a fresh component after "Try again", so the crash is one shot).
   const [crash, setCrash] = useState<Error | null>(null);
   const exportBack = useRef<(() => boolean) | null>(null);
@@ -125,6 +132,12 @@ export function AppRoot() {
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
+  // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
+  const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
+    const rt = await offlineRuntime;
+    if (rt) await rt.session.end(reason, next); else next();
+  }, []);
+
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
   // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
   // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
@@ -137,10 +150,10 @@ export function AppRoot() {
         if (!r.ok) throw Object.assign(new Error('not read'), { status: r.status }); // the status lets a 401 or 403 reach the guard
         return r.state;
       },
-      signOut: async () => { await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('removed'); },
+      signOut: async () => { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('removed'); },
       now: () => new Date().toISOString(),
     });
-  }, [setIn]);
+  }, [setIn, endOffline]);
   const leaveInvite = useCallback(() => { setInvite(clearInvite); setJoinError(null); setJoinBusy(false); setScreen('signin'); }, []);
 
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
@@ -185,6 +198,9 @@ export function AppRoot() {
     setLookSetup(false); setLookOpen(false); setPick(null);
     setGate({ failed: false }); setDeletion(null); setScreen('gate');
     const token = await accessToken();
+    // The saved emergency cards: a pending wipe is finished, a different account's copy is wiped, before anything of the account is drawn (STORY-080 AC4, AC6).
+    const me = token ? accountIdFromToken(token) : null;
+    if (me) { const rt = await offlineRuntime; if (rt) await rt.session.start(me).catch(() => 'empty'); }
     // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
     const st = token ? await familyApi.deletionStatus(token) : null;
     const after = afterSignIn(st);
@@ -247,10 +263,11 @@ export function AppRoot() {
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }
+      // Any sign-out (a refresh that cannot be fixed included) wipes the saved cards first, and only then is the next screen drawn.
+      if (event === 'SIGNED_OUT') void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); });
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
-  }, [handleUrl, setIn, enterApp]);
+  }, [handleUrl, setIn, enterApp, endOffline]);
 
   // A look that was not saved (offline or a failed save) is sent again when the app comes back and every 15 seconds while it waits.
   useEffect(() => {
@@ -336,6 +353,7 @@ export function AppRoot() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
+      if (screen === 'emergencyWho') { if (!emergencyBack.current?.()) setScreen('home'); return true; }
       if (screen === 'settingsPrivacy' && deleteOpen) { setDeleteOpen(false); return true; }
       if (screen === 'settingsPrivacy' && exportScope) { if (!exportBack.current?.()) setExportScope(null); return true; } // a running export asks "Stop making your file?" first
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
@@ -396,6 +414,7 @@ export function AppRoot() {
   }
 
   async function signOut() {
+    await endOffline('sign_out');
     await supabase.auth.signOut({ scope: 'local' });
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
     setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
@@ -411,7 +430,8 @@ export function AppRoot() {
   }
 
   async function signInAgain() {
-    // The phone has no screen lock now: the lock cannot be answered. Wipe the session (there is no offline copy yet) and sign in afresh.
+    // The phone has no screen lock now: the lock cannot be answered. Wipe the saved cards and the session, and sign in afresh.
+    await endOffline('sign_out');
     await supabase.auth.signOut({ scope: 'local' });
     lock?.setEnabled(false);
     await lockPreference.save(false);
@@ -504,10 +524,12 @@ export function AppRoot() {
         onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onBack={() => setScreen('home')}
       />
     );
+  } else if (screen === 'emergencyWho') {
+    body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canDial={canDial} onCall={(url) => { void NativeLinking.openURL(url).catch(() => setCanDial(false)); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
   } else if (screen === 'settingsPrivacy') {
     body = deleteOpen ? (
       <DeleteFlow
-        family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={groupStore.clear}
+        family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={async () => { await groupStore.clear(); await endOffline('deletion_requested'); }}
         onDeleted={(r) => { setDeleteOpen(false); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
@@ -521,8 +543,8 @@ export function AppRoot() {
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
     body = look.mode === 'calm'
-      ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} />
-      : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+      ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />
+      : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>;
   }
 
   return (

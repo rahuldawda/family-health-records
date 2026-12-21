@@ -5,6 +5,7 @@ import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
 import type { DeletionStatus } from './account-deletion.ts';
+import type { EmergencyCardRow } from './insights/emergency-card.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
 
@@ -42,6 +43,9 @@ export interface WithdrawnProfile extends WithdrawalDates { profileId: string; c
 function datesOf(j: Record<string, unknown>): WithdrawalDates {
   return { undoUntil: str(j.undo_until), deleteBy: str(j.delete_by), backupsGoneBy: str(j.backups_gone_by) };
 }
+
+/** One row of `my_offline_emergency_cards()`. */
+export interface OfflineCardRow extends EmergencyCardRow { profile_id: string; profile_name: string; birth_date: string; updated_at: string }
 
 export function createFamilyApi(o: BackendOptions) {
   let end = o.url.length;
@@ -262,6 +266,20 @@ export function createFamilyApi(o: BackendOptions) {
       if (r.status === 0) return { ok: false, code: 'offline' };
       const m = str(r.json.message);
       return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
+    },
+    /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, anything else `failed`. Nothing of the card is put in an error. */
+    async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' }> {
+      const r = await get(`emergency_cards?select=blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at,updated_at&profile_id=eq.${encodeURIComponent(profileId)}`, accessToken);
+      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
+      if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
+      const row = r.json[0];
+      return { ok: true, row: isRecord(row) ? (row as unknown as EmergencyCardRow & { updated_at: string }) : null };
+    },
+    /** `my_offline_emergency_cards()` (S5-B3, security R4): exactly what this phone may keep: the caller's own card and the cards of the people they manage, with each person's name and birth date. The scope is the server's. */
+    async offlineEmergencyCards(accessToken: string): Promise<{ ok: true; cards: OfflineCardRow[] } | { ok: false; code: 'offline' | 'failed' }> {
+      const r = await post('rest/v1/rpc/my_offline_emergency_cards', accessToken, {});
+      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
+      return { ok: true, cards: Array.isArray(r.json) ? (r.json as unknown as OfflineCardRow[]) : [] };
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
