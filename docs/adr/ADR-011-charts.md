@@ -1,7 +1,7 @@
 # ADR-011: Charts on web and Android
 
-- **Status:** Proposed (drafted by the security-engineer for TL-12, 21 Dec 2026; the team lead owns and accepts ADRs. The react-developer and the
-  android-developer review the build side before acceptance)
+- **Status:** Accepted, option A (team lead, 21 Dec 2026). Drafted by the security-engineer for TL-12. The build side (react-developer,
+  android-developer) is checked in `chore/s5-deps-chart`, which must also list the transitive licences of `react-native-svg` (not verified here).
 - **Plan:** `docs/stories/SLICE5_6_PLAN.md` S5-B7 (TL-12). The dependency lands in `chore/s5-deps-chart` before S5-B7.
 - **Requirements it must meet:** `docs/design/mobile/trends.md` line 76 and `docs/design/web/slice5-6-addendum.md` line 115, both summarised here:
   - a pattern per line (solid, dashed, dotted, dash-dot) and a direct label at the end of each line;
@@ -48,7 +48,7 @@ supply-chain trap (plan review). Option A avoids Skia altogether.
 **Not checked:** the libraries' websites and GitHub repositories (not reachable from this session). Advisories: the npm bulk advisory endpoint was not
 queried for this draft; `chore/s5-deps-chart` runs `pnpm audit` on the exact pins (the CI gate does too).
 
-## Decision (proposed)
+## Decision
 **Option A: our own SVG renderer.**
 1. **Geometry in core.** `packages/core/src/insights/chart-geometry.ts` (Track B's folder) turns the S5-B6 series into plain shapes: points with x and
    y, the marker kind, the line pattern, band steps, label positions, hit rectangles, the year ticks and the scroll width. It is pure and unit-tested, with
