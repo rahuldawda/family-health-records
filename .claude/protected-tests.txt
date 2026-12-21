@@ -471,3 +471,4 @@ e2e/mobile/STORY-096-error-boundary.yaml
 
 # S5-0b release logging on Android (STORY-096, M-86-1)
 apps/mobile/test/STORY-096.release-logging.test.ts
+docs/testing/s5-protected-amendments/amend-096-release-logging-cast.mjs

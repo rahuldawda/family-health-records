@@ -44,7 +44,7 @@ describe('STORY-096 M-86-1 in a release build console.log, warn, error, debug an
   });
   it('STORY-096 not release: development keeps every method (the red box and the console are the developer\'s)', () => {
     const { c, o } = consoleLike(); silenceConsole(c as never, false);
-    for (const m of [...METHODS, 'info'] as const) { expect(c[m], m).toBe((o as Record<string, unknown>)[m]); c[m]!('x'); expect((o as Record<string, ReturnType<typeof vi.fn>>)[m]).toHaveBeenCalledWith('x'); }
+    for (const m of [...METHODS, 'info'] as const) { expect(c[m], m).toBe((o as Record<string, unknown>)[m]); c[m]!('x'); expect((o as unknown as Record<string, ReturnType<typeof vi.fn>>)[m]).toHaveBeenCalledWith('x'); }
   });
   it('STORY-096 silencing prints nothing itself', () => {
     const spies = (['log', 'warn', 'error', 'debug', 'info'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
