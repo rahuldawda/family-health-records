@@ -3,7 +3,7 @@
 // files/engines-report.json: codes, names and numbers only, never text of a file. The shape is documented in scripts/ci/check-engines-report.test.mjs. Every figure is an emulator figure.
 import type { AndroidEngines, PrepareResult } from './index.ts';
 import { bigFile, manyObjects } from './many-objects.ts';
-import { decodeBase64, encodeBase64 } from './base64.ts';
+import { decodeBase64, decodeBase64Async, encodeBase64 } from './base64.ts';
 import { countObjects, inflatesOverBudget } from './preflight.ts';
 import { createNativeEngines, native, nativeService } from './native.ts';
 
@@ -128,8 +128,19 @@ export async function runSelfTest(): Promise<EnginesReport> {
   const capPath = await native().createTemp(encodeBase64(bigFile(24)));
   // Where the 24 MB file's block comes from: each step the engines take before and inside the strip, one by one (the numbers are for the qa-lead; nothing here changes what prepare() does).
   const stages: Record<string, number> = {};
-  { meter.lap(); const raw = await native().readFile(capPath); stages.readFileBridge = meter.lap(); const bytes = decodeBase64(raw); stages.decodeBase64 = meter.lap();
-    await countObjects(bytes, 100_000); stages.countObjects = meter.lap(); await inflatesOverBudget(bytes, 50 * 1024 * 1024); stages.inflateProbe = meter.lap(); }
+  // A short pause after each step, so the block of that step is seen by the timer before the lap is read (a block only shows once the timer runs again).
+  const pause = (): Promise<void> => new Promise<void>((r) => setTimeout(r, 120));
+  const stage = async (name: string, work: () => unknown): Promise<void> => { meter.lap(); await work(); await pause(); stages[name] = meter.lap(); };
+  {
+    let raw = ''; let bytes: Uint8Array = new Uint8Array(0);
+    await stage('readFileBridge', async () => { raw = await native().readFile(capPath); });
+    await stage('decodeBase64Async', async () => { bytes = await decodeBase64Async(raw); });
+    await stage('countObjects', () => countObjects(bytes, 100_000));
+    await stage('inflateProbe', () => inflatesOverBudget(bytes, 50 * 1024 * 1024));
+    // What the strip itself does in one synchronous call on this much data (packages/core/src/pdf/strip.ts: `latin1` over the whole file, `input.slice()`): the same operations, timed here so the cause is a number.
+    await stage('stripLikeSliceCopy', () => bytes.slice());
+    await stage('stripLikeLatin1', () => { const parts: string[] = []; for (let k = 0; k < bytes.length; k += 16384) parts.push(String.fromCharCode(...bytes.subarray(k, Math.min(bytes.length, k + 16384)))); return parts.join('').length; });
+  }
   await native().startMemorySampling();
   meter.lap();
   const oom = await engines.prepare(capPath).then((r) => !r.ok && r.reason === 'too_large', () => true);
