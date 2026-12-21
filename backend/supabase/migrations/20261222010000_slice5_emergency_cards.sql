@@ -77,6 +77,8 @@ begin
     elsif new.contact_told_at is not null then new.contact_told_at := coalesce(old.contact_told_at, now());
     end if;
   end if;
+  -- no contact, no tick: clearing the contact clears the time of the tick too
+  if new.contact_name is null and new.contact_relationship is null and new.contact_phone is null then new.contact_told_at := null; end if;
   return new;
 end
 $$;
@@ -109,11 +111,13 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_uid uuid := (select auth.uid());
 begin
-  -- the saver is the one the guard stamped (the caller). A write with no saver (the table owner, a repair) is not an edit by anyone and leaves no entry.
-  if new.updated_by is null then return null; end if;
+  -- the actor is the signed-in caller, never a column the row carries: an automatic update (the key that clears created_by when an account is deleted) or a service-role write names nobody and leaves no entry
+  if v_uid is null then return null; end if;
   insert into public.activity_log (group_id, actor_account_id, action, profile_id)
-  select p.group_id, new.updated_by, 'emergency_edit', new.profile_id from public.profiles p where p.id = new.profile_id;
+  select p.group_id, v_uid, 'emergency_edit', new.profile_id from public.profiles p where p.id = new.profile_id;
   return null;
 end
 $$;
