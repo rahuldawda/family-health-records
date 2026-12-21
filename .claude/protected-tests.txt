@@ -414,6 +414,16 @@ docs/testing/s5-protected-amendments/amend-a2-units-bounds.mjs
 docs/testing/s5-protected-amendments/amend-001-report-fixtures.mjs
 docs/testing/s5-protected-amendments/amend-a3-dist-scan-parser.mjs
 docs/testing/s5-protected-amendments/amend-artefact-marker-canary.mjs
+
+# S5-A4 page removal and optimisation (STORY-006, 007, 015)
+packages/core/test/STORY-007.page-classifier.test.ts
+packages/core/test/STORY-006.optimise-verify.test.ts
+packages/core/test/STORY-006.optimise-size.test.ts
+packages/core/test/STORY-015.page-mapping.test.ts
+packages/core/test/golden/removal-harness.ts
+packages/core/test/golden/STORY-007.page-removal-keeps-values.test.ts
+packages/core/test/golden/STORY-007.page-removal-drops.test.ts
+packages/core/test/golden/STORY-006.optimise-text-layer.test.ts
 docs/testing/s5-protected-amendments/amend-artefact-markers-e2e-hooks.mjs
 
 # S5-B1 disclaimer footer (STORY-090)
@@ -435,3 +445,4 @@ docs/testing/s4/amend-s4-10-consent-again.mjs
 docs/testing/s4/amend-s4-10-c9-keys.mjs
 docs/testing/s4/amend-s4-10-time-managed.mjs
 docs/testing/s4/amend-s4-10-seed-backdate.mjs
+docs/testing/s5-protected-amendments/amend-001-csp-source.mjs
