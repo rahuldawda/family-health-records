@@ -16,7 +16,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, upload }: { onSignOut?: 
   }, [title]);
   return (
     <main className="home">
-      <h1 className="home-title" data-testid="home-title">{title}</h1>
+      <h1 className="home-title" data-testid="home-title" tabIndex={-1}>{title}</h1>
       <p className="home-tagline">{t('home.tagline')}</p>
       <ShowDoctorSlot />
       <SummarySlot />

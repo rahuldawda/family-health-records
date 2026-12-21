@@ -1,16 +1,23 @@
 import { Component, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { appErrorCode, logRenderFailure } from '@fhr/core';
-import { Body, Button, Screen, Title } from './kit.tsx';
+import { Body, Button, ScaleProvider, Screen, Title } from './kit.tsx';
+
+// The look of the app (Standard or Calm) lives in AppRoot, below this boundary; AppRoot tells it here so the error screen has the sizes of the look the person chose (design review of S5-0b).
+let scale: 'standard' | 'calm' = 'standard';
+export const setErrorScale = (s: 'standard' | 'calm'): void => { scale = s; };
 
 /** The screen after an error while drawing (STORY-096 AC4): one generic sentence, one code, a way to try again. It takes no error: nothing of the error can reach the screen. */
 export function ErrorFallback({ onRetry, code = 'render_error' }: { onRetry: () => void; code?: string }) {
   const { t } = useTranslation();
   return (
-    <Screen footer={<Button kind="primary" testID="error-retry" onPress={onRetry} label={t('common.tryAgain')} />}>
-      <Title testID="error-boundary">{t('common.errorBoundary')}</Title>
-      <Body testID="error-code" muted>{code}</Body>
-    </Screen>
+    <ScaleProvider scale={scale}>
+      <Screen footer={<Button kind="primary" testID="error-retry" onPress={onRetry} label={t('common.tryAgain')} />}>
+        <Title testID="error-boundary">{t('common.errorBoundary')}</Title>
+        <Body muted>{t('common.errorCodeLabel')}</Body>
+        <Body testID="error-code">{code}</Body>
+      </Screen>
+    </ScaleProvider>
   );
 }
 

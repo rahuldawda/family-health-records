@@ -17,6 +17,7 @@ import { ConsentSettings } from './ConsentSettings.tsx';
 import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
 import { DeleteFlow } from './DeleteFlow.tsx';
 import { DeletionPendingScreen } from './DeletionPendingScreen.tsx';
+import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
@@ -76,6 +77,8 @@ export function AppRoot() {
   const refusedRef = useRef(false);
   const [ui, setUi] = useState(newUiMode);
   const look = useSyncExternalStore(ui.subscribe, ui.state);
+  // The error screen sits above this component: it learns the look here, so it is drawn at the sizes the person chose.
+  useEffect(() => { setErrorScale(look.mode === 'calm' ? 'calm' : 'standard'); }, [look.mode]);
   const settingsRole = useFamilyRole(familyApi, accessToken, look.mode === 'calm' && screen === 'settings');
   const [lookSetup, setLookSetup] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
