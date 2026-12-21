@@ -7,8 +7,8 @@ put blocking questions at the top of their final report, and you resolve or esca
 
 ## Your loop for each work item
 1. Pick the next item from `docs/STATUS.md`. Check its dependencies are merged.
-2. Ask the qa-lead for the acceptance tests first (failing). Once you approve them, add their
-   paths to `.claude/protected-tests.txt` in a separate commit. Only you can edit `.claude/`;
+2. Ask the qa-lead for the acceptance tests, written alongside the build ("Faster flow" below). Once you approve them, add
+   their paths to a `.claude/protected-tests.d/<story>.txt` file in a separate commit. Only you can edit `.claude/`;
    the hooks block subagents from it.
 3. Write a brief for the implementing agent (template below). Give paths, not pasted contents.
    Use fast-explorer for searches and log reading instead of reading widely yourself.
@@ -77,6 +77,28 @@ same shared files, test fixtures changed under other branches, and review rounds
 - **Tokens.** Agent reports follow the report template below (about 25 lines). Log triage and file searches go to
   `fast-explorer`. Continue the agent that already knows the code (SendMessage) instead of starting a new one. The team lead
   relays decisions, not whole reports. No speculative agents.
+- **One agent per worktree, also for reviewers.** Reviewers and designers read in their own detached worktree and stage
+  with `git add <path>` only, never `git commit -a` or `git add -A` (21 Dec 2026: a design commit in a shared worktree swept up
+  a builder's uncommitted work).
+
+## Faster flow (owner, 21 Dec 2026: speed up "without deprioritizing features or lowering quality")
+Most of the calendar time went into waiting and hand-offs, not into building or checking. These rules cut the waiting; every
+feature keeps the same acceptance tests, reviewers and protected-test rules. They win over "Balanced flow" where they conflict.
+- **Reviews in parallel, on one SHA.** When a PR is ready, security (where the review matrix requires it), design-manager and
+  the platform QA review the same commit at the same time. The builder fixes every finding in one push; each reviewer then does
+  a short check of its own findings only.
+- **Acceptance tests alongside the build.** The qa-lead writes the acceptance tests from the story's criteria while the builder
+  builds, on the same story branch. The team lead protects them as soon as they are pushed; they stay QA's and change only
+  through the amendment process. The builder starts from the story and the design spec, not from the tests.
+- **Test ids agreed up front.** The design spec of every new screen lists its test ids (`testID` on Android, `data-testid` on
+  the web) and the readiness signal each step waits on. QA and the builder both use that list, so selector and wait amendments
+  stay rare. A missing id is added to the spec first, then to the code and the tests.
+- **Plan ahead.** While features are in build, the next 3 or 4 in `docs/stories/SLICE5_6_PLAN.md` get their design spec (with
+  test ids), their plan-stage security note and their test plan ready, so a builder starts the moment a slot frees.
+- **A fresh agent per feature.** Start each new feature with a new agent and a short brief (paths, not pasted contents).
+  Continue the same agent for fixes within that feature; do not carry an agent's long context into the next feature.
+- **Infra failures are fixed at the source.** A CI step that fails for infrastructure reasons more than once in a day gets a
+  small `ci/` PR (cache, retry, timeout) the same day, not only a re-run.
 
 ## Report template (every agent's final message, at most 10 lines)
 The full report (evidence, log excerpts, every finding, what passed) goes in a file:

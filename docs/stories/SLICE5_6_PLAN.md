@@ -123,8 +123,10 @@ Assigned in the planned global merge order (TL-8). If a PR merges out of this or
 | S4-8 (assumed) | `20261221080000`-`20261221049999` |
 | S4-10 (assumed) | `20261221050000`-`20261221059999` |
 | S5-B2 | `20261222010000`-`20261222019999` |
-| S5-A6 | `20261222030000`-`20261222029999` |
-| S5-B5 | `20261222030000`-`20261222039999` |
+| S5-A6 | `20261222020000`-`20261222029999` |
+| S5-B3 | `20261222030000`-`20261222030499` (taken by #92 on renumbering, 21 Dec 2026) |
+| S5-B4 | `20261222030500`-`20261222030999` (added 21 Dec 2026: the person choice is stored in the account) |
+| S5-B5 | `20261222031000`-`20261222039999` (starts above #92's `20261222030000` and S5-B4, 21 Dec 2026) |
 | S5-B6 | `20261222040000`-`20261222049999` |
 | S5-A10 | `20261222050000`-`20261222059999` |
 | slice 5 fixes | `20261222060000`-`20261222099999` |
@@ -155,7 +157,7 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 | **S5-A3** Document engines on the web, active content removed (M) | STORY-001 AC9, 10 (SR-42: PDF.js without eval, in a same-origin worker); STORY-006 AC8 (SR-40: JavaScript, embedded files and launch actions stripped first) | S5-0a, `chore/s5-deps-pdf` | `apps/web/src/engines/**` (PdfInspector, PageRasteriser, PdfEditor, Hasher adapters), `apps/web/vite.config.ts`, `apps/web/public/_headers` (worker-src), `packages/core/test/golden/STORY-006.optimise-strip-active-content.test.ts` | none | **ADR-010 draft** (TL-11): engines, licences, versions verified with URL and date, CSP change, SR-40 and SR-42 | none | TL-11 |
 | **S5-A4** Page removal and digital optimisation (M) | STORY-006 AC1, 3; STORY-007 AC1-5, 8; STORY-015 AC5 | S5-A2, S5-A3 | `extraction/{classify,removal,optimise,verify}.ts`, golden STORY-006 and STORY-007 files | none | none | none | none (removal thresholds come from golden runs; with none set, nothing is removed by signals, DOCUMENT_PIPELINE section 13) |
 | **S5-A5** Document engines on Android (M-L) | no story criterion of its own: the ADR-010 Android adapters (text layer, page rendering, page removal, hashing, active-content stripping) that S5-A7 tests through STORY-001 and STORY-006 | S5-A3, ADR-010 accepted | `apps/mobile/modules/fhr-pdf/**` (Kotlin, own Gradle files) | none | ADR-010 Android section: native library licence, 16 KB page support, temp files in app-private storage, no content in logs | none | TL-11; O3 for device numbers only |
-| **S5-A6** Add a report on the web (L) | STORY-001 AC2, 4, 5, 6, 7; STORY-006 AC5, 6, 9, 10; STORY-007 AC6; STORY-015 AC6; STORY-057 AC5; STORY-096 AC3 (upload flow) | S5-A4, S5-0b | `apps/web/src/upload/**`, `apps/web/src/pages/PageImage.tsx`, `packages/core/src/extraction/{upload-job,document}.ts`, `functions/create-upload/**` (body gains type, date, lab, doctor, page counts, labels, handwritten; size cap), `functions/complete-upload/**` if needed, `upload.json`, `AddReportFab` (web) | `20261222030000`+: `documents.labels` limited to the system list (TL-6) | **migration draft**; the new `create-upload` fields and their validation (no field value in any error), the cap value (TL-7), write order (pages and values while `uploading`, ADR-003 addendum M3), page text upload (OD-005), Blob URLs revoked | UP-1, UP-2, UP-5 to UP-9 (web) re-checked against OD-023 Standard sizes and the slice 4 shell; copy for "Not optimised", sizes before and after, the removed-pages note, a refused file (SR-40), no connection, viewer sees no upload control | TL-6, TL-7 |
+| **S5-A6** Add a report on the web (L) | STORY-001 AC2, 4, 5, 6, 7; STORY-006 AC5, 6, 9, 10; STORY-007 AC6; STORY-015 AC6; STORY-057 AC5; STORY-096 AC3 (upload flow) | S5-A4, S5-0b | `apps/web/src/upload/**`, `apps/web/src/pages/PageImage.tsx`, `packages/core/src/extraction/{upload-job,document}.ts`, `functions/create-upload/**` (body gains type, date, lab, doctor, page counts, labels, handwritten; size cap), `functions/complete-upload/**` if needed, `upload.json`, `AddReportFab` (web) | `20261222020000`+: `documents.labels` limited to the system list (TL-6) | **migration draft**; the new `create-upload` fields and their validation (no field value in any error), the cap value (TL-7), write order (pages and values while `uploading`, ADR-003 addendum M3), page text upload (OD-005), Blob URLs revoked | UP-1, UP-2, UP-5 to UP-9 (web) re-checked against OD-023 Standard sizes and the slice 4 shell; copy for "Not optimised", sizes before and after, the removed-pages note, a refused file (SR-40), no connection, viewer sees no upload control | TL-6, TL-7 |
 | **S5-A7** Add a report on Android (M) | STORY-001 AC1, 3, 8; STORY-006 AC4; STORY-007 AC7 | S5-A5, S5-A6 | `apps/mobile/src/upload/**`, `apps/mobile/src/pages/PageImage.tsx`, `AddReportFab` (Android), `apps/mobile/app.config.ts` if the picker needs it | none | FLAG_SECURE on the upload screens, picked-file URIs copied to app-private storage and deleted at job end | UP-1, UP-2, UP-5 to UP-9 (Android), same checks as S5-A6, Calm and Standard | none |
 | **S5-A8** Suggested type, date, person, lab and doctor (M) | STORY-008 AC1, 2, 3; STORY-011 AC1-7 | S5-A7 | `extraction/{doc-type,metadata}.ts`, `upload/**` confirm step (both apps), golden STORY-008 and STORY-011 files | none | patient-name matching stays on the device; no name in logs | UP-7 "suggested" marking; the "the report names someone else" notice (STORY-011 AC7) | none (A-Q12 date rule: clinical to confirm, not owner) |
 | **S5-A9** Duplicates before saving (M) | STORY-009 AC1-4, 6; STORY-010 AC1, 2, 5 | S5-A8 | `extraction/duplicates.ts`, `upload/**` (both apps) | none | the duplicate read (hashes are health data: never logged; TL-5) | UP-7 warning in the neutral style (upload-and-share review, finding 3), "Skip" and "Save anyway" | TL-5 |
@@ -199,3 +201,23 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 Proposed for slice 7 (TL-2): STORY-031, 032, 052, 053, 054, 055, 075, 076, 077, 079; STORY-080 AC1, 2, 4, 6; STORY-029 AC7; STORY-020 AC3;
 STORY-083 AC5, 6; STORY-084 AC4 (visit summary part); STORY-096 AC3 for the export flow. Each new UI PR above still runs axe on its own routes
 and keeps 48 dp targets, as the slice 2 to 4 PRs do.
+
+## Team lead decisions, 21 Dec 2026 (plan-ahead for S5-B4, S5-A8, S5-B6, S5-A10)
+- **S5-B4 stores the person choice in the account**, as the reviewed web addendum and calm-mode rulings say, and not in browser or
+  device storage. That needs a migration (range above). It follows the `ui_mode` pattern (`20261220180000_slice4_ui_mode.sql`):
+  clients cannot write `accounts`, so one setter function acts on the caller's own row only, and it accepts only a profile the
+  caller can see. pgTAP covers it. The "person gone" message is one nameless string (security plan note: the app cannot know a hidden
+  person's name after a reload without storing names). The plan row's "none" for migration and "browser storage" for security are superseded.
+- **S5-B6 rounding** (STORY-094 AC1, "rounded as the dictionary specifies"): `dictionary-v0.json` has no rounding rule yet.
+  The clinical-data-specialist adds a per-marker display precision before S5-B6 builds. Until then that criterion is held, not
+  guessed.
+- **S5-B6 shared UI tests:** `packages/ui` has no React test setup. The STORY-074 status rules get a shared spec in `packages/ui`,
+  and the markup tests live in `apps/web/test` and `apps/mobile/test`, with the story id in every name.
+- **S5-B6 (security plan note D1, D2):** chart data returns nothing for a profile without live consent (a child waiting for
+  approval, an adult whose consent is withdrawn), also to the owner and the creator. Chart data is read through a SECURITY INVOKER
+  function called by POST, not a view read with a GET, so marker codes stay out of URLs.
+- **S5-A10 (security plan note):** clients cannot change `labels` or `is_handwritten`. The server switch for auto-accepted values
+  (threat model P-M1) is built in this migration. A rejection is logged as `confirm`.
+- **S5-A10:** the qa-lead's recommendations in `docs/testing/s5/S5-A10.md` on editing trashed or purging documents, status
+  transitions, `labels` and `taken_on` stand, unless the security plan note `docs/security/S5-A10-plan.md` says otherwise.
+- **S5-A8 fixtures:** the clinical-data-specialist adds synthetic fixtures with type "other" and with three different dates.

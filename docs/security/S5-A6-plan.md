@@ -16,7 +16,7 @@ Every item is a MUST the qa-lead can test; together they block the merge. I read
 | `complete-upload` checks existence, size, type, magic bytes and SHA-256 of the stored object before `ready`, and holds the whole object in memory to hash it | `functions/complete-upload/index.ts` | read |
 | The duplicate check in `create-upload` is a PostgREST **GET** whose URL holds both hashes: `documents?...&or=(sha256.eq.<hash>,source_sha256.eq.<hash>)` | `functions/create-upload/index.ts` | read; it matters for R6 |
 | `documents.labels` today: `text[]`, at most 20 entries and 500 characters in all; `is_handwritten boolean` exists as its own column | slice 4 documents migration | read |
-| Migration slot: S5-B3 took `20261222030000`, inside the range the plan gave S5-A6 (`20261222030000`-`20261222029999`) | `docs/stories/SLICE5_6_PLAN.md`, team lead | as briefed |
+| Migration slot: S5-B3 took `20261222020000`, inside the range the plan gave S5-A6 (`20261222020000`-`20261222029999`) | `docs/stories/SLICE5_6_PLAN.md`, team lead | as briefed |
 | Supabase Edge Function memory and wall-time limits on the free plan | supabase.com, not reachable from this session | **UNVERIFIED**: R3.4 needs the backend-engineer to check it, with URL and date |
 
 ## R1. The migration (MUST; TL-6)
