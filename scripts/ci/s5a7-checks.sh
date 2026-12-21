@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# S5-A7 (STORY-001, STORY-006, STORY-007, security S5-A7 R1 to R8): the Android upload flows and device checks in the `android` job. Sourced by run-maestro.sh (defines functions only; it uses
+# run_flow, dump_diagnostics, redact_link_line, APP_ID and MAESTRO_OUT from there). Contract: docs/testing/s5/S5-A7.md. The protected flows and scripts are run as they are: only the
+# harness around them is here (env, seed, the shims they need, the kill-mid-job step and the lock-across-the-picker flow, which are ours: e2e/mobile/STORY-001-upload-killed-midjob.yaml and
+# STORY-001-lock-across-picker.yaml).
+
+# Each seed of e2e/support/seed-s5a.ts prints NAME=value lines; a7_seed exports the ones the flows need.
+a7_seed() {
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in WHO | VIEWER | PERSON_ID | OWNER_PROFILE) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-s5a.ts "$1")
+}
+
+# The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis emulator image has `su`, so a
+# shim `adb` first in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg> (the real run-as is the fallback). The scripts are not changed.
+a7_adb_shim() {
+  local real dir bt
+  real="$(command -v adb)"
+  dir="${RUNNER_TEMP:-/tmp}/a7-adb-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/adb" << 'SHIM'
+#!/bin/sh
+real="__REAL_ADB__"
+if { [ "$1" = shell ] || [ "$1" = exec-out ]; } && [ "$2" = run-as ] && "$real" shell "su 0 id" 2> /dev/null | grep -q 'uid=0'; then
+  mode="$1"; pkg="$3"; shift 3
+  cmd="cd /data/data/$pkg &&"
+  for a in "$@"; do cmd="$cmd '$a'"; done
+  exec "$real" "$mode" "su 0 sh -c \"$cmd\""
+fi
+exec "$real" "$@"
+SHIM
+  sed -i "s|__REAL_ADB__|${real}|" "${dir}/adb"
+  chmod +x "${dir}/adb"
+  echo "${dir}"
+}
+
+# A `maestro` shim for the driver script (STORY-001-upload.sh calls `maestro test` itself): it adds JUnit output and --debug-output, and on a failure runs dump_diagnostics
+# (exported by a7_checks), so a failure shows where the flow stopped. A call that already has --debug-output passes through.
+a7_maestro_shim() {
+  local real dir
+  real="$(command -v maestro)"
+  dir="${RUNNER_TEMP:-/tmp}/a7-maestro-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/maestro" << 'SHIM'
+#!/usr/bin/env bash
+real="__REAL_MAESTRO__"
+case " $* " in *" --debug-output "*) exec "${real}" "$@" ;; esac
+[ "${1:-}" = test ] || exec "${real}" "$@"
+shift
+name=""
+for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; done
+[ -n "${name}" ] || exec "${real}" test "$@"
+rc=0
+timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
+if [ "${rc}" -ne 0 ]; then dump_diagnostics "${name}"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+exit "${rc}"
+SHIM
+  sed -i "s|__REAL_MAESTRO__|${real}|" "${dir}/maestro"
+  chmod +x "${dir}/maestro"
+  echo "${dir}"
+}
+
+# The sizes line of STORY-006-optimise: "Made smaller: <size> to <size>." with MB (one decimal) or KB. The harness cannot know the stored size before the flow runs, so the pattern fixes the words
+# and the shape of both sizes and leaves the numbers to the app; the flow asserts the line before saving, from the fixture of fx21 (about 472 KB).
+a7_sizes_regex() { printf '%s' 'Made smaller: [0-9.,]+ (KB|MB) to [0-9.,]+ (KB|MB)\.'; }
+
+# "Removed" and "kept" pages of fx18 come from its expected.json (pages with must_keep false, and true).
+a7_page_counts() { # prints REMOVED then KEPT
+  node -e '
+    const d = JSON.parse(require("fs").readFileSync("fixtures/reports/fx18-cover-summary-blank-removed-digital/expected.json", "utf8"));
+    const keep = d.pages.filter((p) => p.must_keep).length;
+    console.log(d.pages.length - keep); console.log(keep);'
+}
+
+s5a7_checks() {
+  local failed="" pkg="${APP_ID}" ashim mshim counts left t0 i
+  if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
+    echo "::notice title=S5-A7 flows skipped::apps/mobile/src/upload or e2e/mobile/STORY-001-upload.sh is not in this tree; nothing to run."
+    return 0
+  fi
+  export FLOW_TIMEOUT=240
+  ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
+  export -f dump_diagnostics redact_link_line
+  export MAESTRO_OUT
+  echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
+  a7_seed seed-upload-roles
+  mapfile -t counts < <(a7_page_counts)
+  export REMOVED="${counts[0]}" KEPT="${counts[1]}" SIZES; SIZES="$(a7_sizes_regex)"
+  export PSQL="psql ${SUPABASE_DB_URL}"
+  echo "--- STORY-001-upload.sh (the file, optimise, removal, three photos and viewer flows, with the device checks between them): REMOVED=${REMOVED} KEPT=${KEPT}"
+  PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
+
+  # R3: kill the app in the middle of a job. The flow picks a file and stops on the review screen, so a copy sits in files/inbox. Then am force-stop, relaunch, and the inbox is empty at the moment
+  # Home is first drawn (the app sweeps the inbox at start, before Home).
+  a7_seed seed-upload-roles
+  adb shell settings put global window_animation_scale 0 > /dev/null 2>&1 || true
+  run_flow "STORY-001-upload-killed-midjob" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" || failed="${failed} killed-midjob-flow"
+  left="$(PATH="${ashim}:${PATH}" adb shell run-as "${pkg}" ls files/inbox 2> /dev/null | tr -d '\r' | wc -l | tr -d ' ')"
+  echo "files/inbox entries before the kill: ${left} (the job was under way: expected 1 or more)"
+  [ "${left:-0}" -ge 1 ] || failed="${failed} killed-midjob-no-copy-before-kill"
+  adb shell am force-stop "${pkg}"
+  adb shell monkey -p "${pkg}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
+  t0=$SECONDS; i=0
+  until adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 && adb shell cat /sdcard/ui.xml 2> /dev/null | grep -q 'resource-id="home-title"'; do
+    i=$((i + 1)); [ "${i}" -lt 40 ] || break; sleep 0.5
+  done
+  echo "Home drawn after $((SECONDS - t0)) s (polls: ${i}); checking the inbox now"
+  PATH="${ashim}:${PATH}" sh e2e/mobile/STORY-001-upload-device-checks.sh inbox || failed="${failed} killed-midjob-inbox"
+
+  # R7.2: the app lock across the picker (the E2E build locks after 5 s in the background, apps/mobile/src/lock-timeout.ts; needs S5-B3).
+  if [ -f apps/mobile/src/lock-timeout.ts ]; then
+    a7_seed seed-upload-roles
+    adb shell locksettings set-pin 1234
+    run_flow "STORY-001-lock-across-picker" -e "WHO=${WHO}" || failed="${failed} lock-across-picker"
+    adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  else
+    echo "::notice title=S5-A7 lock across the picker skipped::apps/mobile/src/lock-timeout.ts (the E2E lock time of S5-B3) is not in this tree."
+  fi
+  export FLOW_TIMEOUT=120
+  bash scripts/ci/timing.sh mark "S5-A7 flows and device checks"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-A7 checks failed::${failed}"
+    return 1
+  fi
+}

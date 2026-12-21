@@ -1,0 +1,41 @@
+# STORY-001 and security S5-A7 R3 (Android), the first half of the kill-mid-job check: the owner picks a fixture PDF and stops on the review screen, so a copy of it sits in files/inbox and the job is
+# unfinished. The harness (scripts/ci/s5a7-checks.sh) then runs `am force-stop`, relaunches the app and checks that files/inbox is empty at the moment Home is first drawn.
+# Harness: the fixture PDF was pushed to /sdcard/Download/fhr-fixture-report.pdf by STORY-001-upload.sh. Env: WHO = the owner's stand-in identity, PERSON_ID = the person it is for.
+appId: dev.fhr.app
+name: STORY-001 upload, stopped at the review screen
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: add-report
+- extendedWaitUntil:
+    visible:
+      id: upload-sheet
+    timeout: 10000
+- tapOn:
+    id: upload-choose-file
+- runFlow:
+    when:
+      notVisible: "fhr-fixture-report.pdf"
+    commands:
+      - tapOn: "Downloads"
+- tapOn: "fhr-fixture-report.pdf"
+- runFlow:
+    when:
+      visible:
+        id: upload-continue
+    commands:
+      - tapOn:
+          id: upload-person-${PERSON_ID}
+      - tapOn:
+          id: upload-continue
+# the review screen is up and nothing is saved: the copy is in the inbox
+- extendedWaitUntil:
+    visible:
+      id: upload-save
+    timeout: 60000
