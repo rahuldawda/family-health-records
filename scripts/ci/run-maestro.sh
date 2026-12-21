@@ -331,10 +331,10 @@ logcat_proof() {
   n="$(wc -l < "${f}" | tr -d ' ')"
   echo "logcat proof (M-86-1): ${n} log lines, app process id(s): ${pids:-none}"
   # The app's own code-only line that says how many release-logging seams it installed (4 = all). Printed as it is: it holds a code and a count, no text.
-  echo "release_logging_installed lines from the app's process:"
+  echo "release_logging_installed / release_logging_degraded lines from the app's process:"
   # shellcheck disable=SC2086
-  grep -E 'release_logging_installed' "${f}" | awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok)' \
-    | sed -E 's/^.*(release_logging_installed[^}]*\}?).*$/\1/' | cut -c1-200 | head -n 5 || true
+  grep -E 'release_logging_(installed|degraded)' "${f}" | awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok)' \
+    | sed -E 's/^.*(release_logging_(installed|degraded)[^}]*\}?).*$/\1/' | cut -c1-200 | head -n 12 || true
   # shellcheck disable=SC2086
   logcat_leaks "${f}" ${pids} || rc=$?
   rm -f "${f}"
