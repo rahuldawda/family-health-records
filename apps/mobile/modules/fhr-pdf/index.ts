@@ -3,7 +3,8 @@
 //   - The SR-40 strip (`@fhr/core/pdf`, the same code as the web, in Hermes) runs on the app's OWN copy of the file; its output is what is stored. The service is asked only about temporary copies
 //     (the source and the exact bytes the strip returns), and what it says (page count, text) is compared by the strip; the JS scans of the strip decide on active content.
 // This file is plain TypeScript with no native import, so it runs under Vitest and is type-checked with the Node-side tests (Expo's global types must not reach them); native.ts wires it to the native module.
-import { stripActiveContent, type Inspect, type Limits, type StripReason } from '@fhr/core/pdf';
+import { DEFAULT_LIMITS, stripActiveContent, type Inspect, type Limits, type StripReason } from '@fhr/core/pdf';
+import { countObjects } from './preflight.ts';
 
 /** A character as PDFium reports it: points, origin BOTTOM-left. */
 export interface PdfiumChar { c: string; left: number; right: number; bottom: number; top: number }
@@ -102,6 +103,9 @@ export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
     async prepare(path, opts = {}) {
       let source: Uint8Array;
       try { source = await deps.readFile(path); } catch { return { ok: false, reason: 'unreadable' }; }
+      // Before pdf-lib parses anything: too many objects is refused here, fast, with the web's code (parsing 100,500 objects in Hermes held the JavaScript thread for 15 s).
+      const objects = await countObjects(source, opts.limits?.maxObjects ?? DEFAULT_LIMITS.maxObjects);
+      if (objects.over) return { ok: false, reason: 'too_many_objects' };
       let calls = 0; let firstFault: { code: FaultCode; call: number } | null = null;
       // The service cannot see active content (the binding has no such call); the strip's own scans decide, so these two are fixed.
       const inspect: Inspect = async (bytes) => {

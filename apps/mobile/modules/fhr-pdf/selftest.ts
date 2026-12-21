@@ -16,6 +16,8 @@ export interface EnginesReport {
   timing: { fivePageMs: number | null; twoHundredPageMs: number | null; capFiresMs: number | null; longestJsBlockMs: number; anr: boolean };
   memory: { capFilePssIncreaseMb: number | null; oom: boolean; lowMemoryKill: boolean };
   caps: { name: string; refused: boolean; ms: number; appAlive: boolean; stored: boolean }[];
+  /** Longest JavaScript-thread block per fixture (ms), for the bound the qa-lead sets. */
+  blocksMs: Record<string, number>;
 }
 
 const FORBIDDEN = ['JS', 'JavaScript', 'Launch', 'OpenAction', 'EmbeddedFile', 'EmbeddedFiles', 'FileAttachment', 'Filespec', 'AA', 'RichMedia', 'SubmitForm', 'ImportData', 'GoToR', 'Metadata'];
@@ -35,11 +37,11 @@ async function pageKeysOf(bytes: Uint8Array): Promise<string[]> {
   return [...keys].sort();
 }
 
-/** Longest stretch the JavaScript thread did not run a 50 ms timer: how long a strip blocks it. */
-function watchJsBlocks(): () => number {
-  let longest = 0; let last = now();
-  const id = setInterval(() => { const t = now(); longest = Math.max(longest, t - last - 50); last = t; }, 50);
-  return () => { clearInterval(id); return Math.round(Math.max(0, longest)); };
+/** Longest stretch the JavaScript thread did not run a 50 ms timer: how long a strip blocks it. `lap()` gives the longest since the previous lap (one figure per fixture); `stop()` the longest of the whole run. */
+function meterJsBlocks(): { lap(): number; stop(): number } {
+  let lapLongest = 0; let all = 0; let last = now();
+  const id = setInterval(() => { const t = now(); const gap = Math.max(0, t - last - 50); lapLongest = Math.max(lapLongest, gap); all = Math.max(all, gap); last = t; }, 50);
+  return { lap: () => { const v = lapLongest; lapLongest = 0; return Math.round(v); }, stop: () => { clearInterval(id); return Math.round(all); } };
 }
 
 /** Where the run is, written to the report file as it goes: if a stage hangs, the CI step prints this file and the stage is known. Stage names and numbers only. */
@@ -52,7 +54,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   const info = await native().deviceInfo();
   await mark('device info read');
   const engines: AndroidEngines = createNativeEngines(60_000);
-  const stopBlocks = watchJsBlocks();
+  const meter = meterJsBlocks(); const blocksMs: Record<string, number> = {};
 
   const withFile = async <T>(bytes: Uint8Array, fn: (path: string) => Promise<T>): Promise<T> => {
     const path = await native().createTemp(encodeBase64(bytes));
@@ -87,7 +89,8 @@ export async function runSelfTest(): Promise<EnginesReport> {
   // H2: the decision of the engines for every fixture of engine-decisions.mjs, with what the output holds.
   const fixtures: FixtureEntry[] = [];
   const run = async (name: string, bytes: Uint8Array, keepPages?: number[], limits?: { timeoutMs?: number }): Promise<{ r: PrepareResult; ms: number }> => {
-    const t0 = now(); const r = await withFile(bytes, (path) => engines.prepare(path, { keepPages, limits })); return { r, ms: Math.round(now() - t0) };
+    meter.lap(); const t0 = now(); const r = await withFile(bytes, (path) => engines.prepare(path, { keepPages, limits })); const ms = Math.round(now() - t0);
+    blocksMs[name] = Math.max(blocksMs[name] ?? 0, meter.lap()); return { r, ms };
   };
   const names = [...Object.keys(FIXTURES_B64).filter((n) => !n.startsWith('timing-')), 'many-objects'];
   for (const name of names) {
@@ -130,9 +133,9 @@ export async function runSelfTest(): Promise<EnginesReport> {
   const report: EnginesReport = {
     runtime: { engine: (globalThis as { HermesInternal?: unknown }).HermesInternal !== undefined ? 'hermes' : 'other', build: __DEV__ ? 'debug' : 'release', device: info.emulator ? 'emulator' : 'device', abi: info.abi },
     smoke: [smoke], h1, fixtures,
-    timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: stopBlocks(), anr: health.anr },
+    timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: meter.stop(), anr: health.anr },
     memory: { capFilePssIncreaseMb: Math.round((mem.peakMb - mem.baseMb) * 10) / 10, oom, lowMemoryKill: health.lowMemory },
-    caps,
+    caps, blocksMs,
   };
   await native().writeReport(JSON.stringify(report));
   return report;

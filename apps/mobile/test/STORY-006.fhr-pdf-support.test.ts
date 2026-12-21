@@ -63,3 +63,15 @@ describe('STORY-006 the self-test marker of the native module (security review o
     expect(kt).toMatch(/AsyncFunction\("readFile"\)[\s\S]{0,400}mayRead\(path\)/); expect(kt).toContain('32 * 1024 * 1024');
   });
 });
+
+describe('STORY-006 the object preflight (before pdf-lib parses)', () => {
+  it('STORY-006 it counts N G obj headers, not endobj, and stops over the limit; the web code for the same file is too_many_objects', async () => {
+    const { countObjects } = await import('../modules/fhr-pdf/preflight.ts');
+    expect((await countObjects(manyObjects(50), 1000))).toEqual({ count: 53, over: false });
+    expect((await countObjects(manyObjects(100_500), 100_000)).over).toBe(true);
+    expect((await countObjects(manyObjects(97), 100)).over).toBe(false); // 100 objects exactly is within the limit
+    expect((await countObjects(manyObjects(98), 100)).over).toBe(true);
+    expect((await countObjects(new Uint8Array(0), 10))).toEqual({ count: 0, over: false });
+    expect((await countObjects(manyObjects(500), 100_000, 64)).count).toBe(503); // chunk edges do not lose or double a header
+  });
+});
