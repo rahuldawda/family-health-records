@@ -13,16 +13,17 @@ export type PersonTab = 'home' | 'reports' | 'trends';
 export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both' }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
-  if (st.status !== 'ready') return null;
-  const r = choice.resolve(tab);
-  const name = st.people.find((x) => x.id === r.personId);
-  // The live region stays mounted and the message is put into it, so it is announced.
+  // The live region is mounted before the people have loaded and stays mounted, so the message is inserted into an existing region and announced.
+  const ready = st.status === 'ready';
   const notices = (
     <div className="whose-notices" role="status" aria-live="polite">
-      {st.notSaved ? <WhoseNotSaved /> : null}
-      {st.goneNotice ? <WhoseGone onDismiss={() => choice.dismissGone()} /> : null}
+      {ready && st.notSaved ? <WhoseNotSaved /> : null}
+      {ready && st.goneNotice ? <WhoseGone onDismiss={() => choice.dismissGone()} /> : null}
     </div>
   );
+  if (!ready) return part === 'button' ? null : notices;
+  const r = choice.resolve(tab);
+  const name = st.people.find((x) => x.id === r.personId);
   if (part === 'notices') return notices;
   const hasButton = showPersonButton(st.people) && (name || r.everyone);
   const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
