@@ -152,3 +152,6 @@ pnpm --filter @fhr/backend test:int
 bash scripts/ci/minio.sh stop
 ```
 The functions' S3 settings are `R2_*` and `B2_DOCS_*` names from ADR-004 plus `R2_S3_ENDPOINT` and `R2_REGION` (endpoint and region override for the stand-in). 
+## complete-upload hashes as a stream (S5-A6)
+`complete-upload` reads the stored object in chunks and feeds an incremental SHA-256 (`functions/_shared/sha256.ts`, a small dependency-free implementation checked against node's crypto: `node:crypto` needs `@types/node` downloaded and `jsr:@std/crypto@1.1.0` needs jsr.io at function start, and neither was reachable from the build host). Memory stays bounded whatever the file size, and the read stops as soon as it passes `MAX_UPLOAD_BYTES` or the recorded size (`_shared/stream-hash.ts`). The Edge Function memory limit of the hosted free plan is UNVERIFIED (supabase.com was not reachable from the build session), and streaming makes it moot for this step. `COMPLETE_HASH_MAX_BYTES` stays as a second ceiling.
+The CPU time of the hosted free plan for hashing 64 MiB in JavaScript is also UNVERIFIED; if it is too tight, lower `COMPLETE_HASH_MAX_BYTES`.

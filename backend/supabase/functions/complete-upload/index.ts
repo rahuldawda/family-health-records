@@ -1,13 +1,17 @@
 // ADR-004 decision 2.6, STORY-063: finish an upload. Body exactly {document_id}; the account is the verified session. The document is read with the caller's JWT (404 if row-level
 // security returns nothing), the caller must be allowed to write for its profile (403), and the object is checked in the provider RECORDED ON THE ROW before the row becomes
 // `ready`: it must exist, its size must equal `size_bytes`, its type must equal `mime_type`, and its SHA-256 must equal `sha256`. Any difference is 409 {upload_invalid} and the row stays
-// `uploading` (the nightly expiry removes it and the object). Objects over COMPLETE_HASH_MAX_BYTES (default 64 MiB) cannot be hashed here and are refused the same way.
+// `uploading` (the nightly expiry removes it and the object). The object is hashed as a stream; one over COMPLETE_HASH_MAX_BYTES (default 64 MiB) or the upload cap is refused the same way.
 // A provider that cannot be reached is 503 {try_again_later}. Idempotent: a `ready` document answers {status:'ready'}. Codes only; nothing is logged.
 import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
 import { asUser, isProvider, link, settings, StorageConfigError } from '../_shared/storage.ts';
 import { withErrorBoundary } from '../_shared/errors.ts';
+import { hashStream, type Digest } from '../_shared/stream-hash.ts';
+// Incremental SHA-256 (`_shared/sha256.ts`, checked against node's crypto in the tests): `update` takes one chunk at a time, so the object is never held whole in memory.
+// Nothing is downloaded at function start: node:crypto pulls @types/node and jsr:@std/crypto pulls jsr.io, and neither is reachable from every build host.
+import { Sha256 } from '../_shared/sha256.ts';
 
-const hex = (b: ArrayBuffer): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+const sha256: Digest = async (chunks) => { const h = new Sha256(); for await (const c of chunks) h.update(c); return h.digest(); };
 
 /** The first bytes a file of each allowed type starts with (security review L3). A mismatch is the same 409 as a wrong hash. */
 function startsLike(mime: string, b: Uint8Array): boolean {
@@ -49,10 +53,10 @@ Deno.serve(withErrorBoundary(authedPost(async (_userId, req) => {
     const obj = await fetch(await link(doc.storage_provider, 'GET', doc.object_key, cfg.ttl));
     if (obj.status === 404) return fail(409, 'upload_invalid');
     if (!obj.ok) return fail(503, 'try_again_later');
-    if (Number(obj.headers.get('content-length')) !== sizeNow) return fail(409, 'upload_invalid'); // checked before the body is held in memory (security review I5)
-    const bytes = await obj.arrayBuffer();
-    if (bytes.byteLength !== Number(doc.size_bytes) || !startsLike(doc.mime_type, new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength)))
-        || hex(await crypto.subtle.digest('SHA-256', bytes)) !== doc.sha256) return fail(409, 'upload_invalid');
+    if (Number(obj.headers.get('content-length')) !== sizeNow) return fail(409, 'upload_invalid'); // checked before the body is read (security review I5)
+    // streamed: the bytes are hashed chunk by chunk and the read stops past the cap or the recorded size (so the memory used does not depend on the file's size)
+    const h = await hashStream(obj.body, { maxBytes: cfg.maxUploadBytes, expectedBytes: Number(doc.size_bytes) }, sha256);
+    if (!h.ok || !startsLike(doc.mime_type, h.head) || h.hex !== doc.sha256) return fail(409, 'upload_invalid');
   } catch {
     return fail(503, 'try_again_later');
   }

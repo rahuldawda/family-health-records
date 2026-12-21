@@ -1,0 +1,2 @@
+# amendment script amend-a6-upload-ids.mjs
+docs/testing/s5-protected-amendments/amend-a6-upload-ids.mjs

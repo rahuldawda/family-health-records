@@ -293,3 +293,30 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .ec-whose--calm .ec-person-name { font-size: var(--text-calm-title-size, 1.5rem); }
 .ec-initial { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: var(--color-primary-container, #e0e0ff); color: var(--color-on-primary-container, inherit); font-weight: 700; }
 .ec-person-text { display: flex; flex-direction: column; }
+/* S5-A6 "Add a report": level-2 pages with no app navigation; Standard buttons are the main size 56 and text buttons 48, Calm 64 (OD-023) */
+.upload-save { min-height: var(--size-target-main); }
+.upload-choose-another { min-height: var(--size-target-main); }
+.upload-text-button { min-height: var(--size-target); }
+.upload-save--calm { min-height: var(--size-target-calm); }
+.upload-text-button--calm { min-height: var(--size-target-calm); }
+.upload-page .upload-line { margin: var(--space-3) 0; overflow-wrap: break-word; }
+.upload-refused-head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.upload-refused-title { margin: 0 0 var(--space-3); color: var(--color-error); }
+.upload-refused-title:focus { outline: none; }
+.upload-open { margin-top: var(--space-4); }
+.upload-rows { list-style: none; margin: 0; padding: 0; }
+.upload-row { display: flex; flex-direction: column; align-items: flex-start; width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-2); font: inherit; text-align: start; color: var(--color-on-surface); background: transparent; border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); cursor: pointer; }
+.upload-row-main { border-color: var(--color-primary); background: var(--color-primary-container); }
+.upload-row .note { margin: 0; }
+.upload-dialog { box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); max-width: 32rem; max-height: calc(100% - 2 * var(--space-4)); overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-on-surface); }
+.upload-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+.upload-dropzone { display: none; box-sizing: border-box; min-height: 12rem; margin: var(--space-4) 0; padding: var(--space-4); border: 2px dashed var(--color-outline); border-radius: var(--radius-md); text-align: center; }
+.upload-dropzone--over { border-color: var(--color-primary); }
+@media (min-width: 80rem) { .upload-dropzone { display: block; } }
+.upload-people { list-style: none; margin: var(--space-3) 0; padding: 0; }
+.upload-person { display: flex; align-items: center; gap: var(--space-3); min-height: 72px; padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); }
+.upload-person input { width: 1.5rem; height: 1.5rem; flex: none; }
+.upload-person-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
+.page-image { max-width: 100%; }
+.page-image img { display: block; max-width: none; }
+.page-highlight { box-sizing: border-box; background: transparent; }

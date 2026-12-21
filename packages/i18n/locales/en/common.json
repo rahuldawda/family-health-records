@@ -25,5 +25,10 @@
     "offlineBanner": "Offline. This page needs a connection.",
     "loadFailed": "We could not load this. Try again.",
     "offlineBannerPhone": "Offline. Showing what is saved on this phone."
+  },
+  "document": {
+    "updateApp": "This report was saved with a newer version of the app. Update the app, then open the report again.",
+    "updateAppWeb": "This report was saved with a newer version of the app. Reload this page to get the newest version, then open the report again.",
+    "reload": "Reload page"
   }
 }

@@ -17,6 +17,8 @@ NETWORK="${FHR_MINIO_NETWORK:-supabase_network_family-health-records}"
 LOCAL_TAG="fhr-minio:pinned"
 R2_BUCKET_NAME="fhr-test-r2-docs"; B2_BUCKET_NAME="fhr-test-b2-docs"; BACKUPS_BUCKET_NAME="fhr-test-backups"
 THRESHOLD_BYTES="${FHR_R2_ROUTING_THRESHOLD_BYTES:-5000000}"; TTL_SECONDS=3
+# The upload cap of the tests: PROVISIONAL, the engines' input limit (packages/core/src/pdf/limits.ts maxInputBytes, 64 MiB; TL-7 decides the real one). Not pinned by any test.
+MAX_UPLOAD_BYTES_VALUE="${FHR_MAX_UPLOAD_BYTES:-67108864}"
 say() { printf '[minio] %s\n' "$*"; }
 die() { printf '::error title=MinIO::%s\n' "$*" >&2; exit 1; }
 
@@ -80,8 +82,8 @@ case "${cmd}" in
       { printf 'R2_ACCOUNT_ID=minio-local\nR2_S3_ENDPOINT=%s\nR2_REGION=us-east-1\nR2_ACCESS_KEY_ID=%s\nR2_SECRET_ACCESS_KEY=%s\nR2_BUCKET=%s\n' "${endpoint}" "${user}" "${pass}" "${R2_BUCKET_NAME}"
         printf 'B2_S3_ENDPOINT=%s\nB2_REGION=us-east-1\nB2_DOCS_KEY_ID=%s\nB2_DOCS_APPLICATION_KEY=%s\nB2_DOCS_BUCKET=%s\n' "${endpoint}" "${user}" "${pass}" "${B2_BUCKET_NAME}"
         printf 'B2_TOMBSTONE_BUCKET=%s\nB2_TOMBSTONE_KEY_ID=%s\nB2_TOMBSTONE_APPLICATION_KEY=%s\n' "${BACKUPS_BUCKET_NAME}" "${user}" "${pass}"
-        printf 'R2_ROUTING_THRESHOLD_BYTES=%s\nSIGNED_URL_TTL_SECONDS=%s\n' "${THRESHOLD_BYTES}" "${TTL_SECONDS}"; } > "${fenv}"
-      printf 'R2_BUCKET=%s\nB2_DOCS_BUCKET=%s\nR2_ROUTING_THRESHOLD_BYTES=%s\nSIGNED_URL_TTL_SECONDS=%s\n' "${R2_BUCKET_NAME}" "${B2_BUCKET_NAME}" "${THRESHOLD_BYTES}" "${TTL_SECONDS}" > "${tenv}" )
+        printf 'R2_ROUTING_THRESHOLD_BYTES=%s\nSIGNED_URL_TTL_SECONDS=%s\nMAX_UPLOAD_BYTES=%s\n' "${THRESHOLD_BYTES}" "${TTL_SECONDS}" "${MAX_UPLOAD_BYTES_VALUE}"; } > "${fenv}"
+      printf 'R2_BUCKET=%s\nB2_DOCS_BUCKET=%s\nR2_ROUTING_THRESHOLD_BYTES=%s\nSIGNED_URL_TTL_SECONDS=%s\nMAX_UPLOAD_BYTES=%s\n' "${R2_BUCKET_NAME}" "${B2_BUCKET_NAME}" "${THRESHOLD_BYTES}" "${TTL_SECONDS}" "${MAX_UPLOAD_BYTES_VALUE}" > "${tenv}" )
     ;;
   *) echo "usage: minio.sh start --functions-env <file> --test-env <file> | stop | seed <tar> | load <tar>" >&2; exit 2 ;;
 esac

@@ -673,6 +673,10 @@ jobs:
           cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
           gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
           echo "VITE_STORAGE_ORIGINS=http://${gateway}:54991" >> "${GITHUB_ENV}"
+          # S5-A6: one upload cap for the functions, the E2E build and the specs, and provisional page-removal thresholds for the E2E build only (production thresholds are not calibrated yet)
+          echo "E2E_MAX_UPLOAD_BYTES=5000000" >> "${GITHUB_ENV}"
+          echo "VITE_E2E_MAX_UPLOAD_BYTES=5000000" >> "${GITHUB_ENV}"
+          echo 'VITE_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}' >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
         timeout-minutes: 4
         if: needs.changes.outputs.web_e2e != 'false'

@@ -94,6 +94,16 @@ export function createFamilyApi(o: BackendOptions) {
       return { status: 0, code: '' };
     }
   }
+  /** POST a JSON body to /rest/v1/<table> with the person's token (RLS decides). A thrown fetch is status 0. Nothing is read from the answer but its status. */
+  async function restInsert(table: string, accessToken: string, rows: unknown): Promise<number> {
+    try {
+      const res = await doFetch(`${base}/rest/v1/${table}`, {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(rows),
+        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}`, prefer: 'return=minimal' },
+      });
+      return res.status;
+    } catch { return 0; }
+  }
   const fail = (r: { status: number; json: Record<string, unknown> }): FamilyFailure => ({ ok: false, status: r.status, code: r.status === 0 ? 'offline' : str(r.json.error) || 'failed' });
 
   return {
@@ -109,6 +119,31 @@ export function createFamilyApi(o: BackendOptions) {
       if (r.ok) return { ok: true, status: 'saved' };
       if (r.status === 403 && r.json.error === 'under_18') return { ok: true, status: 'under_18' };
       return fail(r);
+    },
+    /** `create-upload` (S5-A6, STORY-001): starts one report. The answer is the document and the one presigned PUT, or a code of ours (offline, too_large, unsupported_type, forbidden, not_found, rate_limited, try_again_later, failed). */
+    async createUpload(accessToken: string, body: Record<string, unknown>): Promise<{ ok: true; documentId: string; url: string; headers: Record<string, string>; duplicate: boolean } | { ok: false; code: string }> {
+      const r = await post('create-upload', accessToken, body);
+      if (r.ok) {
+        const headers: Record<string, string> = {};
+        if (isRecord(r.json.headers)) for (const [k, v] of Object.entries(r.json.headers)) if (typeof v === 'string') headers[k] = v;
+        const documentId = str(r.json.document_id); const url = str(r.json.url);
+        return documentId && url ? { ok: true, documentId, url, headers, duplicate: r.json.duplicate === true } : { ok: false, code: 'failed' };
+      }
+      const err = str(r.json.error);
+      const code = r.status === 0 ? 'offline' : err === 'too_large' || err === 'unsupported_type' ? err : r.status === 403 ? 'forbidden' : r.status === 404 ? 'not_found' : r.status === 429 ? 'rate_limited' : r.status === 503 ? 'try_again_later' : 'failed';
+      return { ok: false, code };
+    },
+    /** The text of the kept pages, written while the document is `uploading` (the policies allow it only then). True when stored. */
+    async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean> {
+      const status = await restInsert('document_pages', accessToken, pages.map((p) => ({ document_id: documentId, page_no: p.page_no, text: p.text, text_source: p.text_source })));
+      if (status === 0) throw new TypeError('offline');
+      return status >= 200 && status < 300;
+    },
+    /** `complete-upload`: the server checks the stored object and sets `ready`. 409 is `invalid` (the object did not match). */
+    async completeUpload(accessToken: string, documentId: string): Promise<'ready' | 'invalid' | 'failed'> {
+      const r = await post('complete-upload', accessToken, { document_id: documentId });
+      if (r.status === 0) throw new TypeError('offline');
+      return r.ok && r.json.status === 'ready' ? 'ready' : r.status === 409 ? 'invalid' : 'failed';
     },
     /** `change-role` (owner only): applies at once. Codes: forbidden, not_found, invalid_role, invalid_target. */
     async changeRole(accessToken: string, i: { targetAccountId: string; role: InviteRoleWord }): Promise<FamilyResult<object>> {

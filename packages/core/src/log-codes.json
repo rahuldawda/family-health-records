@@ -27,7 +27,8 @@
     "db_selfcheck_random_rejected",
     "db_selfcheck_random_accepted",
     "db_selfcheck_timeout",
-    "db_selfcheck_done"
+    "db_selfcheck_done",
+    "upload_failed"
   ],
   "errorCodes": [
     "ok",
@@ -62,6 +63,18 @@
     "seam_manager",
     "sqlcipher_missing",
     "card_invalid",
-    "store_unreadable"
+    "store_unreadable",
+    "too_large",
+    "unsupported_type",
+    "page_too_long",
+    "not_found",
+    "try_again_later",
+    "save_failed",
+    "encrypted",
+    "unreadable",
+    "too_many_pages",
+    "too_many_objects",
+    "verification_failed",
+    "bad_pages"
   ]
 }

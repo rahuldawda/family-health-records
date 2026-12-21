@@ -92,6 +92,9 @@ export function createEmergencyStore(p: StorePorts) {
   let gen = 0;
 
   /** The wipe, in this order: the marker FIRST, the handle closed, every file with the database name as prefix, the key, the marker LAST. A failure leaves the marker (the next launch finishes it) and is thrown to the caller. */
+  /** Wipes run one after the other (the sign-out button and the SIGNED_OUT event both end the session): two at once could delete under each other. */
+  let chain: Promise<void> = Promise.resolve();
+  function queued(): Promise<void> { const r = chain.then(doWipe); chain = r.catch(() => {}); return r; }
   async function doWipe(): Promise<void> {
     await p.fs.write(path(WIPE_MARKER), '1');
     const open = db; db = null;
@@ -108,9 +111,9 @@ export function createEmergencyStore(p: StorePorts) {
   /** The wipe of a sign-out or any other way out of the account: it also forgets the account and bumps the generation, so a sync that was already under way writes nothing after it. */
   async function wipe(): Promise<void> {
     gen += 1; account = null;
-    return doWipe();
+    return queued();
   }
-  async function tryWipe(): Promise<void> { try { await doWipe(); } catch { /* the marker stays: finished at the next launch, before anything is read */ } }
+  async function tryWipe(): Promise<void> { try { await queued(); } catch { /* the marker stays: finished at the next launch, before anything is read */ } }
 
   async function storeDamaged(): Promise<void> {
     await tryWipe();
