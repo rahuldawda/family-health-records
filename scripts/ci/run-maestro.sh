@@ -141,20 +141,20 @@ dump_diagnostics() { # $1: flow name
     # Maestro 2.14 leaves no maestro.log for a real failure, but --debug-output keeps commands-*.json: one entry per command with its status. Shows which
     # command failed and why (run 50737686595: STORY-096 failed at 7 s with an empty JUnit <failure>). Command kind, status and error text only, redacted.
     echo "--- Maestro commands and status (commands-*.json in the debug output)"
+    # --debug-output keeps its files under <dir>/.maestro/tests/<timestamp>/ (run 50737686595's log shows that path), so a glob on <dir> directly found nothing.
     local cj
-    for cj in "${MAESTRO_OUT}/${1}-debug"/commands-*.json "${HOME}"/.maestro/tests/*/commands-*.json; do
-      [ -r "${cj}" ] || continue
-      if command -v jq > /dev/null 2>&1; then
-        jq -r '.[] | "\(.metadata.status // "?") \((.command | keys[0]) // "?") \(.metadata.error.message // "" | .[0:200])"' "${cj}" 2> /dev/null \
-          | redact_link_line | grep -v -E 'eyJ|Bearer' | tail -n 40
-      else
-        echo "(jq not available)"
-      fi
-      break
-    done
+    cj="$(find "${MAESTRO_OUT}/${1}-debug" "${HOME}/.maestro/tests" -name 'commands-*.json' -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)"
+    if [ -z "${cj}" ]; then
+      echo "(no commands-*.json found under the debug output)"
+    elif command -v jq > /dev/null 2>&1; then
+      jq -r '.[] | "\(.metadata.status // "?") \((.command | keys[0]) // "?") \(.metadata.error.message // "" | .[0:200])"' "${cj}" 2> /dev/null \
+        | redact_link_line | grep -v -E 'eyJ|Bearer' | tail -n 40
+    else
+      echo "(jq not available)"
+    fi
     echo "--- Maestro's own log, last 40 lines"
     local f
-    f="$(ls -t "${MAESTRO_OUT}/${1}-debug"/maestro.log "${HOME}"/.maestro/tests/*/maestro.log 2> /dev/null | head -n 1 || true)"
+    f="$(find "${MAESTRO_OUT}/${1}-debug" "${HOME}/.maestro/tests" -name maestro.log -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
     if [ -n "${f}" ]; then tail -n 40 "${f}" | tr -d '\r' | sed -E 's/t=[A-Za-z0-9_-]{20,}/t=<redacted>/g' | grep -v -E 'eyJ|Bearer'; else echo "(no maestro.log found)"; fi
     echo "--- screen contents (uiautomator): resource-id and text of each node, at most 60"
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
