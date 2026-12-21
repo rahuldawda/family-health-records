@@ -87,13 +87,13 @@ export const activitySql = (actorId: string, targetId: string) => `
   select '${IDS.group}', '${actorId}', 'role_change', now() - interval '2 days' - (g || ' minutes')::interval, '${targetId}', 'member', 'caregiver' from generate_series(1, 10) g;`;
 
 /** `withSister: false` leaves sister unjoined (the handover seed gives her identity to a new sign-in). */
-async function ownerFamily(db: Db, withSister = true): Promise<{ owner: string; sister: string; brother: string }> {
+export async function ownerFamily(db: Db, withSister = true, sisterRole: 'member' | 'caregiver' = 'member'): Promise<{ owner: string; sister: string; brother: string }> {
   requireEnv();
   await db.exec(resetSql());
   await db.exec(seedFamilySql());
   await db.exec(publishManagedTextsSql());
   await db.exec(ownerIdentitySql());
-  const sister = withSister ? (await joinThroughFlow(db, 'sister', 'member')).userId : '';
+  const sister = withSister ? (await joinThroughFlow(db, 'sister', sisterRole)).userId : '';
   const brother = await joinThroughFlow(db, 'brother', 'caregiver');
   return { owner: IDS.owner, sister, brother: brother.userId };
 }

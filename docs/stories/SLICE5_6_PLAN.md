@@ -124,7 +124,7 @@ Assigned in the planned global merge order (TL-8). If a PR merges out of this or
 | S4-10 (assumed) | `20261221050000`-`20261221059999` |
 | S5-B2 | `20261222010000`-`20261222019999` |
 | S5-A6 | `20261222020000`-`20261222029999` |
-| S5-B3 | `20261222030000`-`20261222039999` (taken by #92 on renumbering, 21 Dec 2026) |
+| S5-B3 | `20261222030000`-`20261222030499` (taken by #92 on renumbering, 21 Dec 2026) |
 | S5-B4 | `20261222030500`-`20261222030999` (added 21 Dec 2026: the person choice is stored in the account) |
 | S5-B5 | `20261222031000`-`20261222039999` (starts above #92's `20261222030000` and S5-B4, 21 Dec 2026) |
 | S5-B6 | `20261222040000`-`20261222049999` |

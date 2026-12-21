@@ -22,7 +22,7 @@ const filled = { bloodGroup: 'B+', allergies: ['Penicillin', 'Peanuts'], conditi
 const text = (html: string, id: string) => { const m = new RegExp(`data-testid="${id}"[^>]*>([\\s\\S]*?)</(?:div|p|section|span|ul|dl|li|button)>`).exec(html); return m ? m[1]!.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : null; };
 const FIELDS = ['ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact-name', 'ec-contact-relationship', 'ec-contact-phone'];
 const css = readFileSync(resolve(import.meta.dirname, '../src/styles.css'), 'utf8');
-const rule = (sel: string) => [...css.matchAll(/(?:^|\})\s*([^{}@]+)\{([^}]*)\}/g)].filter((m) => m[1]!.split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(' ');
+const rule = (sel: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^}]*)\}/g)].filter((m) => m[1]!.split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(' ');
 
 describe('STORY-050 edge: no card yet', () => {
   it('STORY-050 edge: a viewer, or a member looking at someone else\'s card, sees "No emergency card yet" and no Add button', () => {
