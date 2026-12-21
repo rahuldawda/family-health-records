@@ -2,7 +2,7 @@
 // the strip and the other engines are S5-A5's (FhrPdf); the picker is expo-document-picker, called by picker.ts with `copyToCacheDirectory: false`.
 import { Platform } from 'react-native';
 import { createIntake, type Intake } from './intake.ts';
-import { phoneUpload, type PhoneDeps, type PhoneUpload } from './ports.ts';
+import { logSaveStep, phoneUpload, putStepOf, type PhoneDeps, type PhoneUpload } from './ports.ts';
 import type { PickerPort } from './picker.ts';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 
@@ -40,8 +40,11 @@ export function phoneNative(): PhoneNative {
       writeTemp: deps.writeTemp,
       digest: deps.digest,
       put: async (url, headers, bytes) => {
-        const res = await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer>, credentials: 'omit', cache: 'no-store' });
-        return res.ok;
+        try {
+          const res = await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer>, credentials: 'omit', cache: 'no-store' });
+          if (!res.ok) logSaveStep(putStepOf(res.status));
+          return res.ok;
+        } catch { logSaveStep('put_network'); return false; } // the address and the error text are never logged
       },
     }),
     sweepEngineTemps: n.sweepEngineTemps,

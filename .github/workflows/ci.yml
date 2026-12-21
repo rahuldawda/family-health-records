@@ -884,11 +884,25 @@ jobs:
         timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/wait-for-auth.sh
+      # S5-A7: the S3 stand-in (same action and script as web-e2e). Adding a report PUTs to the signed URL the functions make from its endpoint, so without it the save fails. The test build
+      # may use plain HTTP to its address (E2E_STORAGE_HOST, read by plugins/with-e2e-network.ts at prebuild). UNVERIFIED: that the emulator can open a connection to the Docker gateway address.
+      - if: needs.changes.outputs.android != 'false'
+        uses: ./.github/actions/minio-image
+      - name: Start MinIO (S3 stand-in for R2 and B2)
+        timeout-minutes: 3
+        if: needs.changes.outputs.android != 'false'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
+          cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "E2E_STORAGE_HOST=${gateway}" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
         timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+          MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
         run: |
           set -euo pipefail
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"

@@ -44,6 +44,27 @@ function logFailure(code: string): void {
   }
 }
 
+/** One line for the step of the save that failed, with the class of the failure and nothing else: never a URL, a name, a body or a status text (STORY-096). Written with literals so the registry rule can check each. */
+export type SaveStep = 'create_failed' | 'create_network' | 'pages_failed' | 'pages_network' | 'put_network' | 'put_http_4xx' | 'put_http_5xx' | 'put_http_other' | 'complete_invalid' | 'complete_failed' | 'complete_network';
+export function logSaveStep(step: SaveStep): void {
+  switch (step) {
+    case 'create_failed': log('upload_failed', { errorCode: 'upload_create_failed' }); break;
+    case 'create_network': log('upload_failed', { errorCode: 'upload_create_network' }); break;
+    case 'pages_failed': log('upload_failed', { errorCode: 'upload_pages_failed' }); break;
+    case 'pages_network': log('upload_failed', { errorCode: 'upload_pages_network' }); break;
+    case 'put_network': log('upload_failed', { errorCode: 'upload_put_network' }); break;
+    case 'put_http_4xx': log('upload_failed', { errorCode: 'upload_put_http_4xx' }); break;
+    case 'put_http_5xx': log('upload_failed', { errorCode: 'upload_put_http_5xx' }); break;
+    case 'put_http_other': log('upload_failed', { errorCode: 'upload_put_http_other' }); break;
+    case 'complete_invalid': log('upload_failed', { errorCode: 'upload_complete_invalid' }); break;
+    case 'complete_failed': log('upload_failed', { errorCode: 'upload_complete_failed' }); break;
+    case 'complete_network': log('upload_failed', { errorCode: 'upload_complete_network' }); break;
+  }
+}
+const networkOrNot = (e: unknown, network: SaveStep, other: SaveStep): SaveStep => (e instanceof TypeError ? network : other);
+/** The class of an HTTP status, as a step. */
+export const putStepOf = (status: number): SaveStep => (status >= 400 && status < 500 ? 'put_http_4xx' : status >= 500 ? 'put_http_5xx' : 'put_http_other');
+
 /** The engines work on a temporary copy of the bytes, removed whatever happens. */
 async function withTemp<T>(deps: PhoneDeps, bytes: Uint8Array, run: (path: string) => Promise<T>): Promise<T> {
   const temp = await deps.writeTemp(bytes);
@@ -98,10 +119,16 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
     },
     hash: (bytes) => deps.digest(bytes),
     api: {
-      createUpload: (body) => withToken((t) => deps.api.createUpload(t, body)),
-      savePages: (id, pages) => withToken((t) => deps.api.savePages(t, id, pages)),
-      put: (url, headers, bytes) => deps.put(url, headers, bytes),
-      complete: (id) => withToken((t) => deps.api.completeUpload(t, id)),
+      async createUpload(body) {
+        try { const r = await withToken((t) => deps.api.createUpload(t, body)); if (!r.ok) logSaveStep('create_failed'); return r; } catch (e) { logSaveStep(networkOrNot(e, 'create_network', 'create_failed')); throw e; }
+      },
+      async savePages(id, pages) {
+        try { const ok = await withToken((t) => deps.api.savePages(t, id, pages)); if (!ok) logSaveStep('pages_failed'); return ok; } catch (e) { logSaveStep(networkOrNot(e, 'pages_network', 'pages_failed')); throw e; }
+      },
+      put: (url, headers, bytes) => deps.put(url, headers, bytes), // the step and the class are logged where the status is known (nativeUpload)
+      async complete(id) {
+        try { const r = await withToken((t) => deps.api.completeUpload(t, id)); if (r === 'invalid') logSaveStep('complete_invalid'); else if (r !== 'ready') logSaveStep('complete_failed'); return r; } catch (e) { logSaveStep(networkOrNot(e, 'complete_network', 'complete_failed')); throw e; }
+      },
     },
     log: (_event, fields) => { logFailure(fields?.errorCode ?? 'save_failed'); },
   };

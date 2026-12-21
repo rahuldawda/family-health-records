@@ -63,6 +63,17 @@
     "too_many_objects",
     "verification_failed",
     "bad_pages",
-    "upload_sweep_timeout"
+    "upload_sweep_timeout",
+    "upload_create_failed",
+    "upload_create_network",
+    "upload_pages_failed",
+    "upload_pages_network",
+    "upload_put_network",
+    "upload_put_http_4xx",
+    "upload_put_http_5xx",
+    "upload_put_http_other",
+    "upload_complete_invalid",
+    "upload_complete_failed",
+    "upload_complete_network"
   ]
 }
