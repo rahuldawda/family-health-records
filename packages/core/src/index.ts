@@ -68,3 +68,6 @@ export type { ExportErrorCode } from './export/index.ts';
 export { exportLog } from './export/log.ts';
 export { RENDER_ERROR, appErrorCode, renderErrorLog } from './error-code.ts';
 export { offlineLog } from './offline-log.ts';
+
+export { DISCLAIMER_QUEUE_KEY, agreedOnDate, createDisclaimerAck, flushQueued, needsDisclaimerStep, parseQueued, queueAck } from './disclaimer-ack.ts';
+export type { AckRows, AckSendResult, DisclaimerAck, DisclaimerAckPorts, QueuedAck, StepCheck } from './disclaimer-ack.ts';
