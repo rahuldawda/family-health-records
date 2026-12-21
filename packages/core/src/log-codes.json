@@ -62,6 +62,7 @@
     "too_many_pages",
     "too_many_objects",
     "verification_failed",
-    "bad_pages"
+    "bad_pages",
+    "range_flag_unknown"
   ]
 }
