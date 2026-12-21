@@ -5,7 +5,7 @@ import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
 import type { DeletionStatus } from './account-deletion.ts';
-import type { EmergencyCardRow } from './insights/emergency-card.ts';
+import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-card.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
 
@@ -78,6 +78,20 @@ export function createFamilyApi(o: BackendOptions) {
       return { ok: res.ok, status: res.status, json };
     } catch {
       return { ok: false, status: 0, json: null };
+    }
+  }
+  /** INSERT or PATCH on /rest/v1/<path> with the person's token. A thrown fetch is status 0; the body is read only for PostgREST's error `code`. */
+  async function write(method: 'POST' | 'PATCH', path: string, accessToken: string, body: unknown): Promise<{ status: number; code: string }> {
+    try {
+      const res = await doFetch(`${base}/rest/v1/${path}`, {
+        method, credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
+        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}`, prefer: 'return=minimal' },
+      });
+      let code = '';
+      if (!res.ok) { try { const j: unknown = await res.json(); code = isRecord(j) ? str(j.code) : ''; } catch { /* no body */ } }
+      return { status: res.status, code };
+    } catch {
+      return { status: 0, code: '' };
     }
   }
   const fail = (r: { status: number; json: Record<string, unknown> }): FamilyFailure => ({ ok: false, status: r.status, code: r.status === 0 ? 'offline' : str(r.json.error) || 'failed' });
@@ -274,6 +288,26 @@ export function createFamilyApi(o: BackendOptions) {
       if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
       const row = r.json[0];
       return { ok: true, row: isRecord(row) ? (row as unknown as EmergencyCardRow & { updated_at: string }) : null };
+    },
+    /** The port `saveEmergencyCard` writes through (ADR-003 addendum L-81-1): INSERT for a new card and, when that answers 23505, PATCH by profile_id with the card columns. A network failure throws a TypeError (core reads it as offline). */
+    emergencyCardPort(accessToken: string): EmergencyCardPort {
+      return {
+        get: async (profileId) => {
+          const r = await get(`emergency_cards?select=blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at&profile_id=eq.${encodeURIComponent(profileId)}`, accessToken);
+          if (r.status === 0) throw new TypeError('offline');
+          if (!r.ok || !Array.isArray(r.json)) return { data: null, error: { code: String(r.status) } };
+          return { data: isRecord(r.json[0]) ? (r.json[0] as unknown as EmergencyCardRow) : null, error: null };
+        },
+        upsert: async (profileId, row) => {
+          const ins = await write('POST', 'emergency_cards', accessToken, { ...row, profile_id: profileId });
+          if (ins.status === 0) throw new TypeError('offline');
+          if (ins.status >= 200 && ins.status < 300) return { error: null };
+          if (ins.code !== '23505') return { error: { code: ins.code || String(ins.status) } };
+          const upd = await write('PATCH', `emergency_cards?profile_id=eq.${encodeURIComponent(profileId)}`, accessToken, row);
+          if (upd.status === 0) throw new TypeError('offline');
+          return upd.status >= 200 && upd.status < 300 ? { error: null } : { error: { code: upd.code || String(upd.status) } };
+        },
+      };
     },
     /** `my_offline_emergency_cards()` (S5-B3, security R4): exactly what this phone may keep: the caller's own card and the cards of the people they manage, with each person's name and birth date. The scope is the server's. */
     async offlineEmergencyCards(accessToken: string): Promise<{ ok: true; cards: OfflineCardRow[] } | { ok: false; code: 'offline' | 'failed' }> {

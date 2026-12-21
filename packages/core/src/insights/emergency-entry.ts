@@ -30,3 +30,14 @@ export function callUrl(phone: string): string | null {
   const kept = phone.replace(/[^0-9+]/g, '');
   return /[0-9]/.test(kept) ? `tel:${kept}` : null;
 }
+
+/** STORY-080 AC (R4.3): the saved cards this phone may no longer keep. A card stays only for the person's own profile and the profiles they manage; handed over, no longer managed, consent withdrawn or the profile deleted
+ *  all show up as "not in the family rows as mine", so that card is stale. Pure: the rows are those the server just answered. */
+export function staleOfflineIds(stored: string[], rows: { profiles: { id: string; managed_by: string | null }[]; memberships: { account_id: string; own_profile_id: string | null }[] }, me: string, withdrawn: string[] = []): string[] {
+  const keep = new Set<string>();
+  const own = rows.memberships.find((m) => m.account_id === me)?.own_profile_id;
+  if (own) keep.add(own);
+  for (const x of rows.profiles) if (x.managed_by === me) keep.add(x.id);
+  for (const id of withdrawn) keep.delete(id);
+  return stored.filter((id) => !keep.has(id));
+}
