@@ -7,6 +7,7 @@
 import { joinThroughFlow, requireEnv } from '../../e2e/support/flow.ts';
 import { CONSENT_VERSIONS } from '../../packages/core/src/consent-versions.ts';
 import { IDS, countsSql, psqlDb, randomToken, resetSql, seedFamilySql, seedInviteSql } from '../../e2e/support/seed.ts';
+process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have read the current disclaimer (resetSql in e2e/support/seed.ts); the functions int tests do not set this
 
 const url = process.env.SUPABASE_DB_URL;
 if (!url) { console.error('SUPABASE_DB_URL is not set'); process.exit(2); }

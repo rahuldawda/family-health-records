@@ -44,8 +44,10 @@ export const resetSql = () => `
   -- STORY-090 (slice 5, S5-B5): test-only. An account created while the harness runs has already read the current disclaimer, so the older flows are not stopped by the "Please read" step.
   -- The version is the newest published one at the time the account is created (nothing is typed here); until one is published (before the migration) the trigger writes nothing.
   -- The STORY-090 specs and seeds clear or avoid this themselves.
+  -- Scoped: installed only when E2E_ACK_DISCLAIMER is '1' (the browser and Maestro harness set it); otherwise dropped, so the functions int tests, which count consent_records, see the database as before.
+  drop trigger if exists e2e_acknowledge_disclaimer on public.accounts;
   do $$ begin
-    if to_regclass('public.consent_text_versions') is not null then
+    if ${process.env.E2E_ACK_DISCLAIMER === '1' ? 'true' : 'false'} and to_regclass('public.consent_text_versions') is not null then
       create schema if not exists e2e;
       create or replace function e2e.acknowledge_disclaimer() returns trigger language plpgsql security definer set search_path = '' as $f$
       declare v text;
