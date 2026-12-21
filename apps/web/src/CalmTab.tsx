@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RoleWord } from '@fhr/core';
 import type { CalmTabName } from './CalmShell.tsx';
@@ -5,7 +6,7 @@ import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { PageTitle } from './Heading.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading or load-failure state. Calm type and 64 px buttons come from the page's look. */
-export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; role: RoleWord; onRetry?: () => void }) {
+export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; role: RoleWord; onRetry?: () => void; /** The way into "Add a report" (S5-A6); drawn on Home and Reports for a person who may add one, last before the footer spacer. */ addReport?: ReactNode }) {
   const { t } = useTranslation();
   const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
   return (
@@ -27,6 +28,7 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
           {p.tab === 'reports' && p.role === 'viewer' ? <p className="note">{t('calm.tab.askFamily')}</p> : null}
         </>
       ) : null}
+      {p.tab !== 'trends' ? p.addReport : null}
       {/* A short page: the spacer takes the free height, so the footer sits at the bottom of the window (NAVIGATION 11.3, rule 4). A long page: it has no height left to take, so the footer follows the content. */}
       {p.tab === 'home' ? <><div className="calm-grow" aria-hidden="true" /><DisclaimerFooter mode="calm" /></> : null}
     </section>

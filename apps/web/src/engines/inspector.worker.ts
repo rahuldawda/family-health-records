@@ -4,7 +4,7 @@
 import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
 import { WorkerMessageHandler } from 'pdfjs-dist/build/pdf.worker.min.mjs';
 import { PDFJS_DOCUMENT_OPTIONS } from './pdfjs-config.ts';
-import type { InspectorReply, InspectorRequest } from './messages.ts';
+import type { InspectorReply, InspectorRequest, PageLayout } from './messages.ts';
 
 // PDF.js parses in this worker (its "fake worker" mode) and starts no worker of its own: a worker inside a worker is not needed, and a nested module worker was the one engine part that did not end in
 // Firefox over the report fixtures. The page still has two workers (inspector and editor), both ours.
@@ -25,8 +25,43 @@ async function inspect(bytes: ArrayBuffer) {
   } finally { await task.destroy(); }
 }
 
+/** The text of every page with its place, and how much of the page is covered by drawn shapes at least 20 pt wide and high (a chart frame, a bar, a filled box): what the page classifier needs (S5-A4, DOCUMENT_PIPELINE section 4). */
+async function analyse(bytes: ArrayBuffer): Promise<PageLayout[]> {
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes), ...PDFJS_DOCUMENT_OPTIONS });
+  const doc = await task.promise;
+  try {
+    const out: PageLayout[] = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const vp = page.getViewport({ scale: 1 });
+      const tc = await page.getTextContent();
+      const items = tc.items.filter((i): i is typeof i & { str: string; transform: number[]; width: number; height: number } => 'str' in i).filter((i) => i.str.trim() !== '')
+        .map((i) => ({ text: i.str, x: i.transform[4]!, y: vp.height - i.transform[5]! - i.height, w: i.width, h: i.height }));
+      const ol = await page.getOperatorList();
+      let area = 0;
+      ol.fnArray.forEach((fn, i) => {
+        if (fn !== pdfjs.OPS.constructPath) return;
+        const mm = (ol.argsArray[i] as unknown[])[2] as ArrayLike<number> | undefined;
+        if (!mm || mm.length !== 4) return;
+        const w = Math.abs(mm[2]! - mm[0]!); const h = Math.abs(mm[3]! - mm[1]!);
+        if (w >= 20 && h >= 20) area += w * h;
+      });
+      out.push({ page: p, width: vp.width, height: vp.height, items, graphicsAreaFraction: Math.min(1, area / (vp.width * vp.height)) });
+      page.cleanup();
+    }
+    return out;
+  } finally { await task.destroy(); }
+}
+
 self.addEventListener('message', (e: MessageEvent<InspectorRequest | { __fhr_e2e?: string }>) => {
   const m = e.data;
+  if (m && 'type' in m && m.type === 'analyse') {
+    analyse(m.bytes).then(
+      (pages) => self.postMessage({ type: 'analysed', id: m.id, ok: true, pages } satisfies InspectorReply),
+      () => self.postMessage({ type: 'analysed', id: m.id, ok: false } satisfies InspectorReply),
+    );
+    return;
+  }
   if (m && 'type' in m && m.type === 'inspect') {
     inspect(m.bytes).then(
       (result) => self.postMessage({ type: 'inspected', id: m.id, ok: true, result } satisfies InspectorReply),

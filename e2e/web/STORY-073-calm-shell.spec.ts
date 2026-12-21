@@ -64,7 +64,8 @@ test.describe('STORY-073 the Calm shell (web)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reports');
     await expect(page.getByText('No reports yet')).toBeVisible();
     await expect(page.getByText('Ask your family to add one')).toHaveCount(0);
-    await expect(page.getByText(/add a report/i)).toHaveCount(0);
+    await expect(page.getByTestId('add-report')).toHaveCount(1); // S5-A6: an editor sees "Add a report" on Reports in Calm too, exactly once
+    await expect(page.getByText(/add a report/i)).toHaveCount(1);
     await expect(page.locator('[aria-current="page"]')).toHaveCount(1);
     await expect(page.getByTestId('calm-tab-reports')).toHaveAttribute('aria-current', 'page');
     await page.getByTestId('calm-tab-trends').click();
@@ -79,6 +80,8 @@ test.describe('STORY-073 the Calm shell (web)', () => {
     await page.getByTestId('calm-tab-reports').click();
     await expect(page.getByText('No reports yet')).toBeVisible();
     await expect(page.getByText('Ask your family to add one')).toBeVisible();
+    await expect(page.getByTestId('add-report')).toHaveCount(0); // a viewer has no way in: not rendered, not greyed
+    await expect(page.getByText(/add a report/i)).toHaveCount(0);
   });
 
   test('STORY-073 AC3 at a 200% text size nothing in the shell is cut off or overlapping, and the page does not scroll sideways', async ({ page }) => {

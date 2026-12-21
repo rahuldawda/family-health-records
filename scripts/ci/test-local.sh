@@ -119,6 +119,10 @@ export PATH="${STATE}/bin:${PATH}"
 # Same dummy settings as ci.yml's env block: the local Auth reads both with env().
 export GOOGLE_WEB_CLIENT_ID="fhr-standin-client" SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET="ci-dummy-not-a-secret"
 export TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1
+# The upload cap of the E2E stack (S5-A6; the production cap is provisional, TL-7): the functions, the web build and the specs all read this one number.
+export E2E_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES:-5000000}"
+# The page-removal thresholds are not calibrated yet (all null: nothing is removed). The E2E build only gets provisional ones, so the removal specs have pages to remove; the production build never reads this.
+E2E_REMOVAL_THRESHOLDS='{"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
 unset CI GITHUB_ACTIONS     # never faked: the sandbox mode of guard.sh needs them unset
 export FHR_SANDBOX_E2E=1
 AUTH="supabase_auth_${PROJECT}"; NETWORK="supabase_network_${PROJECT}"; EDGE="supabase_edge_runtime_${PROJECT}"
@@ -370,7 +374,7 @@ ensure_web() {   # E2E build into a folder outside the repository, then the prev
     say "building the E2E web build into ${out} (outside the repository: apps/web/dist stays untouched)"
     # The signed storage links point at the MinIO stand-in on the stack's Docker bridge (not 127.0.0.1), so that is the origin the page's CSP must allow.
     local gw; gw="$( . "${UP}" > /dev/null 2>&1; echo "${GATEWAY:-127.0.0.1}" )"
-    VITE_E2E_STANDIN=1 VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
+    VITE_E2E_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES}" VITE_E2E_REMOVAL_THRESHOLDS="${E2E_REMOVAL_THRESHOLDS}" VITE_E2E_STANDIN=1 VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
       pnpm --filter @fhr/web exec vite build --outDir "${out}" --emptyOutDir > "${STATE}/logs/web-build.log" 2>&1 \
       || { tail -n 25 "${STATE}/logs/web-build.log"; die "the web build failed"; }
     node scripts/ci/check-release-artefacts.mjs --expect-found --web "${out}" > /dev/null || die "positive control failed: the E2E build does not hold the test switch"
