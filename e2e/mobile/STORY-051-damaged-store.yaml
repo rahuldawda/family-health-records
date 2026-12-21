@@ -21,6 +21,9 @@ tags:
     visible:
       id: ec-not-saved
     timeout: 15000
+# the not-saved state is a state of EC-2, so the root ec-card stays; none of the card's content may show
 - assertNotVisible:
-    id: ec-card
+    id: ec-blood-group
+- assertNotVisible:
+    id: ec-call
 - setAirplaneMode: disabled
