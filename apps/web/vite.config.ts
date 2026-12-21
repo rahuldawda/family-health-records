@@ -46,11 +46,9 @@ function pdfjsData(): Plugin {
     configResolved: (c) => { outDir = c.build.outDir; },
     closeBundle() {
       for (const d of PDFJS_DATA) cpSync(join(root, d), join(outDir, d), { recursive: true });
-      cpSync(join(root, 'build/pdf.worker.min.mjs'), join(outDir, PDFJS_WORKER.slice(1)));
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if ((req.url ?? '').split('?')[0] === PDFJS_WORKER) { res.setHeader('Content-Type', 'text/javascript'); res.end(readFileSync(join(root, 'build/pdf.worker.min.mjs'))); return; }
         const m = /^\/(cmaps|standard_fonts|iccs)\/([\w.-]+)$/.exec((req.url ?? '').split('?')[0]!);
         const f = m ? join(root, m[1]!, m[2]!) : '';
         if (!m || !existsSync(f)) { next(); return; }
@@ -62,9 +60,8 @@ function pdfjsData(): Plugin {
 
 // Worker starts in the built output are plain (e2e/web/STORY-001-dist-scan.spec.ts parses every script): the first argument of every `new Worker(...)` is a string literal, or `new URL("<literal>",
 // import.meta.url)`, of a file of ours, with `{type:"module"}`. Two things make that so. (1) PDF.js picks its worker file through a function call; its worker start is pointed at a fixed file
-// of ours (`/pdf.worker.mjs`, copied from the package by `pdfjsData`) and the renderer start, which is never reached, throws. (2) The bundler writes
+// of ours (none: PDF.js runs in the inspector worker itself, so its own worker starts, which are never reached, throw). (2) The bundler writes
 // our own worker URLs as template strings; they are written back as plain strings. Anything else that starts a worker fails the build.
-const PDFJS_WORKER = '/pdf.worker.mjs';
 function literalWorkerStarts(): Plugin[] {
   return [
     {
@@ -73,11 +70,10 @@ function literalWorkerStarts(): Plugin[] {
       transform(code, id) {
         if (!/pdfjs-dist[\\/]build[\\/]pdf\.mjs$/.test(id.split('?')[0]!)) return null;
         const out = code
-          // the renderer worker is never used (no page is rendered by PDF.js's own renderer worker): its start fails loudly instead of pointing at a file that is not shipped
+          // PDF.js runs in the inspector worker itself (its "fake worker" mode, no worker inside a worker): neither of its own worker starts is ever reached, so both fail loudly instead of pointing at a file
           .replace(/new Worker\(getWorkerSrc\(rendererSrc\),\s*\{\s*type:\s*"module"\s*\}\)/, '(() => { throw new Error("renderer_disabled"); })()')
-          // the one worker start is a file of ours; `workerSrc` is not read, so the loader needs no worker address set
           .replace(/const\s*\{\s*workerSrc\s*\}\s*=\s*PDFWorker;/, '')
-          .replace(/new Worker\(getWorkerSrc\(workerSrc\),/, `new Worker(${JSON.stringify(PDFJS_WORKER)},`);
+          .replace(/new Worker\(getWorkerSrc\(workerSrc\),\s*\{\s*type:\s*"module"\s*\}\)/, '(() => { throw new Error("worker_disabled"); })()');
         if (out === code || /getWorkerSrc\((?:workerSrc|rendererSrc)\)/.test(out)) throw new Error('fhr-pdfjs-worker-files: the worker starts of PDF.js are not as expected; check the pinned version');
         return { code: out, map: null };
       },
