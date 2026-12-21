@@ -22,6 +22,11 @@ test.describe('STORY-006 R7 each way out of the flow leaves nothing behind', () 
     expect(await startUpload(page, FX('fx22-digital-pdf-text-layer/report.pdf'), fam.owner.profileId)).toBe('review'); await page.getByTestId('upload-cancel').click(); await expect(page.getByTestId('add-report')).toBeEnabled();
     await clean(page, w);
   });
+  test('STORY-006 R7 a completed upload: blob URLs made equal revoked, and the browser keeps no file text or bytes', async ({ page }) => {
+    const w = await watchUpload(page); await signInAs(page, 'owner');
+    expect(await startUpload(page, FX('fx22-digital-pdf-text-layer/report.pdf'), fam.owner.profileId)).toBe('review'); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await page.getByTestId('upload-done').click();
+    await clean(page, w);
+  });
   test('STORY-006 R7 a refused upload: blob URLs made equal revoked, and the browser keeps no file text or bytes', async ({ page }) => {
     const w = await watchUpload(page); await signInAs(page, 'owner');
     expect(await startUpload(page, tempFile('not-a-report.pdf', Buffer.from('this is not a pdf, it is a note\n')), fam.owner.profileId)).toBe('refused'); await page.getByTestId('upload-cancel').click(); await expect(page.getByTestId('add-report')).toBeEnabled();
