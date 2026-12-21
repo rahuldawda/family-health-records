@@ -109,11 +109,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_uid uuid := (select auth.uid());
 begin
+  -- the saver is the one the guard stamped (the caller). A write with no saver (the table owner, a repair) is not an edit by anyone and leaves no entry.
+  if new.updated_by is null then return null; end if;
   insert into public.activity_log (group_id, actor_account_id, action, profile_id)
-  select p.group_id, v_uid, 'emergency_edit', new.profile_id from public.profiles p where p.id = new.profile_id;
+  select p.group_id, new.updated_by, 'emergency_edit', new.profile_id from public.profiles p where p.id = new.profile_id;
   return null;
 end
 $$;
