@@ -488,3 +488,4 @@ docs/testing/s5-protected-amendments/amend-096-release-logging-cast.mjs
 docs/testing/s5-protected-amendments/amend-artefact-marker-crash-link.mjs
 docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
 docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs
+docs/testing/s5-protected-amendments/amend-096-log-registry-release-logging.mjs
