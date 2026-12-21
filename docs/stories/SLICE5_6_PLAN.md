@@ -125,10 +125,10 @@ Assigned in the planned global merge order (TL-8). If a PR merges out of this or
 | S5-B2 | `20261222010000`-`20261222019999` |
 | S5-A6 | `20261222020000`-`20261222029999` |
 | S5-B3 | `20261222030000`-`20261222039999` (taken by #92 on renumbering, 21 Dec 2026) |
-| S5-B5 | `20261222070000`-`20261222079999` (moved from `2026122203*`, 21 Dec 2026) |
+| S5-B4 | `20261222030500`-`20261222030999` (added 21 Dec 2026: the person choice is stored in the account) |
+| S5-B5 | `20261222031000`-`20261222039999` (starts above #92's `20261222030000` and S5-B4, 21 Dec 2026) |
 | S5-B6 | `20261222040000`-`20261222049999` |
 | S5-A10 | `20261222050000`-`20261222059999` |
-| S5-B4 | `20261222060000`-`20261222069999` (added 21 Dec 2026: the person choice is stored in the account) |
 | slice 5 fixes | `20261222060000`-`20261222099999` |
 | S6-B1 | `20261223010000`-`20261223019999` |
 | S6-A4 | `20261223020000`-`20261223029999` |
@@ -206,12 +206,18 @@ and keeps 48 dp targets, as the slice 2 to 4 PRs do.
 - **S5-B4 stores the person choice in the account**, as the reviewed web addendum and calm-mode rulings say, and not in browser or
   device storage. That needs a migration (range above). It follows the `ui_mode` pattern (`20261220180000_slice4_ui_mode.sql`):
   clients cannot write `accounts`, so one setter function acts on the caller's own row only, and it accepts only a profile the
-  caller can see. pgTAP covers it. The plan row's "none" for migration and "browser storage" for security are superseded.
+  caller can see. pgTAP covers it. The "person gone" message is one nameless string (security plan note: the app cannot know a hidden
+  person's name after a reload without storing names). The plan row's "none" for migration and "browser storage" for security are superseded.
 - **S5-B6 rounding** (STORY-094 AC1, "rounded as the dictionary specifies"): `dictionary-v0.json` has no rounding rule yet.
   The clinical-data-specialist adds a per-marker display precision before S5-B6 builds. Until then that criterion is held, not
   guessed.
 - **S5-B6 shared UI tests:** `packages/ui` has no React test setup. The STORY-074 status rules get a shared spec in `packages/ui`,
   and the markup tests live in `apps/web/test` and `apps/mobile/test`, with the story id in every name.
+- **S5-B6 (security plan note D1, D2):** chart data returns nothing for a profile without live consent (a child waiting for
+  approval, an adult whose consent is withdrawn), also to the owner and the creator. Chart data is read through a SECURITY INVOKER
+  function called by POST, not a view read with a GET, so marker codes stay out of URLs.
+- **S5-A10 (security plan note):** clients cannot change `labels` or `is_handwritten`. The server switch for auto-accepted values
+  (threat model P-M1) is built in this migration. A rejection is logged as `confirm`.
 - **S5-A10:** the qa-lead's recommendations in `docs/testing/s5/S5-A10.md` on editing trashed or purging documents, status
   transitions, `labels` and `taken_on` stand, unless the security plan note `docs/security/S5-A10-plan.md` says otherwise.
 - **S5-A8 fixtures:** the clinical-data-specialist adds synthetic fixtures with type "other" and with three different dates.
