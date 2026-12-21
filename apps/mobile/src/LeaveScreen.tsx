@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { Banner, Body, BackButton, Button, Heading, Screen, Title } from './kit.tsx';
 
 export interface LeaveScreenProps {
@@ -61,6 +62,7 @@ export function LeaveScreen(p: LeaveScreenProps) {
       footer={(
         <>
           {!online ? <Body testID="leave-reason" muted live>{t('family.needsConnection')}</Body> : null}
+          <View style={{ height: 1500 }} />
           <Button kind="primary" testID="leave-confirm" label={busy === 'working' ? t('family.leave.working') : t('family.leave.confirm')} disabled={disabled} onPress={p.onConfirm} />
           <Button kind="outlined" testID="leave-cancel" label={t('common.cancel')} onPress={p.onCancel} />
         </>
