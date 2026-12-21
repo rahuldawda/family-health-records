@@ -252,7 +252,7 @@ that as unverified); the first run answers it.
 | Turborepo | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
-| Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | lockfile hash |
+| Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
 | Supabase images | `actions/cache/restore` and `/save` on a `docker save` tarball, written by the `supabase-images` job and restored by `.github/actions/supabase-images` | `supabase-images-v1-cli<CLI version>-<hash of backend/supabase/config.toml>` (bump `v1` to force a rebuild) |
 
 GitHub scopes caches by branch: a PR can read caches written on `main` but not on other PRs. The first run
@@ -861,7 +861,7 @@ Polling loops sleep between polls of a real endpoint. The only fixed sleeps left
 | apt (PGDG key, `apt-get update`, install) | `db` | `retry.sh` per command; an apt `403 Forbidden` or "no longer signed" is retried once, after `disable-ms-apt.sh` (next section) |
 | Android SDK (`sdkmanager --install`) | `android` | `retry.sh --label sdkmanager-install` |
 | Gradle and Maven dependencies | `android` | `retry.sh --label gradle-build`; only network patterns match, a compile error is never retried |
-| Playwright browser download | `web-e2e` shards | `retry.sh --label playwright-install` |
+| Playwright browser download | `web-e2e` shards | cache first; on a miss `retry.sh --label playwright-install`; on a hit `retry.sh --label playwright-install-deps` |
 | ECR and Docker Hub image pulls | `start-supabase.sh` | already: one retry for a port bind, two with backoff for the registry data limit; counted by their warning titles |
 | GitHub-hosted actions (`checkout`, `setup-*`, cache), `supabase/setup-cli`, the emulator-runner's own SDK download | all | not ours to wrap; GitHub's re-run is the remedy. The AVD, pnpm and Supabase image caches keep most runs off the network |
 
@@ -1042,3 +1042,12 @@ A pin is removed when the module that brings the old version has moved past it a
 ### Protected list: one file per story (devops-release, 21 Dec 2026)
 
 Every story branch appended to one file, so any two branches conflicted on it. The protected set is now the union of the old list (frozen: no new entries) and every `*.txt` file in the `.d` directory next to it, one file per story, same line format (`#` comments and blank lines allowed). A path may appear in more than one file; it counts once. The rule lives in one module, `scripts/ci/protected-list.mjs`, read by `check-repo-hygiene.mjs` (every listed path must exist and be tracked) and `changes.mjs` (a listed file, or any change under the `.d` directory, runs all 8 jobs); the PreToolUse hook has its own copy of the same rule. Self-test: `scripts/ci/protected-list.test.mjs` (a `.d` entry is protected, a missing file listed there fails hygiene, a duplicate across files is allowed), plus the new row in `changes.test.mjs`.
+
+### Playwright browser cache (devops-release, 21 Dec 2026)
+
+"Install Playwright browsers" in `web-e2e` timed out at its 8 minute limit three times on 21 Dec 2026 (latest: PR #94, shard 4/5, 17:07 UTC), waiting on the browser download. The cache already there was keyed on `hashFiles('pnpm-lock.yaml')`, so any PR that touched the lockfile started cold, and the install step ran in full on every run anyway. Now:
+
+- `Playwright version from the lockfile` reads the resolved `@playwright/test` version from `pnpm-lock.yaml` (and fails if it cannot parse one), `actions/cache` (same pinned SHA as the other cache steps) restores `~/.cache/ms-playwright` under `playwright-<os>-<version>-chromium-firefox-webkit`. The browser revisions depend on the Playwright version only, so the key moves exactly when the browsers must.
+- **Hit:** only `playwright install-deps chromium firefox webkit` runs (the system libraries, which are not in the cache), through `retry.sh --label playwright-install-deps`. **Miss:** the full `playwright install --with-deps chromium firefox webkit`, as before, through `retry.sh --label playwright-install`; the post-step saves the cache when the job succeeds.
+- Source: the Playwright CI docs, "Caching browsers" (https://playwright.dev/docs/ci#caching-browsers; read from `docs/src/ci.md` of the `microsoft/playwright` repository at its main branch of 21 Dec 2026, because `playwright.dev` is not reachable from the sandbox). They advise against caching, since restoring can take as long as downloading, and say that if you do, you cache the browser directories against the Playwright version and still install the OS dependencies. Here the download is what fails, so the cache is worth it; compare the "playwright install" mark in the job timings (`timing.sh`) before and after, and remove the cache if the restore is not faster.
+- Not changed: the install step's 8 minute timeout and the single retry. A miss on a cold cache can still time out; re-running the job then fills the cache for the next run.
