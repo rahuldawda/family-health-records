@@ -272,14 +272,19 @@ export function createFamilyApi(o: BackendOptions) {
       const id = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
       return { person: id(row.person_choice_profile_id), reports: id(row.reports_choice_profile_id), reportsEveryone: row.reports_choice_everyone === true };
     },
-    /** `set_my_person_choice` (S5-B4): a single-person pick sets both stored choices and turns Everyone off; null clears both. False when it was not saved (P0001 not_found, 42501, offline). */
-    async setPersonChoice(accessToken: string, profileId: string | null): Promise<boolean> {
+    /** `set_my_person_choice` (S5-B4): a single-person pick sets both stored choices and turns Everyone off; null clears both. `not_found` (P0001): the person cannot be chosen any more; anything else that failed is `failed` (offline, 42501, server). */
+    async setPersonChoice(accessToken: string, profileId: string | null): Promise<'saved' | 'not_found' | 'failed'> {
       const r = await post('rest/v1/rpc/set_my_person_choice', accessToken, { p_profile: profileId });
-      return r.ok;
+      return r.ok ? 'saved' : r.json.code === 'P0001' || r.json.message === 'not_found' ? 'not_found' : 'failed';
     },
     /** `set_my_reports_everyone` (S5-B4): changes the Reports choice only. */
-    async setReportsEveryone(accessToken: string, everyone: boolean): Promise<boolean> {
+    async setReportsEveryone(accessToken: string, everyone: boolean): Promise<'saved' | 'not_found' | 'failed'> {
       const r = await post('rest/v1/rpc/set_my_reports_everyone', accessToken, { p_everyone: everyone });
+      return r.ok ? 'saved' : r.json.code === 'P0001' || r.json.message === 'not_found' ? 'not_found' : 'failed';
+    },
+    /** `clear_my_unavailable_choices` (S5-B4): nulls the stored ids the caller can no longer choose; never changes Everyone. Best effort: false when it did not go through. */
+    async clearUnavailableChoices(accessToken: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/clear_my_unavailable_choices', accessToken, {});
       return r.ok;
     },
     /** `record_export` (SR-17, backend migration 20261221110000): logs the owner's family export. No parameters, returns void; 42501 means the caller is not an owner. Any failure is `false`, and the export is then refused. */

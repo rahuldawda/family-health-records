@@ -29,8 +29,8 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
   // No person content until the people and the stored choice have loaded (never the own person first and then a switch).
   const status = state.k === 'ok' && pc?.status === 'loading' ? 'loading' : state.k === 'ok' ? 'empty' : state.k === 'error' && !p.online ? 'offline' : state.k;
   return (
-    <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice && p.tab !== undefined ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} /> : undefined}>
-      <CalmTab tab={p.tab} addReport={p.addReport} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online} /> : undefined} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+    <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice && p.tab !== undefined ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="button" /> : undefined}>
+      <CalmTab tab={p.tab} addReport={p.addReport} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online} /> : undefined} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
     </CalmShell>
   );
 }

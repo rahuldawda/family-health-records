@@ -13,7 +13,7 @@ export type PersonTab = 'home' | 'reports' | 'trends';
  * The person button of Home, Reports and Trends (S5-B4) with its sheet, "not saved" line and "person gone" message. Nothing is drawn until the people and the stored
  * choice have loaded and at least two people can be chosen. `everyone` is Reports only (S5-B9 mounts it).
  */
-export function PersonBar({ choice, tab, online = true, calm = false, everyone = false }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; calm?: boolean; everyone?: boolean }) {
+export function PersonBar({ choice, tab, online = true, calm = false, everyone = false, part = 'both' }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; calm?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
   const ref = useRef<ComponentRef<typeof Pressable>>(null);
@@ -26,14 +26,18 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
   if (st.status !== 'ready') return null;
   const r = choice.resolve(tab);
   const name = st.people.find((x) => x.id === r.personId);
-  const gone = st.goneNotice ? <WhoseGone calm={calm} onDismiss={() => choice.dismissGone()} /> : null;
-  if (!showPersonButton(st.people) || (!name && !r.everyone)) return gone;
-  const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
-  return (
-    <View style={{ alignItems: 'flex-start', marginBottom: space[3] }}>
-      <WhoseButton anchor={ref} name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} expanded={open} calm={calm} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
+  const notices = st.notSaved || st.goneNotice ? (
+    <View style={{ marginBottom: space[3] }}>
       {st.notSaved ? <WhoseNotSaved /> : null}
-      {gone}
+      {st.goneNotice ? <WhoseGone calm={calm} onDismiss={() => choice.dismissGone()} /> : null}
+    </View>
+  ) : null;
+  if (part === 'notices') return notices;
+  const hasButton = showPersonButton(st.people) && (name || r.everyone);
+  const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
+  const button = hasButton ? (
+    <>
+      <WhoseButton anchor={ref} name={name?.name ?? ''} isYou={name?.isYou} everyone={r.everyone} expanded={open} calm={calm} onOpen={() => { setOpen(true); void choice.refreshPeople(); }} />
       {open ? (
         <PersonSheet
           people={st.people} selectedId={r.personId} everyone={r.everyone} showEveryone={showEveryone} offline={!online}
@@ -42,8 +46,10 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
           onClose={close} onRetry={() => void choice.refreshPeople()}
         />
       ) : null}
-    </View>
-  );
+    </>
+  ) : null;
+  if (part === 'button') return button;
+  return <View style={{ alignItems: 'flex-start', marginBottom: space[3] }}>{button}{notices}</View>;
 }
 
 /** What a tab shows in place of its person content when the people or the stored choice could not load (offline, or a load error). One retry for both. */

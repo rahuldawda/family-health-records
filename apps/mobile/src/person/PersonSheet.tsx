@@ -87,7 +87,7 @@ export function PersonSheet(p: PersonSheetProps) {
                 <View style={{ borderBottomWidth: 2, borderBottomColor: c.outline, paddingBottom: space[1], marginBottom: space[1] }}>
                   <Row
                     testID="whose-row-everyone" selected={p.everyone === true} disabled={off(p.everyone === true)} mark={'\u2605'}
-                    label={[t('person.everyone'), t('person.everyoneLine')].join('. ')}
+                    label={[t('person.everyone'), t('person.everyoneLine'), off(p.everyone === true) ? t('family.needsConnection') : ''].filter(Boolean).join('. ')}
                     onPress={() => { if (off(p.everyone === true)) return; if (p.everyone) p.onClose(); else p.onPickEveryone?.(); }}
                   >
                     <Text style={[body, { fontWeight: '700' }]}>{t('person.everyone')}</Text>
@@ -105,7 +105,7 @@ export function PersonSheet(p: PersonSheetProps) {
                 return (
                   <Row
                     key={x.id} testID={`whose-row-${x.id}`} selected={selected} disabled={disabled} mark={initialsOf(x.name)}
-                    label={[x.isYou ? `${x.name} ${you}` : x.name, t('family.list.age', { age: x.age }), selected ? t('person.selected') : ''].filter(Boolean).join(', ')}
+                    label={[x.isYou ? `${x.name} ${you}` : x.name, age(x.age), x.waiting ? t('family.list.waiting') : '', x.withdrawn ? t('family.withdraw.chip') : '', offline && !blocked ? t('family.needsConnection') : '', selected ? t('person.selected') : ''].filter(Boolean).join(', ')}
                     onPress={() => { if (selected) p.onClose(); else if (!disabled) p.onPick(x.id); }}
                   >
                     <Text style={body}><Text style={{ fontWeight: '700' }}>{x.name}</Text>{x.isYou ? ` ${you}` : ''}<Text style={note}>{` ${age(x.age)}`}</Text></Text>
@@ -145,6 +145,8 @@ export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => vo
   const c = useColors();
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
+  // A message that appears with its words already in it is often not read out: say it once.
+  useEffect(() => { AccessibilityInfo.announceForAccessibility(t('person.gone')); }, [t]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let live = true;

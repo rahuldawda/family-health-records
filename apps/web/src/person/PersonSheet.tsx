@@ -41,6 +41,13 @@ export function PersonSheet(p: PersonSheetProps) {
     const d = ref.current;
     if (!d) return;
     if (!d.open) d.showModal();
+    // From 48 rem the sheet is a popover under the button (set through the CSSOM, which the page's CSP allows; no inline style attribute in the markup).
+    const btn = document.querySelector<HTMLElement>('[data-testid="whose-button"]');
+    if (btn && window.matchMedia('(min-width: 48rem)').matches) {
+      const r = btn.getBoundingClientRect();
+      d.style.insetBlockStart = `${Math.round(r.bottom + 8)}px`;
+      d.style.insetInlineStart = `${Math.max(8, Math.round(Math.min(r.left, window.innerWidth - d.offsetWidth - 8)))}px`;
+    }
     return () => {
       if (d.open) d.close();
       document.querySelector<HTMLElement>('[data-testid="whose-button"]')?.focus();

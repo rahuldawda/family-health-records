@@ -53,14 +53,19 @@ export function applyPick(stored: Stored, pick: Pick): Stored {
 /** How long the "person gone" message stays: 8 seconds, 15 with a screen reader on. */
 export const goneDismissMs = (screenReaderOn: boolean): number => (screenReaderOn ? 15_000 : 8_000);
 
+/** `not_found`: the server says that person cannot be chosen (any cause); `failed`: offline or a server error. */
+export type SaveResult = 'saved' | 'not_found' | 'failed';
+
 export interface PersonChoicePort {
   /** The people the server lists for the caller (own first is not assumed). Null when they could not be read. */
   readPeople(): Promise<ChoicePerson[] | null>;
   readChoice(): Promise<Stored | null>;
   /** A single-person pick sets both stored choices and turns Everyone off; null clears both. False when it was not saved. */
-  setPerson(id: string | null): Promise<boolean>;
+  setPerson(id: string | null): Promise<SaveResult>;
   /** Reports only. */
-  setEveryone(on: boolean): Promise<boolean>;
+  setEveryone(on: boolean): Promise<SaveResult>;
+  /** Drops the stored ids the caller can no longer choose (never Everyone). Best effort. */
+  clearUnavailable(): Promise<boolean>;
 }
 
 export interface PersonChoiceState {
@@ -100,31 +105,47 @@ export function createPersonChoice(port: PersonChoicePort) {
     set({ status: 'ready', people, ownId, stored, goneNotice: gone, notSaved: false });
   }
 
+  /** Reads the people again (the sheet opened). Known people stay on screen; a failure leaves them as they were. */
+  async function refreshPeople(): Promise<void> {
+    if (state.status !== 'ready') return;
+    set({ refresh: 'loading' });
+    const list = await safe(() => port.readPeople(), null);
+    if (!list) { set({ refresh: 'failed' }); return; }
+    set({ people: ownFirst(list), refresh: 'idle' });
+  }
+
   return {
     state: (): PersonChoiceState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
     load,
-    /** Reads the people again (the sheet opened). Known people stay on screen; a failure leaves them as they were. */
-    async refreshPeople(): Promise<void> {
-      if (state.status !== 'ready') return;
-      set({ refresh: 'loading' });
-      const list = await safe(() => port.readPeople(), null);
-      if (!list) { set({ refresh: 'failed' }); return; }
-      set({ people: ownFirst(list), refresh: 'idle' });
-    },
-    /** A single person, from any tab: both stored choices become that person. The tab switches at once; a failed save only says so. */
+    refreshPeople,
+    /** A single person, from any tab: both stored choices become that person. The tab switches at once. If the server says the person cannot be chosen, the earlier choice is put back and "gone" is shown; if it was only offline or failed, the switch holds for this session and "not saved" shows. */
     async pick(id: string): Promise<void> {
       if (state.status !== 'ready') return;
-      set({ stored: applyPick(state.stored, { kind: 'person', id }), notSaved: false, goneNotice: false });
-      if (!(await safe(() => port.setPerson(id), false))) set({ notSaved: true });
+      const before = state.stored;
+      set({ stored: applyPick(before, { kind: 'person', id }), notSaved: false, goneNotice: false });
+      const r = await safe<SaveResult>(() => port.setPerson(id), 'failed');
+      if (r === 'not_found') {
+        set({ stored: before, goneNotice: true });
+        void refreshPeople();
+      } else if (r === 'failed') set({ notSaved: true });
     },
     /** "Everyone", Reports only: the other stored choice stays as it was. */
     async pickEveryone(): Promise<void> {
       if (state.status !== 'ready') return;
-      set({ stored: applyPick(state.stored, { kind: 'everyone' }), notSaved: false, goneNotice: false });
-      if (!(await safe(() => port.setEveryone(true), false))) set({ notSaved: true });
+      const before = state.stored;
+      set({ stored: applyPick(before, { kind: 'everyone' }), notSaved: false, goneNotice: false });
+      const r = await safe<SaveResult>(() => port.setEveryone(true), 'failed');
+      if (r === 'not_found') set({ stored: before });
+      if (r !== 'saved') set({ notSaved: true });
     },
-    dismissGone(): void { if (state.goneNotice) set({ goneNotice: false }); },
+    /** The "gone" message was dismissed or timed out: the stale ids are dropped from the account (Everyone untouched) and the fallback is the own person, so it is shown once. */
+    dismissGone(): void {
+      if (!state.goneNotice) return;
+      const ok = (id: string | null) => (id !== null && state.people.some((p) => p.id === id && !p.waiting && !p.withdrawn) ? id : null);
+      set({ goneNotice: false, stored: { person: ok(state.stored.person), reports: ok(state.stored.reports), reportsEveryone: state.stored.reportsEveryone } });
+      void safe(() => port.clearUnavailable(), false);
+    },
     resolve,
   };
 }
@@ -148,7 +169,8 @@ export function personChoicePort(api: FamilyApi, getToken: () => Promise<string 
       const me = token ? accountIdFromToken(token) : null;
       return token && me ? api.readPersonChoice(token, me) : null;
     },
-    async setPerson(id) { const token = await getToken(); return token ? api.setPersonChoice(token, id) : false; },
-    async setEveryone(on) { const token = await getToken(); return token ? api.setReportsEveryone(token, on) : false; },
+    async setPerson(id) { const token = await getToken(); return token ? api.setPersonChoice(token, id) : 'failed'; },
+    async setEveryone(on) { const token = await getToken(); return token ? api.setReportsEveryone(token, on) : 'failed'; },
+    async clearUnavailable() { const token = await getToken(); return token ? api.clearUnavailableChoices(token) : false; },
   };
 }
