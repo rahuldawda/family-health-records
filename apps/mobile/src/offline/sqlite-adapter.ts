@@ -15,7 +15,7 @@ export async function openSqlCipherCards(path: string, keyHex: string): Promise<
   const res = await openEncryptedDbWhy({
     path, keyHex,
     open: async () => {
-      native = await SQLite.openDatabaseAsync(name, undefined, directory);
+      native = await SQLite.openDatabaseAsync(name, { useNewConnection: true }, directory);
       const db = native;
       return { exec: (sql) => db.execAsync(sql), query: (sql) => db.getAllAsync<Record<string, unknown>>(sql), close: () => db.closeAsync() };
     },

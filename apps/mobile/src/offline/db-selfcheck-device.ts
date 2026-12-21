@@ -2,7 +2,7 @@
 import { log } from '@fhr/core';
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
-import { secureStorePort, offlineDir } from './adapters.ts';
+import { fileSystemPort, offlineDir, secureStorePort } from './adapters.ts';
 import { runDbSelfCheck } from './db-selfcheck.ts';
 import { DB_FILE, KEY_NAME } from './emergency-store.ts';
 
@@ -32,7 +32,9 @@ async function check(): Promise<'pass' | 'fail'> {
     const dir = await offlineDir();
     const ok = await runDbSelfCheck({
       open: async () => {
-        const db = await SQLite.openDatabaseAsync(DB_FILE, undefined, dir);
+        // never create a database: with no file there is nothing to check (opening would leave an empty one behind)
+        if (!(await fileSystemPort.exists(`${dir}/${DB_FILE}`))) throw new Error('no_database');
+        const db = await SQLite.openDatabaseAsync(DB_FILE, { useNewConnection: true }, dir);
         return { exec: (sql) => db.execAsync(sql), query: (sql) => db.getAllAsync<Record<string, unknown>>(sql), close: () => db.closeAsync() };
       },
       storedKey: () => secureStorePort.get(KEY_NAME),

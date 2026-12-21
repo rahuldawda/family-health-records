@@ -98,6 +98,10 @@ export function createEmergencyStore(p: StorePorts) {
     if (open) { try { await open.close(); } catch { /* the files are deleted all the same */ } }
     const names = await p.fs.list(p.dir);
     for (const n of names.filter((x) => x.startsWith(DB_FILE))) await p.fs.remove(path(n));
+    // nothing with the database name may be left (a file that came back, or a delete that did not take): once more, and then the wipe fails and its marker stays, so the next launch finishes it
+    const left = (await p.fs.list(p.dir)).filter((x) => x.startsWith(DB_FILE));
+    for (const n of left) await p.fs.remove(path(n));
+    if ((await p.fs.list(p.dir)).some((x) => x.startsWith(DB_FILE))) throw new Error('wipe_incomplete');
     await p.secure.delete(KEY_NAME);
     await p.fs.remove(path(WIPE_MARKER));
   }
