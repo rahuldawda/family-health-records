@@ -1,6 +1,6 @@
 // ADR-010 D3 and THREAT_MODEL P-M5 (S5-A5): the PDFium service is the one place that parses a hostile file with native code, so it runs in an isolated process with nothing to steal and nowhere to send it.
 // Static checks on apps/mobile/modules/fhr-pdf (the native module): the service is declared isolated and not exported; the module asks for no permission; its Kotlin code has no network, no storage of
-// ours, no key store, no content resolver and no logging of values; the binding is the exact 2.0.3 release; only the three shipped ABIs are built; the pinned library is fetched against pdfium.lock.json and
+// ours, no key store, no content resolver and no logging of values; the binding is the exact 2.0.1 release; only the three shipped ABIs are built; the pinned library is fetched against pdfium.lock.json and
 // no binary is committed. Reads files only; the behaviour is in the emulator smoke test. Contract: docs/testing/s5/S5-A5.md.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -61,9 +61,9 @@ describe('P-M5 the service is isolated', () => {
 });
 
 describe('ADR-010 D3.1 the binding and the pinned library', () => {
-  it('ADR-010 D3 the binding is io.legere:pdfiumandroid at exactly 2.0.3: no alpha, no range, no snapshot, no second PDF engine', () => {
+  it('ADR-010 D3 the binding is io.legere:pdfiumandroid at exactly 2.0.1: no alpha, no range, no snapshot, no second PDF engine', () => {
     const g = gradle().map((x) => x.t).join('\n');
-    expect(g).toMatch(/io\.legere:pdfiumandroid(-core|-api)?:2\.0\.3['"]/);
+    expect(g).toMatch(/io\.legere:pdfiumandroid(-core|-api)?:2\.0\.1['"]/);
     expect(g).not.toMatch(/pdfiumandroid[^'"\n]*:(\+|[^'"\n]*(alpha|beta|SNAPSHOT|rc))/i);
     expect(g).not.toMatch(/pdfbox|mupdf|androidx\.pdf|barteksc|tom-roush/i);
   });

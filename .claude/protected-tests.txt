@@ -365,3 +365,4 @@ apps/web/test/STORY-090.disclaimer-footer.test.tsx
 apps/mobile/test/STORY-090.disclaimer-footer.test.tsx
 docs/testing/s5-protected-amendments/amend-073-disclaimer-source.mjs
 docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
+docs/testing/s5-protected-amendments/amend-a5-binding-201.mjs
