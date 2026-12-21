@@ -490,3 +490,4 @@ docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
 docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs
 docs/testing/s5-protected-amendments/amend-096-log-registry-release-logging.mjs
 docs/testing/s5-protected-amendments/amend-085-e2e-crash-host.mjs
+docs/testing/s5-protected-amendments/amend-096-error-code-text.mjs

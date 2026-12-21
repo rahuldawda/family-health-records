@@ -20,7 +20,7 @@ tags:
 - assertVisible: "Something went wrong. Please try again."
 - assertVisible:
     id: error-code
-    text: "render_error"
+    text: "Reference code: render_error"
 - assertNotVisible: ".*Hemoglobin.*"
 - assertNotVisible: ".*13\\.2.*"
 - assertNotVisible: ".*Cholesterol.*"
@@ -41,7 +41,7 @@ tags:
     timeout: 15000
 - assertVisible:
     id: error-code
-    text: "sync_failed"
+    text: "Reference code: sync_failed"
 - assertNotVisible: ".*Cholesterol.*"
 - tapOn:
     id: error-retry

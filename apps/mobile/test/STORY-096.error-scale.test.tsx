@@ -1,4 +1,4 @@
-// STORY-096 AC4 (design review of S5-0b, Android): the error screen is drawn at the sizes of the look the person chose (Calm: larger), and the code sits alone in its element with a label.
+// STORY-096 AC4 (design review of S5-0b, Android): the error screen is drawn at the sizes of the look the person chose (Calm: larger), and the code sits in one Text with its label (a nested Text loses its testID on Android).
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -21,9 +21,9 @@ describe('STORY-096 AC4 the error screen follows the look (Android)', () => {
     setErrorScale('standard'); render(<ErrorFallback onRetry={() => {}} />);
     expect(seen).toEqual(['calm', 'standard']);
   });
-  it('STORY-096 AC4 the code is alone in its element, with a label', () => {
-    const html = render(<ErrorFallback code="sync_failed" onRetry={() => {}} />);
-    expect(html).toMatch(/data-testid="error-code"[^>]*>sync_failed</);
-    expect(html).toContain('Reference code:');
+  it('STORY-096 AC4 the element with the test id error-code holds the label and the code as one text: "Reference code: sync_failed"', () => {
+    const html = render(<ErrorFallback code="sync_failed" onRetry={() => {}} />).replace(/<!-- -->/g, '');
+    expect(html).toMatch(/data-testid="error-code"[^>]*>Reference code: sync_failed</);
+    expect(html.split('data-testid="error-code"').length - 1).toBe(1);
   });
 });
