@@ -464,3 +464,4 @@ apps/mobile/test/STORY-078.secure-screens-slices-5-6.test.ts
 # S5-0b error boundary crash e2e (STORY-096)
 e2e/web/STORY-096-error-boundary.spec.ts
 docs/testing/s5-protected-amendments/amend-s5-0b-secure-screens.mjs
+docs/testing/s5-protected-amendments/amend-096-prod-build-storage-origin.mjs

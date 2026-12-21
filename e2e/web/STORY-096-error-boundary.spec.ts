@@ -85,7 +85,8 @@ test.describe('STORY-096 AC4 the crash hook is in the E2E build only', () => {
     test.setTimeout(300_000);
     const out = mkdtempSync(join(tmpdir(), 'fhr-prod-build-'));
     try {
-      const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('VITE_E2E_') && !k.startsWith('EXPO_PUBLIC_E2E_')));
+      // the ambient VITE_STORAGE_ORIGINS (unset, or CI's http MinIO origin) is replaced for this throwaway build only: a production build needs an https origin, and this sample never leaves the temp folder
+      const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('VITE_E2E_') && !k.startsWith('EXPO_PUBLIC_E2E_') && k !== 'VITE_STORAGE_ORIGINS')), VITE_STORAGE_ORIGINS: 'https://sample-account.r2.cloudflarestorage.com' };
       const r = spawnSync('pnpm', ['--dir', resolve(import.meta.dirname, '../../apps/web'), 'exec', 'vite', 'build', '--outDir', out, '--emptyOutDir'], { env, encoding: 'utf8', timeout: 280_000 });
       expect(r.status, `the production build ran: ${(r.stderr ?? '').slice(-300)}`).toBe(0);
       expect(walk(out).length, 'the build made files').toBeGreaterThan(0);
