@@ -24,7 +24,7 @@ export function UploadDialog(p: UploadDialogProps) {
   const onChange = (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) p.onFile(f); };
   const calm = p.look === 'calm';
   return (
-    <dialog ref={ref} className="upload-dialog" data-testid="upload-dialog" aria-labelledby="upload-dialog-title" onCancel={(e) => { e.preventDefault(); p.onClose(); }}>
+    <dialog ref={ref} className="upload-dialog" data-testid="upload-dialog" aria-labelledby="upload-dialog-title" onCancel={(e) => { if (e.target !== e.currentTarget) return; /* the file input's own cancel event bubbles up here: only the dialog's Escape closes it */ e.preventDefault(); p.onClose(); }}>
       <h2 id="upload-dialog-title">{t('upload.chooseTitle')}</h2>
       <input ref={file} type="file" className="visually-hidden" data-testid="upload-file-input" accept={FILES} tabIndex={-1} aria-hidden="true" onChange={onChange} />
       <ul className="upload-rows">

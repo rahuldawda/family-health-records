@@ -24,6 +24,8 @@ if [ -n "${GITHUB_ENV:-}" ]; then printf 'RATE_LIMIT_HMAC_KEY=%s\n' "${rate_limi
   printf 'WEB_ORIGIN=%s\n' "${WEB_ORIGIN}"
   if [ -n "${FHR_TEST_OIDC_JWKS_URL:-}" ]; then printf 'FHR_TEST_OIDC_JWKS_URL=%s\n' "${FHR_TEST_OIDC_JWKS_URL}"; fi
 } >> "${env_file}"
+# the upload cap of the E2E stack (S5-A6); unset means no cap beyond the hash limit
+if [ -n "${E2E_MAX_UPLOAD_BYTES:-}" ]; then printf 'MAX_UPLOAD_BYTES=%s\n' "${E2E_MAX_UPLOAD_BYTES}" >> "${env_file}"; fi
 if [ -n "${MINIO_ENV_FILE:-}" ]; then
   [ -s "${MINIO_ENV_FILE}" ] || { echo "::error::MINIO_ENV_FILE ${MINIO_ENV_FILE} is missing or empty"; exit 1; }
   cat "${MINIO_ENV_FILE}" >> "${env_file}"
