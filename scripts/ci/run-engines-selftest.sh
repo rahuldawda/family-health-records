@@ -18,7 +18,16 @@ adb logcat -c || true
 LOGCAT_PID=$!
 JUNIT="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml"
 rc=0
-timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug" e2e/mobile/STORY-006-android-engines.yaml || rc=$?
+# The Maestro driver sometimes fails to start within seconds ("Unknown error" after 2 s, run 50746399863; scripts/ci/run-maestro.sh warms it up for the same reason). A flow that fails that fast
+# never reached the app, so it is started once more after a warm-up; a flow that ran for longer is a real result and is not repeated.
+run_flow() { timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug" e2e/mobile/STORY-006-android-engines.yaml; }
+started=${SECONDS}
+run_flow || rc=$?
+if [ "${rc}" -ne 0 ] && [ $((SECONDS - started)) -lt 20 ]; then
+  echo "the flow failed after $((SECONDS - started)) s without reaching the app: warming up the Maestro driver and trying once more"
+  sleep 5; timeout 60 maestro hierarchy > /dev/null 2>&1 || true; sleep 5
+  rc=0; run_flow || rc=$?
+fi
 if [ "${rc}" -ne 0 ]; then
   # Synthetic files only, no real data: say why the flow failed (what Maestro reports, whether the link resolves, what the app logged as fatal).
   echo "--- maestro junit"; head -c 4000 "${JUNIT}" 2> /dev/null || true
