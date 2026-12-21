@@ -98,6 +98,7 @@ restore_state() {
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   adb shell cmd uimode night no > /dev/null 2>&1 || true
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
 }
 trap restore_state EXIT
 
@@ -346,6 +347,86 @@ logcat_proof() {
   return "${rc}"
 }
 
+# S5-B3 (STORY-051, STORY-080): the emergency card flows, and the two device scripts (e2e/mobile/STORY-051-device-checks.sh, STORY-080-signout-wipe.sh).
+# Seeds: e2e/support/seed-s5b.ts. Each seed prints NAME=value lines (ids and synthetic names the flows need); seed_b exports them, so no name is written here.
+seed_b() {
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-s5b.ts "$1")
+}
+# The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
+# emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
+# falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
+install_runas_shim() {
+  local real dir bt
+  real="$(command -v adb)"
+  dir="${RUNNER_TEMP:-/tmp}/adb-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/adb" << 'SHIM'
+#!/bin/sh
+real="__REAL_ADB__"
+if { [ "$1" = shell ] || [ "$1" = exec-out ]; } && [ "$2" = run-as ] && "$real" shell "su 0 id" 2> /dev/null | grep -q 'uid=0'; then
+  mode="$1"; pkg="$3"; shift 3
+  cmd="cd /data/data/$pkg &&"
+  for a in "$@"; do cmd="$cmd '$a'"; done
+  exec "$real" "$mode" "su 0 sh -c \"$cmd\""
+fi
+exec "$real" "$@"
+SHIM
+  sed -i "s|__REAL_ADB__|${real}|" "${dir}/adb"
+  chmod +x "${dir}/adb"
+  export PATH="${dir}:${PATH}"
+  bt="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2> /dev/null | sort -V | tail -n 1 || true)"
+  [ -z "${bt}" ] || export PATH="${bt}:${PATH}" # aapt2, for the `backup` check
+  echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true); aapt2: $(command -v aapt2 || echo none)"
+}
+s5b3_checks() {
+  local failed="" step
+  if [ ! -d apps/mobile/src/emergency ] || [ ! -f e2e/mobile/STORY-051-emergency-card-offline.yaml ]; then
+    echo "::notice title=S5-B3 flows skipped::apps/mobile/src/emergency or the STORY-051 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  export FLOW_TIMEOUT=240
+  install_runas_shim
+  # 1. the offline cold start (cards saved online, then flight mode). Leaves the encrypted store on the phone for the device checks below.
+  seed_b seed-emergency-offline
+  run_flow "STORY-051-emergency-card-offline" -e "WHO=sister" -e "MANAGED_ID=${MANAGED_ID}" -e "OTHER_ID=${OTHER_ID}" -e "OTHER_NAME=${OTHER_NAME}" || failed="${failed} offline-flow"
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  for step in encrypted prefs backup permissions; do
+    echo "--- STORY-051-device-checks.sh ${step}"
+    sh e2e/mobile/STORY-051-device-checks.sh "${step}" || failed="${failed} device-${step}"
+  done
+  # keyed needs DB_KEY_HEX (the key made on the device, "read by the test harness from the app in the E2E build only"). No such export exists: not run.
+  if [ -z "${DB_KEY_HEX:-}" ]; then
+    echo "::notice title=STORY-051 device check keyed not run::DB_KEY_HEX is not available: the app keeps the key in the Keystore-backed SecureStore and has no E2E export of it."
+  else
+    sh e2e/mobile/STORY-051-device-checks.sh keyed || failed="${failed} device-keyed"
+  fi
+  echo "--- bmgr (R3.4, informational): what the backup manager says about the package"
+  adb shell bmgr backupnow "${APP_ID}" 2>&1 | tr -d '\r' | head -n 8 || true
+  # 2. the single-card rule
+  seed_b seed-emergency-alone
+  run_flow "STORY-051-emergency-card-single" -e "WHO=owner" || failed="${failed} single-flow"
+  # 3. two taps, Standard and Calm
+  seed_b seed-emergency-standard
+  run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-standard" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-standard"
+  seed_b seed-emergency-calm
+  run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-calm" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-calm"
+  # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
+  seed_b seed-emergency-two-accounts
+  echo "--- STORY-080-signout-wipe.sh"
+  WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || failed="${failed} signout-wipe"
+  # 5. the locked deep link needs a card route in the build (none exists: AppRoot reads links itself) and the 5-minute lock: not run.
+  echo "::notice title=STORY-051 locked deep link not run::the build has no card route to link to (ROUTE), and the flow needs the 5-minute lock; STORY-051-locked-deeplink.yaml is not run."
+  export FLOW_TIMEOUT=120
+  bash scripts/ci/timing.sh mark "S5-B3 flows and device checks"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-B3 checks failed::${failed}"
+    return 1
+  fi
+}
+
 relaunch() {
   adb shell am force-stop "${APP_ID}" || true
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
@@ -392,6 +473,7 @@ if [ "${MODE}" = "english" ]; then
   adb logcat -c
   run_flow "STORY-096-error-boundary"
   logcat_proof
+  s5b3_checks
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family
     run_flow "STORY-062-transfer-ownership"
