@@ -15,12 +15,11 @@ tags:
     id: add-report
 - tapOn:
     id: upload-choose-file
+# the system picker: pick the file from Downloads (the shared subflow opens the roots, waits, scrolls and retries)
 - runFlow:
-    when:
-      notVisible: "fhr-fixture-removal.pdf"
-    commands:
-      - tapOn: "Downloads"
-- tapOn: "fhr-fixture-removal.pdf"
+    file: subflows/pick-from-downloads.yaml
+    env:
+      FILE: "fhr-fixture-removal.pdf"
 - runFlow:
     when:
       visible:

@@ -19,13 +19,11 @@ tags:
     timeout: 10000
 - tapOn:
     id: upload-choose-file
-# the system picker: open Downloads if it is not already showing the file
+# the system picker: pick the file from Downloads (the shared subflow opens the roots, waits, scrolls and retries)
 - runFlow:
-    when:
-      notVisible: "fhr-fixture-report.pdf"
-    commands:
-      - tapOn: "Downloads"
-- tapOn: "fhr-fixture-report.pdf"
+    file: subflows/pick-from-downloads.yaml
+    env:
+      FILE: "fhr-fixture-report.pdf"
 # back in the app: pick first, then the person (skipped when only one can be chosen)
 - runFlow:
     when:
