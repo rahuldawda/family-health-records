@@ -7,11 +7,11 @@ export function EnginesSelfTest() {
   const [state, setState] = useState<'running' | 'done' | 'failed'>('running');
   useEffect(() => {
     let live = true;
-    try {
+    // A module that cannot even load must show as failed, not as a screen that never finishes: the require is inside the promise chain.
+    Promise.resolve()
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { runSelfTest } = require('../modules/fhr-pdf/selftest.ts') as typeof import('../modules/fhr-pdf/selftest.ts');
-      runSelfTest().then(() => { if (live) setState('done'); }, () => { if (live) setState('failed'); });
-    } catch { setState('failed'); } // a module that cannot even load must show as failed, not as a screen that never finishes
+      .then(() => (require('../modules/fhr-pdf/selftest.ts') as typeof import('../modules/fhr-pdf/selftest.ts')).runSelfTest())
+      .then(() => { if (live) setState('done'); }, () => { if (live) setState('failed'); });
     return () => { live = false; };
   }, []);
   return (
