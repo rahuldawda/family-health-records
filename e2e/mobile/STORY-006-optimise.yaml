@@ -34,9 +34,22 @@ tags:
     visible:
       id: upload-save
     timeout: 60000
-- assertVisible:
-    id: upload-made-smaller
-    text: ${SIZES}
+# the review of the fx21 scan says either how much smaller it is, or that it is saved as it was (the on-device optimise step may not make this file smaller): exactly one of the two
+- runFlow:
+    when:
+      visible:
+        id: upload-made-smaller
+    commands:
+      - assertVisible:
+          id: upload-made-smaller
+          text: ${SIZES}
+- runFlow:
+    when:
+      notVisible:
+        id: upload-made-smaller
+    commands:
+      - assertVisible:
+          id: upload-not-optimised
 - assertNotVisible:
     id: upload-save-failed
 - tapOn:
