@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createUiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
@@ -51,6 +51,7 @@ const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_
 
 /** Wires core logic to the screens. No decisions of its own: the flows are in @fhr/core. */
 export function App({ s }: { s: Services }) {
+  const { t } = useTranslation();
   const route = useRoute();
   const online = useOnline();
   const [auth, setAuth] = useState<Auth>('loading');
@@ -70,9 +71,10 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
+  const keeping = useRef(false);
   // The confirmation of a request just made: the person is signed out, and this is shown until OK (STORY-088 AC9, AC11).
   const [deleted, setDeleted] = useState<DeleteResult | null>(null);
   useEffect(() => {
@@ -87,7 +89,7 @@ export function App({ s }: { s: Services }) {
       if (!live) return;
       const after = afterSignIn(st);
       if (after === 'retry') { setGate({ k: 'failed' }); return; }
-      if (after !== 'family' && st) { setGate({ k: 'deletion', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
+      if (after !== 'family' && st) { setGate({ k: 'deletion', keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
       const r = token ? await s.family.getAboutYou(token) : null;
       if (!live) return;
       if (!r || !r.ok) { setGate({ k: 'failed' }); return; }
@@ -229,10 +231,16 @@ export function App({ s }: { s: Services }) {
   };
   // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
   async function keepAccount() {
-    const token = await s.manager.getAccessToken();
-    if (!token || !(await s.family.cancelDeletion(token)) || afterKeep() !== 'consent') return;
-    const fam = await s.family.loadFamilyRows(token).catch(() => null);
-    setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+    if (keeping.current) return;
+    keeping.current = true;
+    setGate((g) => (g.k === 'deletion' ? { ...g, keep: 'busy' } : g));
+    try {
+      const token = await s.manager.getAccessToken();
+      const r = token ? await s.family.cancelDeletion(token) : 'failed';
+      if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
+      const fam = await s.family.loadFamilyRows(token ?? '').catch(() => null);
+      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+    } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-4); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
   async function reconsent(c: ConsentResult) {
@@ -298,12 +306,12 @@ export function App({ s }: { s: Services }) {
     );
   }
   if (gate.k === 'reconsent') {
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} note={t('del.keptAgree')} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
   }
   if (gate.k === 'deletion') {
     return (
       <DeletionPendingScreen
-        deleteBy={gate.deleteBy} cancelUntil={gate.cancelUntil} backupsGoneBy={gate.backupsGoneBy} canKeep={gate.canKeep}
+        deleteBy={gate.deleteBy} cancelUntil={gate.cancelUntil} backupsGoneBy={gate.backupsGoneBy} canKeep={gate.canKeep} keepState={gate.keep}
         onKeep={() => void keepAccount()} onSignOut={() => void signOut()}
       />
     );

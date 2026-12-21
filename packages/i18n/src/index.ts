@@ -59,6 +59,11 @@ export function formatDate(d: Date | string): string {
   }).format(date);
 }
 
+/** A moment as "27 Dec 2026, 3:30 pm" (the day a request can still be cancelled closes at this time). */
+export function formatDateTime(d: Date | string): string {
+  return new Intl.DateTimeFormat(FORMAT_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(typeof d === 'string' ? new Date(d) : d);
+}
+
 function pseudoResources<T>(node: T): T {
   if (typeof node === 'string') return pseudoLocalize(node) as unknown as T;
   if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, pseudoResources(v)])) as T;

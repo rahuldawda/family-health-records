@@ -249,10 +249,10 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('rest/v1/rpc/my_deletion_status', accessToken, {});
       return r.ok && isRecord(r.json) && typeof r.json.state === 'string' ? (r.json as unknown as DeletionStatus & { backups_gone_by?: string }) : null;
     },
-    /** `cancel_my_deletion()`: true when the request was cancelled. Consent is not restored: the person goes through the consent screens again. */
-    async cancelDeletion(accessToken: string): Promise<boolean> {
+    /** `cancel_my_deletion()`: 'ok' when the request was cancelled, 'offline' for a network failure. Consent is not restored: the person goes through the consent screens again. */
+    async cancelDeletion(accessToken: string): Promise<'ok' | 'offline' | 'failed'> {
       const r = await post('rest/v1/rpc/cancel_my_deletion', accessToken, {});
-      return r.ok;
+      return r.ok ? 'ok' : r.status === 0 ? 'offline' : 'failed';
     },
     /** `record_my_consent_again(p_privacy_text_version, p_family_text_version)` (STORY-088 AC12): after "Keep my account" the person agrees again; the server records both consents. The server's code comes back
      *  (`consent_missing`: the text versions are not the current ones, so the texts are loaded again; `deletion_open` and `not_allowed`: a plain error). */

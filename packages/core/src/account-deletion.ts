@@ -53,3 +53,7 @@ export function afterSignIn(status: DeletionStatus | null | undefined): 'family'
 
 /** Keeping the account is followed by the consent screens, never straight by the family: consent_records is append-only and the person agrees again. */
 export const afterKeep = (): 'consent' => 'consent';
+
+/** The last check of Calm Mode sits where "Delete my account" was: a second tap that arrives before this many ms have passed since the check appeared is a shaky double tap, not an answer. */
+export const LAST_CHECK_HOLD_MS = 1000;
+export const pressAllowed = (shownAtMs: number, nowMs: number, holdMs: number = LAST_CHECK_HOLD_MS): boolean => nowMs - shownAtMs >= holdMs;

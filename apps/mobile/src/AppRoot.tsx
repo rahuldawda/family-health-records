@@ -101,12 +101,13 @@ export function AppRoot() {
   // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
   const [role, setRole] = useState<'owner' | 'caregiver' | 'member' | 'viewer' | undefined>(undefined);
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
+  const keeping = useRef(false);
   const exportBack = useRef<(() => boolean) | null>(null);
   // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleted, setDeleted] = useState<DeleteResult | null>(null);
   const [reconsent, setReconsent] = useState<{ memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | null>(null);
-  const [deletion, setDeletion] = useState<{ canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
+  const [deletion, setDeletion] = useState<{ keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
   const consentBack = useRef<(() => void) | null>(null);
@@ -177,7 +178,7 @@ export function AppRoot() {
     const st = token ? await familyApi.deletionStatus(token) : null;
     const after = afterSignIn(st);
     if (after === 'retry') { setGate({ failed: true }); return; }
-    if (after !== 'family' && st) { setDeletion({ canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
+    if (after !== 'family' && st) { setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
     const r = token ? await familyApi.getAboutYou(token) : null;
     if (!r || !r.ok) { setGate({ failed: true }); return; }
     if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
@@ -363,10 +364,16 @@ export function AppRoot() {
 
   // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
   async function keepAccount() {
-    const token = await accessToken();
-    if (!token || !(await familyApi.cancelDeletion(token)) || afterKeep() !== 'consent') return;
-    const fam = await familyApi.loadFamilyRows(token).catch(() => null);
-    setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+    if (keeping.current) return;
+    keeping.current = true;
+    setDeletion((d) => (d ? { ...d, keep: 'busy' } : d));
+    try {
+      const token = await accessToken();
+      const r = token ? await familyApi.cancelDeletion(token) : 'failed';
+      if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
+      const fam = await familyApi.loadFamilyRows(token).catch(() => null);
+      setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+    } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-4); the server records both consents, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
   async function recordAgain(c: ConsentResult) {
@@ -454,9 +461,9 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'gate' && reconsent) {
-    body = <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
+    body = <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={t('del.keptAgree')} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
   } else if (screen === 'gate' && deletion) {
-    body = <DeletionPendingScreen {...deletion} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
+    body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
     body = <GateWaiting failed={gate.failed} onRetry={() => void enterApp()} />;
   } else if (screen === 'aboutYou') {

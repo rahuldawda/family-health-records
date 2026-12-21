@@ -10,6 +10,8 @@ export interface ConsentFlowScreenProps {
   memberCount: number;
   busy?: boolean;
   error?: 'offline' | 'failed' | null;
+  /** One line before step 1 (after "Keep my account": why the screens come again). */
+  note?: string;
   onClosed: () => void;
   onAcknowledged: (result: ConsentResult) => void;
   onOpenPolicy: () => void;
@@ -80,6 +82,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         </>
       ) : null}
     </>}>
+      {p.note && step === 'what_we_keep' ? <Banner testID="consent-note">{p.note}</Banner> : null}
       <Body testID="consent-step" muted>{t('consent.step', { n })}</Body>
       {step === 'what_we_keep' ? <Title>{t('consent.what.title')}</Title> : null}
       {step === 'family_visibility' ? <Title>{t('consent.family.title')}</Title> : null}

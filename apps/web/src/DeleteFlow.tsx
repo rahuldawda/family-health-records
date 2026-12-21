@@ -31,6 +31,7 @@ export function DeleteFlow({ s, calm, onDeleted }: { s: Services; calm: boolean;
       onConfirmLast={() => void send()}
       onTransfer={() => navigate(pathOf('familyTransfer'))}
       onOpenPeople={() => navigate(pathOf('family'))}
+      onLeave={() => navigate(pathOf('settingsPrivacy'))}
       onDone={() => {}}
       onRetry={() => setStep('explain')}
     />

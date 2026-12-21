@@ -29,6 +29,7 @@ export function DeleteFlow({ family, token, calm, signOutHere, wipeCache, onDele
       onConfirmLast={() => void send()}
       onTransfer={onTransfer}
       onOpenPeople={onOpenPeople}
+      onLeave={onBack}
       onDone={() => {}}
       onRetry={() => setStep('explain')}
     />
