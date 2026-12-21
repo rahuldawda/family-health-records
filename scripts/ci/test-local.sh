@@ -336,9 +336,12 @@ ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing
 warm_functions_cache() {
   local ca=/root/.ccr/ca-bundle.crt vol="${EDGE}" fdir="${ROOT}/backend/supabase/functions" d n failed=0 image
   [ -f "${ca}" ] || return 0
-  if [ -f "${STATE}/warm.done" ] && docker volume inspect "${vol}" > /dev/null 2>&1; then say "function cache already warm for this worktree"; return 0; fi
   image="$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -m1 '^supabase/edge-runtime:\|/supabase/edge-runtime:' || true)"
   [ -n "${image}" ] || { say "WARNING: no edge-runtime image to warm the function cache with"; return 0; }
+  # Warm means: the volume itself holds the npm registry cache. A marker file in ${STATE} is not enough: `supabase stop --no-backup` (the database reset,
+  # --fresh-stack) deletes the volume and `supabase start` makes an empty one with the same name, so the marker lied and every function answered 502
+  # "UnknownIssuer" (seen in this sandbox on 21 Dec 2026: the volume was newer than warm.done and held an empty npm directory).
+  if docker run --rm --entrypoint ls -v "${vol}:/root/.cache/deno" "${image}" -A /root/.cache/deno/npm/registry.npmjs.org 2> /dev/null | grep -q .; then say "function cache already warm for this worktree"; return 0; fi
   say "warming the Edge Functions' dependency cache through the sandbox proxy CA"
   for d in "${fdir}"/*/; do
     n="$(basename "${d}")"; case "${n}" in _shared | tests) continue ;; esac
@@ -346,7 +349,7 @@ warm_functions_cache() {
       -v "${fdir}:${fdir}:ro" "${image}" bundle --entrypoint "${fdir}/${n}/index.ts" --output /tmp/warm.eszip --timeout 90 > "${STATE}/logs/warm-${n}.log" 2>&1 || { failed=$((failed + 1)); say "WARNING: could not warm ${n} (log ${STATE}/logs/warm-${n}.log)"; }
   done
   say "function cache warmed (${failed} failed)"
-  [ "${failed}" -eq 0 ] && touch "${STATE}/warm.done"
+  [ "${failed}" -eq 0 ] || say "WARNING: ${failed} function(s) not warmed; they will answer 502 if they need a package from the registry"
 }
 
 load_up() {
