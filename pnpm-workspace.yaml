@@ -7,12 +7,18 @@ packages:
 
 # ADR-010: @cantoo/pdf-lib's dependency ranges are open-ended (tslib >=2, culori >=4, node-html-better-parser >=1.5.9), so a lockfile refresh could pull a new major.
 # Each is pinned to the exact version reviewed on 20 Dec 2026; a bump is its own chore PR with the published-tarball diff and the advisory output.
+minimumReleaseAgeExclude:
+  - minimatch@11.0.20
+
 overrides:
   '@cantoo/pdf-lib>culori': 4.0.2
   '@cantoo/pdf-lib>fflate': 0.8.4
   '@cantoo/pdf-lib>node-html-better-parser': 1.5.9
   html-entities: 2.6.0
   '@cantoo/pdf-lib>tslib': 2.8.1
+  # GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (minimatch DoS, fixed in 11.0.1 and 11.0.8): @expo/fingerprint 0.22.0, the newest Expo SDK 58 line, asks for ^10.2.6 and
+  # minimatch 10 has no fix. Checked 21 Dec 2026; remove when an @expo/fingerprint release that depends on minimatch >=11.0.8 is in the Expo SDK.
+  '@expo/fingerprint>minimatch': 11.0.20
 
 permissions:
   expo-sqlite:
