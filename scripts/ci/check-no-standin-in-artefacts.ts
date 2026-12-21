@@ -23,6 +23,7 @@ export const MARKERS = [
   '__fhr_e2e', // the message tag of the engine-worker hook (probe, probe-result, csp; S5-A3)
   'fhr-e2e://crash', // the Android crash hook of the error boundary e2e (S5-0b): a deep link, E2E build only
   'db-selfcheck', // the E2E-only database self-check of the offline card store (S5-B3): the link fhr-e2e://db-selfcheck and the ids db-selfcheck-pass and db-selfcheck-fail
+  'E2E_BACKGROUND_LOCK_MS', // the E2E-only 5-second background lock time of the locked deep link flow (S5-B3): never in a production build
 ] as const;
 
 export interface Finding { file: string; marker: string }
