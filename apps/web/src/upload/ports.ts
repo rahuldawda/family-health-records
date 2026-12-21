@@ -5,8 +5,8 @@ import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { sha256Hex } from '../engines/hasher.ts';
 import { analyseFile, optimiseFile, processFile, readTexts } from '../engines/pipeline.ts';
 
-/** The cap set at build time (the production cap is provisional, TL-7); with none the engine's own input limit applies, so a file is never read whole before it is known to fit. */
-export function uploadCap(raw: unknown = import.meta.env.VITE_MAX_UPLOAD_BYTES): number {
+/** The cap of the test stacks, read only in the E2E build (VITE_E2E_STANDIN=1): a shell that happens to export it cannot change a production build. The production cap is provisional (TL-7); with none, the engine's own input limit applies, so a file is never read whole before it is known to fit. */
+export function uploadCap(raw: unknown = import.meta.env.VITE_E2E_STANDIN === '1' ? import.meta.env.VITE_E2E_MAX_UPLOAD_BYTES : undefined): number {
   const n = typeof raw === 'string' ? Number(raw) : NaN;
   return Number.isSafeInteger(n) && n >= 1 ? Math.min(n, DEFAULT_LIMITS.maxInputBytes) : DEFAULT_LIMITS.maxInputBytes;
 }
