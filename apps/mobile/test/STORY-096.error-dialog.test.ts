@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { installReleaseLogging, silenceErrorDialog, silenceNativeExceptionPath } from '../src/release-logging.ts';
+import { installReleaseLogging, silenceErrorDialog, silenceExceptionsManager } from '../src/release-logging.ts';
 
 const SECRET = 'Hemoglobin 13.2 g/dL for Test Patient A';
 const dialog = () => { const original = vi.fn((_c?: unknown) => true); return { showErrorDialog: original, original }; };
@@ -34,11 +34,11 @@ describe('STORY-096 M-86-1 the renderer\'s error dialog in a release build', () 
     d.showErrorDialog({ errorBoundary: null, error: err });
     expect(handler).toHaveBeenCalledWith(err, true);
   });
-  it('STORY-096 in a release build a dialog that is handed over without showErrorDialog is an error at install, not a silent return', () => {
-    expect(() => silenceErrorDialog({} as never, {}, true)).toThrow('release_logging_seam_missing');
-    expect(() => silenceErrorDialog({ showErrorDialog: 'not a function' } as never, {}, true)).toThrow('release_logging_seam_missing');
-    expect(() => silenceErrorDialog({} as never, {}, false)).not.toThrow();
-    expect(() => silenceErrorDialog(undefined, {}, true)).not.toThrow(); // nothing handed over (a test, a web target)
+  it('STORY-096 a dialog without showErrorDialog (the seam changed) is skipped, not thrown on: the install never throws at runtime', () => {
+    expect(silenceErrorDialog({} as never, {}, true)).toBe(false);
+    expect(silenceErrorDialog({ showErrorDialog: 'not a function' } as never, {}, true)).toBe(false);
+    expect(silenceErrorDialog(undefined, {}, true)).toBe(false);
+    expect(silenceErrorDialog(dialog() as never, {}, true)).toBe(true);
   });
   it('STORY-096 in development the dialog is left as it is (the red box is the developer\'s)', () => {
     const d = dialog(); silenceErrorDialog(d as never, {}, false);
@@ -81,34 +81,50 @@ describe('STORY-096 M-86-1 the React Native seam is still what the fix relies on
   });
 });
 
-describe('STORY-096 M-86-1 the install module stops a release build whose seam is gone', () => {
-  it('STORY-096 install-release-logging.ts throws when ReactFiberErrorDialog.showErrorDialog is not a function, in a release build only', () => {
-    const t = readFileSync(join(import.meta.dirname, '../src/install-release-logging.ts'), 'utf8');
-    expect(t).toMatch(/if \(!__DEV__ && typeof errorDialog\?\.showErrorDialog !== 'function'\) throw new Error\('release_logging_seam_missing'\)/);
+describe('STORY-096 M-86-1 ExceptionsManager.handleException, where every JS route reaches the C++ handler', () => {
+  it('STORY-096 in release it hands on a new error whose message is the code, with no stack of the original, and the same isFatal', () => {
+    const original = vi.fn(); const m = { handleException: original };
+    expect(silenceExceptionsManager(m, true)).toBe(true);
+    m.handleException(Object.assign(new Error(SECRET), { code: 'sync_failed' }), false);
+    const [given, fatal] = original.mock.calls[0] as unknown as [Error, boolean];
+    expect(given.message).toBe('sync_failed'); expect(fatal).toBe(false);
+    expect(`${given.stack ?? ''}`).not.toMatch(/Hemoglobin|13\.2|Patient/);
+    m.handleException(SECRET as never, true);
+    expect((original.mock.calls[1] as unknown as [Error])[0].message).toBe('render_error');
+  });
+  it('STORY-096 in development, or without a handleException, nothing is changed', () => {
+    const original = vi.fn(); const m = { handleException: original };
+    expect(silenceExceptionsManager(m, false)).toBe(false); expect(m.handleException).toBe(original);
+    expect(silenceExceptionsManager({}, true)).toBe(false); expect(silenceExceptionsManager(undefined, true)).toBe(false);
   });
 });
 
-describe('STORY-096 M-86-1 the C++ error handler every JS route ends in (RN$handleException)', () => {
-  it('STORY-096 in release it is handed a new error whose message is the code, with no stack, and the other arguments as they were', () => {
-    const original = vi.fn(() => true); const g: Record<string, unknown> = { RN$handleException: original };
-    expect(silenceNativeExceptionPath(g, true)).toBe(true);
-    expect((g.RN$handleException as (...a: unknown[]) => unknown)(Object.assign(new Error(SECRET), { code: 'sync_failed' }), false, true)).toBe(true);
-    const [given, fatal, report] = original.mock.calls[0] as unknown as [Error, boolean, boolean];
-    expect(given.message).toBe('sync_failed'); expect(given.stack).toBeUndefined(); expect([fatal, report]).toEqual([false, true]);
-    (g.RN$handleException as (...a: unknown[]) => unknown)(SECRET, true, true);
-    expect((original.mock.calls[1] as unknown as [Error])[0].message).toBe('render_error');
+describe('STORY-096 M-86-1 the install never throws, whatever React Native or the engine does (a fatal at start in run 50769550545)', () => {
+  const c = () => ({ log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn(), trace: vi.fn(), info: vi.fn() });
+  it('STORY-096 React Native defines global.RN$handleException read-only: assigning to it throws, which is what b107031 did at start; the install does not touch it', () => {
+    const g: Record<string, unknown> = {}; Object.defineProperty(g, 'RN$handleException', { value: () => true, writable: false, configurable: false });
+    expect(() => { 'use strict'; g.RN$handleException = () => false; }).toThrow(TypeError);
+    const before = g.RN$handleException;
+    expect(() => installReleaseLogging({ console: c() as never, errorUtils: { setGlobalHandler: vi.fn() }, release: true, errorDialog: dialog() as never, exceptionsManager: { handleException: vi.fn() } })).not.toThrow();
+    expect(g.RN$handleException).toBe(before);
   });
-  it('STORY-096 if it is defined later, the one assigned later is wrapped too', () => {
-    const g: Record<string, unknown> = {}; expect(silenceNativeExceptionPath(g, true)).toBe(true);
-    const later = vi.fn(); g.RN$handleException = later;
-    (g.RN$handleException as (...a: unknown[]) => unknown)(new Error(SECRET), false, true);
-    expect(JSON.stringify((later.mock.calls[0] as unknown as [Error])[0].message)).not.toMatch(/Hemoglobin/);
+  it('STORY-096 each seam is on its own: one that throws is skipped and named, the others are still put in, and the count says how many', () => {
+    const r = installReleaseLogging({ console: Object.freeze(c()) as never, errorUtils: { setGlobalHandler: () => { throw new Error('x'); } }, release: true, errorDialog: dialog() as never, exceptionsManager: { handleException: vi.fn() } });
+    expect([...r.degraded].sort()).toEqual(['console', 'handler']);
+    expect(r.installed).toBe(2);
   });
-  it('STORY-096 in development nothing is changed, and installReleaseLogging says how many seams are in place', () => {
-    const original = vi.fn(); const g: Record<string, unknown> = { RN$handleException: original };
-    expect(silenceNativeExceptionPath(g, false)).toBe(false); expect(g.RN$handleException).toBe(original);
-    const c = { log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn(), trace: vi.fn(), info: vi.fn() };
-    expect(installReleaseLogging({ console: c as never, errorUtils: { setGlobalHandler: vi.fn() }, release: true, errorDialog: dialog() as never, global: { RN$handleException: vi.fn() }, log: vi.fn() })).toBe(4);
-    expect(installReleaseLogging({ console: c as never, errorUtils: undefined, release: false })).toBe(0);
+  it('STORY-096 all four in place: installed 4, nothing degraded; in development nothing is installed and nothing is degraded', () => {
+    expect(installReleaseLogging({ console: c() as never, errorUtils: { setGlobalHandler: vi.fn() }, release: true, errorDialog: dialog() as never, exceptionsManager: { handleException: vi.fn() } })).toEqual({ installed: 4, degraded: [] });
+    expect(installReleaseLogging({ console: c() as never, errorUtils: undefined, release: false })).toEqual({ installed: 0, degraded: [] });
+  });
+});
+
+describe('STORY-096 M-86-1 the install module itself', () => {
+  const t = readFileSync(join(import.meta.dirname, '../src/install-release-logging.ts'), 'utf8');
+  it('STORY-096 it does not throw: no throw statement, each React Native module is found inside a try, and a degraded seam is named with a registered code', () => {
+    expect(t).not.toMatch(/\bthrow\b/);
+    expect(t).toMatch(/function seamModule[\s\S]*try \{[\s\S]*catch/);
+    for (const code of ['seam_console', 'seam_handler', 'seam_dialog', 'seam_manager']) expect(t).toContain(`log('release_logging_degraded', { errorCode: '${code}' })`);
+    expect(t).toContain("log('release_logging_installed', { count: result.installed })");
   });
 });

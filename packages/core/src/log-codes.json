@@ -16,7 +16,8 @@
     "deletion.failures",
     "render_failed",
     "handler_failed",
-    "release_logging_installed"
+    "release_logging_installed",
+    "release_logging_degraded"
   ],
   "errorCodes": [
     "ok",
@@ -44,6 +45,10 @@
     "bad_request",
     "forbidden",
     "service_unavailable",
-    "server_error"
+    "server_error",
+    "seam_console",
+    "seam_handler",
+    "seam_dialog",
+    "seam_manager"
   ]
 }
