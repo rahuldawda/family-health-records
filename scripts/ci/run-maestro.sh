@@ -153,6 +153,8 @@ dump_diagnostics() { # $1: flow name
 
 # shellcheck source=scripts/ci/maestro-start-failure.sh
 . scripts/ci/maestro-start-failure.sh
+# shellcheck source=scripts/ci/logcat-proof.sh
+. scripts/ci/logcat-proof.sh
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
@@ -303,6 +305,28 @@ font_scale_shots() {
   fi
 }
 
+# M-86-1 / STORY-096 AC4: after the error-boundary flow, the app's own log lines must not hold the synthetic health-like text the flow crashed it with.
+# Scans the whole logcat buffer, but only lines written by dev.fhr.app's process (scripts/ci/logcat-proof.sh; self-test test-logcat-proof.sh). Prints the
+# process ids, the number of lines and, for a leak, the line number and tag only, never the line. The raw log stays in RUNNER_TEMP, not in the artefact.
+logcat_proof() {
+  local f="${RUNNER_TEMP:-/tmp}/logcat-096.txt" live pids n rc=0
+  adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
+  live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
+  # shellcheck disable=SC2046
+  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
+  n="$(wc -l < "${f}" | tr -d ' ')"
+  echo "logcat proof (M-86-1): ${n} log lines, app process id(s): ${pids:-none}"
+  # shellcheck disable=SC2086
+  logcat_leaks "${f}" ${pids} || rc=$?
+  rm -f "${f}"
+  case "${rc}" in
+    0) echo "logcat proof (M-86-1): no health-like text from the app's process" ;;
+    1) echo "::error title=Health-like text in the app log (M-86-1)::the app wrote the synthetic crash text to logcat (lines above: number and tag only)" ;;
+    *) echo "::error title=Logcat proof could not run (M-86-1)::no process id for ${APP_ID}; nothing was checked" ;;
+  esac
+  return "${rc}"
+}
+
 relaunch() {
   adb shell am force-stop "${APP_ID}" || true
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
@@ -342,6 +366,13 @@ if [ "${MODE}" = "english" ]; then
   seed_s3 seed-unconfirmed # the first flow confirmed her age: this one needs the gate closed again
   set_identity sister
   run_flow "STORY-100-under-18"
+  # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
+  # (M-86-1). The buffer is cleared and enlarged first so only this flow's lines are in it. Owner: an account that has done FS-1.
+  seed_s3 seed-owner-family
+  adb logcat -G 16M > /dev/null 2>&1 || true
+  adb logcat -c
+  run_flow "STORY-096-error-boundary"
+  logcat_proof
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family
     run_flow "STORY-062-transfer-ownership"
