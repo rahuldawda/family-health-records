@@ -1,0 +1,91 @@
+// STORY-006 AC5, AC6, AC9, AC10, STORY-007 AC7 (the note), STORY-096 AC3 (the browser's side) and security S5-A6 R3 to R8 on the web: what the person sees (sizes before and after), and what the page really sends, in order, with
+// the real engines against the real functions. UNRUN until the screens exist (needs local Supabase, MinIO and the stand-in; docs/testing/s5/S5-A6.md has the ids, the env and the order).
+// Env: E2E_MAX_UPLOAD_BYTES = the cap the E2E build and the functions server are started with (the production cap is provisional, TL-7: nothing here pins it).
+// Synthetic fixtures only (fixtures/reports, fixtures/hostile). Only counts, codes and fixture names are put in a message.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { db, requireEnv } from './support/app.ts';
+import { seedFamily, signInAs, type Family } from './support/family.ts';
+import { browserStorage, startUpload, tempFile, watchUpload } from './support/upload.ts';
+
+const HOSTILE = '../../fixtures/hostile/hostile-pdfs.mjs'; // a variable path: the generator has no type declarations
+const { CANARY_REMOVED_PAGE, hostileE1 } = (await import(HOSTILE)) as { CANARY_REMOVED_PAGE: string; hostileE1: () => Uint8Array };
+const FX = (name: string) => resolve(import.meta.dirname, '../../fixtures/reports', name);
+const sha = (b: Uint8Array | Buffer) => createHash('sha256').update(b).digest('hex');
+const HEX64 = /[0-9a-f]{64}/i;
+const ACTIVE = /\/JavaScript|\/JS\b|\/EmbeddedFile|\/Launch|\/OpenAction/;
+let fam: Family;
+test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); fam = await seedFamily(db(), []); });
+
+test.describe('STORY-006 AC5 the sizes before and after', () => {
+  test('STORY-006 AC5 a scanned fixture shows either "Made smaller: <size> to <size>." with the second number smaller, or the neutral "saved as it was" line; never neither, never an error', async ({ page }) => {
+    await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx21-scanned-pdf-no-text-layer/report.pdf'), fam.owner.profileId)).toBe('review');
+    const smaller = page.getByTestId('upload-made-smaller'); const same = page.getByTestId('upload-not-optimised'); await expect(smaller.or(same)).toBeVisible();
+    if (await smaller.isVisible()) {
+      const m = /: ([\d.,]+) (MB|KB) to ([\d.,]+) (MB|KB)\./.exec((await smaller.innerText()).trim()); expect(m, 'the sizes line has two numbers with units').not.toBeNull();
+      const bytes = (n: string, u: string) => Number(n.replace(/,/g, '')) * (u === 'MB' ? 1_000_000 : 1000); expect(bytes(m![3]!, m![4]!)).toBeLessThan(bytes(m![1]!, m![2]!));
+    } else { await expect(same).toContainText('saved as it was'); await expect(page.getByTestId('upload-made-smaller')).toHaveCount(0); }
+    await expect(page.getByTestId('upload-refused')).toHaveCount(0);
+  });
+  test('STORY-007 AC7 a fixture with pages that hold nothing: the note "N pages removed (blank or graph pages)" and the kept pages are on the check screen and again after saving', async ({ page }) => {
+    await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx18-cover-summary-blank-removed-digital/report.pdf'), fam.owner.profileId)).toBe('review');
+    const removed = page.getByTestId('upload-removed-pages'); await expect(removed).toContainText(/\d+ pages? removed \(a? ?blank or graph pages?\)/); await expect(page.getByTestId('upload-kept-pages')).toContainText(/\d+ pages? kept/);
+    await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await expect(page.getByTestId('upload-removed-pages')).toBeVisible();
+    const row = (await db().rows(`select removed_page_count, page_count from public.documents where profile_id = '${fam.owner.profileId}'`))[0]!; expect(Number(row[0])).toBeGreaterThan(0); expect(Number(row[1])).toBeGreaterThan(0);
+  });
+});
+
+test.describe('STORY-006 AC6 and AC9 one stored copy, cleaned first, and the wire shows it', () => {
+  test('STORY-006 AC9 a PDF with script and a page to drop: ONE PUT, whose bytes have no active content and are exactly what the row records; the picked file\'s hash is the source hash', async ({ page }) => {
+    const w = await watchUpload(page); const picked = Buffer.from(hostileE1()); const file = tempFile('hostile-e1.pdf', picked);
+    await signInAs(page, 'owner'); expect(await startUpload(page, file, fam.owner.profileId)).toBe('review'); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
+    const puts = w.sent.filter((s) => s.kind === 'put'); expect(puts, 'one object is stored').toHaveLength(1); const body = puts[0]!.body!;
+    expect(body.subarray(0, 5).toString('latin1')).toBe('%PDF-'); expect(body.toString('latin1')).not.toMatch(ACTIVE); expect(body.toString('latin1')).not.toContain(CANARY_REMOVED_PAGE);
+    const row = (await db().rows(`select sha256, source_sha256, size_bytes::text, status from public.documents where profile_id = '${fam.owner.profileId}'`))[0]!;
+    expect(row).toEqual([sha(body), sha(picked), String(body.length), 'ready']);
+  });
+  test('STORY-006 AC10 when the file cannot be made smaller it is stored as the cleaned file, with the label not_optimised, the chip "Not optimised" after saving, and no error', async ({ page }) => {
+    await watchUpload(page); await signInAs(page, 'owner'); const small = tempFile('tiny.pdf', Buffer.from(readFileSync(FX('fx01-lipid-single-column-digital/report.pdf'))));
+    expect(await startUpload(page, small, fam.owner.profileId)).toBe('review');
+    const notOptimised = await page.getByTestId('upload-not-optimised').isVisible(); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
+    const labels = (await db().rows(`select labels::text from public.documents where profile_id = '${fam.owner.profileId}'`))[0]![0];
+    if (notOptimised) { expect(labels).toBe('{not_optimised}'); await expect(page.getByTestId('upload-chip-not-optimised')).toBeVisible(); } else { expect(labels).toBe('{}'); await expect(page.getByTestId('upload-chip-not-optimised')).toHaveCount(0); }
+  });
+});
+
+test.describe('STORY-006 R4 R5 R6 R7 the order, the page text, the URLs and the browser', () => {
+  test('STORY-006 R4 the requests go create-upload, pages, PUT, complete-upload in that order; no value is sent as auto_accepted; no request URL holds a hash; R5 the text of a removed page is nowhere', async ({ page }) => {
+    const w = await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('hostile-e1.pdf', Buffer.from(hostileE1())), fam.owner.profileId)).toBe('review');
+    await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
+    const order = w.kinds().filter((k, i, a) => a[i - 1] !== k); expect(order).toEqual(['create-upload', 'pages', 'put', 'complete-upload']);
+    for (const s of w.sent) { expect(HEX64.test(s.url), `${s.kind} URL has no hash`).toBe(false); const text = (s.body ?? Buffer.alloc(0)).toString('latin1'); expect(text).not.toContain('auto_accepted'); if (s.kind !== 'put') expect(text).not.toContain(CANARY_REMOVED_PAGE); }
+    const created = JSON.parse(w.sent.find((s) => s.kind === 'create-upload')!.body!.toString('utf8')) as Record<string, unknown>; expect(typeof created.sha256).toBe('string'); expect(created).not.toHaveProperty('name'); expect(created).not.toHaveProperty('file_name');
+    const pages = await db().rows(`select page_no, text_source, text from public.document_pages order by page_no`); expect(pages.map((p) => p[0])).toEqual(pages.map((_, i) => String(i + 1))); for (const p of pages) { expect(p[1]).toBe('text_layer'); expect(p[2]).not.toContain(CANARY_REMOVED_PAGE); }
+  });
+  test('STORY-006 R7 blob URLs: after a completed, a cancelled and a refused upload, as many are revoked as were made; and the browser keeps no file text, bytes or page text', async ({ page }) => {
+    const w = await watchUpload(page); await signInAs(page, 'owner');
+    expect(await startUpload(page, FX('fx22-digital-pdf-text-layer/report.pdf'), fam.owner.profileId)).toBe('review'); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await page.getByTestId('upload-done').click();
+    expect(await startUpload(page, FX('fx22-digital-pdf-text-layer/report.pdf'), fam.owner.profileId)).toBe('review'); await page.getByTestId('upload-cancel').click(); await expect(page.getByTestId('add-report')).toBeEnabled();
+    expect(await startUpload(page, tempFile('not-a-report.pdf', Buffer.from('this is not a pdf, it is a note\n')), fam.owner.profileId)).toBe('refused'); await page.getByTestId('upload-cancel').click();
+    const b = await w.blobs(); expect(new Set(b.revoked).size, 'every blob URL made is revoked').toBe(new Set(b.made).size); for (const u of b.made) expect(b.revoked).toContain(u);
+    const kept = await browserStorage(page); const pdf = readFileSync(FX('fx22-digital-pdf-text-layer/report.pdf')).toString('latin1').slice(0, 20); expect(kept).not.toContain(pdf.slice(0, 8)); for (const s of ['Hemoglobin', 'Cholesterol', 'Synthetic Patient']) expect(kept, s).not.toContain(s);
+  });
+  test('STORY-001 R8.2 a JPEG with a camera block and a GPS tag is stored without it: the PUT body holds no Exif and no GPS marker, and is a JPEG still', async ({ page }) => {
+    const w = await watchUpload(page); const jpg = readFileSync(FX('fx20-phone-photo-jpeg/report.jpg')); const app1 = Buffer.concat([Buffer.from('Exif\0\0'), Buffer.from('GPSLatitude GPS-CANARY-LAT GPSLongitude GPS-CANARY-LON')]);
+    const marked = Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, (app1.length + 2) >> 8, (app1.length + 2) & 255]), app1, jpg.subarray(2)]);
+    await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('photo.jpg', marked), fam.owner.profileId, 'photos')).toBe('review'); await expect(page.getByTestId('upload-photos-as-is')).toBeVisible();
+    await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
+    const body = w.sent.filter((s) => s.kind === 'put')[0]!.body!; expect([body[0], body[1]]).toEqual([0xff, 0xd8]); const text = body.toString('latin1'); expect(text).not.toMatch(/GPS-CANARY|GPSLatitude|Exif/);
+  });
+});
+
+test.describe('STORY-006 R3 the cap', () => {
+  test('STORY-006 R3 a file one byte over the cap is refused on choosing, with the two numbers, before any request or any reading', async ({ page }) => {
+    const cap = Number(process.env.E2E_MAX_UPLOAD_BYTES); if (!Number.isSafeInteger(cap) || cap < 1) throw new Error('E2E_MAX_UPLOAD_BYTES must be set');
+    const w = await watchUpload(page); await signInAs(page, 'owner'); const big = tempFile('big.pdf', Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(cap + 1 - 9)]));
+    await page.getByTestId('add-report').click(); await page.getByTestId('upload-choose-file').click(); await page.getByTestId('upload-file-input').setInputFiles(big);
+    await expect(page.getByTestId('upload-too-large')).toBeVisible(); await expect(page.getByTestId('upload-refused')).toBeFocused(); await expect(page.getByTestId('upload-refused-body')).toContainText(/\d+(\.\d+)? MB/); await expect(page.getByTestId('upload-progress')).toHaveCount(0); expect(w.sent).toEqual([]);
+  });
+});
