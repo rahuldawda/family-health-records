@@ -1,0 +1,45 @@
+# STORY-006 AC4 on Android (S5-A7): a fixture scan of known size shows the size before and after, before saving. UNRUN until the screens exist.
+# Harness: the fixture PDF fx21-scanned-pdf-no-text-layer (a scan) pushed as /sdcard/Download/fhr-fixture-scan.pdf; env WHO, PERSON_ID, and SIZES = a regular expression for the sizes line the harness measured the fixture to give,
+# for example "Made smaller: 4\\.2 MB to 1\\.1 MB\\." (the harness computes it from the sizes of the picked and the stored file, with the units rule of the design: MB with one decimal from 1,000,000 bytes, KB below).
+appId: dev.fhr.app
+name: STORY-006 sizes before and after (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: add-report
+- tapOn:
+    id: upload-choose-file
+- runFlow:
+    when:
+      notVisible: "fhr-fixture-scan.pdf"
+    commands:
+      - tapOn: "Downloads"
+- tapOn: "fhr-fixture-scan.pdf"
+- runFlow:
+    when:
+      visible:
+        id: upload-continue
+    commands:
+      - tapOn:
+          id: upload-person-${PERSON_ID}
+      - tapOn:
+          id: upload-continue
+- extendedWaitUntil:
+    visible:
+      id: upload-save
+    timeout: 60000
+- assertVisible:
+    id: upload-made-smaller
+    text: ${SIZES}
+- assertNotVisible:
+    id: upload-save-failed
+- tapOn:
+    id: upload-cancel
+- assertVisible:
+    id: add-report
