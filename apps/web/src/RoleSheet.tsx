@@ -7,7 +7,7 @@ export type ChangeableRole = 'caregiver' | 'member' | 'viewer';
 const ROLES: ChangeableRole[] = ['caregiver', 'member', 'viewer'];
 
 /** FS-7 role sheet (a dialog on the web). Choosing a role applies at once: there is no Save button. Owner is never offered. */
-export function RoleSheet({ name, current, onPick, onClose }: { name: string; current: ChangeableRole; onPick: (r: ChangeableRole) => void; onClose: () => void }) {
+export function RoleSheet({ name, current, onPick, onClose, onRemove, online = true }: { name: string; current: ChangeableRole; onPick: (r: ChangeableRole) => void; onClose: () => void; /** Opens the remove confirm (STORY-069); the button is shown only when the owner passes it. */ onRemove?: () => void; online?: boolean }) {
   const { t } = useTranslation();
   const first = useRef<HTMLDivElement>(null);
   useEffect(() => { first.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus(); }, []);
@@ -20,6 +20,12 @@ export function RoleSheet({ name, current, onPick, onClose }: { name: string; cu
           rows={ROLES.map((r) => ({ id: r, testId: `role-option-${r}`, checked: r === current, children: <><strong>{t(roleNameKey[r])}</strong><span className="radio-meaning">{t(roleMeaningKey[r])}</span></> }))}
           onPick={(id) => onPick(id as ChangeableRole)}
         />
+        {onRemove ? (
+          <>
+            {!online ? <p className="note" data-testid="role-remove-reason">{t('family.needsConnection')}</p> : null}
+            <button type="button" className="btn btn-outlined btn-danger" data-testid="role-remove" aria-disabled={!online} onClick={() => { if (online) onRemove(); }}>{t('family.remove.cta')}</button>
+          </>
+        ) : null}
         <button type="button" className="btn btn-text" onClick={onClose}>{t('family.roles.close')}</button>
       </div>
     </div>

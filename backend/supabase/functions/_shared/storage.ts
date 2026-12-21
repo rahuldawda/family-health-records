@@ -135,3 +135,15 @@ export async function tombstoneLink(objectKey: string, ttl: number): Promise<str
     accessKeyId: need('B2_TOMBSTONE_KEY_ID'), secretAccessKey: need('B2_TOMBSTONE_APPLICATION_KEY'), expires: ttl, now: new Date(),
   });
 }
+
+/** How many rows a read as the caller matches, without reading them (PostgREST caps a list at max_rows, so a length would stop at 1000). Null when the count cannot be read. */
+export async function countAsUser(token: string, path: string): Promise<number | null> {
+  const res = await fetch(`${baseUrl()}/rest/v1/${path}`, {
+    method: 'GET',
+    headers: { apikey: anonKey(), authorization: `Bearer ${token}`, prefer: 'count=exact', range: '0-0', 'range-unit': 'items' },
+  });
+  await res.body?.cancel();
+  if (!res.ok) return null;
+  const total = /\/(\d+)$/.exec(res.headers.get('content-range') ?? '')?.[1];
+  return total === undefined ? null : Number(total);
+}

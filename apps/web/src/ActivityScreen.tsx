@@ -31,6 +31,8 @@ export function ActivityScreen(p: ActivityScreenProps) {
     if (e.action === 'consent_withdraw') return t('activity.consentWithdraw', { actor });
     if (e.action === 'consent_undo') return t('activity.consentUndo', { actor });
     if (e.action === 'handover') return t('activity.handover', { actor });
+    if (e.action === 'leave') return t('activity.leave', { actor });
+    if (e.action === 'remove') return t('activity.remove', { actor });
     if (e.action === 'role_change' && e.role) {
       return { owner: t('activity.role.owner', { actor, name: subject }), caregiver: t('activity.role.caregiver', { actor, name: subject }), member: t('activity.role.member', { actor, name: subject }), viewer: t('activity.role.viewer', { actor, name: subject }) }[e.role];
     }

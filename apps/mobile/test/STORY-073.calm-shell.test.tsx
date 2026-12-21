@@ -131,7 +131,7 @@ describe('STORY-073 the empty, error and offline states of each tab (mobile)', (
   it('STORY-073 empty Home and Trends say "No results yet"; Home has the disclaimer footer', () => {
     const home = render(<CalmTab tab="home" status="empty" role="owner" />);
     expect(pageText(home)).toContain('No results yet');
-    expect(text(byId(home, 'disclaimer-footer'))).toBe('Not a medical device; consult a doctor.');
+    expect(text(byId(home, 'disclaimer-footer'))).toBe(createI18n({ locale: 'en-IN' }).t('disclaimer.footer'));
     expect(pageText(render(<CalmTab tab="trends" status="empty" role="viewer" />))).toContain('No results yet');
   });
 

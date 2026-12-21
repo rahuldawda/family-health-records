@@ -1,0 +1,5 @@
+{
+  "version": "unset",
+  "autoAccept": { "digital": null, "embedded-ocr": null, "ocr": null },
+  "autoAcceptMaxErrorRate": null
+}

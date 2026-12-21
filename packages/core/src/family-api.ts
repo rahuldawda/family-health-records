@@ -4,6 +4,8 @@
 import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
+import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
+import type { GroupState } from './group-sync.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -128,6 +130,48 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('decline-child-profile', accessToken, { profile_id: profileId });
       return r.ok ? { ok: true } : fail(r);
     },
+    /** `request-leave` (STORY-068 AC1): asks the owner. A second ask while one is pending is the same request. Codes: owner_must_transfer (409), not_found, rate_limited. */
+    async requestLeave(accessToken: string): Promise<FamilyResult<{ requestId: string }>> {
+      const r = await post('request-leave', accessToken, {});
+      return r.ok ? { ok: true, requestId: str(r.json.request_id) } : fail(r);
+    },
+    /** `cancel-leave` (FS-9 "Cancel request"): the person withdraws their own pending request. 409 not_pending means it was already decided or is gone. */
+    async cancelLeave(accessToken: string): Promise<FamilyResult<object>> {
+      const r = await post('cancel-leave', accessToken, {});
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** `decide-leave` (owner only): approve moves the person and their page out of the family in one step; decline moves nothing. Codes: forbidden, not_found, not_pending (409). */
+    async decideLeave(accessToken: string, i: { requestId: string; approve: boolean }): Promise<FamilyResult<{ status: 'approved' | 'declined' }>> {
+      const r = await post('decide-leave', accessToken, { request_id: i.requestId, approve: i.approve });
+      return r.ok ? { ok: true, status: r.json.status === 'declined' ? 'declined' : 'approved' } : fail(r);
+    },
+    /** `remove-member` (owner only, STORY-069): `accountId` is the person's account id. Codes: forbidden, not_found, invalid_target. */
+    async removeMember(accessToken: string, i: { accountId: string }): Promise<FamilyResult<object>> {
+      const r = await post('remove-member', accessToken, { account_id: i.accountId });
+      return r.ok ? { ok: true } : fail(r);
+    },
+    /** The leave requests and report owners RLS lets the caller read (their own requests; the owner also the family's). Reports in the trash are left out. */
+    async loadLeaveRows(accessToken: string): Promise<FamilyResult<{ requests: LeaveRequestRow[]; documents: DocumentLite[] }>> {
+      const q = await get('leave_requests?select=id,account_id,group_id,status,requested_at,decided_at&order=requested_at.desc', accessToken);
+      const d = await get('documents?select=profile_id,uploaded_by&deleted_at=is.null', accessToken);
+      if (!q.ok || !d.ok || !Array.isArray(q.json) || !Array.isArray(d.json)) return { ok: false, status: q.ok ? d.status : q.status, code: q.status === 0 || d.status === 0 ? 'offline' : 'failed' };
+      const statuses: LeaveStatus[] = ['pending', 'approved', 'declined'];
+      const requests = q.json.filter(isRecord).flatMap((x) => {
+        const status = statuses.find((s) => s === x.status);
+        return status ? [{ id: str(x.id), account_id: str(x.account_id), group_id: str(x.group_id), status, requested_at: str(x.requested_at), decided_at: typeof x.decided_at === 'string' ? x.decided_at : null }] : [];
+      });
+      const documents = d.json.filter(isRecord).map((x) => ({ profile_id: str(x.profile_id), uploaded_by: typeof x.uploaded_by === 'string' ? x.uploaded_by : null }));
+      return { ok: true, requests, documents };
+    },
+    /** The group the server says the person belongs to now, and their approved leaves (for the phone's check, STORY-069 AC2). One person has one membership. */
+    async loadGroupState(accessToken: string): Promise<FamilyResult<{ state: GroupState }>> {
+      const m = await get('memberships?select=group_id&limit=1', accessToken);
+      const l = await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken);
+      if (!m.ok || !l.ok || !Array.isArray(m.json) || !Array.isArray(l.json)) return { ok: false, status: m.ok ? l.status : m.status, code: m.status === 0 || l.status === 0 ? 'offline' : 'failed' };
+      const first = m.json.find(isRecord);
+      const approvedLeaves = l.json.filter(isRecord).flatMap((x) => (typeof x.group_id === 'string' && typeof x.decided_at === 'string' ? [{ groupId: x.group_id, decidedAt: x.decided_at }] : []));
+      return { ok: true, state: { groupId: first && typeof first.group_id === 'string' ? first.group_id : null, approvedLeaves } };
+    },
     /** The caller's family as RLS shows it: memberships and profiles. Nothing is filtered here. */
     async loadFamilyRows(accessToken: string): Promise<FamilyResult<{ memberships: MembershipRow[]; profiles: ProfileRow[] }>> {
       const m = await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken);
@@ -182,6 +226,11 @@ export function createFamilyApi(o: BackendOptions) {
     /** `set_my_ui_mode`: saves the look on the caller's own account (the function has no account argument). False when it was not saved. */
     async writeUiMode(accessToken: string, mode: 'standard' | 'calm'): Promise<boolean> {
       const r = await post('rest/v1/rpc/set_my_ui_mode', accessToken, { p_mode: mode });
+      return r.ok;
+    },
+    /** `record_export` (SR-17, backend migration 20261221110000): logs the owner's family export. No parameters, returns void; 42501 means the caller is not an owner. Any failure is `false`, and the export is then refused. */
+    async recordExport(accessToken: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/record_export', accessToken, {});
       return r.ok;
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */

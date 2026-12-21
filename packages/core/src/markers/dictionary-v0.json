@@ -50,10 +50,10 @@
       "AUTHORED"
     ],
     "context_rule_types": {
-      "require_any_token": "label must contain at least one token (whole word, case-insensitive)",
+      "require_any_token": "documentation of the cue the label usually carries (whole word, case-insensitive); NOT enforced on names the dictionary prints, because printed misspellings such as \"Fee T3\" or \"TCHOL\" lack the token",
       "forbid_any_token": "label containing any token is rejected for this marker",
       "boost_by_panel_header": "raise confidence when the nearest panel header contains one of these",
-      "disambiguate_by_unit": "unit narrows the candidate marker",
+      "disambiguate_by_unit": "unit narrows the candidate marker; a unit listed here stands for every accepted unit of the entry with the same factor (or formula)",
       "method_select_loinc": "method words choose among LOINC codes without changing the marker",
       "ambiguous_label": "mandatory review flag",
       "default_for_bare_label": "weak default with review",
@@ -67,7 +67,8 @@
       "numeric": "decimal number",
       "ordinal": "graded text such as Nil/Trace/1+",
       "text": "free text or range such as \"2-4 /HPF\""
-    }
+    },
+    "context_rules_toplevel": "Top-level context_rules array: { id, names: [bare labels], section_any?: [header phrases], specimen_any?: [specimens], target: marker code, review?: true, sources: [registry ids], description }. A bare label listed in any rule is never matched without a section or specimen cue. A rule fires when the section contains a listed phrase as whole words (any case, longest phrase wins) or the specimen is a listed one. Labels that two markers print and that a unit tells apart (Neut, Lym, WBC) are decided by the entries' disambiguate_by_unit rules and are not listed here."
   },
   "sources": {
     "LOINC_TX": {
@@ -146,6 +147,145 @@
       "accessed": "2026-12-19"
     }
   },
+  "context_rules": [
+    {
+      "id": "ctx-urine-glucose",
+      "names": [
+        "Glucose",
+        "Glucoes",
+        "Sugar"
+      ],
+      "section_any": [
+        "Urine Routine",
+        "Urine Analysis",
+        "Urinalysis",
+        "Urine Examination",
+        "Complete Urine Examination",
+        "CUE"
+      ],
+      "specimen_any": [
+        "Urine"
+      ],
+      "target": "URINE_GLUCOSE",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare glucose or sugar label under a urine routine section, or on a urine specimen, is the urine dipstick glucose. LOINC lists urine glucose (2350-7, 5792-7, 25428-4) apart from serum or plasma glucose (2345-7, 1558-6); the section phrases are the urine entry's own panel and header boosts (authored, not validated on real reports)."
+    },
+    {
+      "id": "ctx-fasting-glucose",
+      "names": [
+        "Glucose",
+        "Glucoes",
+        "Sugar"
+      ],
+      "section_any": [
+        "Fasting Blood Sugar",
+        "Fasting Blood Glucose",
+        "Fasting Plasma Glucose",
+        "Fasting Glucose",
+        "FBS"
+      ],
+      "target": "GLU_FASTING",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare glucose or sugar label under a section that says fasting is the fasting glucose (LOINC 1558-6, Fasting glucose in Serum or Plasma). Only the section can say fasting; a specimen never does. Phrases are the fasting entry's own names."
+    },
+    {
+      "id": "ctx-random-glucose",
+      "names": [
+        "Glucose",
+        "Glucoes",
+        "Sugar"
+      ],
+      "section_any": [
+        "Blood Sugar"
+      ],
+      "specimen_any": [
+        "Serum",
+        "Plasma",
+        "Serum/Plasma"
+      ],
+      "target": "GLU_RANDOM",
+      "review": true,
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare glucose or sugar label under a blood sugar section that does not say fasting, or on a serum or plasma specimen, is the random glucose with a review flag, never silently the fasting one (DICTIONARY_NOTES, bare Glucose). A longer fasting phrase in the section wins."
+    },
+    {
+      "id": "ctx-urine-protein",
+      "names": [
+        "Protein",
+        "Proteins",
+        "Albumin",
+        "Alb",
+        "Albumln"
+      ],
+      "section_any": [
+        "Urine Routine",
+        "Urine Analysis",
+        "Urinalysis",
+        "Urine Examination",
+        "Complete Urine Examination",
+        "CUE"
+      ],
+      "specimen_any": [
+        "Urine"
+      ],
+      "target": "URINE_PROTEIN",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare protein or albumin label under a urine routine section, or on a urine specimen, is the urine dipstick protein (LOINC 2888-6, 5804-0, 20454-5). Whether Indian reports print Albumin for the dipstick protein row is unverified (entry URINE_PROTEIN)."
+    },
+    {
+      "id": "ctx-serum-protein",
+      "names": [
+        "Protein",
+        "Proteins"
+      ],
+      "section_any": [
+        "Liver Function Test",
+        "LFT",
+        "Serum Proteins"
+      ],
+      "specimen_any": [
+        "Serum"
+      ],
+      "target": "PROTEIN_TOTAL",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare protein label under a liver function test section, or on a serum specimen, is the serum total protein (LOINC 2885-2). Phrases are the entry's own panel and header boosts."
+    },
+    {
+      "id": "ctx-serum-albumin",
+      "names": [
+        "Albumin",
+        "Alb",
+        "Albumln"
+      ],
+      "section_any": [
+        "Liver Function Test"
+      ],
+      "specimen_any": [
+        "Serum"
+      ],
+      "target": "ALBUMIN",
+      "sources": [
+        "LOINC_TX",
+        "AUTHORED"
+      ],
+      "description": "A bare albumin label under a liver function test section, or on a serum specimen, is the serum albumin (LOINC 1751-7)."
+    }
+  ],
   "entries": [
     {
       "tier": "core",
@@ -721,7 +861,8 @@
         "VLDL Chol",
         "VLDL Cholesterol (Calculated)",
         "Very Low Density Lipoprotein",
-        "Very Low Density Lipoprotein Cholesterol"
+        "Very Low Density Lipoprotein Cholesterol",
+        "V.L.D.L."
       ]
     },
     {
@@ -1387,9 +1528,12 @@
           "id": "plt-lakh",
           "type": "disambiguate_by_unit",
           "units": [
-            "lakhs/cumm"
+            "lakhs/cumm",
+            "/cumm",
+            "/uL",
+            "10^3/uL"
           ],
-          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review."
+          "description": "Value like 2.5 with lakhs unit = 250,000/uL. Value like 250000 with lakhs unit is a unit error: review. A count printed in /cumm or /uL (factor 1, for example 120000 /cumm) is also in this rule. Every accepted unit with the same factor as a listed unit stands for it. 10^3/uL is in the rule too: its spellings (x10^3/uL, thou/uL, K/uL, x10^9/L, 10^9/L) share factor 1000 and stand for it."
         }
       ],
       "negative_patterns": [
@@ -1668,7 +1812,8 @@
         "Packed Cell Volume (PCV)",
         "HCT",
         "Haematocrit Value (PCV)",
-        "Hct (Calculated)"
+        "Hct (Calculated)",
+        "Hematocrit (PCV)"
       ]
     },
     {
@@ -2622,7 +2767,8 @@
         "Bilirubin (Direct)",
         "Bilirubin-Direct",
         "D. Bilirubin",
-        "Bilirubin Conjugated"
+        "Bilirubin Conjugated",
+        "S. Bilirubin (Direct)"
       ]
     },
     {
@@ -3207,7 +3353,8 @@
         "Serum Total Protein",
         "Proteins Total",
         "T. Protein",
-        "Total Proteins"
+        "Total Proteins",
+        "S. Protein, Total"
       ]
     },
     {
@@ -5046,7 +5193,8 @@
         "Blood Sugar Post Lunch",
         "2 Hour Post Prandial Glucose",
         "Post Meal Glucose",
-        "PPBS"
+        "PPBS",
+        "Glucose - Post Prandial (2 hr)"
       ]
     },
     {
@@ -5533,7 +5681,8 @@
         "25(OH)D",
         "25-OH D Total",
         "Calcidiol",
-        "Vitamin D, Total"
+        "Vitamin D, Total",
+        "25-Hydroxy Vitamin D (Total, serum)"
       ]
     },
     {
@@ -5759,11 +5908,11 @@
         "(?i)methylmalonic|\\bMMA\\b",
         "(?i)holo",
         "(?i)intrinsic",
-        "(?i)vitamin\\s*b\\s*1\\b(?!\\d)",
+        "(?i)vitamin\\s*b\\s*1(?![\\s-]*\\d)",
         "(?i)vitamin\\s*b\\s*6"
       ],
       "unverified": [
-        "\"Vitamin B1\" (thiamine) is excluded by the b1(?!\\d) negative pattern: untested"
+        "\"Vitamin B1\" (thiamine) is excluded by the negative pattern vitamin\\s*b\\s*1(?![\\s-]*\\d): \"Vitamin B1\" and \"Vitamin B 1\" match, \"Vitamin B12\", \"Vitamin B 12\" and the misspelling \"Vitamin B 1 2\" do not (checked against this entry's own names by STORY-016.dictionary-schema, 20 Dec 2026). Labels printed with other punctuation, such as \"Vitamin B-1\", are not excluded: untested on real reports"
       ],
       "sources": [
         "LOINC_TX",

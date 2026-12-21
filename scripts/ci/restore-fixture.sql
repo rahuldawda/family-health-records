@@ -22,3 +22,5 @@ insert into public.document_pages (document_id, page_no, text) values ('00000000
 insert into public.lab_values (id, document_id, profile_id, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-00000000f009', '00000000-0000-0000-0000-00000000f008', '00000000-0000-0000-0000-00000000f003', 'Synthetic restore fixture value', 'parser', 'pending') on conflict (id) do nothing;
 -- Slice 4 (S4-10): one closed deletion request (no account, as a completed one is stored).
 insert into public.deletion_requests (id, account_id, requested_at, due_by, completed_at, channel) values ('00000000-0000-0000-0000-00000000f00a', null, now() - interval '9 days', now() + interval '21 days', now(), 'app') on conflict (id) do nothing;
+-- Slice 4 (S4-5): one synthetic pending leave request (ids only; the account is the fixture's own).
+insert into public.leave_requests (id, account_id, group_id) values ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000f002') on conflict (id) do nothing;

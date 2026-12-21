@@ -533,11 +533,26 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/list-invites/index.ts"
 
-# Slice 4: the owner removes a member (STORY-069). Checks the session token itself.
+# Slice 4: the owner removes a member (STORY-069); a member asks to leave and the owner decides (STORY-068). Each checks the session token itself.
 [functions.remove-member]
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/remove-member/index.ts"
+
+[functions.request-leave]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/request-leave/index.ts"
+
+[functions.decide-leave]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/decide-leave/index.ts"
+
+[functions.cancel-leave]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/cancel-leave/index.ts"
 
 [functions.save-about-you]
 enabled = true
@@ -608,3 +623,7 @@ entrypoint = "./functions/sign-download/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/request-account-deletion/index.ts"
+[functions.sign-export]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/sign-export/index.ts"

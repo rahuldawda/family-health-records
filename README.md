@@ -21,8 +21,8 @@ Where the project is: see [docs/STATUS.md](docs/STATUS.md). Slice 1, the walking
 | Path | What it holds |
 | --- | --- |
 | `apps/mobile` | `@fhr/mobile`, the Android app (Expo). Build needs JDK 17 and the Android SDK: see its README |
-| `apps/web` | `@fhr/web`, the React + Vite web app |
-| `packages/core` | `@fhr/core`: domain logic and the marker dictionary (`src/markers/`) |
+| `apps/web` | `@fhr/web`, the React + Vite web app (PDF engines: `src/engines/`, two module workers, ADR-010) |
+| `packages/core` | `@fhr/core`: domain logic, the marker dictionary (`src/markers/`) and the active-content strip for PDFs (`src/pdf/`, ADR-010) |
 | `packages/i18n` | `@fhr/i18n`: message catalogues (`locales/`), the en-XA pseudo-locale and the key checker |
 | `packages/ui` | `@fhr/ui`: shared design tokens (shared components come later) |
 | `backend/supabase` | `@fhr/backend`: migrations, Edge Functions, pgTAP and integration tests: see its README |
@@ -43,6 +43,9 @@ pnpm typecheck
 pnpm test            # unit tests: no network, no Docker
 pnpm --filter @fhr/web dev
 ```
+
+### Building the web app
+`pnpm --filter @fhr/web build` is a production build. It needs `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_STORAGE_ORIGINS`: the exact `https` origins of the R2 and B2 storage endpoints (at most two, space separated, no path, port or `*`). They go into the page's content security policy so the data export can download its files, and the build fails with a message if the value is missing or malformed. Where the production value comes from: [docs/OWNER_SETUP.md](docs/OWNER_SETUP.md), section 2 (a repository variable, not a secret). The E2E build (`VITE_E2E_STANDIN=1`, never deployed) takes the local MinIO address instead (`http://127.0.0.1:54991` in CI). `pnpm --filter @fhr/web dev` needs none of these.
 
 In the cloud sandbox (Docker, no KVM) one command runs the database, integration and Chromium e2e tests
 without waiting for CI, with the same stack, functions env and stand-in as CI:

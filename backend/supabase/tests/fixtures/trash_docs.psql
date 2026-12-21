@@ -1,0 +1,71 @@
+-- Slice 4, PR S4-8 fixture: the trash life cycle. Included with `\ir fixtures/trash_docs.psql` AFTER `\ir fixtures/rls_fixture.psql` and `\ir fixtures/rls_documents.psql`.
+-- Not named *.sql, for the reason given in rls_fixture.psql. Synthetic data only; rolled back with the including test.
+-- Adds two documents the STORY-060 cells name and the fixture lacks (D_O_O: a document of P_O uploaded by O, D_C_C: a document of P_C uploaded by C), makes every
+-- fixture document `ready` (a client trashes finished documents; the status of a document is not what the trash tests are about), and gives each the one page and
+-- one pending value the documents fixture gives. Ids: documents ...f1 (D_O_O) and ...f2 (D_C_C); their values are
+-- ...0ef1 and ...0ef2 (the documents fixture uses ...e1 to ...e9). Then the shared helpers.
+insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', repeat('b', 64), repeat('1', 64), 'application/pdf', 1010),
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000a2', repeat('c', 64), repeat('2', 64), 'application/pdf', 1011);
+insert into public.document_pages (document_id, page_no) select id, 1 from public.documents where id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2');
+insert into public.lab_values (id, document_id, profile_id, raw_text) values
+  ('00000000-0000-0000-0000-000000000ef1', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', 'Synthetic value'),
+  ('00000000-0000-0000-0000-000000000ef2', '00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000c2', 'Synthetic value');
+update public.documents set status = 'ready';
+delete from public.activity_log;
+
+-- ids by suffix: pg_temp.id('d3') is the document D_X_C, pg_temp.id('a1') the owner (see rls_fixture.psql and rls_documents.psql)
+create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
+-- one UPDATE as the account; returns 'rows:N' or the SQLSTATE of the refusal. The impersonation (pg_temp.act) leaves the JWT claims in place after `reset role`; they are cleared here, so the
+-- statements the table owner runs next have no signed-in caller (auth.uid() is null), as the contract says.
+create function pg_temp.as_upd(p_account text, q text) returns text language plpgsql as $f$
+declare n int; s text;
+begin perform pg_temp.act(pg_temp.id(p_account)); execute q; get diagnostics n = row_count; reset role; perform set_config('request.jwt.claims', '', true); return 'rows:' || n;
+exception when others then get stacked diagnostics s = returned_sqlstate; reset role; perform set_config('request.jwt.claims', '', true); return s; end $f$;
+create function pg_temp.is_trashed(p_doc text) returns boolean language sql as $f$ select deleted_at is not null from public.documents where id = pg_temp.id(p_doc) $f$;
+-- Trash as the account with the UPDATE the stories describe ("UPDATE documents.deleted_at from null to now()"). 'allowed' only when one row changed AND the document is now
+-- in the trash (it is then taken out again by the table owner, so every cell starts from the same state); 'denied' only when the refusal was 42501 or no row was visible AND the document is not in the trash; anything else is reported as it came.
+create function pg_temp.try_trash(p_account text, p_doc text) returns text language plpgsql as $f$
+declare r text;
+begin
+  if pg_temp.is_trashed(p_doc) then return 'precondition: already in the trash'; end if;
+  r := pg_temp.as_upd(p_account, format('update public.documents set deleted_at = now() where id = %L', pg_temp.id(p_doc)));
+  if r = 'rows:1' and pg_temp.is_trashed(p_doc) then perform pg_temp.owner_untrash(p_doc); return 'allowed'; end if;
+  if r in ('rows:0', '42501') and not pg_temp.is_trashed(p_doc) then return 'denied'; end if;
+  return 'odd:' || r || ':' || pg_temp.is_trashed(p_doc);
+end $f$;
+-- Restore as the account: UPDATE documents.deleted_at to null. The document must be in the trash first. 'allowed' only when it left the trash; 'denied' only when it is still there.
+create function pg_temp.try_restore(p_account text, p_doc text) returns text language plpgsql as $f$
+declare r text;
+begin
+  if not pg_temp.is_trashed(p_doc) then return 'precondition: not in the trash'; end if;
+  r := pg_temp.as_upd(p_account, format('update public.documents set deleted_at = null where id = %L', pg_temp.id(p_doc)));
+  if r = 'rows:1' and not pg_temp.is_trashed(p_doc) then return 'allowed'; end if;
+  if r in ('rows:0', '42501') and pg_temp.is_trashed(p_doc) then return 'denied'; end if;
+  return 'odd:' || r || ':' || pg_temp.is_trashed(p_doc);
+end $f$;
+-- Puts a document into the trash with no signed-in caller (the table owner): the given values are kept, so a test can say when and by whom. The database still maintains the labels and the log.
+create function pg_temp.owner_trash(p_doc text, p_at timestamptz default now(), p_by text default 'a1') returns void language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update public.documents set deleted_at = p_at, deleted_by = pg_temp.id(p_by) where id = pg_temp.id(p_doc);
+end $f$;
+create function pg_temp.owner_untrash(p_doc text) returns void language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update public.documents set deleted_at = null, deleted_by = null where id = pg_temp.id(p_doc);
+end $f$;
+-- as the anonymous role: tries the trash UPDATE and returns the SQLSTATE
+create function pg_temp.as_anon_upd() returns text language plpgsql as $f$
+declare s text;
+begin set local role anon; update public.documents set deleted_at = now() where id = pg_temp.id('d1'); reset role; return 'ok';
+exception when others then get stacked diagnostics s = returned_sqlstate; reset role; return s; end $f$;
+-- the purge of one document as the service role (the Edge Function purge-trash does this, STORY-082): 'true', 'false', or the SQLSTATE of a refusal (also for a function that does not exist yet)
+create function pg_temp.purge_as(p_role text, p_doc text) returns text language plpgsql as $f$
+declare r boolean; s text;
+begin
+  execute format('set local role %I', p_role);
+  execute format('select public.purge_document(%L)', pg_temp.id(p_doc)) into r;
+  reset role; perform set_config('request.jwt.claims', '', true); return r::text;
+exception when others then get stacked diagnostics s = returned_sqlstate; reset role; perform set_config('request.jwt.claims', '', true); return s; end $f$;
+create function pg_temp.purge(p_doc text) returns text language sql as $f$ select pg_temp.purge_as('service_role', p_doc) $f$;
