@@ -100,15 +100,15 @@ a7_canary_check() { # $1: the canary
 # R2.4 and L-A7-3: the instrumented tests of IntakeEngine (apps/mobile/modules/fhr-intake/android/src/androidTest, STORY001CopyIntakeTest) on this emulator. A debug build of the module and its test APK: it takes
 # a few minutes, so it runs last. Prints the count of tests, failures and errors from the result files (names of failing tests only, never their messages' contents beyond the assertion text).
 a7_instrumented() {
-  local rc=0 results n f
+  local rc=0 n f
   echo "--- connectedDebugAndroidTest of :fhr-intake (STORY-001.copyIntake)"
-  ( cd apps/mobile/android && bash "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/retry.sh" --label gradle-androidtest -- ./gradlew :fhr-intake:connectedDebugAndroidTest --no-daemon --console=plain ) || rc=$?
-  results="$(find apps/mobile -path '*androidTest-results*' -name 'TEST-*.xml' 2> /dev/null | head -n 5)"
-  for f in ${results}; do
-    n="$(grep -o '<testsuite [^>]*' "${f}" | head -n 1 | grep -oE '(tests|failures|errors|skipped)="[0-9]+"' | tr '\n' ' ')"
-    echo "instrumented result file $(basename "${f}"): ${n}"
-    grep -B1 '<failure' "${f}" 2> /dev/null | grep -o 'testcase name="[^"]*"' | head -n 20 | sed 's/^/  FAILED: /'
-  done
+  ( cd apps/mobile/android && bash "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/retry.sh" --label gradle-androidtest -- ./gradlew :fhr-intake:connectedDebugAndroidTest --no-daemon --console=plain < /dev/null ) || rc=$?
+  # the result files have spaces in their names ("TEST-emulator-5554 - 16_...xml"): read them NUL-separated and never from stdin (an unquoted loop once read the script's stdin and hung the step for 26 minutes)
+  while IFS= read -r -d '' f; do
+    n="$(grep -o '<testsuite [^>]*' "${f}" < /dev/null | head -n 1 | grep -oE '(tests|failures|errors|skipped)="[0-9]+"' | tr '\n' ' ')"
+    echo "instrumented result: ${n}"
+    grep -B1 '<failure' "${f}" < /dev/null 2> /dev/null | grep -o 'testcase name="[^"]*"' | head -n 20 | sed 's/^/  FAILED: /'
+  done < <(find apps/mobile -path '*androidTest-results*' -name 'TEST-*.xml' -type f -print0 2> /dev/null)
   return "${rc}"
 }
 
@@ -155,7 +155,7 @@ s5a7_checks() {
 
   # R4: a picked file whose display name is a unique canary; the name must not appear in the app's log.
   a7_seed seed-upload-roles
-  canary="fhr-canary-${RANDOM}${RANDOM}${RANDOM}"
+  canary="cnry-${RANDOM}${RANDOM}" # short: the picker shortens a long name in the middle, and the flow taps the whole name
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
   adb logcat -c
   run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
