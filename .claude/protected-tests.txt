@@ -428,3 +428,6 @@ backend/supabase/tests/STORY-088_record_consent_again.test.sql
 docs/testing/s4/amend-s4-10-race-deterministic.mjs
 # S4-10 delete account web e2e (STORY-088)
 e2e/web/STORY-088-delete-account.spec.ts
+
+# S4-10 consent-again race (STORY-088)
+backend/supabase/functions/tests/STORY-088.consent-again-race.int.test.ts
