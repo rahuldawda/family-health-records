@@ -408,3 +408,6 @@ packages/core/test/STORY-050.emergency-card.test.ts
 packages/core/test/STORY-050.emergency-export.test.ts
 apps/web/test/STORY-050.emergency-card-form.test.tsx
 apps/mobile/test/STORY-050.emergency-card-form.test.tsx
+
+# S5-B2 emergency card limits and log (STORY-050)
+backend/supabase/tests/STORY-050_emergency_card_limits.test.sql
