@@ -5,8 +5,9 @@
 import { hasSecret, json, methodNotAllowed, serverError, unauthorized } from '../_shared/respond.ts';
 import { rpc } from '../_shared/rest.ts';
 import { isProvider, link } from '../_shared/storage.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorBoundary(async (req) => {
   if (!(await hasSecret(req, 'x-job-secret', 'JOB_SECRET'))) return unauthorized();
   if (req.method !== 'POST') return methodNotAllowed();
   try {
@@ -27,4 +28,4 @@ Deno.serve(async (req) => {
   } catch {
     return serverError();
   }
-});
+}));

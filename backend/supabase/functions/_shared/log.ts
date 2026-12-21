@@ -43,3 +43,8 @@ export function createLogger(write: (line: string) => void): { log(event: string
 
 /** The default logger: the only code in the product that touches `console` (one call, one string). */
 export const { log } = createLogger((line) => { console.info(line); });
+
+/** The boundary's default log call (STORY-096 AC4): one `handler_failed` line with the code of the answer. Lives here because it passes the code on as a value. */
+export function logHandlerFailure(errorCode: string): void {
+  log('handler_failed', { errorCode });
+}

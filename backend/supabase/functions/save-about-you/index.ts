@@ -2,10 +2,11 @@
 // 200 {status:'saved'}; under 18 in Asia/Kolkata is 403 {error:'under_18'} and public.save_about_you has already deleted everything about the
 // person (the answer arrives after the deletion). Errors are codes only. Neither the name nor the date is logged or echoed.
 import { authedPost, dbCode, fail, isoDate, reply, rpc, strictBody } from '../_shared/authed.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const STATUS: Record<string, number> = { not_found: 404, invalid_name: 400, invalid_date: 400, already_saved: 409 };
 
-Deno.serve(authedPost(async (userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (userId, req) => {
   const body = await strictBody(req, ['full_name', 'date_of_birth']);
   if (!body) return fail(400, 'bad_request');
   // A malformed date goes to the database as null: it checks the name first, so the first problem wins (invalid_name before invalid_date).
@@ -21,4 +22,4 @@ Deno.serve(authedPost(async (userId, req) => {
   if (data === 'saved') return reply(200, { status: 'saved' });
   if (data === 'under_18') return fail(403, 'under_18');
   return fail(500, 'server_error');
-}));
+})));

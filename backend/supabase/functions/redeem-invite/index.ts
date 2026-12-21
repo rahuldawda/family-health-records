@@ -5,6 +5,7 @@
 // Any other body field is ignored. Contract: docs/testing/SLICE2_ACCEPTANCE.md section 5.
 import { dbCode, fail, isTokenShape, preflight, readJson, reply, tokenHashArg } from '../_shared/invite.ts';
 import { rpc, userIdOf } from '../_shared/rest.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const STATUS: Record<string, number> = {
   invite_unusable: 400,
@@ -25,7 +26,7 @@ const textVersion = (v: unknown): string | null => {
   return typeof t === 'string' && t !== '' && t.length <= 100 ? t : null;
 };
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorBoundary(async (req) => {
   if (req.method === 'OPTIONS') return preflight();
   if (req.method !== 'POST') return fail(405, 'method_not_allowed');
   try {
@@ -56,4 +57,4 @@ Deno.serve(async (req) => {
   } catch {
     return fail(500, 'server_error');
   }
-});
+}));

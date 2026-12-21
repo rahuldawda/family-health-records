@@ -4,12 +4,13 @@
 // Who may invite, which roles and the 18-or-older confirmation are decided in public.create_invite. Contract: section 3.4.
 import { authedPost, dbCode, fail, isUuid, reply, rpc, statusOf, strictBody } from '../_shared/authed.ts';
 import { handoverEmailHmac, tokenHashArg } from '../_shared/invite.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const base64url = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-Deno.serve(authedPost(async (userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (userId, req) => {
   const body = await strictBody(req, ['group_id', 'role'], ['group_id', 'role', 'confirmed_adult', 'claim_profile_id', 'handover_email']);
   if (!body || !isUuid(body.group_id) || typeof body.role !== 'string') return fail(400, 'bad_request');
   const claim = body.claim_profile_id;
@@ -57,4 +58,4 @@ Deno.serve(authedPost(async (userId, req) => {
   // the body holds the bearer secret (the link): no cache, anywhere (security review L6)
   res.headers.set('cache-control', 'no-store');
   return res;
-}));
+})));

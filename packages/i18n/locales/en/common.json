@@ -7,6 +7,7 @@
     "timeAm": "{{h}}:{{mm}} am",
     "timePm": "{{h}}:{{mm}} pm",
     "tryAgain": "Try again",
+    "errorBoundary": "Something went wrong. Please try again.",
     "continue": "Continue",
     "notNow": "Not now",
     "labelValue": "{{label}}: {{value}}",

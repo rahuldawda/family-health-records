@@ -13,7 +13,9 @@
     "export.sign",
     "export_not_started",
     "deletion.done",
-    "deletion.failures"
+    "deletion.failures",
+    "render_failed",
+    "handler_failed"
   ],
   "errorCodes": [
     "ok",
@@ -35,6 +37,12 @@
     "archive_too_large",
     "unavailable",
     "failed",
-    "deletion_step_failed"
+    "deletion_step_failed",
+    "render_error",
+    "conflict",
+    "bad_request",
+    "forbidden",
+    "service_unavailable",
+    "server_error"
   ]
 }

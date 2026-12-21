@@ -3,8 +3,9 @@
 // 200 {requested_at, cancel_until, delete_by, backups_gone_by} (the server's dates); 409 owner_must_transfer; 409 managed_profiles_remain with the number of people; 400 bad_request. Codes only.
 import { authedPost, fail, reply, strictBody } from '../_shared/authed.ts';
 import { asUser } from '../_shared/storage.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
-Deno.serve(authedPost(async (_userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (_userId, req) => {
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')![1]!;
   const body = await strictBody(req, ['channel']);
   if (!body || (body.channel !== 'app' && body.channel !== 'web')) return fail(400, 'bad_request');
@@ -17,4 +18,4 @@ Deno.serve(authedPost(async (_userId, req) => {
   if (r.code === 'bad_request') return fail(400, 'bad_request');
   if (r.code !== null || !r.data) return fail(500, 'server_error');
   return reply(200, { requested_at: r.data.requested_at, cancel_until: r.data.cancel_until, delete_by: r.data.delete_by, backups_gone_by: r.data.backups_gone_by });
-}));
+})));

@@ -5,6 +5,7 @@
 // A provider that cannot be reached is 503 {try_again_later}. Idempotent: a `ready` document answers {status:'ready'}. Codes only; nothing is logged.
 import { authedPost, fail, isUuid, reply, rpc, strictBody } from '../_shared/authed.ts';
 import { asUser, isProvider, link, settings, StorageConfigError } from '../_shared/storage.ts';
+import { withErrorBoundary } from '../_shared/errors.ts';
 
 const hex = (b: ArrayBuffer): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -20,7 +21,7 @@ function startsLike(mime: string, b: Uint8Array): boolean {
   }
 }
 
-Deno.serve(authedPost(async (_userId, req) => {
+Deno.serve(withErrorBoundary(authedPost(async (_userId, req) => {
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')![1]!;
   const body = await strictBody(req, ['document_id']);
   if (!body || !isUuid(body.document_id)) return fail(400, 'bad_request');
@@ -64,4 +65,4 @@ Deno.serve(authedPost(async (_userId, req) => {
     return again.data?.[0]?.status === 'ready' ? reply(200, { status: 'ready' }) : fail(409, 'upload_invalid');
   }
   return reply(200, { status: 'ready' });
-}));
+})));

@@ -4,10 +4,34 @@
 import type { SecureWindow } from './secure-window.ts';
 
 export type ScreenName =
+  // before an account exists, and the public policy: the only screens that are not secure (a closed list, and a new screen is secure unless the qa-lead and security say otherwise)
   | 'boot' | 'signin' | 'inviteOnly' | 'useInvite' | 'policy' | 'invite' | 'problem' | 'consent' | 'joining'
-  | 'home' | 'settings' | 'settingsPrivacy' | 'lock' | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity' | 'removed';
+  // slices 2 to 4
+  | 'home' | 'settings' | 'settingsPrivacy' | 'lock' | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity' | 'removed'
+  // slices 5 and 6 (NAVIGATION.md section 3, sheets are part of their screen): adding a report
+  | 'addReport' | 'whoIsThisFor' | 'cameraAccess' | 'yourPages' | 'gettingReady' | 'checkBeforeSaving' | 'importMany' | 'saved' | 'sharedToApp' | 'notOptimised'
+  // values to check
+  | 'valuesToCheck' | 'checkValue' | 'unreadableRow' | 'reportChecked'
+  // reports and trends
+  | 'reports' | 'report' | 'reportPage' | 'editDetails' | 'trends' | 'trend' | 'addTest'
+  // Doctor Mode
+  | 'doctorMode' | 'doctorTrend' | 'doctorPage'
+  // emergency card, visit summary and the rest
+  | 'emergencyWho' | 'emergencyCard' | 'emergencyEdit' | 'emergencyAbout' | 'visitSummary' | 'trash' | 'medicines' | 'insurance' | 'help';
 
-export const SECURE_SCREENS: ReadonlySet<ScreenName> = new Set<ScreenName>(['home', 'settings', 'settingsPrivacy', 'lock', 'gate', 'aboutYou', 'more', 'family', 'activity']);
+const NOT_SECURE: ReadonlySet<ScreenName> = new Set<ScreenName>(['boot', 'signin', 'inviteOnly', 'useInvite', 'policy', 'invite', 'problem', 'consent', 'joining']);
+const ALL: readonly ScreenName[] = [
+  'boot', 'signin', 'inviteOnly', 'useInvite', 'policy', 'invite', 'problem', 'consent', 'joining',
+  'home', 'settings', 'settingsPrivacy', 'lock', 'gate', 'aboutYou', 'more', 'family', 'activity', 'removed',
+  'addReport', 'whoIsThisFor', 'cameraAccess', 'yourPages', 'gettingReady', 'checkBeforeSaving', 'importMany', 'saved', 'sharedToApp', 'notOptimised',
+  'valuesToCheck', 'checkValue', 'unreadableRow', 'reportChecked',
+  'reports', 'report', 'reportPage', 'editDetails', 'trends', 'trend', 'addTest',
+  'doctorMode', 'doctorTrend', 'doctorPage',
+  'emergencyWho', 'emergencyCard', 'emergencyEdit', 'emergencyAbout', 'visitSummary', 'trash', 'medicines', 'insurance', 'help',
+];
+
+/** Every screen draws behind FLAG_SECURE except the closed list above. */
+export const SECURE_SCREENS: ReadonlySet<ScreenName> = new Set<ScreenName>(ALL.filter((n) => !NOT_SECURE.has(n)));
 
 /** Call show() on every screen change. Returns false when a secure screen could not get a secure window: it must then not draw records. */
 export function createScreenSecurity(win: SecureWindow) {
