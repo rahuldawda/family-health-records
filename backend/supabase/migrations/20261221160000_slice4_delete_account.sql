@@ -310,7 +310,7 @@ create policy memberships_select_own_or_group on public.memberships
 -- ---------- the consent screens again (STORY-088 AC12). "Keep my account" cancels the request but does not give consent back (consent_records is append-only), and the family stays hidden until the
 -- person agrees again. This writes the NEW records the screens produce, for the caller only (no account parameter), the way redeem_invite writes them (capacity self, method button).
 -- True when it wrote at least one record; false, and nothing written, when both consents are already live. Refused, with nothing written: not a member of a family (42501 not_allowed); an open
--- deletion request (P0001 deletion_open); a text version that is not the current one of its kind, unknown, swapped, null or empty (P0001 consent_missing). Current = the newest published_at of its kind.
+-- deletion request (P0001 deletion_open); a text version that is not the current one of its kind, unknown, swapped, null or empty (P0001 consent_missing). Current = the newest published_at of its kind that is already published (not in the future).
 create function public.record_my_consent_again(p_privacy_text_version text, p_family_text_version text)
 returns boolean
 language plpgsql
@@ -330,7 +330,7 @@ begin
   if not found then raise exception 'not_allowed' using errcode = '42501'; end if;
   if exists (select 1 from public.deletion_requests r where r.account_id = v_uid and r.completed_at is null and r.cancelled_at is null) then raise exception 'deletion_open' using errcode = 'P0001'; end if;
   for v_kind, v_version in select * from (values ('privacy_notice', p_privacy_text_version), ('family_visibility', p_family_text_version)) k (kind, version) loop
-    if v_version is null or v_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind order by t.published_at desc, t.text_version desc limit 1) then
+    if v_version is null or v_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
       raise exception 'consent_missing' using errcode = 'P0001';
     end if;
   end loop;
