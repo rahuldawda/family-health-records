@@ -59,12 +59,12 @@ describe('STORY-051 AC4 the card on the web', () => {
   it('STORY-051 AC4 name as the heading, "Last updated <date>", then blood group, allergies, conditions, medicines, contact, in that DOM order, then the disclaimer', () => {
     const html = view(); const at = (id: string) => html.indexOf(`data-testid="${id}"`);
     const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact', 'ec-call'].map(at); expect(order.every((i) => i > -1)).toBe(true); expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(text(html, 'ec-title')).toBe('Ravi Synthetic'); expect(tag(html, 'ec-title')).toMatch(/^<h1\b/); expect(text(html, 'ec-last-updated')).toBe(fmt(cat.emergency.lastUpdated, { date: '19 Dec 2026' }));
+    expect(text(html, 'ec-title')).toBe('Ravi Synthetic'); expect(tag(html, 'ec-title')).toMatch(/^<h1\b/); expect(text(html, 'ec-last-updated')).toBe(fmt(cat.emergency.lastUpdated!, { date: '19 Dec 2026' }));
     expect(at('ec-call')).toBeLessThan(at('disclaimer-footer'));
   });
   it('STORY-051 AC4 "Call <name>" is a tel: link of digits and plus only, named with the relationship; the number is selectable text next to it', () => {
-    const html = view(); const a = tag(html, 'ec-call')!; expect(a).toMatch(/^<a\b/); expect(a).toContain('href="tel:+919876543210"'); expect(text(html, 'ec-call')).toBe(fmt(cat.emergency.call, { name: 'Asha Synthetic' }));
-    expect(a).toContain(`aria-label="${fmt(cat.emergency.callLabel, { name: 'Asha Synthetic', relationship: 'Daughter' })}"`); expect(text(html, 'ec-contact-phone')).toContain('+91 98765 43210');
+    const html = view(); const a = tag(html, 'ec-call')!; expect(a).toMatch(/^<a\b/); expect(a).toContain('href="tel:+919876543210"'); expect(text(html, 'ec-call')).toBe(fmt(cat.emergency.call!, { name: 'Asha Synthetic' }));
+    expect(a).toContain(`aria-label="${fmt(cat.emergency.callLabel!, { name: 'Asha Synthetic', relationship: 'Daughter' })}"`); expect(text(html, 'ec-contact-phone')).toContain('+91 98765 43210');
     expect(view({ card: { ...card, contact: { ...card.contact, phone: '12;javascript:x' } } })).toContain('href="tel:12"');
   });
   it('STORY-051 AC4 no phone, no Call link; no card, "No emergency card yet" and no link', () => {
