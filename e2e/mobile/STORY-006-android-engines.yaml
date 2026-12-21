@@ -9,6 +9,11 @@ tags:
 ---
 - launchApp:
     clearState: true
+# the app has booted when the sign-in screen is drawn; a link sent earlier reaches the activity before the JS listener exists and is lost
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
 - openLink: fhr-e2e://engines-selftest
 - extendedWaitUntil:
     visible:
