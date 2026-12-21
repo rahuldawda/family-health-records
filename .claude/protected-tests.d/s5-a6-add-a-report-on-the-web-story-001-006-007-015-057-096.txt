@@ -1,0 +1,19 @@
+# S5-A6 add a report on the web (STORY-001, 006, 007, 015, 057, 096)
+backend/supabase/tests/STORY-006_labels_system_list.test.sql
+backend/supabase/tests/STORY-007_removed_page_count.test.sql
+backend/supabase/tests/STORY-001_find_duplicates.test.sql
+backend/supabase/tests/STORY-006_pages_while_uploading.test.sql
+backend/supabase/functions/tests/STORY-057.upload-fields.int.test.ts
+backend/supabase/functions/tests/STORY-001.upload-url.int.test.ts
+backend/supabase/functions/tests/STORY-015.download-url.int.test.ts
+backend/supabase/functions/tests/STORY-006.create-upload-flow.int.test.ts
+packages/core/test/STORY-001.file-validation.test.ts
+packages/core/test/STORY-057.encryption-version.test.ts
+packages/core/test/STORY-006.single-copy.test.ts
+packages/core/test/STORY-096.upload-log-capture.test.ts
+packages/i18n/test/STORY-006.upload-keys.test.ts
+apps/web/test/STORY-006.upload-screens.test.tsx
+apps/web/test/STORY-006.page-image.test.tsx
+e2e/web/STORY-001-upload-two-files.spec.ts
+e2e/web/STORY-006-optimise.spec.ts
+e2e/web/support/upload.ts
