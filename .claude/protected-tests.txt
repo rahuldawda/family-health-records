@@ -488,3 +488,4 @@ e2e/mobile/STORY-080-signout-wipe-a.yaml
 e2e/mobile/STORY-080-signout-wipe-b.yaml
 e2e/mobile/STORY-080-signout-wipe.sh
 e2e/mobile/STORY-051-device-checks.sh
+docs/testing/s5-protected-amendments/amend-050-css-rule-helper.mjs
