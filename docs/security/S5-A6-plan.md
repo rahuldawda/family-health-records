@@ -23,17 +23,17 @@ Every item is a MUST the qa-lead can test; together they block the merge. I read
 1. **Number:** `20261222020100` or later in the S5-A6 range, and above `main`'s newest migration when it merges (`ci/migration-guard`, TL-8).
    Forward-only.
 2. **Labels are the system list only.** Replace the free-text rule with
-   `check (labels <@ array['not_optimised','handwritten']::text[] and cardinality(labels) = cardinality(array(select distinct unnest(labels))))`,
-   which allows no other word and no repeat. "Source deleted" and "Unverified values" are derived and are never stored (TL-6 A).
-3. **One truth for "handwritten".** `labels` would then hold `handwritten` beside the existing `is_handwritten` column, so the two can disagree.
-   Either add `check (('handwritten' = any(labels)) = is_handwritten)`, or keep only one of the two (the team lead's call; see "Decision needed").
+   `check (labels <@ array['not_optimised']::text[] and cardinality(labels) = cardinality(array(select distinct unnest(labels))))`,
+   which allows no other word and no repeat (decision B, 21 Dec 2026: `handwritten` is derived from `is_handwritten`, never stored). "Source deleted" and "Unverified values" are derived and are never stored (TL-6 A).
+3. **One truth for "handwritten" (decided B):** `documents.is_handwritten` is the only source. The UI derives the "Handwritten" label from it, and
+   `labels` never holds `handwritten` (R1.2 refuses it).
 4. **Existing rows:** before adding the constraint, the migration counts rows that would break it. If there are any, it raises a fixed word
    (`labels_not_system`) and stops. It never deletes or rewrites labels silently (hosted data may exist by the time it runs).
 5. **Clients still cannot UPDATE `labels`.** It is set at insert only. A later edit path is S5-A10's, with its own guard and log entry (P-M2).
 6. **pgTAP:**
    - a free word, a repeat, a mixed-case `Not_optimised` and 21 entries are each refused with 23514, and the error carries the constraint name only;
-   - the two system words are accepted;
-   - `handwritten` disagreeing with `is_handwritten` is refused, if R1.3's check is chosen;
+   - `not_optimised` is accepted;
+   - `handwritten` as a stored label is refused (decision B);
    - the migration refuses to apply over a seeded row with a free label.
 
 ## R2. The new `create-upload` fields (MUST)
@@ -49,7 +49,7 @@ Body: exactly the old keys plus `doc_type`, `doc_date`, `lab_or_hospital`, `doct
    | `lab_or_hospital`, `doctor` | strings, NFC-normalised and trimmed, 1 to 200 characters. Refuse C0 and C1 controls and the bidirectional controls U+202A-U+202E and U+2066-U+2069, so a name cannot be shown reversed to the family. Empty means absent |
    | `page_count` | integer, 1 to 1000, and at most the engine limit (`DEFAULT_LIMITS.maxPages`, 200 now) |
    | `removed_page_count` | integer, 0 to 1000, and `page_count + removed_page_count` at most the source's page count limit |
-   | `labels` | an array of distinct words from the system list (R1.2) |
+   | `labels` | an array of distinct words from the system list (R1.2: `not_optimised` only) |
    | `is_handwritten` | boolean |
 2. **No value in any error.** A refusal is `400 {error: <fixed code>}`. The code may name the field (`invalid_doc_date`, `invalid_lab`,
    `invalid_labels`, ...) but never carries its value. Add the codes to `_shared/errors.ts` `OWN_CODES` only if they are raised in SQL;
@@ -137,11 +137,5 @@ outgoing request URLs (or reads the PostgREST log in the local stack) and finds 
 3. **Viewer:** no upload control is drawn for a viewer, and the server refuses one anyway (R2.4).
 4. **The upload screens show no file name** in any log or error. A refusal shows a fixed message per reason code (the S5-A3 `RefusalText`).
 
-## Decision needed (team lead)
-R1.3: `labels` holding `handwritten` duplicates `is_handwritten`. Options:
-- A) keep both, tied by a CHECK;
-- B) drop `handwritten` from the system list and derive the label from `is_handwritten`;
-- C) drop `is_handwritten` and use the label.
-
-Recommendation: **B**. One column stays the truth and TL-6's list becomes `not_optimised` only, which leaves the smallest surface. A or C are
-acceptable if a test pins the choice.
+## Decision (team lead, 21 Dec 2026)
+R1.3: **B**. `is_handwritten` is the only source, and `handwritten` is derived, never a stored label.
