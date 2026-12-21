@@ -19,8 +19,10 @@ export function HomeScreen({ onSignOut, onOpenSettings, upload, choice, online =
     document.title = title;
   }, [title]);
   return (
+    <>
+      {/* The person button is outside <main>, as in Calm: a name is the person's own data, not a catalogue string (STORY-093 en-XA reads <main>). */}
+      {choice ? <header className="home-bar" data-loaded-people={pc?.status === 'ready' ? 'true' : undefined}><PersonBar choice={choice} tab="home" online={online} /></header> : null}
     <main className="home">
-      {choice ? <div className="home-bar" data-loaded-people={pc?.status === 'ready' ? 'true' : undefined}><PersonBar choice={choice} tab="home" online={online} /></div> : null}
       <h1 className="home-title" data-testid="home-title" tabIndex={-1}>{title}</h1>
       <p className="home-tagline">{t('home.tagline')}</p>
       {choice && pc?.status === 'error' ? <PersonLoadState choice={choice} online={online} /> : null}
@@ -34,5 +36,6 @@ export function HomeScreen({ onSignOut, onOpenSettings, upload, choice, online =
       {onOpenSettings ? <button type="button" className="btn btn-outlined" data-testid="settings-open" onClick={onOpenSettings}>{t('home.settings')}</button> : null}
       {onSignOut ? <button type="button" className="btn btn-text" data-testid="signout-button" onClick={onSignOut}>{t('home.signOut')}</button> : null}
     </main>
+    </>
   );
 }

@@ -313,7 +313,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .whose-bar, .calm-person { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .calm-bar { align-items: center; justify-content: space-between; gap: var(--space-3); }
 .calm-person { margin-inline-end: auto; }
-.home-bar { margin-bottom: var(--space-3); }
+.home-bar { box-sizing: border-box; max-width: var(--max-line-length); margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
 .whose-button { width: auto; max-width: 100%; min-height: var(--size-target); }
 html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 .whose-gone { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-primary-container); color: var(--color-on-primary-container); }
