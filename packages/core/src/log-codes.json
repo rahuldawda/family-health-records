@@ -17,7 +17,10 @@
     "render_failed",
     "handler_failed",
     "release_logging_installed",
-    "release_logging_degraded"
+    "release_logging_degraded",
+    "offline_store_unavailable",
+    "offline_card_damaged",
+    "offline_store_damaged"
   ],
   "errorCodes": [
     "ok",
@@ -49,6 +52,9 @@
     "seam_console",
     "seam_handler",
     "seam_dialog",
-    "seam_manager"
+    "seam_manager",
+    "sqlcipher_missing",
+    "card_invalid",
+    "store_unreadable"
   ]
 }

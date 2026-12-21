@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 import withE2eNetwork from './plugins/with-e2e-network.ts';
+import withDataExtractionRules from './plugins/with-data-extraction-rules.ts';
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
 
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
@@ -25,6 +26,8 @@ const BLOCKED_PERMISSIONS = [
   'android.permission.RECEIVE_BOOT_COMPLETED',
   'android.permission.WAKE_LOCK',
   'android.permission.FOREGROUND_SERVICE',
+  // The app opens the dialler (a tel: link) and never places a call itself (S5-B3, security R7.3).
+  'android.permission.CALL_PHONE',
 ];
 
 // en-XA is the pseudo-locale for STORY-093; per-app locale selection needs it listed here.
@@ -56,6 +59,8 @@ const config: ExpoConfig = {
     'expo-dev-client',
     // Fixed versions of Gradle dependencies the audit flags in the shipped classpath (docs/CI.md). A function entry, so no `mods` appear on the exported config (STORY-085).
     withGradleDependencyPins as unknown as string,
+    // Nothing saved on the phone leaves through backup or device transfer (S5-B3, security R3).
+    withDataExtractionRules as unknown as string,
     [
       'expo-build-properties',
       {

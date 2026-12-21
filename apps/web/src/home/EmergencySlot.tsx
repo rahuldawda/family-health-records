@@ -1,4 +1,8 @@
-// S5-0b seam: the Home slot for the emergency card. It draws nothing until the PR that owns it (docs/stories/SLICE5_6_PLAN.md, "Home"); that PR fills this file and nothing else on Home.
-export function EmergencySlot(_props: Record<string, never> = {}): null {
-  return null;
+import { useTranslation } from 'react-i18next';
+
+/** S5-B3, STORY-073 AC5 and STORY-051 AC5: the Home entry "Emergency card", 56 high in Standard and 64 in Calm (OD-023). With no `onOpen` it draws nothing (the Home seam). */
+export function EmergencySlot({ look = 'standard', onOpen }: { look?: 'standard' | 'calm'; onOpen?: () => void } = {}) {
+  const { t } = useTranslation();
+  if (!onOpen) return null;
+  return <button type="button" className={look === 'calm' ? 'btn btn-outlined ec-home ec-home--calm' : 'btn btn-outlined ec-home'} data-testid="home-emergency" onClick={onOpen}>{t('emergency.whoseTitle')}</button>;
 }
