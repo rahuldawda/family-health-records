@@ -10,6 +10,12 @@ APP_ID="dev.fhr.app"
 mkdir -p "$(dirname "${ENGINES_REPORT}")"
 
 adb install -r "${APK_PATH}"
+
+# Maestro's own polling fills the log buffer within minutes, so the lines that matter (the link, the app's JavaScript log, a crash) are copied out as they happen.
+LIVE_LOG="${RUNNER_TEMP:-/tmp}/engines-selftest-logcat.txt"
+adb logcat -c || true
+( adb logcat -v time 2>&1 | tr -d '\r' | grep --line-buffered -v "Maestro" | grep --line-buffered -E "fhr-e2e|engines-selftest|link_received|ReactNativeJS|FhrPdf|AndroidRuntime|FATAL|Hermes|ActivityTaskManager|ActivityRecord|ActivityManager.*dev.fhr|dev.fhr" > "${LIVE_LOG}" ) &
+LOGCAT_PID=$!
 JUNIT="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml"
 rc=0
 timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug" e2e/mobile/STORY-006-android-engines.yaml || rc=$?
@@ -24,11 +30,11 @@ if [ "${rc}" -ne 0 ]; then
   adb shell uiautomator dump /sdcard/fhr-ui.xml > /dev/null 2>&1 || true
   adb shell cat /sdcard/fhr-ui.xml 2>/dev/null | grep -o 'resource-id="[^"]*"\|text="[^"]*"\|package="[^"]*"' | sort -u | head -40 || true
   echo "--- crash buffer"; adb logcat -d -b crash -t 80 2>&1 | tr -d '\r' | cut -c1-300 || true
-  echo "--- was the link delivered to the app, and what did the app log (Maestro's own lines left out)"
-  adb logcat -d -t 6000 2>&1 | tr -d '\r' | grep -v "Maestro" | grep -E "fhr-e2e|engines-selftest|link_received|ReactNativeJS|FhrPdf|AndroidRuntime|Hermes|ActivityTaskManager.*dev.fhr|ActivityRecord.*dev.fhr" | cut -c1-300 | tail -60 || true
+  echo "--- what the app, the link and the system logged while the flow ran (first 80 and last 40 lines)"; sleep 1; head -80 "${LIVE_LOG}" | cut -c1-260; echo "..."; tail -40 "${LIVE_LOG}" | cut -c1-260
   exit "${rc}"
 fi
 
+kill "${LOGCAT_PID}" 2> /dev/null || true
 adb root
 adb wait-for-device
 adb pull "/data/data/${APP_ID}/files/engines-report.json" "${ENGINES_REPORT}"
