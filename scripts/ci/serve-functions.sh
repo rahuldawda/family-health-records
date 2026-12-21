@@ -24,12 +24,17 @@ if [ -n "${GITHUB_ENV:-}" ]; then printf 'RATE_LIMIT_HMAC_KEY=%s\n' "${rate_limi
   printf 'WEB_ORIGIN=%s\n' "${WEB_ORIGIN}"
   if [ -n "${FHR_TEST_OIDC_JWKS_URL:-}" ]; then printf 'FHR_TEST_OIDC_JWKS_URL=%s\n' "${FHR_TEST_OIDC_JWKS_URL}"; fi
 } >> "${env_file}"
-# the upload cap of the E2E stack (S5-A6); unset means no cap beyond the hash limit
-if [ -n "${E2E_MAX_UPLOAD_BYTES:-}" ]; then printf 'MAX_UPLOAD_BYTES=%s\n' "${E2E_MAX_UPLOAD_BYTES}" >> "${env_file}"; fi
 if [ -n "${MINIO_ENV_FILE:-}" ]; then
   [ -s "${MINIO_ENV_FILE}" ] || { echo "::error::MINIO_ENV_FILE ${MINIO_ENV_FILE} is missing or empty"; exit 1; }
   cat "${MINIO_ENV_FILE}" >> "${env_file}"
   echo "S3 stand-in settings added to the functions env file ($(grep -c . "${MINIO_ENV_FILE}") lines, values not printed)"
+fi
+# The upload cap of the E2E stack (S5-A6); unset means the S3 stand-in file's own default stays (minio.sh writes MAX_UPLOAD_BYTES there). It goes AFTER
+# the stand-in file and replaces that line: with two MAX_UPLOAD_BYTES lines the later one would win, and the cap the specs and the E2E build use would be ignored.
+if [ -n "${E2E_MAX_UPLOAD_BYTES:-}" ]; then
+  grep -v '^MAX_UPLOAD_BYTES=' "${env_file}" > "${env_file}.tmp" || true
+  mv "${env_file}.tmp" "${env_file}"
+  printf 'MAX_UPLOAD_BYTES=%s\n' "${E2E_MAX_UPLOAD_BYTES}" >> "${env_file}"
 fi
 if [ -n "${GITHUB_ENV:-}" ]; then printf 'FUNCTIONS_LOG_FILE=%s\n' "${FUNCTIONS_LOG_FILE}" >> "${GITHUB_ENV}"; fi
 nohup supabase functions serve --workdir "${FHR_SUPABASE_WORKDIR:-backend}" --env-file "${env_file}" > "${FUNCTIONS_LOG_FILE}" 2>&1 &
