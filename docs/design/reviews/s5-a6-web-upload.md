@@ -127,3 +127,24 @@ The designs are complete on order, states and most copy. What was missing for a 
 ## Sign-off
 
 Signed off for build: design-manager, 21 Dec 2026.
+
+## Addendum, 21 Dec 2026: `document.updateApp` (STORY-057 AC5)
+
+Shown in place of a stored report whose encryption or format version this build cannot read. It is never an error banner: nothing is wrong with the report.
+
+**Keys.** Both go in `packages/i18n/locales/en/common.json`, under a new top-level object `"document"`. No other catalogue file has a `document` key, so the shallow merge is safe.
+
+| Key | Where | Text |
+|---|---|---|
+| `document.updateApp` | Android, and the key core returns | "This report was saved with a newer version of the app. Update the app, then open the report again." |
+| `document.updateAppWeb` | web only | "This report was saved with a newer version of the app. Reload this page to get the newest version, then open the report again." |
+
+The web screen maps core's `update_app` code to `document.updateAppWeb`, because on the web a reload is the update.
+
+**Treatment.**
+- Plain paragraph in the report's place, test id `document-update-app`. The page title stays the report's own h1, so nothing names the report's contents beyond what the list already shows.
+- Neutral `info` icon with the words. No `role="alert"`; it is in the reading order.
+- Buttons:
+  - web: the filled button "Reload page" (`document.reload`), 56 px Standard / 64 px Calm, then "Back";
+  - Android: "Back" only. The update banner (STORY-089) carries "Download" once it exists, and no download link is invented here.
+- 200% text: it wraps at whole words. Same words in Calm, at Calm sizes.
