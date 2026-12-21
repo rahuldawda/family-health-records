@@ -25,3 +25,15 @@ tags:
     id: home-emergency
 - assertNotVisible: ${NAME_A}
 - setAirplaneMode: disabled
+# the second account signs out too: the driver's second disk check then proves that its saved copy is wiped (the first account's was checked after part A)
+- back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 20000
+- tapOn:
+    id: signout-button
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
