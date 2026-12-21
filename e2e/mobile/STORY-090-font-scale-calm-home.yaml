@@ -20,10 +20,23 @@ tags:
     direction: DOWN
     timeout: 20000
 # By id only: the wording is owned by packages/ui/src/disclaimer.ts and changes there (STORY-090 string test), never copied into a flow.
-# "above" compares bounds: the footer must sit over the tab bar, not under it.
-- assertVisible:
-    id: disclaimer-footer
-    above:
-      id: calm-tab-home
+# "above" and "below" compare bounds. By design (CalmShell.tsx) the three tabs are a bar at the bottom at normal font size and a stack at the top of the
+# scrolling page at a large one, so the footer must sit above the bar at 1.0 and below the last tab at 2.0. Either way it is not under a tab.
+- runFlow:
+    when:
+      true: ${FONT_SCALE != '2.0'}
+    commands:
+      - assertVisible:
+          id: disclaimer-footer
+          above:
+            id: calm-tab-home
+- runFlow:
+    when:
+      true: ${FONT_SCALE == '2.0'}
+    commands:
+      - assertVisible:
+          id: disclaimer-footer
+          below:
+            id: calm-tab-trends
 - assertVisible:
     id: calm-tab-home

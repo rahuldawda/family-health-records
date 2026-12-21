@@ -267,7 +267,7 @@ font_flow() { # $1: flow name, $2: scale label (scale1 or scale2)
   local name="$1" shot="$2" rc=0
   rm -f "${MAESTRO_OUT}/${name}-${shot}.xml"
   timeout 180 maestro test --format junit --output "${MAESTRO_OUT}/${name}-${shot}.xml" \
-    --debug-output "${MAESTRO_OUT}/${name}-${shot}-debug" -e "STANDIN_URL=${STANDIN_URL:-}" "${FLOW_DIR}/${name}.yaml" || rc=$?
+    --debug-output "${MAESTRO_OUT}/${name}-${shot}-debug" -e "STANDIN_URL=${STANDIN_URL:-}" -e "FONT_SCALE=${FONT_SCALE_NOW:-1.0}" "${FLOW_DIR}/${name}.yaml" || rc=$?
   if [ "${rc}" -ne 0 ]; then
     dump_diagnostics "${name}-${shot}"
     echo "::error title=Font-scale flow failed::${name} at ${shot} (maestro exit ${rc})"
@@ -288,6 +288,7 @@ font_scale_shots() {
   fi
   for scale in 1.0 2.0; do
     shot="scale${scale%.*}"
+    export FONT_SCALE_NOW="${scale}"
     adb shell settings put system font_scale "${scale}"
     echo "font_scale is now: $(adb shell settings get system font_scale | tr -d '\r') (${shot})"
     for flow in ${flows}; do

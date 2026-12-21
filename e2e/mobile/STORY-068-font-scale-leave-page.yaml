@@ -28,25 +28,25 @@ tags:
 - assertVisible:
     id: leave-title
     text: "Leave the family"
-# the page scrolls under a pinned footer, so a line below the fold is scrolled to, and must then fit whole on screen (run 50690262371: 320x640 emulator, leave-stays below the fold at font scale 1.0)
+# the page scrolls under a pinned footer, so a line below the fold is scrolled to, and must then fit whole on screen (run 50690262371: 320x640
+# emulator, leave-stays below the fold at font scale 1.0). Whole on screen is not enough: "above" compares bounds, so a line under the footer button
+# fails. Each line is checked right after it is scrolled to (a later scroll moves the earlier line off the top). A failure at 2.0 is an app defect.
 - scrollUntilVisible:
     element:
       id: leave-goes
     direction: DOWN
     timeout: 20000
+- assertVisible:
+    id: leave-goes
+    above:
+      id: leave-confirm
 - scrollUntilVisible:
     element:
       id: leave-stays
     direction: DOWN
     timeout: 20000
-# Whole on screen is not enough: the pinned footer must not sit over the text. "above" compares bounds, so a line under the footer fails here.
-# If this fails at 2.0 the footer overlaps the content: an app defect, to be reported, not worked around.
 - assertVisible:
     id: leave-stays
-    above:
-      id: leave-confirm
-- assertVisible:
-    id: leave-goes
     above:
       id: leave-confirm
 - scrollUntilVisible:
