@@ -425,3 +425,4 @@ docs/testing/s5-protected-amendments/amend-090-lint-escape.mjs
 
 # S4-10 record consent again (STORY-088 AC12)
 backend/supabase/tests/STORY-088_record_consent_again.test.sql
+docs/testing/s4/amend-s4-10-race-deterministic.mjs

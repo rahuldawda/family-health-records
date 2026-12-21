@@ -25,9 +25,12 @@ async function newPerson(): Promise<string> {
   await admin.query(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at, withdrawn_at) values ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', '2026-11-20 10:00:00+00', $3)`, [ids.owner, p, WITHDRAWN_AT]);
   return p;
 }
-async function waiting(): Promise<number> {
-  const r = await admin.query(`select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and pid <> pg_backend_pid()`);
-  return r.rows[0].n as number;
+/** The backend of this connection (its own pid), so the test can ask about THIS call and not about whoever else waits in the database. */
+async function pidOf(c: pg.Client): Promise<number> { return (await c.query('select pg_backend_pid() as p')).rows[0].p as number; }
+/** True while that backend is blocked on a lock. */
+async function isWaiting(pid: number): Promise<boolean> {
+  const r = await admin.query(`select count(*)::int as n from pg_stat_activity where pid = $1 and wait_event_type = 'Lock'`, [pid]);
+  return (r.rows[0].n as number) === 1;
 }
 async function until(cond: () => Promise<boolean>, what: string) {
   for (let i = 0; i < 200; i++) { if (await cond()) return; await sleep(25); }
@@ -66,6 +69,7 @@ type Outcome = { undoOk: boolean; purged: boolean; profile: boolean; liveConsent
 async function race(first: 'purge' | 'undo'): Promise<Outcome> {
   const person = await newPerson();
   const holder = await connect(); const purger = await connect(); const undoer = await connect();
+  const purgerPid = await pidOf(purger); const undoerPid = await pidOf(undoer);
   try {
     await holder.query('begin');
     await holder.query(`select id from public.profiles where id = $1 for update`, [person]);
@@ -73,13 +77,13 @@ async function race(first: 'purge' | 'undo'): Promise<Outcome> {
     const undo = () => undoer.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, $3::timestamptz)`, [ids.owner, person, UNDO_NOW]).then(() => true, () => false);
     let pP: Promise<boolean>; let pU: Promise<boolean>;
     if (first === 'purge') {
-      pP = purge(); await until(async () => (await waiting()) >= 1, 'the purge to wait for the row');
+      pP = purge(); await until(() => isWaiting(purgerPid), 'the purge to wait for the row');
       pU = undo(); let done = false; void pU.then(() => { done = true; });
-      await until(async () => done || (await waiting()) >= 2, 'the undo to wait for the row (or to finish: it takes no lock)');
+      await until(async () => done || (await isWaiting(undoerPid)), 'the undo to wait for the row (or to finish: it takes no lock)');
     } else {
       pU = undo(); let done = false; void pU.then(() => { done = true; });
-      await until(async () => done || (await waiting()) >= 1, 'the undo to wait for the row (or to finish: it takes no lock)');
-      pP = purge(); await until(async () => (await waiting()) >= 1, 'the purge to wait for the row');
+      await until(async () => done || (await isWaiting(undoerPid)), 'the undo to wait for the row (or to finish: it takes no lock)');
+      pP = purge(); await until(() => isWaiting(purgerPid), 'the purge to wait for the row');
     }
     await holder.query('commit');
     const [purged, undoOk] = await Promise.all([pP, pU]);
