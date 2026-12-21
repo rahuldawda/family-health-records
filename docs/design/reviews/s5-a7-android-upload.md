@@ -106,6 +106,8 @@ Screens on Android in S5-A7: UP-1 (sheet), UP-2, UP-5 (only for "Choose photos")
 | SR-40 and other cannot-open cases | `upload.refusedTitle` | `upload.refused.cannotOpen` (shared): "We could not open this file. Choose another file, or ask for a new copy of the report." |
 | Password | `upload.refusedTitle` | `upload.refused.encryptedPhone` = "This PDF is locked with a password, and the app cannot open it. Ask whoever sent it for a copy without a password." (A phone has no easy way to remove a password, so the web's PDF-viewer steps are not used here.) |
 | HEIC | `upload.refusedTitle` | `upload.heicPhone` = "This photo is in a format the app cannot add (HEIC). Take a screenshot of the photo, then add the screenshot." (Android phones make HEIC too, so "from an iPhone" is not used.) |
+
+HEIC and security R6 (decision A): the refusal code stays `upload.heic`, as security R6 requires. Only the words the phone screen shows for that code come from `upload.heicPhone`. If a protected Android test pins the shared `upload.heic` text, the screen uses the shared text and nothing else changes.
 | Wrong type | `upload.refusedTitle` | `upload.unsupportedType` (shared) |
 | Too large (provisional cap, TL-7 decision) | `upload.tooLargeTitle` | `upload.tooLargeBodyNoLimit` (shared, no number) |
 
