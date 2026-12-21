@@ -1,9 +1,9 @@
 #!/bin/sh
 # STORY-051, STORY-080 and security R1, R2, R3, R5, R6, R7 (S5-B3, Android): the checks that only a device can make, through adb and run-as. UNRUN until the build exists. They print what they saw (the PR pastes it) and
-# exit 1 on the first failure. Needs an emulator or a device with a DEBUG or E2E build of dev.fhr.app (run-as), the card already saved once (a card opened online), and sqlcipher/sqlite3 on the host for `keyed`.
+# exit 1 on the first failure. Needs an emulator or a device with a DEBUG or E2E build of dev.fhr.app (run-as), the card already saved once (a card opened online), and a plain sqlite3 on the host for `keyed`.
 #   sh e2e/mobile/STORY-051-device-checks.sh <step>     steps: encrypted | keyed | prefs | backup | wiped | damaged | permissions
 # The database sits in the no-backup directory: files/../no_backup/ of the app (getNoBackupFilesDir), file emergency-cards.db (store module DB_FILE).
-# Env: PKG (default dev.fhr.app), DB_KEY_HEX (for `keyed`: the key, read by the test harness from the app in the E2E build only; never printed).
+# Env: PKG (default dev.fhr.app). The key is never exported, read or passed in: the wrong-key and right-key proof is the app's own self-check (e2e/mobile/STORY-051-db-selfcheck.yaml).
 PKG="${PKG:-dev.fhr.app}"
 DIR="no_backup"
 DB="emergency-cards.db"
@@ -17,13 +17,15 @@ case "$1" in
     echo "first 16 bytes: $head16"
     [ "$head16" != "53514c69746520666f726d6174203300" ] || fail "the file starts with 'SQLite format 3': it is not encrypted"
     echo "ok: the header is not the plain SQLite header" ;;
-  keyed)      # R1.3: opening without the key fails, with the key returns the card
-    adb exec-out run-as "$PKG" cat "$DIR/$DB" > "${TMPDIR:-/tmp}/fhr-store.db" || fail "cannot read the file"
-    if sqlcipher "${TMPDIR:-/tmp}/fhr-store.db" "select count(*) from emergency_cards;" >/dev/null 2>&1; then fail "the file opened without a key"; fi
-    n=$(sqlcipher "${TMPDIR:-/tmp}/fhr-store.db" "pragma key=\"x'$DB_KEY_HEX'\"; select count(*) from emergency_cards;" 2>/dev/null | tail -1)
-    [ "${n:-0}" -ge 1 ] || fail "with the key no card was found"
-    echo "cipher_version: $(sqlcipher "${TMPDIR:-/tmp}/fhr-store.db" "pragma key=\"x'$DB_KEY_HEX'\"; pragma cipher_version;" 2>/dev/null | tail -1)"; rm -f "${TMPDIR:-/tmp}/fhr-store.db"
-    echo "ok: no key, no read; with the key, $n card(s)" ;;
+  keyed)      # R1.3: the pulled file is not a database to anything without the key (the key itself is never read here)
+    tmp="${TMPDIR:-/tmp}/fhr-store.db"
+    adb exec-out run-as "$PKG" cat "$DIR/$DB" > "$tmp" || fail "cannot read the file"
+    head16=$(dd if="$tmp" bs=16 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')
+    echo "first 16 bytes of the pulled file: $head16"
+    [ "$head16" != "53514c69746520666f726d6174203300" ] || { rm -f "$tmp"; fail "the pulled file starts with 'SQLite format 3': it is not encrypted"; }
+    msg=$(sqlite3 "$tmp" "select count(*) from sqlite_master;" 2>&1 || true); rm -f "$tmp"
+    echo "$msg" | grep -qi "file is not a database" || fail "plain sqlite3 did not answer 'file is not a database': $msg"
+    echo "ok: the header is not plain, and plain sqlite3 says: file is not a database" ;;
   prefs)      # R2.5: the SecureStore preferences file holds no 64-hex string
     out=$(as_app cat shared_prefs/SecureStore.xml 2>/dev/null || true)
     echo "$out" | grep -Eq '[0-9a-fA-F]{64}' && fail "a 64-hex string is in the SecureStore preferences"
