@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { accountIdFromToken, callUrl, staleOfflineIds, ageInYears, planEmergencyEntry, rowToCard, saveEmergencyCard, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
+import { toServerCards } from '../offline/foreground-sync.ts';
 import { EditEmergencyCard } from './EditEmergencyCard.tsx';
 import { WhoseCard } from './WhoseCard.tsx';
 
@@ -87,7 +88,7 @@ export function EmergencyFlow(p: Props) {
       // replace the whole saved set (what the server says this phone may keep), in one call
       const all = await p.api.offlineEmergencyCards(token);
       if (all.ok) {
-        const cards: ServerCard[] = all.cards.map((c) => ({ profileId: c.profile_id, profileName: c.profile_name, birthDate: c.birth_date, updatedAt: c.updated_at, row: { blood_group: c.blood_group, allergies: c.allergies, conditions: c.conditions, medicines: c.medicines, contact_name: c.contact_name, contact_relationship: c.contact_relationship, contact_phone: c.contact_phone, contact_told_at: c.contact_told_at } }));
+        const cards: ServerCard[] = toServerCards(all.cards);
         copyFailed = !p.store || !(await p.store.sync(cards).catch(() => false));
       }
       if (live) setShown({ ...base, card, updatedAt: r.row?.updated_at ?? null, status: 'online', copyFailed });

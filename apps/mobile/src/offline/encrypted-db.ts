@@ -25,3 +25,25 @@ export async function openEncryptedDb(o: { open: (path: string) => Promise<RawDb
   if (db) { try { await db.close(); } catch { /* a handle that cannot be closed changes nothing */ } }
   return { ok: false };
 }
+
+/** `openEncryptedDb` with the reason for a refusal (L-B3-2): `no_cipher` when SQLCipher answered the version question with nothing (a plain SQLite: no copy can be kept), `unreadable` for every other failure (the file cannot be opened,
+ *  the key statement or the query fails: a damaged store). The store logs the two with different registered codes. */
+export async function openEncryptedDbWhy(o: Parameters<typeof openEncryptedDb>[0]): Promise<{ ok: true; db: RawDb } | { ok: false; reason: 'no_cipher' | 'unreadable' }> {
+  let answeredEmpty = false;
+  const res = await openEncryptedDb({
+    ...o,
+    open: async (path) => {
+      const raw = await o.open(path);
+      return {
+        ...raw,
+        query: async (sql) => {
+          const rows = await raw.query(sql);
+          if (/cipher_version/i.test(sql)) { const v = rows[0]?.['cipher_version']; answeredEmpty = !(typeof v === 'string' && v.trim() !== ''); }
+          return rows;
+        },
+      };
+    },
+  });
+  if (res.ok) return res;
+  return { ok: false, reason: answeredEmpty ? 'no_cipher' : 'unreadable' };
+}

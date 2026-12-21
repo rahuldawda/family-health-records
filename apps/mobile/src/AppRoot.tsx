@@ -42,6 +42,7 @@ import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
 import { E2E_BACKGROUND_LOCK_MS } from './lock-timeout.ts';
+import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
 import { DELETE_PAGE_URL, backend, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import type { EmergencyStore } from './offline/emergency-store.ts';
@@ -63,6 +64,16 @@ const newUiMode = () => createUiMode({
 });
 
 const accessToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? '';
+// STORY-051 L-B3-3 (ADR-006): the offline copy is refreshed when the app comes to the front (debounced), so a card this phone may no longer keep goes soon; offline or failing, it does nothing.
+const foregroundSync = createForegroundSync({
+  now: () => Date.now(),
+  run: async () => {
+    const rt = await offlineRuntime; const token = await accessToken();
+    if (!rt || !token) return;
+    const r = await familyApi.offlineEmergencyCards(token);
+    if (r.ok) await rt.store.sync(toServerCards(r.cards));
+  },
+});
 const authPort: AuthPort = {
   async signInWithIdToken(i) {
     const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: i.token, nonce: i.nonce });
@@ -308,6 +319,11 @@ export function AppRoot() {
     });
     return () => sub.remove();
   }, [lock]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && signedInRef.current) void foregroundSync.onActive(); });
+    return () => sub.remove();
+  }, []);
 
   // The phone checks its family again whenever the app comes back to the front.
   useEffect(() => {
