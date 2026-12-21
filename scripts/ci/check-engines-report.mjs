@@ -46,7 +46,7 @@ export function checkReport(report, expected, thr, { allowProvisional = false } 
     const got = byName.get(name);
     if (!got) { f('H2', `fixture ${name} is missing from the report`); continue; }
     if (got.decision !== want.decision) { f('H2', `fixture ${name}: ${got.decision} on Android, ${want.decision} on the web`); continue; }
-    if (want.decision === 'refuse' && want.reason !== undefined && got.reason !== want.reason) notes.push(`note: fixture ${name} is refused as ${got.reason} here and ${want.reason} on the web (only the decision must agree)`);
+    if (want.decision === 'refuse' && want.reason !== undefined && got.reason !== want.reason) { f('H2', `fixture ${name}: refused as ${got.reason} here and ${want.reason} on the web (the reason must be the web's)`); continue; }
     if (want.decision === 'accept') {
       if (want.pageCount !== undefined && got.pageCount !== want.pageCount) f('H2', `fixture ${name}: ${got.pageCount} pages, the web keeps ${want.pageCount}`);
       if (want.pageKeys !== undefined && !sameList(got.pageKeys, want.pageKeys)) f('H2', `fixture ${name}: page keys differ from the web's`);
@@ -63,6 +63,14 @@ export function checkReport(report, expected, thr, { allowProvisional = false } 
   if (!num(t.twoHundredPageMs) || t.twoHundredPageMs > thr.h3?.twoHundredPageMs) f('H3', `200-page strip took ${t.twoHundredPageMs} ms, limit ${thr.h3?.twoHundredPageMs} ms (emulator)`);
   if (!num(t.capFiresMs) || !num(t.twoHundredPageMs) || t.capFiresMs > t.twoHundredPageMs * 2) f('H3', `the time cap fired after ${t.capFiresMs} ms, it must fire within twice the 200-page time (${t.twoHundredPageMs} ms)`);
   if (t.anr !== false) f('H3', 'an ANR or a watchdog kill happened, or was not recorded');
+  const maxBlock = thr.h3?.maxJsBlockMs;
+  if (!num(maxBlock)) f('H3', 'no longest JS-thread block limit (h3.maxJsBlockMs) in the thresholds');
+  else {
+    const tooLong = (v) => !num(v) || v > maxBlock;
+    if (tooLong(t.longestJsBlockMs)) f('H3', `longest JS-thread block ${t.longestJsBlockMs} ms in the run, limit ${maxBlock} ms (emulator): the app looks frozen`);
+    for (const x of report.fixtures ?? []) if (tooLong(x.longestJsBlockMs)) f('H3', `fixture ${x.name}: longest JS-thread block ${x.longestJsBlockMs} ms, limit ${maxBlock} ms (emulator): the app looks frozen`);
+    for (const c of Array.isArray(report.caps) ? report.caps : []) if (tooLong(c.longestJsBlockMs)) f('H3', `cap case ${c.name}: longest JS-thread block ${c.longestJsBlockMs} ms, limit ${maxBlock} ms (emulator): the app looks frozen`);
+  }
   if (m.oom !== false) f('H4', 'out of memory happened, or was not recorded');
   if (m.lowMemoryKill !== false) f('H4', 'a low-memory kill happened, or was not recorded');
   if (!num(m.capFilePssIncreaseMb) || m.capFilePssIncreaseMb > thr.h4?.maxPssIncreaseMb) f('H4', `PSS rose by ${m.capFilePssIncreaseMb} MB at the cap-size file, limit ${thr.h4?.maxPssIncreaseMb} MB (emulator)`);

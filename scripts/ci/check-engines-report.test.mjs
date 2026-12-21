@@ -36,8 +36,10 @@ const good = () => ({
   expected: { fixtures: { 'clean-3': { decision: 'accept', pageCount: 3, pageKeys: KEYS }, 'hostile-e1': { decision: 'accept', pageCount: 2, pageKeys: KEYS }, encrypted: { decision: 'refuse', reason: 'encrypted' }, 'flate-bomb': { decision: 'refuse', reason: 'too_large' } } },
   thresholds: { confirmed: { h3: true, h4: true, by: 'qa-lead', on: '2026-12-22', firstRun: 'ci-run-1' }, allowedShims: [], h3: { fivePageMs: 10000, twoHundredPageMs: 60000 }, h4: { maxPssIncreaseMb: 400 }, h5: { maxMs: 60000 } },
 });
+// every fixture and cap case carries its own longest JS-thread block, and the thresholds carry the bound (amend-a5-js-block-reasons)
+const withBlocks = (d) => { for (const x of d.report.fixtures) x.longestJsBlockMs = 300; for (const c of d.report.caps) c.longestJsBlockMs = 1200; d.thresholds.h3.maxJsBlockMs = 3000; return d; };
 function run(mut, extra = []) {
-  const d = good(); mut?.(d); const dir = mkdtempSync(join(tmpdir(), 'eng-')); const f = (n, o) => { const p = join(dir, n); writeFileSync(p, JSON.stringify(o)); return p; };
+  const d = withBlocks(good()); mut?.(d); const dir = mkdtempSync(join(tmpdir(), 'eng-')); const f = (n, o) => { const p = join(dir, n); writeFileSync(p, JSON.stringify(o)); return p; };
   return spawnSync('node', ['scripts/ci/check-engines-report.mjs', '--report', f('r.json', d.report), '--expected', f('e.json', d.expected), '--thresholds', f('t.json', d.thresholds), ...extra], { cwd: ROOT, encoding: 'utf8' });
 }
 const out = (r) => r.stdout + r.stderr;
@@ -84,8 +86,10 @@ test('H2: an accepted file has the same page count, the same page keys, no forbi
   fails((d) => { d.report.fixtures[1].canaryPresent = true; }, 'H2');
 });
 
-test('H2: a different REASON for the same refusal is not a failure (only the decision is), but it is printed', () => {
-  const r = run((d) => { d.report.fixtures[3].reason = 'verification_failed'; }); assert.equal(r.status, 0, out(r)); assert.match(out(r), /flate-bomb/);
+test('H2: a refusal must carry the web\'s reason: the same decision with another reason fails (many-objects refused as timeout was the case in the first CI run)', () => {
+  const r = fails((d) => { d.report.fixtures[3].reason = 'verification_failed'; }, 'H2'); assert.match(out(r), /flate-bomb/);
+  const many = (reason) => (d) => { d.report.fixtures.push({ name: 'many-objects', decision: 'refuse', reason, pageCount: 0, pageKeys: [], forbiddenNames: [], canaryPresent: false, longestJsBlockMs: 300 }); d.expected.fixtures['many-objects'] = { decision: 'refuse', reason: 'too_many_objects' }; };
+  assert.match(out(fails(many('timeout'), 'H2')), /many-objects/); assert.equal(run(many('too_many_objects')).status, 0);
 });
 
 test('H3: the 5-page and 200-page times stay under the thresholds, the time cap fires before twice the 200-page time, and there was no ANR', () => {
@@ -94,6 +98,18 @@ test('H3: the 5-page and 200-page times stay under the thresholds, the time cap 
   fails((d) => { d.report.timing.capFiresMs = d.report.timing.twoHundredPageMs * 2 + 1; }, 'H3');
   fails((d) => { d.report.timing.anr = true; }, 'H3');
   assert.equal(run((d) => { d.report.timing.fivePageMs = 10000; }).status, 0, 'exactly the limit passes');
+});
+
+test('H3: the longest JS-thread block is bounded for the whole run, for every fixture and for every cap case; a missing figure, or no bound, fails (a block of 15.5 s is a frozen app)', () => {
+  fails((d) => { d.report.timing.longestJsBlockMs = 3001; }, 'H3');
+  fails((d) => { delete d.report.timing.longestJsBlockMs; }, 'H3');
+  fails((d) => { d.report.timing.longestJsBlockMs = '900'; }, 'H3');
+  fails((d) => { d.report.fixtures[0].longestJsBlockMs = 3001; }, 'H3');
+  fails((d) => { delete d.report.fixtures[2].longestJsBlockMs; }, 'H3');
+  fails((d) => { d.report.caps[1].longestJsBlockMs = 15499; }, 'H3');
+  fails((d) => { delete d.report.caps[0].longestJsBlockMs; }, 'H3');
+  fails((d) => { delete d.thresholds.h3.maxJsBlockMs; }, 'H3');
+  assert.equal(run((d) => { d.report.timing.longestJsBlockMs = 3000; d.report.caps[1].longestJsBlockMs = 3000; }).status, 0, 'exactly the bound passes');
 });
 
 test('H4: no out-of-memory, no low-memory kill, and the PSS increase at the cap-size file within the threshold', () => {
