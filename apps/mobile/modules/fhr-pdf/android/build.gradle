@@ -33,8 +33,9 @@ android {
   }
   sourceSets {
     main {
-      jniLibs.srcDir(layout.buildDirectory.dir('pdfium/jniLibs'))
-      assets.srcDir(layout.buildDirectory.dir('pdfium/assets'))
+      // Plain folders: the AGP source set API does not take a Provider. fetchPdfium fills them and the merge tasks depend on it (below).
+      jniLibs.srcDir(new File(pdfiumOut.get().asFile, 'jniLibs'))
+      assets.srcDir(new File(pdfiumOut.get().asFile, 'assets'))
     }
   }
 }
