@@ -9,9 +9,16 @@ export function isBareName(name: unknown): name is string {
 }
 
 /** `path` must be `dir` + `/` + one bare name (a `file://` prefix is accepted on either); anything else throws, with no path in the message. */
+/** `p` without a `file://` prefix and without trailing slashes. A loop, not a regex: `/\/+$/` is polynomial on many slashes (CodeQL js/polynomial-redos). */
+function plainPath(p: string): string {
+  const s = p.startsWith('file://') ? p.slice('file://'.length) : p;
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end -= 1;
+  return s.slice(0, end);
+}
+
 export function fileNameIn(dir: string, path: string): string {
-  const strip = (p: string) => (p.startsWith('file://') ? p.slice('file://'.length) : p);
-  const d = strip(dir).replace(/\/+$/, ''); const p = strip(path);
+  const d = plainPath(dir); const p = path.startsWith('file://') ? path.slice('file://'.length) : path;
   if (!p.startsWith(`${d}/`)) throw new Error('outside_no_backup');
   const name = p.slice(d.length + 1);
   if (!isBareName(name)) throw new Error('outside_no_backup');
@@ -20,8 +27,7 @@ export function fileNameIn(dir: string, path: string): string {
 
 /** True when `a` and `b` name the same folder (a `file://` prefix and trailing slashes do not matter). */
 export function sameFolder(a: string, b: string): boolean {
-  const norm = (p: string) => (p.startsWith('file://') ? p.slice('file://'.length) : p).replace(/\/+$/, '');
-  return norm(a) === norm(b) && norm(a).startsWith('/');
+  return plainPath(a) === plainPath(b) && plainPath(a).startsWith('/');
 }
 
 export function createNoBackupFiles(load: () => RawFiles): NoBackupFilesPort {
