@@ -424,7 +424,13 @@ s5b3_checks() {
   local mshim; mshim="$(install_maestro_shim)"
   export -f dump_diagnostics redact_link_line # the shim (a separate bash) calls them; they are defined in this script
   export MAESTRO_OUT
-  PATH="${mshim}:${PATH}" WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || failed="${failed} signout-wipe"
+  PATH="${mshim}:${PATH}" WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || {
+    failed="${failed} signout-wipe"
+    # what is on disk when the wipe check failed: names, sizes and times only (no content)
+    echo "--- no_backup after the failed wipe check (ls -la, names and sizes only)"
+    adb shell "su 0 sh -c 'ls -la /data/data/${APP_ID}/no_backup'" 2>&1 | tr -d '\r' | head -n 20 || true
+    adb shell "date" 2>&1 | tr -d '\r' || true
+  }
   # 5. the locked deep link: the card route fhr://emergency behind the app lock. The device needs a credential (PIN 1234, as the lock flows set it).
   # The flow turns the app lock on itself (Settings, lock-toggle) and waits 8 s; the E2E build locks after 5 s (E2E_BACKGROUND_LOCK_MS), so no run waits 5 minutes.
   seed_b seed-emergency-alone
