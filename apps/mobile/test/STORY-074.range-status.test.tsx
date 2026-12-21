@@ -1,7 +1,7 @@
 // STORY-074 AC1, AC2, AC3, AC5 (S5-B6, mobile unit): the RangeStatus component as markup. Plan: docs/testing/s5/S5-B6.md. The shared spec is packages/ui/src/range-status.ts (see packages/ui/test/STORY-074.range-status.test.ts).
 // Component under test (proposed by the qa-lead; tell the qa-lead before renaming): apps/mobile/src/RangeStatus.tsx
 //   <RangeStatus state marker value unit low? high? />      state: 'high' | 'low' | 'in_range' | 'no_range' | any string (an unknown state draws "No range on report")
-//   renders one element data-testid="range-status" (aria-label = rangeStatusLabel(...), data-state = the state drawn), inside it an icon element data-testid="range-status-icon-<icon name from the spec>"
+//   renders one element data-testid="range-status" (aria-label = rangeStatusLabel(...); the state drawn is read from the icon id), inside it an icon element data-testid="range-status-icon-<icon name from the spec>"
 //   (decorative, hidden from screen readers) and a text element data-testid="range-status-word" holding the catalogue word. No other text.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -25,7 +25,12 @@ describe('STORY-074 AC1 the four states are drawn with an icon, a word and a sta
     const icon = rangeStatusSpec(state).icon;
     expect(idsOf(html)).toContain(`range-status-icon-${icon}`);
     expect(text(byId(html, 'range-status-word'))).toBe(word);
-    expect(byId(html, 'range-status')!.attrs['data-state']).toBe(state);
+    // the state drawn is read from the icon ids of the contract (<testId>-icon-<iconName>): its own icon is there and the icons of the other three states are not
+    for (const other of RANGE_STATES) {
+      const id = `range-status-icon-${rangeStatusSpec(other).icon}`;
+      if (other === state) expect(idsOf(html)).toContain(id);
+      else expect(idsOf(html)).not.toContain(id);
+    }
   });
   it('STORY-074 AC1 the four states draw four different icon ids', () => {
     const ids = RANGE_STATES.map((s) => idsOf(draw(s)).filter((i) => i.startsWith('range-status-icon-'))[0]);
