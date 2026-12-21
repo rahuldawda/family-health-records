@@ -325,7 +325,9 @@ declare
   v_version text;
 begin
   if v_uid is null then raise exception 'not_allowed' using errcode = '42501'; end if;
-  if not exists (select 1 from public.memberships m where m.account_id = v_uid) then raise exception 'not_allowed' using errcode = '42501'; end if;
+  -- the caller's membership row is locked first: two calls at once queue here, so the second sees the first's records and writes nothing (security review: no duplicate live records)
+  perform 1 from public.memberships m where m.account_id = v_uid for update;
+  if not found then raise exception 'not_allowed' using errcode = '42501'; end if;
   if exists (select 1 from public.deletion_requests r where r.account_id = v_uid and r.completed_at is null and r.cancelled_at is null) then raise exception 'deletion_open' using errcode = 'P0001'; end if;
   for v_kind, v_version in select * from (values ('privacy_notice', p_privacy_text_version), ('family_visibility', p_family_text_version)) k (kind, version) loop
     if v_version is null or v_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind order by t.published_at desc, t.text_version desc limit 1) then
