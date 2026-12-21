@@ -7,3 +7,5 @@ e2e/web/STORY-058-whose-reports.spec.ts
 e2e/web/support/person.ts
 e2e/mobile/STORY-058-whose-reports.yaml
 backend/supabase/tests/STORY-058_person_choice.test.sql
+backend/supabase/tests/STORY-058_person_choice_more.test.sql
+e2e/support/seed-person-choice.ts
