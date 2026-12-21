@@ -64,6 +64,8 @@ Each section is a heading plus content; TalkBack reads blood group and allergies
 
 ## Interim (slice 5-6) (added 20 Dec 2026; S5-B2, S5-B3)
 
+Build details for S5-B3 (keys, test ids, OD-023 sizes, 200% text, TalkBack order) are fixed in `docs/design/reviews/s5-b3-emergency-offline.md` (design sign-off, 21 Dec 2026); where they differ from this section, that file wins for S5-B3.
+
 Team-lead ruling, 20 Dec 2026: the card's offline copy is pulled forward into S5-B3 (STORY-051 AC2 and AC3), so the EC-4 sentence "It is saved on your phone so it works without internet." is true when the card ships and stays as written. Everything else in slice 5 is offline-limited (NAVIGATION 11.2); the card is the one exception, because it is the screen opened in a hurry with no signal. This section is written on that basis; if the pull-forward does not happen, the team lead tells the design-manager and EC-4 and the Offline row change before S5-B3 builds.
 
 ### What is saved on the phone
