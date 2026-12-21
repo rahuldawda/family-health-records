@@ -15,12 +15,12 @@ describe('STORY-051 R3 the no-backup folder path', () => {
     expect(require_).toHaveBeenCalledWith('FhrNoBackup');
   });
   it('STORY-051 R3 a path that is not absolute, empty or not text is refused (the caller then keeps no offline copy)', async () => {
-    for (const bad of ['', 'no_backup', 'files/x', '/data/\0x']) { native.noBackupDir.mockResolvedValue(bad); await expect(noBackupDir()).rejects.toThrow('no_backup_dir_invalid'); }
-    native.noBackupDir.mockResolvedValue(undefined as unknown as string); await expect(noBackupDir()).rejects.toThrow('no_backup_dir_invalid');
+    for (const bad of ['', 'no_backup', 'files/x', '/data/\0x']) { native.noBackupDir.mockResolvedValue(bad); await expect(noBackupDirJs()).rejects.toThrow('no_backup_dir_invalid'); }
+    native.noBackupDir.mockResolvedValue(undefined as unknown as string); await expect(noBackupDirJs()).rejects.toThrow('no_backup_dir_invalid');
   });
   it('STORY-051 R3 a missing native module rejects instead of returning a made-up path', async () => {
     require_.mockImplementationOnce(() => { throw new Error('module not found'); });
-    await expect(noBackupDir()).rejects.toThrow('module not found');
+    await expect(noBackupDirJs()).rejects.toThrow('module not found');
   });
   it('STORY-051 R3 the module declares no permission and no component, and its Kotlin has one function', async () => {
     const { readFileSync } = await import('node:fs');
