@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,7 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency }: { onSignOut?: () => void; onOpenSettings?: () => void; onOpenEmergency?: () => void } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, footer }: { /** The disclaimer footer (STORY-090), passed in by the app, so Home itself draws only its own parts. */ footer?: ReactNode; onSignOut?: () => void; onOpenSettings?: () => void; onOpenEmergency?: () => void } = {}) {
   const { t } = useTranslation();
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
@@ -20,7 +21,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency }: { onS
     <ScrollView
       style={{ backgroundColor: c.surface }}
       contentContainerStyle={[
-        { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
+        { flexGrow: 1, paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
       <Text accessibilityRole="header" testID="home-title" style={[styles.title, { color: c.onSurface }]}>
@@ -39,6 +40,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency }: { onS
       </View>
       {onOpenSettings ? <Button kind="outlined" testID="settings-open" onPress={onOpenSettings} label={t('home.settings')} /> : null}
       {onSignOut ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
+      {footer ? <><View style={{ flex: 1 }} />{footer}</> : null}
     </ScrollView>
   );
 }

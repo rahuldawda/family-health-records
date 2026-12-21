@@ -47,6 +47,7 @@ import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
 import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
+import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
@@ -701,7 +702,7 @@ export function AppRoot() {
   } else {
     body = look.mode === 'calm'
       ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />
-      : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>;
+      : <WithTabs current="home" go={setScreen}><HomeScreen footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>;
   }
 
   return (

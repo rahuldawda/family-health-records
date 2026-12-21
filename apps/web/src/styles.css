@@ -15,6 +15,7 @@ body {
 }
 
 .home {
+  display: flex; flex-direction: column; min-height: 100vh;
   box-sizing: border-box;
   max-width: var(--max-line-length);
   margin: 0 auto;
