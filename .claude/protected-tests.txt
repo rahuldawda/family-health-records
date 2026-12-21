@@ -320,3 +320,6 @@ backend/supabase/functions/tests/STORY-101.purge-undo-race.int.test.ts
 
 # S4-10 record consent again (STORY-088 AC12)
 backend/supabase/tests/STORY-088_record_consent_again.test.sql
+
+# S4-10 consent-again race (STORY-088)
+backend/supabase/functions/tests/STORY-088.consent-again-race.int.test.ts
