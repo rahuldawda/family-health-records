@@ -87,12 +87,12 @@ Every item is a MUST the qa-lead can test, and each blocks the merge. Android fa
      picked through the Android flow come back from storage with no `Exif`, `GPS` or `caBX` bytes;
    - the stored hash equals the cleaned bytes' hash.
 
-## R6. HEIC on Android: refuse, as the web does (MUST, unless the team lead decides otherwise)
+## R6. HEIC on Android: refuse, as the web does (MUST; decided A by the team lead, 21 Dec 2026, until S6-A1)
 HEIC is a common camera format, but decoding is "device optional" from Android 9, and Android cannot re-encode to HEIC through
 `Bitmap.compress` (section 0). Most browsers can't show HEIC either, so a stored HEIC would not open for family members on the web.
 Converting to JPEG on the phone is a lossy re-encode, which O2 = B rules out for scans and photos in the MVP.
-1. Refuse HEIC/HEIF (judged by bytes: the `ftyp` box with `heic`, `heix`, `heim`, `heis`, `mif1` or `msf1`) with a fixed code and the same
-   message as the web.
+1. Refuse HEIC/HEIF (judged by bytes: the `ftyp` box with `heic`, `heix`, `heim`, `heis`, `mif1` or `msf1`) with the fixed code `upload.heic` and the
+   same message as the web.
 2. Exclude it from the picker's MIME list (R1.1). That is a convenience only; R2.2's byte sniff is the rule.
 3. Test: a HEIC fixture picked as `image/jpeg` is refused by bytes, and no inbox file remains.
 4. If the team lead later wants HEIC, it is a separate decision: convert to JPEG on the device, accepting the loss (it goes against O2), and
@@ -119,5 +119,6 @@ The Android-specific part is only R1 to R7. The upload PUT goes from the app, wi
 value. Test: the S5-A6 int tests already cover the server; add one Android flow e2e that saves a PDF and checks that the stored row and pages
 match the web flow's for the same fixture.
 
-## Decision needed (team lead)
-R6 HEIC: A) refuse, as the web does (recommended); B) convert to JPEG on the device (a lossy re-encode, against O2 = B for photos in the MVP).
+## Decision (team lead, 21 Dec 2026)
+R6 HEIC: **A**. Refuse it with `upload.heic`, as the web does, until S6-A1. Reason: decoding is optional per device, and converting is a lossy
+re-encode, which goes against O2 = B.
