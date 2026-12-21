@@ -29,7 +29,7 @@ describe('STORY-088 design review of the delete screens (web)', () => {
   it('STORY-088 the explain step carries the compliance wording: backups, and the note with a random number', () => {
     const html = render(<DeleteAccountScreen {...h} step="explain" />);
     expect(html).toContain('Copies in our nightly backup expire on their own and are all gone within 30 days of your request.');
-    expect(html).toContain('A random number marks it for 30 days, so a restored backup cannot bring you back.');
+    expect(html).toContain('A random number marks it for 30 days, so a restored backup cannot bring your account back.');
   });
   it('STORY-088 the managed step names the controls: Open Family, choose the person, hand over or Withdraw consent', () => {
     expect(render(<DeleteAccountScreen {...h} step="managed" count={2} />)).toContain('Open Family, choose each person, then hand each one over or choose Withdraw consent first.');

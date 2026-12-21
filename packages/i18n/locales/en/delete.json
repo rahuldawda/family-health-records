@@ -38,6 +38,6 @@
     "howToKeep": "To keep it, sign in again before then.",
     "keptAgree": "Your account is kept. Please read and agree again to use it.",
     "leave": "Keep my account",
-    "b7": "We keep a note that a deletion was asked for, with no name or email. A random number marks it for 30 days, so a restored backup cannot bring you back."
+    "b7": "We keep a note that a deletion was asked for, with no name or email. A random number marks it for 30 days, so a restored backup cannot bring your account back."
   }
 }
