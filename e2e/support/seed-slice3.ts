@@ -6,6 +6,7 @@
 //   node e2e/support/seed-slice3.ts seed-unchosen-look  as seed-unconfirmed, and her look (ui_mode_chosen_at) is not chosen: CM-1 follows FS-1 (STORY-072)
 //   node e2e/support/seed-slice3.ts seed-owner-family  the seeded owner (the stand-in's "owner"), sister (member), brother (caregiver), and one
 //                                                      child "Kiran Kid" added by brother and waiting for the owner's approval
+//   node e2e/support/seed-slice3.ts seed-calm-family   as seed-owner-family (without the waiting child), and the owner and sister both chose the Calm look
 //   node e2e/support/seed-slice3.ts seed-handover      owner, plus managed adult "Raj Rao" (no phone) and a handover invite for her new
 //                                                      sign-in; prints HANDOVER_LINK=<origin>/join#t=<token> (nothing else on stdout)
 //   node e2e/support/seed-slice3.ts seed-activity      owner family and 50 + 10 extra activity entries (the 10 oldest are on page 2)
@@ -115,6 +116,10 @@ export async function run(cmd: string, db: Db): Promise<void> {
   } else if (cmd === 'seed-owner-family') {
     const f = await ownerFamily(db);
     await db.exec(waitingChildSql(f.brother));
+  } else if (cmd === 'seed-calm-family') {
+    // Font-scale screenshots (STORY-068, 087, 090): owner, sister (member) and brother (caregiver); owner and sister are in Calm, the look chosen.
+    const f = await ownerFamily(db);
+    await db.exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id in ('${f.owner}', '${f.sister}')`);
   } else if (cmd === 'seed-handover') {
     const origin = (process.env.INVITE_ORIGIN ?? '').replace(/\/$/, '');
     if (!origin) throw new Error('INVITE_ORIGIN is not set');
@@ -127,7 +132,7 @@ export async function run(cmd: string, db: Db): Promise<void> {
     const f = await ownerFamily(db);
     await db.exec(activitySql(f.owner, f.sister));
   } else {
-    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-unchosen-look | seed-owner-family | seed-handover | seed-activity');
+    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-unchosen-look | seed-owner-family | seed-calm-family | seed-handover | seed-activity');
   }
 }
 

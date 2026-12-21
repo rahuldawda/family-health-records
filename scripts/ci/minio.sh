@@ -15,7 +15,7 @@ NAME="${FHR_MINIO_NAME:-fhr-minio-s3}"
 PORT="${FHR_MINIO_PORT:-54991}"
 NETWORK="${FHR_MINIO_NETWORK:-supabase_network_family-health-records}"
 LOCAL_TAG="fhr-minio:pinned"
-R2_BUCKET_NAME="fhr-test-r2-docs"; B2_BUCKET_NAME="fhr-test-b2-docs"
+R2_BUCKET_NAME="fhr-test-r2-docs"; B2_BUCKET_NAME="fhr-test-b2-docs"; BACKUPS_BUCKET_NAME="fhr-test-backups"
 THRESHOLD_BYTES="${FHR_R2_ROUTING_THRESHOLD_BYTES:-5000000}"; TTL_SECONDS=3
 say() { printf '[minio] %s\n' "$*"; }
 die() { printf '::error title=MinIO::%s\n' "$*" >&2; exit 1; }
@@ -66,7 +66,7 @@ case "${cmd}" in
     done
     if [ "${ok}" != 1 ]; then docker logs --tail 30 "${NAME}" 2>&1 | sed 's/^/  minio: /'; die "MinIO did not answer on ${endpoint} within 60 s"; fi
     export S3_ACCESS_KEY_ID="${user}" S3_SECRET_ACCESS_KEY="${pass}" S3_REGION=us-east-1
-    for b in "${R2_BUCKET_NAME}" "${B2_BUCKET_NAME}"; do node "${here}/s3-sigv4.mjs" create-bucket "${endpoint}" "${b}" || die "could not create bucket ${b}"; done
+    for b in "${R2_BUCKET_NAME}" "${B2_BUCKET_NAME}" "${BACKUPS_BUCKET_NAME}"; do node "${here}/s3-sigv4.mjs" create-bucket "${endpoint}" "${b}" || die "could not create bucket ${b}"; done
     # Private only: a request without credentials must be refused, for the bucket and for an object in it.
     for b in "${R2_BUCKET_NAME}" "${B2_BUCKET_NAME}"; do
       for path in "${b}/" "${b}/anonymous-probe"; do
@@ -79,6 +79,7 @@ case "${cmd}" in
     ( umask 077
       { printf 'R2_ACCOUNT_ID=minio-local\nR2_S3_ENDPOINT=%s\nR2_REGION=us-east-1\nR2_ACCESS_KEY_ID=%s\nR2_SECRET_ACCESS_KEY=%s\nR2_BUCKET=%s\n' "${endpoint}" "${user}" "${pass}" "${R2_BUCKET_NAME}"
         printf 'B2_S3_ENDPOINT=%s\nB2_REGION=us-east-1\nB2_DOCS_KEY_ID=%s\nB2_DOCS_APPLICATION_KEY=%s\nB2_DOCS_BUCKET=%s\n' "${endpoint}" "${user}" "${pass}" "${B2_BUCKET_NAME}"
+        printf 'B2_TOMBSTONE_BUCKET=%s\nB2_TOMBSTONE_KEY_ID=%s\nB2_TOMBSTONE_APPLICATION_KEY=%s\n' "${BACKUPS_BUCKET_NAME}" "${user}" "${pass}"
         printf 'R2_ROUTING_THRESHOLD_BYTES=%s\nSIGNED_URL_TTL_SECONDS=%s\n' "${THRESHOLD_BYTES}" "${TTL_SECONDS}"; } > "${fenv}"
       printf 'R2_BUCKET=%s\nB2_DOCS_BUCKET=%s\nR2_ROUTING_THRESHOLD_BYTES=%s\nSIGNED_URL_TTL_SECONDS=%s\n' "${R2_BUCKET_NAME}" "${B2_BUCKET_NAME}" "${THRESHOLD_BYTES}" "${TTL_SECONDS}" > "${tenv}" )
     ;;

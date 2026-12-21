@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { PINS, PINS_MARKER, addPins, pinsBlock } from '../plugins/with-gradle-dependency-pins.ts';
 
 describe('Gradle dependency pins', () => {
-  it('forces gson 2.8.9, okio 3.4.0 and commons-io 2.7, every one above the version the audit flagged', () => {
-    expect(PINS.map((p) => `${p.module}:${p.version}`)).toEqual(['com.google.code.gson:gson:2.8.9', 'com.squareup.okio:okio:3.4.0', 'commons-io:commons-io:2.7']);
+  it('forces gson 2.8.9, okio 3.4.0 and commons-io 2.22.0 (not below 2.14.0), every one above the version the audit flagged', () => {
+    expect(PINS.map((p) => `${p.module}:${p.version}`)).toEqual(['com.google.code.gson:gson:2.8.9', 'com.squareup.okio:okio:3.4.0', 'commons-io:commons-io:2.22.0']);
     const cmp = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
     for (const p of PINS) { expect(cmp(p.version, p.was)).toBeGreaterThan(0); expect(cmp(p.version, p.fixedIn)).toBeGreaterThanOrEqual(0); }
   });

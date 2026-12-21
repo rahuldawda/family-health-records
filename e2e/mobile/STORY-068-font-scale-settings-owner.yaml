@@ -1,0 +1,34 @@
+# STORY-068 Calm Settings at font scale 1.0 and 2.0, owner: the controls are whole; the owner has no leave row on main (the owner transfers instead)
+# FONT-SCALE CHECK (no screenshots: every screen here is FLAG_SECURE, so a capture is blank). Run by scripts/ci/run-maestro.sh (font_scale_shots) once at font scale 1.0 and once at 2.0, only on a run that has
+# DESIGN_SCREENS=1 (label design-screenshots). Data: `seed-calm-family` (synthetic: owner, sister
+# member, brother caregiver; owner and sister in Calm). UNRUN when written (no emulator on the authoring machine); CI is the test.
+# The assertions read the accessibility tree, so they work although the screen is FLAG_SECURE.
+# The owner does not get the "Leave the family" row in Settings (AppRoot.tsx passes onLeave only for a non-owner), so this flow asserts it is ABSENT and
+# that the other controls are whole. If the row is meant to show for the owner, that is a product decision: change the last assertion with it.
+appId: dev.fhr.app
+name: STORY-068 font scale, Calm Settings (owner)
+tags:
+  - font-scale
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- tapOn:
+    id: settings-open
+- extendedWaitUntil:
+    visible:
+      id: settings-look
+    timeout: 30000
+# signout-button is drawn only after the role is known, so waiting for it also means the leave row has had its chance to appear
+- scrollUntilVisible:
+    element:
+      id: signout-button
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: signout-button
+- assertVisible:
+    id: settings-privacy
+- assertNotVisible:
+    id: settings-leave

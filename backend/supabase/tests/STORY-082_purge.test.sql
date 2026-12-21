@@ -35,6 +35,8 @@ declare r text;
 begin set local role service_role; select public.trash_overdue_count()::text into r; reset role; return r;
 exception when others then reset role; return 'error'; end $f$;
 create function pg_temp.exists_doc(p_doc text) returns int language sql as $f$ select count(*)::int from public.documents where id = pg_temp.id(p_doc) $f$;
+-- claims a document the way the job does before it deletes the object: the purge acts only on a claimed (purging) row. The claim itself is tested in STORY-082_purge_claim.test.sql.
+create function pg_temp.claim_job(p_doc text) returns void language plpgsql as $f$ begin set local role service_role; perform public.claim_for_purge(pg_temp.id(p_doc)); reset role; perform set_config('request.jwt.claims', '', true); end $f$;
 
 -- ---------- who may call: the service role and nobody else (the purge deletes health records for good)
 select is((select bool_and(coalesce(has_function_privilege('service_role', to_regprocedure(f), 'execute'), false)) from unnest(array['public.list_documents_due_for_purge()', 'public.purge_document(uuid)', 'public.trash_overdue_count()']) f), true, 'STORY-082 the service role may call the three purge functions');
@@ -69,6 +71,7 @@ select is(pg_temp.overdue(), '2', 'STORY-082 AC8 31 days minus a minute does not
 select pg_temp.owner_trash('d4', now() - interval '29 days', 'a1');
 
 -- ---------- AC2, AC3, AC6: the purge itself
+select pg_temp.claim_job('d2');
 select is(pg_temp.purge('d2'), 'true', 'STORY-082 AC2 a document trashed 30 days and a minute ago is purged');
 select is(pg_temp.exists_doc('d2'), 0, 'STORY-082 AC2 its documents row is gone');
 select is((select count(*)::int from public.document_pages where document_id = pg_temp.id('d2')), 0, 'STORY-082 AC2 and its document_pages rows');
@@ -85,7 +88,9 @@ select is((select count(*)::int from public.activity_log where action = 'purge')
 select is((select count(*)::int from public.lab_values where id = '00000000-0000-0000-0000-0000000000e2' and source_deleted), 1, 'STORY-082 AC5 and the kept value is as it was');
 
 -- ---------- the other two due documents, one per provider, and another family's: purged on their own, the live ones untouched
+select pg_temp.claim_job('d5');
 select is(pg_temp.purge('d5'), 'true', 'STORY-082 AC2 the b2 document is purged');
+select pg_temp.claim_job('d6');
 select is(pg_temp.purge('d6'), 'true', 'STORY-082 AC2 the other family''s document is purged, and the entry names that family');
 select is((select group_id from public.activity_log where action = 'purge' and document_id = pg_temp.id('d6')), pg_temp.id('b2'), 'STORY-082 AC6 the entry of the other family is in that family''s log');
 select is(pg_temp.overdue(), '0', 'STORY-082 AC8 after the run no document has been in the trash longer than 31 days');
