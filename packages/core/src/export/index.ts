@@ -2,6 +2,7 @@
 // the ports return; this module narrows further, never widens) and signed links, one file at a time, as a stream. It makes no request of its own: every read,
 // link, download, log entry and byte written goes through a port. Nothing here logs a name, id or value: only registered event codes. Contract: docs/testing/s4/S4-9.md.
 import { todayInIndia } from '../age.ts';
+import { CONTACT_LABEL } from '../insights/emergency-card.ts';
 import type { ArchiveWriter } from './zip.ts';
 
 export type { ArchiveWriter } from './zip.ts';
@@ -22,6 +23,7 @@ export interface ExportMe { accountId: string; role: string; groupId: string; ow
 interface Profile { id: string; group_id: string; full_name: string; [k: string]: unknown }
 interface Doc { id: string; profile_id: string; uploaded_by: string | null; doc_type: string; doc_date: string | null; mime_type: string; deleted_at: string | null; object_key?: unknown; storage_provider?: unknown; sha256?: unknown; [k: string]: unknown }
 interface Value { id: string; profile_id: string; [k: string]: unknown }
+interface CardRow { profile_id: string; blood_group: string | null; allergies: string[]; conditions: string[]; medicines: string[]; contact_name: string | null; contact_relationship: string | null; contact_phone: string | null; contact_told_at: string | null; updated_at: string; [k: string]: unknown }
 interface Activity { id: string; group_id: string; actor_account_id: string | null; [k: string]: unknown }
 
 export interface ExportPorts {
@@ -31,6 +33,8 @@ export interface ExportPorts {
     documents(): Promise<Doc[]>;
     labValues(): Promise<Value[]>;
     activity(): Promise<Activity[]>;
+    /** Optional: a source without it has no cards (the file is an empty list). */
+    emergencyCards?(): Promise<CardRow[]>;
     fileLink(documentId: string): Promise<string | null>;
   };
   openFile(url: string): Promise<AsyncIterable<Uint8Array>> | AsyncIterable<Uint8Array>;
@@ -69,6 +73,7 @@ function readme(scope: ExportScope, date: string, missing: number): string {
     '- documents.json: the details of each report (type, date, lab or hospital, doctor).',
     '- documents/<profile id>/<document id>.<pdf|jpg|png|webp>: each report as it was stored.',
     '- lab_values.json: every test result. verification_status says whether a person confirmed it. source_deleted is true when the report it came from was deleted; the result was kept.',
+    '- emergency_cards.json: ' + (scope === 'family' ? 'the emergency card of each person.' : 'your emergency card.') + ' A card may name an emergency contact, a person who is not a user of this app.',
     '- activity.json: ' + (scope === 'family' ? 'the family\'s activity log.' : 'what you did in the app.'),
     '- missing.json: reports whose file could not be fetched' + (missing > 0 ? ` (${missing} missing this time; try again).` : ' (none this time).'),
     '',
@@ -93,7 +98,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const me = await reading(source.me());
   if (scope === 'family' && !ownerExportOffered(me.role)) return fail('owner_only');
 
-  const [allProfiles, allDocs, allValues, allActivity] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity()]));
+  const [allProfiles, allDocs, allValues, allActivity, allCards] = await reading(Promise.all([source.profiles(), source.documents(), source.labValues(), source.activity(), source.emergencyCards ? source.emergencyCards() : Promise.resolve([] as CardRow[])]));
   const profiles = allProfiles.filter((p) => p.group_id === me.groupId);
   const inGroup = new Set(profiles.map((p) => p.id));
   const own = me.ownProfileId;
@@ -102,6 +107,11 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
   const values = allValues.filter((v) => inGroup.has(v.profile_id) && (scope === 'family' || v.profile_id === own));
   const activity = allActivity.filter((a) => a.group_id === me.groupId && (scope === 'family' || a.actor_account_id === me.accountId));
   const names = new Map(profiles.map((p) => [p.id, p.full_name]));
+  // the card of each person in scope, only the listed fields; the contact is labelled and the account that saved the card is not named (compliance 5)
+  const cards = allCards.filter((c) => inGroup.has(c.profile_id) && (scope === 'family' || c.profile_id === own)).map((c) => ({
+    profile_id: c.profile_id, profile_name: names.get(c.profile_id) ?? '', blood_group: c.blood_group, allergies: c.allergies, conditions: c.conditions, medicines: c.medicines,
+    contact: { label: CONTACT_LABEL, name: c.contact_name, relationship: c.contact_relationship, phone: c.contact_phone, told_at: c.contact_told_at }, updated_at: c.updated_at,
+  }));
 
   if (docs.length + 10 > MAX_ENTRIES) return fail('archive_too_large');
 
@@ -126,6 +136,7 @@ export async function runExport(scope: ExportScope, ports: ExportPorts): Promise
     await writer.add('documents.json', json(docs.map(strip)));
     await writer.add('lab_values.json', json(values));
     await writer.add('activity.json', json(activity));
+    await writer.add('emergency_cards.json', json(cards));
 
     let done = 0;
     ports.onTotal?.(docs.length);
