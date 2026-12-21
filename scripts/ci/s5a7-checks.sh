@@ -73,8 +73,25 @@ a7_page_counts() { # prints REMOVED then KEPT
     console.log(d.pages.length - keep); console.log(keep);'
 }
 
+# R4: the display name of a picked file must not be in the app's log. Counts the canary in the app's own process lines (a failure) and, for information, in the rest of logcat (the system and the
+# picker may log names: not ours, and not a failure). Prints counts and pids only, never a line.
+a7_canary_check() { # $1: the canary
+  local canary="$1" f="${RUNNER_TEMP:-/tmp}/logcat-canary.txt" live pids ours all rc=0
+  adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
+  live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
+  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
+  if [ -z "${pids// /}" ]; then echo "::error title=Canary check could not run::no process id for ${APP_ID}"; rm -f "${f}"; return 2; fi
+  # shellcheck disable=SC2086
+  ours="$(awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" -v c="${canary}" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) && index($0, c) { k++ } END { print k + 0 }' "${f}")"
+  all="$(grep -c -F "${canary}" "${f}" || true)"
+  echo "canary check (R4): app process id(s) ${pids}; canary lines from the app: ${ours}; in all of logcat (information only): ${all}"
+  [ "${ours}" = "0" ] || { echo "::error title=The file name is in the app's log (R4)::${ours} line(s) of the app's process hold the canary file name"; rc=1; }
+  rm -f "${f}"
+  return "${rc}"
+}
+
 s5a7_checks() {
-  local failed="" pkg="${APP_ID}" ashim mshim counts left t0 i
+  local failed="" pkg="${APP_ID}" ashim mshim counts left t0 i canary
   if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
     echo "::notice title=S5-A7 flows skipped::apps/mobile/src/upload or e2e/mobile/STORY-001-upload.sh is not in this tree; nothing to run."
     return 0
@@ -107,6 +124,15 @@ s5a7_checks() {
   done
   echo "Home drawn after $((SECONDS - t0)) s (polls: ${i}); checking the inbox now"
   PATH="${ashim}:${PATH}" sh e2e/mobile/STORY-001-upload-device-checks.sh inbox || failed="${failed} killed-midjob-inbox"
+
+  # R4: a picked file whose display name is a unique canary; the name must not appear in the app's log.
+  a7_seed seed-upload-roles
+  canary="fhr-canary-${RANDOM}${RANDOM}${RANDOM}"
+  adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
+  adb logcat -c
+  run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
+  a7_canary_check "${canary}" || failed="${failed} canary-in-log"
+  adb shell rm -f "/sdcard/Download/${canary}.pdf" > /dev/null 2>&1 || true
 
   # R7.2: the app lock across the picker (the E2E build locks after 5 s in the background, apps/mobile/src/lock-timeout.ts; needs S5-B3).
   if [ -f apps/mobile/src/lock-timeout.ts ]; then

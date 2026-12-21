@@ -31,7 +31,7 @@ describe('STORY-001 R2 the wrapper keeps only the documented answers', () => {
 });
 
 describe('STORY-001 R2 the Kotlin source follows the security plan', () => {
-  const module = kt('FhrIntakeModule.kt'); const sniff = kt('Sniff.kt');
+  const module = kt('IntakeEngine.kt'); const expoModule = kt('FhrIntakeModule.kt'); const sniff = kt('Sniff.kt');
   it('STORY-001 R2 content:// only, our own authority refused, a random UUID name with no extension, into files/inbox', () => {
     expect(module).toContain('uri.scheme != "content"'); expect(module).toContain('isOwnAuthority(uri.authority)'); expect(module).toContain('startsWith("$own.")');
     expect(module).toContain('File(inboxDir(), UUID.randomUUID().toString())'); expect(module).toContain('File(context.getFilesDir(), "inbox")');
@@ -49,7 +49,7 @@ describe('STORY-001 R2 the Kotlin source follows the security plan', () => {
     expect(module).toContain('kind == Sniff.HEIC'); expect(module).toContain('refuse("heic")'); expect(module).toContain('refuse("unsupported_type")');
   });
   it('STORY-001 R2 R3 readInbox and removeInbox only touch a file directly inside files/inbox, and sweepInbox empties it', () => {
-    expect(module).toContain('file.parentFile == dir'); expect(module).toContain('canonicalFile'); expect(module).toMatch(/AsyncFunction\("sweepInbox"\)/);
+    expect(module).toContain('file.parentFile == dir'); expect(module).toContain('canonicalFile'); expect(expoModule).toMatch(/AsyncFunction\("sweepInbox"\)/); expect(module).toContain('internal fun sweepInbox()');
   });
   it('STORY-001 R2 the module needs no permission and declares no component', () => {
     const manifest = readFileSync(new URL('../modules/fhr-intake/android/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
@@ -66,9 +66,20 @@ describe('STORY-001 R2 WebP to PNG (lossless, inside files/inbox)', () => {
     for (const a of [null, 3, {}, { ok: true, path: 'rel', size: 5 }, { ok: true, path: '/a', size: 0 }, { ok: false, code: 'heic' }]) expect(parseWebpAnswer(a)).toEqual({ ok: false, code: 'unreadable' });
   });
   it('STORY-001 R2 the Kotlin works only on a WebP copy inside files/inbox, checks the size before decoding, counts the PNG against the cap, and removes the WebP', () => {
-    const k = kt('FhrIntakeModule.kt');
+    const k = kt('IntakeEngine.kt');
     for (const s of ['inboxFile(path) ?: return refuse("unreadable")', 'Sniff.kind(head, if (n < 0) 0 else n) != Sniff.WEBP', 'inJustDecodeBounds = true', 'MAX_DECODE_PIXELS', 'CompressFormat.PNG, 100', 'sink.over', 'source.delete()', 'File(inboxDir(), UUID.randomUUID().toString())']) expect(k, s).toContain(s);
     expect(k).not.toMatch(/ExifInterface|CompressFormat\.(JPEG|WEBP)|Log\./);
     expect(k).toMatch(/return mapOf\("ok" to true, "path" to target\.absolutePath, "size" to sink\.count\.toInt\(\)\)/);
+  });
+});
+
+describe('STORY-001 R2 the engine is apart from the Expo module (android-qa builds it with a Context)', () => {
+  it('STORY-001 R2 IntakeEngine(context) holds the work, FhrIntakeModule only delegates, and nothing new is exposed to JavaScript', () => {
+    const engine = kt('IntakeEngine.kt'); const module = kt('FhrIntakeModule.kt');
+    expect(engine).toContain('internal class IntakeEngine(private val context: Context)');
+    for (const fn of ['copyIntake', 'webpToPng', 'readInbox', 'removeInbox', 'sweepInbox', 'inboxDir', 'inboxFile']) expect(engine, fn).toMatch(new RegExp(`internal fun ${fn}\\(`));
+    expect(engine).not.toMatch(/expo\.modules|appContext/);
+    expect([...module.matchAll(/AsyncFunction\("(\w+)"\)/g)].map((m) => m[1])).toEqual(['copyIntake', 'readInbox', 'webpToPng', 'removeInbox', 'sweepInbox']);
+    expect(module).not.toMatch(/File\(|FileInputStream|BitmapFactory|openInputStream/);
   });
 });
