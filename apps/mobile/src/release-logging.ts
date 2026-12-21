@@ -26,13 +26,19 @@ export interface ErrorDialogLike { showErrorDialog?: (captured: { errorBoundary?
  *  boundary's to report (it logs the CODE), and an error no boundary catches goes to ErrorUtils, whose handler logs the code and hands on a clean error. Returning false tells the renderer it is handled. */
 export function silenceErrorDialog(dialog: ErrorDialogLike | undefined, errorUtils: ErrorUtilsLike | undefined, release: boolean): void {
   if (!release || !dialog) return;
+  // Fail loudly: if React Native changes this seam, the build must not quietly go back to writing messages to logcat.
+  if (typeof dialog.showErrorDialog !== 'function') throw new Error('release_logging_seam_missing');
   dialog.showErrorDialog = ({ errorBoundary, error }) => {
-    if (!errorBoundary) { try { errorUtils?.reportFatalError?.(error); } catch { /* nothing of the error is shown or kept */ } }
+    if (!errorBoundary) {
+      try {
+        if (typeof errorUtils?.reportFatalError === 'function') errorUtils.reportFatalError(error);
+        else errorUtils?.getGlobalHandler?.()?.(error, true); // no reportFatalError: the global handler gets it as a fatal error, as ErrorUtils would
+      } catch { /* nothing of the error is shown or kept */ }
+    }
     return false;
   };
 }
 
-/** One handler: one `render_failed` line with the code of the error (never its text), then the previous handler gets a new Error whose message is that code. A failing log or no previous handler changes nothing. */
 export function installGlobalErrorHandler(errorUtils: ErrorUtilsLike | undefined, log?: (event: string, fields?: unknown) => void): void {
   if (!errorUtils?.setGlobalHandler) return;
   const previous = errorUtils.getGlobalHandler?.();
