@@ -65,7 +65,7 @@ test.describe('STORY-087 the owner export (AC4, AC7, SR-17)', () => {
 
     // the manifest: every entry of the layout, one stored file per live report, nothing else
     expect(names(zip)).toEqual([
-      'README.txt', 'account.json', 'activity.json', 'documents.json', 'lab_values.json', 'membership.json', 'missing.json', 'profiles.json',
+      'README.txt', 'account.json', 'activity.json', 'documents.json', 'emergency_cards.json', 'lab_values.json', 'membership.json', 'missing.json', 'profiles.json',
       ...w.live.map(docPath),
     ].sort());
     // the stored files are the uploaded bytes, whole
@@ -86,6 +86,7 @@ test.describe('STORY-087 the owner export (AC4, AC7, SR-17)', () => {
     expect(jsonEntry(zip, 'account.json')).toMatchObject({ id: w.fam.owner.userId, email: WHO.owner.email });
     expect(jsonEntry(zip, 'membership.json')).toMatchObject({ role: 'owner', group_id: w.fam.groupId });
     expect(Array.isArray(jsonEntry(zip, 'activity.json'))).toBe(true);
+    expect(Array.isArray(jsonEntry(zip, 'emergency_cards.json')), 'the emergency cards are in the owner export, a list').toBe(true);
     const readme = zip.get('README.txt')!.toString('utf8');
     expect(readme).toContain('verification_status');
     expect(readme).toContain('source_deleted');
@@ -206,7 +207,7 @@ test.describe('STORY-087 a caregiver\'s own download (AC1, AC2, AC4)', () => {
     expect(download.suggestedFilename()).toMatch(/^fhr-my-data-\d{4}-\d{2}-\d{2}\.zip$/);
     const zip = await saved(download, testInfo.outputPath('mine.zip'));
     expect(names(zip)).toEqual([
-      'README.txt', 'account.json', 'activity.json', 'documents-for-others.json', 'documents.json', 'lab_values.json', 'membership.json', 'missing.json', 'profile.json', docPath(w.sita),
+      'README.txt', 'account.json', 'activity.json', 'documents-for-others.json', 'documents.json', 'emergency_cards.json', 'lab_values.json', 'membership.json', 'missing.json', 'profile.json', docPath(w.sita),
     ].sort());
     expect(zip.get(docPath(w.sita))!.equals(w.sita.bytes), 'a report someone else added on her own profile is hers').toBe(true);
     expect(rows(zip, 'documents.json').map((d) => d.id)).toEqual([w.sita.id]);
@@ -217,6 +218,7 @@ test.describe('STORY-087 a caregiver\'s own download (AC1, AC2, AC4)', () => {
     expect(rows(zip, 'lab_values.json'), 'no value on her profile').toEqual([]);
     expect(jsonEntry(zip, 'account.json')).toMatchObject({ id: sita.userId, email: WHO.caregiver.email });
     expect(jsonEntry(zip, 'membership.json')).toMatchObject({ role: 'caregiver' });
+    expect(Array.isArray(jsonEntry(zip, 'emergency_cards.json')), 'her own card is in her download, a list (empty when she has none)').toBe(true);
     const everything = [...zip.values()].map((b) => b.toString('latin1')).join('\n');
     for (const secret of [WHO.owner.email, w.own.id, w.nani.id, w.trashed.id]) expect(everything.includes(secret), `the archive must not hold ${secret}`).toBe(false);
     expect(await exportEntries(), 'an export of one\'s own data is not logged').toEqual([]);
