@@ -15,6 +15,21 @@ export function silenceConsole(target: Partial<Record<Method | 'info', (...a: un
 export interface ErrorUtilsLike {
   getGlobalHandler?: () => ((e: unknown, isFatal?: boolean) => void) | undefined;
   setGlobalHandler?: (h: (e: unknown, isFatal?: boolean) => void) => void;
+  reportFatalError?: (e: unknown) => void;
+}
+
+/** React Native's ReactFiberErrorDialog (the object the React renderer calls for EVERY render error, caught or not). Its default hands the error to ExceptionsManager, which reports it to the native side. */
+export interface ErrorDialogLike { showErrorDialog?: (captured: { errorBoundary?: unknown; error?: unknown; componentStack?: unknown }) => boolean }
+
+/** Release only. The renderer's own path for a render error is `ReactFiberErrorDialog.showErrorDialog` -> `ExceptionsManager.handleException` -> the native ExceptionsManager, which writes "Error: <message>" to logcat
+ *  (tag ReactNative) below the console and below ErrorUtils: the console patch does not reach it (found by the logcat proof of the Maestro flow, M-86-1). So the dialog is replaced: an error a boundary catches is the
+ *  boundary's to report (it logs the CODE), and an error no boundary catches goes to ErrorUtils, whose handler logs the code and hands on a clean error. Returning false tells the renderer it is handled. */
+export function silenceErrorDialog(dialog: ErrorDialogLike | undefined, errorUtils: ErrorUtilsLike | undefined, release: boolean): void {
+  if (!release || !dialog) return;
+  dialog.showErrorDialog = ({ errorBoundary, error }) => {
+    if (!errorBoundary) { try { errorUtils?.reportFatalError?.(error); } catch { /* nothing of the error is shown or kept */ } }
+    return false;
+  };
 }
 
 /** One handler: one `render_failed` line with the code of the error (never its text), then the previous handler gets a new Error whose message is that code. A failing log or no previous handler changes nothing. */
@@ -33,7 +48,8 @@ export function installGlobalErrorHandler(errorUtils: ErrorUtilsLike | undefined
 }
 
 /** Release: both of the above. Development: neither (the red box and the console are the developer's). */
-export function installReleaseLogging(o: { console: Parameters<typeof silenceConsole>[0]; errorUtils: ErrorUtilsLike | undefined; release: boolean; log?: (event: string, fields?: unknown) => void }): void {
+export function installReleaseLogging(o: { console: Parameters<typeof silenceConsole>[0]; errorUtils: ErrorUtilsLike | undefined; release: boolean; log?: (event: string, fields?: unknown) => void; errorDialog?: ErrorDialogLike }): void {
   silenceConsole(o.console, o.release);
+  silenceErrorDialog(o.errorDialog, o.errorUtils, o.release);
   if (o.release) installGlobalErrorHandler(o.errorUtils, o.log);
 }
