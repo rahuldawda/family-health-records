@@ -317,3 +317,6 @@ docs/testing/s4/amend-s4-10-decisions.mjs
 # S4-10 security fixes (STORY-088, 101)
 backend/supabase/tests/STORY-088_purge_leaves_no_id.test.sql
 backend/supabase/functions/tests/STORY-101.purge-undo-race.int.test.ts
+
+# S4-10 record consent again (STORY-088 AC12)
+backend/supabase/tests/STORY-088_record_consent_again.test.sql
