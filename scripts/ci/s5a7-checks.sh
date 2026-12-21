@@ -150,7 +150,7 @@ s5a7_checks() {
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
   fi
 
-  # R3: kill the app in the middle of a job. The flow picks a file and stops on the review screen, so a copy sits in files/inbox. Then am force-stop, relaunch, and the inbox is empty at the moment
+  # R3: kill the app in the middle of a job. The flow picks a file and stops on the person screen (the app removes every copy before the review screen), so a copy sits in files/inbox. Then am force-stop, relaunch, and the inbox is empty at the moment
   # Home is first drawn (the app sweeps the inbox at start, before Home).
   a7_seed seed-upload-roles
   adb shell settings put global window_animation_scale 0 > /dev/null 2>&1 || true
@@ -158,6 +158,7 @@ s5a7_checks() {
   left="$(PATH="${ashim}:${PATH}" adb shell run-as "${pkg}" ls files/inbox 2> /dev/null | tr -d '\r' | wc -l | tr -d ' ')"
   echo "files/inbox entries before the kill: ${left} (the job was under way: expected 1 or more)"
   [ "${left:-0}" -ge 1 ] || failed="${failed} killed-midjob-no-copy-before-kill"
+  adb shell rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
   adb shell am force-stop "${pkg}"
   adb shell monkey -p "${pkg}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
   t0=$SECONDS; i=0

@@ -1,8 +1,8 @@
-# STORY-001 and security S5-A7 R3 (Android), the first half of the kill-mid-job check: the owner picks a fixture PDF and stops on the review screen, so a copy of it sits in files/inbox and the job is
+# STORY-001 and security S5-A7 R3 (Android), the first half of the kill-mid-job check: the owner picks a fixture PDF and stops on the person screen, so a copy of it sits in files/inbox and the job is
 # unfinished. The harness (scripts/ci/s5a7-checks.sh) then runs `am force-stop`, relaunches the app and checks that files/inbox is empty at the moment Home is first drawn.
 # Harness: the fixture PDF was pushed to /sdcard/Download/fhr-fixture-report.pdf by STORY-001-upload.sh. Env: WHO = the owner's stand-in identity, PERSON_ID = the person it is for.
 appId: dev.fhr.app
-name: STORY-001 upload, stopped at the review screen
+name: STORY-001 upload, stopped at the person screen
 tags:
   - slice5
   - nightly
@@ -23,17 +23,10 @@ tags:
     file: subflows/pick-from-downloads.yaml
     env:
       FILE: "fhr-fixture-report.pdf"
-- runFlow:
-    when:
-      visible:
-        id: upload-continue
-    commands:
-      - tapOn:
-          id: upload-person-${PERSON_ID}
-      - tapOn:
-          id: upload-continue
-# the review screen is up and nothing is saved: the copy is in the inbox
+# the copy is made the moment the pick returns, and the app removes every copy before the review screen (UploadHost.prepare: "every copy is removed before the check screen"). So the job is
+# "under way" with a copy in files/inbox only while the person screen is up: stop HERE, without choosing. (This flow once waited for the review screen, where files/inbox is empty by design:
+# the harness then failed killed-midjob-no-copy-before-kill although the app was right.) The seed has several people, so the person screen is shown; if it is not, this wait fails loudly.
 - extendedWaitUntil:
     visible:
-      id: upload-save
+      id: upload-continue
     timeout: 60000
