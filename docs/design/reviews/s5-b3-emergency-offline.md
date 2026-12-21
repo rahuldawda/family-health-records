@@ -18,11 +18,11 @@ The designs are complete on content, order and states. What was missing for a bu
 | Item | Specified enough to build? |
 |---|---|
 | Home entry, Standard (slot 7, `EmergencySlot`) | Yes, with the OD-023 size fix in A |
-| Home entry, Calm | Yes for the button. Open question Q1: which person tap 1 opens |
+| Home entry, Calm | Yes. Q1 decided: the button opens EC-1, as in Standard |
 | EC-1 Whose? | Yes, with B (keys, ids, 200% text, TalkBack) |
 | EC-2 card, online | Yes, with C. The read-only body is already built in S5-B2 (`EditEmergencyCard`, not editing) and is reused |
 | EC-2 states: "Last updated <date>", "Available when online", "Not available offline yet" | Yes. The interim table in the mobile file gives the copy, and D gives keys and ids. "Not available offline yet" is the plan's name for the "Offline, nothing saved yet" state; its copy is the interim text, not those four words |
-| EC-4 About (C7) | Open question Q2: a separate page, or the inline C7 text and tick already built in S5-B2 |
+| EC-4 About (C7) | Yes. Q2 decided: inline in EC-3, as S5-B2 built it, with `emergency.c7Body` before the tick |
 
 ## A. Sizes (OD-023 replaces the "64 dp in both looks" lines)
 - **Home "Emergency card" button** (outlined, icon emergency plus the word): Standard 56 dp/px (`size.targetMain`), Calm 64 (`size.targetCalm`). `mobile/calm-mode.md` CM-3 item 6 and the mobile Interim "EC-1 and the Home entry" say 64 dp in both looks; OD-023 (option B) makes Standard 56.
@@ -36,7 +36,15 @@ The designs are complete on content, order and states. What was missing for a bu
 - **Test ids.** List `ec-whose`; row `ec-person-<profileId>`; offline line `ec-person-<profileId>-offline`. These are suggested names; the qa-lead may rename them in the S5-B3 contract.
 - **200% text.** A row grows in height and never cuts the name. Whole words wrap (no mid-word break; the S5-B2 R1 rule). "(you)" stays with the name. Age and "Available when online" each take their own line.
 - **TalkBack and screen readers.** The row is one element, a button on Android and a link on web. It reads "Asha (you), Age 72, button". An offline row reads "Ravi, Age 45, Available when online, disabled".
-- **Skip rule.** When only one person can be reached (only person, or offline with only the own and managed cards saved), tap 1 opens EC-2 directly. On web, offline, EC-1 is not shown: the card needs a connection on the web (`w.emergency.offline`).
+- **Single card (team lead, 21 Dec 2026).** The decision reads: "when the user can see only one card (their own, with no managed profiles), the button opens that card straight away".
+  - Reading taken for the build: every role may view every family member's card ("No permission" row), so the user "can see only one card" when theirs is the only card they can open. Online, that means a family of one. On Android offline, it means only their own saved copy is there, with no managed profiles.
+  - Otherwise the button opens EC-1. So it is at most two taps either way, in both looks.
+  - If the team lead meant "own card, no managed profiles" whatever the family size, then a direct EC-2 needs a way to the other cards. Raise that before build; it is not assumed here.
+  - Home button test id: `home-emergency` (in `EmergencySlot`).
+  - On EC-2 opened straight from Home, the root element carries `data-testid="ec-card"` (web) or `testID="ec-card"` (Android), with `data-entry="direct"` (web) or the prop `entry="direct"` (Android). Opened from EC-1, the entry is `"list"`.
+  - Tests: one card makes the button land on `ec-card` with no `ec-whose` rendered; two or more cards land on `ec-whose`.
+  - Back from a direct EC-2 returns to Home, not to EC-1.
+- **Web offline.** EC-1 is not shown: the card needs a connection on the web (`w.emergency.offline`).
 
 ## C. EC-2 card
 - **Order, top to bottom.**
@@ -86,21 +94,17 @@ The designs are complete on content, order and states. What was missing for a bu
 
 All new keys go in `packages/i18n/locales/en/emergency.json`. Reuse `family.list.you`, `family.list.age`, `common.tryAgain` and `disclaimer.footer`. Compliance owns the wording of `emergency.offlineBanner`, `emergency.notSavedYet*` and `emergency.couldNotSave`, because they state where health data is kept.
 
-## Open questions (team lead)
+## Decisions (team lead, 21 Dec 2026)
 
-**Q1. Calm: does tap 1 open EC-1, or EC-2 for the person shown on Home?**
-- `mobile/calm-mode.md` CM-4 lists "the emergency card" among the screens that follow the stored Home person. The EC two-tap rule opens EC-1.
-- Options:
-  - A) Both looks open EC-1, own person first. The Calm person choice does not apply to the card.
-  - B) Calm opens EC-2 for the Home person, with a "Someone else" button to EC-1.
-- **Recommendation: A.** In an emergency the person to help is often not the one shown on Home, and A keeps two taps for anyone, the same in both looks. If A, remove "and the emergency card" from CM-4 (mobile-designer).
+**Q1. The "whose card?" list (EC-1) opens first, in both looks.**
+- The Calm person choice (CM-4) does not apply to the emergency card. The emergency card is removed from CM-4's list of screens that follow the Home person (`mobile/calm-mode.md`, edited in this PR).
+- When the user can see only one card, the Home button opens it straight away (B, "Single card").
 
-**Q2. EC-4: a separate page, or the S5-B2 inline text?**
-- S5-B2 built the C7 text and the "I have told them" tick inside EC-3. That was approved in the S5-B2 review, item 9.
-- The EC-4 spec is a separate page before the first save, with "Skip for now".
-- **Recommendation: keep the inline version and do not build an EC-4 page in S5-B3.** "Skip for now" is covered by leaving the contact empty, which needs no tick.
-- Compliance amended the C7 text on 21 Dec 2026 (CONSENT.md, commit b150788): "...It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family."
-- If Q2 is answered "inline", that amended body must appear in EC-3 on Android, before the tick, as a new key `emergency.c7Body`. S5-B2 shows only `c7Visible` and `c7Removal`.
-- On web, the body is the web variant: the card is not stored in the browser.
+**Q2. Inline in the edit screen (EC-3), as S5-B2 built it. No EC-4 page is built in S5-B3.**
+- The amended C7 text (CONSENT.md, commit b150788) goes in a new key `emergency.c7Body`, shown in EC-3 before the "I have told them" tick (Android). It reads: "This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family."
+- Test id `ec-c7-body`. On web, the body is the web variant (the card is not stored in the browser), under `w.emergency.c7Body`, with the same test id. Compliance owns the wording of both.
+- "Skip for now" is not built: leaving the contact empty needs no tick.
 
-Everything else in S5-B3 is signed off for build as specified above.
+## Sign-off
+
+Signed off for build: design-manager, 21 Dec 2026.
