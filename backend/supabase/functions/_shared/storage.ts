@@ -101,7 +101,7 @@ function baseUrl(): string {
   return u.replace(/\/+$/, '');
 }
 
-export interface UserResult<T> { status: number; data: T | null; code: string | null }
+export interface UserResult<T> { status: number; data: T | null; code: string | null; detail?: string | null }
 
 /** A PostgREST request made with the caller's bearer token. `code` is the database error code (SQLSTATE or our fixed word), never a message with row data. */
 export async function asUser<T>(token: string, method: 'GET' | 'POST', path: string, body?: unknown, prefer?: string): Promise<UserResult<T>> {
@@ -117,13 +117,24 @@ export async function asUser<T>(token: string, method: 'GET' | 'POST', path: str
     const e = (parsed ?? {}) as { code?: unknown; message?: unknown };
     // our own functions raise P0001 with the fixed word as the message; for every other error only the SQLSTATE is kept
     const code = e.code === 'P0001' && typeof e.message === 'string' ? e.message : typeof e.code === 'string' ? e.code : 'unknown';
-    return { status: res.status, data: null, code };
+    const detail = typeof (parsed as { details?: unknown } | null)?.details === 'string' ? (parsed as { details: string }).details : null;
+    return { status: res.status, data: null, code, detail };
   }
   return { status: res.status, data: parsed as T, code: null };
 }
 
 export const extensionFor = (mime: string): string =>
   ({ 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[mime] ?? 'bin';
+
+/** The bucket for the deletion tombstones (STORY-088 AC6): the B2 backups bucket, under `tombstones/`. Its own key (write-only is enough); the endpoint and region are the B2 ones. */
+export async function tombstoneLink(objectKey: string, ttl: number): Promise<string> {
+  const need = (n: string): string => { const v = env(n); if (!v) throw new StorageConfigError('missing'); return v; };
+  const e = endpoint(need('B2_S3_ENDPOINT'));
+  return await presign({
+    method: 'PUT', scheme: e.scheme, host: e.host, path: `/${need('B2_TOMBSTONE_BUCKET')}/${objectKey}`, region: need('B2_REGION'),
+    accessKeyId: need('B2_TOMBSTONE_KEY_ID'), secretAccessKey: need('B2_TOMBSTONE_APPLICATION_KEY'), expires: ttl, now: new Date(),
+  });
+}
 
 /** How many rows a read as the caller matches, without reading them (PostgREST caps a list at max_rows, so a length would stop at 1000). Null when the count cannot be read. */
 export async function countAsUser(token: string, path: string): Promise<number | null> {

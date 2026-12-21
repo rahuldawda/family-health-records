@@ -12,11 +12,17 @@ const doc = (n: number, provider: 'r2' | 'b2' = 'r2'): Due => ({ id: `00000000-0
 const LOG_FIELDS = ['appVersion', 'count', 'durationMs', 'errorCode'];
 
 /** Fakes that record what happened in order. `gone` decides whether an object is removed; `purged` what the database says. */
-function world(due: Due[], o: { gone?: (d: Due) => boolean | Error; purged?: (id: string) => boolean | Error; overdue?: number | Error; listError?: boolean } = {}) {
+function world(due: Due[], o: { claimed?: (id: string) => boolean | Error; gone?: (d: Due) => boolean | Error; purged?: (id: string) => boolean | Error; overdue?: number | Error; listError?: boolean } = {}) {
   const calls: string[] = [];
   const logs: { event: string; fields: Record<string, unknown> }[] = [];
   const deps = {
     listDue: async () => { calls.push('list'); if (o.listError) throw new Error('db down: Rahul Sharma'); return due; },
+    claim: async (id: string) => {
+      calls.push(`claim:${id.slice(-2)}`);
+      const r = o.claimed ? o.claimed(id) : true;
+      if (r instanceof Error) throw r;
+      return r;
+    },
     deleteObject: async (provider: string, key: string) => {
       const d = due.find((x) => x.object_key === key)!;
       calls.push(`delete:${provider}:${d.id.slice(-2)}`);
@@ -42,7 +48,7 @@ describe('STORY-082 AC2 the order: the object first, then the row', () => {
   it('STORY-082 AC2 for each document the provider delete comes before the database purge, with the provider and key of that row', async () => {
     const w = world([doc(1, 'r2'), doc(2, 'b2')]);
     const r = await purgeDue(w.deps as never);
-    expect(w.calls).toEqual(['list', 'delete:r2:01', 'purge:01', 'delete:b2:02', 'purge:02', 'overdue']);
+    expect(w.calls).toEqual(['list', 'claim:01', 'delete:r2:01', 'purge:01', 'claim:02', 'delete:b2:02', 'purge:02', 'overdue']);
     expect(r).toEqual({ processed: 2, failures: 0, overdue: 0 });
   });
 
@@ -65,14 +71,14 @@ describe('STORY-082 AC4 a failed storage delete keeps the row, and the job goes 
   it('STORY-082 AC4 the provider says no: the row is not purged, it is counted as a failure, the other documents are purged', async () => {
     const w = world([doc(1), doc(2), doc(3)], { gone: (d) => d.id.endsWith('02') ? false : true });
     const r = await purgeDue(w.deps as never);
-    expect(w.calls).toEqual(['list', 'delete:r2:01', 'purge:01', 'delete:r2:02', 'delete:r2:03', 'purge:03', 'overdue']);
+    expect(w.calls).toEqual(['list', 'claim:01', 'delete:r2:01', 'purge:01', 'claim:02', 'delete:r2:02', 'claim:03', 'delete:r2:03', 'purge:03', 'overdue']);
     expect(r).toEqual({ processed: 2, failures: 1, overdue: 0 });
   });
 
   it('STORY-082 AC4 the provider call throws (unreachable): same, the row stays and nothing else is lost', async () => {
     const w = world([doc(1), doc(2)], { gone: (d) => d.id.endsWith('01') ? new TypeError('fetch failed') : true });
     const r = await purgeDue(w.deps as never);
-    expect(w.calls).toEqual(['list', 'delete:r2:01', 'delete:r2:02', 'purge:02', 'overdue']);
+    expect(w.calls).toEqual(['list', 'claim:01', 'delete:r2:01', 'claim:02', 'delete:r2:02', 'purge:02', 'overdue']);
     expect(r).toEqual({ processed: 1, failures: 1, overdue: 0 });
   });
 
@@ -86,13 +92,49 @@ describe('STORY-082 AC4 a failed storage delete keeps the row, and the job goes 
   it('STORY-082 AC4 the database purge throws after the object is gone: a failure, the next document is still tried (a re-run finds the object already deleted and the provider treats that as success)', async () => {
     const w = world([doc(1), doc(2)], { purged: (id) => id.endsWith('01') ? new Error('boom') : true });
     const r = await purgeDue(w.deps as never);
-    expect(w.calls).toEqual(['list', 'delete:r2:01', 'purge:01', 'delete:r2:02', 'purge:02', 'overdue']);
+    expect(w.calls).toEqual(['list', 'claim:01', 'delete:r2:01', 'purge:01', 'claim:02', 'delete:r2:02', 'purge:02', 'overdue']);
     expect(r).toEqual({ processed: 1, failures: 1, overdue: 0 });
   });
 
-  it('STORY-082 AC4 the purge says false although the object was deleted (restored in the last instant): not processed, not a failure', async () => {
+  it('STORY-082 AC4 the claim is lost (a restore won the row): no provider DELETE is sent, no purge is called, and the document counts as neither processed nor failed; the others go on', async () => {
+    const w = world([doc(1), doc(2)], { claimed: (id) => !id.endsWith('01') });
+    const r = await purgeDue(w.deps as never);
+    expect(w.calls).toEqual(['list', 'claim:01', 'claim:02', 'delete:r2:02', 'purge:02', 'overdue']);
+    expect(r).toEqual({ processed: 1, failures: 0, overdue: 0 });
+  });
+
+  it('STORY-082 AC4 the claim throws: nothing is deleted for that document, it counts as one failure, the others go on, and no message leaves the module', async () => {
+    const w = world([doc(1), doc(2)], { claimed: (id) => (id.endsWith('01') ? new Error('Rahul Sharma LDL 187') : true) });
+    const r = await purgeDue(w.deps as never);
+    expect(w.calls).toEqual(['list', 'claim:01', 'claim:02', 'delete:r2:02', 'purge:02', 'overdue']);
+    expect(r).toEqual({ processed: 1, failures: 1, overdue: 0 });
+    expect(JSON.stringify(w.logs)).not.toContain('Rahul');
+  });
+
+  it('STORY-082 AC4 a claimed row whose object delete fails is a failure and stays listed: the run is red (500) while it is overdue, and the next night claims it again, deletes, purges and is green', async () => {
+    const first = world([doc(1)], { gone: () => false, overdue: 1 });
+    const r1 = await purgeDue(first.deps as never);
+    expect(first.calls).toEqual(['list', 'claim:01', 'delete:r2:01', 'overdue']);
+    expect(r1).toEqual({ processed: 0, failures: 1, overdue: 1 });
+    expect(purgeResult(r1).status).toBe(500);
+    const second = world([doc(1)]); // the same row is listed again (it is purging), and claiming it again answers true
+    const r2 = await purgeDue(second.deps as never);
+    expect(second.calls).toEqual(['list', 'claim:01', 'delete:r2:01', 'purge:01', 'overdue']);
+    expect(r2).toEqual({ processed: 1, failures: 0, overdue: 0 });
+    expect(purgeResult(r2)).toEqual({ status: 200, body: { processed: 1 } });
+  });
+
+  it('STORY-082 AC4 a claimed and deleted row whose purge errors counts one failure, and is purged on the next run', async () => {
+    const first = world([doc(1)], { purged: () => new Error('boom'), overdue: 1 });
+    expect(await purgeDue(first.deps as never)).toEqual({ processed: 0, failures: 1, overdue: 1 });
+    expect(first.calls).toEqual(['list', 'claim:01', 'delete:r2:01', 'purge:01', 'overdue']);
+    const second = world([doc(1)]);
+    expect(await purgeDue(second.deps as never)).toEqual({ processed: 1, failures: 0, overdue: 0 });
+  });
+
+  it('STORY-082 AC4 the purge says false after a won claim and a deleted object (the row is gone or changed under it): a failure, not silence', async () => {
     const w = world([doc(1)], { purged: () => false });
-    expect(await purgeDue(w.deps as never)).toEqual({ processed: 0, failures: 0, overdue: 0 });
+    expect(await purgeDue(w.deps as never)).toEqual({ processed: 0, failures: 1, overdue: 0 });
   });
 
   it('STORY-082 AC4 each document is tried once per run: no retry inside a run (the retry is the next night)', async () => {

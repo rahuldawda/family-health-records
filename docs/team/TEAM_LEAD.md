@@ -37,6 +37,11 @@ put blocking questions at the top of their final report, and you resolve or esca
 - **One branch, one PR, one purpose.** Name it `feat/s<slice>-<topic>`, `fix/<topic>`, `ci/<topic>`, `docs/<topic>` or `test/<topic>`.
   Branch from the latest `main` and open the PR to `main` as soon as the first commit is pushed (a draft is fine). A pushed branch
   without a PR is a bug.
+- **One branch per story, tests included** (owner, 21 Dec 2026, after branches piled up). The team lead creates `feat/<story>` from
+  `main`; the qa-lead pushes the acceptance tests and any amendment scripts to that branch, the team lead protects them there, and
+  the builder works on the same branch. No separate `test/*` branch per story: GitHub's `delete_branch_on_merge` removes only a
+  merged PR's own head branch, so side branches are never cleaned up, and this session's GitHub access cannot delete branches.
+  A story that must split into two PRs gets two branches, each with its own PR.
 - **Small and short-lived.** Aim for a PR that merges within a day. Merge `main` into an open branch at least daily and before
   asking for review; never force-push, never rewrite pushed history. Stacked PRs (a branch based on another open branch) only when
   the second truly needs the first, and say so in the PR body.

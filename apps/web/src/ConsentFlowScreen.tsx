@@ -13,6 +13,8 @@ export interface ConsentFlowScreenProps {
   /** 'offline' | 'failed' after a try; shown as a banner on CN-4. */
   error?: 'offline' | 'failed' | null;
   /** "Not now" and "No, do not join": the flow closes, nothing was stored. */
+  /** One line before step 1 (after "Keep my account": why the screens come again). */
+  note?: string;
   onClosed: () => void;
   /** CN-4 "I understand": starts Google. */
   onAcknowledged: (result: ConsentResult) => void;
@@ -36,6 +38,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
 
   return (
     <main className="page" key={step}>
+      {p.note && step === 'what_we_keep' ? <p className="banner" role="status" data-testid="consent-note">{p.note}</p> : null}
       <p className="step" data-testid="consent-step">{t('consent.step', { n })}</p>
       <div data-testid="consent-body">
         {step === 'what_we_keep' ? (
