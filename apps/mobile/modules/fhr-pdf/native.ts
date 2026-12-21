@@ -5,6 +5,7 @@ import * as Crypto from 'expo-crypto';
 import { decodeBase64Async, encodeBase64Async } from './base64.ts';
 import { createAndroidEngines, type AndroidEngines, type EngineDeps, type PdfService, type TempFile } from './index.ts';
 import { parseInspect } from './inspect-format.ts';
+import { fhrIntake } from '../fhr-intake/index.ts';
 
 export interface RenderResult { isolated: boolean; width: number; height: number; nonBlank: boolean; path: string }
 interface Native {
@@ -20,13 +21,6 @@ interface Native {
   processHealth(): Promise<{ anr: boolean; lowMemory: boolean }>;
   writeReport(json: string): Promise<void>;
   sweepTemps(): Promise<void>;
-  // S5-A7 intake (android-dev builds these; JS contract: src/upload/intake.ts). A content:// URI becomes one capped copy in files/inbox under a random name; the type is judged from the bytes.
-  copyIntake(uri: string, maxBytes: number): Promise<{ ok: true; path: string; size: number; kind: 'pdf' | 'jpeg' | 'png' | 'webp' } | { ok: false; code: 'too_large' | 'unreadable' | 'unsupported_type' | 'heic' }>;
-  /** The inbox copy as base64 (the bridge carries text); decoded by the wiring. Only a file inside files/inbox. */
-  readInbox(path: string): Promise<string>;
-  removeInbox(path: string): Promise<void>;
-  /** Every file of files/inbox (app start and sign-out). */
-  sweepInbox(): Promise<void>;
 }
 
 let cached: Native | undefined;
@@ -60,5 +54,5 @@ export function createNativeEngines(timeoutMs?: number): AndroidEngines {
 /** Removes leftover temporary copies of files and every picked-file copy of files/inbox (sign-out, app start). Never throws: with no native module there is nothing to sweep. */
 export async function sweepEngineTemps(): Promise<void> {
   try { await native().sweepTemps(); } catch { /* nothing to sweep, or no module */ }
-  try { await native().sweepInbox(); } catch { /* the intake folder is not there, or no module */ }
+  try { await fhrIntake.sweepInbox(); } catch { /* the intake folder is not there, or no module */ }
 }
