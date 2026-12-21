@@ -12,3 +12,4 @@ e2e/mobile/STORY-090-disclaimer-offline.yaml
 e2e/support/seed-disclaimer.ts
 e2e/mobile/STORY-090-disclaimer-share-wait.yaml
 e2e/mobile/STORY-090-disclaimer-share-continue.yaml
+packages/core/test/STORY-090.disclaimer-own-rows.test.ts
