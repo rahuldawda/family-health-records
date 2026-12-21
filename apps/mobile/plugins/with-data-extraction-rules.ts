@@ -12,7 +12,9 @@ const SECTIONS = ['cloud-backup', 'device-transfer', 'cross-platform-transfer'] 
 
 export function dataExtractionRulesXml(): string {
   const exclusions = DOMAINS.map((d) => `    <exclude domain="${d}" path="." />`).join('\n');
-  const sections = SECTIONS.map((s) => `  <${s}>\n${exclusions}\n  </${s}>`).join('\n');
+  // <cross-platform-transfer> has one required attribute, `platform`, and its only documented value is "ios" (https://developer.android.com/identity/data/autobackup, section "Configure Cross-Platform Transfers", read 22 Dec 2026).
+  // Android lint (FullBackupContent) fails the release build without it. The section only excludes, so it needs no <platform-specific-params> (those name an iOS app that we do not have).
+  const sections = SECTIONS.map((s) => `  <${s}${s === 'cross-platform-transfer' ? ' platform="ios"' : ''}>\n${exclusions}\n  </${s}>`).join('\n');
   return `<?xml version="1.0" encoding="utf-8"?>\n<data-extraction-rules>\n${sections}\n</data-extraction-rules>\n`;
 }
 
