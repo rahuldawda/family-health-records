@@ -23,6 +23,8 @@ import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
+import { phoneOnline } from './online.ts';
+import { mayEnterOffline } from './offline/cold-start.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -230,14 +232,17 @@ export function AppRoot() {
     const token = await accessToken();
     // The saved emergency cards: a pending wipe is finished, a different account's copy is wiped, before anything of the account is drawn (STORY-080 AC4, AC6).
     const me = token ? accountIdFromToken(token) : null;
-    if (me) { const rt = await offlineRuntime; if (rt) await rt.session.start(me).catch(() => 'empty'); }
+    let savedCopy: 'ready' | 'empty' | 'unavailable' | null = null;
+    if (me) { const rt = await offlineRuntime; if (rt) savedCopy = await rt.session.start(me).catch(() => 'empty' as const); }
+    // No connection and a saved copy: Home with the emergency card from that copy; nothing of the gate can be read (design EC-1, offline cold start).
+    const reachHomeOffline = async () => { if (!mayEnterOffline({ phoneOnline: await phoneOnline(), savedCopy })) return false; setLookSetup(false); setScreen('home'); return true; };
     // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
     const st = token ? await familyApi.deletionStatus(token) : null;
     const after = afterSignIn(st);
-    if (after === 'retry') { setGate({ failed: true }); return; }
+    if (after === 'retry') { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
     if (after !== 'family' && st) { setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
     const r = token ? await familyApi.getAboutYou(token) : null;
-    if (!r || !r.ok) { setGate({ failed: true }); return; }
+    if (!r || !r.ok) { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
     if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
     setAbout({

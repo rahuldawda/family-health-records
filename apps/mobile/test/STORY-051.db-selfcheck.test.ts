@@ -18,8 +18,14 @@ const ports = (o: { stored?: string | null; right?: string } = {}) => {
     },
     storedKey: async () => (o.stored === undefined ? KEY : o.stored),
     randomKey: () => OTHER,
+    wait: async () => {},
   };
 };
+describe('STORY-051 R1.3 the copy may be written a moment after the card is shown', () => {
+  it('STORY-051 R1.3 a key that appears on the third try still passes', async () => {
+    let n = 0; const p = ports(); expect(await runDbSelfCheck({ ...p, storedKey: async () => { n += 1; return n < 3 ? null : KEY; } })).toBe(true);
+  });
+});
 describe('STORY-051 R1.3 the in-app database self-check', () => {
   it('STORY-051 R1.3 passes when the stored key opens the database and a random key does not', async () => { expect(await runDbSelfCheck(ports())).toBe(true); });
   it('STORY-051 R1.3 fails when the stored key does not open it (a plain or other-key file)', async () => { expect(await runDbSelfCheck(ports({ stored: OTHER }))).toBe(false); });
