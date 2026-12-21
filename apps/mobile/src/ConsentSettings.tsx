@@ -6,18 +6,24 @@ export interface ConsentSettingsProps {
   agreedAt: string;
   policyVersion: string;
   onOpenPolicy: () => void;
+  /** From the server, never from the screen: only 'owner' sees the family export. Anything else, or nothing, fails closed. */
+  role?: 'owner' | 'caregiver' | 'member' | 'viewer';
+  onDownloadMine?: () => void;
+  onExportFamily?: () => void;
   onDeleteAccount: () => void;
   onBack?: () => void;
 }
 
 /** CN-5 Your privacy. */
-export function ConsentSettings({ agreedAt, policyVersion, onOpenPolicy, onDeleteAccount, onBack }: ConsentSettingsProps) {
+export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine, onExportFamily, onOpenPolicy, onDeleteAccount, onBack }: ConsentSettingsProps) {
   const { t } = useTranslation();
   return (
     <Screen header={onBack ? <BackButton testID="settings-back" onPress={onBack} /> : undefined}>
       <Title>{t('privacy.title')}</Title>
       <Body testID="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt), version: policyVersion })}</Body>
       <Button kind="outlined" testID="consent-open-policy" onPress={onOpenPolicy} icon={t('common.iconInfo')} label={t('privacy.read')} />
+      {onDownloadMine ? <Button kind="outlined" testID="export-mine" onPress={onDownloadMine} icon={t('common.iconDownload')} label={t('privacy.exportMine')} /> : null}
+      {onExportFamily && role === 'owner' ? <Button kind="outlined" testID="export-family" onPress={onExportFamily} icon={t('common.iconDownload')} label={t('privacy.exportFamily')} /> : null}
       <Button kind="outlined" testID="consent-delete-account" onPress={onDeleteAccount} label={t('privacy.delete')} />
       <Heading>{t('privacy.complain')}</Heading>
       <Body>{t('privacy.complainBody')}</Body>

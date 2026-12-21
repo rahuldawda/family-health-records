@@ -68,6 +68,11 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `B2_REGION` | `us-west-004` (yours may differ) | The middle part of the endpoint | Slice 4 |
 | `R2_ROUTING_THRESHOLD_BYTES` | `9000000000` | You type it exactly: new documents go to R2 until about 9 GB is used, then to the B2 bucket. It must be at most 10000000000 (the R2 free tier). **Until it and the eight R2 and B2 values above are set, every upload and download answers 503 "try again later"** (the functions refuse to run on a guess). Optional, leave unset for now: `MAX_UPLOAD_BYTES` (largest file allowed; unset means no limit) | Slice 4 |
 
+**The nightly purge deletes files with these same keys (slice 4, `purge-trash`).** Deleting a document that has been in the Trash for 30 days needs a key that can delete objects:
+- **B2:** the `B2_DOCS_KEY_ID` key made above is **Read and Write** on `documents-overflow`, which includes delete (ADR-004 decision 7).
+- **R2:** the token made above is **Object Read & Write** on the documents bucket, which Cloudflare lists as covering delete as well (**UNVERIFIED**: the R2 token-permission page could not be opened on 21 Dec 2026; if the first purge answers 500 `purge_incomplete` with failures, check this first).
+- A separate delete-only key for the purge job is not set up: the job would need its own secret names and a code change, and the same storage secrets already carry the delete right. The purge runs as an Edge Function, with the Supabase secrets only; no storage key goes into GitHub.
+
 ### 1a. Bucket CORS rule (both document buckets; slice 4)
 
 Without this, uploads from the **web app** fail in the browser (the Android app is not subject to CORS). Do it once on each of the R2 bucket (`R2_BUCKET`) and the B2 bucket (`B2_DOCS_BUCKET`).
@@ -76,8 +81,9 @@ The rule allows the web app's own address and nothing else. That address is the 
 | Setting | Value |
 | --- | --- |
 | Allowed origin | the value of `WEB_ORIGIN`, and no other (no `*`) |
-| Allowed methods | `PUT` and `GET` (`HEAD` too if the screen offers it) |
-| Allowed request headers | `content-type` (a PUT that carries a content type is refused by the browser without it) |
+| Allowed methods | `GET` for the data export (web); `PUT` is added when web uploads ship (S5-A6). Do not add `PUT` earlier (`HEAD` too only if the screen insists) |
+| Allowed request headers | none for `GET`; `content-type` is added with `PUT` (a PUT that carries a content type is refused by the browser without it) |
+| Allowed origin, extra | the production web origin only: no preview or local origin on a production bucket. No credentials. Exposed headers: `content-length` at most |
 | Max age | 3600 seconds, if asked |
 
 - **R2:** dash.cloudflare.com → R2 object storage → the bucket → **Settings** → **CORS Policy** → Add CORS policy. The policy is JSON; the fields are `AllowedOrigins`, `AllowedMethods`, `AllowedHeaders`, `MaxAgeSeconds`.
@@ -109,6 +115,7 @@ gh variable set SUPABASE_PROJECT_REF --repo rahuldawda/family-health-records
 | `R2_ACCOUNT_ID`, `R2_BUCKET` | as in section 1 | as in section 1 | Slice 4 |
 | `CLOUDFLARE_ACCOUNT_ID` | the same value as `R2_ACCOUNT_ID` | as in section 1 | Slice 10 |
 | `PAGES_PROJECT_NAME` | `fhr-web` | Cloudflare → Workers & Pages → Create → Pages → Direct Upload, with a one-line `index.html` as a placeholder | Slice 10 |
+| `VITE_STORAGE_ORIGINS` | the exact origins of your two storage endpoints, separated by a space: `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com https://s3.<B2_REGION>.backblazeb2.com` (at most two; `https` and the host only: no path, no port, no `*`) | Build variable of the web build (Cloudflare Pages build settings, or where the production build runs). It lets the web app's content security policy allow downloads from the signed links of "Download my data" and "Export everything I can see". **The production build fails, with a message, without it.** It is a repository *variable*, not a secret: the origins are public. The build or deploy workflow reads it as `VITE_STORAGE_ORIGINS` The host form is **UNVERIFIED**: the signer uses path-style addressing with the host of `R2_S3_ENDPOINT` / `B2_S3_ENDPOINT` (`backend/supabase/functions/_shared/storage.ts`), so copy the host of the endpoint you set in section 1, and check Cloudflare's and Backblaze's S3 endpoint pages (not re-read on 20 Dec 2026) | Slice 4 (the data export) |
 
 ## 3. GitHub environment secrets
 Where: github.com → the repository → **Settings → Environments** → click the environment (`ops`, `preview` or

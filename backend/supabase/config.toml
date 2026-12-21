@@ -618,3 +618,8 @@ entrypoint = "./functions/complete-upload/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/sign-download/index.ts"
+
+[functions.sign-export]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/sign-export/index.ts"
