@@ -4,6 +4,7 @@
 import type { AndroidEngines, PrepareResult } from './index.ts';
 import { bigFile, manyObjects } from './many-objects.ts';
 import { decodeBase64, encodeBase64 } from './base64.ts';
+import { countObjects, inflatesOverBudget } from './preflight.ts';
 import { createNativeEngines, native, nativeService } from './native.ts';
 
 type Fixture = { b64: string; keepPages?: number[] };
@@ -16,6 +17,8 @@ export interface EnginesReport {
   timing: { fivePageMs: number | null; twoHundredPageMs: number | null; capFiresMs: number | null; longestJsBlockMs: number; anr: boolean };
   memory: { capFilePssIncreaseMb: number | null; oom: boolean; lowMemoryKill: boolean };
   caps: { name: string; refused: boolean; ms: number; appAlive: boolean; stored: boolean; longestJsBlockMs: number }[];
+  /** Longest JavaScript-thread block of each step on the 24 MB file (ms): diagnostic, not a gate. */
+  capFileStagesMs: Record<string, number>;
 }
 
 const FORBIDDEN = ['JS', 'JavaScript', 'Launch', 'OpenAction', 'EmbeddedFile', 'EmbeddedFiles', 'FileAttachment', 'Filespec', 'AA', 'RichMedia', 'SubmitForm', 'ImportData', 'GoToR', 'Metadata'];
@@ -123,6 +126,10 @@ export async function runSelfTest(): Promise<EnginesReport> {
   await mark('memory');
   // H4: peak memory of this process while the cap-size file (24 MB) goes through the strip. The file is built and written before sampling starts; reading it back is part of what is measured.
   const capPath = await native().createTemp(encodeBase64(bigFile(24)));
+  // Where the 24 MB file's block comes from: each step the engines take before and inside the strip, one by one (the numbers are for the qa-lead; nothing here changes what prepare() does).
+  const stages: Record<string, number> = {};
+  { meter.lap(); const raw = await native().readFile(capPath); stages.readFileBridge = meter.lap(); const bytes = decodeBase64(raw); stages.decodeBase64 = meter.lap();
+    await countObjects(bytes, 100_000); stages.countObjects = meter.lap(); await inflatesOverBudget(bytes, 50 * 1024 * 1024); stages.inflateProbe = meter.lap(); }
   await native().startMemorySampling();
   meter.lap();
   const oom = await engines.prepare(capPath).then((r) => !r.ok && r.reason === 'too_large', () => true);
@@ -136,7 +143,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
     smoke: [smoke], h1, fixtures,
     timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: (meter.stop(), Math.max(0, ...Object.values(blocksMs))), anr: health.anr },
     memory: { capFilePssIncreaseMb: Math.round((mem.peakMb - mem.baseMb) * 10) / 10, oom, lowMemoryKill: health.lowMemory },
-    caps,
+    caps, capFileStagesMs: { ...stages, prepareTotal: blocksMs['cap-size-24mb'] ?? 0 },
   };
   await native().writeReport(JSON.stringify(report));
   return report;
