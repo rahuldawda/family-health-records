@@ -81,7 +81,7 @@ describe('STORY-095 AC2 CLI: node apps/mobile/scripts/check-target-sdk.ts <apk> 
     writeFileSync(join(root, 'bin', 'aapt2'), `#!/usr/bin/env bash\necho "aapt2 $*" >> "${root}/calls.log"\ncat "${root}/badging.txt"\nexit ${exit}\n`);
     chmodSync(join(root, 'bin', 'aapt2'), 0o755);
     const run = () => spawnSync(process.execPath, [script, join(root, 'sample.apk'), '--inventory', join(root, 'inventory.md')], {
-      env: { PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}` } as NodeJS.ProcessEnv, encoding: 'utf8', timeout: 20_000,
+      env: { PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}` } as unknown as NodeJS.ProcessEnv, encoding: 'utf8', timeout: 20_000,
     });
     return { run, root };
   }
