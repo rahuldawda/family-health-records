@@ -194,7 +194,7 @@ jobs:
           set -euo pipefail
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-functions-log-report.sh
-          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs
+          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/protected-list.test.mjs
       - name: i18n key check
         if: needs.changes.outputs.lint_types != 'false'
         run: node packages/i18n/src/check-keys.ts

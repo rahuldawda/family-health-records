@@ -71,7 +71,7 @@ is enough to run everything:
 | --- | --- | --- |
 | 1 | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, root `package.json`, `turbo.json`, `tsconfig.base.json`, `eslint.config.mjs`, `.nvmrc`, `.npmrc`, `.gitignore`, `.gitattributes` | **All 8 jobs** |
 | 2 | anything under `.github/` (workflows, the setup action, Dependabot, CodeQL config) | **All 8 jobs** |
-| 3 | the protected-test list (`.claude/protected-tests.txt`), or any file named in it | **All 8 jobs** |
+| 3 | the protected-test lists (`.claude/protected-tests.txt` and `.claude/protected-tests.d/*.txt`), or any file named in them | **All 8 jobs** |
 | 4 | anything under `scripts/ci/` | **All 8 jobs** |
 | 5 | test harnesses: `vitest*.config.*` anywhere, `playwright*.config.*` anywhere, `test/helpers/**` anywhere, `e2e/package.json` | **All 8 jobs** |
 | 6 | documentation and agent configuration: `docs/**`, any `*.md`, `.claude/**` (except rule 3), `LICENSE*` | counts as docs (see below) |
@@ -203,7 +203,7 @@ Gradle and AVD caches.
 - Licences: `pnpm licenses list --prod --json`, every package must have an SPDX expression satisfied by the
   allowlist in `scripts/ci/check-licenses.mjs` (MIT, ISC, BSD-2/3, Apache-2.0, 0BSD, BlueOak, CC0, Unlicense,
   Zlib, Python-2.0, CC-BY-4.0, MIT-0). Anything else fails until the team lead adds a reviewed exception.
-- Protected-test integrity: every path in `.claude/protected-tests.txt` must exist and be tracked. The job
+- Protected-test integrity: every path in the protected lists (`.claude/protected-tests.txt` and every `.claude/protected-tests.d/*.txt`, see "Protected list: one file per story") must exist and be tracked. The job
   also fails if anything under `private-fixtures/`, an environment file or a key file is tracked, or a
   `fixtures/**/expected.json` lacks `"synthetic": true` (TEST_STRATEGY section 13). It cannot detect an edited
   protected test; that is the team lead's review and the hook.
@@ -995,3 +995,7 @@ The Gradle dependency audit (#75) found three known vulnerabilities in the `rele
 
 Versions exist on Maven Central (`maven-metadata.xml` and the `.pom` of each, read 21 Dec 2026; okio 3.4.0 resolves to `okio-jvm` 3.4.0 through its Gradle module file). **UNVERIFIED until CI runs the build, the audit and the app:** that okhttp 4.9.2 and Fresco run on okio 3.4.0, and that whatever uses commons-io 1.4 and gson 2.8.6 works on 2.7 and 2.8.9. The first CI run is the test; if one pin breaks the build or a flow, say which and the pin is reviewed, not silenced.
 A pin is removed when the module that brings the old version has moved past it and the audit stays clean without it. A pin for guava 33.7.2-android lives in `apps/mobile/plugins/with-pdfium-packaging.ts` on the S5-A5 branch and moves into this plugin when both are on main.
+
+### Protected list: one file per story (devops-release, 21 Dec 2026)
+
+Every story branch appended to one file, so any two branches conflicted on it. The protected set is now the union of the old list (frozen: no new entries) and every `*.txt` file in the `.d` directory next to it, one file per story, same line format (`#` comments and blank lines allowed). A path may appear in more than one file; it counts once. The rule lives in one module, `scripts/ci/protected-list.mjs`, read by `check-repo-hygiene.mjs` (every listed path must exist and be tracked) and `changes.mjs` (a listed file, or any change under the `.d` directory, runs all 8 jobs); the PreToolUse hook has its own copy of the same rule. Self-test: `scripts/ci/protected-list.test.mjs` (a `.d` entry is protected, a missing file listed there fails hygiene, a duplicate across files is allowed), plus the new row in `changes.test.mjs`.

@@ -79,7 +79,7 @@ follows.
 - `.claude/agents/` holds the agent definitions. `.claude/agents-parked/` holds iOS agents for later;
   they are outside `.claude/agents/`, so they don't load.
 - The qa-lead writes the acceptance tests before any code. Once they are approved, they are listed in
-  `.claude/protected-tests.txt` and only change with the qa-lead's and the team lead's agreement.
+  `.claude/protected-tests.txt` (frozen) or, one file per story, `.claude/protected-tests.d/*.txt`, and only change with the qa-lead's and the team lead's agreement.
 - `.claude/settings.json` and `.claude/hooks/` add guardrails. They block `.env` and key files,
   private fixtures, edits to protected tests, secrets in edits, force pushes, pushes to `main`, and
   subagent edits under `.claude/`. They also lint after edits and run the changed tests before a

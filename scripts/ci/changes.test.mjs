@@ -67,7 +67,7 @@ test('fixtures feed unit and golden', () => {
 
 for (const f of [
   'pnpm-lock.yaml', 'package.json', 'turbo.json', 'tsconfig.base.json', 'eslint.config.mjs', '.nvmrc',
-  '.github/workflows/ci.yml', '.github/dependabot.yml', '.claude/protected-tests.txt', 'scripts/ci/timing.sh',
+  '.github/workflows/ci.yml', '.github/dependabot.yml', '.claude/protected-tests.txt', '.claude/protected-tests.d/story-087.txt', 'scripts/ci/timing.sh',
   'ops/vitest.config.ts', 'apps/web/playwright.config.ts', 'ops/test/helpers/workflow.ts', 'e2e/package.json',
   'packages/core/test/a.test.ts', // listed in the protected-test list
   'something-new-at-the-root.txt', // unknown: fail safe
