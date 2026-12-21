@@ -68,9 +68,14 @@ from this session (each such fact is marked "package source"). Android facts are
 
 ### R4. Only emergency cards: the user's own and those of people they manage (MUST; ADR-006 item 4, OD-007, DATA_INVENTORY 12b)
 1. The store has **one** table for cards, keyed by `profile_id`, with the card fields, the contact fields, `updated_at` and the local `synced_at`.
-   No other table holds health data, and no profile names, documents, values, insurance or other people's cards. The profile name the card shows
-   comes from the online read, or is held with the card only if compliance row 12b allows it (it lists the profile id and the sync time only), so
-   **no name** is stored.
+   No other table holds health data, and no other profile data (names beyond the card row, documents, values, insurance or other people's cards). Amended 21 Dec 2026 (team lead's
+   S5-B3 decision 2, security agreed with conditions): the card row may also hold `profile_name`, the name EC-1 shows, and a birth value, so
+   that a helper can tell whose card it is on a cold start with no network. Conditions:
+   - same row, scope (R4.2 and R4.3) and wipe (R6) as the card, and added to the schema test's allowed column list;
+   - the birth value is the **birth year** unless the design needs an exact age for young children. Then store `birth_date`, and say why in
+     S5-B3.md;
+   - neither value is logged or shown outside the card screens;
+   - DATA_INVENTORY row 12b is updated to match (compliance).
 2. What the device may cache is what the server answers to a read **as the caller** (RLS) for the caller's own profile and for profiles with
    `managed_by = auth.uid()`. The scope is computed on the server read, never from a client list.
 3. Every successful sync **replaces** the set. A cached card whose profile is not in the new answer is deleted in the same transaction: the person
