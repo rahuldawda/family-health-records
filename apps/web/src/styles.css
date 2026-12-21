@@ -274,5 +274,8 @@ html[data-ui-mode='calm'] .look-name { font-size: var(--type-calm-body-size); li
 .ec-label { display: block; margin: var(--space-3) 0 var(--space-1); font-weight: 500; }
 .ec-items { list-style: none; margin: 0; padding: 0; }
 .ec-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--size-target); }
-.ec-item .ec-button { width: auto; margin: 0; }
+.ec-item { flex-wrap: wrap; }
+.ec-item > span { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.ec-item .ec-button { width: auto; margin: 0; flex: none; overflow-wrap: normal; word-break: keep-all; }
+h2.ec-label { font-size: inherit; line-height: inherit; }
 .snackbar-inline { display: flex; align-items: center; gap: var(--space-3); }
