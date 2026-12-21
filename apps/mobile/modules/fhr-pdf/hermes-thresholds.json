@@ -1,8 +1,22 @@
 {
-  "status": "PROVISIONAL: the numbers are the proposals of ADR-010 D4a; they are confirmed or changed from the first CI-emulator run, with the reason, before S5-A5 merges. An emulator is faster than a low-end phone.",
-  "confirmed": { "h3": false, "h4": false },
+  "status": "CONFIRMED for H3 and H4 from the first CI-emulator run (run 50741969596, 21 Dec 2026, qa-lead): measured 549 ms and 1295 ms against limits of 10000 and 60000 ms, the time cap fired after 382 ms, PSS rose 58.3 MB against 400 MB, no out-of-memory. The numbers are emulator numbers, not phone numbers, and the margins (18x, 46x, 7x) are what leave room for a slower phone; they are re-read at the first run on a real low-end phone. maxJsBlockMs (3000) is the bound on the longest JS-thread block of any fixture or cap case, a frozen app to an older user (amend-a5-js-block-reasons).",
+  "confirmed": {
+    "h3": true,
+    "h4": true,
+    "by": "qa-lead",
+    "on": "2026-12-21",
+    "firstRun": "50741969596"
+  },
   "allowedShims": [],
-  "h3": { "fivePageMs": 10000, "twoHundredPageMs": 60000 },
-  "h4": { "maxPssIncreaseMb": 400 },
-  "h5": { "maxMs": 60000 }
+  "h3": {
+    "fivePageMs": 10000,
+    "twoHundredPageMs": 60000,
+    "maxJsBlockMs": 3000
+  },
+  "h4": {
+    "maxPssIncreaseMb": 400
+  },
+  "h5": {
+    "maxMs": 60000
+  }
 }
