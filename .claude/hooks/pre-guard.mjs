@@ -1,7 +1,7 @@
 // PreToolUse guard. Exit code 2 blocks the tool call; settings.json sets onFailure "block",
 // so a crash also blocks. This is a guardrail for agents, not a security boundary: CI and the
 // GitHub ruleset on main are the real gates.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -27,11 +27,22 @@ const repoRel = (p) => {
   return norm(relative(dir, abs));
 };
 
+// The protected set is the union of the frozen protected-tests.txt and every protected-tests.d/*.txt (one file per story, same line format).
+// The same rule as scripts/ci/protected-list.mjs, which CI uses (docs/CI.md, "Protected list: one file per story").
 const protectedTests = (() => {
-  const f = join(projectRoot, '.claude', 'protected-tests.txt');
-  if (!existsSync(f)) return [];
-  return readFileSync(f, 'utf8').split(/\r?\n/).map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('#')).map(norm);
+  const base = join(projectRoot, '.claude');
+  const dir = join(base, 'protected-tests.d');
+  const files = [join(base, 'protected-tests.txt')];
+  if (existsSync(dir)) files.push(...readdirSync(dir).filter((n) => n.endsWith('.txt')).sort().map((n) => join(dir, n)));
+  const set = new Set();
+  for (const f of files) {
+    if (!existsSync(f)) continue;
+    for (const l of readFileSync(f, 'utf8').split(/\r?\n/)) {
+      const t = l.trim();
+      if (t && !t.startsWith('#')) set.add(norm(t));
+    }
+  }
+  return [...set];
 })();
 
 const SECRET_PATTERNS = [
