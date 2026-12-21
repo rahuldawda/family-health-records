@@ -1,0 +1,12 @@
+# S5-B5 disclaimer step STORY-090
+packages/core/test/STORY-090.disclaimer-gate.test.ts
+packages/core/test/STORY-090.disclaimer-queue.test.ts
+apps/web/test/STORY-090.disclaimer-step.test.tsx
+apps/mobile/test/STORY-090.disclaimer-step.test.tsx
+backend/supabase/tests/STORY-090_disclaimer_ack_more.test.sql
+backend/supabase/tests/STORY-090_disclaimer_ack.test.sql
+e2e/web/STORY-090-disclaimer-onboarding.spec.ts
+e2e/web/support/disclaimer.ts
+e2e/mobile/STORY-090-disclaimer-onboarding.yaml
+e2e/mobile/STORY-090-disclaimer-offline.yaml
+e2e/support/seed-disclaimer.ts
