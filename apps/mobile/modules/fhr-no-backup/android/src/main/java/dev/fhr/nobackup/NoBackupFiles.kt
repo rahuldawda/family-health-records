@@ -27,7 +27,10 @@ internal class NoBackupFiles(private val dir: File) {
     }
   }
 
-  fun exists(name: String): Boolean = fileFor(name).isFile
+  fun exists(name: String): Boolean {
+    val file = fileFor(name)
+    return try { file.isFile } catch (e: SecurityException) { throw Failed() }
+  }
 
   /** True when the file is gone afterwards (also when it was never there). */
   fun remove(name: String) {
@@ -40,5 +43,9 @@ internal class NoBackupFiles(private val dir: File) {
   }
 
   /** The names of the regular files in the folder. */
-  fun list(): List<String> = dir.listFiles()?.filter { it.isFile }?.map { it.name } ?: emptyList()
+  fun list(): List<String> = try {
+    dir.listFiles()?.filter { it.isFile }?.map { it.name } ?: emptyList()
+  } catch (e: SecurityException) {
+    throw Failed()
+  }
 }
