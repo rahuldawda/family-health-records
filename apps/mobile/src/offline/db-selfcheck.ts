@@ -12,9 +12,11 @@ export interface SelfCheckPorts {
   randomKey: () => string;
   /** Pause between tries of the first half (default 2 s): the copy is written a moment after the card is shown, so the file or key may not be there yet when the link arrives. */
   wait?: () => Promise<void>;
+  /** One word per step, for a code-only log line (E2E build): start, stored_open_ok, stored_open_fail, random_rejected, random_accepted, done. Never a key, a path or an error text. */
+  trace?: (step: 'start' | 'stored_open_ok' | 'stored_open_fail' | 'random_rejected' | 'random_accepted' | 'done') => void;
 }
 
-const TRIES = 6;
+const TRIES = 5;
 
 async function answers(ports: SelfCheckPorts, keyHex: string): Promise<boolean> {
   const res = await openEncryptedDb({ open: ports.open, path: '', keyHex });
@@ -31,16 +33,23 @@ async function answers(ports: SelfCheckPorts, keyHex: string): Promise<boolean> 
 
 /** True only when the stored key opens the database and a random key does not. Never throws; nothing of a key or an error leaves it. */
 export async function runDbSelfCheck(ports: SelfCheckPorts): Promise<boolean> {
+  const trace = ports.trace ?? (() => {});
   try {
+    trace('start');
     let opened = false;
     for (let n = 0; n < TRIES && !opened; n += 1) {
-      if (n > 0) await (ports.wait ?? (() => new Promise<void>((r) => setTimeout(r, 2000))))();
+      if (n > 0) await (ports.wait ?? (() => new Promise<void>((r) => setTimeout(r, 1500))))();
       const key = await ports.storedKey();
       opened = key !== null && await answers(ports, key);
     }
+    trace(opened ? 'stored_open_ok' : 'stored_open_fail');
     if (!opened) return false;
-    return !(await answers(ports, ports.randomKey()));
+    const accepted = await answers(ports, ports.randomKey());
+    trace(accepted ? 'random_accepted' : 'random_rejected');
+    return !accepted;
   } catch {
     return false;
+  } finally {
+    trace('done');
   }
 }

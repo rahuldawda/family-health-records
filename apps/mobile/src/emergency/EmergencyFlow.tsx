@@ -55,6 +55,8 @@ export function EmergencyFlow(p: Props) {
           const s = (await p.store?.read(id)) ?? { state: 'none' as const };
           if (s.state === 'ok') list.push({ id, name: s.profileName, age: ageInYears(s.birthDate, today) });
         }
+        // no saved card at all (nothing saved yet, or a damaged store that was wiped): the own card is offered on its own, and opens as "Not available offline yet"
+        if (list.length === 0 && p.offlineOwn) list = [{ id: p.offlineOwn, name: '', age: null }];
         managed = list.map((x) => x.id);
         own = p.offlineOwn && list.some((x) => x.id === p.offlineOwn) ? p.offlineOwn : null;
       }

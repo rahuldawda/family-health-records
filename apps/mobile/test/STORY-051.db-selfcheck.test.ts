@@ -34,3 +34,12 @@ describe('STORY-051 R1.3 the in-app database self-check', () => {
     expect(await runDbSelfCheck({ ...ports(), randomKey: () => KEY })).toBe(false);
   });
 });
+
+describe('STORY-051 R1.3 the self-check says how far it got (code-only steps)', () => {
+  it('STORY-051 R1.3 a pass traces start, stored_open_ok, random_rejected, done; a failing stored key stops at stored_open_fail; the steps carry no key', async () => {
+    const steps: string[] = []; const ok = ports(); await runDbSelfCheck({ ...ok, trace: (s) => steps.push(s) });
+    expect(steps).toEqual(['start', 'stored_open_ok', 'random_rejected', 'done']);
+    const bad: string[] = []; await runDbSelfCheck({ ...ports({ stored: OTHER }), trace: (s) => bad.push(s) });
+    expect(bad).toEqual(['start', 'stored_open_fail', 'done']);
+  });
+});
