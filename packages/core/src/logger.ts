@@ -6,7 +6,7 @@
 /** The closed list of field names, in the order they are written. Adding one needs the qa-lead, the security-engineer and the team lead. */
 export const ALLOWED_LOG_FIELDS = ['appVersion', 'count', 'durationMs', 'errorCode'] as const;
 
-import { appErrorCode, renderErrorLog } from './error-code.ts';
+import { renderErrorLog } from './error-code.ts';
 
 const EVENT_CODE = /^[a-z][a-z0-9_.]{0,63}$/;
 const ERROR_CODE = /^[a-z0-9_]{1,64}$/;
@@ -49,11 +49,6 @@ export function createLogger(write: (line: string) => void): { log(event: string
 export function logRenderFailure(e: unknown): void {
   const { event, fields } = renderErrorLog(e);
   log(event, fields);
-}
-
-/** An error that reached no boundary (the app's global handler): one `uncaught` line with the CODE only, read like the boundary's. */
-export function logUncaught(e: unknown): void {
-  log('uncaught', { errorCode: appErrorCode(e) });
 }
 
 /** The default logger: the only code in the product that touches `console` (one call, one string). */
