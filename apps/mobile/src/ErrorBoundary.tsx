@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { appErrorCode, logRenderFailure } from '@fhr/core';
 import { Body, Button, ScaleProvider, Screen, Title } from './kit.tsx';
@@ -14,8 +15,8 @@ export function ErrorFallback({ onRetry, code = 'render_error' }: { onRetry: () 
     <ScaleProvider scale={scale}>
       <Screen footer={<Button kind="primary" testID="error-retry" onPress={onRetry} label={t('common.tryAgain')} />}>
         <Title testID="error-boundary">{t('common.errorBoundary')}</Title>
-        <Body muted>{t('common.errorCodeLabel')}</Body>
-        <Body testID="error-code">{code}</Body>
+        {/* One line for TalkBack: the label and the code are read together, and the inner text holds the bare code alone. */}
+        <Body muted>{t('common.errorCodeLabel')} <Text testID="error-code">{code}</Text></Body>
       </Screen>
     </ScaleProvider>
   );
