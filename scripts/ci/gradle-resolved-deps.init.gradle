@@ -1,0 +1,38 @@
+// Gradle init script for the Android dependency audit (docs/CI.md, "Gradle dependency audit").
+//   ./gradlew --no-configuration-cache --init-script scripts/ci/gradle-resolved-deps.init.gradle fhrResolvedDeps -PfhrLockfileOut=<dir>
+// Registers `fhrResolvedDeps` in EVERY project. Each project resolves its OWN configurations (Gradle refuses to resolve another project's
+// configuration from outside it: IllegalResolutionException, which is what the first version of this script hit) and writes two part files:
+//   <dir>/shipped/<project>.txt  from `releaseRuntimeClasspath`: what is packaged into the release APK (AGP names the configuration <variant>RuntimeClasspath)
+//   <dir>/build/<project>.txt    from the project's `buildscript` classpath (AGP, the Kotlin and Expo/React Native Gradle plugins and their libraries): build tools
+// Lines are "group:artifact:version=<scope>". scripts/ci/gradle-audit.sh merges them into one gradle.lockfile per scope for osv-scanner.
+// Project components are skipped (our code). A project without releaseRuntimeClasspath (the root project) is listed, not an error; one that has it
+// and cannot resolve it fails the build: a shipped classpath that is not audited must not pass.
+gradle.allprojects { p ->
+  p.tasks.register('fhrResolvedDeps') {
+    notCompatibleWithConfigurationCache('resolves configurations at execution time')
+    doLast {
+      def out = new File((p.rootProject.findProperty('fhrLockfileOut') ?: new File(p.rootProject.buildDir, 'fhr-gradle-audit')).toString())
+      def name = p.path == ':' ? '_root' : p.path.substring(1).replace(':', '_')
+      def modules = { cfg, scope ->
+        def set = new TreeSet<String>()
+        cfg.incoming.resolutionResult.allComponents.each { c ->
+          def id = c.id
+          if (id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier) set << "${id.group}:${id.module}:${id.version}=${scope}".toString()
+        }
+        set
+      }
+      def write = { scope, set ->
+        def d = new File(out, scope); d.mkdirs()
+        new File(d, "${name}.txt").text = set.join('\n') + (set ? '\n' : '')
+      }
+      def shipped = p.configurations.findByName('releaseRuntimeClasspath')
+      if (shipped != null) write('shipped', modules(shipped, 'shipped'))
+      else println "fhrResolvedDeps: ${p.path} has no releaseRuntimeClasspath (not an Android module): not part of the shipped scope"
+      def bs = p.buildscript.configurations.findByName('classpath')
+      if (bs != null) {
+        try { write('build', modules(bs, 'build')) }
+        catch (Exception e) { println "fhrResolvedDeps: build-time classpath of ${p.path} could not be resolved (${e.class.simpleName}): not audited" }
+      }
+    }
+  }
+}
