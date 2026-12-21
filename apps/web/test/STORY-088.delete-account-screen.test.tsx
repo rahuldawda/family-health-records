@@ -14,6 +14,10 @@ import { DeletionPendingScreen } from '../src/DeletionPendingScreen.tsx';
 // React puts a comment between two pieces of text in one element; the words on screen are what is compared
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>).replace(/<!-- -->/g, '');
 const noop = () => {};
+// the sentences come from the catalogue (packages/i18n/locales/en/delete.json); React escapes the text it draws, so the expected text is escaped the same way
+const cat = (key: string, o?: Record<string, unknown>) => createI18n({ locale: 'en-IN' }).t(key, o);
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+const expectText = (html: string, s: string) => { expect(s, 'the key has a text').not.toMatch(/^del\./); expect(html).toContain(esc(s)); };
 const handlers = { onDownloadFirst: noop, onStart: noop, onKeep: noop, onConfirm: noop, onConfirmLast: noop, onTransfer: noop, onDone: noop, onRetry: noop };
 const result = { requestedAt: '2026-12-20T10:00:00.000Z', cancelUntil: '2026-12-27T10:00:00.000Z', deleteBy: '2027-01-12T10:00:00.000Z', backupsGoneBy: '2027-01-19T10:00:00.000Z' };
 const screen = (step: string, extra: Record<string, unknown> = {}) => render(<DeleteAccountScreen {...handlers} step={step as never} {...extra} />);
@@ -22,16 +26,10 @@ const at = (html: string, id: string) => html.indexOf(`data-testid="${id}"`);
 describe('STORY-088 CN-7 step 1: what will happen, and the safe choice first', () => {
   const html = screen('explain');
   it('STORY-088 the title and the four things the user is told, in the wording of the design', () => {
-    expect(html).toContain('Delete your account');
-    expect(html).toMatch(/remove your name, your records and your files from this app/);
-    expect(html).toMatch(/Reports you added for other people stay with them/);
-    expect(html).toMatch(/Your own reports are removed/);
+    for (const k of ['title', 'body', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7']) expectText(html, cat(`del.${k}`));
     expect(html).not.toMatch(/papers/i);
-    expect(html).toMatch(/Your family will see that you have left/);
-    expect(html).toContain('Your data is removed within 23 days');
-    expect(html).toContain('every backup copy is gone within 30 days');
-    expect(html).toContain('You can change your mind for 7 days');
-    expect(html).toMatch(/Consent you recorded for someone else stays with that person, without your name/);
+    // the timeline of CONSENT.md C9 stays pinned in numbers: 23 days for live data, 30 days with the backups, 7 days to change one's mind
+    expect(cat('del.b3')).toMatch(/\b23 days\b/); expect(cat('del.b3')).toMatch(/\b30 days\b/); expect(cat('del.b4')).toMatch(/\b7 days\b/);
   });
 
   it('STORY-088 AC1 the three buttons are there: "Download my data first", "Keep my account" and "Delete"', () => {
@@ -79,8 +77,8 @@ describe('STORY-088 CN-7 step 2: the dialog, and Calm Mode\'s second check', () 
 describe('STORY-088 AC9, AC11 the confirmation shows both dates, from the server', () => {
   const html = screen('done', { result });
   it('STORY-088 AC11 "You can change your mind until <t + 7 days>" and AC9 "Your account will be fully deleted by <t + 30 days>", in the format of the app, never as ISO text', () => {
-    expect(html).toContain('You can change your mind until 27 Dec 2026');
-    expect(html).toContain('Your account will be fully deleted by 19 Jan 2027');
+    expectText(html, cat('del.untilDate', { date: '27 Dec 2026' }));
+    expectText(html, cat('del.fullyBy', { date: '19 Jan 2027' }));
     expect(html).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
   });
   it('STORY-088 the request is acknowledged ("Request received") and the screen ends with "OK"', () => {
@@ -121,21 +119,21 @@ describe('STORY-088 AC12 the one screen at sign-in: the day to change your mind 
   const S = { deleteBy: '2027-01-12T10:00:00.000Z', cancelUntil: '2026-12-27T10:00:00.000Z', backupsGoneBy: '2027-01-19T10:00:00.000Z' };
   it('STORY-088 AC12 under 7 days: "Your account will be deleted by <+23d>. You can keep it until <+7d>." and the "Keep my account" button, from the dates of the server', () => {
     const html = render(<DeletionPendingScreen {...S} canKeep onKeep={noop} onSignOut={noop} />);
-    expect(html).toContain('Your account will be deleted by 12 Jan 2027');
-    expect(html).toContain('You can keep it until 27 Dec 2026');
+    expectText(html, cat('del.pendingBy', { date: '12 Jan 2027' }));
+    expectText(html, cat('del.pendingKeepUntil', { date: '27 Dec 2026' }));
     expect(html).not.toMatch(/is being deleted on/);
     expect(html).toMatch(/data-testid="pending-keep"[^>]*>(?:<[^>]*>)*[^<]*Keep my account/);
     expect(html).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
   });
   it('STORY-088 AC12 the dates follow the server: other dates give other text', () => {
     const html = render(<DeletionPendingScreen deleteBy="2027-03-01T10:00:00.000Z" cancelUntil="2027-02-07T10:00:00.000Z" backupsGoneBy="2027-03-08T10:00:00.000Z" canKeep onKeep={noop} onSignOut={noop} />);
-    expect(html).toContain('deleted by 1 Mar 2027');
-    expect(html).toContain('keep it until 7 Feb 2027');
+    expectText(html, cat('del.pendingBy', { date: '1 Mar 2027' }));
+    expectText(html, cat('del.pendingKeepUntil', { date: '7 Feb 2027' }));
   });
   it('STORY-088 AC12 from day 8 there is no "Keep my account" and no date to change your mind: "deleted by <+23d>" and "fully deleted by <+30d>", and the way out', () => {
     const html = render(<DeletionPendingScreen {...S} canKeep={false} onKeep={noop} onSignOut={noop} />);
-    expect(html).toContain('Your account will be deleted by 12 Jan 2027');
-    expect(html).toContain('fully deleted by 19 Jan 2027');
+    expectText(html, cat('del.pendingBy', { date: '12 Jan 2027' }));
+    expectText(html, cat('del.pendingFully', { date: '19 Jan 2027' }));
     expect(html).not.toMatch(/Keep my account|keep it until|27 Dec 2026/);
     expect(html).not.toMatch(/data-testid="pending-keep"/);
     expect(html).toMatch(/data-testid="pending-signout"/);
