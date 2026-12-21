@@ -28,7 +28,15 @@ updates:
       # Expo packages move together with the Expo SDK (58 now). A major bump of a single expo package is not an
       # upgrade the project can take alone; upgrade the SDK as a planned change instead (ADR-001).
       - dependency-name: "expo*"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Packages the Expo SDK bundles (node_modules/expo/bundledNativeModules.json) have the version Expo tested: netinfo is pinned exactly
+      # (12.0.1, Dependabot PR #78 wanted 12.1.2), the others as ~x.y.z, so a patch is fine and a minor or major is not.
+      # scripts/ci/check-expo-pins.mjs fails CI when one of them drifts. Move them with an Expo SDK upgrade (docs/CI.md, "Expo-pinned packages").
+      - dependency-name: "@react-native-community/netinfo"
+      - dependency-name: "react-native-safe-area-context"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-screens"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]

@@ -194,7 +194,10 @@ jobs:
           set -euo pipefail
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-functions-log-report.sh
-          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs
+          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs
+      - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
+        if: needs.changes.outputs.lint_types != 'false'
+        run: node scripts/ci/check-expo-pins.mjs
       - name: i18n key check
         if: needs.changes.outputs.lint_types != 'false'
         run: node packages/i18n/src/check-keys.ts
@@ -913,7 +916,10 @@ jobs:
           set -euo pipefail
           echo "native architectures: ${NATIVE_ARCHITECTURES}"
           cd apps/mobile/android
-          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}"
+          # Maven Central answers 429 now and then (io.legere:pdfiumandroid, okio). Gradle retries a repository request 3 times with a short backoff by
+          # default; these two Gradle properties (not in the user guide, found in Gradle 8.14.3 and measured there, docs/CI.md "Maven Central 429") make it
+          # 6 tries with a 2 s doubling backoff (about 60 s in all) before the failure reaches retry.sh, which then waits 60 s and runs the build once more.
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2000 "-PreactNativeArchitectures=${NATIVE_ARCHITECTURES}"
       - name: Locate the APK
         if: needs.changes.outputs.android != 'false'
         run: |
