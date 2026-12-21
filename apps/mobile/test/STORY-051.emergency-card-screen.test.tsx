@@ -89,7 +89,7 @@ describe('STORY-051 AC1, AC2, AC4 EC-2 the card', () => {
     const html = view(); const at = (id: string) => by(html, id)!.at;
     const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact'].map(at); expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(by(html, 'ec-title')!.text).toBe('Ravi Synthetic'); expect(pageText(html)).toContain(fmt(fam.age, { age: 72 }));
-    expect(by(html, 'ec-last-updated')!.text).toBe(fmt(cat.lastUpdated, { date: i18n.formatDate('2026-12-19T08:30:00.000Z') })); expect(by(html, 'ec-last-updated')!.text).toContain('19 Dec 2026');
+    expect(by(html, 'ec-last-updated')!.text).toBe(fmt(cat.lastUpdated!, { date: i18n.formatDate('2026-12-19T08:30:00.000Z') })); expect(by(html, 'ec-last-updated')!.text).toContain('19 Dec 2026');
     expect(at('ec-contact')).toBeLessThan(by(html, 'disclaimer-footer')!.at);
   });
   it('STORY-051 AC4 blood group and allergies come first, in large type: the blood group is type.value (Standard 36, Calm 44) and never scaled down', () => {
@@ -105,16 +105,16 @@ describe('STORY-051 AC1, AC2, AC4 EC-2 the card', () => {
   it('STORY-051 AC4 "Call <name>" is a button after the scroll content, named with the relationship, 56 high in Standard and 64 in Calm, growing with the label', () => {
     for (const [look, h] of [['standard', size.targetMain], ['calm', size.targetCalm]] as const) {
       const html = view({ look }); const c = by(html, 'ec-call')!;
-      expect(c.props.accessibilityRole).toBe('button'); expect(c.text).toBe(fmt(cat.call, { name: 'Asha Synthetic' })); expect(c.props.accessibilityLabel).toBe(fmt(cat.callLabel, { name: 'Asha Synthetic', relationship: 'Daughter' }));
+      expect(c.props.accessibilityRole).toBe('button'); expect(c.text).toBe(fmt(cat.call!, { name: 'Asha Synthetic' })); expect(c.props.accessibilityLabel).toBe(fmt(cat.callLabel!, { name: 'Asha Synthetic', relationship: 'Daughter' }));
       expect(Number(c.props.style.minHeight)).toBe(h); expect(c.props.style.height).toBeUndefined(); expect(c.at).toBeGreaterThan(by(html, 'disclaimer-footer')!.at); expect(c.props.numberOfLines).toBeUndefined();
     }
   });
   it('STORY-051 AC4 with no relationship recorded the accessible name is just "Call <name>"; with no phone there is no Call button at all, and the fields say "Not recorded"', () => {
-    const noRel = by(view({ card: { ...card, contact: { ...card.contact, relationship: '' } } }), 'ec-call')!; expect(noRel.props.accessibilityLabel).toBe(fmt(cat.call, { name: 'Asha Synthetic' }));
+    const noRel = by(view({ card: { ...card, contact: { ...card.contact, relationship: '' } } }), 'ec-call')!; expect(noRel.props.accessibilityLabel).toBe(fmt(cat.call!, { name: 'Asha Synthetic' }));
     const noPhone = view({ card: { ...card, contact: { name: 'Asha Synthetic', relationship: 'Daughter', phone: '', told: true } } }); expect(by(noPhone, 'ec-call')).toBeUndefined(); expect(by(noPhone, 'ec-contact-phone')!.text).toContain(cat.notRecorded);
   });
   it('STORY-051 AC4 a phone that cannot make calls: the number is shown in words (emergency.noDialler), and the button is not drawn as working', () => {
-    const html = view({ canDial: false }); expect(by(html, 'ec-no-dialler')!.text).toBe(fmt(cat.noDialler, { number: '+91 98765 43210' }));
+    const html = view({ canDial: false }); expect(by(html, 'ec-no-dialler')!.text).toBe(fmt(cat.noDialler!, { number: '+91 98765 43210' }));
     expect(by(view({ canDial: true }), 'ec-no-dialler')).toBeUndefined(); expect(by(html, 'ec-call'), 'a phone that cannot call has no Call button').toBeUndefined(); expect(by(view({ canDial: true }), 'ec-call')).toBeDefined();
   });
   it('STORY-051 edge: no edit control on this screen for a viewer or a member on another person\'s card; an editor has "Edit card" (Standard only)', () => {
@@ -122,7 +122,7 @@ describe('STORY-051 AC1, AC2, AC4 EC-2 the card', () => {
   });
   it('STORY-051 edge: no card yet shows "No emergency card yet" (Standard) and the Calm words with the owner\'s name; no Call button', () => {
     const s = view({ card: null }); expect(by(s, 'ec-empty')!.text).toBe(cat.empty); expect(by(s, 'ec-call')).toBeUndefined();
-    expect(by(view({ card: null, look: 'calm', ownerName: 'Olive Owner' }), 'ec-empty')!.text).toBe(fmt(cat.emptyCalm, { name: 'Olive Owner' }));
+    expect(by(view({ card: null, look: 'calm', ownerName: 'Olive Owner' }), 'ec-empty')!.text).toBe(fmt(cat.emptyCalm!, { name: 'Olive Owner' }));
   });
   it('STORY-051 edge: the disclaimer is the last element of the scrolling content', () => { expect(by(view(), 'disclaimer-footer')).toBeDefined(); });
 });
