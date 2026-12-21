@@ -421,8 +421,7 @@ s5b3_checks() {
   echo "--- STORY-080-signout-wipe.sh"
   WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || failed="${failed} signout-wipe"
   # 5. the locked deep link: the card route fhr://emergency behind the app lock. The device needs a credential (PIN 1234, as the lock flows set it).
-  # NOTE: the protected flow starts with clearState and never turns the lock on, and `waitForAnimationToEnd` returns at once instead of waiting 400 s, so it is expected to
-  # fail at lock-screen until the flow is amended; it runs as written so the result is on record.
+  # The flow turns the app lock on itself (Settings, lock-toggle) and waits 8 s; the E2E build locks after 5 s (E2E_BACKGROUND_LOCK_MS), so no run waits 5 minutes.
   seed_b seed-emergency-alone
   adb shell locksettings set-pin 1234
   run_flow "STORY-051-locked-deeplink" -e "WHO=owner" -e "ROUTE=fhr://emergency" || failed="${failed} locked-deeplink"
