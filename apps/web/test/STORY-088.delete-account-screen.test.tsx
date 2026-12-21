@@ -6,7 +6,7 @@
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
-import { createI18n } from '@fhr/i18n';
+import { createI18n, formatDateTime } from '@fhr/i18n';
 import { ConsentSettings } from '../src/ConsentSettings.tsx';
 import { DeleteAccountScreen } from '../src/DeleteAccountScreen.tsx';
 import { DeletionPendingScreen } from '../src/DeletionPendingScreen.tsx';
@@ -77,7 +77,8 @@ describe('STORY-088 CN-7 step 2: the dialog, and Calm Mode\'s second check', () 
 describe('STORY-088 AC9, AC11 the confirmation shows both dates, from the server', () => {
   const html = screen('done', { result });
   it('STORY-088 AC11 "You can change your mind until <t + 7 days>" and AC9 "Your account will be fully deleted by <t + 30 days>", in the format of the app, never as ISO text', () => {
-    expectText(html, cat('del.untilDate', { date: '27 Dec 2026' }));
+    expectText(html, cat('del.untilDate', { date: formatDateTime(result.cancelUntil) }));
+    expect(html).toMatch(/\b\d{1,2}:\d{2}\s?(am|pm)\b/i); // the time of day is shown: the last moment to keep the account is an exact time
     expectText(html, cat('del.fullyBy', { date: '19 Jan 2027' }));
     expect(html).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
   });
@@ -120,7 +121,8 @@ describe('STORY-088 AC12 the one screen at sign-in: the day to change your mind 
   it('STORY-088 AC12 under 7 days: "Your account will be deleted by <+23d>. You can keep it until <+7d>." and the "Keep my account" button, from the dates of the server', () => {
     const html = render(<DeletionPendingScreen {...S} canKeep onKeep={noop} onSignOut={noop} />);
     expectText(html, cat('del.pendingBy', { date: '12 Jan 2027' }));
-    expectText(html, cat('del.pendingKeepUntil', { date: '27 Dec 2026' }));
+    expectText(html, cat('del.pendingKeepUntil', { date: formatDateTime(S.cancelUntil) }));
+    expect(html).toMatch(/\b\d{1,2}:\d{2}\s?(am|pm)\b/i); // the time of day is shown: the last moment to keep the account is an exact time
     expect(html).not.toMatch(/is being deleted on/);
     expect(html).toMatch(/data-testid="pending-keep"[^>]*>(?:<[^>]*>)*[^<]*Keep my account/);
     expect(html).not.toMatch(/\d{4}-\d{2}-\d{2}T/);
@@ -128,7 +130,7 @@ describe('STORY-088 AC12 the one screen at sign-in: the day to change your mind 
   it('STORY-088 AC12 the dates follow the server: other dates give other text', () => {
     const html = render(<DeletionPendingScreen deleteBy="2027-03-01T10:00:00.000Z" cancelUntil="2027-02-07T10:00:00.000Z" backupsGoneBy="2027-03-08T10:00:00.000Z" canKeep onKeep={noop} onSignOut={noop} />);
     expectText(html, cat('del.pendingBy', { date: '1 Mar 2027' }));
-    expectText(html, cat('del.pendingKeepUntil', { date: '7 Feb 2027' }));
+    expectText(html, cat('del.pendingKeepUntil', { date: formatDateTime('2027-02-07T10:00:00.000Z') }));
   });
   it('STORY-088 AC12 from day 8 there is no "Keep my account" and no date to change your mind: "deleted by <+23d>" and "fully deleted by <+30d>", and the way out', () => {
     const html = render(<DeletionPendingScreen {...S} canKeep={false} onKeep={noop} onSignOut={noop} />);
@@ -158,10 +160,11 @@ describe('STORY-088 the settings list of S4-9 keeps the delete row last', () => 
 describe('STORY-088 AC10 a sole owner who looks after people is told to hand them over or withdraw first (decision Q3)', () => {
   it('STORY-088 AC10 the "managed" step says how many people, with one way forward and no delete button', () => {
     const two = screen('managed', { count: 2 });
-    expect(two).toContain('You look after 2 people in this family. Hand each one over or withdraw their consent first.');
+    expectText(two, cat('del.managed', { count: 2 })); // the sentence of the catalogue (managed_other); it carries the number
+    expect(cat('del.managed', { count: 2 })).toContain('2');
     expect(two).toMatch(/data-testid="delete-managed-open"[^>]*>(?:<[^>]*>)*[^<]*(People|Family)/);
     expect(two).not.toMatch(/data-testid="delete-start"|data-testid="delete-confirm"/);
-    expect(screen('managed', { count: 1 })).toContain('You look after 1 person in this family.');
+    expectText(screen('managed', { count: 1 }), cat('del.managed', { count: 1 })); // managed_one
   });
   it('STORY-088 AC10 the managed step shows no name and no technical code', () => {
     const html = screen('managed', { count: 3 });

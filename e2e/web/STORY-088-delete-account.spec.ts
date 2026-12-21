@@ -214,7 +214,7 @@ test.describe('STORY-088 the owner (AC10, Q3)', () => {
     await signInAs(page, 'owner');
     await openDelete(page);
     await confirmDelete(page);
-    await expect(page.getByTestId('delete-managed')).toHaveText('You look after 2 people in this family. Hand each one over or withdraw their consent first.');
+    await expect(page.getByTestId('delete-managed')).toHaveText((JSON.parse(readFileSync(resolve(import.meta.dirname, '../../packages/i18n/locales/en/delete.json'), 'utf8')) as { del: { managed_other: string } }).del.managed_other.replace('{{count}}', '2'));
     await expect(page.getByTestId('delete-start')).toHaveCount(0);
     await expect(page.getByTestId('delete-confirm')).toHaveCount(0);
     expect(await requests(fam.owner.userId), 'nothing was requested').toEqual([0, 0]);
