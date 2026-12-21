@@ -24,7 +24,7 @@ import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
-import { mayEnterOffline } from './offline/cold-start.ts';
+import { mayEnterOffline, offlineBody } from './offline/cold-start.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -44,7 +44,7 @@ import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
-import { DELETE_PAGE_URL, backend, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, backend, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import type { EmergencyStore } from './offline/emergency-store.ts';
 
@@ -123,6 +123,8 @@ export function AppRoot() {
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
   const keeping = useRef(false);
   // S5-B3: the emergency card screens (EC-1, EC-2); `emergencyStore` is null until the no-backup folder is known (then there is no saved copy).
+  // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
+  const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
   const [emergencyStore, setEmergencyStore] = useState<EmergencyStore | null>(null);
   const emergencyBack = useRef<(() => boolean) | null>(null);
   useEffect(() => { let live = true; void offlineRuntime.then((rt) => { if (live && rt) setEmergencyStore(rt.store); }); return () => { live = false; }; }, []);
@@ -150,17 +152,27 @@ export function AppRoot() {
 
   // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
+    setOfflineOnly(null); await offlineLocal.clear();
     const rt = await offlineRuntime;
     if (rt) await rt.session.end(reason, next); else next();
   }, []);
 
   // STORY-080 / R4.3: a person who is no longer mine to keep (handed over, not managed any more, consent withdrawn, profile deleted) loses their saved card as soon as the family is read again.
   const dropStaleCards = useCallback(async (rows: Parameters<typeof staleOfflineIds>[1], me: string, withdrawn: string[]): Promise<void> => {
+    // the own profile id, for the order of the offline list (security condition e): an id, no name
+    await offlineLocal.save(me, { ownProfileId: rows.memberships.find((m) => m.account_id === me)?.own_profile_id ?? null });
     const rt = await offlineRuntime; if (!rt) return;
     const stored = await rt.store.ids().catch(() => [] as string[]);
     for (const id of staleOfflineIds(stored, rows, me, withdrawn)) await rt.session.profileLeft(id);
   }, []);
 
+  // The look the person chose is kept locally (by account id) so an offline cold start can draw it (security condition d); only once it was read from the account.
+  useEffect(() => {
+    if (!signedIn || look.status !== 'ready' || !look.chosen) return;
+    let live = true;
+    void (async () => { const tk = await accessToken(); const me = tk ? accountIdFromToken(tk) : null; if (live && me) await offlineLocal.save(me, { look: look.mode }); })();
+    return () => { live = false; };
+  }, [signedIn, look.status, look.chosen, look.mode]);
   const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
   // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
   // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
@@ -226,7 +238,7 @@ export function AppRoot() {
     if (u.state().needsSetup) { setPick(null); setLookSetup(true); setScreen('gate'); } else { setLookSetup(false); setScreen('home'); }
   }, []);
 
-  const enterApp = useCallback(async () => {
+  const enterApp = useCallback(async (afterOffline = false) => {
     setLookSetup(false); setLookOpen(false); setPick(null);
     setGate({ failed: false }); setDeletion(null); setScreen('gate');
     const token = await accessToken();
@@ -235,14 +247,20 @@ export function AppRoot() {
     let savedCopy: 'ready' | 'empty' | 'unavailable' | null = null;
     if (me) { const rt = await offlineRuntime; if (rt) savedCopy = await rt.session.start(me).catch(() => 'empty' as const); }
     // No connection and a saved copy: Home with the emergency card from that copy; nothing of the gate can be read (design EC-1, offline cold start).
-    const reachHomeOffline = async () => { if (!mayEnterOffline({ phoneOnline: await phoneOnline(), savedCopy })) return false; setLookSetup(false); setScreen('home'); return true; };
+    // after an offline start, a check that cannot be made on reconnect signs the person out and wipes the copy (security condition c)
+    const signOutAfterOffline = async () => { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('signin'); };
+    const reachHomeOffline = async () => {
+      if (!me || !mayEnterOffline({ phoneOnline: await phoneOnline(), savedCopy })) return false;
+      const local = await offlineLocal.load(me);
+      setOfflineOnly({ look: local.look ?? 'standard', own: local.ownProfileId }); setLookSetup(false); setScreen('home'); return true;
+    };
     // A deletion request under way comes first (STORY-088 AC12): nothing of the family is drawn, and a status that cannot be read never opens the family.
     const st = token ? await familyApi.deletionStatus(token) : null;
     const after = afterSignIn(st);
-    if (after === 'retry') { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
+    if (after === 'retry') { if (!(await reachHomeOffline())) { if (afterOffline) { void signOutAfterOffline(); return; } setGate({ failed: true }); } return; }
     if (after !== 'family' && st) { setDeletion({ keep: 'idle', canKeep: after === 'pending', deleteBy: st.delete_by ?? '', cancelUntil: st.cancel_until ?? '', backupsGoneBy: st.backups_gone_by ?? '' }); return; }
     const r = token ? await familyApi.getAboutYou(token) : null;
-    if (!r || !r.ok) { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
+    if (!r || !r.ok) { if (!(await reachHomeOffline())) { if (afterOffline) { void signOutAfterOffline(); return; } setGate({ failed: true }); } return; }
     if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
     setAbout({
@@ -250,7 +268,19 @@ export function AppRoot() {
       date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
     });
     setScreen('aboutYou');
-  }, [afterAbout, syncGroup]);
+  }, [afterAbout, syncGroup, endOffline, setIn]);
+
+  // The phone is back online: the deletion and membership checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now signs the person out and wipes the copy.
+  useEffect(() => {
+    if (!offlineOnly || !online) return;
+    let live = true;
+    void (async () => {
+      if (!(await phoneOnline()) || !live) return;
+      setOfflineOnly(null);
+      await enterApp(true);
+    })();
+    return () => { live = false; };
+  }, [offlineOnly, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
@@ -510,6 +540,10 @@ export function AppRoot() {
     body = <DeleteAccountScreen step="done" result={deleted} onDownloadFirst={none} onStart={none} onKeep={none} onConfirm={none} onConfirmLast={none} onTransfer={none} onRetry={none} onDone={() => { setDeleted(null); setScreen('signin'); }} />;
   } else if (locked) {
     body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
+  } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'emergency') {
+    body = <EmergencyFlow key="ec-offline" api={familyApi} token={accessToken} store={emergencyStore} online={false} look={offlineOnly?.look ?? 'standard'} offlineOwn={offlineOnly?.own ?? null} canOpen={(url) => NativeLinking.canOpenURL(url)} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
+  } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'home') {
+    body = <HomeScreen onOpenEmergency={() => setScreen('emergencyWho')} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'removed') {

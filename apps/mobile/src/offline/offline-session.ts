@@ -5,11 +5,12 @@ import type { EmergencyStore, OpenState } from './emergency-store.ts';
 
 export type EndReason = 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended';
 
-export function createOfflineSession(o: { store: Pick<EmergencyStore, 'open' | 'wipe' | 'remove'> }) {
+export function createOfflineSession(o: { store: Pick<EmergencyStore, 'open' | 'wipe' | 'remove'>; local?: { clear(): Promise<void> } }) {
   return {
     start(accountId: string): Promise<OpenState> { return o.store.open(accountId); },
     async end(_reason: EndReason, next: () => void): Promise<void> {
       try { await o.store.wipe(); } catch { /* recorded as pending by the marker, never logged with the error */ }
+      try { await o.local?.clear(); } catch { /* ignored for any other account anyway */ }
       next();
     },
     async profileLeft(profileId: string): Promise<void> {

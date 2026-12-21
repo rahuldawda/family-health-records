@@ -11,6 +11,8 @@ interface Props {
   api: FamilyApi; store: EmergencyStore | null; backRef?: { current: (() => boolean) | null }; token: () => Promise<string>; online: boolean; look: 'standard' | 'calm';
   /** Whether a dialler can open this tel: URL (Linking.canOpenURL; the app never asks for CALL_PHONE). */
   canOpen: (url: string) => Promise<boolean>;
+  /** The own profile id kept for an offline cold start (the saved cards do not say which is the person's own): the offline list puts that card first, with "(you)". */
+  offlineOwn?: string | null;
   /** Opens a tel: link in the dialler. */
   onCall: (url: string) => void; onExit: () => void;
   /** The family rows just read: lets the saved copy drop a person who is no longer mine to keep (STORY-080). */
@@ -54,6 +56,7 @@ export function EmergencyFlow(p: Props) {
           if (s.state === 'ok') list.push({ id, name: s.profileName, age: ageInYears(s.birthDate, today) });
         }
         managed = list.map((x) => x.id);
+        own = p.offlineOwn && list.some((x) => x.id === p.offlineOwn) ? p.offlineOwn : null;
       }
       if (!live) return;
       setPeople({ list, own, managed, editable, asks, known });

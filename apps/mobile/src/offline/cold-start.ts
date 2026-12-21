@@ -3,3 +3,10 @@
 export function mayEnterOffline(i: { phoneOnline: boolean; savedCopy: 'ready' | 'empty' | 'unavailable' | null }): boolean {
   return !i.phoneOnline && i.savedCopy === 'ready';
 }
+
+/** What the app draws while it runs only from the saved copy (security conditions a and b): the lock screen first, whatever the screen; then only the emergency card and Home with its entry; nothing else is reachable. Null: not in this mode. */
+export function offlineBody(i: { offlineOnly: boolean; locked: boolean; screen: string }): 'lock' | 'emergency' | 'home' | null {
+  if (!i.offlineOnly) return null;
+  if (i.locked) return 'lock';
+  return i.screen === 'emergencyWho' ? 'emergency' : 'home';
+}
