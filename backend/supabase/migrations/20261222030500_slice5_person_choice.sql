@@ -86,3 +86,30 @@ end
 $$;
 revoke all on function public.set_my_reports_everyone(boolean) from public, anon;
 grant execute on function public.set_my_reports_everyone(boolean) to authenticated;
+
+-- After the app has shown "the person you chose is not available any more" it calls this once, so the stale id does not come back on every launch
+-- (design-manager finding M1). Each stored person id the caller can no longer choose is set to null (null means "your own person" to the client).
+-- Never touches reports_choice_everyone, and a valid id is kept. Own row only (auth.uid()), no parameter, returns nothing: the caller cannot tell which
+-- choice was cleared except by reading its own row.
+create function public.clear_my_unavailable_choices()
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then raise exception 'unauthorized' using errcode = '42501'; end if;
+  update public.accounts a
+     set person_choice_profile_id = case when a.person_choice_profile_id is not null and not app.can_choose_profile(a.person_choice_profile_id)
+                                         then null else a.person_choice_profile_id end,
+         reports_choice_profile_id = case when a.reports_choice_profile_id is not null and not app.can_choose_profile(a.reports_choice_profile_id)
+                                          then null else a.reports_choice_profile_id end
+   where a.id = v_uid;
+  if not found then raise exception 'unauthorized' using errcode = '42501'; end if;
+end
+$$;
+revoke all on function public.clear_my_unavailable_choices() from public, anon;
+grant execute on function public.clear_my_unavailable_choices() to authenticated;
