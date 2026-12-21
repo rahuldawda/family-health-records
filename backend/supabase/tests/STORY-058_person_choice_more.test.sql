@@ -40,7 +40,7 @@ select is(pg_temp.pick('00000000-0000-0000-0000-0000000000a1', '00000000-0000-00
 select is(pg_temp.stored('00000000-0000-0000-0000-0000000000a1'), '00000000-0000-0000-0000-0000000000c8|00000000-0000-0000-0000-0000000000c8|false', 'STORY-058 person choice: the id stored earlier stays (the app drops it on load; the server does not rewrite it)');
 
 -- 8 to 9: only the caller's own row, only the three columns
-select pg_temp.pick('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c2');
+do $f$ begin perform pg_temp.pick('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c2'); end $f$;
 create temp table before_rows on commit drop as select id, to_jsonb(a) - 'person_choice_profile_id' - 'reports_choice_profile_id' - 'reports_choice_everyone' as rest, pg_temp.stored(id) as s from public.accounts a;
 select is(pg_temp.pick('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c7'), 'ok', 'STORY-058 person choice: O picks P_X');
 select is((select count(*)::int from public.accounts a join before_rows b using (id) where a.id <> '00000000-0000-0000-0000-0000000000a1' and pg_temp.stored(a.id) <> b.s), 0, 'STORY-058 person choice: no other account''s choices changed');
