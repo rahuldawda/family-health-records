@@ -91,5 +91,14 @@
       "reason": "GHSA-xxph-c9ww-hj94, CVSS 8.2, fixed in 33.7.2-android (Gradle audit, 20 Dec 2026). Forced for all configurations by apps/mobile/plugins/with-pdfium-packaging.ts. Version checked on Maven Central 20 Dec 2026 (https://repo1.maven.org/maven2/com/google/guava/guava/maven-metadata.xml). The binding imports only com.google.common.cache; compile and link against 33.7.2 are UNVERIFIED until CI.",
       "allowListEntry": false
     }
+  },
+  "binding": {
+    "artifact": "io.legere:pdfiumandroid",
+    "version": "2.0.1",
+    "amendedFrom": "2.0.3",
+    "kotlinMetadata": "2.3.0 on every class of -api, -core and the main artifact (javap -v, 21 Dec 2026); 2.0.2 and 2.0.3 are 2.4.0",
+    "reason": "Expo SDK 58 and React Native 0.88.2 build with Kotlin 2.2.0, which reads metadata up to 2.3 (CI run 50699947409: 'binary version of its metadata is 2.4.0, expected version is 2.2.0'). ADR-010 D3.2.",
+    "aarLibpdfiumSha256Same": "The binding's own libpdfium.so files in the 2.0.1 AAR are byte-identical to 2.0.3's, so aarSoSha256 above holds for both.",
+    "importedPdfiumSymbols": "67 in the 2.0.1 JNI glue, all four ABIs exported by the pinned library, prototypes equal to the pinned headers"
   }
 }

@@ -45,13 +45,8 @@ android {
 tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(fetchPdfium) }
 tasks.matching { it.name.endsWith('JniLibFolders') || it.name.endsWith('Assets') }.configureEach { dependsOn(fetchPdfium) }
 
-// TEMPORARY, must go before merge (team lead's call): the binding 2.0.2 and 2.0.3 (pdfiumandroid-api and pdfiumandroid-core) are compiled with Kotlin 2.4 metadata (kotlin_module version 2.4.0); Expo SDK 58's Kotlin plugin is 2.2.0 and refuses to read it (CI run 50699947409). The module's own Kotlin uses only plain classes and functions of the
-// binding, so the compiler is told to read the newer metadata for this module. UNVERIFIED beyond that: the build and the emulator self-test show whether it holds.
-tasks.configureEach { task ->
-  if (task.name.startsWith('compile') && task.name.endsWith('Kotlin')) task.compilerOptions.freeCompilerArgs.add('-Xskip-metadata-version-check')
-}
-
 dependencies {
-  // The binding (Apache-2.0): its Kotlin API and JNI glue. Its own libpdfium.so is not used. Exact release, no range (ADR-010 D3).
-  implementation 'io.legere:pdfiumandroid:2.0.3'
+  // The binding (Apache-2.0): its Kotlin API and JNI glue. Its own libpdfium.so is not used. Exact release, no range (ADR-010 D3, amended to 2.0.1 in D3.2: 2.0.2 and 2.0.3 are compiled with Kotlin 2.4 metadata, which
+// the Kotlin 2.2.0 of Expo SDK 58 cannot read; 2.0.1 has 2.3 metadata, which it can).
+  implementation 'io.legere:pdfiumandroid:2.0.1'
 }
