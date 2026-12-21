@@ -19,8 +19,11 @@ tags:
       id: disclaimer-footer
     direction: DOWN
     timeout: 20000
+# By id only: the wording is owned by packages/ui/src/disclaimer.ts and changes there (STORY-090 string test), never copied into a flow.
+# "above" compares bounds: the footer must sit over the tab bar, not under it.
 - assertVisible:
     id: disclaimer-footer
-    text: "Not a medical device; consult a doctor."
+    above:
+      id: calm-tab-home
 - assertVisible:
     id: calm-tab-home
