@@ -92,7 +92,7 @@ select is((select requested_at from public.deletion_requests), now() - interval 
 select is((select account_id from public.deletion_requests), null, 'STORY-088 AC9 it no longer names the account');
 select is((select count(*)::int from public.deletion_requests r where r.cancelled_at is not null), 0, 'STORY-088 AC9 it was not cancelled');
 select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'deletion_requests' and column_name not in ('id', 'account_id', 'requested_at', 'due_by', 'completed_at', 'cancelled_at', 'channel')), 0, 'STORY-088 AC9 the table has no column that could hold a name, an email or a hash of one');
-select is(to_jsonb((select r from public.deletion_requests r))::text !~* 'a2|caregiver|carol|@', true, 'STORY-088 AC9 and nothing in the row names the person');
+select is((to_jsonb((select r from public.deletion_requests r)) - 'id')::text !~* 'a2|caregiver|carol|@', true, 'STORY-088 AC9 and nothing in the row names the person');
 
 -- ---------- AC7: what C uploaded for other people stays, with a blank uploader
 select is((select count(*) from public.documents d where d.uploaded_by is null and d.profile_id <> pg_temp.id('c2'))::text, current_setting('s410.docs_n'), 'STORY-088 AC7 every document C uploaded for another profile is still there, with uploaded_by null ("former member")');

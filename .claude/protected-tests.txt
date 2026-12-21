@@ -481,5 +481,6 @@ docs/testing/s4/amend-s4-10-seed-backdate.mjs
 docs/testing/s5-protected-amendments/amend-001-csp-source.mjs
 docs/testing/s5-protected-amendments/amend-a5-fresh-process.mjs
 docs/testing/s5-protected-amendments/amend-a5-boot-wait.mjs
+docs/testing/s5-protected-amendments/amend-088-uuid-flake.mjs
 docs/testing/s5-protected-amendments/amend-087-emergency-cards-manifest.mjs
 docs/testing/s5-protected-amendments/amend-a5-js-block-reasons.mjs
