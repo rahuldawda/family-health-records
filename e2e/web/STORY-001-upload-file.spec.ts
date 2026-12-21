@@ -65,28 +65,29 @@ async function expectNothingWrong(w: Watch, label: string) {
   expect([...new Set(w.foreign)], `requests outside our origin: ${label}`).toEqual([]);
 }
 
+let ownProfileId = ''; // the owner's profile, from the seed: the person rows of UP-2 are upload-person-<profileId>
 type Outcome = { kind: 'ready' } | { kind: 'refused'; reason: string; text: string };
 /** Picks a file for the signed-in person through the real UI and waits for the real end state (no sleeping): UP-7 or the plain refusal. */
 async function pick(page: Page, file: string): Promise<Outcome> {
-  await expect(page.getByTestId('upload-open')).toBeEnabled();
-  await page.getByTestId('upload-open').click();
+  await expect(page.getByTestId('add-report')).toBeEnabled();
+  await page.getByTestId('add-report').click();
   await page.getByTestId('upload-file-input').setInputFiles(file);
   await expect(page.getByTestId('upload-person-screen')).toBeVisible();
-  await page.getByTestId('upload-person-own').check();
-  await page.getByTestId('upload-person-continue').click();
-  const ready = page.getByTestId('upload-ready');
+  await page.getByTestId(`upload-person-${ownProfileId}`).check();
+  await page.getByTestId('upload-continue').click();
+  const ready = page.getByTestId('upload-save'); // UP-7, the check screen, is there when Save report is
   const refused = page.getByTestId('upload-refused');
   await expect(ready.or(refused), 'the file ends in the check screen or a plain refusal').toBeVisible({ timeout: 30_000 });
   if (await ready.isVisible()) return { kind: 'ready' };
   return { kind: 'refused', reason: (await refused.getAttribute('data-reason')) ?? '', text: (await refused.innerText()).trim() };
 }
 async function close(page: Page) {
-  await page.getByTestId('upload-close').click();
-  await expect(page.getByTestId('upload-open')).toBeEnabled();
+  await page.getByTestId('upload-cancel').click();
+  await expect(page.getByTestId('add-report')).toBeEnabled();
 }
 const PLAIN_BAD = /\b(error|exception|undefined|null|nan|stack|trace|pdf\.js|worker|csp|eval)\b|[{}]|\bat \w+\.\w+/i;
 
-test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); await seedFamily(db(), []); });
+test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); ownProfileId = (await seedFamily(db(), [])).owner.profileId; });
 
 type Make = (n?: number) => Uint8Array;
 // the fixture builder is plain JavaScript with no typings; the specifier is a variable so TypeScript does not look for a declaration file
@@ -169,7 +170,7 @@ test.describe('STORY-001 AC9 AC10 hostile files in the browser with the real hea
     expect(w.createUploads(), 'picking a file stores nothing').toBe(0);
     expect(await db().rows('select count(*) from public.documents')).toEqual([['0']]);
     await close(page);
-    await expect(page.getByTestId('upload-open'), 'the app stays usable').toBeEnabled();
+    await expect(page.getByTestId('add-report'), 'the app stays usable').toBeEnabled();
   });
 
   test('STORY-001 AC9 a flate bomb and an encrypted file each end in a plain refusal within 30 seconds, nothing is stored, and the app stays usable', async ({ page, baseURL }, testInfo) => {
