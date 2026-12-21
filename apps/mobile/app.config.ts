@@ -70,6 +70,8 @@ const config: ExpoConfig = {
       },
     ],
     ['expo-localization', { supportsRTL: true, supportedLocales: SUPPORTED_LOCALES }],
+    // The offline emergency card (S5-B3) is kept in an encrypted database: SQLCipher is compiled in place of plain SQLite (docs/security/S5-B3-plan.md R1). Without it `PRAGMA key` does nothing and the file stays plain.
+    ['expo-sqlite', { useSQLCipher: true }],
   ],
 };
 
