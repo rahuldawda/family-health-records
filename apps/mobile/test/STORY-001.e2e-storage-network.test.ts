@@ -22,3 +22,16 @@ describe('STORY-001 each failing step of the save logs one registered code', () 
     expect(reg.events).toContain('upload_failed'); expect([403, 404, 500, 503, 302].map(putStepOf)).toEqual(['put_http_4xx', 'put_http_4xx', 'put_http_5xx', 'put_http_5xx', 'put_http_other']);
   });
 });
+
+describe('STORY-006 the provisional removal thresholds exist only in the E2E build', () => {
+  const JSON_T = '{"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}';
+  it('STORY-006 with no flag the shipped (all null) thresholds are used, whatever the variable says; with the flag the variable is read; unreadable text falls back', async () => {
+    const { activeThresholds } = await import('../src/upload/ports.ts'); const { removalThresholds } = await import('@fhr/core');
+    vi.stubEnv('EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS', JSON_T); vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', ''); expect(activeThresholds()).toEqual(removalThresholds); expect(activeThresholds().minSignals).toBeNull();
+    vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', '1'); expect(activeThresholds().minSignals).toBe(2);
+    vi.stubEnv('EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS', 'not json'); expect(activeThresholds()).toEqual(removalThresholds); vi.unstubAllEnvs();
+  });
+  it('STORY-006 the release artefact scan looks for the threshold name, so a release build holding it fails', async () => {
+    const { MARKERS } = await import('../../../scripts/ci/check-no-standin-in-artefacts.ts'); expect(MARKERS).toContain('E2E_REMOVAL_THRESHOLDS');
+  });
+});

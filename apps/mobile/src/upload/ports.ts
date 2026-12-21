@@ -1,7 +1,7 @@
 // S5-A7: the phone's ports for the upload job (packages/core/src/extraction/upload-job.ts), over the S5-A5 engines. The strip and the page removal run on the app's own temporary copy of the bytes (`engine-*`, removed at once);
 // the clean of a photo is the web's `cleanImageBytes`; the one PUT goes from the app to the storage origin with no SDK. Plain TypeScript: everything native is given in `deps`. Nothing here holds a name or a URI, and a
 // failure is one registered line with a code.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, planRemoval, removalThresholds, type FamilyApi, type PhotoPorts, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
 
@@ -21,6 +21,15 @@ export interface PhoneDeps {
 
 /** The cap while no server cap is known (TL-7, provisional): the engines' own input limit, so a file is never read whole before it is known to fit. */
 export const PHONE_CAP = DEFAULT_LIMITS.maxInputBytes;
+
+/** The shipped removal thresholds are not calibrated yet (all null: no page is removed by signals). Only the E2E build (EXPO_PUBLIC_E2E_STANDIN=1) may carry provisional ones in EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS: Metro
+ *  inlines both literals, so a release build has neither the branch nor the name (the release artefact scan looks for E2E_REMOVAL_THRESHOLDS). */
+export function activeThresholds(): RemovalThresholds {
+  if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && typeof process.env.EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS === 'string') {
+    try { return parseRemovalThresholds({ removal: JSON.parse(process.env.EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS) }); } catch { /* unreadable: the shipped ones */ }
+  }
+  return removalThresholds;
+}
 
 /** The one failure line of the upload (STORY-096): an event and a registered code, written with literals so the registry rule can check each. */
 function logFailure(code: string): void {
@@ -105,7 +114,8 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
           const hasText = pages.some((p) => p.items.length > 0);
           // the phone's service does not measure drawn shapes: the area is unknown (null), which can only remove fewer pages
           const evidence = pages.map((p) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little' }));
-          const plan = planRemoval(classifyPages(evidence, removalThresholds), removalThresholds);
+          const cfg = activeThresholds();
+          const plan = planRemoval(classifyPages(evidence, cfg), cfg);
           if (plan.remove.length === 0) return { ok: false as const };
           const keep = pages.map((p) => p.page).filter((n) => !plan.remove.includes(n));
           const r = await deps.engines.prepare(path, { keepPages: keep });

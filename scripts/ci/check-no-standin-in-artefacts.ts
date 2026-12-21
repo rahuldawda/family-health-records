@@ -23,6 +23,7 @@ export const MARKERS = [
   '__fhr_e2e', // the message tag of the engine-worker hook (probe, probe-result, csp; S5-A3)
   'engines-selftest', // the CI-only engine self-test link and screen of the E2E build (S5-A5)
   'fhr-e2e://crash', // the Android crash hook of the error boundary e2e (S5-0b): a deep link, E2E build only
+  'E2E_REMOVAL_THRESHOLDS', // the provisional page-removal thresholds of the E2E builds (web VITE_ and Android EXPO_PUBLIC_ names): never shipped
 ] as const;
 
 export interface Finding { file: string; marker: string }
