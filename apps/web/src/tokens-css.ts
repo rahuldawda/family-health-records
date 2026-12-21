@@ -27,6 +27,7 @@ export function applyTokens(root: HTMLElement, scheme: 'light' | 'dark'): void {
   }
   set('--size-target', `${size.target}px`);
   set('--size-target-calm', `${size.targetCalm}px`);
+  set('--size-target-main', `${size.targetMain}px`);
   for (const [k, v] of Object.entries(space)) set(`--space-${k}`, `${v}px`);
   for (const [k, v] of Object.entries(radius)) set(`--radius-${k}`, `${v}px`);
   set('--focus-width', `${focus.width}px`);
