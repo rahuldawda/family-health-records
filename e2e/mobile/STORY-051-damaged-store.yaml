@@ -1,0 +1,26 @@
+# STORY-051 and security R5.4 (S5-B3, Android): after the saved store is damaged on disk, the app does not crash, and the card list says the cards are not saved.
+# The harness (scripts/ci/run-maestro.sh, s5b3_checks) runs `STORY-051-device-checks.sh damaged` (512 random bytes written at offset 2048) BEFORE this flow, on a phone whose
+# store was saved by STORY-051-emergency-card-offline. Per the protected cache test a damaged store reads as "none" (it is wiped), so the list shows ec-not-saved, not ec-damaged
+# (that one is for a single damaged entry). Env: WHO = sister of `seed-emergency-offline`.
+appId: dev.fhr.app
+name: STORY-051 damaged store
+tags:
+  - slice5
+  - nightly
+---
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-not-saved
+    timeout: 15000
+- assertNotVisible:
+    id: ec-card
+- setAirplaneMode: disabled

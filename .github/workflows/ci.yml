@@ -768,7 +768,7 @@ jobs:
     # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots, the 5-minute lock flow (about
     # 10 min) and the six slice 3 flows (about 18 min). A PR with the label full-android runs the same flows (x86_64 only): about 50 min
     # estimated from run 50599074402, so it gets the same 75 min limit as the other runs. Unlabelled PRs keep 30.
-    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 30 || 75 }}
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 45 || 75 }}
     permissions:
       contents: read
     env:
@@ -1023,7 +1023,7 @@ jobs:
         if: needs.changes.outputs.android != 'false'
         # 15 min covers the PR set (smoke, slice 2, the two STORY-100 flows). With RUN_NIGHTLY the six slice 3 flows and the 10.5-min lock
         # flow add about 22 min (PR #13 run 50616944869 ran out at 15 with only the lock flow left), so the nightly set gets 45.
-        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 45 || (env.DESIGN_SCREENS == '1' && 25 || 15) }}
+        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 45 || (env.DESIGN_SCREENS == '1' && 35 || 28) }}
         env:
           # The emulator reaches the host as 10.0.2.2; the harness (run-maestro.sh) talks to the stand-in and the database on the host.
           INVITE_ORIGIN: http://10.0.2.2:4173

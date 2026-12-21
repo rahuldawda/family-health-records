@@ -397,17 +397,20 @@ s5b3_checks() {
     echo "--- STORY-051-device-checks.sh ${step}"
     sh e2e/mobile/STORY-051-device-checks.sh "${step}" || failed="${failed} device-${step}"
   done
-  # keyed needs DB_KEY_HEX (the key made on the device, "read by the test harness from the app in the E2E build only"). No such export exists: not run.
-  if [ -z "${DB_KEY_HEX:-}" ]; then
-    echo "::notice title=STORY-051 device check keyed not run::DB_KEY_HEX is not available: the app keeps the key in the Keystore-backed SecureStore and has no E2E export of it."
-  else
-    sh e2e/mobile/STORY-051-device-checks.sh keyed || failed="${failed} device-keyed"
-  fi
+  echo "--- STORY-051-device-checks.sh keyed (needs plain sqlite3 on the runner: $(command -v sqlite3 || echo MISSING))"
+  sh e2e/mobile/STORY-051-device-checks.sh keyed || failed="${failed} device-keyed"
   echo "--- bmgr (R3.4, informational): what the backup manager says about the package"
   adb shell bmgr backupnow "${APP_ID}" 2>&1 | tr -d '\r' | head -n 8 || true
+  # R5.4: damage the saved store on disk, then a flow checks that the app survives a cold start offline and says the cards are not saved (a damaged store reads as none).
+  echo "--- STORY-051-device-checks.sh damaged, then STORY-051-damaged-store"
+  sh e2e/mobile/STORY-051-device-checks.sh damaged || failed="${failed} device-damaged"
+  run_flow "STORY-051-damaged-store" || failed="${failed} damaged-store-flow"
+  adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
   # 2. the single-card rule
   seed_b seed-emergency-alone
   run_flow "STORY-051-emergency-card-single" -e "WHO=owner" || failed="${failed} single-flow"
+  # the app's own proof that the store is encrypted with the key it keeps (the key never leaves the app); needs a single card, so the owner-alone seed above
+  run_flow "STORY-051-db-selfcheck" -e "WHO=owner" || failed="${failed} db-selfcheck"
   # 3. two taps, Standard and Calm
   seed_b seed-emergency-standard
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-standard" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-standard"
@@ -417,8 +420,13 @@ s5b3_checks() {
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"
   WHO_A="${WHO_A}" NAME_A="${NAME_A}" WHO_B="${WHO_B}" sh e2e/mobile/STORY-080-signout-wipe.sh || failed="${failed} signout-wipe"
-  # 5. the locked deep link needs a card route in the build (none exists: AppRoot reads links itself) and the 5-minute lock: not run.
-  echo "::notice title=STORY-051 locked deep link not run::the build has no card route to link to (ROUTE), and the flow needs the 5-minute lock; STORY-051-locked-deeplink.yaml is not run."
+  # 5. the locked deep link: the card route fhr://emergency behind the app lock. The device needs a credential (PIN 1234, as the lock flows set it).
+  # NOTE: the protected flow starts with clearState and never turns the lock on, and `waitForAnimationToEnd` returns at once instead of waiting 400 s, so it is expected to
+  # fail at lock-screen until the flow is amended; it runs as written so the result is on record.
+  seed_b seed-emergency-alone
+  adb shell locksettings set-pin 1234
+  run_flow "STORY-051-locked-deeplink" -e "WHO=owner" -e "ROUTE=fhr://emergency" || failed="${failed} locked-deeplink"
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-B3 flows and device checks"
   if [ -n "${failed}" ]; then
