@@ -22,7 +22,7 @@ import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
-import { ReportScreen } from './reports/ReportScreen.tsx';
+import { ReportHost } from './reports/ReportHost.tsx';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
@@ -636,7 +636,7 @@ export function AppRoot() {
   } else if (screen === 'reports') {
     body = <WithTabs current="reports" go={setScreen}><ReportsTab api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={report?.from === 'reports' ? report.id : null} onOpenReport={(id) => { setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>;
   } else if (screen === 'report' && report) {
-    body = <ReportScreen key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports')} />;
+    body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports')} />;
   } else if (screen === 'family' || screen === 'activity') {
     body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onOpenReport={(id) => { setReport({ id, from: 'activity' }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {

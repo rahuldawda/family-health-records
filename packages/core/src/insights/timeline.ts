@@ -56,19 +56,15 @@ export function pageWindow<T extends TimelineDoc>(groups: readonly YearGroup<T>[
 }
 
 /** What the count line says (the screen picks the words): "Showing 2026 to 2022. 31 older reports", "Showing 2026. 31 older reports" or "Showing all 120 reports." */
-export type CountLine =
-  | { kind: 'range'; from: string; to: string; older: number }
-  | { kind: 'one'; year: string; older: number }
-  | { kind: 'all'; count: number };
+export interface CountLine { kind: 'range' | 'one' | 'all'; from?: string; to?: string; older: number; total: number }
 
-/** `loaded` is the list as shown (newest first); `older` is how many reports are not loaded yet. */
-export function countLine(loaded: readonly YearGroup[], older: number): CountLine {
-  const count = loaded.reduce((n, g) => n + g.docs.length, 0);
-  const rest = Math.max(0, Math.floor(older));
-  if (rest === 0) return { kind: 'all', count };
-  const from = loaded[0]?.year ?? UNDATED;
-  const to = loaded[loaded.length - 1]?.year ?? from;
-  return from === to ? { kind: 'one', year: from, older: rest } : { kind: 'range', from, to, older: rest };
+/** `loadedYears` is the year of each loaded group, newest first; `olderCount` is how many reports are not loaded yet; `total` is every report of the person. */
+export function countLine(o: { loadedYears: readonly string[]; olderCount: number; total: number }): CountLine {
+  const older = Math.max(0, Math.floor(o.olderCount));
+  if (older === 0) return { kind: 'all', older: 0, total: o.total };
+  const from = o.loadedYears[0] ?? UNDATED;
+  const to = o.loadedYears[o.loadedYears.length - 1] ?? from;
+  return from === to ? { kind: 'one', from, older, total: o.total } : { kind: 'range', from, to, older, total: o.total };
 }
 
 /** Every group the person has, newest first, 'undated' last, from the years of all their reports (the ones not loaded yet too). `years` may hold one entry per report. */

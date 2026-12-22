@@ -16,9 +16,9 @@ export const REPORT_TYPE_PHRASE_KEY: Record<ReportTypeKeyOfUi, string> = {
   bill: t('reports.activity.type.bill'), insurance_policy: t('reports.activity.type.insurance_policy'), other: t('reports.activity.type.other'),
 };
 
-/** Keys that the pure code of `@fhr/core` (insights/added-by.ts, insights/activity-reports.ts) asks a translate function for. Listed here so the key checker sees them as used; the apps pass their own translate function. */
-export const CORE_REPORT_KEYS: readonly string[] = [
-  t('reports.addedBy.line'), t('reports.addedBy.you'), t('reports.addedBy.former'),
-  t('reports.activity.aReport'), t('reports.activity.upload'), t('reports.activity.view'), t('reports.activity.edit'), t('reports.activity.confirm'),
-  t('reports.activity.delete'), t('reports.activity.restore'), t('reports.activity.purge'),
-];
+/** The Activity sentence of each report action (the type phrase carries its article; the person is the name or "someone"). */
+export const REPORT_A_REPORT_KEY = t('reports.activity.aReport');
+export const REPORT_SENTENCE_KEY = {
+  upload: t('reports.activity.upload'), view: t('reports.activity.view'), edit: t('reports.activity.edit'), confirm: t('reports.activity.confirm'),
+  delete: t('reports.activity.delete'), restore: t('reports.activity.restore'), purge: t('reports.activity.purge'),
+} as const;

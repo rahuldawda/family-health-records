@@ -74,7 +74,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const nameOf = (profileId: string): string | null => names.get(profileId)?.name ?? null;
   const undated = t('reports.group.undated');
 
-  let body: ReactNode = null;
+  let body: ReactNode;
   if (pc.status === 'error') body = <PersonLoadState choice={p.choice} online={p.online} />;
   else if (pc.status === 'loading' || st.status === 'loading') body = <p role="status" data-testid="reports-loading">{t('reports.loading')}</p>;
   else if (st.status === 'empty') {
@@ -101,7 +101,7 @@ export function ReportsContent(p: ReportsContentProps) {
     );
   } else {
     const c = st.count;
-    const countText = !c ? '' : c.kind === 'all' ? t('reports.countAll', { count: c.count }) : c.kind === 'one' ? t('reports.countOne', { year: yearWord(c.year, undated), count: c.older }) : t('reports.countRange', { from: yearWord(c.from, undated), to: yearWord(c.to, undated), count: c.older });
+    const countText = !c ? '' : c.kind === 'all' ? t('reports.countAll', { count: c.total }) : c.kind === 'one' ? t('reports.countOne', { year: yearWord(c.from ?? '', undated), count: c.older }) : t('reports.countRange', { from: yearWord(c.from ?? '', undated), to: yearWord(c.to ?? '', undated), count: c.older });
     const choose = (y: string) => { setSheet(false); void list.goToYear(y); };
     const current = st.groups[0]?.year ?? null;
     body = (

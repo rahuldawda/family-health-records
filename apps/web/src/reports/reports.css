@@ -52,6 +52,5 @@ html[data-ui-mode='calm'] .report-open { min-height: 64px; }
 @media (min-width: 48rem) { .report-open { width: 24rem; max-width: 100%; } }
 .report-trash::before { content: '\2715\00a0' / ''; }
 /* Activity rows about reports. */
-.activity-deleted::before { content: '\2715\00a0' / ''; }
 .activity-link { color: var(--color-primary); text-decoration: underline; }
 @media (forced-colors: active) { .chip, .report-chip { border: 1px solid CanvasText; } }

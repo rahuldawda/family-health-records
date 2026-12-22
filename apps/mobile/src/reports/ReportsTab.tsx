@@ -11,6 +11,9 @@ import { useReportsList } from './hooks.ts';
 import { ReportRow } from './ReportRow.tsx';
 import { YearSheet } from './YearSheet.tsx';
 
+// Decorative marks; the words beside them carry the meaning.
+const CLOUD = '\u2601 ';
+
 export interface ReportsContentProps {
   api: FamilyApi;
   token: () => Promise<string | null>;
@@ -107,14 +110,14 @@ export function ReportsContent(p: ReportsContentProps) {
   } else if (st.status === 'offline') {
     push(
       <View key="off" testID="reports-offline" accessibilityLiveRegion="polite">
-        <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{'\u2601 '}{t('family.needsConnection')}</Text>
+        <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{CLOUD}{t('family.needsConnection')}</Text>
         <Body>{t('person.offlineHelp')}</Body>
         <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
       </View>,
     );
   } else {
     const cl = st.count;
-    const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.count }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.year, undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from, undated), to: yearWord(cl.to, undated), count: cl.older });
+    const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.total }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.from ?? '', undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from ?? '', undated), to: yearWord(cl.to ?? '', undated), count: cl.older });
     if (st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
     push(<Text key="count" testID="reports-count" accessibilityLiveRegion="polite" style={[body, { color: c.onSurfaceVariant, marginVertical: space[3] }]}>{countText}</Text>);
     for (const g of st.groups) {
@@ -142,7 +145,7 @@ export function ReportsContent(p: ReportsContentProps) {
     if (st.older === 'offline') {
       push(
         <View key="oo" testID="reports-older-offline" accessibilityLiveRegion="polite">
-          <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{'\u2601 '}{t('family.needsConnection')}</Text>
+          <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{CLOUD}{t('family.needsConnection')}</Text>
           <Body>{t('person.offlineHelp')}</Body>
           <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
         </View>,

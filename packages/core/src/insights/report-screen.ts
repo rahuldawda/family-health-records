@@ -2,12 +2,12 @@
 // A report that is not readable (purged, or a person the reader cannot see) is "gone"; one in Trash comes back with its days left and no "Open file". The signed link is handed
 // to the caller once and never kept here; nothing is logged.
 import { NO_VALUES, valueCounts, valuesLine, type ValueCounts, type ValuesLine, type ValueRow } from './report-values.ts';
-import { adderOf, type Adder } from './added-by.ts';
+import { addedBy, type AddedBy } from './added-by.ts';
 import type { ReportDoc } from './report-doc.ts';
 import type { PortResult } from './reports-list.ts';
 import { daysLeftInTrash } from '../trash.ts';
 
-export interface ReportFamily { accountId: string; personName: (profileId: string) => string | null; accountName: (accountId: string) => string | null }
+export interface ReportFamily { accountId: string; personName: (profileId: string) => string | null; /** Account id to name, for the accounts the reader can see. */ names: Record<string, string> }
 export type SignResult = { ok: true; url: string } | { ok: false; code: 'rate_limited' | 'offline' | 'not_found' | 'failed' };
 
 export interface ReportScreenPort {
@@ -21,7 +21,8 @@ export interface ReportScreenView {
   report: ReportDoc;
   /** The person the report is for; '' when their name cannot be read (the screen then drops the "For" lines). */
   person: string;
-  adder: Adder;
+  /** Who added it, the person and the day, as facts. */
+  added: AddedBy;
   counts: ValueCounts;
   line: ValuesLine;
   /** Whole days left in Trash when the report is in Trash, else null. */
@@ -57,7 +58,7 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
     const report = r.report;
     set({
       status: 'ready',
-      view: { report, person: name, adder: adderOf(report.uploadedBy, fam.family.accountId, fam.family.accountName), counts, line: valuesLine(counts, report.isPdf), trashDays: report.deletedAt ? Math.max(0, daysLeftInTrash(report.deletedAt, now())) : null },
+      view: { report, person: name, added: addedBy({ uploadedBy: report.uploadedBy, readerId: fam.family.accountId, names: fam.family.names, personName: name, createdAt: report.createdAt }), counts, line: valuesLine(counts, report.isPdf), trashDays: report.deletedAt ? Math.max(0, daysLeftInTrash(report.deletedAt, now())) : null },
     });
   }
 
@@ -79,3 +80,18 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
   };
 }
 export type ReportScreenController = ReturnType<typeof createReportScreen>;
+
+/** The props of the report screen (the presentational component) for a loaded view. */
+export interface ReportScreenData {
+  id: string; type: string; documentDate: string | null; lab: string | null; doctor: string | null; personName: string;
+  adder: AddedBy['adder']; addedOn: string; pages: number | null; removedPages: number; labels: string[]; handwritten: boolean;
+  values: { read: number; checked: number; waiting: number }; photo?: boolean; inTrash?: { daysLeft: number };
+}
+export function reportScreenData(v: ReportScreenView): ReportScreenData {
+  const r = v.report;
+  return {
+    id: r.id, type: r.typeKey, documentDate: r.documentDate, lab: r.lab, doctor: r.doctor, personName: v.person, adder: v.added.adder, addedOn: v.added.on,
+    pages: r.pageCount, removedPages: r.removedPageCount, labels: r.notOptimised ? ['not_optimised'] : [], handwritten: r.handwritten,
+    values: { read: v.counts.read, checked: v.counts.checked, waiting: v.counts.waiting }, ...(r.isPdf ? {} : { photo: true }), ...(v.trashDays !== null ? { inTrash: { daysLeft: v.trashDays } } : {}),
+  };
+}

@@ -1,19 +1,22 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { reportSentence, todayInIndia, type ActivityReportView } from '@fhr/core';
-import { REPORT_TYPE_PHRASE_KEY } from '@fhr/ui';
+import { reportRow, todayInIndia, type ActivityDocumentView } from '@fhr/core';
+import { REPORT_A_REPORT_KEY, REPORT_SENTENCE_KEY, REPORT_TYPE_PHRASE_KEY } from '@fhr/ui';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
 import { onLinkClick } from './router.ts';
 import { rememberFocus, restoreFocus } from './reports/focus.ts';
 import './reports/reports.css';
 
+// Decorative marks; the words beside them carry the meaning.
+const CROSS = '\u2715 ';
+
 export type ActivityActor = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
 export type ActivitySubject = { name: string } | { hidden: true } | null;
 export interface ActivityEntry {
   id: string; at: string; action: string; actor: ActivityActor; subject?: ActivitySubject; role?: 'owner' | 'caregiver' | 'member' | 'viewer';
-  /** Set only on an entry that names a report (S5-B9): the report and person as the reader may see them. */
-  report?: ActivityReportView;
+  /** Set only on an entry that names a report (S5-B9): the report as the reader can read it now. The person is `subject`. */
+  document?: ActivityDocumentView;
 }
 export interface ActivityScreenProps {
   /** Labelled Back, for a screen that is not a tab root. */
@@ -46,11 +49,13 @@ export function ActivityScreen(p: ActivityScreenProps) {
     return t('activity.other', { actor });
   };
   const actorOf = (e: ActivityEntry): string => (e.actor.kind === 'member' ? e.actor.name : e.actor.kind === 'former' ? t('activity.former') : t('activity.system'));
-  const reportRow = (e: ActivityEntry, rep: ActivityReportView) => {
-    const phrase = rep.typeKey ? t(REPORT_TYPE_PHRASE_KEY[rep.typeKey]) : undefined;
-    const r = reportSentence(e.action, { actor: actorOf(e), person: rep.person, typeKey: rep.typeKey, state: rep.state, typePhrase: phrase }, (k, o) => t(k, o ?? {}));
+  const reportEntry = (e: ActivityEntry, doc: ActivityDocumentView) => {
+    const person = e.subject && 'name' in e.subject ? e.subject.name : null;
+    const row = reportRow({ action: e.action, documentId: doc.id, at: e.at, actor: e.actor }, { docs: doc.state === 'present' && doc.type ? { [doc.id]: { type: doc.type, inTrash: false } } : {}, personName: person });
+    const type = row.typeKey ? t(REPORT_TYPE_PHRASE_KEY[row.typeKey]) : t(REPORT_A_REPORT_KEY);
+    const r = { link: row.link, text: row.sentence === 'other' ? t('activity.other', { actor: actorOf(e) }) : t(REPORT_SENTENCE_KEY[row.sentence], { actor: actorOf(e), type, person: person ?? t('activity.someone') }) };
     const date = formatDate(todayInIndia(new Date(e.at)));
-    const path = `/reports/${rep.documentId}`;
+    const path = `/reports/${doc.id}`;
     if (r.link === 'report') {
       return (
         <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
@@ -61,7 +66,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     return (
       <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
         <span>{r.text}</span> <span className="note">{date}</span>
-        {r.link === 'deleted' ? <> <span className="chip activity-deleted" data-testid={`activity-deleted-${e.id}`}>{t('activity.deleted')}</span></> : null}
+        {r.link === 'deleted' ? <> <span className="chip activity-deleted" data-testid={`activity-deleted-${e.id}`}><span aria-hidden="true">{CROSS}</span>{t('activity.deleted')}</span></> : null}
       </li>
     );
   };
@@ -77,7 +82,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       {status === 'idle' && sorted.length === 0 ? <p className="note" data-testid="activity-empty">{t('activity.empty')}</p> : null}
       {status === 'idle' || status === 'loading' ? (
         <ul className="rows">
-          {sorted.map((e) => e.report ? reportRow(e, e.report) : (
+          {sorted.map((e) => e.document ? reportEntry(e, e.document) : (
             <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
               <span>{sentence(e)}</span> <span className="note">{formatDate(todayInIndia(new Date(e.at)))}</span>
             </li>

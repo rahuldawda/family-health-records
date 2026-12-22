@@ -1,25 +1,28 @@
-// S5-B9 (STORY-057 AC6): the "Added by" line of the report screen. Pure: the caller passes the words (a translate function over the catalogue) and the day.
-export type Adder = { name: string } | { former: true } | { reader: true };
-export type Say = (key: string, params?: Record<string, unknown>) => string;
+// S5-B9 (STORY-057 AC-6): who added a report, as facts; both apps write the sentence from the catalogue. Pure. The result holds only these three facts (no hash, key or file name).
+export type Adder = { kind: 'member'; name: string } | { kind: 'you' } | { kind: 'former' };
 
 export interface AddedByInput {
-  adder: Adder;
-  /** The name of the person the report is for. */
-  person: string;
-  /** The day the report was added, already formatted for the reader (the day in India), never the date of report. */
-  addedOn: string;
+  /** The account that added it; null when that account was deleted (STORY-088). */
+  uploadedBy: string | null;
+  readerId: string;
+  /** Account id to display name, only for the accounts the reader can see. */
+  names: Record<string, string>;
+  personName: string;
+  /** When it was added (an ISO instant). */
+  createdAt: string;
+}
+export interface AddedBy { adder: Adder; person: string; /** 'YYYY-MM-DD', the day it was added in India. */ on: string }
+
+const IST_OFFSET_MS = 330 * 60_000;
+/** The day an instant falls on in India, 'YYYY-MM-DD'. An unreadable stamp gives ''. */
+export function dayInIndia(iso: string): string {
+  const n = Date.parse(iso);
+  return Number.isNaN(n) ? '' : new Date(n + IST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** "Added by Ravi for Asha on 14 Jun 2026"; "Added by a former member for ..." when the adder's account is gone; "Added by you for ..." when the reader is the adder. */
-export function addedBy(i: AddedByInput, say: Say): string {
-  const who = 'reader' in i.adder ? say('reports.addedBy.you') : 'former' in i.adder ? say('reports.addedBy.former') : i.adder.name;
-  return say('reports.addedBy.line', { who, person: i.person, date: i.addedOn });
-}
-
-/** Who added it, from what the reader may see: the adder's account (null when deleted), the reader's own account id, and the names of the accounts the reader can see. */
-export function adderOf(uploadedBy: string | null, readerAccountId: string, nameOfAccount: (accountId: string) => string | null): Adder {
-  if (uploadedBy === null) return { former: true };
-  if (uploadedBy === readerAccountId) return { reader: true };
-  const name = nameOfAccount(uploadedBy);
-  return name ? { name } : { former: true };
+/** An adder the reader cannot look up is "former" (never an id); the reader as adder is "you". */
+export function addedBy(i: AddedByInput): AddedBy {
+  const name = i.uploadedBy !== null && Object.hasOwn(i.names, i.uploadedBy) ? i.names[i.uploadedBy] : undefined;
+  const adder: Adder = i.uploadedBy === null ? { kind: 'former' } : i.uploadedBy === i.readerId ? { kind: 'you' } : name ? { kind: 'member', name } : { kind: 'former' };
+  return { adder, person: i.personName, on: dayInIndia(i.createdAt) };
 }

@@ -51,7 +51,7 @@ export type ValuesLineKey = 'readNoneChecked' | 'someChecked' | 'allChecked' | '
 export interface ValuesLine { key: ValuesLineKey; n: number; c: number; w: number }
 
 /** Which of the five sentences of the report screen is true for this report. `isPdf` is the stored file's type. */
-export function valuesLine(c: ValueCounts, isPdf: boolean): ValuesLine {
+export function valuesLine(c: Pick<ValueCounts, 'read' | 'checked' | 'waiting'>, isPdf: boolean): ValuesLine {
   const n = c.read;
   if (n === 0) return { key: isPdf ? 'noneReadPdf' : 'notRead', n: 0, c: 0, w: 0 };
   if (c.checked === 0) return { key: 'readNoneChecked', n, c: 0, w: c.waiting };

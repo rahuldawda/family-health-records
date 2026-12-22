@@ -9,7 +9,7 @@ export type PortResult<T> = ({ ok: true } & T) | { ok: false; offline: boolean }
 export interface ReportsScope { /** Profile ids to read; null reads every profile the reader may see. */ profileIds: string[] | null; /** A key that changes when the person choice changes. */ key: string }
 
 export interface ReportsPort {
-  page(i: { profileIds: string[] | null; after?: TimelineCursor; limit: number }): Promise<PortResult<{ docs: ReportDoc[]; hasMore: boolean }>>;
+  page(i: { profileIds: string[] | null; after?: TimelineCursor; limit: number; columns?: string }): Promise<PortResult<{ docs: ReportDoc[]; hasMore: boolean }>>;
   years(i: { profileIds: string[] | null }): Promise<PortResult<{ years: string[] }>>;
   values(documentIds: string[]): Promise<PortResult<{ rows: ValueRow[] }>>;
 }
@@ -31,7 +31,7 @@ export interface ReportsListState {
 
 const EMPTY: ReportsListState = { status: 'loading', rows: [], groups: [], count: null, years: [], hasMore: false, older: 'idle', focus: { seq: 0, target: null } };
 
-export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZE) {
+export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZE, columns?: string) {
   let state: ReportsListState = EMPTY;
   let scope: ReportsScope | null = null;
   let total = 0;
@@ -42,13 +42,13 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
 
   const arrange = (rows: ReportRowView[]): Partial<ReportsListState> => {
     const groups = groupTimeline(rows);
-    return { rows, groups, count: countLine(groups, Math.max(0, total - rows.length)) };
+    return { rows, groups, count: countLine({ loadedYears: groups.map((g) => g.year), olderCount: Math.max(0, total - rows.length), total }) };
   };
 
   /** One page after the last loaded report, with the counts of its values. */
   async function readPage(mine: number, after: TimelineCursor | undefined): Promise<PortResult<{ rows: ReportRowView[]; hasMore: boolean }>> {
     const s = scope!;
-    const p = await safe(() => port.page({ profileIds: s.profileIds, after, limit: pageSize }));
+    const p = await safe(() => port.page({ profileIds: s.profileIds, after, limit: pageSize, columns }));
     if (!p.ok) return p;
     const v = p.docs.length > 0 ? await safe(() => port.values(p.docs.map((d) => d.id))) : ({ ok: true, rows: [] as ValueRow[] } as const);
     if (!v.ok) return v;

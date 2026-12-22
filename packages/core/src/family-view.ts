@@ -2,7 +2,6 @@
 // Pure: no network, no clock (the caller passes today). It never filters: RLS decided what the reader may see, this only reshapes it. Names and dates
 // are data and are never logged.
 import { isEighteenOrOver } from './age.ts';
-import type { ReportState, ReportTypeKey } from './insights/activity-reports.ts';
 
 export type RoleWord = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface MembershipRow { account_id: string; group_id: string; role: RoleWord; own_profile_id: string | null }
@@ -79,20 +78,15 @@ export function buildFamily(rows: { memberships: MembershipRow[]; profiles: Prof
 export type ActivityActorView = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
 export interface ActivityEntryView {
   id: string; at: string; action: string; actor: ActivityActorView; subject?: { name: string } | { hidden: true } | null; role?: RoleWord;
-  /** Set only on an entry that names a report (`document_id`): everything a screen needs to word it and decide the link (S5-B9). Absent on membership entries. */
-  report?: ActivityReportView;
+  /** Set only on an entry that names a report (`document_id`): the report as the reader can read it now (S5-B9). Absent on membership entries. */
+  document?: ActivityDocumentView;
 }
-export interface ActivityReportView {
-  documentId: string;
-  /** The name of the person the report is for; null when the reader cannot see that person. */
-  person: string | null;
-  typeKey: ReportTypeKey | null;
-  state: ReportState;
-}
+/** `present`: readable and not in Trash (its type is given). `deleted`: in Trash, purged, or not readable by this reader: the type is then null ("a report"). */
+export interface ActivityDocumentView { id: string; type: string | null; state: 'present' | 'deleted' }
 /** What the reads say about the reports and people entries name: the visible people by profile id, and the reports the reader could read. */
 export interface ActivityReportContext {
   personName: (profileId: string) => string | null;
-  reports: ReadonlyMap<string, { typeKey: ReportTypeKey; trashed: boolean }>;
+  reports: ReadonlyMap<string, { typeKey: string; trashed: boolean }>;
 }
 const ROLES: RoleWord[] = ['owner', 'caregiver', 'member', 'viewer'];
 
@@ -102,17 +96,17 @@ export function buildActivity(rows: ActivityRowRaw[], nameOfAccount: (accountId:
     const actorName = r.actor_account_id ? nameOfAccount(r.actor_account_id) : null;
     const actor: ActivityActorView = actorName ? { kind: 'member', name: actorName } : r.actor_account_id === null && r.action === 'purge' ? { kind: 'system' } : { kind: 'former' };
     const targetName = r.target_account_id ? nameOfAccount(r.target_account_id) : null;
-    const subject = r.target_account_id ? (targetName ? { name: targetName } : { hidden: true as const }) : null;
+    const doc = r.document_id && reports ? documentView(r.document_id, r.profile_id ?? null, reports) : undefined;
+    // An entry about a report names the person the report is for (hidden when the reader cannot see them), not an account.
+    const subject = doc ? (doc.person ? { name: doc.person } : { hidden: true as const }) : r.target_account_id ? (targetName ? { name: targetName } : { hidden: true as const }) : null;
     const role = ROLES.find((x) => x === r.new_role);
-    const report = r.document_id && reports ? reportView(r.document_id, r.profile_id ?? null, reports) : undefined;
-    return { id: r.id, at: r.at, action: r.action, actor, subject, ...(role ? { role } : {}), ...(report ? { report } : {}) };
+    return { id: r.id, at: r.at, action: r.action, actor, subject, ...(role ? { role } : {}), ...(doc ? { document: doc.document } : {}) };
   });
 }
 
-/** A report entry (S5-B9, STORY-071 AC3, AC5): the person is named only when the reader can see them (else null, "someone"); a report the reader could read is present or in Trash; one with no row is purged. */
-function reportView(documentId: string, profileId: string | null, c: ActivityReportContext): ActivityReportView {
+/** A report entry (S5-B9, STORY-071 AC3, AC5): the person is named only when the reader can see them; a report the reader could read is present or in Trash; one with no row is purged. */
+function documentView(documentId: string, profileId: string | null, c: ActivityReportContext): { person: string | null; document: ActivityDocumentView } {
   const person = profileId ? c.personName(profileId) : null;
-  const found = c.reports.get(documentId);
-  if (!found) return { documentId, person, typeKey: null, state: 'gone' };
-  return { documentId, person, typeKey: found.typeKey, state: found.trashed ? 'trashed' : 'present' };
+  const found = person ? c.reports.get(documentId) : undefined;
+  return { person, document: found && !found.trashed ? { id: documentId, type: found.typeKey, state: 'present' } : { id: documentId, type: null, state: 'deleted' } };
 }

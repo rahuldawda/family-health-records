@@ -247,11 +247,11 @@ export function createFamilyApi(o: BackendOptions) {
     },
     // ---------- S5-B9: Reports (plain reads through RLS; no migration). Only the columns the screens show are selected: no hash, storage path or file name. ----------
     /** One page of reports in list order (doc_date desc nulls last, created_at desc, id desc), after `after`. `profileIds` null reads every profile the caller may see; an empty list reads nothing. Asks for one more than `limit` to know whether there are more. */
-    async loadReportsPage(accessToken: string, i: { profileIds: string[] | null; after?: TimelineCursor; limit: number }): Promise<FamilyResult<{ docs: ReportDoc[]; hasMore: boolean }>> {
+    async loadReportsPage(accessToken: string, i: { profileIds: string[] | null; after?: TimelineCursor; limit: number; /** The columns to select; a screen may name them (it must include uploaded_by and profile_id). Defaults to `REPORT_COLUMNS`. */ columns?: string }): Promise<FamilyResult<{ docs: ReportDoc[]; hasMore: boolean }>> {
       if (i.profileIds && i.profileIds.length === 0) return { ok: true, docs: [], hasMore: false };
       const who = i.profileIds ? `&profile_id=in.(${i.profileIds.map(encodeURIComponent).join(',')})` : '';
       const after = i.after ? `&${(() => { const f = afterCursorFilter(i.after); const at = f.indexOf('='); return `${f.slice(0, at)}=${encodeURIComponent(f.slice(at + 1))}`; })()}` : '';
-      const r = await get(`documents?select=${REPORT_COLUMNS}&deleted_at=is.null${who}${after}&order=doc_date.desc.nullslast,created_at.desc,id.desc&limit=${i.limit + 1}`, accessToken);
+      const r = await get(`documents?select=${i.columns ?? REPORT_COLUMNS}&deleted_at=is.null${who}${after}&order=doc_date.desc.nullslast,created_at.desc,id.desc&limit=${i.limit + 1}`, accessToken);
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
       const all = r.json.flatMap((x) => { const d = parseReportDoc(x); return d ? [d] : []; });
       return { ok: true, docs: all.slice(0, i.limit), hasMore: all.length > i.limit };
