@@ -1,0 +1,51 @@
+# STORY-090 AC2 on Android, offline (S5-B5, qa-lead): with no network the step shows from the bundled text, "I understand" works and Home appears, and a restart offline does not show the step again once the person
+# has tapped (the queued acknowledgement is kept on the phone, in secure storage, until it is sent). UNRUN (no emulator in the QA container, 21 Dec 2026). CI only. Contract: docs/design/contracts/S5-B5.md Decision 8.
+# Harness: `node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged`, stand-in identity sister. The CI script then reads the record's granted_at with the seed's database access and checks that it exists after the
+# network is back and is later than the start of this flow (the server's time, never the tap time).
+appId: dev.fhr.app
+name: STORY-090 disclaimer step offline
+tags:
+  - slice5
+  - nightly
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: disclaimer-title
+    timeout: 30000
+- setAirplaneMode: enabled
+# no reason line, no "Needs a connection": the button works
+- assertNotVisible:
+    id: disclaimer-offline-reason
+- assertNotVisible: "Needs a connection"
+- tapOn:
+    id: disclaimer-understand
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+# a restart offline: the step does not come back (the acknowledgement is queued on the phone)
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 60000
+- assertNotVisible:
+    id: disclaimer-title
+- setAirplaneMode: disabled
+# the queue is sent when the network is back; the person stays on Home
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 60000
+- assertNotVisible:
+    id: disclaimer-title

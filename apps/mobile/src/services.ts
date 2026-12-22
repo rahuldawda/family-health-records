@@ -4,13 +4,14 @@ import { Directory } from 'expo-file-system';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
-import { createBackend, createExportSource, createFamilyApi, createSignExport, offlineLog, type KnownGroup } from '@fhr/core';
+import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, log, offlineLog, type KnownGroup } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
 import type { SafApi } from './export-sink.ts';
 import { fileSystemPort, offlineDir, secureStorePort } from './offline/adapters.ts';
 import { createEmergencyStore, type EmergencyStore } from './offline/emergency-store.ts';
 import { createOfflineLocal } from './offline/offline-local.ts';
 import { createOfflineSession } from './offline/offline-session.ts';
+import { createAckLocal } from './disclaimer/ack-store.ts';
 import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
 import { setSecure } from '../modules/fhr-secure-window/index.ts';
@@ -69,6 +70,21 @@ export const groupStore = {
 
 /** The look and the own profile id an offline cold start needs (security conditions d and e); wiped with the copy. */
 export const offlineLocal = createOfflineLocal(secureStorePort);
+
+/** The disclaimer step (S5-B5): its queued acknowledgement and the memory of a confirmed one, in secure storage; both are removed at every way out of the account (`ackLocal.clear`). */
+export const ackLocal = createAckLocal(secureStorePort);
+export const disclaimerAck = createDisclaimerAck({
+  version: CONSENT_VERSIONS.disclaimer,
+  readQueue: ackLocal.readQueue,
+  writeQueue: ackLocal.writeQueue,
+  removeQueue: ackLocal.removeQueue,
+  localFlag: ackLocal.localFlag,
+  token: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
+  read: (token, account, version) => familyApi.myDisclaimerAcks(token, account, version),
+  send: (token, version) => familyApi.recordDisclaimerAck(token, version),
+  now: () => new Date().toISOString(),
+  log: () => log('disclaimer.ack'),
+});
 
 /** The encrypted offline copy of the emergency cards and the session that starts and ends it (S5-B3). Null when the no-backup folder cannot be found: the app then keeps no offline copy at all (fail closed). */
 export const offlineRuntime: Promise<{ store: EmergencyStore; session: ReturnType<typeof createOfflineSession> } | null> = offlineDir().then(async (dir) => {
