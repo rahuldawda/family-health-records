@@ -18,6 +18,7 @@ const fx21 = () => FX(fxFolder('fx21'));
 const suggestedWord = word('upload.suggested');
 const hasNo = async (page: Page, ids: string[]) => { for (const id of ids) await expect(page.getByTestId(id), id).toHaveCount(0); };
 const reasonOf = (page: Page) => page.getByTestId('upload-save-reason');
+const unmatch = () => db().exec(`update public.documents set sha256 = encode(sha256((id::text || 'a')::bytea), 'hex'), source_sha256 = encode(sha256((id::text || 'b')::bytea), 'hex')`); // S5-A9: a saved copy must not make the next add of the same file a repeat
 
 test.describe('STORY-011 AC-5 AC-6 the date, lab and doctor are suggested, editable, and saved only on Save (Standard)', () => {
   test('STORY-011 AC-5 AC-6 fx01 prefills the date, lab and doctor of expected.json, each with the word Suggested; the person line has none; editing a field removes its word; nothing is saved before Save, and Save stores the edited values', async ({ page }) => {
@@ -337,7 +338,7 @@ test.describe('STORY-011 empty, failed and offline states (Standard)', () => {
 
 test.describe('STORY-011 AC-5 AC-6 AC-7 in Calm', () => {
   test('STORY-011 AC-5 Calm shows the person line with its Change button, the date line with its Suggested word, and Save; no type chip row, no lab, no doctor; and the lab and doctor, never shown, are not saved (TL decision D5)', async ({ page }) => {
-    const w = await seedWorld({ calm: true }); const e = expectedOf('fx01').document;
+    const w = await seedWorld({ calm: true }); const e = expectedOf('fx01').document; await unmatch();
     await reviewOf(page, fx01(), w.patientA);
     await expect(page.getByTestId('upload-person-line')).toHaveText(word('upload.personLine', { name: 'Test Patient A' }));
     await expect(page.getByTestId('upload-person-change')).toBeVisible();

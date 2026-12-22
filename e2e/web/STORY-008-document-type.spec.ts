@@ -2,12 +2,13 @@
 // holds the type they left. The story lists only the mobile flow for AC-3; the design makes the type step identical on web, so this is its web counterpart (plan D3). AC-2 as the person sees it: each non-lab fixture
 // is preselected as the type its expected.json names. UNRUN until the stack is up (needs local Supabase, MinIO and the stand-in). Test ids: docs/design/contracts/S5-A8.md. Words from the catalogue, values from the fixtures.
 import { expect, test } from '@playwright/test';
-import { requireEnv } from './support/app.ts';
+import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { startUpload } from './support/upload.ts';
 import { FX, TYPE_KEYS, expectedOf, failTheSuggester, focusedId, fxFolder, reviewOf, rows, save, saveButton, seedWorld, typeWord, word } from './support/suggestions.ts';
 
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
+const unmatch = () => db().exec(`update public.documents set sha256 = encode(sha256((id::text || 'a')::bytea), 'hex'), source_sha256 = encode(sha256((id::text || 'b')::bytea), 'hex')`); // S5-A9: a saved copy must not make the next add of the same file a repeat
 const suggestedWord = word('upload.suggested');
 
 test.describe('STORY-008 AC-3 the suggested type is preselected, marked, changeable and saved', () => {
@@ -78,7 +79,7 @@ test.describe('STORY-008 AC-3 the suggested type is preselected, marked, changea
     for (const k of TYPE_KEYS) {
       expect(await startUpload(page, FX(fxFolder('fx22')), w.patientA)).toBe('review');
       await page.getByTestId('upload-type-change').click(); await page.getByTestId(`upload-type-option-${k}`).click();
-      await save(page); await page.getByTestId('upload-done').click();
+      await save(page); await page.getByTestId('upload-done').click(); await unmatch();
     }
     await expect.poll(async () => (await rows()).map((r) => r.type)).toEqual(TYPE_KEYS);
   });
