@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { choosablePeople, type FamilyApi, type PersonChoiceController } from '@fhr/core';
+import { choosablePeople, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
 import { navigate, reviewValueIdOf } from '../router.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
-import { useWidth } from '../trends/useSize.ts';
 import { mayAnswer, reviewTarget, useReviewAccess } from './access.ts';
 import { CheckValue } from './CheckValue.tsx';
 import { createPictures } from './pictures.ts';
@@ -11,13 +10,15 @@ import { UnreadableRow } from './UnreadableRow.tsx';
 import { useReviewState, useReviewStore } from './useReview.ts';
 import { ValuesToCheck } from './ValuesToCheck.tsx';
 import { reviewApi } from './api.ts';
+import { LiveStatus } from './Notices.tsx';
 
 const LIST = '/values-to-check';
 
-function useWindowHeight(): number {
-  const [h, setH] = useState(window.innerHeight);
-  useEffect(() => { const on = () => setH(window.innerHeight); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
-  return h;
+/** The window's size, read again whenever it changes, so the wide layout appears when the window widens. */
+function useWindowSize(): { w: number; h: number } {
+  const [s, setS] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => { const on = () => setS({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  return s;
 }
 
 function usePath(): string {
@@ -45,10 +46,14 @@ export function ReviewHost(p: ReviewHostProps) {
 function ReviewBody(p: ReviewHostProps) {
   const store = useReviewStore(p.token);
   const state = useReviewState(store);
+  return <><LiveStatus state={state} /><ReviewScreens {...p} store={store} state={state} /></>;
+}
+
+function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewState }) {
+  const { store, state } = p;
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token);
-  const [, , win] = useWidth<HTMLDivElement>();
-  const winHeight = useWindowHeight();
+  const { w: win, h: winHeight } = useWindowSize();
   const pictures = useMemo(() => createPictures(reviewApi, p.token), [p.token]);
   useEffect(() => () => pictures.dispose(), [pictures]);
   const path = usePath();

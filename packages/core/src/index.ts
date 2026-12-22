@@ -74,5 +74,5 @@ export { offlineLog } from './offline-log.ts';
 export { DISCLAIMER_QUEUE_KEY, agreedOnDate, createDisclaimerAck, flushQueued, needsDisclaimerStep, parseQueued, queueAck } from './disclaimer-ack.ts';
 export type { AckRows, AckSendResult, DisclaimerAck, DisclaimerAckPorts, QueuedAck, StepCheck } from './disclaimer-ack.ts';
 export * from './review/index.ts';
-export { CROP_MARGIN, boxFromStored, cropBox, cropView } from './extraction/crop.ts';
+export { CROP_MARGIN, boxFromStored, cropBox, cropView, firstReadableStep, padHighlight } from './extraction/crop.ts';
 export type { CropView, PageSize } from './extraction/crop.ts';

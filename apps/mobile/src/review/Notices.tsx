@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
@@ -28,6 +29,9 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
   const c = useColors();
   const sc = useScale();
   const s = state.snackbar;
+  const spoken = s ? [snackWords(t, s.kind), s.undo ? t('common.undo') : ''].filter(Boolean).join(' ') : '';
+  // "Marked as matching. Undo" is spoken when it appears (a live region added with its text is not read)
+  useEffect(() => { if (spoken) AccessibilityInfo.announceForAccessibility(spoken); }, [s?.seq, spoken]);
   if (!s) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>

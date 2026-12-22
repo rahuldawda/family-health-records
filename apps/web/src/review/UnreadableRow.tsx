@@ -50,6 +50,7 @@ export function UnreadableRow(p: {
     <>
       <ValueFrame {...p} titleKey="unreadable" title={t('review.unread.title')} backId="review-check-back" titleId="unreadable-title" onPicture={setPic}>
         <p data-testid="unreadable-line">{t('review.unread.line')}</p>
+        <Snack state={p.state} store={p.store} />
         {may ? (
           <>
             <label className="field-label" htmlFor="unreadable-test">{t('review.unread.test')}</label>
@@ -82,7 +83,6 @@ export function UnreadableRow(p: {
         ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
         <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
       </ValueFrame>
-      <Snack state={p.state} store={p.store} />
     </>
   );
 }

@@ -31,3 +31,10 @@ export function Snack({ state, store }: { state: ReviewState; store: ReviewStore
     </div>
   );
 }
+
+/** One lasting status region whose text changes (a region inserted together with its text is not spoken): "Marked as matching. Undo". Lives above the screens, so a new value does not replace it. */
+export function LiveStatus({ state }: { state: ReviewState }) {
+  const { t } = useTranslation();
+  const s = state.snackbar;
+  return <p className="review-sr" role="status" aria-live="polite" aria-atomic="true" data-testid="review-live">{s ? [snackWords(t, s.kind), s.undo ? t('common.undo') : ''].filter(Boolean).join(' ') : ''}</p>;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, log, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, firstReadableStep, log, padHighlight, type ReviewValue } from '@fhr/core';
+import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { type Crop, type Pictures, type WholePage } from './pictures.ts';
@@ -108,12 +109,17 @@ const STEPS = REVIEW_CONFIG.zoomSteps;
 export function CropPicture({ state, alt, onRetry, extra, plain = false }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
+  const [ref, w] = useWidth<HTMLDivElement>();
+  // opens at the first step where the row is at least 32 px tall, not at fit-width
+  const src = state.k === 'ready' ? state.crop.src : '';
+  const open = state.k === 'ready' ? firstReadableStep(w * (state.crop.height / state.crop.width) * state.crop.row.h, STEPS) : 0;
+  useEffect(() => { setStep(open); }, [src, open]); // eslint-disable-line react-hooks/set-state-in-effect
   return (
-    <div className="review-crop-block">
+    <div className="review-crop-block" ref={ref}>
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
         {state.k === 'loading' ? <p role="status" className="review-crop-loading" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
         {state.k === 'ready' ? (
-          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage src={state.crop.src} alt={alt} highlight={plain ? null : state.crop.row} scale={STEPS[step] ?? 1} /></div>
+          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} scale={STEPS[step] ?? 1} /></div>
         ) : null}
         {state.k === 'failed' ? (
           <div className="review-crop-failed">

@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, findNodeHandle, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
+import { focusNode } from '../upload/focus.ts';
 import { ChangeValue } from './ChangeValue.tsx';
 import { ValueFrame } from './Frame.tsx';
 import { SaveNotices, Snack } from './Notices.tsx';
@@ -21,6 +22,9 @@ export function CheckValue(p: CheckProps) {
   const sc = useScale();
   const [pic, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [changing, setChanging] = useState(false);
+  const noRef = useRef<ComponentRef<typeof View>>(null);
+  // closing the sheet without a save returns TalkBack focus to "No, change it"
+  const closeSheet = () => { setChanging(false); setTimeout(() => focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, noRef.current), 0); };
   const may = p.canAnswer && p.state.problem !== 'refused';
   const loading = pic === 'loading';
   const blocked = !p.online || p.state.saving || loading;
@@ -29,7 +33,7 @@ export function CheckValue(p: CheckProps) {
     <View>
       <Snack state={p.state} store={p.store} />
       <Button kind="primary" testID="review-yes" label={t('review.check.matches')} disabled={blocked} onPress={act(() => p.store.answer('matches'))} />
-      <Button kind="outlined" testID="review-no" label={t('review.check.changeIt')} disabled={blocked} onPress={act(() => setChanging(true))} />
+      <View ref={noRef} collapsable={false}><Button kind="outlined" testID="review-no" label={t('review.check.changeIt')} disabled={blocked} onPress={act(() => setChanging(true))} /></View>
       <MoreMenu disabled={blocked} onNotResult={() => p.store.answer('notResult')} onSkip={() => p.store.skip()} />
     </View>
   ) : <Snack state={p.state} store={p.store} />;
@@ -45,7 +49,7 @@ export function CheckValue(p: CheckProps) {
         ) : <Body testID="review-readonly" muted>{t('review.onlyThese', { name: p.forName })}</Body>}
         <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
       </ValueFrame>
-      {changing ? <ChangeValue state={p.state} store={p.store} value={p.value} online={p.online} onClose={() => setChanging(false)} /> : null}
+      {changing ? <ChangeValue state={p.state} store={p.store} value={p.value} online={p.online} onClose={closeSheet} /> : null}
     </>
   );
 }
