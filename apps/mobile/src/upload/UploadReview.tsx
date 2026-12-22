@@ -1,43 +1,181 @@
-// UP-7 Check before saving (STORY-006 AC4, AC10, STORY-007 AC7): the same ids and keys as the web. Save and Cancel are pinned after the scroll content. Save is disabled through accessibilityState (never the `disabled` prop), so it
-// stays focusable and says why: offline, the sentence of the phone is read with it and shown directly above it.
-import { View } from 'react-native';
+// UP-7 Check before saving (STORY-006 AC4, AC10, STORY-007 AC7; S5-A8 STORY-008 AC3, STORY-011 AC5 to AC7): the same ids and keys as the web. Save and Cancel are pinned after the scroll content. Save is disabled through accessibilityState
+// (never the `disabled` prop), so it stays focusable and says why: offline, the sentence of the phone is read with it and shown directly above it; one more line names the first thing missing.
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, findNodeHandle, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { UploadPreview } from '@fhr/core';
+import { formatDate } from '@fhr/i18n';
+import { parseTypedDate, type UploadPreview } from '@fhr/core';
+import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
+import { focusNode } from './focus.ts';
 import { sizePair, type SizeText } from './sizes.ts';
-import { Banner, Body, Button, Title, type Scale } from '../kit.tsx';
+import { Banner, Body, Button, Chip, Heading, Title, useColors, useScale, type Scale } from '../kit.tsx';
+import { CalmDateSheet, FText, PeopleSheet, ReviewField, TypeRows, TypeSheet, useDateError, useTypeWord } from './ReviewParts.tsx';
+import { bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from './reviewForm.ts';
+import type { UploadPerson } from './UploadPersonScreen.tsx';
 
 export type UploadResult = Pick<UploadPreview, 'kind' | 'beforeBytes' | 'afterBytes' | 'keptPages' | 'removedPages'> & { hasText?: boolean };
-export interface UploadReviewProps { person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: Scale; onSave: () => void; onCancel: () => void }
+export interface UploadReviewProps {
+  person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: Scale; onSave: (values?: ReviewValues) => void; onCancel: () => void;
+  /** S5-A8: what the suggesters found. Without it the screen is the plain "Check before saving" of S5-A7. */
+  suggestions?: SuggestionInput;
+  /** The people the user may add for, the person chosen on UP-2, and the one a member is limited to (null for owner and caregiver). */
+  people?: UploadPerson[]; personId?: string; onlyId?: string | null;
+  /** The types in the order of the core list. */
+  types?: readonly string[];
+  /** Today as 'YYYY-MM-DD' in India. */
+  today?: string;
+}
 
 export function useSize() {
   const { t } = useTranslation();
   return (s: SizeText) => (s.unit === 'mb' ? t('upload.sizeMb', { n: s.n }) : t('upload.sizeKb', { n: s.n }));
 }
 
+const DEFAULT_TYPES = ['lab_report', 'prescription', 'imaging_report', 'discharge_summary', 'consultation_note', 'vaccination', 'bill', 'insurance_policy', 'other'] as const;
+const rawOf = (d: ReviewForm['date']): string => (d.day === '' && d.month === '' && d.year === '' ? '' : `${d.day} ${d.month} ${d.year}`);
+
 export function UploadReview(p: UploadReviewProps) {
   const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
   const size = useSize();
+  const word = useTypeWord();
+  const dateMessage = useDateError();
+  const calm = p.look === 'calm';
   const off = !p.online || p.saving;
   const [before, after] = sizePair(p.result.beforeBytes, p.result.afterBytes);
   const r = p.result;
-  return (
-    <UploadFrame
-      look={p.look}
-      footer={<>
-        {!p.online ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
-        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off} hint={!p.online ? t('upload.offlineSavePhone') : undefined} onPress={() => { if (!off) p.onSave(); }} />
-        <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
-      </>}
-    >
-      <Title focus testID="upload-review-title">{t('upload.readyTitle')}</Title>
-      <Body testID="upload-person-line">{t('upload.personLine', { name: p.person })}</Body>
+  const suggest = p.suggestions !== undefined && p.people !== undefined && p.personId !== undefined;
+  const today = p.today ?? '9999-12-31';
+  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today) : null));
+  const [raw, setRaw] = useState(() => (form ? rawOf(form.date) : ''));
+  const [sheet, setSheet] = useState<null | 'type' | 'people' | 'date'>(null);
+  const [touched, setTouched] = useState(false);
+  const refs = useRef<Record<string, unknown>>({});
+  const next = useRef<string | null>(null);
+  const [announce, setAnnounce] = useState('');
+
+  useEffect(() => {
+    const id = next.current; if (!id) return;
+    next.current = null;
+    focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, refs.current[id]);
+  });
+
+  const reason = form ? firstReason(form, today) : null;
+  const blocked = reason !== null;
+  const personName = (id: string) => p.people?.find((x) => x.id === id)?.name ?? '';
+  const who = form ? personName(form.personId) : p.person;
+  const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : null;
+  const issueOf = (text: string) => dateIssue(parseTypedDate(text), today);
+  const issue = form ? dateIssue(form.date, today) : null;
+  const edit = (f: ReviewForm) => setForm(f);
+
+  const pickPerson = (id: string) => {
+    if (!form) return;
+    const nextForm = withPerson(form, id);
+    const changed = id !== form.personId;
+    if (changed) edit(nextForm);
+    const opens = changed && bannerOpen(nextForm);
+    setAnnounce(opens ? t('upload.nameMismatch', { named: personName(nextForm.namedId!), chosen: personName(id) }) : '');
+    next.current = opens ? 'banner' : 'person';
+    setSheet(null);
+  };
+  const typeWord = (k: string | null) => word(k);
+  const suggested = t('upload.suggested');
+
+  const banner = form && bannerOpen(form) ? (
+    <View testID="upload-name-banner" style={{ backgroundColor: c.primaryContainer, borderRadius: radius.md, padding: space[4], marginBottom: space[4] }}>
+      <View style={{ flexDirection: 'row' }}>
+        <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onPrimaryContainer, marginRight: space[2] }]}>{t('common.iconInfo')}</Text>
+        <Text ref={(n) => { refs.current.banner = n; }} accessible testID="upload-name-text" style={[sc.body, { flex: 1, color: c.onPrimaryContainer }]}>{t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who })}</Text>
+      </View>
+      <Button kind="primary" testID="upload-name-keep" label={t('upload.nameKeep', { chosen: who })} onPress={() => { edit({ ...form, keptNamed: true }); setAnnounce(''); next.current = 'kept'; }} />
+      <Button kind="outlined" testID="upload-name-change" label={t('upload.nameChange')} onPress={() => setSheet('people')} />
+    </View>
+  ) : form && bannerKept(form) ? (
+    <FText testID="upload-name-kept" focusRef={(n) => { refs.current.kept = n; }}>{t('upload.nameKept', { chosen: who })}</FText>
+  ) : null;
+
+  const dateBlank = form !== null && rawOf(form.date) === '';
+  const calmDate = form ? (
+    <View>
+      {dateBlank
+        ? <><Body testID="upload-date-line">{t('upload.date.notFound')}</Body><Button kind="outlined" testID="upload-date-choose" label={t('upload.date.choose')} onPress={() => setSheet('date')} /></>
+        : <><Body testID="upload-date-line">{t('upload.date.calmLine', { date: formatDate(valuesOf(form, today).docDate ?? '') })}</Body>{form.dateSuggested ? <Chip testID="upload-date-suggested">{suggested}</Chip> : null}<Button kind="outlined" testID="upload-date-change" label={t('upload.date.change')} onPress={() => setSheet('date')} /></>}
+    </View>
+  ) : null;
+
+  const lines = (
+    <>
       {r.kind === 'made_smaller' ? <Body testID="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</Body> : null}
       {r.kind === 'not_optimised' ? <View><Body testID="upload-not-optimised">{t('upload.notOptimised')}</Body></View> : null}
       {r.kind === 'photo' ? <><Body testID="upload-photos-as-is">{t('upload.photosAsIs')}</Body><Body testID="upload-no-ocr" muted>{t('upload.noOcrYet')}</Body></> : null}
       {r.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.removedPages', { count: r.removedPages })}</Body> : null}
       {r.kind !== 'photo' ? <Body testID="upload-kept-pages">{t('upload.readyPages', { count: r.keptPages })}</Body> : null}
+    </>
+  );
+
+  const describedBy = [!p.online ? t('upload.offlineSavePhone') : null, reasonText].filter(Boolean).join('. ') || undefined;
+  return (
+    <UploadFrame
+      look={p.look}
+      footer={<>
+        {!p.online ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
+        {reasonText ? <Body testID="upload-save-reason" muted>{reasonText}</Body> : null}
+        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off || blocked} hint={describedBy} onPress={() => { if (off) return; if (blocked) { setTouched(true); return; } p.onSave(form ? valuesOf(form, today) : undefined); }} />
+        <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
+      </>}
+    >
+      <Title focus testID="upload-review-title">{t('upload.readyTitle')}</Title>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Text ref={(n) => { refs.current.person = n; }} accessible testID="upload-person-line" style={[sc.body, { color: c.onSurface, marginRight: space[3] }]}>{t('upload.personLine', { name: who })}</Text>
+        {form ? <Button kind="outlined" testID="upload-person-change" label={t('upload.personChange')} hint={t('upload.personChangeLabel')} onPress={() => setSheet('people')} /> : null}
+      </View>
+      {form && !calm ? (
+        <>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('upload.type.label')}>
+            <Body>{t('upload.type.label')}</Body>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+              <Text testID="upload-type-chip" accessibilityHint={form.typeSuggested ? t('upload.suggestedHelp') : undefined} style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }]}>{typeWord(form.typeKey)}</Text>
+              {form.typeSuggested ? <Chip testID="upload-type-suggested">{suggested}</Chip> : null}
+            </View>
+            {form.typeSuggested ? <Body testID="upload-type-help" muted>{t('upload.suggestedHelp')}</Body> : null}
+            <Button kind="outlined" testID="upload-type-change" label={t('upload.type.change')} onPress={() => setSheet('type')} />
+          </View>
+          <View testID="upload-suggest">
+            <Heading>{t('upload.suggestTitle')}</Heading>
+            <ReviewField label={t('upload.date.legend')} value={raw} testID="upload-date" suggestedId="upload-date-suggested" suggestedWord={form.dateSuggested ? suggested : null} keyboardType="numeric" invalid={touched && issue !== null}
+              onChangeText={(v) => { setRaw(v); edit(withDate(form, parseTypedDate(v))); }} onBlur={() => setTouched(true)} />
+            <Body muted>{t('upload.date.hint')}</Body>
+            {touched && issue ? <Body testID="upload-date-error">{dateMessage(issue)}</Body> : null}
+            <ReviewField label={t('upload.lab')} value={form.lab} testID="upload-lab" suggestedId="upload-lab-suggested" suggestedWord={form.labSuggested ? suggested : null} maxLength={200} onChangeText={(v) => edit(withLab(form, v))} />
+            <ReviewField label={t('upload.doctor')} value={form.doctor} testID="upload-doctor" suggestedId="upload-doctor-suggested" suggestedWord={form.doctorSuggested ? suggested : null} maxLength={200} onChangeText={(v) => edit(withDoctor(form, v))} />
+          </View>
+          {banner}
+          {lines}
+        </>
+      ) : null}
+      {form && calm ? (
+        <>
+          {banner}
+          {form.askType ? (
+            <View testID="upload-type-question" accessibilityRole="radiogroup">
+              <Heading>{t('upload.type.question')}</Heading>
+              <TypeRows types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onPick={(k) => edit(withType(form, k))} />
+              {form.typeSuggested ? <Chip testID="upload-type-suggested">{suggested}</Chip> : null}
+            </View>
+          ) : null}
+          {calmDate}
+          {lines}
+        </>
+      ) : null}
+      {!form ? lines : null}
+      <View accessibilityLiveRegion="polite" importantForAccessibility="yes"><Text style={{ height: 0, opacity: 0 }}>{announce}</Text></View>
       {p.failed ? <Banner error testID="upload-save-failed">{t('upload.saveFailed')}</Banner> : null}
+      {form && sheet === 'type' ? <TypeSheet types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { edit(withType(form, k)); setSheet(null); }} /> : null}
+      {form && sheet === 'people' ? <PeopleSheet people={p.people ?? []} onlyId={p.onlyId ?? null} current={form.personId} onClose={() => setSheet(null)} onPick={pickPerson} /> : null}
+      {form && sheet === 'date' ? <CalmDateSheet raw={raw} issueOf={issueOf} onClose={() => setSheet(null)} onDone={(v) => { setRaw(v); edit(withDate(form, parseTypedDate(v))); setSheet(null); }} /> : null}
     </UploadFrame>
   );
 }
