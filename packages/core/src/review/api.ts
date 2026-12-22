@@ -6,7 +6,8 @@ import type { AnswerBody, ServerAnswer } from './answer.ts';
 import type { ReviewDoc, ReviewValue, ValueStatus } from './types.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_DOCS = 200;
+const CHUNK = 80;
+const MAX_DOCS = 1000;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
 const numOrNull = (v: unknown): number | null => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : Number.NaN; return Number.isFinite(n) ? n : null; };
@@ -26,6 +27,7 @@ export function toReviewValue(x: unknown): ReviewValue | null {
 }
 
 export type LoadResult = { ok: true; values: ReviewValue[]; docs: ReviewDoc[] } | { ok: false; code: 'offline' | 'failed' };
+export type CountsResult = { ok: true; waiting: number; checked: number } | { ok: false; code: 'offline' | 'failed' };
 export type ReadValueResult = { ok: true; waiting: boolean } | { ok: false; code: 'offline' | 'failed' };
 export type SignResult = { ok: true; url: string } | { ok: false; code: 'not_found' | 'rate_limited' | 'offline' | 'failed' };
 
@@ -44,6 +46,17 @@ export function createReviewApi(o: BackendOptions) {
     return res.ok && Array.isArray(json) ? json.filter(isRecord) : 'failed';
   }
 
+  /** The live reports among `ids`, asked in chunks so no address grows long. */
+  async function liveDocs(token: string, ids: string[], columns: string): Promise<Array<Record<string, unknown>> | 'offline' | 'failed'> {
+    const out: Array<Record<string, unknown>> = [];
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const part = await get(token, `documents?select=${columns}&id=in.(${ids.slice(i, i + CHUNK).join(',')})&status=eq.ready&deleted_at=is.null`);
+      if (typeof part === 'string') return part;
+      out.push(...part);
+    }
+    return out;
+  }
+
   return {
     /** The person's values waiting to be checked (full rows), the number checked per report (ids and status only), and the reports they belong to. Filters by profile and status only. */
     async load(token: string, profileId: string): Promise<LoadResult> {
@@ -55,10 +68,25 @@ export function createReviewApi(o: BackendOptions) {
       const values = [...pending, ...checked].map(toReviewValue).filter((v): v is ReviewValue => v !== null);
       const ids = [...new Set(values.map((v) => v.documentId).filter((d): d is string => d !== null && UUID.test(d)))].slice(0, MAX_DOCS);
       if (ids.length === 0) return { ok: true, values: [], docs: [] };
-      const docRows = await get(token, `documents?select=id,status,deleted_at,doc_date,created_at&id=in.(${ids.join(',')})&status=eq.ready&deleted_at=is.null`);
+      const docRows = await liveDocs(token, ids, 'id,status,deleted_at,doc_date,created_at');
       if (typeof docRows === 'string') return { ok: false, code: docRows };
       const docs: ReviewDoc[] = docRows.filter((d) => typeof d.id === 'string').map((d) => ({ id: d.id as string, status: typeof d.status === 'string' ? d.status : '', deletedAt: strOrNull(d.deleted_at), docDate: strOrNull(d.doc_date), createdAt: typeof d.created_at === 'string' ? d.created_at : '' }));
       return { ok: true, values, docs };
+    },
+
+    /** The Home card's two numbers: values waiting and values checked, of live reports only. Ids and statuses only; the request names the person and the statuses, nothing else. */
+    async counts(token: string, profileId: string): Promise<CountsResult> {
+      if (!UUID.test(profileId)) return { ok: false, code: 'failed' };
+      const rows = await get(token, `lab_values?select=id,document_id,verification_status&profile_id=eq.${profileId}&verification_status=in.(pending,confirmed,rejected)&document_id=not.is.null&order=id`);
+      if (typeof rows === 'string') return { ok: false, code: rows };
+      const ids = [...new Set(rows.map((r) => r.document_id).filter((d): d is string => typeof d === 'string' && UUID.test(d)))].slice(0, MAX_DOCS);
+      if (ids.length === 0) return { ok: true, waiting: 0, checked: 0 };
+      const docs = await liveDocs(token, ids, 'id');
+      if (typeof docs === 'string') return { ok: false, code: docs };
+      const live = new Set(docs.map((d) => d.id));
+      let waiting = 0; let checked = 0;
+      for (const r of rows) { if (!live.has(r.document_id)) continue; if (r.verification_status === 'pending') waiting++; else checked++; }
+      return { ok: true, waiting, checked };
     },
 
     /** One value again, by id: is it still waiting, in a report that is still live? (after a 42501). */

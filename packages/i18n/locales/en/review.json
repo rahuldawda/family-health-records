@@ -1,1 +1,117 @@
-{}
+{
+  "review": {
+    "title": "Values to check",
+    "loading": "Loading values to check...",
+    "offline": "Needs a connection",
+    "offlineLine": "Connect to the internet, then try again.",
+    "offlineSave": "Needs a connection to save your answer.",
+    "size_one": "{{count}} value to check in {{reports}}",
+    "size_other": "{{count}} values to check in {{reports}}",
+    "reportCount_one": "{{count}} report",
+    "reportCount_other": "{{count}} reports",
+    "person": "For {{name}}",
+    "explain": "You look at one value at a time, next to a picture of your paper. You can stop whenever you like and carry on later; the app remembers where you are.",
+    "onlyThese": "Only the owner, a caregiver or {{name}} can check these",
+    "skipped_one": "{{count}} skipped",
+    "skipped_other": "{{count}} skipped",
+    "skippedLine": "You skipped these. They are still waiting.",
+    "unreadable_one": "{{count}} row could not be read",
+    "unreadable_other": "{{count}} rows could not be read",
+    "progress": "{{checked}} checked, {{left}} left",
+    "start": "Start checking",
+    "carryOn": "Carry on checking",
+    "list": "Reports with values to check",
+    "listReport": "Report",
+    "listChecked": "Checked",
+    "report": {
+      "title": "Lab report, {{date}}",
+      "undated": "Lab report",
+      "progress": "{{checked}} of {{total}} checked"
+    },
+    "done": {
+      "title": "All done.",
+      "line": "Your checked values are on your charts.",
+      "trends": "See Trends",
+      "close": "Done",
+      "matches": "Marked as matching.",
+      "removed": "Removed from your values.",
+      "changed": "Value changed."
+    },
+    "card": {
+      "title": "Values to check",
+      "count_one": "{{count}} value to check",
+      "count_other": "{{count}} values to check",
+      "check": "Check them"
+    },
+    "check": {
+      "title": "Check this value",
+      "valueOf": "Value {{n}} of {{total}} in this report.",
+      "left": "{{count}} left in all.",
+      "report": "{{report}}, {{name}}",
+      "question": "Does this match the paper?",
+      "matches": "Yes, it matches",
+      "changeIt": "No, change it"
+    },
+    "more": "More",
+    "notResult": "Not a test result",
+    "skip": "Skip for now",
+    "skipToButtons": "Skip to the buttons",
+    "ai": "Suggested by on-device AI - please check",
+    "crop": {
+      "label": "Row from the paper",
+      "alt": "Row from the paper: {{text}}",
+      "bigger": "Bigger",
+      "smaller": "Smaller",
+      "loading": "Loading the picture...",
+      "loadingReason": "Loading",
+      "failed": "We could not show the picture",
+      "paper": "Check against your paper"
+    },
+    "page": {
+      "alt": "Page {{n}} of the lab report, {{date}}",
+      "altUndated": "Page {{n}} of the lab report",
+      "region": "Page {{n}} of {{total}} of the report",
+      "prev": "Previous page",
+      "next": "Next page"
+    },
+    "read": {
+      "rangeBetween": "Report range {{low}} to {{high}} {{unit}}",
+      "rangeText": "Report range {{text}}",
+      "label": "{{test}} {{value}} {{unit}}, {{status}}, report range {{range}}, unverified",
+      "labelNoRange": "{{test}} {{value}} {{unit}}, {{status}}, unverified",
+      "rangeValue": "{{low}} to {{high}}"
+    },
+    "saving": "Saving...",
+    "saveFailed": "We could not save. Your answer is kept. Try again.",
+    "lastFailed": "We could not save your last answer. It is still waiting.",
+    "gone": "This value is not waiting any more.",
+    "refused": "You can't change this person's records",
+    "limit": "You have made many changes in the last hour. Try again later.",
+    "change": {
+      "title": "Change this value",
+      "value": "Value",
+      "unit": "Unit",
+      "hint": "Type what is printed on your paper.",
+      "number": "Enter a number",
+      "unitMismatch": "This unit does not fit {{test}}",
+      "test": "Choose the test first",
+      "save": "Save"
+    },
+    "unread": {
+      "title": "Unreadable row",
+      "line": "We could not read this row. You can type it in.",
+      "test": "Test name",
+      "save": "Save value",
+      "skip": "Skip",
+      "noMatch": "No test matches what you typed."
+    },
+    "rest": {
+      "title": "Lab report, {{date}}: done",
+      "titleUndated": "Lab report: done",
+      "count": "{{checked}} of {{total}} values checked.",
+      "next": "Next: {{report}}. {{count}} values.",
+      "carryOn": "Carry on",
+      "stop": "Stop for now"
+    }
+  }
+}

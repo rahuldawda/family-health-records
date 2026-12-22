@@ -5,6 +5,7 @@ import { CalmTab } from './CalmTab.tsx';
 import { PersonBar, PersonLoadState } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { TrendsPage } from './trends/TrendsPage.tsx';
+import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
 export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null>; tab: CalmTabName; online: boolean; addReport?: ReactNode; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController }) {
@@ -32,13 +33,13 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
   if (p.tab === 'trends') {
     return (
       <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="button" /> : undefined}>
-        <TrendsPage look="calm" choice={p.choice} token={getToken} online={p.online} addReport={p.addReport} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} />
+        <TrendsPage look="calm" family={p.api} choice={p.choice} token={getToken} online={p.online} addReport={p.addReport} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} />
       </CalmShell>
     );
   }
   return (
     <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice && p.tab !== undefined ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="button" /> : undefined}>
-      <CalmTab tab={p.tab} addReport={p.addReport} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online} /> : undefined} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+      <CalmTab tab={p.tab} review={<ValuesToCheckSlot look="calm" choice={p.choice} token={getToken} online={p.online} family={p.api} />} addReport={p.addReport} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online} /> : undefined} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
     </CalmShell>
   );
 }

@@ -25,7 +25,7 @@ export interface ReviewState {
   currentId: string | null;
   progress: Progress | null;
   /** VR-5: the report just finished and the next one. */
-  rest: { doneId: string; nextId: string } | null;
+  rest: { doneId: string; doneDate: string | null; nextId: string; checked: number; total: number } | null;
   snackbar: { kind: SnackKind; valueId: string; undo: boolean; seq: number } | null;
   saving: boolean;
   /** What the open value shows after an answer that was not saved or not wanted. */
@@ -36,6 +36,8 @@ export interface ReviewState {
   focusSeq: number;
   /** This visit's number of answers (VR-1 says "Carry on checking" once something has been checked). */
   answered: number;
+  /** The report date of each report read, by report id (for the report line). */
+  docDates: Record<string, string | null>;
 }
 
 export interface ReviewDeps {
@@ -51,7 +53,7 @@ export interface ReviewDeps {
 }
 
 const EMPTY_QUEUE: Queue = { reports: [], items: [], counts: { waiting: 0, checked: 0, reports: 0, unreadable: 0 } };
-const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, answered: 0 });
+const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, answered: 0, docDates: {} });
 
 interface Held { accountId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
 
@@ -130,7 +132,7 @@ export function createReview(deps: ReviewDeps) {
     if (mine !== ticket) return;
     if (!r.ok) { code(REVIEW_LOAD_FAILED_CODE); set({ status: r.code === 'offline' ? 'offline' : 'error' }); return; }
     values = r.values; docs = r.docs;
-    apply({ status: 'ready', view: 'list', currentId: null });
+    apply({ status: 'ready', view: 'list', currentId: null, docDates: Object.fromEntries(r.docs.map((d) => [d.id, d.docDate])) });
   }
   const retry = (): Promise<void> => (state.personId ? load(state.personId) : Promise.resolve());
 
@@ -154,7 +156,13 @@ export function createReview(deps: ReviewDeps) {
     const sameReport = fresh.find((v) => v.documentId === doneDoc);
     if (sameReport) { openValue(sameReport); return; }
     const other = fresh[0];
-    if (other && doneDoc) { apply({ view: 'rest', currentId: null, rest: { doneId: doneDoc, nextId: other.documentId as string }, problem: null, saving: false, focusSeq: state.focusSeq + 1 }); return; }
+    if (other && doneDoc) {
+      const doneTotal = values.filter((v) => v.documentId === doneDoc && (v.status === 'confirmed' || v.status === 'rejected')).length;
+      const q = state.queue;
+      const rest = { doneId: doneDoc, doneDate: docs.find((d) => d.id === doneDoc)?.docDate ?? null, nextId: other.documentId as string, checked: q.reports.reduce((n, r) => n + r.checked, 0) + doneTotal, total: q.reports.reduce((n, r) => n + r.total, 0) + doneTotal };
+      apply({ view: 'rest', currentId: null, rest, problem: null, saving: false, focusSeq: state.focusSeq + 1 });
+      return;
+    }
     apply({ view: 'list', currentId: null, rest: null, problem: null, saving: false });
   }
   const carryOn = (): void => { const next = state.rest?.nextId; start(next); };

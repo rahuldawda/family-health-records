@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
+import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { reviewApi } from './api.ts';
+import { mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
+
+type Counts = { personId: string; waiting: number; checked: number } | 'failed' | null;
+
+/** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
+export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi }) {
+  const { t } = useTranslation();
+  const pc = useOptionalPersonChoice(p.choice);
+  const role = useReviewAccess(p.family, p.token, !!p.family);
+  const personId = p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null;
+  const [counts, setCounts] = useState<Counts>(null);
+  const [again, setAgain] = useState(0);
+  const getToken = p.token;
+  useEffect(() => {
+    if (!personId || !p.online) return;
+    let live = true;
+    void (async () => {
+      const token = await getToken();
+      const r = token ? await reviewApi.counts(token, personId) : null;
+      if (!live) return;
+      if (r && r.ok) setCounts({ personId, waiting: r.waiting, checked: r.checked });
+      else { log('review_load_failed'); setCounts('failed'); }
+    })().catch(() => { if (live) setCounts('failed'); });
+    return () => { live = false; };
+  }, [personId, getToken, p.online, again]);
+  if (!personId || role === 'loading' || role === null || !mayAnswer(personId)) return null;
+  if (counts === 'failed') {
+    return (
+      <section className="review-card" data-testid="review-card" aria-labelledby="review-card-title">
+        <h2 id="review-card-title" data-testid="review-card-title">{t('review.card.title')}</h2>
+        <div role="alert" data-testid="review-card-error"><p>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-card-retry" onClick={() => { setCounts(null); setAgain((n) => n + 1); }}>{t('common.tryAgain')}</button></div>
+      </section>
+    );
+  }
+  if (!counts || counts.personId !== personId || counts.waiting < 1 || counts.checked < 1) return null;
+  return (
+    <section className="review-card" data-testid="review-card" aria-labelledby="review-card-title">
+      <h2 id="review-card-title" data-testid="review-card-title">{t('review.card.title')}</h2>
+      <p data-testid="review-card-count">{t('review.card.count', { count: counts.waiting })}</p>
+      <button type="button" className="btn btn-outlined" data-testid="review-card-check" onClick={() => openValuesToCheck(personId)}>{t('review.card.check')}</button>
+    </section>
+  );
+}
