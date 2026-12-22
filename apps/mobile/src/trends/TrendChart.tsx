@@ -168,12 +168,6 @@ export function TrendChart(p: TrendChartProps) {
         </View>
       ) : (
         <View testID={`trend-chart-${p.n}`} accessible={false} accessibilityLabel={summary}>
-          {scrolls ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginVertical: space[2] }}>
-              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.earlier')} onPress={() => move(-1)} testID={`trend-earlier-${p.n}`} /></View>
-              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.later')} onPress={() => move(1)} testID={`trend-later-${p.n}`} /></View>
-            </View>
-          ) : null}
           <View style={{ flexDirection: 'row' }}>
             <Svg width={axisW} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {layout.axis.ticks.map((tk) => <SvgText key={tk.value} x={axisW - 4} y={tk.y + sizes.text / 3} textAnchor="end" fontSize={sizes.text} fill={text}>{String(tk.value)}</SvgText>)}
@@ -247,6 +241,12 @@ export function TrendChart(p: TrendChartProps) {
               </View>
             </ScrollView>
           </View>
+          {scrolls ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginVertical: space[2] }}>
+              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.earlier')} onPress={() => move(-1)} testID={`trend-earlier-${p.n}`} /></View>
+              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.later')} onPress={() => move(1)} testID={`trend-later-${p.n}`} /></View>
+            </View>
+          ) : null}
           {selLabel ? <Text testID={`trend-band-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{selLabel}</Text> : null}
           {changed ? <Text testID={`trend-band-changed-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</Text> : null}
         </View>

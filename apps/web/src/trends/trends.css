@@ -65,7 +65,7 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 .trend-point:focus-visible .trend-marker { stroke: var(--color-primary); stroke-width: 3px; }
 .trend-point:focus-visible .trend-hit { stroke: var(--color-primary); stroke-width: 3px; stroke-dasharray: 2 3; }
 .trend-stack { fill: transparent; cursor: pointer; }
-.trend-tooltip { position: absolute; z-index: 2; max-width: 20rem; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.trend-tooltip { pointer-events: none; position: absolute; z-index: 2; max-width: 20rem; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .trend-legend { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-2) 0; }
 .trend-legend-entry { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-1) var(--space-3); text-align: start; font: inherit; color: var(--color-on-surface); background: transparent; border: 1px solid var(--color-outline); border-radius: var(--radius-md); cursor: pointer; }
 .trend-legend-entry[aria-pressed='true'] { background: var(--color-primary-container); color: var(--color-on-primary-container); border-color: var(--color-primary); font-weight: 700; }

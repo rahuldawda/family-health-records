@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { AddTest } from './AddTest.tsx';
@@ -42,6 +42,7 @@ export function TrendScreen(p: TrendScreenProps) {
     const r = await read(markers);
     if (!r.ok) { setData({ k: r.code === 'offline' || !online ? 'offline' : 'error' }); return; }
     const own = r.rows.filter((x) => x.profile_id === personId);
+    if (own.length !== r.rows.length) log('trends_foreign_row');
     setData({ k: 'ready', series: buildSeries(own), rows: own });
   }, [read, markers, personId, online]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
@@ -50,7 +51,7 @@ export function TrendScreen(p: TrendScreenProps) {
   return (
     <div>
       <button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle testId="trend-title">{title}</PageTitle>
+      <PageTitle testId="trend-title" docTitle={t('trends.title')}>{title}</PageTitle>
       {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}
       {data.k === 'loading' ? <p role="status" data-testid="trend-loading">{t('trends.loading')}</p> : null}
       {data.k === 'error' || data.k === 'offline' ? (

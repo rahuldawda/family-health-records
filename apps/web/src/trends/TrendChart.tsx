@@ -217,12 +217,6 @@ export function TrendChart(p: TrendChartProps) {
             </div>
           ) : (
             <>
-              {scrolls ? (
-                <div className="trend-moves">
-                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-earlier-${p.n}`} onClick={() => move(-1)}>{t('trends.chart.earlier')}</button>
-                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-later-${p.n}`} onClick={() => move(1)}>{t('trends.chart.later')}</button>
-                </div>
-              ) : null}
               <div className="trend-chart" data-testid={`trend-chart-${p.n}`} role="group" aria-labelledby={`trend-summary-${p.n}`} onMouseLeave={() => setTip(null)}>
                 <div className="trend-plot">
                   <svg className="trend-axis" width={axisWidth} height={height} aria-hidden="true" focusable="false">
@@ -285,11 +279,17 @@ export function TrendChart(p: TrendChartProps) {
                           ))}
                         </g>
                       </svg>
-                      {tipPoint ? <div className="trend-tooltip" role="tooltip" data-testid="trend-tooltip" style={{ left: Math.min(tipPoint.x + pad + 12, Math.max(0, fullWidth - 220)), top: Math.max(0, tipPoint.y + sizes.marker + 4) }}>{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
+                      {tipPoint ? <div className="trend-tooltip" role="tooltip" data-testid="trend-tooltip" style={{ left: Math.max(0, Math.min(tipPoint.x + pad - 110, fullWidth - 230)), top: tipPoint.y > height / 2 ? Math.max(0, tipPoint.y - sizes.hit / 2 - 84) : tipPoint.y + sizes.hit / 2 + 4 }}>{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
                     </div>
                   </div>
                 </div>
               </div>
+              {scrolls ? (
+                <div className="trend-moves">
+                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-earlier-${p.n}`} onClick={() => move(-1)}>{t('trends.chart.earlier')}</button>
+                  <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-later-${p.n}`} onClick={() => move(1)}>{t('trends.chart.later')}</button>
+                </div>
+              ) : null}
               {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{selLabel}</p> : null}
               {changed ? <p className="note" data-testid={`trend-band-changed-${p.n}`}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</p> : null}
             </>
