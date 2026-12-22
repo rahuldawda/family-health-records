@@ -117,13 +117,13 @@ export function chartsOfPreset(key: PresetKey, series: readonly Series[]): Chart
 export const presetsWithResults = (series: readonly Series[], calm: boolean): PresetKey[] =>
   presetKeysFor(calm).filter((k) => PRESETS[k].some((code) => series.some((s) => s.markerCode === code && s.points.length > 0)));
 
-export interface AddOption { code: string; name: string; reason: 'different_unit' | null; hasResults: boolean }
-/** The tests the "Add a test" sheet lists: those with results for this person, not already on the chart; another unit is listed with its reason (never hidden). */
+export interface AddOption { code: string; name: string; reason: 'different_unit' | null; hasResults: boolean; /** Already a series of this chart: listed as chosen, and cannot be added twice. */ onChart: boolean }
+/** The tests the "Add a test" sheet lists: those with results for this person; one already on the chart is listed as chosen; another unit is listed with its reason (never hidden). */
 export function addOptions(chart: Chart, series: readonly Series[], query = ''): AddOption[] {
   const q = foldText(query);
   return series
-    .filter((s) => s.points.length > 0 && !chart.series.some((c) => c.markerCode === s.markerCode) && (q === '' || matchesQuery(s.markerCode, q)))
-    .map((s) => ({ code: s.markerCode, name: markerName(s.markerCode), reason: chart.unit !== null && chart.unit !== s.unit ? ('different_unit' as const) : null, hasResults: true }))
+    .filter((s) => s.points.length > 0 && (q === '' || matchesQuery(s.markerCode, q)))
+    .map((s) => { const onChart = chart.series.some((c) => c.markerCode === s.markerCode); return { code: s.markerCode, name: markerName(s.markerCode), reason: !onChart && chart.unit !== null && chart.unit !== s.unit ? ('different_unit' as const) : null, hasResults: true, onChart }; })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

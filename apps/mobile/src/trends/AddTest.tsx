@@ -39,14 +39,15 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
           <ScrollView style={{ maxHeight: 320 }}>
             {options.length === 0 ? <Text testID="trend-add-empty" style={body}>{t('trends.add.empty')}</Text> : options.map((o) => {
               const disabled = o.reason === 'different_unit';
+              const picked = o.onChart || chosen === o.code;
               const label = disabled ? [o.name, reason].join('. ') : o.name;
               return (
                 <Pressable
-                  key={o.code} testID={`trend-add-row-${o.code}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !disabled && chosen === o.code, disabled }}
-                  onPress={() => { if (disabled) { setRefused(o.code); setChosen(null); } else { setRefused(null); setChosen(o.code); } }}
-                  style={{ minHeight: 56, justifyContent: 'center', paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant, backgroundColor: chosen === o.code ? c.primaryContainer : 'transparent' }}
+                  key={o.code} testID={`trend-add-row-${o.code}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !disabled && picked, disabled }}
+                  onPress={() => { if (disabled) { setRefused(o.code); setChosen(null); } else if (!o.onChart && !full) { setRefused(null); setChosen(o.code); } }}
+                  style={{ minHeight: 56, justifyContent: 'center', paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant, backgroundColor: picked ? c.primaryContainer : 'transparent' }}
                 >
-                  <Text style={{ ...body, color: disabled ? c.onSurfaceVariant : c.onSurface, fontWeight: chosen === o.code ? '700' : '400' }}>{chosen === o.code ? [tick, o.name].join(' ') : o.name}</Text>
+                  <Text style={{ ...body, color: disabled ? c.onSurfaceVariant : c.onSurface, fontWeight: picked ? '700' : '400' }}>{picked ? [tick, o.name].join(' ') : o.name}</Text>
                   {disabled ? <Text testID={`trend-add-reason-${o.code}`} style={{ ...body, color: c.onSurfaceVariant }}>{reason}</Text> : null}
                 </Pressable>
               );

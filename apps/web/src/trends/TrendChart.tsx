@@ -226,7 +226,7 @@ export function TrendChart(p: TrendChartProps) {
                     {layout.axis.ticks.map((tk) => <text key={tk.value} className="trend-text" x={axisWidth - 4} y={tk.y} textAnchor="end" dominantBaseline="middle" fontSize={sizes.text}>{tk.value}</text>)}
                   </svg>
                   <div className="trend-scroll-wrap">
-                    <div className="trend-scroll" ref={scrollRef} data-testid={`trend-scroll-${p.n}`} {...(scrolls ? { role: 'region', 'aria-label': t('trends.chart.scroll'), tabIndex: 0 } : {})}>
+                    <div className="trend-scroll" ref={scrollRef} {...(scrolls ? { 'data-testid': `trend-scroll-${p.n}`, role: 'region', 'aria-label': t('trends.chart.scroll'), tabIndex: 0 } : {})}>
                       <svg ref={svgRef} className="trend-svg" width={fullWidth} height={height} viewBox={`0 0 ${fullWidth} ${height}`} focusable="false">
                         <g transform={`translate(${pad} 0)`}>
                           {layout.axis.ticks.map((tk) => <line key={tk.value} className="trend-grid" x1={-pad} x2={layout.scrollWidth + pad} y1={tk.y} y2={tk.y} />)}

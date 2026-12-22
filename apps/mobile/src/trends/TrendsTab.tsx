@@ -75,7 +75,7 @@ export function TrendsTab(p: TrendsTabProps) {
         {!waitingPanel && p.emptyKind === 'read' ? <Body testID="trends-empty-read">{t('trends.emptyRead')}</Body> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>
-            <Body testID="trends-empty">{t('calm.tab.noResults')}</Body>
+            <Body testID="trends-empty">{t('calm.tab.noReports')}</Body>
             {p.addReport ? <View testID="trends-empty-add">{p.addReport}</View> : null}
           </>
         ) : null}

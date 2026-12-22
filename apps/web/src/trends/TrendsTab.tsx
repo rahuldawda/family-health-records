@@ -67,7 +67,7 @@ export function TrendsTab(p: TrendsTabProps) {
         {!waitingPanel && p.emptyKind === 'read' ? <p data-testid="trends-empty-read">{t('trends.emptyRead')}</p> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>
-            <p data-testid="trends-empty">{t('calm.tab.noResults')}</p>
+            <p data-testid="trends-empty">{t('calm.tab.noReports')}</p>
             {p.addReport ? <div data-testid="trends-empty-add">{p.addReport}</div> : null}
           </>
         ) : null}

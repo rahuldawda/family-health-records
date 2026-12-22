@@ -8,7 +8,7 @@
 /* TR-1 */
 .trends-presets { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0; }
 .trends-preset { min-height: 72px; width: auto; }
-.trends-presets--calm .trends-preset { min-height: 96px; flex: 1 1 14rem; font-size: var(--type-calm-label-size); }
+html[data-ui-mode='calm'] .trends-preset { min-height: 96px; flex: 1 1 14rem; font-size: var(--type-calm-label-size); }
 .trends-search { width: 100%; max-width: 32rem; box-sizing: border-box; min-height: 56px; }
 .trends-more { margin-top: var(--space-3); min-height: 72px; width: auto; }
 .trends-group { margin: var(--space-4) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); }
@@ -57,7 +57,7 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 .trend-noRange .trend-solid { fill: var(--color-status-no-range); }
 .trend-noRange .trend-hollow { stroke: var(--color-status-no-range); }
 .trend-badge { fill: var(--color-status-source-deleted); }
-.trend-shape { fill: transparent; font-size: 1px; pointer-events: none; }
+.trend-shape { display: none; }
 .trend-norange { font-size: var(--type-body-size); }
 .trend-point:focus-visible .trend-marker { stroke: var(--color-primary); stroke-width: 3px; }
 .trend-point:focus-visible .trend-hit { stroke: var(--color-primary); stroke-width: 3px; stroke-dasharray: 2 3; }

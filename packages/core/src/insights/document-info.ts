@@ -3,6 +3,8 @@
 import type { BackendOptions } from '../backend-api.ts';
 
 export interface DocumentInfo { id: string; docDate: string | null; lab: string | null }
+/** How many live reports each person has: the family's rows, counted here (no profile id in the address; the caller's own rights apply). Values waiting to be checked cannot be counted this way: that read needs a backend function (S5-B7 report). */
+export type CountsResult = { ok: true; reports: Record<string, number> } | { ok: false; code: 'offline' | 'failed' };
 export type DocumentInfoResult = { ok: true; docs: DocumentInfo[] } | { ok: false; code: 'offline' | 'failed' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,7 +16,27 @@ export function createDocumentInfoApi(o: BackendOptions) {
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
   const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  async function rows(accessToken: string, path: string): Promise<Array<Record<string, unknown>> | 'offline' | 'failed'> {
+    let res: Response;
+    try {
+      res = await doFetch(`${base}/rest/v1/${path}`, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` } });
+    } catch { return 'offline'; }
+    let json: unknown = null;
+    try { json = await res.json(); } catch { /* an empty body */ }
+    return res.ok && Array.isArray(json) ? json.filter(isRecord) : 'failed';
+  }
+  const count = (list: Array<Record<string, unknown>>): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const r of list) if (typeof r.profile_id === 'string') out[r.profile_id] = (out[r.profile_id] ?? 0) + 1;
+    return out;
+  };
   return {
+    /** The states of the Trends tab before any value is checked: no reports yet, or reports saved (NAVIGATION 11.4). */
+    async counts(accessToken: string): Promise<CountsResult> {
+      const d = await rows(accessToken, 'documents?select=profile_id&deleted_at=is.null');
+      if (typeof d === 'string') return { ok: false, code: d };
+      return { ok: true, reports: count(d) };
+    },
     async documentInfo(accessToken: string, documentIds: readonly string[]): Promise<DocumentInfoResult> {
       const ids = [...new Set(documentIds.filter((x) => UUID.test(x)))].slice(0, MAX_IDS);
       if (ids.length === 0) return { ok: true, docs: [] };

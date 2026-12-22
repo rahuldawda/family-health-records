@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { addSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { PRESETS, addSeries, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { AddTest } from './AddTest.tsx';
@@ -12,7 +12,11 @@ import { useWidth } from './useSize.ts';
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
 export interface TrendScreenProps {
-  plan: TrendPlan; series: Series[]; rows: ChartRow[]; personId: string;
+  plan: TrendPlan;
+  /** Every test of the person with results (from the tab): what "Add a test" offers. */
+  series: Series[]; rows: ChartRow[]; personId: string;
+  /** One read of the values of these tests for this person (`rpc/chart_values` by POST). */
+  read: (markers: string[]) => Promise<ChartReadResult>;
   /** "For Ravi" (own person: "For Asha (you)"); null with one person. The summary line starts with the name only then. */
   person: { name: string; isYou: boolean } | null;
   calm: boolean; online: boolean; wide: boolean;
@@ -25,10 +29,45 @@ export interface TrendScreenProps {
   onSee?: (p: PointInfo) => void;
 }
 
-/** TR-2 (and TR-3 and TR-4 from it): one chart per unit, with the summary, legend, key, band label, the table alternative and the footer last. */
+type Loaded = { k: 'loading' } | { k: 'error' } | { k: 'offline' } | { k: 'ready'; series: Series[]; rows: ChartRow[] };
+
+/** TR-2 (and TR-3 and TR-4 from it): the chart of one test or one preset, read for this person only; the footer is last. A failed or offline read says so and offers "Try again"; a drawn chart stays. */
 export function TrendScreen(p: TrendScreenProps) {
   const { t } = useTranslation();
-  const initial = useMemo<Chart[]>(() => (p.plan.kind === 'preset' ? chartsOfPreset(p.plan.key, p.series) : [chartOfTest(p.plan.code, p.series)].filter((c): c is Chart => c !== null)), [p.plan, p.series]);
+  const [data, setData] = useState<Loaded>({ k: 'loading' });
+  const markers = useMemo(() => (p.plan.kind === 'preset' ? PRESETS[p.plan.key].filter((c) => p.series.some((s) => s.markerCode === c)) : [p.plan.code]), [p.plan, p.series]);
+  const { read, personId, online } = p;
+  const run = useCallback(async () => {
+    setData({ k: 'loading' });
+    const r = await read(markers);
+    if (!r.ok) { setData({ k: r.code === 'offline' || !online ? 'offline' : 'error' }); return; }
+    const own = r.rows.filter((x) => x.profile_id === personId);
+    setData({ k: 'ready', series: buildSeries(own), rows: own });
+  }, [read, markers, personId, online]);
+  useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
+  const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
+  const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
+  return (
+    <div>
+      <button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
+      <PageTitle testId="trend-title">{title}</PageTitle>
+      {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}
+      {data.k === 'loading' ? <p role="status" data-testid="trend-loading">{t('trends.loading')}</p> : null}
+      {data.k === 'error' || data.k === 'offline' ? (
+        <div>
+          <p data-testid={data.k === 'offline' ? 'trend-offline' : 'trend-error'} role={data.k === 'offline' ? undefined : 'alert'}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
+          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={() => void run()}>{t('common.tryAgain')}</button>
+        </div>
+      ) : null}
+      {data.k === 'ready' ? <TrendCharts {...p} title={title} fresh={data.series} freshRows={data.rows} /> : null}
+      <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
+    </div>
+  );
+}
+
+function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; freshRows: ChartRow[] }) {
+  const { t } = useTranslation();
+  const initial = useMemo<Chart[]>(() => (p.plan.kind === 'preset' ? chartsOfPreset(p.plan.key, p.fresh) : [chartOfTest(p.plan.code, p.fresh)].filter((c): c is Chart => c !== null)), [p.plan, p.fresh]);
   const [charts, setCharts] = useState<Chart[]>(initial);
   const [table, setTable] = useState<Record<number, boolean>>({});
   const [details, setDetails] = useState<{ ids: string[]; n: number; focusId: string } | null>(null);
@@ -37,11 +76,10 @@ export function TrendScreen(p: TrendScreenProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [docs, setDocs] = useState<Record<string, DocumentInfo>>({});
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>();
-  const byId = useMemo(() => rowsById(p.rows), [p.rows]);
+  const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
   // the charts follow the data when it is read again (Try again)
-  const current = useMemo(() => charts.map((c) => ({ ...c, series: c.series.map((s) => p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series]);
-  const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
-  const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
+  const current = useMemo(() => charts.map((c) => ({ ...c, series: c.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series]);
+  const title = p.title;
   const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const c of current) for (const s of c.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
   const pointOf = (id: string) => current.flatMap((c) => c.series).flatMap((s) => s.points).find((x) => x.id === id);
   const cardOf = (id: string): DetailCard | null => {
@@ -71,9 +109,6 @@ export function TrendScreen(p: TrendScreenProps) {
 
   return (
     <div ref={boxRef}>
-      <button type="button" className="btn btn-outlined btn-back trend-back" data-testid="trend-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle testId="trend-title">{title}</PageTitle>
-      {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}
       {current.length === 0 ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
@@ -95,7 +130,7 @@ export function TrendScreen(p: TrendScreenProps) {
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
               actions={n === 1 ? (p.calm
                 ? <button type="button" className="btn btn-outlined" data-testid="trend-more" onClick={() => setMoreOpen(true)}>{t('trends.chart.moreMenu')}</button>
-                : <button type="button" className="btn btn-outlined" data-testid="trend-add" onClick={() => setAddOpen(true)}>{t('trends.chart.add')}</button>) : null}
+                : <button type="button" className="btn btn-outlined" data-testid="trend-add" aria-disabled={p.online ? undefined : 'true'} onClick={() => { if (p.online) setAddOpen(true); }}>{p.online ? t('trends.chart.add') : t('trends.offline')}</button>) : null}
             />
             {p.waiting && p.waiting.count > 0 ? <p className="trend-waiting" data-testid={`trend-waiting-${n}`}>{t('trends.chart.waitingMore', { count: p.waiting.count })}</p> : null}
             {cards.length > 0 && !wideDetails ? <PointDetails cards={cards} calm={p.calm} online={p.online} onClose={closeDetails} onSee={see} /> : null}
@@ -103,7 +138,6 @@ export function TrendScreen(p: TrendScreenProps) {
         );
       })}
       {p.waiting && p.waiting.count > 0 && current.length === 0 ? <p data-testid="trend-waiting-1">{t('trends.chart.waitingOnly', { count: p.waiting.count, test: title })}</p> : null}
-      <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
       {addOpen && current[0] ? <AddTest chart={current[0]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
       {moreOpen ? (
         <dialog className="trend-add-sheet" data-testid="trend-more-sheet" ref={(d) => { if (d && !d.open) d.showModal(); }} aria-label={t('trends.chart.moreMenu')} onCancel={(e) => { e.preventDefault(); setMoreOpen(false); }}>

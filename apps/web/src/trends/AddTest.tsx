@@ -46,12 +46,13 @@ export function AddTest(p: AddTestProps) {
         <ul className="trend-add-list">
           {options.map((o) => {
             const disabled = o.reason === 'different_unit';
+            const pressed = o.onChart || chosen === o.code;
             return (
               <li key={o.code}>
                 <button
-                  type="button" className="trend-add-row" data-testid={`trend-add-row-${o.code}`} aria-pressed={disabled ? undefined : chosen === o.code}
+                  type="button" className="trend-add-row" data-testid={`trend-add-row-${o.code}`} aria-pressed={disabled ? undefined : pressed}
                   aria-disabled={disabled ? 'true' : undefined}
-                  onClick={() => { if (disabled) { setRefused(o.code); setChosen(null); } else { setRefused(null); setChosen(o.code); } }}
+                  onClick={() => { if (disabled) { setRefused(o.code); setChosen(null); } else if (!o.onChart && !full) { setRefused(null); setChosen(o.code); } }}
                 >
                   <span>{o.name}</span>
                   {disabled ? <span className="note" data-testid={`trend-add-reason-${o.code}`}>{t('trends.add.differentUnit')}</span> : null}

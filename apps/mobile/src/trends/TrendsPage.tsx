@@ -63,17 +63,34 @@ export function TrendsPage(p: TrendsPageProps) {
   const go = (n: Nav) => setStack((s) => [...s, n]);
   const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
   const [query, setQuery] = useState('');
+  // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
+  const [counts, setCounts] = useState<{ personId: string; reports: number } | 'failed' | null>(null);
   // system Back goes one step up inside Trends before it leaves the tab
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (stack.length > 1) { back(); return true; } return false; });
     return () => sub.remove();
   }, [stack.length]);
 
+  const readyFor = st.status === 'ready' ? st.personId : null;
+  useEffect(() => {
+    if (!readyFor) return;
+    let live = true;
+    void (async () => {
+      const tk = await getToken();
+      const r = tk ? await documentApi.counts(tk) : null;
+      if (!live) return;
+      setCounts(r && r.ok ? { personId: readyFor, reports: r.reports[readyFor] ?? 0 } : 'failed');
+    })();
+    return () => { live = false; };
+  }, [readyFor, getToken]);
   const stale = st.status !== 'idle' && st.personId !== personId;
   const status: 'ready' | 'loading' | 'error' | 'offline' = !personId || stale || st.status === 'idle' || st.status === 'loading'
     ? (!p.online && (st.status === 'idle' || stale) && personId ? 'offline' : 'loading')
     : st.status === 'error' ? (st.code === 'offline' || !p.online ? 'offline' : 'error') : 'ready';
   const data = st.status === 'ready' && !stale ? st : null;
+  const mine = counts && counts !== 'failed' && counts.personId === data?.personId ? counts : null;
+  // an empty tab waits for the counts (so "No reports yet" is never shown while values wait)
+  const countsPending = !!data && data.series.length === 0 && counts === null || (!!data && data.series.length === 0 && counts !== 'failed' && counts !== null && counts.personId !== data.personId);
   const people = pc?.status === 'ready' ? pc.people : [];
   const several = showPersonButton(people) && choosablePeople(people).length >= 2;
   const me = people.find((x) => x.id === personId);
@@ -97,13 +114,13 @@ export function TrendsPage(p: TrendsPageProps) {
     return wrap(
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} onBack={back} onSee={p.onSee} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
+        online={p.online} onBack={back} onSee={p.onSee} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code } }])}
       />,
     );
   }
   const list = (() => {
-    if (status === 'loading') return <Body testID="trends-loading" live>{t('trends.loading')}</Body>;
+    if (status === 'loading' || countsPending) return <Body testID="trends-loading" live>{t('trends.loading')}</Body>;
     if (status === 'error' || status === 'offline') {
       return (
         <View>
@@ -116,7 +133,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting} emptyKind={p.emptyKind ?? 'none'} addReport={p.addReport}
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
       />
     );
