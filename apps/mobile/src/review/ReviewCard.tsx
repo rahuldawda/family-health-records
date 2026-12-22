@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
+import { radius, space } from '@fhr/ui';
+import { Banner, Button, useColors, useScale } from '../kit.tsx';
+import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
+import { reviewApi } from './api.ts';
+
+type Counts = { personId: string; waiting: number; checked: number } | 'failed' | null;
+
+/** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
+export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const pc = useOptionalPersonChoice(p.choice);
+  const role = useReviewAccess(p.family, p.token, !!p.family);
+  const personId = p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null;
+  const [counts, setCounts] = useState<Counts>(null);
+  const [again, setAgain] = useState(0);
+  const getToken = p.token;
+  useEffect(() => {
+    if (!personId || !p.online) return;
+    let live = true;
+    void (async () => {
+      const token = await getToken();
+      const r = token ? await reviewApi.counts(token, personId) : null;
+      if (!live) return;
+      if (r && r.ok) setCounts({ personId, waiting: r.waiting, checked: r.checked });
+      else { log('review_load_failed'); setCounts('failed'); }
+    })().catch(() => { if (live) setCounts('failed'); });
+    return () => { live = false; };
+  }, [personId, getToken, p.online, again]);
+  if (!personId || role === 'loading' || role === null || !mayAnswer(personId)) return null;
+  const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
+  if (counts === 'failed') {
+    return (
+      <View testID="review-card" accessibilityRole="summary" style={frame}>
+        <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('review.card.title')}</Text>
+        <View testID="review-card-error"><Banner error>{t('common.loadFailed')}</Banner></View>
+        <Button kind="outlined" testID="review-card-retry" label={t('common.tryAgain')} onPress={() => { setCounts(null); setAgain((n) => n + 1); }} />
+      </View>
+    );
+  }
+  if (!counts || counts.personId !== personId || counts.waiting < 1 || counts.checked < 1) return null;
+  return (
+    <View testID="review-card" accessibilityRole="summary" style={frame}>
+      <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface, marginTop: 0 }]}>{t('review.card.title')}</Text>
+      <Text testID="review-card-count" style={[sc.body, { color: c.onSurface }]}>{t('review.card.count', { count: counts.waiting })}</Text>
+      <Button kind="outlined" testID="review-card-check" label={t('review.card.check')} onPress={() => openValuesToCheck(personId)} />
+    </View>
+  );
+}
