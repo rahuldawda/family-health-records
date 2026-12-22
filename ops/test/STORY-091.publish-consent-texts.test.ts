@@ -96,10 +96,10 @@ describe('STORY-091 publish-consent-texts: what must be true before a text is pu
     expect(() => connectionFrom({}, none)).toThrow(/not set/);
     expect(() => connectionFrom({ SUPABASE_DB_URL: 'mysql://x' }, none)).toThrow(/not a postgres URL/);
     let err = '';
-    try { connectionFrom({ SUPABASE_DB_URL: 'postgresql://postgres:s3cretPW@db.example.supabase.co:5432/postgres' }, none); } catch (e) { err = (e as Error).message; }
+    try { connectionFrom({ SUPABASE_DB_URL: 'postgresql://postgres:pw1234@db.example.supabase.co:5432/postgres' }, none); } catch (e) { err = (e as Error).message; }
     expect(err).toMatch(/verified TLS/);
-    expect(err).not.toMatch(/s3cretPW|example\.supabase/);
-    expect(connectionFrom({ SUPABASE_DB_URL: 'postgresql://postgres:s3cretPW@db.example.supabase.co:5432/postgres?sslmode=verify-full' }, none)).toMatchObject({ host: 'db.example.supabase.co', ssl: { rejectUnauthorized: true } });
+    expect(err).not.toMatch(/pw1234|example\.supabase/);
+    expect(connectionFrom({ SUPABASE_DB_URL: 'postgresql://postgres:pw1234@db.example.supabase.co:5432/postgres?sslmode=verify-full' }, none)).toMatchObject({ host: 'db.example.supabase.co', ssl: { rejectUnauthorized: true } });
     expect(connectionFrom({ SUPABASE_DB_URL: 'postgresql://a:b@db.example.supabase.co/postgres', SUPABASE_DB_CA_FILE: '/x/ca.pem' }, () => 'PEM').ssl).toEqual({ rejectUnauthorized: true, ca: 'PEM' });
     expect(() => connectionFrom({ SUPABASE_DB_URL: 'postgresql://a:b@db.example.supabase.co/postgres', SUPABASE_DB_CA_FILE: '/x' }, () => { throw new Error('enoent'); })).toThrow(/could not be read/);
     expect(connectionFrom({ SUPABASE_DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' }, none).ssl).toBeUndefined();
@@ -138,10 +138,10 @@ describe('STORY-091 publish-consent-texts: this repository', () => {
     expect(run('--apply', '--kinds', 'family_visibility').status).not.toBe(0);
     const bogus = run('--kinds', 'bogus');
     expect(bogus.status).toBe(2);
-    const tls = spawnSync('node', [script, '--kinds', 'family_visibility,disclaimer'], { cwd: repo, encoding: 'utf8', env: { PATH: process.env.PATH ?? '', SUPABASE_DB_URL: 'postgresql://postgres:s3cretPW@db.example.supabase.co:5432/postgres' } });
+    const tls = spawnSync('node', [script, '--kinds', 'family_visibility,disclaimer'], { cwd: repo, encoding: 'utf8', env: { PATH: process.env.PATH ?? '', SUPABASE_DB_URL: 'postgresql://postgres:pw1234@db.example.supabase.co:5432/postgres' } });
     if (dirty()) return;
     expect(tls.status).toBe(2);
-    expect(tls.stdout + tls.stderr).not.toMatch(/s3cretPW|example\.supabase/);
+    expect(tls.stdout + tls.stderr).not.toMatch(/pw1234|example\.supabase/);
     expect(tls.stderr).toMatch(/verified TLS/);
   });
 });
