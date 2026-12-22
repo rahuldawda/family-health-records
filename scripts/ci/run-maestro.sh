@@ -492,6 +492,39 @@ print_selfcheck_codes() {
   rm -f "${f}"
 }
 
+# S5-B5 DS-16: a file shared into the app while the disclaimer step is due waits behind the step, and the upload opens with it after "I understand"; the shared file is not copied to shared storage meanwhile.
+# adb flags (Android Developers, "Android Debug Bridge", https://developer.android.com/tools/adb, "Specification for intent arguments", read 21 Dec 2026): `-a action`, `-t mime_type`, `-n component`
+# (an explicit intent, `package/.Activity`), `--eu extra_key extra_uri_value` ("Add URI data as a key-value pair") and `--grant-read-uri-permission` (FLAG_GRANT_READ_URI_PERMISSION). UNVERIFIED on the emulator:
+# that the shell may grant the MediaStore content URI to the app, and that the app has a SEND handler (checked in the APK's manifest first: without one the step is skipped with a notice).
+ds16_share_while_step_due() {
+  local bt manifest id uri before after rc=0
+  bt="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2> /dev/null | sort -V | tail -n 1 || true)"
+  manifest="$("${bt:+${bt}/}aapt2" dump xmltree "${APK_PATH}" --file AndroidManifest.xml 2> /dev/null || true)"
+  if ! grep -q 'android.intent.action.SEND' <<< "${manifest}"; then
+    echo "::notice title=DS-16 skipped::the app's manifest declares no android.intent.action.SEND handler yet (the share intake, UP-10), so there is nothing to share to."
+    return 0
+  fi
+  node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged || return 1
+  adb push fixtures/reports/fx01-lipid-single-column-digital/report.pdf /sdcard/Download/fhr-ds16-share.pdf > /dev/null
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/fhr-ds16-share.pdf" > /dev/null 2>&1 || true
+  adb shell content call --uri content://media/external_primary/file --method scan_volume --arg external_primary > /dev/null 2>&1 || true
+  sleep 3
+  id="$(adb shell content query --uri content://media/external/downloads --projection _id --where "_display_name='fhr-ds16-share.pdf'" 2> /dev/null | tr -d '\r' | sed -n 's/.*_id=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+  if [ -z "${id}" ]; then echo "::error title=DS-16::the pushed file is not in the media index, so there is no content URI to share"; return 1; fi
+  uri="content://media/external/downloads/${id}"
+  before="$(adb shell find /sdcard -type f 2> /dev/null | tr -d '\r' | sort)"
+  run_flow "STORY-090-disclaimer-share-wait" || return 1
+  adb shell am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM "${uri}" --grant-read-uri-permission -n "${APP_ID}/.MainActivity" || rc=1
+  sleep 3
+  after="$(adb shell find /sdcard -type f 2> /dev/null | tr -d '\r' | sort)"
+  if [ "${before}" != "${after}" ]; then echo "::error title=DS-16 leak::files appeared in shared storage after the share (names below)"; diff <(printf '%s\n' "${before}") <(printf '%s\n' "${after}") | grep '^[<>]' | head -n 10; rc=1; fi
+  run_flow "STORY-090-disclaimer-share-continue" || rc=1
+  after="$(adb shell find /sdcard -type f 2> /dev/null | tr -d '\r' | sort)"
+  if [ "${before}" != "${after}" ]; then echo "::error title=DS-16 leak::files appeared in shared storage after the upload opened (names below)"; diff <(printf '%s\n' "${before}") <(printf '%s\n' "${after}") | grep '^[<>]' | head -n 10; rc=1; fi
+  adb shell rm /sdcard/Download/fhr-ds16-share.pdf > /dev/null 2>&1 || true
+  return "${rc}"
+}
+
 relaunch() {
   adb shell am force-stop "${APP_ID}" || true
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
@@ -538,6 +571,8 @@ if [ "${MODE}" = "english" ]; then
   adb logcat -c
   run_flow "STORY-096-error-boundary"
   logcat_proof
+  # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
+  ds16_share_while_step_due || exit 1
   s5b3_checks
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
   # offline in the middle, so flight mode is switched off again afterwards whatever the result.
