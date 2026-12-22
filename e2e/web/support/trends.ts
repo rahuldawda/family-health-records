@@ -116,7 +116,7 @@ export const yearLabels = (page: Page, n = 1): Promise<number[]> =>
     .map((e) => ({ y: Number((e.textContent ?? '').trim()), x: e.getBoundingClientRect().left })).sort((a, b) => a.x - b.x).map((e) => e.y));
 export const legendEntries = (page: Page, n = 1): Locator => page.getByTestId(`trend-legend-${n}`).locator('[data-testid^="trend-legend-' + n + '-"]');
 /** The contract's point sentence at the end of an accessible name that may start with the test name. */
-export const SENTENCE = /(\d{1,2} [A-Z][a-z]{2} \d{4}), ([0-9.,]+) ([a-z][a-z ]*?), (High|Low|In range|No range on report)(, report range (?:under|over)? ?[0-9.]+(?: to [0-9.]+)?)?(, unverified)?(, source deleted)?$/;
+export const SENTENCE = /(\d{1,2} [A-Z][a-z]{2} \d{4}), ([0-9.,]+) ([a-z][a-z ]*?), (High|Low|In range|No range on report)(, report range (?:under|over)? ?[0-9.]+(?: to [0-9.]+)?(?: [A-Za-z%µ/]+ as printed(?:, about [0-9.]+(?: to [0-9.]+)? [A-Za-z%µ/]+)?)?)?(, unverified)?(, source deleted)?$/;
 export const sentenceOf = (name: string): RegExpMatchArray => {
   const m = SENTENCE.exec(name);
   if (!m) throw new Error(`not a point sentence: ${name.replace(/[0-9]/g, '#')}`);
