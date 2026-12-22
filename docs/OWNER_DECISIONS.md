@@ -81,3 +81,19 @@ Details, reasons and alternatives are in docs/DISCOVERY_SUMMARY.md (D1-D21).
 | OD-023 | Sizes before a look is chosen | Option B: every screen shown before a person has chosen a look (sign-in, invites, first-join consent, family setup FS-1, lock screen until CM-1 exists) uses the Standard scale (body 18 sp, 56 dp main buttons). The Calm scale (22 sp, 64 dp) applies only once Calm is chosen at setup. Owner: "the fonts and buttons are bigger than really required"; no standard requires the larger sizes. Options A keep, C Standard text with 64 dp buttons (design-manager's recommendation) and D a "Larger text" switch were not chosen. Supersedes the design-manager's Calm-for-everyone approval and design review B5 (docs/design/reviews/slice-2-build.md) |
 | OD-024 | Android design screenshots in CI | Only on request (PR label `design-screenshots`, or a manual run with `design_screens` ticked) and in the nightly run; not on every push (docs/CI.md) |
 | OD-025 | Joining rate limits | `prepare-invite` and `invite-preview` allow 30 an hour per network address (was 10 and 20), because relatives often join from one Wi-Fi or a mobile carrier's shared address; 10 an hour per Google account (`prepare-invite`) and per invite token (`invite-preview`) stay as the abuse controls. Owner: "Raise it to 30" |
+
+## Decided 22 Dec 2026 (v1 scope)
+Owner, 22 Dec 2026 (spelling tidied): "my primary goal is to build an app where I can easily visualize years worth of lab test
+results in timeseries format... follow best practices and security guardrails and make it look like a professional app from the
+go, but I am willing to compromise on features in v1." Then: "Doctor mode can definitely wait. PDF reports is good enough for v1.
+While I test the prod version with my family, you can build the scan part. Auto-accept is fine if the app is confident of what it
+has read. If there is doubt (accuracy floor), manual confirmation remains."
+
+The scope below is the team lead's proposal, which the owner agreed. PR names and the full list are in
+docs/stories/SLICE5_6_PLAN.md, "v1 scope (22 Dec 2026)". No story's acceptance criteria change; only the release a PR ships in.
+
+| ID | Decision | Choice |
+| --- | --- | --- |
+| OD-026 | v1 scope | **v1 (the MVP release):** everything merged by 22 Dec 2026, plus the PRs in flight: S5-A7, S5-A8, S5-A9, S5-A11 "Values to check", S5-B4 to S5-B9 and the auto-accept floors (OD-027); S5-A10 is merged. Input in v1 is digital PDF reports only: photos and scans are stored but not read. Quality and security bars are unchanged. **v1.1:** S5-B10 (the report page, "See on report"); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1 with the family; S6-A2 to S6-A6; S6-B1 and S6-B2 (Doctor Mode); S6-B3 to S6-B5 (search, filters, trash); slice 7 as already planned (SLICE5_6_PLAN.md TL-2). Moves two 19 Dec items from the MVP to v1.1 without changing them: Doctor Mode (the "Doctor Mode" row and OD-004) and Gemini Nano (the "On-device AI" row) |
+| OD-027 | Auto-accept floors (closes SLICE5_6_PLAN.md O1, option A) | Values the app is confident about are auto-accepted, using floors set from the golden-run evidence (docs/architecture/DOCUMENT_PIPELINE.md 9.5) and only ever raised (OD-006). Doubtful values, below the floor, still go to manual confirmation. The floor numbers and their evidence come in the floors PR; none is fixed here |
+| OD-028 | Recompressing scans (SLICE5_6_PLAN.md O2) | Stays B: no recompression of scans, page removal only |

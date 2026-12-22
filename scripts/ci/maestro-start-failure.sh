@@ -38,3 +38,23 @@ maestro_never_started() {
   if [ -z "${body}" ]; then return 0; fi # no text inside: no reason
   [ -n "${fg}" ] && ! grep -q 'dev\.fhr\.app' <<< "${fg}" # a reason in the text, but our app was not in front
 }
+
+# maestro_driver_lost <junit-xml> <maestro-log>: exit 0 ("the connection between Maestro and the device was lost, retry once") only when ALL hold:
+#   1. <maestro-log> (this attempt's maestro.log; a missing or unreadable file is "no") holds the Maestro-to-driver transport failure: the gRPC status
+#      `io.grpc.StatusRuntimeException: UNAVAILABLE` AND an adb transport error as its cause, `Command failed (tcp:<port>): closed` (job 157401862000, flow
+#      STORY-058, 243 ms) or `Command failed (host:transport:<serial>): device offline` (job 157362276136, STORY-095). Both come from dadb/adb, below
+#      anything a flow asserts;
+#   2. the JUnit failure text, if there is any, does not read like a flow assertion (`Assertion is false`, `Element not found`, `No visible element`,
+#      `Text matching`, `not visible`, `Unable to launch`): a flow that failed on its own terms is never retried. No JUnit file is fine (the transport died
+#      before a report was written).
+# Unclear means no retry. run_flow retries at most once per flow and at most MAESTRO_DRIVER_LOST_MAX (default 3) times per job, counts each in
+# start-retries.txt and in the "Maestro driver connection lost" annotation (read by scripts/ci/flake-ledger.mjs), so it is never silent.
+# Self-test: scripts/ci/test-maestro-start-failure.sh.
+maestro_driver_lost() {
+  local xml="$1" log="${2:-}"
+  [ -n "${log}" ] && [ -r "${log}" ] || return 1
+  grep -qE 'io\.grpc\.StatusRuntimeException: UNAVAILABLE' "${log}" || return 1
+  grep -qE 'Command failed \((tcp:[0-9]+|host:transport:[^)]*)\): (closed|device offline)' "${log}" || return 1
+  if [ -r "${xml}" ] && tr '\r\n' '  ' < "${xml}" | grep -qE 'Assertion is false|Element not found|No visible element|Text matching|not visible|Unable to launch'; then return 1; fi
+  return 0
+}

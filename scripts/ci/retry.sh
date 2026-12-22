@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # One classified retry for an external dependency (docs/CI.md, "Retries"). Never for a test.
-#   usage: retry.sh --label <name> [--class network|registry] [--delay <s>] -- <command...>
+#   usage: retry.sh --label <name> [--class network|registry] [--delay <s>] [--attempt-timeout <s>] -- <command...>
 # Runs the command. If it fails AND its output matches the class's transient-error patterns, waits --delay (default 15 s) and runs it ONCE
 # more. Any other failure, and a failure of the second try, is returned as it is (same exit code). A retry that happens is counted:
 #   - a workflow annotation  "::warning title=fhr-flake::label=<l> class=<c> ..."  (read by scripts/ci/flake-ledger.mjs)
 #   - a line in $FHR_LEDGER_FILE (default $RUNNER_TEMP/fhr-flake.jsonl, else /tmp) with the label, class and a short sanitised form of the match
 #     (no URL, no query string, at most 48 characters).
+# --attempt-timeout <s>: each try runs under timeout(1) (SIGTERM, then SIGKILL after 10 s). A try that is killed for running out of time counts as a transient
+# failure of class network (label and "attempt timeout" go to the annotation and the ledger), for a download that stalls on a mirror (job 157358420458: an apt
+# fetch hung for 3 minutes and the whole step timed out at 8). Use it only where a healthy run is many times shorter than the limit.
 # Output is passed through unchanged. The patterns are about the network and the registries, not about what a tool is asked to do.
 set -uo pipefail
-label=""; class="network"; delay="${RETRY_DELAY:-15}"
+label=""; class="network"; delay="${RETRY_DELAY:-15}"; attempt_timeout=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --label) label="$2"; shift 2 ;;
     --class) class="$2"; shift 2 ;;
     --delay) delay="$2"; shift 2 ;;
+    --attempt-timeout) attempt_timeout="$2"; shift 2 ;;
     --) shift; break ;;
     *) echo "retry.sh: unknown option $1" >&2; exit 2 ;;
   esac
@@ -25,11 +29,15 @@ case "${class}" in
   registry) pattern='error from registry: Data limit exceeded|toomanyrequests|rate limit|429 Too Many Requests|TLS handshake timeout|unexpected EOF|connection reset by peer' ;;
   *) echo "retry.sh: unknown class ${class}" >&2; exit 2 ;;
 esac
+case "${attempt_timeout}" in '' ) ;; *[!0-9]*|0) echo "retry.sh: --attempt-timeout needs a number of seconds" >&2; exit 2 ;; esac
+cmd=("$@")
+if [ -n "${attempt_timeout}" ]; then cmd=(timeout --kill-after=10 "${attempt_timeout}" "$@"); fi
 out="$(mktemp)"; trap 'rm -f "${out}"' EXIT
-"$@" 2>&1 | tee "${out}"
+"${cmd[@]}" 2>&1 | tee "${out}"
 rc="${PIPESTATUS[0]}"
 [ "${rc}" -eq 0 ] && exit 0
 hit="$(grep -m1 -oE "${pattern}" "${out}" | head -n 1 || true)"
+if [ -z "${hit}" ] && [ -n "${attempt_timeout}" ] && { [ "${rc}" -eq 124 ] || [ "${rc}" -eq 137 ]; }; then hit="attempt timeout"; fi
 if [ -z "${hit}" ]; then
   echo "retry.sh: ${label} failed (exit ${rc}) and the output does not look like a transient ${class} error: no retry"
   exit "${rc}"
@@ -42,6 +50,13 @@ ledger="${FHR_LEDGER_FILE:-${RUNNER_TEMP:-/tmp}/fhr-flake.jsonl}"
 printf '{"label":"%s","class":"%s","matched":"%s","exit":%s}\n' "${label}" "${class}" "${hit}" "${rc}" >> "${ledger}" 2> /dev/null || true
 # An apt 403 / "no longer signed" comes from a preinstalled third-party source (the Microsoft one): disable it, then the retry can pass.
 case "${hit}" in *403*|*"no longer signed"*) bash "$(dirname "${BASH_SOURCE[0]}")/disable-ms-apt.sh" || true ;; esac
+# A killed try can leave a root-owned apt-get running (timeout cannot signal a process sudo started): on a CI runner stop it and finish any half-done dpkg run
+# before the second try (job 157537057807: the first try was still crawling after 10 min).
+if [ "${hit}" = "attempt timeout" ] && [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  sudo -n pkill -TERM -x apt-get 2> /dev/null || true
+  sleep 3
+  sudo -n dpkg --configure -a > /dev/null 2>&1 || true
+fi
 sleep "${delay}"
-"$@"
+"${cmd[@]}"
 exit "$?"
