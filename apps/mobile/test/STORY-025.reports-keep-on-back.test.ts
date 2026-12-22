@@ -21,13 +21,11 @@ describe('STORY-025 AC-5 the Android Reports list is reloaded unless the person 
   });
 });
 
-describe('STORY-025 AC-4 the Android list marks itself once the first page has loaded', () => {
-  it('STORY-025 AC-4 `reports-list` is drawn only in the loaded branch, above the first year group, and not in the loading, empty, error or offline branches', () => {
+describe('STORY-025 AC-4 the Android list is `reports-list` only once the first page has loaded', () => {
+  it('STORY-025 AC-4 the scroll view (and Calm\'s wrapper) get the id only in the ready state, so no loading, empty, error or offline state carries it', () => {
     const s = src('reports/ReportsTab.tsx');
-    expect((s.match(/testID="reports-list"/g) ?? []).length).toBe(1);
-    const at = s.indexOf('testID="reports-list"');
-    expect(at).toBeGreaterThan(s.indexOf('const cl = st.count'));
-    expect(at).toBeLessThan(s.indexOf('for (const g of st.groups)'));
-    expect(s).toContain('collapsable={false}');
+    expect(s).toMatch(/const listId = pc\.status === 'ready' && st\.status === 'ready' \? 'reports-list' : undefined/);
+    expect(s).toMatch(/ref=\{scroll\} testID=\{listId\} stickyHeaderIndices=\{sticky\}/);
+    expect((s.match(/'reports-list'/g) ?? []).length).toBe(1);
   });
 });
