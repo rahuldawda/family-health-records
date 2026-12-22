@@ -1,0 +1,8 @@
+{
+  "cropMargin": 0.02,
+  "snackbarMs": { "android": 8000, "androidScreenReader": 15000, "web": 15000 },
+  "zoomSteps": [1, 1.5, 2, 3],
+  "maxValueChars": 32,
+  "saveTimeoutMs": 20000,
+  "pageRenderWidth": 1400
+}

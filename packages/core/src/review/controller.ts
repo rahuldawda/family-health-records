@@ -1,0 +1,270 @@
+// S5-A11: the review's one store (the same subscribe/state shape as the Trends store), shared by the web and Android screens, which stay thin. It holds the person's waiting values in memory,
+// the place in the queue (the queue itself is the place: a checked value leaves it), this visit's skips, the held answer and what the screens say after each answer.
+// Nothing here is stored or logged: `onCode` gets registered codes only, never a marker, value, name, id or date.
+import { accountIdFromToken } from '../account-id.ts';
+import config from './review-config.json' with { type: 'json' };
+import { afterRecheck, answerPatch, outcomeOf, validateChange, type AnswerBody, type ServerAnswer } from './answer.ts';
+import { createAnswerHold, type FlushReason } from './held-answer.ts';
+import { buildQueue, isUnreadable, progressOf, skip as skipId, withSkipped, type Progress, type Queue } from './queue.ts';
+import type { ReviewApi } from './api.ts';
+import type { ReviewDoc, ReviewValue } from './types.ts';
+
+export const REVIEW_LOAD_FAILED_CODE = 'review_load_failed';
+export const REVIEW_SAVE_FAILED_CODE = 'review_save_failed';
+
+export type ReviewView = 'list' | 'check' | 'unreadable' | 'rest';
+export type SnackKind = 'matches' | 'removed' | 'changed';
+export interface ReviewState {
+  status: 'idle' | 'loading' | 'ready' | 'error' | 'offline';
+  personId: string | null;
+  queue: Queue;
+  /** This visit's order: the skipped values last. */
+  visit: ReviewValue[];
+  skipped: string[];
+  view: ReviewView;
+  currentId: string | null;
+  progress: Progress | null;
+  /** VR-5: the report just finished and the next one. */
+  rest: { doneId: string; nextId: string } | null;
+  snackbar: { kind: SnackKind; valueId: string; undo: boolean; seq: number } | null;
+  saving: boolean;
+  /** What the open value shows after an answer that was not saved or not wanted. */
+  problem: null | 'saveError' | 'gone' | 'refused' | 'limit' | 'field';
+  /** A held answer that failed after the person had moved on. */
+  lastFailed: boolean;
+  /** Counts up whenever focus should move to the progress line (after an answer, Undo or a new value). */
+  focusSeq: number;
+  /** This visit's number of answers (VR-1 says "Carry on checking" once something has been checked). */
+  answered: number;
+}
+
+export interface ReviewDeps {
+  api: ReviewApi;
+  token: () => Promise<string | null>;
+  /** How long the Undo snackbar shows. */
+  durationMs: () => number;
+  /** A write that must outlive a closing page (web: fetch keepalive). */
+  keepaliveOnLeave?: boolean;
+  startTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (h: unknown) => void;
+  onCode?: (code: string) => void;
+}
+
+const EMPTY_QUEUE: Queue = { reports: [], items: [], counts: { waiting: 0, checked: 0, reports: 0, unreadable: 0 } };
+const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, answered: 0 });
+
+interface Held { accountId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
+
+export function createReview(deps: ReviewDeps) {
+  let state: ReviewState = initial();
+  let values: ReviewValue[] = [];
+  let docs: ReviewDoc[] = [];
+  let me: string | null = null;
+  let ticket = 0;
+  let lastAttempt: (() => Promise<boolean>) | null = null;
+  const listeners = new Set<() => void>();
+  const startTimer = deps.startTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
+  const clearTimer = deps.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
+  const code = (c: string): void => { try { deps.onCode?.(c); } catch { /* a failing sink never breaks the screen */ } };
+  const emit = (): void => { for (const l of [...listeners]) l(); };
+  const set = (patch: Partial<ReviewState>): void => { state = { ...state, ...patch }; emit(); };
+
+  function derive(p: Partial<ReviewState> = {}): Partial<ReviewState> {
+    if (!state.personId) return p;
+    const queue = buildQueue(values, docs, { personId: state.personId });
+    const skipped = (p.skipped ?? state.skipped).filter((id) => queue.items.some((v) => v.id === id));
+    const visit = withSkipped(queue.items, skipped);
+    const currentId = p.currentId !== undefined ? p.currentId : state.currentId;
+    return { ...p, queue, skipped, visit, progress: currentId ? progressOf(queue, currentId) : null };
+  }
+  const apply = (p: Partial<ReviewState>): void => set(derive(p));
+  const setStatus = (id: string, status: ReviewValue['status']): void => { values = values.map((v) => (v.id === id ? { ...v, status } : v)); };
+  const find = (id: string | null): ReviewValue | undefined => (id ? values.find((v) => v.id === id) : undefined);
+  const viewFor = (v: ReviewValue): ReviewView => (isUnreadable(v) ? 'unreadable' : 'check');
+
+  // ---------- the held answer
+  async function sendHeld(h: Held, reason: FlushReason): Promise<void> {
+    const token = await deps.token();
+    // an answer is never written after the session ended or under another account
+    if (!token || accountIdFromToken(token) !== h.accountId) return;
+    const r = await deps.api.answer(token, h.valueId, h.body, { keepalive: !!deps.keepaliveOnLeave && (reason === 'leave' || reason === 'background'), timeoutMs: config.saveTimeoutMs });
+    if (state.snackbar && state.snackbar.valueId === h.valueId && state.snackbar.undo) set({ snackbar: null });
+    if (r.ok) return;
+    await heldFailed(h, r, token);
+  }
+  async function heldFailed(h: Held, r: Extract<ServerAnswer, { ok: false }>, token: string): Promise<void> {
+    const open = state.view === 'check' || state.view === 'unreadable';
+    const out = outcomeOf(r);
+    if (out.screen === 'recheck') {
+      const kind = r.kind === 'not_allowed' ? 'not_allowed' : 'invalid_transition';
+      const again = await deps.api.stillWaiting(token, h.valueId);
+      const waiting = again.ok && again.waiting;
+      if (afterRecheck(waiting, kind) === 'refused') { restore(h.valueId); if (open) set({ problem: 'refused' }); return; }
+      return; // someone else answered it, or its report went to Trash: nothing to say after the person moved on
+    }
+    code(REVIEW_SAVE_FAILED_CODE);
+    restore(h.valueId);
+    if (out.screen === 'limit' && open) set({ problem: 'limit' }); else set({ lastFailed: true });
+  }
+  const hold = createAnswerHold<Held>({
+    send: (h, reason) => sendHeld(h, reason), durationMs: () => deps.durationMs(), startTimer, clearTimer,
+  });
+  function restore(id: string): void {
+    setStatus(id, 'pending');
+    apply({});
+  }
+
+  // ---------- reading
+  async function load(personId: string): Promise<void> {
+    const mine = ++ticket;
+    await hold.flush('leave'); // the server's counts below include what was just answered
+    me = null;
+    values = []; docs = [];
+    state = { ...initial(), status: 'loading', personId, lastFailed: state.lastFailed && state.personId === personId };
+    emit();
+    const token = await deps.token();
+    if (mine !== ticket) return;
+    if (!token) { set({ status: 'error' }); return; }
+    me = accountIdFromToken(token);
+    const r = await deps.api.load(token, personId);
+    if (mine !== ticket) return;
+    if (!r.ok) { code(REVIEW_LOAD_FAILED_CODE); set({ status: r.code === 'offline' ? 'offline' : 'error' }); return; }
+    values = r.values; docs = r.docs;
+    apply({ status: 'ready', view: 'list', currentId: null });
+  }
+  const retry = (): Promise<void> => (state.personId ? load(state.personId) : Promise.resolve());
+
+  // ---------- moving
+  function openValue(v: ReviewValue | undefined | null): void {
+    if (!v) { apply({ view: 'list', currentId: null, rest: null, problem: null, snackbar: null }); return; }
+    apply({ view: viewFor(v), currentId: v.id, rest: null, problem: null, saving: false, focusSeq: state.focusSeq + 1 });
+  }
+  /** The first value of the newest report (or of the report asked for), in this visit's order. */
+  function start(documentId?: string): void {
+    const first = documentId ? state.visit.find((v) => v.documentId === documentId) : state.visit[0];
+    openValue(first ?? state.visit[0]);
+  }
+  const openSkipped = (): void => openValue(state.visit.find((v) => state.skipped.includes(v.id)));
+  const openUnreadable = (): void => openValue(state.visit.find((v) => isUnreadable(v)));
+  /** Opens one value by id (the web address), if it waits. */
+  const openById = (id: string): boolean => { const v = state.visit.find((x) => x.id === id); if (v) openValue(v); return !!v; };
+
+  function advance(doneDoc: string | null): void {
+    const fresh = state.visit.filter((v) => !state.skipped.includes(v.id));
+    const sameReport = fresh.find((v) => v.documentId === doneDoc);
+    if (sameReport) { openValue(sameReport); return; }
+    const other = fresh[0];
+    if (other && doneDoc) { apply({ view: 'rest', currentId: null, rest: { doneId: doneDoc, nextId: other.documentId as string }, problem: null, saving: false, focusSeq: state.focusSeq + 1 }); return; }
+    apply({ view: 'list', currentId: null, rest: null, problem: null, saving: false });
+  }
+  const carryOn = (): void => { const next = state.rest?.nextId; start(next); };
+  async function back(): Promise<void> {
+    await hold.flush('leave');
+    apply({ view: 'list', currentId: null, rest: null, problem: null, saving: false, snackbar: null });
+  }
+
+  // ---------- answers
+  function answer(kind: 'matches' | 'notResult'): void {
+    const v = find(state.currentId);
+    if (!v || state.saving || !me) return;
+    const body = answerPatch(kind);
+    const h: Held = { accountId: me, valueId: v.id, body, kind: kind === 'matches' ? 'matches' : 'removed' };
+    hold.hold(h);
+    setStatus(v.id, kind === 'matches' ? 'confirmed' : 'rejected');
+    const seq = (state.snackbar?.seq ?? 0) + 1;
+    apply({ snackbar: { kind: h.kind, valueId: v.id, undo: true, seq }, answered: state.answered + 1, lastFailed: false, problem: null });
+    advance(v.documentId);
+  }
+  function undo(): void {
+    const s = state.snackbar;
+    if (!s || !s.undo || !hold.undo()) return;
+    setStatus(s.valueId, 'pending');
+    const v = find(s.valueId);
+    apply({ snackbar: null, answered: Math.max(0, state.answered - 1) });
+    openValue(v);
+  }
+  function skipCurrent(): void {
+    const v = find(state.currentId);
+    if (!v) return;
+    const skipped = skipId(state.skipped, v.id);
+    apply({ skipped });
+    advance(v.documentId);
+  }
+
+  /** VR-3 and VR-4: written at once, never held. `fields.markerCode` is the test (VR-4: the one the person chose). */
+  async function change(fields: { value: string; unit: string; markerCode?: string | null }): Promise<boolean> {
+    const v = find(state.currentId);
+    if (!v || state.saving) return false;
+    const unreadable = isUnreadable(v);
+    const markerCode = fields.markerCode ?? v.markerCode;
+    const check = validateChange({ markerCode, value: fields.value, unit: fields.unit });
+    if (!check.ok || !markerCode) { set({ problem: 'field' }); return false; }
+    const body = unreadable ? answerPatch('unreadable', { markerCode, value: check.value, unit: check.unit }) : answerPatch('change', { markerCode, value: check.value, unit: check.unit });
+    if (!body) { set({ problem: 'field' }); return false; }
+    const run = async (): Promise<boolean> => {
+      set({ saving: true, problem: null });
+      await hold.flush('next'); // an earlier held answer goes first, in order
+      const token = await deps.token();
+      if (!token) { set({ saving: false, problem: 'saveError' }); return false; }
+      const r = await deps.api.answer(token, v.id, body, { timeoutMs: config.saveTimeoutMs });
+      if (r.ok) {
+        values = values.map((x) => (x.id === v.id ? { ...x, status: 'confirmed', markerCode, valueOriginal: check.value, unitOriginal: check.unit } : x));
+        const seq = (state.snackbar?.seq ?? 0) + 1;
+        apply({ snackbar: { kind: 'changed', valueId: v.id, undo: false, seq }, answered: state.answered + 1, saving: false, lastFailed: false });
+        advance(v.documentId);
+        const mine = seq;
+        startTimer(() => { if (state.snackbar?.seq === mine && !state.snackbar.undo) set({ snackbar: null }); }, deps.durationMs());
+        return true;
+      }
+      const out = outcomeOf(r);
+      if (out.screen === 'recheck') {
+        const kind = r.kind === 'not_allowed' ? 'not_allowed' : 'invalid_transition';
+        const again = await deps.api.stillWaiting(token, v.id);
+        const waiting = again.ok && again.waiting;
+        if (afterRecheck(waiting, kind) === 'refused') { set({ saving: false, problem: 'refused' }); return false; }
+        set({ saving: false, problem: 'gone' });
+        const doc = v.documentId;
+        startTimer(() => { values = values.filter((x) => x.id !== v.id); apply({}); advance(doc); }, 0);
+        return false;
+      }
+      code(REVIEW_SAVE_FAILED_CODE);
+      set({ saving: false, problem: out.screen === 'field' ? 'field' : out.screen === 'limit' ? 'limit' : 'saveError' });
+      return false;
+    };
+    lastAttempt = run;
+    return run();
+  }
+  async function retrySave(): Promise<void> { const f = lastAttempt; if (f) await f(); }
+
+  /** "Not a test result" on VR-4 is the same held answer; this is `answer('notResult')`. */
+  const gone = (): void => {
+    const v = find(state.currentId);
+    if (!v) return;
+    const doc = v.documentId;
+    values = values.filter((x) => x.id !== v.id);
+    apply({ problem: null });
+    advance(doc);
+  };
+
+  // ---------- leaving
+  const leave = (): Promise<void> => hold.flush('leave');
+  const background = (): Promise<void> => hold.flush('background');
+  async function signOut(): Promise<void> {
+    await Promise.race([hold.flush('signout'), new Promise<void>((res) => { startTimer(res, 3000); })]);
+    hold.drop();
+  }
+  /** The session ended (401, idle sign-out, another account): nothing held is sent. */
+  function endSession(): void { hold.drop(); ticket++; values = []; docs = []; me = null; state = initial(); emit(); }
+  const clear = (): void => { void hold.flush('leave'); ticket++; values = []; docs = []; state = initial(); emit(); };
+
+  return {
+    state: (): ReviewState => state,
+    subscribe(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; },
+    load, retry, start, openSkipped, openUnreadable, openById, carryOn, back, answer, undo, skip: skipCurrent, change, retrySave, gone,
+    leave, background, signOut, endSession, clear, pauseSnackbar: () => hold.pause(), resumeSnackbar: () => hold.resume(),
+    held: (): boolean => hold.pending() !== null,
+    dismissLastFailed: (): void => set({ lastFailed: false }),
+    clearProblem: (): void => set({ problem: null }),
+  };
+}
+export type ReviewStore = ReturnType<typeof createReview>;
