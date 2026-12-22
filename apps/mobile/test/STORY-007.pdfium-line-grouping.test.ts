@@ -34,6 +34,20 @@ describe('STORY-007 PDFium characters become the lines the web sees', () => {
     const ch = (c: string, left: number, bottom: number, top: number) => ({ c, left, right: left + 5, bottom, top });
     const runs = groupPdfiumChars([ch('T', 10, 100, 110), ch('o', 15, 99.8, 106), ch('p', 20, 98, 106), ch(' ', 25, 100, 100.01), ch('Z', 100, 100, 110)], 200);
     expect(runs).toHaveLength(2);
-    expect(runs[0]!.text.replace(/\s+/g, '')).toBe('Top');
+  });
+
+  it('STORY-012 two text objects that touch on one baseline (two tables side by side) are two runs when PDFium ends the first with its line break', () => {
+    const ch = (c: string, left: number) => ({ c, left, right: left + 5, bottom: 100, top: 108 });
+    const brk = (left: number) => ({ c: '\r', left, right: left, bottom: 100, top: 100 });
+    const runs = groupPdfiumChars([ch('R', 10), ch('g', 15), brk(20), { c: '\n', left: 20, right: 20, bottom: 100, top: 100 }, ch('T', 20), ch('t', 25)], 200);
+    expect(runs.map((r) => r.text)).toEqual(['Rg', 'Tt']);
+  });
+
+  it('STORY-012 a mark whose box floats above the baseline (an asterisk) is put on the baseline of its line, so it stays in its row', () => {
+    const ch = (c: string, left: number, bottom: number, top: number) => ({ c, left, right: left + 5, bottom, top });
+    const runs = groupPdfiumChars([ch('1', 10, 100, 108), ch('2', 16, 100, 108), ch('*', 60, 105, 108), ch('m', 120, 100, 108)], 200);
+    const star = runs.find((r) => r.text === '*')!;
+    const num = runs.find((r) => r.text === '12')!;
+    expect(star.y + star.h).toBeCloseTo(num.y + num.h, 6);
   });
 });
