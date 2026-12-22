@@ -382,6 +382,21 @@ SHIM
   [ -z "${bt}" ] || export PATH="${bt}:${PATH}" # aapt2, for the `backup` check
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true); aapt2: $(command -v aapt2 || echo none)"
 }
+# STORY-080: React Native's OkHttp client must keep no disk cache. RN 0.88.2 would write every 200 GET (PostgREST reads, signed-download bodies) to cache/http-cache as plain files
+# (OkHttpClientProvider.kt:61-77); the app sets a client without it (modules/fhr-http-cache) and the sign-out wipe deletes the folder. Counts files under cache/http-cache through run-as (the shim above
+# lets it work on the release build) and fails when there is one. Names only; nothing is read. A failed listing counts as a failure, so a broken shim cannot pass silently.
+assert_no_http_cache() {
+  local when="$1" out n
+  if ! out="$(adb shell run-as "${APP_ID}" find cache -path 'cache/http-cache*' -type f 2>&1 | tr -d '\r')"; then out="${out:-find failed}"; fi
+  case "${out}" in *"No such file"* | *"not found"* | *"Permission denied"* | *"run-as:"*) echo "::error title=http-cache check could not list cache/ ${when}::${out}" | head -n 3; return 1 ;; esac
+  n="$(printf '%s\n' "${out}" | grep -c . || true)"
+  if [ "${n}" -ne 0 ]; then
+    echo "::error title=STORY-080 http-cache files exist ${when}::${n} file(s) under cache/http-cache (names only below)"
+    printf '%s\n' "${out}" | head -n 20 | sed -E 's#[0-9a-f]{16,}#<hex>#g'
+    return 1
+  fi
+  echo "ok: no cache/http-cache files ${when}"
+}
 s5b3_checks() {
   local failed="" step
   if [ ! -d apps/mobile/src/emergency ] || [ ! -f e2e/mobile/STORY-051-emergency-card-offline.yaml ]; then
@@ -394,6 +409,8 @@ s5b3_checks() {
   seed_b seed-emergency-offline
   run_flow "STORY-051-emergency-card-offline" -e "WHO=sister" -e "MANAGED_ID=${MANAGED_ID}" -e "OTHER_ID=${OTHER_ID}" -e "OTHER_NAME=${OTHER_NAME}" || failed="${failed} offline-flow"
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  # the flow above read profiles, documents and cards over the network: none of it may sit in an HTTP cache on disk
+  assert_no_http_cache "after the STORY-051 offline flow's reads" || failed="${failed} http-cache-after-reads"
   for step in encrypted prefs backup permissions; do
     echo "--- STORY-051-device-checks.sh ${step}"
     sh e2e/mobile/STORY-051-device-checks.sh "${step}" || failed="${failed} device-${step}"
@@ -433,6 +450,7 @@ s5b3_checks() {
     adb shell "su 0 sh -c 'ls -la /data/data/${APP_ID}/no_backup'" 2>&1 | tr -d '\r' | head -n 20 || true
     adb shell "date" 2>&1 | tr -d '\r' || true
   }
+  assert_no_http_cache "after the STORY-080 sign-out wipe" || failed="${failed} http-cache-after-signout"
   # the diagnostics of any flow the driver script's maestro shim saw fail (run_flow's own dump, which the shim cannot call)
   if [ -r "${MAESTRO_OUT}/driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/driver-failed.txt"
