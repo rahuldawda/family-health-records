@@ -1,5 +1,6 @@
 {
   "events": [
+    "chart_status_unknown",
     "link_received",
     "invite_preview",
     "supabase_env_missing",

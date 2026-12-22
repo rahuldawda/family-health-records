@@ -323,6 +323,23 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .page-image img { display: block; max-width: none; }
 .page-highlight { box-sizing: border-box; background: transparent; }
 
+/* STORY-074 RangeStatus (contract S5-B6): icon, colour and word as one wrapping group; never a line limit, so the word wraps at 200% */
+.range-status, .range-chip { display: inline-flex; align-items: flex-start; gap: var(--space-2); font-size: var(--type-body-size); line-height: var(--type-body-line); font-weight: var(--type-body-weight); }
+.range-status--calm { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+.range-status--doctor { font-size: var(--type-doctor-label-size); line-height: var(--type-doctor-label-line); font-weight: var(--type-doctor-label-weight); }
+.range-status__icon { flex: none; width: 1.333em; height: 1.333em; }
+.range-status--calm .range-status__icon { width: 2rem; height: 2rem; }
+.range-status--doctor .range-status__icon { width: 2.5rem; height: 2.5rem; }
+.range-status__word { min-width: 0; overflow-wrap: anywhere; }
+.range-status--high { color: var(--color-status-high); }
+.range-status--low { color: var(--color-status-low); }
+.range-status--in_range { color: var(--color-status-in-range); }
+.range-status--no_range { color: var(--color-status-no-range); }
+.range-chip { padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); }
+.range-chip--unverified { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
+.range-chip--sourceDeleted { background: var(--color-status-source-deleted-container); color: var(--color-status-source-deleted-on-container); }
+@media (forced-colors: active) { .range-status, .range-chip { color: CanvasText; background: transparent; } }
+
 /* "Whose reports?" (S5-B4, CM-4). The person button, its messages and the sheet. Classes only: the page's CSP allows no inline style. */
 .whose-bar, .calm-person { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .calm-bar { align-items: center; justify-content: space-between; gap: var(--space-3); }
