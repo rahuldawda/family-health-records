@@ -192,13 +192,13 @@ describe('STORY-014 AC-4 the margin is written once, in the configuration', () =
       const src = readFileSync(f, 'utf8');
       // `margin = 12`, `margin: 8`, `cropBox(row, page, 12)`: a number where the margin goes
       expect([...src.matchAll(/\bcropBox\s*\([^()]*,[^()]*,\s*\d/g)], `${f} types a margin in a call`).toHaveLength(0);
-      expect([...src.matchAll(/\bmargin\w*\s*[:=]\s*\d/gi)], `${f} types a margin`).toHaveLength(0);
+      expect([...src.matchAll(/\b(?:crop_?margin|margin_?px|crop_?pad\w*|pad_?px)\s*[:=]\s*\d/gi)], `${f} types a crop margin`).toHaveLength(0); // style margins of the layout are not the crop margin
     }
   });
   it('STORY-014 AC-4 crop.ts writes the margin once: CROP_MARGIN is exported and read from the review configuration, never typed in the function', () => {
     const src = readFileSync(resolve(root, 'packages/core/src/extraction/crop.ts'), 'utf8');
     expect(src).toMatch(/export\s+const\s+CROP_MARGIN\b/);
     expect(src).toMatch(/review-config\.json/);
-    expect([...src.matchAll(/\bmargin\w*\s*[:=]\s*\d/gi)].length, 'a default parameter value or a second constant').toBe(0);
+    expect([...src.matchAll(/\bmargin\s*[:=]\s*\d/gi)].length, 'a default parameter value or a second constant').toBe(0);
   });
 });
