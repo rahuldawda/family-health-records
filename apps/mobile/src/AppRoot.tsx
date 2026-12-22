@@ -7,7 +7,7 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createUiMode, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
@@ -64,6 +64,9 @@ const newUiMode = () => createUiMode({
   },
 });
 
+/** "Whose reports?" (S5-B4): one controller per sign-in, over the account's own row and the set_my_person_choice functions. Nothing about it is kept on the phone. */
+const newChoice = () => createPersonChoice(personChoicePort(familyApi, async () => (await accessToken()) || null));
+
 const accessToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? '';
 // STORY-051 L-B3-3 (ADR-006): the offline copy is refreshed when the app comes to the front (debounced), so a card this phone may no longer keep goes soon; offline or failing, it does nothing.
 const foregroundSync = createForegroundSync({
@@ -94,6 +97,24 @@ export function AppRoot() {
   const refusedRef = useRef(false);
   const [ui, setUi] = useState(newUiMode);
   const look = useSyncExternalStore(ui.subscribe, ui.state);
+  const [choice, setChoice] = useState(newChoice);
+  const choiceState = useSyncExternalStore(choice.subscribe, choice.state);
+  const choiceStarted = useRef(false);
+  useEffect(() => {
+    if (!signedIn) {
+      // A new sign-in starts a fresh controller: nothing of the last person's choice or names stays in memory.
+      if (choiceStarted.current) { choiceStarted.current = false; setChoice(newChoice()); }
+      return;
+    }
+    if (screen === 'home' && !choiceStarted.current) { choiceStarted.current = true; void choice.load(); }
+  }, [signedIn, screen, choice]);
+  // Back online after the people or the stored choice failed to load: load again by itself.
+  const choiceWasOnline = useRef(true);
+  useEffect(() => {
+    const returned = online && !choiceWasOnline.current;
+    choiceWasOnline.current = online;
+    if (returned && choiceStarted.current && choiceState.status === 'error') void choice.load();
+  }, [online, choiceState.status, choice]);
   // The error screen sits above this component: it learns the look here, so it is drawn at the sizes the person chose.
   useEffect(() => { setErrorScale(look.mode === 'calm' ? 'calm' : 'standard'); }, [look.mode]);
   const settingsRole = useFamilyRole(familyApi, accessToken, look.mode === 'calm' && screen === 'settings');
@@ -641,8 +662,8 @@ export function AppRoot() {
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
     body = look.mode === 'calm'
-      ? <CalmHost online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />
-      : <WithTabs current="home" go={setScreen}><HomeScreen onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>;
+      ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />
+      : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} online={online} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>;
   }
 
   return (
