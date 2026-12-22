@@ -50,7 +50,7 @@ import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
-import { takeEarlyLink } from './early-links.ts';
+import { setAppListening, takeEarlyLink } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
@@ -354,6 +354,7 @@ export function AppRoot() {
     })();
     // a link that arrived before this screen mounted was kept by early-links.ts; it is treated like any link that arrives during boot
     const early = takeEarlyLink();
+    setAppListening(true);
     if (early) handleUrl(early, 'event');
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
@@ -361,7 +362,7 @@ export function AppRoot() {
       // then the saved cards are wiped, and only then is the next screen drawn.
       if (event === 'SIGNED_OUT') { sweepEngineTemps(); void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }
     });
-    return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
+    return () => { live = false; setAppListening(false); sub.remove(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
 
   // A look that was not saved (offline or a failed save) is sent again when the app comes back and every 15 seconds while it waits.
