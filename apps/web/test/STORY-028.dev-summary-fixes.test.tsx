@@ -27,7 +27,7 @@ describe('STORY-028 design fixes (web)', () => {
     const html = render('standard');
     const card = /<div[^>]*data-testid="summary-card-K"[^>]*>/.exec(html)![0];
     expect(card).not.toContain('role=');
-    expect(html).toMatch(/data-testid="summary-card-K"[^>]*><span class="visually-hidden">Potassium[^<]*High[^<]*<\/span>/);
+    expect(html).toMatch(/data-testid="summary-card-K"[^>]*><span class="summary-sr">Potassium[^<]*High[^<]*<\/span>/);
     expect(html).toContain('aria-hidden="true"');
   });
   it('STORY-028 Calm range and change use the Calm body token; date and "Reported as" use the Calm body-small token, as on Android', () => {

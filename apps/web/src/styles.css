@@ -423,4 +423,4 @@ a.summary-card { cursor: pointer; }
   .home:has(> .summary) > .ec-home { grid-column: 2; }
   .home:has(> .summary) > .summary { grid-row: 3 / span 3; }
 }
-}
+.summary-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* screen-reader text of a card (no nowrap: a long label must wrap, not overflow) */
