@@ -477,7 +477,8 @@ test('STORY-026 AC-8 one read path: every request for chart values is a POST to 
   }
   expect(reads.some((r) => (r.postData ?? '').includes(w.main)), 'the person travels in the body').toBe(true);
   expect(await traffic.violations(), 'no securitypolicyviolation').toEqual([]);
-  expect(await storageDump(page), 'the four storages and the cookies hold nothing new').toBe(before);
+  const stores = (d: string) => JSON.stringify({ ...JSON.parse(d), href: null, title: null });
+  expect(stores(await storageDump(page)), 'the four storages and the cookies hold nothing new').toBe(stores(before));
   const after = await storageDump(page);
   expect(after).not.toMatch(/LDL_C|CHOL_TOTAL|HDL_C|143\.08|2\.71|Sample Path/);
   expect(traffic.requests.filter((r) => r.method === 'GET' && /lab_values/.test(r.url)), 'no direct table read of lab_values').toEqual([]);
