@@ -1,8 +1,8 @@
 // STORY-094 AC2 and STORY-026 AC-8 (S5-B7, M3; docs/clinical/S5-B7-converted-range.md): a converted point shows the report's own range as printed, in its own unit, and our converted figure marked "about",
 // with the printed bound's significant figures. Never "101". The status stays decided from the printed value against the printed range in the printed unit (S5-B6).
 import { describe, expect, it } from 'vitest';
-import { approxBound, convertedBandLabel, pointSentence } from '../src/insights/point-text.ts';
-import { pointInfo, rowsById } from '../src/insights/trend-model.ts';
+import { approxBound, convertedBandLabel, pointSentence, printedFigures } from '../src/insights/point-text.ts';
+import { pointInfo, printedBoundTexts, rowsById } from '../src/insights/trend-model.ts';
 import { buildSeries, type ChartRow } from '../src/insights/series.ts';
 
 const row = (o: Partial<ChartRow> = {}): ChartRow => ({
@@ -36,12 +36,24 @@ describe('STORY-094 AC2 the converted range is the printed one, then ours, marke
   });
 });
 
-describe('STORY-094 AC2 significant figures of a converted bound follow the printed bound', () => {
-  it('STORY-094 AC2 two figures printed give two figures: 100.5 is "100" for 2.6; three printed keep three', () => {
-    expect(approxBound(100.5, 2.6)).toBe(100);
-    expect(approxBound(100.52, 2.59)).toBe(101);
-    expect(approxBound(100.52, 2.6)).toBe(100);
-    expect(approxBound(170.2, 4.4)).toBe(170);
-    expect(approxBound(70.3, 70)).toBe(70);
+describe('STORY-094 AC2 significant figures of a converted bound follow the printed bound text', () => {
+  it('STORY-094 AC2 "1.0" has two figures: 38.67 gives 39', () => { expect(approxBound(38.67, '1.0')).toBe(39); });
+  it('STORY-094 AC2 "2.60" has three figures (100.5 gives 101) and "2.6" has two (100)', () => {
+    expect(approxBound(100.5, '2.60')).toBe(101);
+    expect(approxBound(100.5, '2.6')).toBe(100);
+  });
+  it('STORY-094 AC2 a whole number keeps its trailing zeros: "100" has three figures (3867 gives 3870), "150" has three (1.6935 gives 1.69)', () => {
+    expect(printedFigures('100')).toBe(3); expect(printedFigures('150')).toBe(3);
+    expect(approxBound(3867, '100')).toBe(3870);
+    expect(approxBound(1.6935, '150')).toBe(1.69);
+  });
+  it('STORY-094 AC2 "0.85" has two figures (32.87 gives 33); leading zeros never count; one digit is raised to two', () => {
+    expect(approxBound(32.87, '0.85')).toBe(33);
+    expect(printedFigures('0.050')).toBe(2); expect(printedFigures('0.5')).toBe(2); expect(printedFigures('2.60')).toBe(3);
+  });
+  it('STORY-094 AC2 the printed bound text is read from the printed range ("< 2.60", "3.90 - 5.60")', () => {
+    expect(printedBoundTexts('< 2.60', null, 2.6)).toEqual({ low: null, high: '2.60' });
+    expect(printedBoundTexts('3.90 - 5.60', 3.9, 5.6)).toEqual({ low: '3.90', high: '5.60' });
+    expect(printedBoundTexts(null, null, 2.6)).toEqual({ low: null, high: '2.6' });
   });
 });

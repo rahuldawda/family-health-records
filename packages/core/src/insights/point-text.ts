@@ -99,13 +99,24 @@ export function convertedClause(c: { printed: { text: string; unit: string }; ap
 export const convertedBandLabel = (i: { markerName: string; printed: { text: string; unit: string }; approx: string | null; words?: PointWords }): string =>
   `${i.markerName}: ${convertedClause(i, i.words)}`;
 
-/** A converted bound with the significant figures of the printed bound (2.6 has two: about 100, never 101). */
-export function approxBound(converted: number, printed: number): number {
-  const sf = Math.max(1, String(Math.abs(printed)).replace('.', '').replace(/^0+/, '').length);
+/**
+ * Significant figures of a bound exactly as the report printed it: every digit without the leading zeros, trailing zeros included, whether after a decimal point or in a whole number
+ * ("1.0" has 2, "2.60" has 3, "0.85" has 2, "100" has 3, "150" has 3), with a minimum of 2 (one figure would turn 3867 into "about 4000"). A whole number's trailing zeros count on purpose:
+ * dropping them would shrink the converted figure to a precision the report did not print.
+ */
+export function printedFigures(printed: string): number {
+  const digits = printed.trim().replace(/^[+-]/, '').replace('.', '').replace(/^0+/, '');
+  return Math.max(2, digits.length);
+}
+
+/** A converted bound with the significant figures of the printed bound text ("2.6" gives 100; "2.60" gives 101; "1.0" gives 39 for 38.67), rounded half away from zero. Pass the text as printed, never a parsed number. */
+export function approxBound(converted: number, printedText: string): number {
+  const sf = printedFigures(printedText);
   if (converted === 0 || !Number.isFinite(converted)) return converted;
   const mag = Math.floor(Math.log10(Math.abs(converted)));
   const f = 10 ** (sf - 1 - mag);
-  return Math.round(converted * f) / f;
+  const x = Math.abs(converted) * f;
+  return Math.sign(converted) * Math.floor(x + 0.5 + 1e-9) / f;
 }
 
 /** "Ravi, LDL cholesterol: 6 results, latest 142 mg/dL, High". The name starts it only when two or more people can be chosen (`personName` null otherwise). */

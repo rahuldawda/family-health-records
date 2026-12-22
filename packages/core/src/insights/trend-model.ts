@@ -145,6 +145,13 @@ export interface PointInfo {
   approxRange: string | null;
   documentId: string | null; pageNo: number | null;
 }
+/** The printed bounds as text ("2.60"), read from the printed range text in order; when the text does not hold the expected numbers, the stored number's own text. */
+export function printedBoundTexts(refText: string | null, low: number | null, high: number | null): { low: string | null; high: string | null } {
+  const nums = (refText ?? '').match(/\d+(?:\.\d+)?/g) ?? [];
+  if (low !== null && high !== null) return nums.length === 2 ? { low: nums[0]!, high: nums[1]! } : { low: String(low), high: String(high) };
+  const one = nums.length === 1 ? nums[0]! : null;
+  return { low: low !== null ? one ?? String(low) : null, high: high !== null ? one ?? String(high) : null };
+}
 export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: string, words?: Parameters<typeof statusWord>[1]): PointInfo {
   const shown = row ? displayValue(row) : null;
   const printedUnit = row?.unit_original ?? null;
@@ -153,8 +160,9 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
   const pr = printedBand ? rangeText(printedBand) : null;
   let approx: string | null = null;
   if (printedBand && p.band) {
-    const lo = p.band.low !== null && printedBand.low !== null ? approxBound(p.band.low, printedBand.low) : null;
-    const hi = p.band.high !== null && printedBand.high !== null ? approxBound(p.band.high, printedBand.high) : null;
+    const texts = printedBoundTexts(row?.ref_range_text ?? null, printedBand.low, printedBand.high);
+    const lo = p.band.low !== null && texts.low !== null ? approxBound(p.band.low, texts.low) : null;
+    const hi = p.band.high !== null && texts.high !== null ? approxBound(p.band.high, texts.high) : null;
     approx = lo !== null && hi !== null ? `${lo} to ${hi} ${p.unit}` : hi !== null ? `${hi} ${p.unit}` : lo !== null ? `${lo} ${p.unit}` : null;
   }
   return {
