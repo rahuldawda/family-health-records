@@ -49,4 +49,21 @@ test.describe('STORY-025 Back and Go to year keep the list (web)', () => {
     expect((await rowOrder(page)).length).toBe(8);
     await expect(page.getByTestId(`reports-row-${reportId('added-later')}`)).toBeVisible();
   });
+
+  test('STORY-025 AC-5 leaving a report by the navigation bar (not Back): a report added meanwhile shows when Reports opens again, with focus at the top', async ({ page }) => {
+    await seedYears(db(), fam.owner);
+    await signInAs(page, 'owner');
+    await openReports(page);
+    const first = (await rowOrder(page))[2]!;
+    await page.getByTestId(`reports-row-${first}`).click();
+    await expect(page.getByTestId('report-title')).toBeVisible();
+    await page.getByTestId('nav-home').click();
+    await expect(page.getByTestId('home-title')).toBeVisible();
+    await db().exec(reportSql({ key: 'added-nav', profile: `'${fam.owner.profileId}'`, uploader: `'${fam.owner.userId}'`, date: '2026-09-02', addedAt: '2026-12-20T05:00:00Z' }) + 'delete from public.activity_log;');
+    await page.getByTestId('nav-reports').click();
+    await settled(page);
+    await expect(page.getByTestId(`reports-row-${reportId('added-nav')}`)).toBeVisible();
+    expect((await rowOrder(page)).length).toBe(8);
+    await expect(page.getByTestId('reports-title')).toBeFocused();
+  });
 });

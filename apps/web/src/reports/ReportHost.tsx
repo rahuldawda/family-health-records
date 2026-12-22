@@ -1,11 +1,12 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { reportScreenData, type FamilyApi } from '@fhr/core';
 import { hasInAppHistory, navigate } from '../router.ts';
+import { markReturning } from './focus.ts';
 import { useReportScreen } from './hooks.ts';
 import { ReportScreen } from './ReportScreen.tsx';
 
 /** Back to the screen that opened the report (the list or Activity, with focus on the row that opened it); with no earlier page in the app, to the list. */
-const goBack = (): void => { if (hasInAppHistory()) history.back(); else navigate('/reports', true); };
+const goBack = (): void => { markReturning(); if (hasInAppHistory()) history.back(); else navigate('/reports', true); };
 const NONE = { id: '', type: 'other', documentDate: null, lab: null, doctor: null, personName: '', adder: { kind: 'former' as const }, addedOn: '', pages: null, removedPages: 0, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };
 
 /** Connects the report screen to core: loads the report, and opens the file in a new tab (web). The signed link is never put in the page, the history or storage. */
