@@ -20,13 +20,14 @@ text settings apply.
 ## 2. Layout
 
 DOM, reading and Tab order, the same as Android: "Back", h1 "How the app looks", group "Size and layout"
-(`appearance.look.heading`; the two CM-1 cards, Calm and Standard), "Save", group "Colours" (Cool, Warm), group "Mode"
-(Same as device, Light, Dark), note. A save-failed line, when shown, is directly under its group. The cards come first so
-they are on screen when it opens (`docs/design/appearance.md` section 2).
+(`appearance.look.heading`; the two CM-1 cards, Calm and Standard), group "Colours" (Cool, Warm), group "Mode" (Same as
+device, Light, Dark), note, "Save" last. A save-failed line, when shown, is directly under its group. The cards come first
+so they are on screen when it opens. "Save" is at the end so that nobody is sent Home before seeing Colours; it applies to
+the cards only.
 
 | Width | Layout |
 |---|---|
-| 360 | One column, side padding `space.4`, groups `space.5` apart. Colour rows: radio mark, the word with "Selected" under it, the preview at the end (96 x 56; Calm 112 x 64), which wraps under the words at 200% text. Calm and Standard cards stacked with "Save" full width under them, then the colour rows |
+| 360 | One column, side padding `space.4`, groups `space.5` apart. Colour rows: radio mark, the word with "Selected" under it, the preview at the end (96 x 56; Calm 112 x 64), which wraps under the words at 200% text. Calm and Standard cards stacked, then the colour rows; "Save" full width at the end |
 | 768 | 38rem column beside the rail; the two look cards side by side |
 | 1280 | Same 38rem column. No second column or larger preview: the whole app is the preview |
 
@@ -49,8 +50,8 @@ Colours and Mode apply when chosen: no Save, confirm, snackbar or transition. "S
 
 ## 4. Keyboard and focus
 
-- On arrival: focus on the h1. Tab: "Back", Calm or Standard (checked radio), "Save", Colours (checked radio), Mode
-  (checked radio). Arrow keys move and select inside a group; a colour or mode applies on each move (the other arrow undoes
+- On arrival: focus on the h1. Tab: "Back", Calm or Standard (checked radio), Colours (checked radio), Mode (checked
+  radio), "Save". Arrow keys move and select inside a group; a colour or mode applies on each move (the other arrow undoes
   it), a look only on "Save". Space selects.
 - Focus stays on the chosen radio while the colours change. The ring is drawn on the row, inset (layout-c.md section 2).
 - No single-key shortcuts. Escape does nothing. "Back" and browser Back return to Settings, focus on the row. An unsaved
@@ -161,4 +162,4 @@ crossfade between themes, for anyone.
 
 ## Open points
 
-- `docs/design/appearance.md`, NAVIGATION and STORY-102 still say "Appearance"; their owners align them to the ruling.
+- Not built or run. web-qa to check keyboard order, 200% zoom and the 12 colour cases on the build.
