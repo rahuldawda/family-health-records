@@ -76,3 +76,21 @@ export function isContentDuplicate(a: ContentKey, b: ContentKey): boolean {
   if (a.values.length === 0 || b.values.length === 0) return false;
   return sameSet(a.values, b.values);
 }
+
+/** What a screen needs to write the warning: the element id, the copy key under `upload.repeat.`, the person named, the day to show (a day, 'YYYY-MM-DD'), and whether "Save anyway" is for another person than the chosen one ("Save for Ravi anyway"). */
+export interface WarningView { id: 'same' | 'other' | 'family' | 'trash' | 'content'; key: 'same' | 'sameAdded' | 'other' | 'otherAdded' | 'family' | 'trash' | 'trashNoDate' | 'content'; name: string; date: string | null; forOther: boolean; /** The lab as it is stored, for the same-content sentence only. */ lab?: string }
+
+/** The words of one picked warning (contract section 2). The date of a same-file match is its date of report, or, when it has none, the day it was added (question 4). Null when there is nothing to warn about. */
+export function warningView(p: Picked, o: { chosenProfileId: string; nameOf: (profileId: string) => string }): WarningView | null {
+  const m = p.match;
+  if (p.kind === 'none' || !m) return null;
+  const forOther = m.profileId !== o.chosenProfileId;
+  if (p.kind === 'family') return { id: 'family', key: 'family', name: '', date: null, forOther: true };
+  if (p.kind === 'trash') { const d = trashDeleteDay(m.deletedAt); return { id: 'trash', key: d ? 'trash' : 'trashNoDate', name: o.nameOf(m.profileId), date: d, forOther }; }
+  const id = p.kind === 'same' ? 'same' : 'other';
+  const added = m.docDate === null;
+  return { id, key: added ? (id === 'same' ? 'sameAdded' : 'otherAdded') : id, name: o.nameOf(m.profileId), date: m.docDate ?? m.savedOn, forOther };
+}
+
+/** The same-content warning's words (STORY-010 AC4; the comparison is wired to saved reports by S6-A1, the ids and words are fixed here): "A report from City Lab on 14 Jun 2026 with the same values is already saved." */
+export function contentWarning(lab: string, date: string): WarningView { return { id: 'content', key: 'content', name: '', date, forOther: false, lab }; }

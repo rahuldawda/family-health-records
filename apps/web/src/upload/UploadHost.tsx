@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview, type DuplicateCheck } from '@fhr/core';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
@@ -16,7 +16,7 @@ import { UploadSaved } from './UploadSaved.tsx';
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -45,6 +45,7 @@ export function UploadHost(p: UploadHostProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [skipped, setSkipped] = useState(false);
   const cancelled = useRef(false);
   const entry = useRef<HTMLDivElement>(null);
   const ports = useMemo(() => browserPorts({ api: p.api, token: p.token }), [p.api, p.token]);
@@ -77,12 +78,33 @@ export function UploadHost(p: UploadHostProps) {
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="add-report"]')?.focus());
   }, [ports]);
 
+  // "Skip" (S5-A9): nothing was created, so nothing is undone; the flow closes like Cancel, the page's own h1 takes focus, and a status line says so for a while
+  const skip = useCallback(() => {
+    cancelled.current = true; stopEngines(); ports.forget(); setPhase({ k: 'closed' }); setChosen(null); setSkipped(true);
+  }, [ports]);
+  useEffect(() => {
+    if (!skipped) return;
+    const id = window.setTimeout(() => setSkipped(false), 15_000);
+    return () => window.clearTimeout(id);
+  }, [skipped]);
+
+  // the connection came back on UP-7 after the check could not run: it runs once more (contract question 3); nothing is saved unchecked
+  const reviewing = phase.k === 'review' ? phase : null;
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const came = online && !wasOnline.current; wasOnline.current = online;
+    if (!came || !reviewing || reviewing.duplicates.ok || reviewing.checking || reviewing.saving) return;
+    const rc = reviewing.recheck;
+    setPhase((cur) => (cur.k === 'review' ? { ...cur, checking: true } : cur));
+    void rc().then((d) => { if (!cancelled.current) setPhase((cur) => (cur.k === 'review' ? { ...cur, duplicates: d, checking: false } : cur)); });
+  }, [online, reviewing]);
+
   const picked = (file: File) => {
     const v = validateFile({ type: file.type });
     if (!v.ok) { setPhase({ k: 'refused', reason: v.messageKey === 'upload.heic' ? 'heic' : 'unsupported_type' }); return; }
     const cap = uploadCap();
     if (file.size > cap) { setPhase({ k: 'refused', reason: 'too_large' }); return; } // before the file is read
-    cancelled.current = false; setChosen(null); setPhase({ k: 'person', file });
+    cancelled.current = false; setChosen(null); setSkipped(false); setPhase({ k: 'person', file });
   };
 
   const prepare = async (file: File, profileId: string) => {
@@ -97,7 +119,7 @@ export function UploadHost(p: UploadHostProps) {
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
     // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
     const suggestions = e2eSuggesterFails() ? { type: null, date: null, lab: '', doctor: '', namedId: null } : suggestionsFor(read, allowed, todayInIndia(new Date()));
-    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, saving: false, failed: false });
+    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, duplicates: r.duplicates, recheck: r.recheck, checking: false, saving: false, failed: false });
   };
 
   const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
@@ -132,6 +154,7 @@ export function UploadHost(p: UploadHostProps) {
 
   const fab = canAdd ? (
     <div ref={entry}>
+      {skipped ? <p role="status" className="note" data-testid="upload-skipped">{t('upload.repeat.skipped')}</p> : null}
       <AddReportFab canAdd onOpen={() => { cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
       {!calm ? (
         <section className={over ? 'upload-dropzone upload-dropzone--over' : 'upload-dropzone'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
@@ -166,7 +189,7 @@ export function UploadHost(p: UploadHostProps) {
     const who = people.find((x) => x.id === chosen)?.name ?? '';
     return (
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={back}
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
       />
     );

@@ -11,7 +11,8 @@ import { focusNode } from './focus.ts';
 import { sizePair, type SizeText } from './sizes.ts';
 import { Banner, Body, Button, Chip, Heading, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { CalmDateSheet, FText, PeopleSheet, ReviewField, TypeRows, TypeSheet, useDateError, useTypeWord } from './ReviewParts.tsx';
-import { mayAddFor, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
+import { RepeatWarning } from './RepeatWarning.tsx';
+import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
 import type { UploadPerson } from './UploadPersonScreen.tsx';
 
 export type UploadResult = Pick<UploadPreview, 'kind' | 'beforeBytes' | 'afterBytes' | 'keptPages' | 'removedPages'> & { hasText?: boolean };
@@ -25,6 +26,8 @@ export interface UploadReviewProps {
   types?: readonly string[];
   /** Today as 'YYYY-MM-DD' in India. */
   today?: string;
+  /** S5-A9: the same-file check made on UP-6, a re-check in progress, and "Skip". Without `duplicates` the screen has no warning. */
+  duplicates?: DuplicateCheck; checking?: boolean; onSkip?: () => void;
 }
 
 export function useSize() {
@@ -52,6 +55,7 @@ export function UploadReview(p: UploadReviewProps) {
   const [raw, setRaw] = useState(() => (form ? rawOf(form.date) : ''));
   const [sheet, setSheet] = useState<null | 'type' | 'people' | 'date'>(null);
   const [touched, setTouched] = useState(false);
+  const [pressed, setPressed] = useState<'report' | 'anyway'>('report');
   const refs = useRef<Record<string, unknown>>({});
   const next = useRef<string | null>(null);
   const [announce, setAnnounce] = useState('');
@@ -67,10 +71,20 @@ export function UploadReview(p: UploadReviewProps) {
   });
 
   const reason = form ? firstReason(form, today) : null;
-  const blocked = reason !== null;
   const personName = (id: string) => p.people?.find((x) => x.id === id)?.name ?? '';
   const who = form ? personName(form.personId) : p.person;
-  const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : null;
+  // S5-A9: the warning is for the person chosen now (they can change on this screen); while it is unanswered Save report waits (TL decision, 22 Dec 2026)
+  const chosenId = form?.personId ?? p.personId ?? '';
+  const view = p.duplicates?.ok ? warningView(pickWarning(p.duplicates.matches, { chosenProfileId: chosenId, knownProfileIds: (p.people ?? []).map((x) => x.id) }), { chosenProfileId: chosenId, nameOf: personName }) : null;
+  const checkFailed = p.duplicates !== undefined && !p.duplicates.ok;
+  const checking = p.checking === true;
+  const blocked = reason !== null || view !== null || checking;
+  const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : view !== null && !checking ? t('upload.repeat.reason') : checking ? t('upload.repeat.checking') : null;
+  const values = () => (form ? valuesOf(form, today, !calm) : undefined);
+  const press = () => { if (off) return; if (blocked) { setTouched(true); return; } setPressed('report'); p.onSave(values()); };
+  // "Save anyway" saves at once; it waits only for what Save report waits for besides the warning
+  const pressAnyway = () => { if (off) return; if (reason !== null || checking) { setTouched(true); return; } setPressed('anyway'); p.onSave(values()); };
+  const anywayHint = [!p.online ? t('upload.offlineSavePhone') : null, reason !== null || checking ? reasonText : null].filter(Boolean).join('. ') || undefined;
   const issueOf = (text: string) => dateIssue(parseTypedDate(text), today);
   const issue = form ? dateIssue(form.date, today) : null;
   const edit = (f: ReviewForm) => setForm(f);
@@ -126,7 +140,7 @@ export function UploadReview(p: UploadReviewProps) {
       look={p.look}
       footer={<>
         {p.failed ? <Banner error testID="upload-save-failed">{t('upload.saveFailed')}</Banner> : null}
-        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off || blocked} hint={describedBy} pressWhenDisabled onPress={() => { if (off) return; if (blocked) { setTouched(true); return; } p.onSave(form ? valuesOf(form, today, !calm) : undefined); }} />
+        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off || blocked} hint={describedBy} pressWhenDisabled onPress={press} />
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </>}
     >
@@ -173,6 +187,7 @@ export function UploadReview(p: UploadReviewProps) {
         </>
       ) : null}
       {!form ? lines : null}
+      <RepeatWarning view={view} failed={checkFailed && !checking} checking={checking} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || checking || !p.online} hint={anywayHint} onSkip={() => p.onSkip?.()} onSaveAnyway={pressAnyway} />
       <View accessibilityLiveRegion="polite" importantForAccessibility="yes"><Text style={{ height: 0, opacity: 0 }}>{announce}</Text></View>
       {!p.online ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
       {reasonText ? <Body testID="upload-save-reason" muted>{reasonText}</Body> : null}
