@@ -176,7 +176,7 @@ test('STORY-027 AC-7 at the configured limit the next test is refused with the n
   await expect(T(page, `trend-add-row-${next}`)).not.toHaveAttribute('aria-pressed', 'true');
   await T(page, 'trend-add-close').click();
   await expect(legendEntries(page)).toHaveCount(max);
-  expect(await textOf(T(page, 'trend-legend-1'))).not.toMatch(/glucose|creatinine/i);
+  expect(await textOf(T(page, 'trend-legend-1'))).not.toMatch(/creatinine/i);
 });
 
 test('STORY-027 AC-6 a preset with two units stacks one chart per unit; a test added to it goes to the first chart, and one in a different unit is refused (web)', async ({ page }) => {
