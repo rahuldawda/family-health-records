@@ -34,7 +34,8 @@ html[data-ui-mode='calm'] .reports-close { min-height: 64px; }
 .reports-table .reports-year { margin: 0; padding: var(--space-3); }
 .report-tr { cursor: pointer; min-height: 72px; }
 .report-tr td { height: 72px; box-sizing: border-box; }
-.report-row-link { display: inline-flex; align-items: center; min-height: var(--size-target); color: var(--color-primary); text-decoration: underline; }
+.reports-table td.report-td-date { padding: 0; }
+.report-row-link { position: relative; display: flex; box-sizing: border-box; align-items: center; min-height: 72px; padding: 0 var(--space-3); color: var(--color-primary); text-decoration: underline; }
 .report-td-status { white-space: normal; }
 
 /* The report screen (DF-3): one column of 38rem at every width. */
@@ -54,3 +55,5 @@ html[data-ui-mode='calm'] .report-open { min-height: 64px; }
 /* Activity rows about reports. */
 .activity-link { color: var(--color-primary); text-decoration: underline; }
 @media (forced-colors: active) { .chip, .report-chip { border: 1px solid CanvasText; } }
+/* The type read with the date in the table's link (the Type column is its own cell), visually hidden. */
+.report-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

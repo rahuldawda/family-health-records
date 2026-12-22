@@ -77,7 +77,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
   return (
     <main className="page">
       {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="activity-title">{t('activity.title')}</PageTitle>
+      <PageTitle testId={status === 'loading' ? undefined : 'activity-title'}>{t('activity.title')}</PageTitle>
       {status === 'loading' ? <p className="note">{t('common.loading')}</p> : null}
       {status === 'offline' ? <p className="note" role="status">{t('activity.offline')}</p> : null}
       {status === 'error' ? <button type="button" className="btn btn-outlined" data-testid="activity-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}

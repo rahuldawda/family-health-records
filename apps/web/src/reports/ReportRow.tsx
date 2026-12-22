@@ -62,6 +62,7 @@ export function TableRow({ r, person, showPerson }: { r: ReportRowView; person: 
     <tr className="report-tr" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) return; rememberFocus(`reports-row-${r.id}`); navigate(path); }}>
       <td className="report-td-date">
         <a className="report-row-link" href={path} data-testid={`reports-row-${r.id}`} aria-label={w.label} onClick={(e) => { rememberFocus(`reports-row-${r.id}`); onLinkClick(path)(e); }}>
+          <span className="report-sr">{w.type}{SP}</span>
           <span data-testid={`reports-row-date-${r.id}`}>{w.date}</span>
         </a>
       </td>
