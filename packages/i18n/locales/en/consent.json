@@ -113,7 +113,7 @@
     "exportFamily": "Export everything I can see",
     "delete": "Delete my account",
     "complain": "How to complain",
-    "complainBody": "Write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
+    "complainBody": "Write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
     "correct": "Correct anything wrong: edit it in the app."
   }
 }

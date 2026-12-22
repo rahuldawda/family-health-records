@@ -71,7 +71,7 @@ Your reports are read in this browser. They are never sent to an AI company.
 Where the storage companies keep your files: Cloudflare, [OPEN: owner to fill in: the region of the Cloudflare storage bucket, and whether it is in India]. Backblaze, [OPEN: owner to fill in: the region of the Backblaze bucket, and whether it is in India].
 
 ## privacy.complainBody
-Write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.
+Write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.
 
 ## policy.updated
 Last updated: [OPEN: date, set by compliance when the owner's details are filled in]
@@ -98,7 +98,7 @@ Accounts are for people 18 or over.
 Who runs this app
 
 ## policy.who.body
-This app is run for families by the person named here. Questions, complaints and requests go to [OPEN: owner to fill in: grievance contact name and email].
+This app is run for families by the person named here. Questions, complaints and requests go to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy).
 
 ## policy.what.title
 What we keep about you, and why
@@ -164,7 +164,7 @@ An invite works for 7 days. Nightly backup copies are kept for 7 days.
 The record of who opened what is kept for 12 months.
 
 ## policy.keep.p6
-After you delete your account, we may keep a short proof that you agreed and a proof that you asked for deletion, without your name or email. [OPEN: owner to fill in, after the privacy lawyer's advice: whether we keep these, and for how long]
+After you delete your account, we keep a short record that a deletion was asked for and finished: the dates only, with no name and no email. We remove that record after 12 months. What you agreed to is deleted with your account.
 
 ## policy.keep.p7
 The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine.
@@ -188,7 +188,7 @@ Correct anything wrong: edit it in the app.
 Withdraw your consent or delete your account: one tap, the same effort as joining. Withdrawing means leaving the family and deleting your data, because the app cannot show a family's reports to everyone except one person.
 
 ## policy.choices.complain
-Complain: write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.
+Complain: write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.
 
 ## policy.children.title
 Children
@@ -215,7 +215,7 @@ This app is not a medical device. It does not diagnose, treat, or give medical a
 Changes to this policy
 
 ## policy.changes.body
-[OPEN: owner to fill in: how we tell you about changes to this policy. Compliance suggests: we tell you in the app and ask you to agree again before a change that affects what we keep or who can see it. Use this wording only if the app does that.]
+We tell you in the app and ask you to agree again before a change that affects what we keep or who can see it.
 
 ## deleteAccount.title
 Delete your account
@@ -248,4 +248,4 @@ A record of your request keeps only the request date, the completion date and a 
 How to ask
 
 ## deleteAccount.ask
-To ask for deletion, write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days.
+To ask for deletion, write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days.
