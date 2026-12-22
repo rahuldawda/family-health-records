@@ -1,0 +1,29 @@
+# STORY-051 and security R1.3 (S5-B3, Android): the offline store proves, inside the app, that it is encrypted with the key it keeps: the E2E build reopens the database with the stored key (must open and answer) and
+# with a random key (must fail), and draws db-selfcheck-pass, or db-selfcheck-fail. The key never leaves the app: nothing is exported, read from the device or passed in. E2E build only: the deep link
+# fhr-e2e://db-selfcheck is declared only in the E2E build and the artefact guard lists `db-selfcheck`. UNRUN until the build exists.
+# Env: WHO = a stand-in identity with a card already saved on the phone (the harness seed `seed-emergency-offline`, the card opened once online).
+appId: dev.fhr.app
+name: STORY-051 database self-check
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+# save the copy: open the card once online
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- back
+- openLink: fhr-e2e://db-selfcheck
+- extendedWaitUntil:
+    visible:
+      id: db-selfcheck-pass
+    timeout: 20000
+- assertNotVisible:
+    id: db-selfcheck-fail

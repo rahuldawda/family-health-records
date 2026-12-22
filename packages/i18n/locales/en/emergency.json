@@ -33,6 +33,24 @@
     "errorContact": "Tick that you have told them, or clear the contact",
     "bloodGroupOption": "Blood group {{value}}",
     "listFull": "You can add up to {{count}}. Remove one to add another.",
-    "addCard": "Add emergency card"
+    "addCard": "Add emergency card",
+    "whoseTitle": "Emergency card",
+    "otherCards": "Other people's cards",
+    "availableOnline": "Available when online",
+    "lastUpdated": "Last updated {{date}}",
+    "call": "Call {{name}}",
+    "callLabel": "Call {{name}}, {{relationship}}",
+    "noDialler": "This phone cannot make calls. The number is: {{number}}",
+    "emptyCalmNoName": "No emergency card yet. Ask your family or switch to Standard to add one.",
+    "noCall": "If your computer cannot make calls, use the number above.",
+    "emptyCalm": "No emergency card yet. Ask {{name}} or switch to Standard to add one.",
+    "offlineBanner": "Offline. This card is saved on your phone.",
+    "notSavedYet": "This card is not saved on your phone yet.",
+    "notSavedYetHelp": "Connect to the internet once and open it, then it will work without internet.",
+    "damaged": "This card could not be opened from your phone. Connect to the internet and try again.",
+    "couldNotSave": "This card could not be saved on your phone. It will not open without internet.",
+    "c7Body": "This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family.",
+    "webOffline": "The emergency card needs a connection. Connect to the internet and try again.",
+    "webC7Body": "This card shows your blood group, allergies, conditions, medicines and one contact person. Everyone in your family can see it. It needs a connection to open, and nothing of it is kept after you close this page."
   }
 }
