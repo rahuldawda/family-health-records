@@ -35,13 +35,13 @@ line 3 gives colours and mode, "Cool, same as device". Every role has it. No new
 Regions, top to bottom:
 1. Back (existing).
 2. Title "How the app looks" (the existing `calm.look.row` string), so the screen is named like its row.
-3. Group heading "Size and layout": the two existing cards, "Calm (simple, large)" and "Standard". "Save"
-   stays where each app has it today and applies to these cards only (saved on the account; needs a connection;
-   states and behaviour as CM-1, unchanged).
+3. Group heading "Size and layout": the two existing cards, "Calm (simple, large)" and "Standard".
 4. Group heading "Colours": radio rows "Cool" then "Warm". Each: radio mark, the word, the word "Selected" on the
    chosen row (visible only; left out of the accessible name, so it is not read twice), and a preview.
 5. Group heading "Mode": radio rows "Same as device", "Light", "Dark".
 6. Note in `type.bodySmall`, under Mode: "Saved on this device only. Signing out keeps it."
+7. "Save", last on both web and Android (on Android the pinned footer button, as today). It applies to the Calm or
+   Standard cards only (saved on the account; needs a connection; states and behaviour as CM-1, unchanged).
 
 Choosing a colour or mode does not clear an unsaved card choice, and needs no Save. Pressing Save or Back keeps
 the colours as chosen.
@@ -96,8 +96,7 @@ Web string that differs: `appearance.note.web` "Saved in this browser only. Sign
 - Android: each list is `accessibilityRole="radiogroup"` with its heading as label; rows are `radio` with
   `accessibilityState.checked`. Web: `fieldset` and `legend` with native radio inputs; arrow keys move within
   a group, Tab moves between groups.
-- Focus order: Back, title, Calm, Standard, then (web) Save, Cool, Warm, Same as device, Light, Dark, note; on
-  Android the pinned Save comes last, as today.
+- Focus order, web and Android: Back, title, Calm, Standard, Cool, Warm, Same as device, Light, Dark, note, Save.
 - Radio, preview frame and focus-ring colours: tokens 6.0. The preview has a 1 dp `outline` frame.
 - The whole row is the target: at least 56, Calm 72. Text wraps at 200%; the preview moves under the words.
 - Calm: Calm type and row sizes; the same groups and words. Nothing is removed.
