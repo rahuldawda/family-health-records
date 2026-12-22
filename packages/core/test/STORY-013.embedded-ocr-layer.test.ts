@@ -5,9 +5,23 @@ import { hasPagePicture, pageSource, scannerMetadata } from '../src/extraction/t
 import { cells, pageOf } from './helpers/page.ts';
 
 const row = cells('Total Cholesterol', '212', 'mg/dL', '< 200', 'H');
-const page = pageOf([row]); // 595 x 842
+const { images: _reported, ...unreported } = pageOf([row]); // 595 x 842, a page that does not report its images
+const page = { ...unreported, images: [] }; // the same page, reporting that it has none
 const full = { x: 0, y: 0, w: 595, h: 842 };
 const withImages = (images: { x: number; y: number; w: number; h: number }[]) => ({ ...page, images });
+
+describe('STORY-013 AC-3 fail closed: a page that does not report its images is never digital', () => {
+  it('STORY-013 AC-3 no `images` on the page: a digital claim reads as embedded-ocr and the row is pending', () => {
+    expect(pageSource('digital', unreported)).toBe('embedded-ocr');
+    expect(pageSource('digital', { ...unreported, images: undefined })).toBe('embedded-ocr');
+    expect(pageSource('digital', { ...unreported, images: null as never })).toBe('embedded-ocr');
+    expect(extractValues([unreported], { source: 'digital' })[0]).toMatchObject({ source: 'embedded-ocr', verification_status: 'pending', chart_eligible: false });
+  });
+  it('STORY-013 AC-3 one unreporting page among reporting ones holds only itself', () => {
+    const out = extractValues([{ ...page, page: 1 }, { ...unreported, page: 2 }], { source: 'digital' });
+    expect(out.map((v) => [v.page, v.verification_status])).toEqual([[1, 'auto_accepted'], [2, 'pending']]);
+  });
+});
 
 describe('STORY-013 AC-3 an embedded OCR layer is told apart from born-digital text', () => {
   it('STORY-013 AC-3 a page with one image over the whole page is a page picture, so a digital claim becomes embedded-ocr', () => {
@@ -15,12 +29,12 @@ describe('STORY-013 AC-3 an embedded OCR layer is told apart from born-digital t
     expect(hasPagePicture(withImages([{ x: 10, y: 10, w: 575, h: 822 }]))).toBe(true); // a scan with margins
     expect(pageSource('digital', withImages([full]))).toBe('embedded-ocr');
   });
-  it('STORY-013 AC-3 a logo, a chart or a stamp is not a page picture; no images and unreported images are born-digital', () => {
+  it('STORY-013 AC-3 a logo, a chart or a stamp is not a page picture; a page that reports an empty list of images is born-digital', () => {
     expect(hasPagePicture(withImages([{ x: 20, y: 20, w: 120, h: 60 }]))).toBe(false);
     expect(hasPagePicture(withImages([{ x: 0, y: 0, w: 595, h: 300 }]))).toBe(false); // the top third only
     expect(hasPagePicture(withImages([]))).toBe(false);
-    expect(hasPagePicture(page)).toBe(false);
-    expect(pageSource('digital', page)).toBe('digital');
+    expect(pageSource('digital', withImages([]))).toBe('digital');
+    expect(pageSource('digital', withImages([{ x: 20, y: 20, w: 120, h: 60 }]))).toBe('digital');
   });
   it('STORY-013 AC-3 two small images do not add up to a page picture, and an image off the page counts only where it overlaps', () => {
     expect(hasPagePicture(withImages([{ x: 0, y: 0, w: 595, h: 300 }, { x: 0, y: 400, w: 595, h: 300 }]))).toBe(false);
