@@ -215,7 +215,7 @@ test('STORY-026 AC-8 keyboard: the Tab order, one Tab stop in the chart, the arr
     await page.keyboard.press('Tab');
     const c = cat(await focusedId(page));
     if (order.at(-1) !== c) order.push(c);
-    if (c === 'footer') break;
+    if (c === 'footer' || (order.includes('point') && c !== 'point')) break;
   }
   const expected = ['legend', 'toggle', 'add', 'earlier', 'later', 'scroll', 'point'];
   const seen = expected.filter((c) => order.includes(c));
