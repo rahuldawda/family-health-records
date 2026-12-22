@@ -353,7 +353,7 @@ logcat_proof() {
 seed_b() {
   local k v
   while IFS='=' read -r k v; do
-    case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
+    case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B | OUT_CODE | OUT_VALUE | LATEST_CODE | LATEST_VALUE | BIG_CODE | BIG_VALUE | MANY_NAME | MANY_OUT_TOTAL | MANY_LATEST_TOTAL | MANY_OUT_HIDDEN_CODE | MANY_LATEST_HIDDEN_CODE) export "$k=$v" ;; esac
   done < <(node e2e/support/seed-s5b.ts "$1")
 }
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
@@ -419,6 +419,19 @@ s5b3_checks() {
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-standard" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-standard"
   seed_b seed-emergency-calm
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-calm" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-calm"
+  # 3b. S5-B8 health summary (STORY-028): Standard at normal and at font scale 2.0, then Calm (the seeds print the ids and values the flows read)
+  summary_flow() { # $1: flow name, then the font scale to run at
+    run_flow "$1" -e "OUT_CODE=${OUT_CODE}" -e "OUT_VALUE=${OUT_VALUE}" -e "LATEST_CODE=${LATEST_CODE}" -e "LATEST_VALUE=${LATEST_VALUE}" -e "BIG_CODE=${BIG_CODE}" -e "BIG_VALUE=${BIG_VALUE}" \
+      -e "MANY_NAME=${MANY_NAME}" -e "MANY_OUT_TOTAL=${MANY_OUT_TOTAL}" -e "MANY_LATEST_TOTAL=${MANY_LATEST_TOTAL}" -e "MANY_OUT_HIDDEN_CODE=${MANY_OUT_HIDDEN_CODE}" -e "MANY_LATEST_HIDDEN_CODE=${MANY_LATEST_HIDDEN_CODE}" -e "WHO=owner"
+  }
+  seed_b seed-summary
+  summary_flow "STORY-028-health-summary" || failed="${failed} summary-standard"
+  adb shell settings put system font_scale 2.0
+  seed_b seed-summary
+  summary_flow "STORY-028-health-summary" || failed="${failed} summary-standard-font200"
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  seed_b seed-summary-calm
+  summary_flow "STORY-028-health-summary-calm" || failed="${failed} summary-calm"
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"
