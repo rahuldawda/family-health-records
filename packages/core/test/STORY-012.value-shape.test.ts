@@ -17,7 +17,7 @@ const page = pageOf([
 const isBox = (b: unknown) => Array.isArray(b) && b.length === 4 && b.every((n) => typeof n === 'number' && n >= 0 && n <= 1) && b[0] + b[2] <= 1.0001 && b[1] + b[3] <= 1.0001;
 
 describe('STORY-012 AC-2 the shape of every value', () => {
-  const values = extractValues([page]);
+  const values = extractValues([page], { source: 'digital' });
 
   it('STORY-012 AC-2 one value per lab row, in reading order', () => {
     expect(values.map((v) => v.raw_name)).toEqual(['Total Cholesterol', 'Triglycerides', 'HDL Cholesterol', 'TSH', 'Urine sugar', 'Quantum Flux Level', 'Hemoglobin']);
@@ -70,7 +70,7 @@ describe('STORY-012 AC-2 the shape of every value', () => {
   });
 
   it('STORY-012 AC-2 the same page gives the same values every time', () => {
-    expect(extractValues([page])).toEqual(values);
+    expect(extractValues([page], { source: 'digital' })).toEqual(values);
   });
 });
 
