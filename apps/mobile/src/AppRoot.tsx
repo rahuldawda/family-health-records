@@ -34,7 +34,7 @@ import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { SummaryProvider } from './summary/SummaryProvider.tsx';
-import { openTrendFromHome } from './summary/trend-entry.ts';
+import { openTrendFromHome, resetTrendHop } from './summary/trend-entry.ts';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
@@ -190,6 +190,7 @@ export function AppRoot() {
 
   // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
+    resetTrendHop(); // nothing of the card-to-trend hop stays in memory after a sign-out or an ended membership
     setOfflineOnly(null); await offlineLocal.clear(); await ackLocal.clear(); // the queued acknowledgement and its local memory go with the session (S5-B5)
     const rt = await offlineRuntime;
     if (rt) await rt.session.end(reason, next); else next();

@@ -37,6 +37,7 @@ import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, useRoute } from './router.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { resetTrendHop } from './summary/trend-entry.ts';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 
 export interface Services {
@@ -149,7 +150,7 @@ export function App({ s }: { s: Services }) {
     if (r && r.ok && r.status === 'saved') { setGate({ k: 'ok' }); return; }
     if (r && r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in in the browser first, then draw the refusal (nothing typed is kept).
-      await s.manager.signOut(); clearKnownNames();
+      await s.manager.signOut(); clearKnownNames(); resetTrendHop();
       setGate({ k: 'under_18' }); setAuth('out'); setInvite(clearInvite);
       return;
     }
@@ -235,7 +236,7 @@ export function App({ s }: { s: Services }) {
       token, consent, google, auth: authPort,
       prepareInvite: (i) => s.backend.prepareInvite(i),
       redeemInvite: async (i) => s.backend.redeemInvite((await s.manager.getAccessToken()) ?? '', i),
-      discardSession: () => { clearKnownNames(); return s.manager.signOut(); },
+      discardSession: () => { clearKnownNames(); resetTrendHop(); return s.manager.signOut(); },
     });
     setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
@@ -321,7 +322,7 @@ export function App({ s }: { s: Services }) {
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
-  const signOut = async () => { await s.manager.signOut(); clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
+  const signOut = async () => { await s.manager.signOut(); clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;
