@@ -36,7 +36,10 @@
     "db_selfcheck_timeout",
     "db_selfcheck_done",
     "upload_failed",
-    "disclaimer.ack"
+    "disclaimer.ack",
+    "review_load_failed",
+    "review_save_failed",
+    "review_crop_failed"
   ],
   "errorCodes": [
     "ok",
