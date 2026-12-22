@@ -1,12 +1,14 @@
 # Builds the signed release APK (STORY-089 AC1, ADR-009) and leaves a DRAFT GitHub Release. The owner publishes it; nothing here does.
 #
-# Start: Actions, release, Run workflow (from main), or push a tag vMAJOR.MINOR.PATCH. Only the repository owner's runs go on
-# (github.actor), the tag's commit must be on main, and the `production` environment (the owner is the required reviewer) must approve.
-# The environment's deployment rules must also allow the tag: add the pattern `v*` under "Deployment branches and tags" (docs/PROD_SETUP.md step 10).
+# Start: Actions, release, Run workflow, from main only (no tag trigger: the draft release creates the tag when the owner publishes).
+# Three jobs. `build` has no environment and no secret: it installs, builds and checks the APK, which is still signed with the
+# template's public debug key. `sign` is the only job in environment `production` (the owner approves; its deployment branches must be
+# `main` only, docs/PROD_SETUP.md step 10). It runs no pnpm, Gradle or install step and checks out no code: it downloads the artifact,
+# checks its SHA-256 against the one `build` recorded, signs with apksigner, verifies, and uploads. `draft-release` writes the draft only.
 #
 # Secrets (environment `production`, exact names): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
 # Repository variables: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, WEB_ORIGIN (the public values baked into the app).
-# The build job has contents: read; only the last job may write (the draft release) and it sees no signing material.
+# No cache is restored in any job (no pnpm store, Turborepo or Gradle cache): a release is built from scratch.
 # Never run with the E2E flags: the job fails if one is set, and the dist scan fails if a test switch is in the APK.
 name: release
 
@@ -14,12 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version without the v, for example 0.1.0 (MAJOR.MINOR.PATCH). Ignored when a tag starts the run."
+        description: "Version without the v, for example 0.1.0 (MAJOR.MINOR.PATCH)"
         required: true
         type: string
-  push:
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions: {}
 
@@ -37,66 +36,63 @@ env:
 
 jobs:
   build:
-    name: build and sign
-    # The owner only, and the repository variables the app needs must exist (a missing one skips the job without touching the environment).
-    if: github.actor == github.repository_owner && vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != '' && vars.WEB_ORIGIN != ''
+    name: build and check
+    # Main only, the owner only, and the repository variables the app needs must exist.
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != '' && vars.WEB_ORIGIN != ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    environment: production
+    # No environment and no secret: nothing here can read the signing key.
     permissions:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      apk_sha256: ${{ steps.hash.outputs.apk_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
 
-      - name: Version, and the commit must be on main
+      - name: Version
         id: version
         env:
-          EVENT: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
-          REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if [ "${EVENT}" = "push" ]; then v="${REF_NAME#v}"; else v="${INPUT_VERSION#v}"; fi
+          v="${INPUT_VERSION#v}"
           if ! printf '%s' "${v}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::version must be MAJOR.MINOR.PATCH, got '${v}'"; exit 1; fi
           IFS=. read -r major minor patch <<< "${v}"
           if [ "${minor}" -gt 99 ] || [ "${patch}" -gt 99 ]; then echo "::error::MINOR and PATCH must be 99 or less (versionCode = MAJOR*10000 + MINOR*100 + PATCH)"; exit 1; fi
           code=$(( major * 10000 + minor * 100 + patch ))
-          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then echo "::error::this commit is not on main; a release is built from main only"; exit 1; fi
-          {
-            echo "version=${v}"
-            echo "VERSION_CODE=${code}"
-            echo "VERSION_NAME=${v}"
-          } >> "${GITHUB_OUTPUT}"
+          { echo "version=${v}"; echo "version_code=${code}"; } >> "${GITHUB_OUTPUT}"
           { echo "VERSION_CODE=${code}"; echo "VERSION_NAME=${v}"; } >> "${GITHUB_ENV}"
           echo "release ${v}, versionCode ${code}"
 
-      - name: Signing secrets are present, E2E flags are not
-        env:
-          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # Vite and Expo read dotenv files from the app folders, and a test flag in one would change what is built (vite.config.ts turns the
+      # production checks off when it is set). A release has none: any such file fails the job.
+      - name: No test flags, no dotenv files in the app folders
         run: |
           set -euo pipefail
-          for n in KS KSP KA KP; do
-            if [ -z "${!n}" ]; then echo "::error title=Signing secret missing::one of ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD is empty in the production environment"; exit 1; fi
-          done
+          found="$(find apps/web apps/mobile -maxdepth 1 -name '.env*' -print)"
+          if [ -n "${found}" ]; then echo "::error title=dotenv file present::${found}"; exit 1; fi
           if env | grep -E '^(EXPO_PUBLIC|VITE)_E2E' | cut -d= -f1 | grep .; then echo "::error::a test build flag is set (names above); a release is never built with one"; exit 1; fi
 
-      - uses: ./.github/actions/setup
+      # The setup action is not used: it restores the pnpm store and Turborepo caches. Nothing is restored here.
+      - run: bash scripts/ci/disable-ms-apt.sh
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-read-only: true
+          cache-disabled: true
 
       - name: Android SDK platform and build tools
         timeout-minutes: 10
@@ -125,7 +121,7 @@ jobs:
           EXPO_PUBLIC_WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
         run: pnpm --filter @fhr/mobile run prebuild:android
 
-      # The Expo template has a fixed versionCode and versionName. Set both, then prove it on the built APK (the "Release checks" step reads them back).
+      # The Expo template has a fixed versionCode and versionName. Set both, then prove it on the built APK.
       - name: Set versionCode and versionName in the generated project
         run: |
           set -euo pipefail
@@ -133,7 +129,7 @@ jobs:
           sed -i -E "s/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode ${VERSION_CODE}/; s/^([[:space:]]*)versionName[[:space:]]+\"[^\"]*\"/\1versionName \"${VERSION_NAME}\"/" "${f}"
           grep -nE "^[[:space:]]*version(Code|Name)" "${f}"
 
-      - name: Gradle release build (every shipped ABI)
+      - name: Gradle release build (every shipped ABI, no build cache)
         timeout-minutes: 35
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
@@ -142,49 +138,16 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/mobile/android
-          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --build-cache --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2
+          bash "${GITHUB_WORKSPACE}/scripts/ci/retry.sh" --label gradle-build --delay 60 -- ./gradlew assembleRelease --no-daemon --no-build-cache --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 -Dorg.gradle.internal.repository.max.tentatives=6 -Dorg.gradle.internal.repository.initial.backoff=2
 
       - name: Locate the built APK
         run: |
           set -euo pipefail
           mapfile -t apks < <(find apps/mobile/android/app/build/outputs/apk -name '*.apk' -type f)
           if [ "${#apks[@]}" -ne 1 ]; then echo "::error::expected exactly one APK, found ${#apks[@]}"; printf '%s\n' "${apks[@]}"; exit 1; fi
-          echo "BUILT_APK=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
+          echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
 
-      # The template signs the release build with the public debug key; apksigner replaces that with the release key. The key file lives in
-      # RUNNER_TEMP with mode 600 and is deleted in the always() step below. Passwords go in through the environment (`env:` form of
-      # apksigner), never on a command line; there is no `set -x` in this job, and the values are masked secrets.
-      - name: Sign with the release key
-        env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          umask 077
-          ks="${RUNNER_TEMP}/release.keystore"
-          printf '%s' "${KS_B64}" | base64 -d > "${ks}"
-          out="${RUNNER_TEMP}/fhr-${VERSION_NAME}.apk"
-          apksigner sign --ks "${ks}" --ks-key-alias "${KEY_ALIAS}" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "${out}" "${BUILT_APK}"
-          rm -f "${ks}"
-          echo "APK_PATH=${out}" >> "${GITHUB_ENV}"
-      - name: Delete the key file
-        if: always()
-        run: rm -f "${RUNNER_TEMP}/release.keystore"
-
-      - name: Verify the signature
-        run: |
-          set -euo pipefail
-          apksigner verify --verbose --print-certs "${APK_PATH}" > "${RUNNER_TEMP}/certs.txt"
-          # Public data only: signer count, and the certificate digests.
-          grep -E "^(Verifies|Number of signers|Verified using v[0-9.]+ scheme.*: (true|false))" "${RUNNER_TEMP}/certs.txt" || true
-          if grep -qiE "Android Debug" "${RUNNER_TEMP}/certs.txt"; then echo "::error::the APK is still signed with the debug key"; exit 1; fi
-          n="$(grep -E "^Number of signers:" "${RUNNER_TEMP}/certs.txt" | grep -oE '[0-9]+' | head -1)"
-          if [ "${n}" != "1" ]; then echo "::error::expected one signer, found ${n}"; exit 1; fi
-          grep -E "^Signer #1 certificate SHA-256 digest" "${RUNNER_TEMP}/certs.txt"
-
-      # Release checks. Every one is a failure: none is continue-on-error.
+      # Release checks. Every one is a failure: none is continue-on-error. The signature is the template's debug one here; `sign` replaces it.
       - name: Release checks, package id, version, target SDK, permissions, cleartext
         run: |
           set -euo pipefail
@@ -195,7 +158,7 @@ jobs:
           echo "package ${pkg}, versionCode ${vc}, versionName ${vn}"
           if [ "${pkg}" = "dev.fhr.app" ]; then echo "::error title=Placeholder package id::dev.fhr.app is the development placeholder (OD-022 is open). Set the real package id in apps/mobile/app.config.ts first; it is fixed once signed and registered."; exit 1; fi
           if [ "${vc}" != "${VERSION_CODE}" ] || [ "${vn}" != "${VERSION_NAME}" ]; then echo "::error::the APK says versionCode ${vc} / versionName ${vn}, expected ${VERSION_CODE} / ${VERSION_NAME}"; exit 1; fi
-          # check:apk without --e2e-network-config is the strict release mode: target SDK 36, the permission allowlist, and no cleartext at all
+          # check:apk without --e2e-network-config is the strict release mode: target SDK 36, the permission allowlist, and no cleartext
           # (usesCleartextTraffic, any networkSecurityConfig, cleartextTrafficPermitted).
           pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
       - name: Dist scan, no test switch anywhere in the APK (security review M5)
@@ -216,27 +179,104 @@ jobs:
           bash scripts/ci/check-elf-alignment.sh --self-test
           bash scripts/ci/check-elf-alignment.sh "${APK_PATH}"
 
-      - name: Checksums and SBOM
+      - name: Hand-over files, and the SHA-256 the signing job must see
+        id: hash
         run: |
           set -euo pipefail
-          mkdir -p dist-release
-          cp "${APK_PATH}" "dist-release/family-health-records-${VERSION_NAME}.apk"
-          (cd dist-release && sha256sum "family-health-records-${VERSION_NAME}.apk" > SHA256SUMS && cat SHA256SUMS)
-          pnpm --filter @fhr/mobile sbom --sbom-format cyclonedx --lockfile-only --prod --sbom-type application --out "${GITHUB_WORKSPACE}/dist-release/sbom.cdx.json"
-          { echo "### Release ${VERSION_NAME}"; echo; echo "SHA-256 of the APK:"; echo '```'; cat dist-release/SHA256SUMS; echo '```'; } >> "${GITHUB_STEP_SUMMARY}"
+          mkdir -p handover
+          cp "${APK_PATH}" handover/unsigned.apk
+          pnpm --filter @fhr/mobile sbom --sbom-format cyclonedx --lockfile-only --prod --sbom-type application --out "${GITHUB_WORKSPACE}/handover/sbom.cdx.json"
+          echo "apk_sha256=$(sha256sum handover/unsigned.apk | cut -d' ' -f1)" >> "${GITHUB_OUTPUT}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-${{ steps.version.outputs.version }}
-          path: dist-release/
+          name: unsigned-${{ steps.version.outputs.version }}
+          path: handover/
+          if-no-files-found: error
+          retention-days: 3
+
+  sign:
+    name: sign
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The only job with the signing secrets, and the owner approves it. No checkout, no pnpm, no Gradle, no install: the tools are the ones
+    # already on the runner image (apksigner, aapt2, zipalign from the newest Android build-tools; Java).
+    environment: production
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      VERSION_CODE: ${{ needs.build.outputs.version_code }}
+      EXPECTED_SHA256: ${{ needs.build.outputs.apk_sha256 }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-${{ needs.build.outputs.version }}
+          path: handover
+
+      - name: The file is the one the build job checked
+        run: |
+          set -euo pipefail
+          got="$(sha256sum handover/unsigned.apk | cut -d' ' -f1)"
+          if [ "${got}" != "${EXPECTED_SHA256}" ]; then echo "::error::the APK is not the one the build job checked"; exit 1; fi
+          bt="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)"
+          major="$(basename "${bt}" | cut -d. -f1)"
+          if [ "${major}" -lt 35 ]; then echo "::error::the runner's newest build-tools is ${bt}; zipalign -P 16 needs 35 or newer"; exit 1; fi
+          echo "${bt}" >> "${GITHUB_PATH}"
+
+      # The template signs the release build with the public debug key; apksigner replaces that with the release key. The key file lives in
+      # RUNNER_TEMP with mode 600 and is deleted in the always() step below. Passwords go in through the environment (`env:` form of
+      # apksigner), never on a command line; there is no `set -x` in this job, and the values are masked secrets.
+      - name: Sign with the release key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for n in KS_B64 KS_PASS KEY_ALIAS KEY_PASS; do
+            if [ -z "${!n}" ]; then echo "::error title=Signing secret missing::one of ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD is empty in the production environment"; exit 1; fi
+          done
+          umask 077
+          ks="${RUNNER_TEMP}/release.keystore"
+          printf '%s' "${KS_B64}" | base64 -d > "${ks}"
+          mkdir -p release
+          apksigner sign --ks "${ks}" --ks-key-alias "${KEY_ALIAS}" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "release/family-health-records-${VERSION}.apk" handover/unsigned.apk
+          rm -f "${ks}"
+      - name: Delete the key file
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.keystore"
+
+      - name: Verify the signature, the version and the alignment
+        run: |
+          set -euo pipefail
+          apk="release/family-health-records-${VERSION}.apk"
+          apksigner verify --verbose --print-certs "${apk}" > "${RUNNER_TEMP}/certs.txt"
+          if grep -qiE "Android Debug" "${RUNNER_TEMP}/certs.txt"; then echo "::error::the APK is still signed with the debug key"; exit 1; fi
+          n="$(grep -E "^Number of signers:" "${RUNNER_TEMP}/certs.txt" | grep -oE '[0-9]+' | head -1)"
+          if [ "${n}" != "1" ]; then echo "::error::expected one signer, found ${n}"; exit 1; fi
+          grep -E "^Signer #1 certificate SHA-256 digest" "${RUNNER_TEMP}/certs.txt"
+          vc="$(aapt2 dump badging "${apk}" | sed -n "s/^package:.* versionCode='\([^']*\)'.*/\1/p")"
+          if [ "${vc}" != "${VERSION_CODE}" ]; then echo "::error::signed APK has versionCode ${vc}, expected ${VERSION_CODE}"; exit 1; fi
+          zipalign -c -P 16 -v 4 "${apk}" > /dev/null
+          cp handover/sbom.cdx.json release/sbom.cdx.json
+          (cd release && sha256sum "family-health-records-${VERSION}.apk" > SHA256SUMS && cat SHA256SUMS)
+          { echo "### Release ${VERSION}"; echo; echo "SHA-256 of the signed APK:"; echo '```'; cat release/SHA256SUMS; echo '```'; } >> "${GITHUB_STEP_SUMMARY}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ needs.build.outputs.version }}
+          path: release/
           if-no-files-found: error
           retention-days: 30
 
   draft-release:
     name: draft GitHub Release
-    needs: build
+    needs: [build, sign]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # No environment and no signing secret here; this job can only write the draft.
+    # No environment and no signing secret here; this job can only write the draft. The tag does not exist yet: the draft names the commit
+    # (--target), and GitHub creates the tag v<version> at that commit when the owner publishes.
     permissions:
       contents: write
     steps:

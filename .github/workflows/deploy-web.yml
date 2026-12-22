@@ -1,12 +1,15 @@
 # Builds the production web app and uploads it to Cloudflare Pages (Direct Upload), ADR-009 decision 7.
 #
-# A push to main makes a PREVIEW deployment (environment `preview`). A manual run chooses preview or production; production runs in
-# environment `production`, so the owner approves it. Nothing happens until the owner has set the repository variables
-# PAGES_PROJECT_NAME and CLOUDFLARE_ACCOUNT_ID and the environment secret CLOUDFLARE_API_TOKEN (docs/PROD_SETUP.md step 6): without the
-# variables the jobs are skipped; without the secret the deploy job says so and stops, green.
+# Manual start only (Actions, deploy-web, Run workflow, from main): target preview or production. Every deploy runs in environment
+# `production`, so the owner approves each one, and the Cloudflare token exists in that environment ONLY. There is no token in `preview`
+# and no push trigger: a Cloudflare Pages token cannot be limited to a preview deployment, so any job holding it could also deploy
+# production. Nothing happens until the owner has set the repository variables PAGES_PROJECT_NAME and CLOUDFLARE_ACCOUNT_ID and the
+# `production` secret CLOUDFLARE_API_TOKEN (docs/PROD_SETUP.md step 6): without the variables the workflow is skipped; without the
+# secret the deploy job says so and stops, green.
 #
-# The build job has no secret and no environment. It never sets an E2E flag, and fails if one is present or if the dist holds a test switch.
-# The deploy job gets the Cloudflare token and nothing else; it runs a pinned wrangler (see "Pinned tool" below).
+# The build job has no secret and no environment. It never sets a test flag, and fails if one is present, if a dotenv file is in an app
+# folder, or if the dist holds a test switch. The deploy job runs a pinned wrangler installed with `npm ci --ignore-scripts` from the
+# committed lockfile deploy/wrangler/package-lock.json; the Cloudflare token is in the environment of the upload step only.
 name: deploy-web
 
 on:
@@ -18,13 +21,6 @@ on:
         default: preview
         type: choice
         options: [preview, production]
-  push:
-    branches: [main]
-    paths:
-      - 'apps/web/**'
-      - 'packages/**'
-      - 'pnpm-lock.yaml'
-      - '.github/workflows/deploy-web.yml'
 
 permissions: {}
 
@@ -35,18 +31,16 @@ concurrency:
 env:
   DO_NOT_TRACK: "1"
   TURBO_TELEMETRY_DISABLED: "1"
-  # Pinned tool. wrangler 4.176.2: read from the npm registry on 22 Dec 2026 (https://registry.npmjs.org/wrangler/4.176.2): published
-  # 2026-12-21, licence "MIT OR Apache-2.0", engines node >=22.19.0, dist.integrity below. The deploy job fails if the registry's
-  # integrity for this version differs. `wrangler pages deploy [directory] --project-name --branch` and CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID
-  # were read from that package's own `--help` and source; developers.cloudflare.com was not reachable from the session that wrote this.
-  WRANGLER_VERSION: "4.176.2"
-  WRANGLER_INTEGRITY: "sha512-3u1e4YVqKK7C2ZKxEvH4FgvciYjiYoxa9Ahz0mW31hkAr+lOQF/o39kTLZtColyblehCitPF/F0Id3QPevaH0A=="
+  # Pinned tool: deploy/wrangler/package.json (wrangler 4.176.2) and its lockfile, written from the npm registry on 22 Dec 2026
+  # (https://registry.npmjs.org/wrangler/4.176.2: published 2026-12-21, licence "MIT OR Apache-2.0", node >=22.19.0). `wrangler pages deploy
+  # [directory] --project-name --branch` and CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID were read from that package's own `--help` and
+  # source; developers.cloudflare.com was not reachable from the session that wrote this.
 
 jobs:
   build:
     name: build web
     # production only from main, whatever started it
-    if: vars.PAGES_PROJECT_NAME != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main'
+    if: vars.PAGES_PROJECT_NAME != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -55,8 +49,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Production values are present, E2E flags are not
+      # The setup action is not used: it restores the pnpm store and Turborepo caches. Nothing is restored here.
+      - run: bash scripts/ci/disable-ms-apt.sh
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile
+      - name: Production values are present, no test flags, no dotenv files
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
@@ -69,6 +71,8 @@ jobs:
             [ -n "${!n}" ] || missing="${missing} ${n}"
           done
           if [ -n "${missing}" ]; then echo "::error title=Repository variable missing::set these repository variables (docs/PROD_SETUP.md):${missing}"; exit 1; fi
+          found="$(find apps/web apps/mobile -maxdepth 1 -name '.env*' -print)"
+          if [ -n "${found}" ]; then echo "::error title=dotenv file present::${found}"; exit 1; fi
           if env | grep -E '^VITE_E2E' | cut -d= -f1 | grep .; then echo "::error::a test build flag is set (names above); a deploy is never built with one"; exit 1; fi
       - name: Build the production web app
         env:
@@ -97,27 +101,34 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # production only on an explicit manual choice; a push to main is always a preview
-    environment: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'production') && 'production' || 'preview' }}
+    environment: production
     permissions:
       contents: read
     env:
-      TARGET: ${{ (github.event_name == 'workflow_dispatch' && inputs.target == 'production') && 'production' || 'preview' }}
+      TARGET: ${{ inputs.target }}
       PAGES_PROJECT_NAME: ${{ vars.PAGES_PROJECT_NAME }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       WRANGLER_SEND_METRICS: "false"
     steps:
+      # The token is read in this one step only, to learn whether it exists; it is not exported to later steps.
       - name: The Cloudflare token is in this environment
         id: gate
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
-            echo "::notice title=Not deployed::CLOUDFLARE_API_TOKEN is not set in environment ${TARGET}. Nothing was uploaded."
+            echo "::notice title=Not deployed::CLOUDFLARE_API_TOKEN is not set in environment production. Nothing was uploaded."
             echo "go=false" >> "${GITHUB_OUTPUT}"
           else
             echo "go=true" >> "${GITHUB_OUTPUT}"
           fi
+      # The lockfile comes from the repository at the commit being deployed (main).
+      - if: steps.gate.outputs.go == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: deploy/wrangler
       - if: steps.gate.outputs.go == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -127,21 +138,23 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
-      - name: Install the pinned wrangler
+      - name: Install the pinned wrangler (no install scripts, no token in this step)
         if: steps.gate.outputs.go == 'true'
-        # No install scripts run; the token is not used by this step (it is read by the deploy step only, but is in the job
-        # environment, so scripts are off as well).
         run: |
           set -euo pipefail
-          got="$(npm view "wrangler@${WRANGLER_VERSION}" dist.integrity)"
-          if [ "${got}" != "${WRANGLER_INTEGRITY}" ]; then echo "::error::npm's integrity for wrangler ${WRANGLER_VERSION} is not the pinned one"; exit 1; fi
-          npm install --prefix "${RUNNER_TEMP}/wrangler" --ignore-scripts --no-audit --no-fund "wrangler@${WRANGLER_VERSION}"
-          "${RUNNER_TEMP}/wrangler/node_modules/.bin/wrangler" --version
+          cd deploy/wrangler
+          npm ci --ignore-scripts --no-audit --no-fund
+          want="$(node -p "require('./package.json').dependencies.wrangler")"
+          got="$(./node_modules/.bin/wrangler --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+          if [ "${got}" != "${want}" ]; then echo "::error::installed wrangler ${got}, pinned ${want}"; exit 1; fi
+          echo "wrangler ${got}"
       - name: Upload to Cloudflare Pages
         if: steps.gate.outputs.go == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           # production deploys to the project's production branch (set it to `main` in the Pages project); previews go to branch "preview".
           if [ "${TARGET}" = "production" ]; then branch=main; else branch=preview; fi
-          "${RUNNER_TEMP}/wrangler/node_modules/.bin/wrangler" pages deploy dist --project-name "${PAGES_PROJECT_NAME}" --branch "${branch}" --commit-hash "${GITHUB_SHA}" --commit-dirty=false
+          deploy/wrangler/node_modules/.bin/wrangler pages deploy dist --project-name "${PAGES_PROJECT_NAME}" --branch "${branch}" --commit-hash "${GITHUB_SHA}" --commit-dirty=false
           echo "Deployed ${GITHUB_SHA} as ${TARGET} (branch ${branch}) to Pages project ${PAGES_PROJECT_NAME}." >> "${GITHUB_STEP_SUMMARY}"
