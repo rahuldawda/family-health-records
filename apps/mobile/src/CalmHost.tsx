@@ -4,6 +4,7 @@ import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
+import { TrendsPage } from './trends/TrendsPage.tsx';
 
 type HostState = { k: 'loading' } | { k: 'error' } | { k: 'ok'; role: RoleWord };
 
@@ -43,6 +44,16 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
   // Nothing is saved on the phone until STORY-080 builds the offline cache, so offline with nothing loaded says so (no load error, no Try again)
   // and the banner says the page needs a connection. When STORY-080 lands: drop `offlineWords="page"` (the banner returns to "Showing what is saved
   // on this phone.") and show the cached rows here instead of 'offline'.
+  if (p.tab === 'trends') {
+    return (
+      <CalmShell
+        tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
+        loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
+      >
+        <TrendsPage look="calm" choice={p.choice} token={getToken} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} />
+      </CalmShell>
+    );
+  }
   return (
     <CalmShell
       tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"

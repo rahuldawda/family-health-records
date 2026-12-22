@@ -1,1 +1,113 @@
-{}
+{
+  "trends": {
+    "title": "Trends",
+    "search": "Find a test",
+    "noMatch": "No test matches what you typed.",
+    "tests": "Tests with results",
+    "presets": "Quick views",
+    "more": "More tests",
+    "loading": "Loading results...",
+    "emptyRead": "Your reports are saved. The app has not read any values from them.",
+    "offline": "Needs a connection",
+    "preset": {
+      "cholesterol": "Cholesterol",
+      "sugar": "Sugar",
+      "thyroid": "Thyroid",
+      "kidney": "Kidney"
+    },
+    "group": {
+      "cholesterol": "Cholesterol",
+      "sugar": "Sugar",
+      "thyroid": "Thyroid",
+      "liver": "Liver",
+      "kidney": "Kidney",
+      "bloodCount": "Blood count",
+      "vitamins": "Vitamins",
+      "electrolytes": "Electrolytes",
+      "urine": "Urine tests",
+      "other": "Other tests"
+    },
+    "row": {
+      "count_one": "{{count}} result",
+      "count_other": "{{count}} results",
+      "latest": "{{value}} {{unit}}",
+      "last": "Last: {{date}}"
+    },
+    "waiting_one": "{{count}} value from your reports is waiting to be checked.",
+    "waiting_other": "{{count}} values from your reports are waiting to be checked.",
+    "waitingMore_one": "{{count}} value is still waiting to be checked.",
+    "waitingMore_other": "{{count}} values are still waiting to be checked.",
+    "waitingBy": "Waiting for {{name}} to check them.",
+    "check": "Check them",
+    "person": "For {{name}}",
+    "personYou": "For {{name}} (you)",
+    "chart": {
+      "scroll": "Chart, scrolls sideways",
+      "earlier": "Earlier",
+      "later": "Later",
+      "legend": "Tests on this chart",
+      "listToggle": "Show as list",
+      "listToggleCalm": "Show as a list",
+      "add": "Add a test",
+      "moreMenu": "More",
+      "empty": "No results for {{test}} yet",
+      "waitingMore_one": "{{count}} more value is waiting to be checked.",
+      "waitingMore_other": "{{count}} more values are waiting to be checked.",
+      "waitingOnly_one": "{{count}} value for {{test}} is waiting to be checked.",
+      "waitingOnly_other": "{{count}} values for {{test}} are waiting to be checked.",
+      "bandChanged": "Range on report changed on {{date}}"
+    },
+    "key": {
+      "label": "What the shapes mean",
+      "circle": "Circle: in range",
+      "triangleUp": "Triangle up: High",
+      "triangleDown": "Triangle down: Low",
+      "diamond": "Diamond: No range on report",
+      "hollow": "Hollow: Unverified",
+      "deleted": "Broken link: Source deleted"
+    },
+    "table": {
+      "caption": "Results for {{test}}",
+      "date": "Date",
+      "value": "Value",
+      "unit": "Unit",
+      "status": "Status",
+      "range": "Report range",
+      "source": "Source",
+      "see": "See on report"
+    },
+    "details": {
+      "title": "Point details",
+      "close": "Close",
+      "range": "Report range {{range}}",
+      "reported": "Reported as {{value}} {{unit}}",
+      "printed": "Printed: {{range}} {{unit}}",
+      "see": "See on report",
+      "deletedNote": "Source deleted. The report is gone; this value stays.",
+      "stack": "{{count}} results on this day"
+    },
+    "add": {
+      "title": "Add a test",
+      "close": "Close",
+      "differentUnit": "Different unit",
+      "refused": "{{test}} uses a different unit and cannot be drawn on this chart. Open it on its own.",
+      "openOwn": "Open its chart",
+      "limit": "You can show up to {{max}} tests on one chart",
+      "confirm": "Add",
+      "empty": "No results yet"
+    },
+    "words": {
+      "unverified": "unverified",
+      "sourceDeleted": "source deleted",
+      "reportRange": "report range",
+      "under": "under",
+      "over": "over",
+      "to": "to",
+      "result": "result",
+      "results": "results",
+      "latest": "latest",
+      "converted": "converted from the printed",
+      "printed": "the printed"
+    }
+  }
+}

@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type PersonChoiceController, type PointInfo, type PresetKey } from '@fhr/core';
+import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { PageTitle } from '../Heading.tsx';
+import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
+import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { chartApi } from './chart-api.ts';
+import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
+import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
+import { useWidth } from './useSize.ts';
+import './trends.css';
+
+export interface TrendsPageProps {
+  look: 'standard' | 'calm';
+  choice?: PersonChoiceController;
+  token: () => Promise<string | null>;
+  online: boolean;
+  /** The "Add a report" entry of the host (S5-A6), for people who may add. */
+  addReport?: ReactNode;
+  /** Values waiting to be checked, per person, when the host knows (S5-A11); until then nothing is claimed about them. */
+  waiting?: WaitingInfo;
+  emptyKind?: 'none' | 'read';
+  /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
+  notices?: ReactNode;
+  onSee?: (p: PointInfo) => void;
+}
+
+type Nav = { k: 'tab' } | { k: 'all' } | { k: 'trend'; plan: TrendPlan };
+
+/** The Trends tab and the trend screens (TR-1 to TR-4). The person is the one chosen with the person button (S5-B4); the values are read for that one person only, and the old person's values are gone before the new request starts. */
+export function TrendsPage(p: TrendsPageProps) {
+  const { t } = useTranslation();
+  const calm = p.look === 'calm';
+  const pc = useOptionalPersonChoice(p.choice);
+  const [sizeRef, , win] = useWidth<HTMLDivElement>();
+  const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
+  const personId = resolved?.personId ?? null;
+  const getToken = p.token;
+  const store = useMemo(() => createTrends({
+    read: async (pid) => {
+      const tk = await getToken();
+      return tk ? chartApi.chartValues(tk, pid, null) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' };
+    },
+    onCode: (c) => { if (c === TRENDS_FOREIGN_ROW_CODE) log('trends_foreign_row'); else log('trends_load_failed'); },
+  }), [getToken]);
+  const st = useSyncExternalStore(store.subscribe, store.state, store.state);
+  useEffect(() => {
+    if (personId && p.online) void store.load(personId);
+    else if (!personId) store.clear();
+  }, [personId, store]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back online after a failed read: read again once.
+  const wasOnline = useRef(p.online);
+  useEffect(() => {
+    const returned = p.online && !wasOnline.current;
+    wasOnline.current = p.online;
+    if (returned && personId && (st.status === 'error' || st.status === 'idle')) void store.load(personId);
+  }, [p.online, personId, st.status, store]);
+  useEffect(() => () => store.clear(), [store]);
+
+  // the page's own steps (Back and the browser's Back go one step up); nothing about them is in the address
+  const [nav, setNav] = useState<Nav>({ k: 'tab' });
+  const stack = useRef<Nav[]>([{ k: 'tab' }]);
+  const go = useCallback((n: Nav) => {
+    stack.current = [...stack.current.slice(0, stack.current.length), n];
+    history.pushState({ fhrTrends: stack.current.length - 1 }, '');
+    setNav(n);
+  }, []);
+  useEffect(() => {
+    const on = () => { const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0; setNav(stack.current[d] ?? { k: 'tab' }); stack.current = stack.current.slice(0, d + 1); };
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, []);
+  const back = () => { if (stack.current.length > 1) history.back(); else setNav({ k: 'tab' }); };
+  const [query, setQuery] = useState('');
+
+  const stale = st.status !== 'idle' && st.personId !== personId;
+  const status: 'ready' | 'loading' | 'error' | 'offline' = !personId || stale || st.status === 'idle' || st.status === 'loading'
+    ? (!p.online && (st.status === 'idle' || stale) && personId ? 'offline' : 'loading')
+    : st.status === 'error' ? (st.code === 'offline' || !p.online ? 'offline' : 'error') : 'ready';
+  const data = st.status === 'ready' && !stale ? st : null;
+  const people = pc?.status === 'ready' ? pc.people : [];
+  const several = showPersonButton(people) && choosablePeople(people).length >= 2;
+  const me = people.find((x) => x.id === personId);
+  const person = several && me ? { name: me.name, isYou: me.isYou === true } : null;
+  const retry = () => { if (personId) void store.load(personId); };
+  const wide = win >= 1280;
+
+  const header = !calm && p.choice ? <header className="home-bar"><PersonBar choice={p.choice} tab="trends" online={p.online} /></header> : null;
+  const wrap = (content: ReactNode) => (calm
+    ? <section className="calm-content trends" ref={sizeRef}>{p.notices}{content}</section>
+    : <>{header}<main className="page trends" ref={sizeRef}>{content}</main></>);
+
+  if (p.choice && pc?.status === 'error') {
+    return wrap(<><PageTitle testId="trends-title">{t('trends.title')}</PageTitle><PersonLoadState choice={p.choice} online={p.online} /></>);
+  }
+  if (nav.k === 'trend' && data) {
+    return wrap(
+      <TrendScreen
+        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        online={p.online} wide={wide} status="ready" onRetry={retry} onBack={back} onSee={p.onSee}
+        onOpenOwn={(code) => { stack.current[stack.current.length - 1] = { k: 'trend', plan: { kind: 'test', code } }; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); setNav({ k: 'trend', plan: { kind: 'test', code } }); }}
+      />,
+    );
+  }
+  const list = (() => {
+    if (status === 'loading') return <p role="status" data-testid="trends-loading">{t('trends.loading')}</p>;
+    if (status === 'error' || status === 'offline') {
+      return (
+        <div>
+          <p data-testid={status === 'offline' ? 'trends-offline' : 'trends-error'} role={status === 'offline' ? undefined : 'alert'}>{status === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
+          <button type="button" className="btn btn-primary" data-testid="trends-retry" onClick={retry}>{t('common.tryAgain')}</button>
+        </div>
+      );
+    }
+    if (!data) return null;
+    if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
+    return (
+      <TrendsTab
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting} emptyKind={p.emptyKind ?? 'none'} addReport={p.addReport}
+        onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
+      />
+    );
+  })();
+  const allView = nav.k === 'all' && calm;
+  return wrap(
+    <>
+      {allView ? <button type="button" className="btn btn-outlined btn-back" data-testid="trends-back" onClick={back}>{t('common.back')}</button> : null}
+      <PageTitle key={allView ? 'all' : 'tab'} testId={allView ? 'trends-all-title' : 'trends-title'}>{allView ? t('trends.more') : t('trends.title')}</PageTitle>
+      {list}
+      {data && !(nav.k === 'trend') ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}
+    </>,
+  );
+}

@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { dayMonthYear, markerName, presetsWithResults, testGroups, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { radius, space } from '@fhr/ui';
+import { RangeStatus } from '../RangeStatus.tsx';
+import { Body, Button, Heading, useColors, useScale } from '../kit.tsx';
+import { groupLabel, presetLabel } from './labels.ts';
+
+export interface WaitingInfo { count: number; by: string | null; canConfirm: boolean; onCheck?: () => void }
+
+export interface TrendsTabProps {
+  calm: boolean; series: Series[]; query: string; onQuery: (q: string) => void; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
+  waiting?: WaitingInfo; emptyKind: 'none' | 'read'; addReport?: ReactNode;
+}
+
+function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const line = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight } as const;
+  const dim = { ...line, color: c.onSurfaceVariant } as const;
+  const name = markerName(e.code);
+  return (
+    <Pressable
+      testID={`trends-row-${e.code}`} accessibilityRole="button" onPress={onOpen}
+      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), t('trends.row.latest', { value: e.latest.value, unit: e.unit }), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
+      style={{ minHeight: 72, paddingVertical: space[2], paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}
+    >
+      <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
+      <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
+      <Text testID={`trends-row-latest-${e.code}`} style={line}>{t('trends.row.latest', { value: e.latest.value, unit: e.unit })}</Text>
+      <RangeStatus state={e.status} size={calm ? 'calm' : 'standard'} testId={`trends-row-status-${e.code}`} />
+      <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>
+    </Pressable>
+  );
+}
+
+/** The grouped list of tests with results. */
+export function TestList({ series, query, calm, onOpenTest }: { series: Series[]; query: string; calm: boolean; onOpenTest: (code: string) => void }) {
+  const { t } = useTranslation();
+  const sc = useScale();
+  const c = useColors();
+  const groups = testGroups(series, query);
+  if (groups.length === 0) return <Text testID="trends-no-match" style={{ color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight }}>{t('trends.noMatch')}</Text>;
+  return (
+    <View testID="trends-list" accessibilityLabel={t('trends.tests')}>
+      {groups.map((g) => (
+        <View key={g.key}>
+          <Heading testID={`trends-group-${g.key}`}>{groupLabel(t, g.key)}</Heading>
+          {g.tests.map((e) => <Row key={e.code} e={e} calm={calm} onOpen={() => onOpenTest(e.code)} />)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** TR-1 content below the title: presets, the list (Standard), the waiting and empty states. Search arrives with S5-B9's shared search field. */
+export function TrendsTab(p: TrendsTabProps) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const hasResults = p.series.some((s) => s.points.length > 0);
+  const presets = presetsWithResults(p.series, p.calm);
+  const waitingPanel = p.waiting && p.waiting.count > 0 ? (
+    <View testID="trends-waiting" accessibilityLiveRegion="polite" style={{ backgroundColor: c.surfaceContainer, borderRadius: radius.md, padding: space[3], marginVertical: space[3] }}>
+      <Body>{t('trends.waiting', { count: p.waiting.count })}</Body>
+      {p.waiting.canConfirm && p.waiting.onCheck ? <Button kind="primary" label={t('trends.check')} testID="trends-waiting-check" onPress={p.waiting.onCheck} /> : null}
+      {!p.waiting.canConfirm && p.waiting.by ? <Body testID="trends-waiting-by">{t('trends.waitingBy', { name: p.waiting.by })}</Body> : null}
+    </View>
+  ) : null;
+  if (!hasResults) {
+    return (
+      <>
+        {waitingPanel}
+        {!waitingPanel && p.emptyKind === 'read' ? <Body testID="trends-empty-read">{t('trends.emptyRead')}</Body> : null}
+        {!waitingPanel && p.emptyKind === 'none' ? (
+          <>
+            <Body testID="trends-empty">{t('calm.tab.noResults')}</Body>
+            {p.addReport ? <View testID="trends-empty-add">{p.addReport}</View> : null}
+          </>
+        ) : null}
+      </>
+    );
+  }
+  const presetCards = presets.length > 0 ? (
+    <View testID="trends-presets" accessibilityLabel={t('trends.presets')} style={{ gap: space[3], marginVertical: space[3] }}>
+      {presets.map((k) => <Button key={k} kind="outlined" label={presetLabel(t, k)} testID={`trends-preset-${k}`} onPress={() => p.onOpenPreset(k)} />)}
+    </View>
+  ) : null;
+  const more = p.waiting && p.waiting.count > 0 ? <Body testID="trends-waiting-more" live>{t('trends.waitingMore', { count: p.waiting.count })}</Body> : null;
+  if (p.calm) {
+    return (<>{presetCards}<Button kind="outlined" label={t('trends.more')} testID="trends-more" onPress={p.onMore} />{more}</>);
+  }
+  const body = { color: c.onSurface, fontSize: 18, lineHeight: 26 } as const;
+  return (
+    <>
+      {presetCards}
+      <Text style={{ ...body, marginTop: space[3] }}>{t('trends.search')}</Text>
+      <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
+      <TestList series={p.series} query={p.query} calm={false} onOpenTest={p.onOpenTest} />
+      {more}
+    </>
+  );
+}
