@@ -40,3 +40,16 @@ describe('STORY-026 N3 the tooltip is readable at 360 px', () => {
     expect(tip).toMatch(/pointer-events: none/);
   });
 });
+
+describe('STORY-026 the Calm tabs in forced colours (CI Firefox axe, color-contrast)', () => {
+  it('STORY-026 forced colours: every Calm tab pairs system colours (Canvas with LinkText or CanvasText), the label inherits them, and no fixed colour or transparent fill is used', () => {
+    const all = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+    const blocks = [...all.matchAll(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]!).filter((b) => b.includes('.calm-tab-link'));
+    expect(blocks).toHaveLength(1);
+    const b = blocks[0]!;
+    expect(b).toMatch(/\.calm-tab-link \{[^}]*background: Canvas[^}]*color: LinkText/);
+    expect(b).toMatch(/\.calm-tab-link span \{ color: inherit; \}/);
+    expect(b).toMatch(/\[aria-current='page'\] \{[^}]*background: Canvas[^}]*color: CanvasText/);
+    expect(b).not.toMatch(/#[0-9a-f]{3,8}|rgb|transparent/i);
+  });
+});
