@@ -30,7 +30,7 @@ const card = (rows: Partial<ChartRow>, extra: Record<string, unknown> = {}) => {
 const details = (cards: ReturnType<typeof card>[], o: Record<string, unknown> = {}) => render(<PointDetails cards={cards} online onClose={noop} onSee={noop} {...o} />);
 
 describe('STORY-094 AC2 "Reported as <value> <unit>" in the details, only when the unit differed', () => {
-  const conv = card({ id: 'c-1', value_normalised: 143.079, value_original: '3.7', unit_original: 'mmol/L', ref_high: 2.6, ref_range_text: '< 2.6' }, { valueText: '143', reported: { text: '3.7', unit: 'mmol/L', printedRange: 'under 2.6 mmol/L' }, rangeText: 'Report range under 101 mg/dL' });
+  const conv = card({ id: 'c-1', value_normalised: 143.079, value_original: '3.7', unit_original: 'mmol/L', ref_high: 2.6, ref_range_text: '< 2.6' }, { valueText: '143', reported: { text: '3.7', unit: 'mmol/L', printedRange: 'under 2.6 mmol/L' }, rangeText: 'Report range under 2.6 mmol/L as printed, about 100 mg/dL' });
   const same = card({ id: 's-1' });
   it('STORY-094 AC2 a converted value shows the display value and unit, and the original beside it, unchanged', () => {
     const html = details([conv]);
@@ -40,10 +40,11 @@ describe('STORY-094 AC2 "Reported as <value> <unit>" in the details, only when t
   it('STORY-094 AC2 the printed range is in the same card, in its own unit', () => {
     expect(text(byId(details([conv]), 'trend-detail-reported-c-1'))).toContain('Printed: under 2.6 mmol/L');
   });
-  it('STORY-094 AC2 the shown range is the converted one, and the printed one is not shown as if converted', () => {
+  it('STORY-094 AC2 (clinical M3) the range is shown as printed, then "about" our figure with the significant figures of the printed bound: never "under 101"', () => {
     const html = details([conv]);
-    expect(text(byId(html, 'trend-detail-range-c-1'))).toBe('Report range under 101 mg/dL');
-    expect(text(byId(html, 'trend-detail-range-c-1'))).not.toMatch(/mmol/);
+    expect(text(byId(html, 'trend-detail-range-c-1'))).toBe('Report range under 2.6 mmol/L as printed, about 100 mg/dL');
+    expect(text(byId(html, 'trend-detail-range-c-1'))).toMatch(/^Report range under 2\.6 mmol\/L as printed, about 100 mg\/dL$/);
+    expect(pageText(html)).not.toMatch(/under 101/);
   });
   it('STORY-094 AC2 a value reported in the display unit has no "Reported as" line at all', () => {
     const html = details([same]);

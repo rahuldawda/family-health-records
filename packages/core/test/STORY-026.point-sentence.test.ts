@@ -13,7 +13,7 @@
 //       "LDL cholesterol: report range under 100 mg/dL"; with `printed` (the report's unit differed): "Report range under 100 mg/dL, converted from the printed under 2.6 mmol/L";
 //       no band: "LDL cholesterol: No range on report".  `printed.text` is the printed range in words ("under 2.6").
 import { describe, expect, it } from 'vitest';
-import { bandLabel, pointLabel, pointSentence } from '../src/insights/point-text.ts';
+import { approxBound, bandLabel, convertedBandLabel, pointLabel, pointSentence } from '../src/insights/point-text.ts';
 import { buildSeries, type ChartRow, type Point } from '../src/insights/series.ts';
 
 let n = 0;
@@ -95,9 +95,16 @@ describe('STORY-094 AC2 and STORY-026 the label of a band', () => {
     expect(bandLabel({ markerName: 'HDL cholesterol', band: { low: 40, high: null }, unit: 'mg/dL' })).toBe('HDL cholesterol: report range over 40 mg/dL');
     expect(bandLabel({ markerName: 'Glucose, fasting', band: { low: 70, high: 100 }, unit: 'mg/dL' })).toBe('Glucose, fasting: report range 70 to 100 mg/dL');
   });
-  it('STORY-094 AC2 a converted range says so, with the printed range and its own unit (never a silent conversion)', () => {
-    expect(bandLabel({ markerName: 'LDL cholesterol', band: { low: null, high: 101 }, unit: 'mg/dL', printed: { text: 'under 2.6', unit: 'mmol/L' } }))
-      .toBe('Report range under 101 mg/dL, converted from the printed under 2.6 mmol/L');
+  it('STORY-094 AC2 (clinical M3) a converted range is the printed range as printed, then "about" our figure: 2.6 mmol/L gives "about 100 mg/dL", never "under 101"', () => {
+    const s = convertedBandLabel({ markerName: 'LDL cholesterol', printed: { text: 'under 2.6', unit: 'mmol/L' }, approx: '100 mg/dL' });
+    expect(s).toBe('LDL cholesterol: report range under 2.6 mmol/L as printed, about 100 mg/dL');
+    expect(s).not.toMatch(/101/);
+  });
+  it('STORY-094 AC2 (clinical M3) with no converted figure the label is the printed range alone; the printed range always comes first, in its own unit', () => {
+    expect(convertedBandLabel({ markerName: 'LDL cholesterol', printed: { text: 'under 2.6', unit: 'mmol/L' }, approx: null })).toBe('LDL cholesterol: report range under 2.6 mmol/L as printed');
+  });
+  it.each([[2.6 * 38.67, '2.6', 100], [3.7 * 38.67, '3.7', 140], [3.4 * 38.67, '3.4', 130], [5.2 * 18.018, '5.2', 94], [1.0 * 38.67, '1.0', 39], [2.6 * 38.67, '2.60', 101], [100 * 38.67, '100', 3870], [150 * 0.01129, '150', 1.69], [0.85 * 38.67, '0.85', 33]])('STORY-094 AC2 (clinical M3) %s converted from the printed text "%s" keeps the printed figures: about %s', (converted, printed, want) => {
+    expect(approxBound(converted, printed)).toBe(want);
   });
   it('STORY-026 AC-1 no band: the label says "No range on report" and names the series', () => {
     expect(bandLabel({ markerName: 'LDL cholesterol', band: null, unit: 'mg/dL' })).toBe('LDL cholesterol: No range on report');
