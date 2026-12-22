@@ -38,13 +38,13 @@ Applied with `@media print` and also to the 1280 sheet. All values below are dec
 | Person name | 18 pt | 700 |
 | Section headings | 14 pt | 700 |
 | Body, table text, values | 11 pt (at least; mobile spec and tokens 8) | 400 |
-| Disclaimer "Not a medical device; consult a doctor." | 11 pt (`print.type.body`; a required safety statement is not the smallest text on the sheet; design-manager) | 400 |
+| Disclaimer the approved long text (`disclaimer.footer`, `docs/compliance/DISCLAIMER.md`) | 11 pt (`print.type.body`; a required safety statement is not the smallest text on the sheet; design-manager) | 400 |
 | "Made on <date>" line only | 9 pt (`print.type.footer`) | 400 |
 - Noto Sans bundled, Western digits, tabular figures for values (tokens 5.1). Line height 1.35 in print. No italics for values, no all-caps. The mobile minimum (11 pt) is a design proposal pending owner (Q14), not a cited standard.
 - Pt units are used in print only (the one place tokens use fixed sizes); the screen uses rem.
 
 ### Content order (STORY-031 AC-1)
-Header block (name 18 pt, age, date of birth, "Visit summary"; sex only if stored), Allergies, Medicines, Out of range (table: Test | Value | Unit | Date | Report range | Status), Key trends (one small table per test: Date | Value | Status, plus a small line drawing), footer line "Made on 19 Dec 2026" and "Not a medical device; consult a doctor."
+Header block (name 18 pt, age, date of birth, "Visit summary"; sex only if stored), Allergies, Medicines, Out of range (table: Test | Value | Unit | Date | Report range | Status), Key trends (one small table per test: Date | Value | Status, plus a small line drawing), footer line "Made on 19 Dec 2026" and the approved long text (`disclaimer.footer`, `docs/compliance/DISCLAIMER.md`)
 Empty sections print "None recorded" (never "No allergies"). A person with no data still gets one page with every section.
 
 ### Status without colour (STORY-032 AC-4)

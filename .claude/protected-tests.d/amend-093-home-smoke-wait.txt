@@ -1,0 +1,2 @@
+# amendment script amend-093-home-smoke-wait.mjs
+docs/testing/s5-protected-amendments/amend-093-home-smoke-wait.mjs
