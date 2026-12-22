@@ -74,3 +74,22 @@ describe('STORY-011 prefill is clean and the code stays on the device', () => {
     expect(suggestMetadata(null as unknown as string[], P)).toEqual({ date: null, patientName: '', lab: '', doctor: '', personId: null, personUnique: false });
   });
 });
+
+describe('STORY-011 AC-3 clinical date-label cases (docs/clinical/S5-A8-date-rule.md)', () => {
+  const r = (...lines: string[]) => suggestReportDate([lines.join('\n')], TODAY);
+  it('STORY-011 "Printed Date" before "Report Date" gives the report date', () => { expect(r('Printed Date: 20-12-2026', 'Report Date: 10-12-2026')).toBe('2026-12-10'); });
+  it('STORY-011 "Next Due Date", "Expiry Date" and "Received Date" alone give no date', () => {
+    for (const l of ['Next Due Date: 01-12-2026', 'Expiry Date: 01-12-2026', 'Received Date: 09-12-2026']) expect(r(l), l).toBeNull();
+  });
+  it('STORY-011 "Registered On" plus "Reported On" gives the reported date', () => { expect(r('Registered On: 08-12-2026 Reported On: 10-12-2026')).toBe('2026-12-10'); });
+  it('STORY-011 "Date of Birth" plus "Date" gives the Date value; a bare "Date" after a column break counts', () => {
+    expect(r('Date of Birth: 01-01-1980', 'Date: 10-12-2026')).toBe('2026-12-10');
+    expect(r('Lab | Date: 10-12-2026')).toBe('2026-12-10');
+    expect(r('Date of Birth: 01-01-1980')).toBeNull();
+  });
+  it('STORY-011 two-digit years are not read; "Sample Collected: 09.12.2026" is; a future collection date falls to the reporting date', () => {
+    expect(r('Collected On 09/12/26')).toBeNull();
+    expect(r('Sample Collected: 09.12.2026')).toBe('2026-12-09');
+    expect(r('Sample Collected: 01-01-2027', 'Report Date: 10-12-2026')).toBe('2026-12-10');
+  });
+});

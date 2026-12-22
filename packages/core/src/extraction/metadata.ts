@@ -76,9 +76,10 @@ export function parseDate(text: string): string | null {
 }
 const localToday = (): string => { const n = new Date(); return iso(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
 
-type Tier = 'collection' | 'reporting' | 'printing';
+type Tier = 'collection' | 'reporting' | 'printing' | 'ignore';
 const labelRe = (labels: string[]): RegExp => new RegExp(`(?:^|[^a-z0-9])(?:${[...labels].sort((a, b) => b.length - a.length).map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')).join('|')})\\s*[:\\-]?\\s*$`);
-const TIER_RES: [Tier, RegExp][] = [['printing', labelRe(data.dateLabels.printing)], ['collection', labelRe(data.dateLabels.collection)], ['reporting', labelRe(data.dateLabels.reporting)]];
+const bareRe = new RegExp(`(?:^|\\|)\\s*(?:${data.dateLabels.bare.join('|')})\\s*[:\\-]?\\s*$`);
+const TIER_RES: [Tier, RegExp][] = [['ignore', labelRe(data.dateLabels.ignore)], ['printing', labelRe(data.dateLabels.printing)], ['collection', labelRe(data.dateLabels.collection)], ['reporting', labelRe(data.dateLabels.reporting)], ['reporting', bareRe]];
 /** The tier of the date at `at` from the words just before it on its line (after the previous date). Printing is tested first so "Date Printed" is never taken for "Date". */
 function tierOf(line: string, from: number, at: number): Tier | null {
   const before = line.slice(from, at).toLowerCase();
@@ -96,7 +97,7 @@ export function suggestReportDate(pageTexts: string[], today: string = localToda
         for (const f of findDates(line)) {
           const tier = tierOf(line, from, f.at);
           from = f.end;
-          if (f.date === null || tier === null || tier === 'printing' || f.date > today) continue;
+          if (f.date === null || tier === null || tier === 'printing' || tier === 'ignore' || f.date > today) continue;
           best[tier] ??= f.date;
         }
       }
