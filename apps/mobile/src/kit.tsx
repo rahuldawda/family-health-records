@@ -185,14 +185,14 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-        <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>{children}</View>
+        <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">{children}</ScrollView></View>
       </View>
     </Modal>
   );
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled }: { kind: Kind; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const c = useColors();
   const sc = useScale();
   const accent = danger ? c.error : c.primary;
@@ -200,8 +200,8 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
   const fg = kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
-      onPress={disabled ? undefined : onPress}
+      ref={focusRef} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
+      onPress={disabled && !pressWhenDisabled ? undefined : onPress}
       style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent, opacity: disabled ? 0.7 : 1 }]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
@@ -235,7 +235,7 @@ export function useSnackbarMs(): number {
   useEffect(() => { let live = true; void AccessibilityInfo.isScreenReaderEnabled().then((on) => { if (live) setReader(on); }).catch(() => undefined); return () => { live = false; }; }, []);
   return reader ? 15000 : 8000;
 }
-export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durationMs = 8000 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; durationMs?: number }) {
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durationMs = 8000, inline, lift = 0 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; durationMs?: number; /** Extra distance from the bottom edge, to clear a bar and a button. */ lift?: number; /** Drawn in the flow of its parent (above a pinned button) instead of floating over the screen. */ inline?: boolean }) {
   const c = useColors();
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
@@ -244,7 +244,7 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durati
     return () => clearTimeout(id);
   }, [message, durationMs]);
   return (
-    <View style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
       <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
         <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>

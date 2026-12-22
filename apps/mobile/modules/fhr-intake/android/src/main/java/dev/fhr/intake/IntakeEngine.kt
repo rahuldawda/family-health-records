@@ -30,17 +30,25 @@ internal class IntakeEngine(private val context: Context) {
 
   private fun refuse(code: String): Map<String, Any> = mapOf("ok" to false, "code" to code)
 
-  /** Our own package's content authorities (and any authority that starts with it) are refused: a confused deputy could otherwise make the app upload its own private files. */
-  private fun isOwnAuthority(authority: String?): Boolean {
+  /** The authority without a user (`0@`, a user id the content system reads) and without a port, in lower case: the part that names the provider. It is compared after parsing, never as a string prefix of the address (security L-A7-1). */
+  private fun providerOf(authority: String?): String? {
+    var a = authority ?: return null
+    a = a.substringAfterLast('@')
+    a = a.replace(Regex(":\\d*$"), "")
+    return a.lowercase()
+  }
+
+  /** Our own package's content authorities (and any authority that starts with it) are refused: a confused deputy could otherwise make the app upload its own private files. The authority is read after parsing (the user part and the port taken off), never as a string prefix of the address. */
+  internal fun isOwnAuthority(authority: String?): Boolean {
     val own = context.packageName.lowercase()
-    val a = (authority ?: return true).lowercase()
+    val a = providerOf(authority) ?: return true
     return a == own || a.startsWith("$own.")
   }
 
   /** The answer is a map the module hands to JavaScript as it is: { ok, path, size, kind } or { ok: false, code }. */
   internal fun copyIntake(address: String, maxBytes: Long): Map<String, Any> {
     val uri = try { Uri.parse(address) } catch (e: Exception) { return refuse("unreadable") }
-    if (uri.scheme != "content" || isOwnAuthority(uri.authority)) return refuse("unreadable")
+    if (uri.scheme != "content" || isOwnAuthority(uri.authority) || isOwnAuthority(uri.host) || isOwnAuthority(uri.encodedAuthority)) return refuse("unreadable")
     if (maxBytes < 1) return refuse("too_large")
     val target = File(inboxDir(), UUID.randomUUID().toString())
     try {

@@ -1,0 +1,67 @@
+# STORY-011 AC-6 on Android (S5-A8): a typed 31 2 2019 shows the shared date message and blocks Save with "Check the date of report"; an empty date is allowed; a right date unblocks. UNRUN until an emulator job runs it.
+# Env: WHO, PATIENT_A, FILE, NOT_A_DATE, DATE_REASON.
+appId: dev.fhr.app
+name: STORY-011 a wrong date blocks Save, an empty one does not (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PATIENT_A}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-date
+- tapOn:
+    id: upload-date
+- eraseText: 20
+- inputText: "31 2 2019"
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: upload-date-error
+    timeout: 10000
+- assertVisible:
+    id: upload-date-error
+    text: ${NOT_A_DATE}
+- assertVisible:
+    id: upload-save
+    enabled: false
+- assertVisible:
+    id: upload-save-reason
+    text: ${DATE_REASON}
+- tapOn:
+    id: upload-date
+- eraseText: 20
+- inputText: "28 2 2019"
+- hideKeyboard
+- assertNotVisible:
+    id: upload-date-error
+- assertNotVisible:
+    id: upload-save-reason
+- assertVisible:
+    id: upload-save
+    enabled: true
+# an empty date is allowed
+- tapOn:
+    id: upload-date
+- eraseText: 20
+- hideKeyboard
+- assertNotVisible:
+    id: upload-date-error
+- assertVisible:
+    id: upload-save
+    enabled: true
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

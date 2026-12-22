@@ -1,0 +1,54 @@
+# STORY-011 AC-7 on Android (S5-A8): from the banner, "Change person" opens the people sheet; choosing the named person (Test Patient A) clears the banner with no further question, the person line follows, Save is on, and
+# the saved document is Test Patient A's (the driver reads profile_id). Choosing the person re-runs the match (OPEN-4). UNRUN until an emulator job runs it.
+# Env: WHO, RAVI, PATIENT_A, FILE, LINE_A, NAME_ANSWER.
+appId: dev.fhr.app
+name: STORY-011 Change person from the banner (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${RAVI}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-change
+- tapOn:
+    id: upload-name-change
+- extendedWaitUntil:
+    visible:
+      id: upload-person-sheet
+    timeout: 10000
+- tapOn:
+    id: upload-person-${PATIENT_A}
+- tapOn:
+    id: upload-continue
+- extendedWaitUntil:
+    notVisible:
+      id: upload-person-sheet
+    timeout: 10000
+- assertNotVisible:
+    id: upload-name-banner
+- assertNotVisible:
+    id: upload-name-kept
+- assertNotVisible:
+    id: upload-save-reason
+- assertVisible:
+    id: upload-person-line
+    text: ${LINE_A}
+- assertVisible:
+    id: upload-save
+    enabled: true
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

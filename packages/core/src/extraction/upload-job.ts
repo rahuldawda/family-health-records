@@ -78,7 +78,9 @@ const failure = (e: unknown): Stop => (e instanceof Stop ? e : new Stop(e instan
 
 /** What the check screen shows before anything is stored (UP-7): the sizes, the pages and which of the three result lines applies. */
 export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean }
-export type Prepared = { ok: true; preview: UploadPreview; commit(): Promise<UploadOutcome> } | { ok: false; code: UploadCode };
+/** What the person confirmed on the check screen. When given to `commit`, it replaces the person, type, date, lab and doctor of the input. */
+export interface ConfirmedValues { personId: string; docType: string; docDate: string | null; lab: string | null; doctor: string | null }
+export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome> } | { ok: false; code: UploadCode };
 
 const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.log('upload_failed', { errorCode: code }); } catch { /* logging never breaks the answer */ } };
 
@@ -92,8 +94,9 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts): Pro
     const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== '') };
     return {
       ok: true, preview,
-      async commit(): Promise<UploadOutcome> {
-        try { return await commit(input, ports, p); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
+      async commit(values?: ConfirmedValues): Promise<UploadOutcome> {
+        const final: UploadInput = values ? { ...input, profileId: values.personId, docType: values.docType, docDate: values.docDate, labOrHospital: values.lab, doctor: values.doctor } : input;
+        try { return await commit(final, ports, p); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
       },
     };
   } catch (e) {

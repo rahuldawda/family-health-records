@@ -1,37 +1,176 @@
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@fhr/i18n';
 import { PageTitle } from '../Heading.tsx';
 import { sizePair, type SizeText } from './sizes.ts';
+import { ReportDate } from './ReportDate.tsx';
+import { CalmDateSheet, PeopleSheet, TypeRows, TypeSheet, useTypeWord } from './ReviewSheets.tsx';
+import { mayAddFor, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
+import type { UploadPerson } from './UploadPerson.tsx';
 
 export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
-export interface UploadReviewProps { person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: 'standard' | 'calm'; onSave: () => void; onCancel: () => void }
+export interface UploadReviewProps {
+  person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; look?: 'standard' | 'calm'; onSave: (values?: ReviewValues) => void; onCancel: () => void;
+  /** S5-A8: what the suggesters found. Without it the screen is the plain "Check before saving" of S5-A6. */
+  suggestions?: SuggestionInput;
+  /** The people the user may add for, the person chosen on UP-2, and the one a member is limited to (null for owner and caregiver). */
+  people?: UploadPerson[]; personId?: string; onlyId?: string | null;
+  /** The types in the order of the core list. */
+  types?: readonly string[];
+  /** Today as 'YYYY-MM-DD' in India. */
+  today?: string;
+}
 
 export function useSize() {
   const { t } = useTranslation();
   return (s: SizeText) => (s.unit === 'mb' ? t('upload.sizeMb', { n: s.n }) : t('upload.sizeKb', { n: s.n }));
 }
 
-/** UP-7 Check before saving (STORY-006 AC5, AC10, STORY-007 AC7): who it is for, how big the file was and is, the pages removed and kept, and Save. Save is `aria-disabled`, never `disabled`, so it stays reachable and says why. */
+const DEFAULT_TYPES = ['lab_report', 'prescription', 'imaging_report', 'discharge_summary', 'consultation_note', 'vaccination', 'bill', 'insurance_policy', 'other'] as const;
+
+/** UP-7 Check before saving (STORY-006 AC5, AC10, STORY-007 AC7; S5-A8 STORY-008 AC3, STORY-011 AC5 to AC7): who it is for, the suggested type, date, lab and doctor, the name question, the pages, and Save. Save is `aria-disabled`, never `disabled`, so it stays reachable and says why. */
 export function UploadReview(p: UploadReviewProps) {
   const { t } = useTranslation();
   const size = useSize();
   const calm = p.look === 'calm';
   const off = !p.online || p.saving;
   const [before, after] = sizePair(p.result.beforeBytes, p.result.afterBytes);
-  return (
-    <main className="page upload-page">
-      <PageTitle testId="upload-review-title">{t('upload.readyTitle')}</PageTitle>
-      <p data-testid="upload-person-line">{t('upload.personLine', { name: p.person })}</p>
+  const suggest = p.suggestions !== undefined && p.people !== undefined && p.personId !== undefined;
+  const today = p.today ?? '9999-12-31';
+  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today, p.people!.filter((x) => mayAddFor(x, p.onlyId)).map((x) => x.id)) : null));
+  const [sheet, setSheet] = useState<null | { k: 'type' } | { k: 'people'; from: string } | { k: 'date'; from: string }>(null);
+  const [touched, setTouched] = useState(false);
+  const [announce, setAnnounce] = useState(false);
+  const focusNext = useRef<string | null>(null);
+  const skipReturn = useRef(false);
+  const word = useTypeWord();
+
+  useEffect(() => {
+    const id = focusNext.current; if (!id) return;
+    focusNext.current = null;
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus());
+  });
+
+  const reason = form ? firstReason(form, today) : null;
+  const blocked = reason !== null;
+  const personName = (id: string) => p.people?.find((x) => x.id === id)?.name ?? '';
+  const who = form ? personName(form.personId) : p.person;
+  const update = (f: ReviewForm) => setForm(f);
+  const click = () => { if (off) return; if (blocked) { setTouched(true); return; } p.onSave(form ? valuesOf(form, today, !calm) : undefined); };
+  const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : null;
+  const describedBy = [!p.online ? 'upload-offline-reason' : null, reasonText ? 'upload-save-reason' : null].filter(Boolean).join(' ') || undefined;
+
+  const pickPerson = (id: string) => {
+    if (!form) return;
+    skipReturn.current = true;
+    const next = withPerson(form, id);
+    const changed = id !== form.personId;
+    update(changed ? next : form);
+    setAnnounce(changed && bannerOpen(next));
+    focusNext.current = bannerOpen(next) && changed ? 'upload-name-banner' : 'upload-person-line';
+    setSheet(null);
+  };
+
+  const open = (s: NonNullable<typeof sheet>) => { skipReturn.current = false; setSheet(s); };
+  const people = p.people ?? [];
+  const types = p.types ?? DEFAULT_TYPES;
+  const issue = form ? dateIssue(form.date, today) : null;
+
+  const suggestedWord = (id: string) => <span id={id} className="chip upload-suggested" data-testid={id}>{t('upload.suggested')}</span>;
+
+  const banner = form && bannerOpen(form) ? (
+    <section className="banner upload-name-banner" data-testid="upload-name-banner" tabIndex={-1} aria-labelledby="upload-name-text">
+      <p id="upload-name-text"><span aria-hidden="true">{t('common.iconInfo')}</span> {t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who })}</p>
+      <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-keep" onClick={() => { update({ ...form, keptNamed: true }); setAnnounce(false); focusNext.current = 'upload-name-kept'; }}>{t('upload.nameKeep', { chosen: who })}</button>
+      <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-change" onClick={() => open({ k: 'people', from: 'upload-name-change' })}>{t('upload.nameChange')}</button>
+    </section>
+  ) : form && bannerKept(form) ? (
+    <p className="upload-line" tabIndex={-1} data-testid="upload-name-kept">{t('upload.nameKept', { chosen: who })}</p>
+  ) : null;
+
+  const lines = (
+    <>
       {p.result.kind === 'made_smaller' ? <p className="upload-line" data-testid="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</p> : null}
       {p.result.kind === 'not_optimised' ? <p className="upload-line"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-not-optimised">{t('upload.notOptimised')}</span></p> : null}
       {p.result.kind === 'photo' ? <><p className="upload-line" data-testid="upload-photos-as-is">{t('upload.photosAsIs')}</p><p className="note" data-testid="upload-no-ocr">{t('upload.noOcrYet')}</p></> : null}
       {p.result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.removedPages', { count: p.result.removedPages })}</p> : null}
       {p.result.kind !== 'photo' ? <p className="upload-line" data-testid="upload-kept-pages">{t('upload.readyPages', { count: p.result.keptPages })}</p> : null}
+    </>
+  );
+
+  const calmDate = form ? (
+    <div className="upload-date-calm">
+      {form.date.day === '' && form.date.month === '' && form.date.year === ''
+        ? <><p className="upload-line" data-testid="upload-date-line">{t('upload.date.notFound')}</p><button type="button" className="btn btn-outlined upload-text-button upload-text-button--calm" data-testid="upload-date-choose" onClick={() => open({ k: 'date', from: 'upload-date-choose' })}>{t('upload.date.choose')}</button></>
+        : <><p className="upload-line" data-testid="upload-date-line" aria-describedby={form.dateSuggested ? 'upload-date-suggested' : undefined}>{t('upload.date.calmLine', { date: calmDateText(form, today) })}</p>{form.dateSuggested ? suggestedWord('upload-date-suggested') : null}<button type="button" className="btn btn-outlined upload-text-button upload-text-button--calm" data-testid="upload-date-change" onClick={() => open({ k: 'date', from: 'upload-date-change' })}>{t('upload.date.change')}</button></>}
+    </div>
+  ) : null;
+
+  const personRow = (
+    <div className="upload-person-row">
+      <p data-testid="upload-person-line" tabIndex={-1}>{t('upload.personLine', { name: who })}</p>
+      {form ? <button type="button" className={calm ? 'btn btn-outlined upload-text-button upload-text-button--calm' : 'btn btn-outlined upload-text-button'} data-testid="upload-person-change" aria-label={t('upload.personChangeLabel')} onClick={() => open({ k: 'people', from: 'upload-person-change' })}>{t('upload.personChange')}</button> : null}
+    </div>
+  );
+
+  return (
+    <main className="page upload-page">
+      <PageTitle testId="upload-review-title">{t('upload.readyTitle')}</PageTitle>
+      {personRow}
+      {form && !calm ? (
+        <>
+          <div role="group" aria-labelledby="upload-type-label" className="upload-type">
+            <span id="upload-type-label" className="field-label">{t('upload.type.label')}</span>
+            <span className="upload-type-chip" data-testid="upload-type-chip" aria-describedby={form.typeSuggested ? 'upload-type-help' : undefined}>{word(form.typeKey)}</span>
+            {form.typeSuggested ? <>{suggestedWord('upload-type-suggested')}<p id="upload-type-help" className="note" data-testid="upload-type-help">{t('upload.suggestedHelp')}</p></> : null}
+            <button type="button" className="btn btn-outlined upload-text-button" data-testid="upload-type-change" onClick={() => open({ k: 'type' })}>{t('upload.type.change')}</button>
+          </div>
+          <section aria-labelledby="upload-suggest-title" data-testid="upload-suggest" className="upload-suggest">
+            <h2 id="upload-suggest-title" className="visually-hidden">{t('upload.suggestTitle')}</h2>
+            <ReportDate value={form.date} onChange={(d) => update(withDate(form, d))} onBlur={() => setTouched(true)} issue={issue} showError={touched} suggestedId={form.dateSuggested ? 'upload-date-suggested' : undefined} suggested={form.dateSuggested ? suggestedWord('upload-date-suggested') : null} />
+            <label className="field-label" htmlFor="upload-lab">{t('upload.lab')}</label>
+            {form.labSuggested ? suggestedWord('upload-lab-suggested') : null}
+            <input id="upload-lab" data-testid="upload-lab" className="field" type="text" maxLength={200} autoComplete="off" value={form.lab} aria-describedby={form.labSuggested ? 'upload-lab-suggested' : undefined} onChange={(e) => update(withLab(form, e.target.value))} />
+            <label className="field-label" htmlFor="upload-doctor">{t('upload.doctor')}</label>
+            {form.doctorSuggested ? suggestedWord('upload-doctor-suggested') : null}
+            <input id="upload-doctor" data-testid="upload-doctor" className="field" type="text" maxLength={200} autoComplete="off" value={form.doctor} aria-describedby={form.doctorSuggested ? 'upload-doctor-suggested' : undefined} onChange={(e) => update(withDoctor(form, e.target.value))} />
+          </section>
+          {banner}
+          {lines}
+        </>
+      ) : null}
+      {form && calm ? (
+        <>
+          {banner}
+          {form.askType ? (
+            <section className="upload-type-question" data-testid="upload-type-question" aria-labelledby="upload-type-question-title">
+              <h2 id="upload-type-question-title">{t('upload.type.question')}</h2>
+              <TypeRows icons types={types} chosen={form.typeKey} onPick={(k) => update(withType(form, k))} />
+              {form.typeSuggested ? suggestedWord('upload-type-suggested') : null}
+            </section>
+          ) : null}
+          {calmDate}
+          {lines}
+        </>
+      ) : null}
+      {!form ? lines : null}
+      <div role="status" aria-live="polite" className="visually-hidden">{form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : ''}</div>
       {p.failed ? <p className="banner banner-error" role="alert" data-testid="upload-save-failed">{t('upload.saveFailed')}</p> : null}
       {!p.online ? <p id="upload-offline-reason" className="note" data-testid="upload-offline-reason">{t('upload.offlineSave')}</p> : null}
-      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off ? true : undefined} aria-busy={p.saving ? true : undefined} aria-describedby={!p.online ? 'upload-offline-reason' : undefined} onClick={() => { if (!off) p.onSave(); }}>
+      {reasonText ? <p id="upload-save-reason" className="note" data-testid="upload-save-reason">{reasonText}</p> : null}
+      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving ? true : undefined} aria-describedby={describedBy} onClick={click}>
         {p.saving ? t('upload.saving') : t('upload.saveReport')}
       </button>
       <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onClick={p.onCancel}>{t('upload.cancel')}</button>
+      {form && sheet?.k === 'type' ? <TypeSheet types={types} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { update(withType(form, k)); setSheet(null); }} /> : null}
+      {form && sheet?.k === 'people' ? <PeopleSheet people={people} onlyId={p.onlyId ?? null} current={form.personId} returnTo={sheet.from} skipReturn={() => skipReturn.current} onClose={() => { skipReturn.current = false; setSheet(null); }} onPick={pickPerson} /> : null}
+      {form && sheet?.k === 'date' ? <CalmDateSheet from={sheet.from} value={form.date} today={today} onClose={() => setSheet(null)} onDone={(d) => { update(withDate(form, d)); setSheet(null); }} /> : null}
     </main>
   );
+}
+
+/** "14 Jun 2026" from the three boxes (the catalogue's date format; no Date object, no time zone). */
+function calmDateText(f: ReviewForm, today: string): string {
+  const iso = valuesOf(f, today).docDate;
+  return iso ? formatDate(iso) : '';
 }

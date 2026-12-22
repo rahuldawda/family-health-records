@@ -1,0 +1,123 @@
+# STORY-090 AC2 and AC4 on Android (S5-B5, qa-lead): the "Please read" step before Home, "I understand", the step never again, the offline queue, About and disclaimer.
+# UNRUN (no emulator in the QA container, 21 Dec 2026). Ids and words: docs/design/contracts/S5-B5.md (2534ffd); queue rules: docs/security/S5-B5-plan.md rule 3.2. Plan: docs/testing/s5/S5-B5.md (DS-1, 7, 9, 11, 13). CI only.
+# Harness: `node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged` (sister has not read it; owner and brother have), stand-in identity sister.
+# Not covered here (cannot be driven from Maestro): a share intent arriving while the step shows (DS-16: an `adb shell am start -a android.intent.action.SEND` step in scripts/ci/run-maestro.sh, devops-release),
+# what TalkBack reads, and the server's granted_at (the CI script reads it with the seed's database access after this flow).
+appId: dev.fhr.app
+name: STORY-090 disclaimer step and About
+tags:
+  - slice5
+  - nightly
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+# the step comes before Home, with the emergency card and sign out on it
+- extendedWaitUntil:
+    visible:
+      id: disclaimer-title
+    timeout: 30000
+- assertVisible: "Please read"
+- assertVisible:
+    id: disclaimer-body
+    text: ".*not a medical device.*"
+- assertVisible:
+    id: disclaimer-bold
+- assertVisible:
+    id: disclaimer-understand
+    text: "I understand"
+- assertVisible:
+    id: disclaimer-emergency
+- assertVisible:
+    id: disclaimer-signout
+- assertNotVisible:
+    id: home-title
+# the emergency card opens from the step, and Back returns to the step
+- tapOn:
+    id: disclaimer-emergency
+- assertNotVisible:
+    id: disclaimer-understand
+- back
+- extendedWaitUntil:
+    visible:
+      id: disclaimer-understand
+    timeout: 15000
+# a restart before "I understand" shows the step again
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: disclaimer-title
+    timeout: 30000
+# "I understand": Home, and never the step again
+- tapOn:
+    id: disclaimer-understand
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- assertNotVisible:
+    id: disclaimer-screen
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- assertNotVisible:
+    id: disclaimer-title
+# About and disclaimer: Settings, then the row; the same text, the date it was agreed, the version, the licences
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-open
+- tapOn:
+    id: settings-about
+- extendedWaitUntil:
+    visible:
+      id: aboutapp-title
+    timeout: 15000
+- assertVisible: "About and disclaimer"
+- assertVisible:
+    id: aboutapp-body
+    text: ".*not a medical device.*"
+- assertVisible:
+    id: aboutapp-agreed
+    text: "Agreed on .*"
+- assertVisible:
+    id: aboutapp-version
+    text: "Version .*"
+- assertVisible:
+    id: aboutapp-licences
+- assertNotVisible:
+    id: disclaimer-footer
+- tapOn:
+    id: aboutapp-back
+- assertNotVisible:
+    id: aboutapp-screen
+# sign out at the end (the offline case is in STORY-090-disclaimer-offline.yaml)
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-open
+- scrollUntilVisible:
+    element:
+      id: signout-button
+- tapOn:
+    id: signout-button
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000

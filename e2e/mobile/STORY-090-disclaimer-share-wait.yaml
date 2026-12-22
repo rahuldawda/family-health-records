@@ -1,0 +1,23 @@
+# STORY-090 DS-16 (S5-B5), first half: sign in as sister, whose "Please read" step is due, and stop on the step. The harness (scripts/ci/run-maestro.sh, ds16_share_while_step_due) then sends a share
+# intent to the app with adb and runs STORY-090-disclaimer-share-continue.yaml. Harness: `node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged`, stand-in identity sister. Not a test of its own.
+appId: dev.fhr.app
+name: STORY-090 DS-16, signed in with the step due
+tags:
+  - slice5
+  - nightly
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=sister"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: disclaimer-title
+    timeout: 30000
+- assertVisible:
+    id: disclaimer-understand

@@ -723,18 +723,24 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}-chromium-firefox-webkit
+      # 22 Dec 2026, job 157358420458: on a cache HIT the step hung 3+ minutes on one apt download from the Ubuntu mirror and timed out at 8 min, though a
+      # healthy hit takes about 30 s. So apt gets a 20 s no-data timeout and 3 retries per file (scripts/ci/apt-network-limits.sh), and each try of the install
+      # runs under its own limit (retry.sh --attempt-timeout: 150 s for the libraries, 240 s when the browsers are downloaded too), killed and retried ONCE;
+      # the retry is annotated and counted in the flake ledger like any other (docs/CI.md, "Playwright system libraries and apt stalls"). The mirror and the
+      # browser CDN are outside our control, which is why this one is a retry; nothing here touches a test.
       - name: Install Playwright browsers (miss) or system libraries only (hit)
-        timeout-minutes: 8
+        timeout-minutes: 10
         if: needs.changes.outputs.web_e2e != 'false'
         env:
           CACHE_HIT: ${{ steps.pwcache.outputs.cache-hit }}
         run: |
           set -euo pipefail
+          bash scripts/ci/apt-network-limits.sh
           if [ "${CACHE_HIT}" = "true" ]; then
             echo "Playwright browsers restored from the cache: installing the system libraries only"
-            bash scripts/ci/retry.sh --label playwright-install-deps -- pnpm --filter @fhr/web exec playwright install-deps chromium firefox webkit
+            bash scripts/ci/retry.sh --label playwright-install-deps --attempt-timeout 150 -- pnpm --filter @fhr/web exec playwright install-deps chromium firefox webkit
           else
-            bash scripts/ci/retry.sh --label playwright-install -- pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
+            bash scripts/ci/retry.sh --label playwright-install --attempt-timeout 240 -- pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
           fi
       - if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh mark "playwright install"

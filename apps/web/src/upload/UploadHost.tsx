@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, buildFamily, prepareUpload, todayInIndia, validateFile, type FamilyApi, type FamilyView, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
 import { browserPorts, uploadCap } from './ports.ts';
 import { megabytes } from './sizes.ts';
+
+
 import { UploadDialog } from './UploadDialog.tsx';
 import { UploadPersonScreen } from './UploadPerson.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
@@ -14,7 +16,7 @@ import { UploadSaved } from './UploadSaved.tsx';
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; saving: boolean; failed: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -26,6 +28,9 @@ export interface UploadHostProps {
   children: (entry: ReactNode) => ReactNode;
 }
 
+/** The E2E build alone may make the suggester fail on request (STORY-008 OPEN-2 edge); a production build never reads the flag. */
+const e2eSuggesterFails = (): boolean => import.meta.env.VITE_E2E_STANDIN === '1' && (window as unknown as { __FHR_E2E_SUGGEST_FAIL__?: boolean }).__FHR_E2E_SUGGEST_FAIL__ === true;
+
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable' };
 
 /**
@@ -34,7 +39,8 @@ const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported
  */
 export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
-  const [fam, setFam] = useState<FamilyView | null>(null);
+  const [loaded, setLoaded] = useState<UploadFamily | null>(null);
+  const fam = loaded?.fam ?? null;
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [chosen, setChosen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -49,10 +55,10 @@ export function UploadHost(p: UploadHostProps) {
     let live = true;
     void (async () => {
       const t0 = await token();
-      const me = t0 ? accountIdFromToken(t0) : null;
-      const r = t0 && me ? await api.loadFamilyRows(t0) : null;
-      if (live) setFam(r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null);
-    })().catch(() => { if (live) setFam(null); });
+      // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
+      const u = t0 ? await loadUploadFamily(api, t0) : null;
+      if (live) setLoaded(u);
+    })().catch(() => { if (live) setLoaded(null); });
     return () => { live = false; };
   }, [api, token, online]);
 
@@ -67,9 +73,9 @@ export function UploadHost(p: UploadHostProps) {
 
   const back = useCallback(() => {
     // Cancel and Done: back to where the flow started, with focus on its button
-    cancelled.current = true; stopEngines(); setPhase({ k: 'closed' }); setChosen(null);
+    cancelled.current = true; stopEngines(); ports.forget(); setPhase({ k: 'closed' }); setChosen(null);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="add-report"]')?.focus());
-  }, []);
+  }, [ports]);
 
   const picked = (file: File) => {
     const v = validateFile({ type: file.type });
@@ -80,19 +86,24 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const prepare = async (file: File, profileId: string) => {
-    cancelled.current = false; setPhase({ k: 'working' });
-    const r = await prepareUpload({
+    cancelled.current = false; ports.takeTexts(); setPhase({ k: 'working' });
+    const input: UploadInput = {
       profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false,
       file: { type: file.type, size: file.size, read: async () => new Uint8Array(await file.arrayBuffer()) },
-    }, ports);
+    };
+    const r = await prepareUpload(input, ports);
+    const read = ports.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current) return;
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
-    setPhase({ k: 'review', preview: r.preview, commit: r.commit, saving: false, failed: false });
+    // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
+    const suggestions = e2eSuggesterFails() ? { type: null, date: null, lab: '', doctor: '', namedId: null } : suggestionsFor(read, allowed, todayInIndia(new Date()));
+    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, saving: false, failed: false });
   };
 
-  const save = (cur: Extract<Phase, { k: 'review' }>) => {
+  const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
+    if (values) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
-    void cur.commit().then((o) => {
+    void cur.commit(values).then((o) => {
       if (cancelled.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }
@@ -101,8 +112,12 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const canAdd = fam !== null && fam.role !== 'viewer';
-  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
+  const pool = uploadPool(loaded);
+  const people = pool.people;
   const calm = p.look === 'calm';
+  // only the people the user may add for are compared with the name on a report: not a waiting child, and for a member only themselves
+  const allowed = people.filter((x) => pool.allowedIds.includes(x.id)).map((x) => ({ id: x.id, name: x.name }));
+  const typeKeys = DOCUMENT_TYPES.map((x) => x.key);
 
   const onDrop = (e: DragEvent<HTMLElement>) => {
     e.preventDefault(); setOver(false);
@@ -149,7 +164,12 @@ export function UploadHost(p: UploadHostProps) {
   if (phase.k === 'review') {
     const cur = phase;
     const who = people.find((x) => x.id === chosen)?.name ?? '';
-    return <UploadReview person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={() => save(cur)} onCancel={back} />;
+    return (
+      <UploadReview
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={back}
+        suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
+      />
+    );
   }
   if (phase.k === 'saved') return <UploadSaved result={phase.result} look={p.look} onDone={back} />;
   if (phase.k === 'refused') {

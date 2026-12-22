@@ -11,7 +11,7 @@ export const E2E_HOST = '10.0.2.2';
 export const E2E_INVITE_ORIGIN = `http://${E2E_HOST}:4173`;
 export const NSC_NAME = 'fhr_e2e_network_security_config';
 
-/** The test S3 stand-in's address (the local Supabase network's gateway, set by CI as E2E_STORAGE_HOST): the signed upload URL points at it, so the test build may use plain HTTP to it too. Only a dotted IPv4 address counts. */
+/** The test storage server's address (the local Supabase network's gateway, set by CI as E2E_STORAGE_HOST): the signed upload URL points at it, so the test build may use plain HTTP to it too. Only a dotted IPv4 address counts. */
 export const storageHostFrom = (raw: string | undefined): string | null => (typeof raw === 'string' && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(raw) ? raw : null);
 
 export function networkSecurityConfigXml(storageHost: string | null = storageHostFrom(process.env.E2E_STORAGE_HOST)): string {

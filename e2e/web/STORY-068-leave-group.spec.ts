@@ -101,7 +101,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await page.getByTestId('family-requests').click();
     const [[id]] = (await db().rows(`select id from public.leave_requests`)) as [[string]];
     await page.getByTestId(`leave-decline-${id}`).click();
-    expect(await leavers()).toEqual([['declined']]);
+    await expect.poll(leavers).toEqual([['declined']]);
     await viewer.reload();
     await openFamily(viewer);
     await expect(viewer.getByTestId('leave-declined')).toHaveText('Your request was declined');

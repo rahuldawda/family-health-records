@@ -2,9 +2,9 @@
 // (the web's); this holds the screens, the picker hand-off, the cleanup of every copy and who may add. A picked file is copied by the intake into the app's own folder and judged by its bytes; it is read once, and every copy is
 // removed at the end of the job: saved, cancelled, refused, failed, left, or signed out. Nothing of a file is logged. The lock covers the picker: this host is unmounted by the lock screen and ends its job when it goes.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler, View } from 'react-native';
+import { AccessibilityInfo, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, assemblePhotos, buildFamily, prepareUpload, todayInIndia, type FamilyApi, type FamilyView, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { assemblePhotos, loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
@@ -18,19 +18,21 @@ import { UploadPersonScreen } from './UploadPersonScreen.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
 import { UploadReview, type UploadResult } from './UploadReview.tsx';
 import { UploadSaved } from './UploadSaved.tsx';
+
+
 import { UploadSourceSheet } from './UploadSourceSheet.tsx';
 
 interface Copy { id: string; file: IntakeFile; src: string | null; discard: () => Promise<void> }
 type Phase =
   | { k: 'closed' } | { k: 'sheet' } | { k: 'picking' }
   | { k: 'pages'; open: number | null } | { k: 'person' } | { k: 'working' }
-  | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; saving: boolean; failed: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string };
 
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable', empty: 'unreadable' };
 
-export interface AddReportEntry { canAdd: boolean; onOpen: () => void; /** Changes each time the flow closes: the button takes TalkBack focus back. */ focusKey: number }
+export interface AddReportEntry { canAdd: boolean; /** The family list has never loaded (offline at the start): the button is drawn disabled, with its reason, instead of vanishing. */ unavailable?: boolean; onOpen: () => void; /** Changes each time the flow closes: the button takes TalkBack focus back. */ focusKey: number }
 export interface UploadHostProps {
   api: FamilyApi;
   token: () => Promise<string | null>;
@@ -46,12 +48,16 @@ export interface UploadHostProps {
   children: (entry: AddReportEntry) => ReactNode;
 }
 
+/** A reload that fails (the connection changed) keeps the last good value, so a name or a button never goes blank because the network blinked. */
+export function keepLastGood<T>(prev: T | null, next: T | null): T | null { return next ?? prev; }
+
 /** The page the flow started from, drawn by the caller's function (a component of its own, so the caller's function is not called inside the host's render). */
 function Page({ render, entry }: { render: (e: AddReportEntry) => ReactNode; entry: AddReportEntry }) { return <>{render(entry)}</>; }
 
 export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
-  const [fam, setFam] = useState<FamilyView | null>(null);
+  const [loaded, setLoaded] = useState<UploadFamily | null>(null);
+  const fam = loaded?.fam ?? null;
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [copies, setCopies] = useState<Copy[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -63,6 +69,7 @@ export function UploadHost(p: UploadHostProps) {
   const native = useMemo<PhoneNative | null>(() => { try { return getNative(); } catch { return null; } }, [getNative]);
   const { api, token, online, onScreen, onActive } = p;
   const [focusKey, setFocusKey] = useState(0);
+  const [moved, setMoved] = useState<{ n: number; key: number } | null>(null);
   const [undo, setUndo] = useState<{ removed: Removed<Copy>; n: number } | null>(null);
   const up = useMemo(() => (native ? native.upload({ api, token }) : null), [native, api, token]);
 
@@ -71,10 +78,11 @@ export function UploadHost(p: UploadHostProps) {
     let live = true;
     void (async () => {
       const t0 = await token();
-      const me = t0 ? accountIdFromToken(t0) : null;
-      const r = t0 && me ? await api.loadFamilyRows(t0) : null;
-      if (live) setFam(r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null);
-    })().catch(() => { if (live) setFam(null); });
+      // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
+      const u = t0 ? await loadUploadFamily(api, t0) : null;
+      // a reload that fails (the connection changed) keeps the last good list: the name on UP-7 and UP-9 and the button on Home never go blank
+      if (live) setLoaded((prev) => keepLastGood(prev, u));
+    })().catch(() => undefined);
     return () => { live = false; };
   }, [api, token, online]);
 
@@ -104,9 +112,12 @@ export function UploadHost(p: UploadHostProps) {
 
   const openSheet = useCallback(() => { cancelled.current = false; setPhase({ k: 'sheet' }); }, []);
   const canAdd = native !== null && fam !== null && fam.role !== 'viewer';
-  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
+  const pool = uploadPool(loaded);
+  const people = pool.people;
   const onlyId = fam && fam.role === 'member' ? fam.ownProfileId : null;
   const choosable = people.filter((x) => !x.waiting && (onlyId === null || x.id === onlyId));
+  // only the people the user may add for are compared with the name on a report
+  const allowed = people.filter((x) => pool.allowedIds.includes(x.id)).map((x) => ({ id: x.id, name: x.name }));
 
   const prepare = async (list: Copy[], profileId: string) => {
     if (!up) return;
@@ -119,7 +130,10 @@ export function UploadHost(p: UploadHostProps) {
       if (!a.ok) { refuse(REFUSAL_OF[a.code] ?? a.code); return; }
       file = a.file; pickedBytes = a.pickedBytes; pageCount = a.pageCount;
     }
-    const r = await prepareUpload({ profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file }, up.ports);
+    const input: UploadInput = { profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file };
+    up.takeTexts();
+    const r = await prepareUpload(input, up.ports);
+    const read = up.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current || !alive.current) return;
     if (!r.ok) { refuse(REFUSAL_OF[r.code] ?? r.code); return; }
     // the picked files are not needed any more: the bytes are in memory and every copy is removed before the check screen
@@ -127,7 +141,9 @@ export function UploadHost(p: UploadHostProps) {
     if (cancelled.current || !alive.current) return;
     setCopies([]);
     const preview: UploadPreview = photos ? { ...r.preview, kind: 'photo', beforeBytes: pickedBytes, keptPages: pageCount, removedPages: 0, hasText: false } : r.preview;
-    setPhase({ k: 'review', preview, commit: r.commit, saving: false, failed: false });
+    // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
+    const suggestions = photos ? suggestionsFor([], allowed, todayInIndia(new Date())) : suggestionsFor(read, allowed, todayInIndia(new Date()));
+    setPhase({ k: 'review', preview, suggestions, commit: r.commit, saving: false, failed: false });
   };
 
   const continueFrom = (list: Copy[]) => {
@@ -158,9 +174,10 @@ export function UploadHost(p: UploadHostProps) {
     continueFrom(all);
   };
 
-  const save = (cur: Extract<Phase, { k: 'review' }>) => {
+  const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
+    if (values) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
-    void cur.commit().then((o) => {
+    void cur.commit(values).then((o) => {
       if (cancelled.current || !alive.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { refuse(o.code); return; }
@@ -171,9 +188,10 @@ export function UploadHost(p: UploadHostProps) {
   const movePage = (n: number, to: number) => {
     setCopies((cur) => { const a = [...cur]; const [m] = a.splice(n - 1, 1); a.splice(to - 1, 0, m!); return a; });
     setPhase({ k: 'pages', open: null });
+    setMoved((m) => ({ n: to, key: (m?.key ?? 0) + 1 }));
     void AccessibilityInfo.announceForAccessibility(t('upload.pageMoved', { n, to }));
   };
-  const entry: AddReportEntry = { canAdd, onOpen: openSheet, focusKey };
+  const entry: AddReportEntry = { canAdd, unavailable: native !== null && fam === null, onOpen: openSheet, focusKey };
   const who = people.find((x) => x.id === chosen)?.name ?? '';
 
   if (phase.k === 'pages') {
@@ -191,20 +209,17 @@ export function UploadHost(p: UploadHostProps) {
           const { rest, removed } = removeAt(copies, n); if (!removed) return;
           setCopies(rest); setUndo({ removed, n }); setPhase({ k: 'pages', open: null });
         }}
-        onAddPage={() => void pick('photos', copies)} onDone={() => { if (copies.length === 0) return; if (undo) { void undo.removed.item.discard(); setUndo(null); } continueFrom(copies); }}
-      />
-    );
-    return (
-      <View style={{ flex: 1 }}>
-        {page}
-        {undo ? (
+        focusPage={moved} onCancel={close}
+        note={undo ? (
           <PageRemovedNote
-            n={undo.n} onUndo={() => { setCopies((cur) => restore(cur, undo.removed)); setUndo(null); }}
+            inline n={undo.n} onUndo={() => { setCopies((cur) => restore(cur, undo.removed)); setUndo(null); }}
             onDismiss={() => { void undo.removed.item.discard(); setUndo(null); if (copies.length === 0) close(); }}
           />
         ) : null}
-      </View>
+        onAddPage={() => void pick('photos', copies)} onDone={() => { if (copies.length === 0) return; if (undo) { void undo.removed.item.discard(); setUndo(null); } continueFrom(copies); }}
+      />
     );
+    return page;
   }
   if (phase.k === 'person') {
     return (
@@ -224,7 +239,12 @@ export function UploadHost(p: UploadHostProps) {
   }
   if (phase.k === 'review') {
     const cur = phase;
-    return <UploadReview person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={() => save(cur)} onCancel={close} />;
+    return (
+      <UploadReview
+        person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={close}
+        suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={onlyId} types={DOCUMENT_TYPES.map((x) => x.key)} today={todayInIndia(new Date())}
+      />
+    );
   }
   if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close} />;
   if (phase.k === 'refused') return <UploadRefused reason={phase.reason} look={p.look} onChooseAnother={() => { setPhase({ k: 'sheet' }); }} onCancel={close} />;

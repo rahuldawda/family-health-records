@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../Heading.tsx';
 
-export interface UploadPerson { id: string; name: string; isYou?: boolean; /** A child still waiting for the owner: reports cannot be added yet. */ waiting?: boolean }
+export interface UploadPerson { id: string; name: string; isYou?: boolean; /** A child still waiting for the owner: reports cannot be added yet. */ waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; /** The only person a member may choose, when the role is member; null for owner and caregiver (anyone). */
   onlyId: string | null; chosen: string | null; look?: 'standard' | 'calm'; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
 

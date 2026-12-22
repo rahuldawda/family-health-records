@@ -47,11 +47,22 @@ tags:
     id: upload-page-1
 - assertVisible:
     id: upload-page-2
+# page 3 can be below the fold of a small screen: scroll to it first
+- scrollUntilVisible:
+    element:
+      id: upload-page-3
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-page-3
 - assertNotVisible:
     id: upload-page-4
 # move the third page up one place: the order the person arranged is the order stored
+- scrollUntilVisible:
+    element:
+      id: upload-page-3
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: upload-page-3
 - tapOn:

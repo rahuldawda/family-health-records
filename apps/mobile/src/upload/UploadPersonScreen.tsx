@@ -5,10 +5,10 @@ import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
 
-export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean }
+export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; onlyId: string | null; chosen: string | null; look?: Scale; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
 
-function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
+export function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -18,6 +18,7 @@ function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPe
       accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} onPress={off ? undefined : onChoose}
       style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent', opacity: off ? 0.7 : 1 }]}
     >
+      <View importantForAccessibility="no" style={[styles.mark, { borderColor: c.primary, backgroundColor: chosen ? c.primary : 'transparent' }]} />
       <View style={styles.flex}>
         <Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{person.name}{you ? ` ${you}` : ''}</Text>
         {reason ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{reason}</Text> : null}
@@ -43,7 +44,7 @@ export function UploadPersonScreen(p: UploadPersonProps) {
       {p.people.map((x) => {
         const blocked = limited && x.id !== p.onlyId;
         const off = x.waiting === true || blocked;
-        return <PersonRow key={x.id} person={x} chosen={p.chosen === x.id} off={off} reason={x.waiting ? t('upload.personNeedsConsent') : null} onChoose={() => p.onChoose(x.id)} />;
+        return <PersonRow key={x.id} person={x} chosen={p.chosen === x.id} off={off} reason={x.waiting ? t('upload.personNeedsConsent') : blocked ? t('upload.personOnlyOwner', { name: x.name }) : null} onChoose={() => p.onChoose(x.id)} />;
       })}
       {limited ? <Body muted>{t('upload.personOnlyYou')}</Body> : null}
     </UploadFrame>
@@ -52,4 +53,5 @@ export function UploadPersonScreen(p: UploadPersonProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
   flex: { flex: 1 },
+  mark: { width: 24, height: 24, borderWidth: 2, borderRadius: 12, marginRight: space[3] },
 });
