@@ -37,3 +37,5 @@ export { mayAddFor, bannerKept, bannerOpen, dateIssue, dateText, firstReason, in
 export type { DateIssue, DateText, ReasonKey, ReviewForm, ReviewValues, SuggestionInput } from './confirm-form.ts';
 export { onSuggestFailure } from './suggest-failure.ts';
 export type { SuggestFailureHandler } from './suggest-failure.ts';
+export { loadUploadFamily, uploadPool } from './upload-family.ts';
+export type { UploadFamily } from './upload-family.ts';

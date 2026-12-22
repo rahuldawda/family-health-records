@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, assemblePhotos, buildFamily, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, type FamilyApi, type FamilyView, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { assemblePhotos, loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
@@ -56,7 +56,8 @@ function Page({ render, entry }: { render: (e: AddReportEntry) => ReactNode; ent
 
 export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
-  const [fam, setFam] = useState<FamilyView | null>(null);
+  const [loaded, setLoaded] = useState<UploadFamily | null>(null);
+  const fam = loaded?.fam ?? null;
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [copies, setCopies] = useState<Copy[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -77,10 +78,10 @@ export function UploadHost(p: UploadHostProps) {
     let live = true;
     void (async () => {
       const t0 = await token();
-      const me = t0 ? accountIdFromToken(t0) : null;
-      const r = t0 && me ? await api.loadFamilyRows(t0) : null;
+      // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
+      const u = t0 ? await loadUploadFamily(api, t0) : null;
       // a reload that fails (the connection changed) keeps the last good list: the name on UP-7 and UP-9 and the button on Home never go blank
-      if (live) setFam((prev) => keepLastGood(prev, r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null));
+      if (live) setLoaded((prev) => keepLastGood(prev, u));
     })().catch(() => undefined);
     return () => { live = false; };
   }, [api, token, online]);
@@ -111,11 +112,12 @@ export function UploadHost(p: UploadHostProps) {
 
   const openSheet = useCallback(() => { cancelled.current = false; setPhase({ k: 'sheet' }); }, []);
   const canAdd = native !== null && fam !== null && fam.role !== 'viewer';
-  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou && !x.withdrawn), ...fam.people.filter((x) => !x.isYou && !x.withdrawn)] : []), [fam]);
+  const pool = uploadPool(loaded);
+  const people = pool.people;
   const onlyId = fam && fam.role === 'member' ? fam.ownProfileId : null;
   const choosable = people.filter((x) => !x.waiting && (onlyId === null || x.id === onlyId));
   // only the people the user may add for are compared with the name on a report
-  const allowed = choosable.map((x) => ({ id: x.id, name: x.name }));
+  const allowed = people.filter((x) => pool.allowedIds.includes(x.id)).map((x) => ({ id: x.id, name: x.name }));
 
   const prepare = async (list: Copy[], profileId: string) => {
     if (!up) return;

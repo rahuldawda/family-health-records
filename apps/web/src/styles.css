@@ -405,6 +405,7 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .upload-type-icon { flex: none; margin-right: var(--space-3); font-size: 1.5rem; line-height: 1; }
 .date-suggested { margin: 0 0 var(--space-1); }
 .upload-sheet .date-part label { overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
-.upload-sheet .date-day, .upload-sheet .date-month, .upload-sheet .date-year { width: auto; min-width: 4rem; }
-.upload-sheet .date-year { min-width: 6rem; }
 .upload-sheet .date-row { flex-wrap: wrap; }
+.upload-sheet .date-part { flex: 1 1 5rem; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.upload-sheet .date-year { flex-basis: 7rem; }
+.upload-sheet .date-part .field { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }

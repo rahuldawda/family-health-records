@@ -86,3 +86,23 @@ describe('STORY-011 security 4 the E2E hook has a release marker', () => {
     expect(MARKERS).toContain('__FHR_E2E_SUGGEST_FAIL__');
   });
 });
+
+describe('STORY-011 the Calm date dialog never scrolls sideways', () => {
+  const css = readFileSync(resolve(import.meta.dirname, '../src/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = (sel: string) => [...css.matchAll(/([^{}@]+)\{([^}]*)\}/g)].filter((m) => m[1]!.split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(' ');
+  it('STORY-011 each date part may shrink to the dialog (flex, min-width 0, max-width 100%) and its box fills the part, so no box is wider than the dialog at any text size', () => {
+    const part = rule('.upload-sheet .date-part'); expect(part).toContain('flex: 1 1'); expect(part).toContain('min-width: 0'); expect(part).toContain('max-width: 100%');
+    const box = rule('.upload-sheet .date-part .field'); expect(box).toContain('width: 100%'); expect(box).toContain('max-width: 100%'); expect(box).toContain('box-sizing: border-box');
+    expect(rule('.upload-sheet .date-row')).toContain('flex-wrap: wrap');
+    expect(css).not.toMatch(/\.upload-sheet \.date-(day|month|year)[^{]*\{[^}]*width: auto/);
+  });
+});
+
+describe('STORY-011 AC7 the upload host asks for the withdrawn list and uses the closed pool', () => {
+  it('STORY-011 AC7 the host loads the family through loadUploadFamily (withdrawn people marked, pool closed when the list cannot be read) and takes its people and the compared ids from uploadPool; it never builds the family itself', async () => {
+    const { readFileSync: read } = await import('node:fs'); const { resolve: res } = await import('node:path');
+    const src = read(res(import.meta.dirname, '../src/upload/UploadHost.tsx'), 'utf8');
+    expect(src).toContain('loadUploadFamily(api, t0)'); expect(src).toContain('uploadPool(loaded)'); expect(src).toContain('pool.allowedIds');
+    expect(src).not.toContain('buildFamily'); expect(src).not.toContain('loadFamilyRows');
+  });
+});

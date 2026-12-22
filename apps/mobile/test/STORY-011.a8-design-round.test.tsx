@@ -65,3 +65,12 @@ describe('STORY-011 the text path yields between pages and its failure is one re
     expect(readFileSync(resolve(import.meta.dirname, '../src/upload/UploadReview.tsx'), 'utf8')).toContain('valuesOf(form, today, !calm)');
   });
 });
+
+describe('STORY-011 AC7 the upload host asks for the withdrawn list and uses the closed pool', () => {
+  it('STORY-011 AC7 the host loads the family through loadUploadFamily (withdrawn people marked, pool closed when the list cannot be read) and takes its people and the compared ids from uploadPool; it never builds the family itself', async () => {
+    const { readFileSync: read } = await import('node:fs'); const { resolve: res } = await import('node:path');
+    const src = read(res(import.meta.dirname, '../src/upload/UploadHost.tsx'), 'utf8');
+    expect(src).toContain('loadUploadFamily(api, t0)'); expect(src).toContain('uploadPool(loaded)'); expect(src).toContain('pool.allowedIds');
+    expect(src).not.toContain('buildFamily'); expect(src).not.toContain('loadFamilyRows');
+  });
+});
