@@ -9,7 +9,7 @@ every story PR.
 Coverage check (20 Dec 2026, slice 4 plan): 36 of 36 MVP REQ IDs have at least one story; missing: none.
 Stories: STORY-001 to STORY-032 (REQ-001..018), STORY-050 to STORY-099 (REQ-019..036 and
 cross-cutting "XC-" items), STORY-100 (FS-1 "About you" and the under-18 age gate, added
-20 Dec 2026), STORY-101 (withdrawing a managed adult's or a child's consent in the app, added 20 Dec 2026 for slice 4), and STORY-102 to STORY-107 (the Appearance setting and the layout C refresh, added 22 Dec 2026 for OD-034 and OD-035; questions C-Q1 to C-Q4 at the end of this file). STORY-033..049 are unused.
+20 Dec 2026), STORY-101 (withdrawing a managed adult's or a child's consent in the app, added 20 Dec 2026 for slice 4), and STORY-102 to STORY-107 (Colours and Mode inside "How the app looks", and the layout C refresh, added 22 Dec 2026 for OD-034 and OD-035; questions C-Q1 to C-Q4 at the end of this file). STORY-033..049 are unused.
 
 **Question numbering.** Inside STORY-001..032, "Qn" means **A-Qn** below; inside STORY-050..099,
 "Qn" means **B-Qn**. "S3-Qn" and "S4-Qn" mean the slice 3 and slice 4 questions at the end of this file. Owner-level questions were decided on 19 Dec 2026 (docs/OWNER_DECISIONS.md, OD-001 to OD-021); the question lists below are kept as history, and the stories carry the decisions.

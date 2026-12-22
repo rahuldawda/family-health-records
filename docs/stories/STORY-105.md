@@ -3,7 +3,7 @@
 - **Role:** the owner managing invites and roles for about 15 relatives; a caregiver changing a parent's settings; a parent in Calm Mode looking for one setting; a Member or Viewer who should see only what they may use.
 - **Goal:** Settings, More and the family screens read as short grouped lists of plain rows, the way the rest of layout C does, with exactly the same actions for each role as before.
 - **Reason:** OD-034 (22 Dec 2026). Spec: `docs/design/c-layout-components.md` rows 7 and 8; `docs/design/tokens.md` 6.0.
-- **Linked:** OD-034, REQ-028, REQ-027 (Calm Settings); STORY-104 (the parts used), STORY-102 (the Appearance row these screens hold), STORY-062, 066, 068, 069, 071 (the actions on these screens, whose role rules stay as they are)
+- **Linked:** OD-034, REQ-028, REQ-027 (Calm Settings); STORY-104 (the parts used), STORY-102 (the Colours and Mode groups behind the existing "How the app looks" row), STORY-062, 066, 068, 069, 071 (the actions on these screens, whose role rules stay as they are)
 - **Slice:** not placed yet; the team lead places it. PR C4 in `docs/design/c-layout-components.md` section 2. Needs STORY-104 (C3). **Release:** v1.
 - **Size:** one PR (C4), screen by screen on both apps.
 
@@ -24,6 +24,6 @@
 - Doctor: none of these screens is shown to a doctor.
 
 ## Out of scope
-- New settings or actions, other than the Appearance row, which STORY-102 adds.
+- New settings or actions, other than the Colours and Mode groups that STORY-102 adds inside "How the app looks" (no new row).
 - Changing which role may do what (PRD role matrix; STORY-058 to STORY-063).
 - Screens still being built in slice 5 (S5-A7 to A11, S5-B4 to B9): each picks up the parts when it merges (c-layout-components.md, opening note).
