@@ -23,7 +23,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
   const insets = useSafeAreaInsets();
   // the pinned button never covers any control: the scroll area ends above it (its height at this font scale, its margin and the bottom inset), scrolled or not (NAVIGATION 11.3, rule 5)
   const { fontScale } = useWindowDimensions();
-  const reserve = addReport?.canAdd === true || addReport?.unavailable === true ? fabReserve(fontScale) : 0;
+  const reserve = addReport?.canAdd === true || addReport?.unavailable === true ? fabReserve(fontScale, addReport?.canAdd !== true) : 0;
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView

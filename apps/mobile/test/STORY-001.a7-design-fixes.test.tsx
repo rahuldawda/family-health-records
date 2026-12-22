@@ -66,3 +66,22 @@ describe('STORY-080 STORY-001 a reload that fails keeps the last good family and
     expect(render(<AddReportFab canAdd={false} onOpen={noop} />)).toBe('');
   });
 });
+
+describe('STORY-001 AC8 the reason for a disabled button is visible, and focus returns once', () => {
+  it('STORY-001 AC8 the disabled "Add a report" shows its reason in words next to the button, Standard and Calm', async () => {
+    vi.doUnmock('../src/home/AddReportFab.tsx'); vi.resetModules();
+    const { AddReportFab } = await import('../src/home/AddReportFab.tsx');
+    const words = 'Needs a connection. Try again when you are online.';
+    for (const look of ['standard', 'calm'] as const) {
+      const html = render(<AddReportFab unavailable onOpen={noop} look={look} />);
+      expect(html).toContain('add-report-reason'); expect(html).toContain(words);
+    }
+    expect(render(<AddReportFab canAdd onOpen={noop} />)).not.toContain('add-report-reason');
+  });
+  it('STORY-001 AC8 a focus key is used once: the same key on a later visit to Home does nothing; a new key works', async () => {
+    const { takeFocusKey, fabReserve } = await import('../src/home/AddReportFab.tsx');
+    expect(takeFocusKey(undefined)).toBe(false); expect(takeFocusKey(0)).toBe(false);
+    expect(takeFocusKey(5)).toBe(true); expect(takeFocusKey(5)).toBe(false); expect(takeFocusKey(6)).toBe(true);
+    expect(fabReserve(1, true)).toBeGreaterThan(fabReserve(1));
+  });
+});
