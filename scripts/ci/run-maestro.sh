@@ -189,7 +189,29 @@ ensure_device_online() {
     adb reconnect offline > /dev/null 2>&1 || true
     sleep 2
   done
-  echo "::warning title=adb device not online::adb get-state still '${state:-none}' after 30 s; running the flow anyway"
+  echo "::warning title=adb device not online::adb get-state still '${state:-none}' after 30 s; recovering, then running the flow anyway"
+  adb_recover "adb get-state '${state:-none}' before a flow"
+  return 0
+}
+# Bounded recovery of an offline emulator (22 Dec 2026). Maestro got gRPC UNAVAILABLE because emulator-5554 went "device offline" during launchApp (PR #94 job
+# 157685628273 at 13:53:54Z, PR #113 job 157709044459 at 14:29:00Z; in the second the one retry passed, in the first the retry ran too early). `adb reconnect offline`
+# re-attaches an offline device, `wait-for-device` waits for it, and sys.boot_completed proves the system answers. Every step has a time limit (the adb shim in
+# adb-bounded.sh also bounds each call), the whole recovery is at most about 2 min, and it never fails the job: the caller retries the flow once (or not at all).
+# The ::warning titles are read by scripts/ci/flake-ledger.mjs, so a recovery shows in the ledger as infrastructure.
+adb_recover() { # $1: why
+  local t0=$SECONDS up=0 i
+  timeout 20 adb reconnect offline > /dev/null 2>&1 || true
+  timeout 20 adb reconnect > /dev/null 2>&1 || true
+  timeout 60 adb wait-for-device > /dev/null 2>&1 || true
+  for i in $(seq 1 20); do
+    if [ "$(timeout 20 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; then up=1; break; fi
+    sleep 2
+  done
+  if [ "${up}" = "1" ]; then
+    echo "::warning title=adb device recovered::${1} (${MODE} boot): reconnect and wait-for-device brought emulator-5554 back in $((SECONDS - t0)) s"
+  else
+    echo "::warning title=adb device not recovered::${1} (${MODE} boot): the device did not answer within $((SECONDS - t0)) s of reconnect and wait-for-device"
+  fi
   return 0
 }
 # S5-B8 evidence for the design review: Home is FLAG_SECURE (no E2E build skips it, docs/CI.md), so there are no screenshots. After a STORY-028 flow the view hierarchy of the screen it
@@ -246,7 +268,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       fi
       rm -rf "${dbg}"
       rm -f "${attempt_marker}"
-      adb wait-for-device
+      adb_recover "Maestro did not start for ${name}"
       continue
     fi
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
@@ -263,6 +285,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         printf '\n**Maestro lost its device connection during %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
       fi
       rm -rf "${dbg}"
+      adb_recover "device offline during ${name}"
       warm_up_driver
       continue
     fi

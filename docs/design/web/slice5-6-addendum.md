@@ -1,5 +1,8 @@
 # Web design addendum: slices 5 and 6 (interim states and gaps)
 
+Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
+light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
+
 Owner: web-designer. Status: DRAFT for design-manager review. Date: 20 Dec 2026.
 Source of the gaps: design-manager's plan check of `docs/stories/SLICE5_6_PLAN.md` (PR #34). Rulings applied (team lead): TL-6 option A (labels are a fixed system list, OD-015); CM-4 stored in the account; interim states so that no button leads nowhere and no state says something untrue.
 This file adds to the approved web specs in this folder; where it disagrees with one of them, this file wins for the slice named and the older line has been edited to point here. Tokens: `docs/design/tokens.md`, unchanged (no token change is proposed). Strings are `w.*` unless shared with Android (`m.*`).
