@@ -45,6 +45,12 @@ tags:
     timeout: 30000
 - assertVisible:
     id: upload-page-1
+# one column under 360 dp: page 2 is below page 1, scroll to it first
+- scrollUntilVisible:
+    element:
+      id: upload-page-2
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-page-2
 # page 3 can be below the fold of a small screen: scroll to it first
@@ -82,6 +88,12 @@ tags:
     visible:
       id: upload-save
     timeout: 60000
+# the review lines can be below the fold once the suggestions are on the screen (Save is pinned): scroll to the line first
+- scrollUntilVisible:
+    element:
+      id: upload-photos-as-is
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-photos-as-is
 - tapOn:
