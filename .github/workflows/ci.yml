@@ -196,6 +196,8 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/test-retry.sh
+          bash scripts/ci/test-adb-bounded.sh
+          bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
@@ -723,25 +725,53 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}-chromium-firefox-webkit
-      # 22 Dec 2026, job 157358420458: on a cache HIT the step hung 3+ minutes on one apt download from the Ubuntu mirror and timed out at 8 min, though a
-      # healthy hit takes about 30 s. So apt gets a 20 s no-data timeout and 3 retries per file (scripts/ci/apt-network-limits.sh), and each try of the install
-      # runs under its own limit (retry.sh --attempt-timeout: 150 s for the libraries, 240 s when the browsers are downloaded too), killed and retried ONCE;
-      # the retry is annotated and counted in the flake ledger like any other (docs/CI.md, "Playwright system libraries and apt stalls"). The mirror and the
-      # browser CDN are outside our control, which is why this one is a retry; nothing here touches a test.
-      - name: Install Playwright browsers (miss) or system libraries only (hit)
-        timeout-minutes: 10
+      # System libraries (22 Dec 2026, jobs 157358420458 and 157537057807): `playwright install-deps` fetches about 187 packages (140 MB) from the Ubuntu mirror on
+      # every run, and the mirror stalled or crawled twice that day (8 and 10 min), whatever the apt timeouts and per-try limits said. So apt is off the hot path:
+      # the .deb files are cached against the runner image version (the `ImageVersion` variable the runner image sets,
+      # https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/configure-environment.sh, read 22 Dec 2026) and the Playwright version,
+      # and a hit installs them with dpkg and no network (scripts/ci/apt-deb-cache.sh). A miss, or a failed dpkg, uses apt as before (apt timeouts, one
+      # counted retry) and then saves the files. PRs read the cache that main saved, like the browser cache. docs/CI.md, "Playwright system libraries from a .deb cache".
+      - name: Cache key of the system libraries
+        id: debkey
+        if: needs.changes.outputs.web_e2e != 'false'
+        env:
+          PWVER: ${{ steps.pwver.outputs.version }}
+        run: echo "key=apt-debs-v1-${ImageVersion:-unknown}-playwright-${PWVER}" >> "${GITHUB_OUTPUT}"
+      - name: Restore the system libraries (.deb files)
+        id: debs
+        if: needs.changes.outputs.web_e2e != 'false'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/fhr-apt-debs
+          key: ${{ steps.debkey.outputs.key }}
+      - name: Install Playwright browsers (miss) and system libraries (cached .deb files, else apt)
+        id: pwinstall
+        timeout-minutes: 12
         if: needs.changes.outputs.web_e2e != 'false'
         env:
           CACHE_HIT: ${{ steps.pwcache.outputs.cache-hit }}
+          DEBS_HIT: ${{ steps.debs.outputs.cache-hit }}
         run: |
           set -euo pipefail
           bash scripts/ci/apt-network-limits.sh
-          if [ "${CACHE_HIT}" = "true" ]; then
-            echo "Playwright browsers restored from the cache: installing the system libraries only"
-            bash scripts/ci/retry.sh --label playwright-install-deps --attempt-timeout 150 -- pnpm --filter @fhr/web exec playwright install-deps chromium firefox webkit
+          bash scripts/ci/apt-deb-cache.sh prepare
+          if [ "${CACHE_HIT}" != "true" ]; then
+            bash scripts/ci/retry.sh --label playwright-install --attempt-timeout 240 -- pnpm --filter @fhr/web exec playwright install chromium firefox webkit
           else
-            bash scripts/ci/retry.sh --label playwright-install --attempt-timeout 240 -- pnpm --filter @fhr/web exec playwright install --with-deps chromium firefox webkit
+            echo "Playwright browsers restored from the cache"
           fi
+          if [ "${DEBS_HIT}" = "true" ] && bash scripts/ci/apt-deb-cache.sh install; then
+            echo "system libraries installed from the .deb cache, no apt"
+          else
+            bash scripts/ci/retry.sh --label playwright-install-deps --attempt-timeout 150 -- pnpm --filter @fhr/web exec playwright install-deps chromium firefox webkit
+            if bash scripts/ci/apt-deb-cache.sh finalize; then echo "debs_ready=true" >> "${GITHUB_OUTPUT}"; fi
+          fi
+      - name: Save the system libraries (.deb files)
+        if: needs.changes.outputs.web_e2e != 'false' && steps.debs.outputs.cache-hit != 'true' && steps.pwinstall.outputs.debs_ready == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/fhr-apt-debs
+          key: ${{ steps.debkey.outputs.key }}
       - if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh mark "playwright install"
       # workers: 1 in the config: every spec shares the one local database and resets it.

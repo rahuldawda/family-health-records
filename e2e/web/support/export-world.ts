@@ -71,9 +71,9 @@ export async function seedExportWorld(db: Db): Promise<ExportWorld> {
   const trashed = await uploadDoc(db, 'owner', must(fam, 'member').profileId, { label: 'member trashed report', type: 'lab_report', date: '2026-02-01' });
   await db.exec(`update public.documents set deleted_at = now(), deleted_by = '${fam.owner.userId}' where id = '${trashed.id}'`);
   await db.exec(`
-    insert into public.lab_values (profile_id, document_id, raw_text, marker_code, value_original, unit_original, value_normalised, unit_normalised, taken_on, verification_status, origin, source_deleted) values
-      ('${own.profileId}', '${own.id}', 'Synthetic LDL 128 mg/dL', '13457-7', '128', 'mg/dL', 128, 'mg/dL', '2026-03-14', 'confirmed', 'manual', false),
-      ('${trashed.profileId}', '${trashed.id}', 'Synthetic kept value 92 mg/dL', '2093-3', '92', 'mg/dL', 92, 'mg/dL', '2026-02-01', 'confirmed', 'manual', true);`);
+    insert into public.lab_values (profile_id, document_id, page_no, raw_text, marker_code, value_original, unit_original, value_normalised, unit_normalised, taken_on, verification_status, origin, source_deleted) values
+      ('${own.profileId}', '${own.id}', 1, 'Synthetic LDL 128 mg/dL', '13457-7', '128', 'mg/dL', 128, 'mg/dL', '2026-03-14', 'confirmed', 'manual', false),
+      ('${trashed.profileId}', '${trashed.id}', null, 'Synthetic kept value 92 mg/dL', '2093-3', '92', 'mg/dL', 92, 'mg/dL', '2026-02-01', 'confirmed', 'manual', true);`);
   await db.exec('delete from public.activity_log');
   return { fam, naniProfile, own, sita, nani, trashed, live: [own, sita, nani] };
 }
