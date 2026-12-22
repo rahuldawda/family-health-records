@@ -33,12 +33,13 @@ export function SummaryCardView({ card, look, onOpen, cardRef }: { card: Card; l
   const change = changeSentence(card, env);
   const label = cardLabel(card, env);
   const small = { color: c.onSurface, fontSize: ts.bodySmall.size, lineHeight: ts.bodySmall.lineHeight, fontWeight: weight(ts.bodySmall.weight) } as const;
+  const body = { color: c.onSurface, fontSize: ts.body.size, lineHeight: ts.body.lineHeight, fontWeight: weight(ts.body.weight) } as const;
   const mid = { color: c.onSurface, fontSize: ts.title.size, lineHeight: ts.title.lineHeight, fontWeight: weight(ts.title.weight) } as const;
   const inner = (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ alignItems: 'flex-start' }}>
       <Text testID={`summary-name-${k}`} style={mid}>{card.name}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', marginTop: space[1] }}>
-        <Text testID={`summary-value-${k}`} style={{ color: c.onSurface, fontSize: ts.value.size, lineHeight: ts.value.lineHeight, fontWeight: weight(ts.value.weight), marginRight: space[1] }}>{card.valueText}</Text>
+        <Text testID={`summary-value-${k}`} style={{ color: c.onSurface, fontSize: ts.value.size, lineHeight: ts.value.lineHeight, fontWeight: weight(ts.value.weight), fontVariant: ['tabular-nums'], marginRight: space[1] }}>{card.valueText}</Text>
         <Text testID={`summary-unit-${k}`} style={mid}>{card.unit}</Text>
       </View>
       {card.reportedText !== null ? <Text testID={`summary-reported-${k}`} style={[small, { marginTop: space[1] }]}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</Text> : null}
@@ -47,12 +48,12 @@ export function SummaryCardView({ card, look, onOpen, cardRef }: { card: Card; l
         {card.unverified ? <View testID={`summary-unverified-${k}`}><StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
         {card.sourceDeleted ? <View testID={`summary-deleted-${k}`}><StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
       </View>
-      {range !== null && card.status !== 'no_range' ? <Text testID={`summary-range-${k}`} style={[small, { marginTop: space[2] }]}>{range}</Text> : null}
+      {range !== null && card.status !== 'no_range' ? <Text testID={`summary-range-${k}`} style={[body, { marginTop: space[2] }]}>{range}</Text> : null}
       <Text testID={`summary-date-${k}`} style={[small, { marginTop: space[1] }]}>{env.formatDate(card.date)}</Text>
       {change !== null ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: space[1] }}>
           {card.change && card.change.kind !== 'first' ? <View style={{ marginRight: space[2] }}><SummaryGlyph name={CHANGE_ICON[card.change.kind]} color={c.onSurface} size={calm ? 28 : 24} testID={`summary-change-${k}-icon-${CHANGE_ICON[card.change.kind]}`} /></View> : null}
-          <Text testID={`summary-change-${k}`} style={[small, { flexShrink: 1 }]}>{change}</Text>
+          <Text testID={`summary-change-${k}`} style={[body, { flexShrink: 1 }]}>{change}</Text>
         </View>
       ) : null}
     </View>

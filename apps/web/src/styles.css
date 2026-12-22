@@ -384,7 +384,9 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .summary-heading { margin: 0; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: anywhere; }
 .summary-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
 /* two columns from 768 css px; at 200% zoom a 1280 window is 640 css px, so the grid is one column there (the window's own width, not the content's, decides) */
-@media (min-width: 48rem) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 48rem) { .summary--standard .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Calm: its rail and padding leave about 250 px per card at 768, so two columns only from 64rem (team lead decision A, 22 Dec 2026) */
+@media (min-width: 64rem) { .summary--calm .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .summary-card { box-sizing: border-box; display: block; min-width: 0; min-height: 48px; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); text-decoration: none; overflow-wrap: anywhere; }
 a.summary-card { cursor: pointer; }
 .summary-card__inner { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
@@ -392,6 +394,7 @@ a.summary-card { cursor: pointer; }
 .summary-line { min-width: 0; }
 .summary-value { margin-inline-end: 0.25em; font-size: var(--type-value-size); line-height: var(--type-value-line); font-weight: var(--type-value-weight); font-variant-numeric: tabular-nums; }
 .summary-unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+.summary-body { font-size: var(--type-body-size); line-height: var(--type-body-line); font-weight: var(--type-body-weight); }
 .summary-small { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); font-weight: var(--type-body-small-weight); }
 .summary-badges { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .summary-change { display: inline-flex; align-items: flex-start; gap: var(--space-2); }
@@ -405,7 +408,8 @@ a.summary-card { cursor: pointer; }
 .summary--calm .summary-card { min-height: 96px; padding: var(--space-5); }
 .summary--calm .summary-name, .summary--calm .summary-unit { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
 .summary--calm .summary-value { font-size: var(--type-calm-value-size); line-height: var(--type-calm-value-line); }
-.summary--calm .summary-small, .summary--calm .summary-change { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+.summary--calm .summary-body, .summary--calm .summary-change { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+.summary--calm .summary-small { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 .summary--calm .summary-more { min-height: 64px; }
 .summary--calm .summary-note, .summary--calm .summary-state, .summary--calm .summary-waiting { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 @media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
@@ -413,7 +417,10 @@ a.summary-card { cursor: pointer; }
 @media (min-width: 48rem) { .home:has(> .summary), .calm-main:has(.summary) { max-width: 64rem; } }
 @media (min-width: 80rem) {
   .home:has(> .summary) { max-width: 80rem; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: var(--space-6); align-content: start; }
-  .home:has(> .summary) > * { grid-column: 2; }
+  /* regions 1 to 4 on the left; only the emergency card (region 6) goes right; everything else (Show Doctor, Settings, Sign out, the footer) stays in the main flow, full width, after them */
+  .home:has(> .summary) > * { grid-column: 1 / -1; }
   .home:has(> .summary) > .home-title, .home:has(> .summary) > .home-tagline, .home:has(> .summary) > .summary { grid-column: 1; }
-  .home:has(> .summary) > .summary { grid-row: 3 / span 12; }
+  .home:has(> .summary) > .ec-home { grid-column: 2; }
+  .home:has(> .summary) > .summary { grid-row: 3 / span 3; }
+}
 }

@@ -30,9 +30,10 @@ export const englishEnv: TextEnv = { t: englishT, formatDate: englishDate };
 export function unitInWords(unit: string): string {
   const parts = unit.split('/');
   if (parts.length !== 2) return (words.numerator as Record<string, string>)[unit] ?? unit;
-  const num = (words.numerator as Record<string, string>)[parts[0]!.trim()];
+  const top = parts[0]!.trim();
+  const num = top === '' ? '' : (words.numerator as Record<string, string>)[top];
   const den = (words.denominator as Record<string, string>)[parts[1]!.trim()];
-  return num && den ? `${num} ${words.per} ${den}` : unit;
+  return num !== undefined && den ? `${num} ${words.per} ${den}`.trim() : unit;
 }
 
 const num = (n: number): string => String(n);
