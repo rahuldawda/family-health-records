@@ -15,8 +15,8 @@ export interface ReportSeed {
 export const reportSql = (r: ReportSeed): string => {
   const hash = createHash('sha256').update(`report-seed-${r.key}`).digest('hex');
   const id = reportId(r.key);
-  const vals = (r.values ?? []).map((v, i) => `insert into public.lab_values (id, document_id, profile_id, raw_text, marker_code, value_normalised, unit_normalised, ref_high, flag, verification_status)
-      values ('${reportId(`${r.key}-v${i}`)}', '${id}', ${r.profile}, 'Synthetic value', '${v.marker ?? 'CHOL_TOTAL'}', ${v.flag === 'H' ? 250 : v.flag === 'L' ? 30 : 150}, 'mg/dL', 200, ${q(v.flag ?? null)}, '${v.status}');`).join('\n');
+  const vals = (r.values ?? []).map((v, i) => `insert into public.lab_values (id, document_id, profile_id, page_no, raw_text, marker_code, value_normalised, unit_normalised, ref_high, flag, verification_status)
+      values ('${reportId(`${r.key}-v${i}`)}', '${id}', ${r.profile}, 1, 'Synthetic value', '${v.marker ?? 'CHOL_TOTAL'}', ${v.flag === 'H' ? 250 : v.flag === 'L' ? 30 : 150}, 'mg/dL', 200, ${q(v.flag ?? null)}, '${v.status}');`).join('\n');
   return `
   insert into public.documents (id, profile_id, uploaded_by, doc_type, doc_date, lab_or_hospital, doctor, labels, is_handwritten, removed_page_count, page_count, sha256, source_sha256, mime_type, size_bytes, status, created_at, deleted_at, deleted_by)
   values ('${id}', ${r.profile}, ${r.uploader ? r.uploader : 'null'}, '${r.type ?? 'lab_report'}', ${q(r.date)}, ${q(r.lab ?? null)}, ${q(r.doctor ?? null)}, array[${(r.labels ?? []).map((l) => q(l)).join(',')}]::text[],
