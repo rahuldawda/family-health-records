@@ -16,6 +16,7 @@ they are never shown to users.
 | `loinc[]` | `{code, long_name, note, src}`. Several codes when method or specimen differ. `long_name` is LOINC's LONG_COMMON_NAME. |
 | `canonical_unit` | mg/dL for conventional chemistry. Counts use /uL, vitamins and hormones use the unit common on Indian reports. |
 | `accepted_units[]` | `{unit, factor_to_canonical, derivation, src, precision_note?}`. canonical = reported x factor. HbA1c mmol/mol uses `formula` (affine, no factor). |
+| `display_decimals?`, `display_decimals_src?` | Optional (21 Dec 2026, S5-B6): decimals to show in the display unit (the canonical unit). Only where a published source states the precision; otherwise absent and the display uses the decimals the report printed. Rule in `conventions.display_decimals`. v0 sets it for HbA1c (%) only, 1 decimal; every other entry lists the gap in `unverified`. |
 | `value_type` | `numeric`, `ordinal` (`ordinal_values`, `ordinal_normalisation`) or `text` (urine pus cells, with `range_parsing`). |
 | `synonyms`, `abbreviations`, `misspellings` | Matching vocabulary (see provenance below). |
 | `context_rules[]` | Typed rules: `require_any_token`, `forbid_any_token`, `boost_by_panel_header`, `disambiguate_by_unit`, `method_select_loinc`, `ambiguous_label`, `default_for_bare_label`, `note`. Types are defined in `conventions.context_rule_types`. |
