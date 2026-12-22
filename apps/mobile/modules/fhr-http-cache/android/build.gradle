@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.fhr.httpcache'
+version = '0.0.0'
+
+android {
+  namespace "dev.fhr.httpcache"
+  defaultConfig {
+    versionCode 1
+    versionName '0.0.0'
+  }
+}
+
+dependencies {
+  // OkHttpClientProvider and OkHttpClientFactory; okhttp3 itself comes with react-android as an api dependency (react-native 0.88.2, ReactAndroid/build.gradle.kts).
+  implementation 'com.facebook.react:react-android'
+  // JVM unit test of HttpCachePurge (./gradlew :fhr-http-cache:testDebugUnitTest). UNRUN: no Android SDK where this was written.
+  testImplementation 'junit:junit:4.13.2'
+}
