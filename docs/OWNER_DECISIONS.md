@@ -88,8 +88,8 @@ lead's relay of the owner's message, 22 Dec 2026.
 
 | ID | Decision | Choice |
 | --- | --- | --- |
-| OD-029 | Layout and visual direction | Direction C ("Clear range": grouped lists, large titles, status pills, a range line on each value) is final. Spec: docs/design/tokens.md, docs/design/c-layout-components.md |
-| OD-030 | Colour choice | People can choose the colour scheme: Cool (direction C's colours, the default) or Warm (direction B's colours on C's layout). Light or dark is a separate choice. Saved on the device, so the app always opens in it. Spec: docs/design/appearance.md |
+| OD-034 | Layout and visual direction | Direction C ("Clear range": grouped lists, large titles, status pills, a range line on each value) is final. Spec: docs/design/tokens.md, docs/design/c-layout-components.md |
+| OD-035 | Colour choice | People can choose the colour scheme: Cool (direction C's colours, the default) or Warm (direction B's colours on C's layout). Light or dark is a separate choice. Saved on the device, so the app always opens in it. Spec: docs/design/appearance.md |
 
 ## Decided 22 Dec 2026 (v1 scope)
 Owner, 22 Dec 2026 (spelling tidied): "my primary goal is to build an app where I can easily visualize years worth of lab test

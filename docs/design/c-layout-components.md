@@ -1,6 +1,6 @@
 # Layout C: components that change (web and Android)
 
-Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-029.
+Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-034.
 Values: `docs/design/tokens.md`. Appearance setting: `docs/design/appearance.md`.
 Read from `main` at 9595cfb. Screens still in flight (S5-A7 to A11, S5-B4 to B9, OD-026) may add rows: the
 builder of each checks what has merged. File names are as they are on that commit.

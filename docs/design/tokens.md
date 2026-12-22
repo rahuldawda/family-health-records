@@ -1,6 +1,6 @@
 # Design tokens (shared by Android and web)
 
-Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 19 Dec 2026; redesigned 22 Dec 2026 for layout "C" (OD-029, OD-030).
+Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 19 Dec 2026; redesigned 22 Dec 2026 for layout "C" (OD-034, OD-035).
 Consumers: `packages/ui` (react-developer), the Android theme (android-developer), and the web
 specs in `docs/design/web/` (web-designer). Propose changes to the mobile-designer; do not fork.
 

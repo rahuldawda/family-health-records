@@ -1,6 +1,6 @@
 # Appearance: colours and light or dark (web and Android)
 
-Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-030.
+Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-035.
 Tokens: `docs/design/tokens.md` section 2. No story or requirement ID exists yet (requirements-analyst).
 
 Purpose: each person sets how the app is coloured on their own phone or browser. The one main action is
@@ -24,15 +24,15 @@ choosing an option; there is no Save button.
 ## 2. Screen CM-7 "Appearance" (level 3 in Calm; from CM-5 Settings, and More in Standard)
 
 Entry: a row in Settings, directly after "How the app looks": icon `palette` and "Appearance", second line the
-current choice, for example "Cool, same as phone". Row name for TalkBack and screen readers: "Appearance,
-Cool, same as phone". Every role has it. (Icon name UNVERIFIED, as for all Material Symbols names.)
+current choice, for example "Cool, same as device". Row name for TalkBack and screen readers: "Appearance,
+Cool, same as device". Every role has it. (Icon name UNVERIFIED, as for all Material Symbols names.)
 
 Regions, top to bottom:
 1. Back row ("Back").
 2. Large title "Appearance".
 3. Group heading "Colours". A grouped list with two radio rows, "Cool" then "Warm". Each row: radio mark, the
    word, the word "Selected" on the chosen row, and a preview.
-4. Group heading "Mode". A grouped list with three radio rows: "Same as phone", "Light", "Dark".
+4. Group heading "Mode". A grouped list with three radio rows: "Same as device", "Light", "Dark".
 5. Note in `type.bodySmall`: "Saved on this phone only. Signing out keeps it."
 
 **Preview**: a drawn sample, about 96 x 56 (Calm 112 x 64): a `surface` box, a `surfaceContainer` card in it,
@@ -51,16 +51,15 @@ the undo. Focus stays on the chosen row. No crossfade.
 | appearance.colours.cool | Cool |
 | appearance.colours.warm | Warm |
 | appearance.mode.heading | Mode |
-| appearance.mode.system | Same as phone |
-| appearance.mode.systemInline | same as phone |
+| appearance.mode.system | Same as device |
+| appearance.mode.systemInline | same as device |
 | appearance.mode.light / .dark | Light / Dark |
 | appearance.selected | Selected |
 | appearance.note | Saved on this phone only. Signing out keeps it. |
 | appearance.saveFailed | We could not save this choice. It will change back when you close the app. |
 
-Web strings that differ: `appearance.mode.systemWeb` "Same as device", `appearance.mode.systemWebInline`
-"same as device", `appearance.note.web` "Saved in this browser only. Signing out keeps it." The task asked for
-"Same as phone"; on a computer that would be untrue, so the web wording is a proposal for the design-manager.
+Web string that differs: `appearance.note.web` "Saved in this browser only. Signing out keeps it." The mode label is
+"Same as device" on both web and Android (team lead, 22 Dec 2026): it is also right on a tablet or a computer.
 
 ### States
 
@@ -78,7 +77,7 @@ Web strings that differ: `appearance.mode.systemWeb` "Same as device", `appearan
 - Android: each list is `accessibilityRole="radiogroup"` with its heading as label; rows are `radio` with
   `accessibilityState.checked`. Web: `fieldset` and `legend` with native radio inputs; arrow keys move within
   a group, Tab moves between groups.
-- Focus order: Back, title, Cool, Warm, Same as phone, Light, Dark, note.
+- Focus order: Back, title, Cool, Warm, Same as device, Light, Dark, note.
 - The whole row is the target: at least 56, Calm 72. Text wraps at 200%; the preview moves under the words.
 - Calm: Calm type and row sizes; the same two groups and words. Nothing is removed.
 
@@ -123,7 +122,7 @@ need to know this one (not checked).
    phone, so existing tests and test doubles keep working. Replace the direct `color[useColorScheme()...]`
    reads in `app/_layout.tsx`, `HomeScreen.tsx` and `emergency/EditEmergencyCard.tsx`.
 3. Mode, Android 12 (API 31) and newer: `UiModeManager.setApplicationNightMode` with `MODE_NIGHT_NO` or
-   `MODE_NIGHT_YES`; the system persists it for the app [A1]. For "Same as phone" pass `MODE_NIGHT_AUTO`:
+   `MODE_NIGHT_YES`; the system persists it for the app [A1]. For "Same as device" pass `MODE_NIGHT_AUTO`:
    UNVERIFIED that this follows the phone (the documentation describes AUTO as location based); confirm on a
    device before relying on it.
 4. Mode, older Android: apply React Native `Appearance.setColorScheme('light' | 'dark' | 'auto')` at start,
