@@ -1,0 +1,46 @@
+# STORY-001 and security S5-A7 R7.2 (Android): the app lock across the system picker. With the app lock on, the person opens the picker, stays there longer than the E2E lock time (5 s, S5-B3:
+# apps/mobile/src/lock-timeout.ts), comes back, and sees the lock screen and no upload screen. Harness (scripts/ci/s5a7-checks.sh): the device PIN is 1234 (`adb shell locksettings set-pin 1234`).
+# Env: WHO = the owner's stand-in identity.
+appId: dev.fhr.app
+name: STORY-001 app lock across the picker
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: settings-open
+- tapOn:
+    id: lock-toggle
+- tapOn:
+    id: settings-back
+- assertVisible:
+    id: home-title
+- tapOn:
+    id: add-report
+- extendedWaitUntil:
+    visible:
+      id: upload-sheet
+    timeout: 10000
+- tapOn:
+    id: upload-choose-file
+# in the system picker for 8 seconds, longer than the E2E lock time
+- extendedWaitUntil:
+    visible: "NEVER-VISIBLE-MARKER"
+    timeout: 8000
+    optional: true
+# back from the picker to the app
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: lock-screen
+    timeout: 20000
+- assertNotVisible:
+    id: upload-sheet
+- assertNotVisible:
+    id: upload-save
+- assertNotVisible:
+    id: upload-kept-pages

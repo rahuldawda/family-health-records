@@ -36,19 +36,33 @@ const isControl = (c: string): boolean => c.length === 0 || c.charCodeAt(0) < 0x
 
 /** PDFium characters (points, origin bottom-left) to text runs (origin top-left): one run per line segment, ordered top to bottom and then left to right. */
 export function groupPdfiumChars(chars: readonly PdfiumChar[], pageHeight: number): TextItem[] {
-  const usable = chars.filter((ch) => !isControl(ch.c) && ch.right >= ch.left && ch.top >= ch.bottom);
-  // Lines: characters whose baselines are within a third of the character height of the line's first character.
-  const byBaseline = [...usable].sort((a, b) => b.bottom - a.bottom || a.left - b.left);
-  const lines: { bottom: number; chars: PdfiumChar[] }[] = [];
-  for (const ch of byBaseline) {
-    const line = lines.find((l) => Math.abs(l.bottom - ch.bottom) <= Math.max(0.5, (ch.top - ch.bottom) / 3));
-    if (line) line.chars.push(ch); else lines.push({ bottom: ch.bottom, chars: [ch] });
+  // PDFium ends what it reads as one line with a generated CR and LF. Two text objects that touch on one baseline (two tables side by side) are told apart only by that mark, so the characters keep the number of the
+  // segment they are in, and a run never crosses from one segment to another.
+  const usable: (PdfiumChar & { seg: number })[] = []; let seg = 0;
+  for (const ch of chars) {
+    if (ch.c === '\r' || ch.c === '\n') { seg++; continue; }
+    if (!isControl(ch.c) && ch.right >= ch.left && ch.top >= ch.bottom) usable.push({ ...ch, seg });
   }
-  lines.sort((a, b) => b.bottom - a.bottom);
+  // Lines. PDFium's character boxes are the glyphs' own boxes, so a baseline is not one number (a capital, an x-height letter, a hyphen and a descender all start at different heights, and a space is a box with no height).
+  // A line is seeded by the tallest character not yet placed; a character belongs to the first line whose box holds the character's vertical centre, so the whole line is one row, spaces included.
+  const LINE_SLACK = 0.3;
+  const tallestFirst = [...usable].sort((a, b) => (b.top - b.bottom) - (a.top - a.bottom) || b.bottom - a.bottom || a.left - b.left);
+  const lines: { bottom: number; top: number; chars: (PdfiumChar & { seg: number })[] }[] = [];
+  for (const ch of tallestFirst) {
+    const centre = (ch.top + ch.bottom) / 2;
+    const line = lines.find((l) => centre >= l.bottom - LINE_SLACK && centre <= l.top + LINE_SLACK);
+    if (line) line.chars.push(ch); else lines.push({ bottom: ch.bottom, top: ch.top, chars: [ch] });
+  }
+  lines.sort((a, b) => (b.top + b.bottom) - (a.top + a.bottom));
   const items: TextItem[] = [];
   for (const line of lines) {
+    // The baseline of the line: the middle bottom among its tall characters. A glyph that is only a mark (an asterisk, a hyphen, a dot) has a box that floats above it, and an item made of such marks is put on the baseline,
+    // so that it reads as part of its row (the parser groups items into rows by the bottom of their boxes, as PDF.js gives them).
+    const maxH = Math.max(...line.chars.map((k) => k.top - k.bottom));
+    const bottoms = line.chars.filter((k) => k.top - k.bottom >= maxH * 0.5).map((k) => k.bottom).sort((a, b) => a - b);
+    const baseline = bottoms[Math.floor(bottoms.length / 2)] ?? line.bottom;
     const row = [...line.chars].sort((a, b) => a.left - b.left || a.right - b.right);
-    let run: PdfiumChar[] = []; let widthSum = 0;
+    let run: (PdfiumChar & { seg: number })[] = []; let widthSum = 0;
     const flush = (): void => {
       let from = 0; let to = run.length;
       while (from < to && run[from]!.c.trim() === '') from++;
@@ -56,7 +70,8 @@ export function groupPdfiumChars(chars: readonly PdfiumChar[], pageHeight: numbe
       if (to > from) {
         const kept = run.slice(from, to);
         const left = Math.min(...kept.map((k) => k.left)); const right = Math.max(...kept.map((k) => k.right));
-        const bottom = Math.min(...kept.map((k) => k.bottom)); const top = Math.max(...kept.map((k) => k.top));
+        let bottom = Math.min(...kept.map((k) => k.bottom)); const top = Math.max(...kept.map((k) => k.top));
+        if (top - bottom < maxH * 0.5) bottom = Math.min(bottom, baseline);
         items.push({ text: kept.map((k) => k.c).join(''), x: left, y: pageHeight - top, w: right - left, h: top - bottom });
       }
       run = []; widthSum = 0;
@@ -64,7 +79,7 @@ export function groupPdfiumChars(chars: readonly PdfiumChar[], pageHeight: numbe
     for (const ch of row) {
       if (run.length > 0) {
         const prev = run[run.length - 1]!; const typical = widthSum / run.length;
-        if (ch.left - prev.right > GAP_IN_CHARACTERS * typical) flush();
+        if (ch.left - prev.right > GAP_IN_CHARACTERS * typical || ch.seg !== prev.seg) flush();
       }
       run.push(ch); widthSum += ch.right - ch.left;
     }

@@ -5,7 +5,11 @@
 export const BACKGROUND_LOCK_MS = 300_000;
 export const DOCTOR_IDLE_MS = 600_000;
 
-export interface AppLockOptions { now: () => number; enabled: boolean }
+export interface AppLockOptions {
+  now: () => number; enabled: boolean;
+  /** A positive integer below the 5-minute default shortens the background wait (E2E builds only); anything else is ignored, so an option can never lengthen it. */
+  backgroundMs?: number;
+}
 export interface AppLockSnapshot {
   enabled: boolean;
   locked: boolean;
@@ -23,6 +27,7 @@ export function createAppLock(o: AppLockOptions) {
   let doctorMode = false;
   let backgroundAt: number | null = null;
   let lastTouch = 0;
+  const backgroundLimit = Number.isInteger(o.backgroundMs) && o.backgroundMs! > 0 && o.backgroundMs! < BACKGROUND_LOCK_MS ? o.backgroundMs! : BACKGROUND_LOCK_MS;
 
   const lock = () => { locked = true; doctorMode = false; pending = null; };
   const elapsedTooLong = (since: number, limit: number) => { const e = o.now() - since; return e < 0 || e >= limit; };
@@ -36,7 +41,7 @@ export function createAppLock(o: AppLockOptions) {
       if (backgroundAt === null) return;
       const since = backgroundAt;
       backgroundAt = null;
-      if (enabled && elapsedTooLong(since, BACKGROUND_LOCK_MS)) lock();
+      if (enabled && elapsedTooLong(since, backgroundLimit)) lock();
     },
     requestUnlock() { if (locked && pending === null) pending = 'unlock'; },
     authSucceeded() {

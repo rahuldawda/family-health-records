@@ -17,7 +17,7 @@ export function tabStatus(online: boolean | undefined, state: HostState): 'empty
 }
 
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
-export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean }) {
+export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; addReport?: { canAdd: boolean; onOpen: () => void } }) {
   const { api, token: getToken } = p;
   const [state, setState] = useState<HostState>({ k: 'loading' });
   const load = useCallback(async () => {
@@ -40,7 +40,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
   // on this phone.") and show the cached rows here instead of 'offline'.
   return (
     <CalmShell tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page">
-      <CalmTab tab={p.tab} status={tabStatus(p.online, state)} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+      <CalmTab tab={p.tab} status={tabStatus(p.online, state)} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onOpenEmergency={p.onOpenEmergency} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
     </CalmShell>
   );
 }

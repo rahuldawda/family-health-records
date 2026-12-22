@@ -1,0 +1,39 @@
+# STORY-080 AC4 on Android (S5-B3), part B: after part A, a different account signs in on the same phone and sees nothing of the first one's card, online or in flight mode. UNRUN until the screens exist.
+# Env: WHO_B = another stand-in identity (it has its own card, or none), NAME_A = the first account's contact name, which must not appear anywhere.
+appId: dev.fhr.app
+name: STORY-080 sign-out wipe, part B
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO_B}
+- tapOn:
+    id: home-emergency
+- assertNotVisible: ${NAME_A}
+- back
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
+- tapOn:
+    id: home-emergency
+- assertNotVisible: ${NAME_A}
+- setAirplaneMode: disabled
+# the second account signs out too: the driver's second disk check then proves that its saved copy is wiped (the first account's was checked after part A)
+- back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 20000
+- tapOn:
+    id: signout-button
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000

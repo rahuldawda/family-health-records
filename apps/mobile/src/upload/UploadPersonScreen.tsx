@@ -1,0 +1,55 @@
+// UP-2 Who is this for? (after the pick): radio rows of 72 dp. Owner and caregiver may choose anyone; a member only themselves (the others are listed, disabled, with the reason); a child still waiting for consent is disabled.
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { radius, space } from '@fhr/ui';
+import { UploadFrame } from './frame.tsx';
+import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
+
+export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean }
+export interface UploadPersonProps { people: UploadPerson[]; onlyId: string | null; chosen: string | null; look?: Scale; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
+
+function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const you = person.isYou ? t('family.list.you') : null;
+  return (
+    <Pressable
+      accessibilityRole="radio" accessibilityLabel={[person.name, you, reason].filter(Boolean).join(' ')} accessibilityState={{ checked: chosen, disabled: off }} testID={`upload-person-${person.id}`} onPress={off ? undefined : onChoose}
+      style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent', opacity: off ? 0.7 : 1 }]}
+    >
+      <View style={styles.flex}>
+        <Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{person.name}{you ? ` ${you}` : ''}</Text>
+        {reason ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{reason}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+export function UploadPersonScreen(p: UploadPersonProps) {
+  const { t } = useTranslation();
+  const limited = p.onlyId !== null;
+  const none = p.chosen === null;
+  return (
+    <UploadFrame
+      look={p.look} testID="upload-person-screen"
+      footer={<>
+        {none ? <Body muted>{t('upload.chooseFirst')}</Body> : null}
+        <Button kind="primary" testID="upload-continue" label={t('upload.personContinue')} disabled={none} onPress={() => { if (p.chosen !== null) p.onContinue(); }} />
+        <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
+      </>}
+    >
+      <Title focus testID="upload-person-title">{t('upload.personTitle')}</Title>
+      {p.people.map((x) => {
+        const blocked = limited && x.id !== p.onlyId;
+        const off = x.waiting === true || blocked;
+        return <PersonRow key={x.id} person={x} chosen={p.chosen === x.id} off={off} reason={x.waiting ? t('upload.personNeedsConsent') : null} onChoose={() => p.onChoose(x.id)} />;
+      })}
+      {limited ? <Body muted>{t('upload.personOnlyYou')}</Body> : null}
+    </UploadFrame>
+  );
+}
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md },
+  flex: { flex: 1 },
+});

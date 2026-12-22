@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# S5-A7 (STORY-001, STORY-006, STORY-007, security S5-A7 R1 to R8): the Android upload flows and device checks in the `android` job. Sourced by run-maestro.sh (defines functions only; it uses
+# run_flow, dump_diagnostics, redact_link_line, APP_ID and MAESTRO_OUT from there). Contract: docs/testing/s5/S5-A7.md. The protected flows and scripts are run as they are: only the
+# harness around them is here (env, seed, the shims they need, the kill-mid-job step and the lock-across-the-picker flow, which are ours: e2e/mobile/STORY-001-upload-killed-midjob.yaml and
+# STORY-001-lock-across-picker.yaml).
+
+# Each seed of e2e/support/seed-s5a.ts prints NAME=value lines; a7_seed exports the ones the flows need.
+a7_seed() {
+  local k v
+  while IFS='=' read -r k v; do
+    case "$k" in WHO | VIEWER | PERSON_ID | OWNER_PROFILE) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-s5a.ts "$1")
+}
+
+# The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis emulator image has `su`, so a
+# shim `adb` first in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg> (the real run-as is the fallback). The scripts are not changed.
+a7_adb_shim() {
+  local real dir bt
+  real="$(command -v adb)"
+  dir="${RUNNER_TEMP:-/tmp}/a7-adb-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/adb" << 'SHIM'
+#!/bin/sh
+real="__REAL_ADB__"
+if { [ "$1" = shell ] || [ "$1" = exec-out ]; } && [ "$2" = run-as ] && "$real" shell "su 0 id" 2> /dev/null | grep -q 'uid=0'; then
+  mode="$1"; pkg="$3"; shift 3
+  cmd="cd /data/data/$pkg &&"
+  for a in "$@"; do cmd="$cmd '$a'"; done
+  exec "$real" "$mode" "su 0 sh -c \"$cmd\""
+fi
+if [ "$1" = push ]; then
+  "$real" "$@"; rc=$?
+  # a file pushed under /sdcard is not always in the media index when the system picker lists it: ask for a scan
+  for a in "$@"; do case "$a" in /sdcard/*) "$real" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$a" > /dev/null 2>&1 ;; esac; done
+  # the system picker (DocumentsUI) is the one the app uses for photos too (getDocumentAsync with image types), and it opens in the folder of the last pick: Downloads. The flows pick the photos by name
+  # there (run on 32001e5: "Images in Downloads", "No items"; the photos were only in /sdcard/Pictures). So every photo pushed to /sdcard/Pictures is mirrored to /sdcard/Download, and scanned.
+  case "$*" in
+    *" /sdcard/Pictures/fhr-photo-"*)
+      for a in "$@"; do case "$a" in /sdcard/Pictures/fhr-photo-*)
+        "$real" shell cp "$a" "/sdcard/Download/$(basename "$a")" > /dev/null 2>&1
+        "$real" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$(basename "$a")" > /dev/null 2>&1 ;; esac; done ;;
+  esac
+  "$real" shell content call --uri content://media/external_primary/file --method scan_volume --arg external_primary > /dev/null 2>&1
+  exit "$rc"
+fi
+exec "$real" "$@"
+SHIM
+  sed -i "s|__REAL_ADB__|${real}|" "${dir}/adb"
+  chmod +x "${dir}/adb"
+  echo "${dir}"
+}
+
+# A `maestro` shim for the driver script (STORY-001-upload.sh calls `maestro test` itself): it adds JUnit output and --debug-output, and on a failure runs dump_diagnostics
+# (exported by a7_checks), so a failure shows where the flow stopped. A call that already has --debug-output passes through.
+a7_maestro_shim() {
+  local real dir
+  real="$(command -v maestro)"
+  dir="${RUNNER_TEMP:-/tmp}/a7-maestro-shim"
+  mkdir -p "${dir}"
+  cat > "${dir}/maestro" << 'SHIM'
+#!/usr/bin/env bash
+real="__REAL_MAESTRO__"
+case " $* " in *" --debug-output "*) exec "${real}" "$@" ;; esac
+[ "${1:-}" = test ] || exec "${real}" "$@"
+shift
+name=""
+for a in "$@"; do case "$a" in *.yaml) name="$(basename "$a" .yaml)" ;; esac; done
+[ -n "${name}" ] || exec "${real}" test "$@"
+rc=0
+"${ADB_REAL:-adb}" logcat -c > /dev/null 2>&1 || true # so the codes printed below are this flow's
+timeout "${FLOW_TIMEOUT:-240}" "${real}" test --format junit --output "${MAESTRO_OUT}/${name}.xml" --debug-output "${MAESTRO_OUT}/${name}-debug" "$@" || rc=$?
+# `sh` does not pass exported bash functions on, so the shim cannot call dump_diagnostics: it records the failed flow, and s5a7_checks dumps the diagnostics when the driver script has returned
+if [ "${rc}" -ne 0 ]; then echo "${name}" >> "${MAESTRO_OUT}/a7-driver-failed.txt"; echo "::error title=Flow failed in a driver script::${name} (maestro exit ${rc})"; fi
+# the app's code-only upload_* log tokens after each flow of the driver script (so a failed save shows which step failed)
+echo "--- upload_* codes of the app after ${name}"; bash "${FHR_REPO_ROOT}/scripts/ci/print-app-codes.sh" 'upload_[a-z0-9_]+'
+exit "${rc}"
+SHIM
+  sed -i "s|__REAL_MAESTRO__|${real}|" "${dir}/maestro"
+  chmod +x "${dir}/maestro"
+  echo "${dir}"
+}
+
+# The sizes line of STORY-006-optimise: "Made smaller: <size> to <size>." with MB (one decimal) or KB. The harness cannot know the stored size before the flow runs, so the pattern fixes the words
+# and the shape of both sizes and leaves the numbers to the app; the flow asserts the line before saving, from the fixture of fx21 (about 472 KB).
+a7_sizes_regex() { printf '%s' 'Made smaller: [0-9.,]+ (KB|MB) to [0-9.,]+ (KB|MB)\.'; }
+
+# "Removed" and "kept" pages of fx18 come from its expected.json (pages with must_keep false, and true).
+a7_page_counts() { # prints REMOVED then KEPT
+  node -e '
+    const d = JSON.parse(require("fs").readFileSync("fixtures/reports/fx18-cover-summary-blank-removed-digital/expected.json", "utf8"));
+    const keep = d.pages.filter((p) => p.must_keep).length;
+    console.log(d.pages.length - keep); console.log(keep);'
+}
+
+# R4: the display name of a picked file must not be in the app's log. Counts the canary in the app's own process lines (a failure) and, for information, in the rest of logcat (the system and the
+# picker may log names: not ours, and not a failure). Prints counts and pids only, never a line.
+a7_canary_check() { # $1: the canary
+  local canary="$1" f="${RUNNER_TEMP:-/tmp}/logcat-canary.txt" live pids ours all rc=0
+  adb logcat -d -v threadtime > "${f}" 2> /dev/null || true
+  live="$(adb shell pidof "${APP_ID}" 2> /dev/null | tr -d '\r' || true)"
+  pids="$(logcat_app_pids "${f}" "${live}" | tr '\n' ' ')"
+  if [ -z "${pids// /}" ]; then echo "::error title=Canary check could not run::no process id for ${APP_ID}"; rm -f "${f}"; return 2; fi
+  # shellcheck disable=SC2086
+  ours="$(awk -v pids="$(printf '%s\n' ${pids} | paste -sd, -)" -v c="${canary}" 'BEGIN { n = split(pids, a, ","); for (i = 1; i <= n; i++) ok[a[i]] = 1 } ($3 in ok) && index($0, c) { k++ } END { print k + 0 }' "${f}")"
+  all="$(grep -c -F "${canary}" "${f}" || true)"
+  echo "canary check (R4): app process id(s) ${pids}; canary lines from the app: ${ours}; in all of logcat (information only): ${all}"
+  [ "${ours}" = "0" ] || { echo "::error title=The file name is in the app's log (R4)::${ours} line(s) of the app's process hold the canary file name"; rc=1; }
+  rm -f "${f}"
+  return "${rc}"
+}
+
+# R2.4 and L-A7-3: the instrumented tests of IntakeEngine (apps/mobile/modules/fhr-intake/android/src/androidTest, STORY001CopyIntakeTest) on this emulator. A debug build of the module and its test APK: it takes
+# a few minutes, so it runs last. Prints the count of tests, failures and errors from the result files (names of failing tests only, never their messages' contents beyond the assertion text).
+a7_instrumented() {
+  local rc=0 n f
+  echo "--- connectedDebugAndroidTest of :fhr-intake (STORY-001.copyIntake)"
+  ( cd apps/mobile/android && bash "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/retry.sh" --label gradle-androidtest -- ./gradlew :fhr-intake:connectedDebugAndroidTest --no-daemon --console=plain < /dev/null ) || rc=$?
+  # the result files have spaces in their names ("TEST-emulator-5554 - 16_...xml"): read them NUL-separated and never from stdin (an unquoted loop once read the script's stdin and hung the step for 26 minutes)
+  while IFS= read -r -d '' f; do
+    n="$(grep -o '<testsuite [^>]*' "${f}" < /dev/null | head -n 1 | grep -oE '(tests|failures|errors|skipped)="[0-9]+"' | tr '\n' ' ')"
+    echo "instrumented result: ${n}"
+    grep -B1 '<failure' "${f}" < /dev/null 2> /dev/null | grep -o 'testcase name="[^"]*"' | head -n 20 | sed 's/^/  FAILED: /'
+  done < <(find apps/mobile -path '*androidTest-results*' -name 'TEST-*.xml' -type f -print0 2> /dev/null)
+  return "${rc}"
+}
+
+s5a7_checks() {
+  local failed="" pkg="${APP_ID}" ashim mshim counts left t0 i canary
+  if [ ! -f e2e/mobile/STORY-001-upload.sh ] || [ ! -d apps/mobile/src/upload ]; then
+    echo "::notice title=S5-A7 flows skipped::apps/mobile/src/upload or e2e/mobile/STORY-001-upload.sh is not in this tree; nothing to run."
+    return 0
+  fi
+  export FLOW_TIMEOUT=240
+  ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
+  export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)"
+  rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
+  echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
+  a7_seed seed-upload-roles
+  mapfile -t counts < <(a7_page_counts)
+  export REMOVED="${counts[0]}" KEPT="${counts[1]}" SIZES; SIZES="$(a7_sizes_regex)"
+  export PSQL="psql ${SUPABASE_DB_URL}"
+  echo "--- STORY-001-upload.sh (the file, optimise, removal, three photos and viewer flows, with the device checks between them): REMOVED=${REMOVED} KEPT=${KEPT}"
+  # the picker opens where the app last picked from: one real pick from Downloads first (our warm-up flow), so the protected flows start in Downloads
+  # everything the picker will be asked for is pushed BEFORE the warm-up, so the media index has it when needed (run 50888034526: a file pushed a few minutes later was not listed)
+  canary="cnry-${RANDOM}${RANDOM}" # short: the picker shortens a long name in the middle, and the flow taps the whole name
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-warmup.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf "/sdcard/Download/${canary}.pdf" > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx21-scanned-pdf-no-text-layer/report.pdf /sdcard/Download/fhr-fixture-scan.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx18-cover-summary-blank-removed-digital/report.pdf /sdcard/Download/fhr-fixture-removal.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx22-digital-pdf-text-layer/report.pdf /sdcard/Download/fhr-fixture-report.pdf > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/report.jpg /sdcard/Pictures/fhr-photo-1.jpg > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/dim-photo.jpg /sdcard/Pictures/fhr-photo-2.jpg > /dev/null
+  PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/low-dpi.jpg /sdcard/Pictures/fhr-photo-3.jpg > /dev/null
+  sleep 5
+  run_flow "STORY-001-picker-warmup" -e "WHO=${WHO}" -e "WARMUP_FILE=fhr-warmup.pdf" || echo "::warning title=Picker warm-up failed::STORY-001-picker-warmup did not finish; the upload flows may not find their files"
+  PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
+  if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
+    while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
+  fi
+
+  # R3: kill the app in the middle of a job. The flow picks a file and stops on the person screen (the app removes every copy before the review screen), so a copy sits in files/inbox. Then am force-stop, relaunch, and the inbox is empty at the moment
+  # Home is first drawn (the app sweeps the inbox at start, before Home).
+  a7_seed seed-upload-roles
+  adb shell settings put global window_animation_scale 0 > /dev/null 2>&1 || true
+  run_flow "STORY-001-upload-killed-midjob" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" || failed="${failed} killed-midjob-flow"
+  left="$(PATH="${ashim}:${PATH}" adb shell run-as "${pkg}" ls files/inbox 2> /dev/null | tr -d '\r' | wc -l | tr -d ' ')"
+  echo "files/inbox entries before the kill: ${left} (the job was under way: expected 1 or more)"
+  [ "${left:-0}" -ge 1 ] || failed="${failed} killed-midjob-no-copy-before-kill"
+  adb shell rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb shell am force-stop "${pkg}"
+  adb shell monkey -p "${pkg}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
+  t0=$SECONDS; i=0
+  until adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 && adb shell cat /sdcard/ui.xml 2> /dev/null | grep -q 'resource-id="home-title"'; do
+    i=$((i + 1)); [ "${i}" -lt 40 ] || break; sleep 0.5
+  done
+  echo "Home drawn after $((SECONDS - t0)) s (polls: ${i}); checking the inbox now"
+  PATH="${ashim}:${PATH}" sh e2e/mobile/STORY-001-upload-device-checks.sh inbox || failed="${failed} killed-midjob-inbox"
+
+  # R4: a picked file whose display name is a unique canary; the name must not appear in the app's log.
+  a7_seed seed-upload-roles
+  adb logcat -c
+  adb logcat -c
+  run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
+  echo "--- upload_* codes of the app after the canary flow"; bash scripts/ci/print-app-codes.sh 'upload_[a-z0-9_]+'
+  a7_canary_check "${canary}" || failed="${failed} canary-in-log"
+  adb shell rm -f "/sdcard/Download/${canary}.pdf" > /dev/null 2>&1 || true
+
+  # R7.2: the app lock across the picker (the E2E build locks after 5 s in the background, apps/mobile/src/lock-timeout.ts; needs S5-B3).
+  if [ -f apps/mobile/src/lock-timeout.ts ]; then
+    a7_seed seed-upload-roles
+    adb shell locksettings set-pin 1234
+    run_flow "STORY-001-lock-across-picker" -e "WHO=${WHO}" || failed="${failed} lock-across-picker"
+    adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  else
+    echo "::notice title=S5-A7 lock across the picker skipped::apps/mobile/src/lock-timeout.ts (the E2E lock time of S5-B3) is not in this tree."
+  fi
+  # the instrumented tests of the intake module (last: a Gradle debug build of the module and its test APK)
+  a7_instrumented || failed="${failed} instrumented-intake-tests"
+  export FLOW_TIMEOUT=120
+  bash scripts/ci/timing.sh mark "S5-A7 flows and device checks"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-A7 checks failed::${failed}"
+    return 1
+  fi
+}

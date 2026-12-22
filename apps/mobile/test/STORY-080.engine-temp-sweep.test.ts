@@ -20,7 +20,8 @@ describe('STORY-080 sign-out removes the engine temporary files', () => {
   it('STORY-080 the app sweeps on the auth SIGNED_OUT event, which every way out ends in (button, removed member, account deletion, sign in again), and in signOut() itself', () => {
     const app = read('../src/AppRoot.tsx');
     expect(app).toMatch(/event === 'SIGNED_OUT'\) \{ sweepEngineTemps\(\);/);
-    expect(app).toMatch(/async function signOut\(\) \{\s*await supabase\.auth\.signOut\(\{ scope: 'local' \}\);\s*sweepEngineTemps\(\);/);
+    // S5-B3 wipes the saved emergency cards first (endOffline), then the session ends and the engine temp files go straight after it
+    expect(app).toMatch(/async function signOut\(\) \{\s*(?:await endOffline\('sign_out'\);\s*)?await supabase\.auth\.signOut\(\{ scope: 'local' \}\);\s*sweepEngineTemps\(\);/);
   });
   it('STORY-080 the native sweep deletes only files named engine-* in the temporary folder that no running call owns, and runs at module start too', () => {
     const kt = read('../modules/fhr-pdf/android/src/main/java/dev/fhr/pdf/FhrPdfModule.kt');
