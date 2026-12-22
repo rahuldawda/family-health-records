@@ -2,7 +2,7 @@
 -- error texts, the date trigger, the P-M1 switch and the shape of the new functions. New file: STORY-059_documents_hardening.test.sql is protected.
 -- Contract: docs/testing/s5/S5-A10.md and docs/security/S5-A10-plan.md sections 2 and 3. Every refusal is checked for its SQLSTATE AND its fixed word.
 begin;
-select plan(192);
+select plan(193);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 \ir fixtures/trash_docs.psql
@@ -259,7 +259,9 @@ select is((select count(*)::int from public.lab_values where document_id = pg_te
 select is(pg_temp.as_upd('a1', $$update public.documents set doc_type = 'bill' where id = '00000000-0000-0000-0000-0000000000d3'$$) || '|' || (select count(*)::int from public.lab_values where document_id = pg_temp.id('d3') and taken_on is not null), 'rows:1|0', 'STORY-059 date: an edit that does not touch the date does not touch taken_on');
 -- ---------- P-M1: the server switch for auto_accepted values
 select pg_temp.seed_doc('d3'); update public.documents set status = 'uploading' where id in (pg_temp.id('d3'), pg_temp.id('d1'), pg_temp.id('d5'));
-select is(pg_temp.svc('select auto_accept_enabled::text from app.settings'), 'false', 'STORY-059 P-M1: the switch is off by default');
+select is(pg_temp.svc('select auto_accept_enabled::text from app.settings'), 'true', 'STORY-059 P-M1: after migration 20261222080000 the stored switch is on (O1)');
+update app.settings set auto_accept_enabled = false; -- after migration 20261222080000 (owner decision O1) the stored state is on; this block tests the off state, so it starts there
+select is(pg_temp.svc('select auto_accept_enabled::text from app.settings'), 'false', 'STORY-059 P-M1: the switch reads off once the service role has turned it off');
 select is((select count(*)::int from app.settings), 1, 'STORY-059 P-M1: app.settings holds one row');
 select is(pg_temp.as_upd('a1', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), '42501', 'STORY-059 P-M1: with the switch off, Owner cannot insert an auto_accepted value (42501)');
 select is(pg_temp.as_upd('a2', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), '42501', 'STORY-059 P-M1: with the switch off, Caregiver cannot insert an auto_accepted value (42501)');
