@@ -12,7 +12,7 @@
 | ID | Level | Given / When / Then | Planned test |
 | --- | --- | --- | --- |
 | AC-1 | unit | Given two byte-identical files, When their duplicate key is computed, Then both give the same sha256; files differing by one byte give different keys | `packages/core/test/STORY-009.file-hash.test.ts` |
-| AC-2 | contract | Given a document with sha256 X exists in the group, When the client asks the duplicate check with X, Then it is told a match exists, with the matching document id and profile; with an unknown hash, no match | `backend/supabase/functions/tests/STORY-009.duplicate-check.test.ts` |
+| AC-2 | contract | Given a document with sha256 X exists in the group, When the client asks the duplicate check with X, Then it is told a match exists, with the matching document id and profile; with an unknown hash, no match | `backend/supabase/functions/tests/STORY-009.duplicate-check.int.test.ts` (the integration runner picks up only the `.int.test.ts` suffix) |
 | AC-3 | UI-mobile | Given a fixture PDF already saved for Fixture Parent, When the same file is uploaded again, Then before saving the user sees "This file is already saved for Fixture Parent (date)" with "Skip" and "Save anyway"; "Skip" creates no document | `e2e/mobile/STORY-009-duplicate-file.yaml` |
 | AC-4 | UI-web | Same as AC-3 on the web | `e2e/web/STORY-009-duplicate-file.spec.ts` |
 | AC-5 | unit | Given a bulk import containing the same file twice, When imported, Then the second is flagged and, with the batch rule "skip duplicates" chosen once, it is skipped and counted as skipped | `packages/core/test/STORY-009.batch-duplicates.test.ts` |

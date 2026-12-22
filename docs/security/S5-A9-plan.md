@@ -58,6 +58,7 @@ trashed rows and cannot give the document id, profile and date that STORY-009 AC
 1. `public.find_duplicate_documents(p_hashes text[]) returns jsonb`, `language sql stable security invoker set search_path = ''`. A distinct name,
    not an overload of `find_duplicates` (PostgREST picks an overload by argument names, which is easy to get wrong).
 2. It answers `{"matches": [{document_id, profile_id, doc_date, saved_on, in_trash}, ...]}`: an object, because the app's `post()` helper
+   - TL update (22 Dec 2026, qa-lead on the team lead's instruction): the answer also carries `deleted_at` (null for a live row, the Trash date for a row in Trash), so the keys are `document_id, profile_id, doc_date, saved_on, in_trash, deleted_at`. Under RLS this reveals nothing the caller's own `SELECT` does not. SEC-A9-04 reads this set.
    (`packages/core/src/family-api.ts`) reads object bodies only. At most 10 matches, the ones not in the trash first, newest first.
 3. Only `status = 'ready'` rows match. An `uploading` row is not "already saved" (its file may never have arrived; `expire-uploads` removes it).
 4. Input: entries that are not `^[0-9a-f]{64}$` are dropped (as in `find_duplicates`, no cast that could put the value in an error). A null or
@@ -77,6 +78,7 @@ trashed rows and cannot give the document id, profile and date that STORY-009 AC
 family scale even a sequential scan is cheap. The backend-engineer pastes `EXPLAIN` from the local stack in the PR as evidence (not a gate).
 
 ### 3.3 The slot (decision needed)
+- TL update (22 Dec 2026): decided. The migration slot is `20261222060000`, and the RPC is `find_duplicate_documents(p_hashes text[])`, SECURITY INVOKER, POST only.
 - **A) Recommended:** a new range for S5-A9 below S5-A10, for example `20261222049000`-`20261222049999`, agreed with S5-B6's owner (same step,
   `20261222040000`+). If the two merge in the other order, TL-8's rename rule applies.
 - **B) No migration:** the app reads `documents?select=id,profile_id,doc_date,created_at,deleted_at,status,sha256,source_sha256&status=eq.ready`
@@ -113,7 +115,7 @@ family scale even a sequential scan is cheap. The backend-engineer pastes `EXPLA
 | SEC-A9-01 | pgTAP `backend/supabase/tests/STORY-009_duplicate_check.test.sql` | STORY-009 AC2: owner, caregiver, member and viewer each get `document_id` and `profile_id` for a match by `sha256` and, separately, by `source_sha256`; an unknown hash gives `{"matches": []}` |
 | SEC-A9-02 | same file | the same hash seeded in a second family gives no match to any caller in the first family |
 | SEC-A9-03 | same file | hidden profiles: a caregiver's child waiting for approval and a withdrawn managed adult match for their creator and the owner only; another caregiver, a member and a viewer get none. A login profile with withdrawn consent matches for nobody |
-| SEC-A9-04 | same file | the answer's keys are exactly `document_id, profile_id, doc_date, saved_on, in_trash`; no hash appears anywhere in the returned JSON |
+| SEC-A9-04 | same file | the answer's keys are exactly `document_id, profile_id, doc_date, saved_on, in_trash, deleted_at` (TL update 22 Dec 2026); no hash appears anywhere in the returned JSON |
 | SEC-A9-05 | same file | a trashed document matches with `in_trash = true`; an `uploading` row does not match; at most 10 matches, not-in-trash first |
 | SEC-A9-06 | same file | catalog: `prosecdef = false`, `proconfig` holds `search_path=""`, `anon` has no execute, `authenticated` has; three entries raise `bad_request` and the message holds no hash; a non-hex entry is ignored |
 | SEC-A9-07 | same file | catalog: no unique constraint or unique index on `documents` covers `sha256` or `source_sha256` |
