@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
-import { signInAs, tabTo, type Family } from './support/family.ts';
+import { beginSignIn, tabTo, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { browserState, openSheet, pickPerson } from './support/person.ts';
 import { DATA, CANARY, NAMES, NS, SUMMARY_CONFIG, nameOf, nonKey, summaryId } from './support/summary-data.ts';
@@ -19,10 +19,12 @@ import {
 let w: World;
 const fam = (): Family => w.fam;
 test.beforeEach(() => { requireEnv(); });
+test.setTimeout(90_000); // seeding goes through the real join flow and the local stack is shared; waits below are on state, this is only the ceiling
 
 /** Signs in as a role and, when a person other than the Home person is wanted, picks them in the sheet. Waits for the summary to settle in `state`. */
 async function open(page: Page, role: 'owner' | 'caregiver' | 'member' | 'viewer', person?: { id: string; name: string }, state: Parameters<typeof expectSummaryState>[1] = 'content'): Promise<void> {
-  await signInAs(page, role);
+  await beginSignIn(page, role);
+  await expect(page.getByTestId('home-title')).toBeVisible({ timeout: 45_000 });
   if (person) { await openSheet(page); await pickPerson(page, person.id, person.name); }
   await expectSummaryState(page, state);
 }
@@ -180,7 +182,8 @@ test('STORY-028 "None out of range" with the check icon shows when values exist 
 test('STORY-028 the read fails with a server error: summary-error (role alert) and summary-retry, the rest of Home keeps working, and Retry loads the cards', async ({ page }) => {
   w = await seedSummaryWorld(db());
   const unfail = await failChartReads(page);
-  await signInAs(page, 'owner');
+  await beginSignIn(page, 'owner');
+  await expect(page.getByTestId('home-title')).toBeVisible({ timeout: 45_000 });
   await expectSummaryState(page, 'error');
   await expect(T(page, 'summary-error')).toHaveAttribute('role', 'alert');
   await expect(T(page, 'summary-error')).toContainText('We could not load this. Try again.');
@@ -195,7 +198,8 @@ test('STORY-028 the read fails with a server error: summary-error (role alert) a
 test('STORY-028 offline and not loaded: summary-offline "Needs a connection" with Retry; when the connection returns it reads once by itself; the words "from the saved copy" never appear', async ({ page, context }) => {
   w = await seedSummaryWorld(db());
   const undrop = await dropChartReads(page);
-  await signInAs(page, 'owner');
+  await beginSignIn(page, 'owner');
+  await expect(page.getByTestId('home-title')).toBeVisible({ timeout: 45_000 });
   await expectSummaryState(page, 'offline');
   await expect(T(page, 'summary-offline')).toContainText('Needs a connection');
   await expect(T(page, 'summary-retry')).toBeVisible();
@@ -240,7 +244,8 @@ test('STORY-028 switching the Home person: the button shows the new name at once
 test('STORY-028 nothing of a person is drawn before the Home person is known: no card is on the page until the button or the title shows and the first read has finished', async ({ page }) => {
   w = await seedSummaryWorld(db());
   const gate = await holdChartReads(page);
-  await signInAs(page, 'owner');
+  await beginSignIn(page, 'owner');
+  await expect(page.getByTestId('home-title')).toBeVisible({ timeout: 45_000 });
   await expect(T(page, 'summary-loading')).toBeVisible();
   expect(await cardIds(page)).toEqual([]);
   gate.release();
