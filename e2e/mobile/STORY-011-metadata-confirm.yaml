@@ -70,6 +70,11 @@ tags:
 - hideKeyboard
 - assertNotVisible:
     id: upload-doctor-suggested
+- scrollUntilVisible:
+    element:
+      id: upload-date
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: upload-date
 - eraseText: 20

@@ -38,13 +38,28 @@ tags:
 - assertVisible:
     id: upload-save
     enabled: false
+- scrollUntilVisible:
+    element:
+      id: upload-save-reason
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-save-reason
     text: ${NAME_ANSWER}
 - tapOn:
     id: upload-save
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 15000
 - assertVisible:
     id: upload-review-title
+- scrollUntilVisible:
+    element:
+      id: upload-name-banner
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-name-banner
 - tapOn:
@@ -60,6 +75,11 @@ tags:
     id: upload-name-banner
 - assertNotVisible:
     id: upload-save-reason
+- scrollUntilVisible:
+    element:
+      id: upload-person-line
+    direction: UP
+    timeout: 15000
 - assertVisible:
     id: upload-person-line
     text: ${LINE_RAVI}

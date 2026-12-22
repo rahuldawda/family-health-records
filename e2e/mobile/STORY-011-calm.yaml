@@ -24,6 +24,11 @@ tags:
 - assertVisible:
     id: upload-name-text
     text: ${BANNER_RE}
+- scrollUntilVisible:
+    element:
+      id: upload-date-change
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-date-line
     text: ${CALM_DATE_RE}
@@ -45,6 +50,11 @@ tags:
 - assertVisible:
     id: upload-save
     enabled: false
+- scrollUntilVisible:
+    element:
+      id: upload-name-keep
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: upload-name-keep
 - extendedWaitUntil:
