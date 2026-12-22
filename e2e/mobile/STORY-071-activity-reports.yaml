@@ -17,7 +17,7 @@ tags:
     timeout: 30000
 - assertVisible: ".*System deleted a report of .* permanently.*"
 - assertVisible: ".*added a lab report for .*"
-- assertVisible: ".*added a bill for .*"
+- assertVisible: ".*added a report for .*"
 - assertVisible: ".*[0-9]{1,2} [A-Z][a-z]{2} 2026.*"
 - assertNotVisible: ".*(null|undefined|made a change).*"
 # two rows are "Deleted" (the trashed and the purged report), the present one is not
@@ -40,7 +40,7 @@ tags:
       id: activity-title
     timeout: 20000
 # a Deleted row is plain text: tapping it stays on Activity
-- tapOn: ".*added a bill for .*"
+- tapOn: ".*added a report for .*"
 - assertVisible:
     id: activity-title
 - assertNotVisible:
