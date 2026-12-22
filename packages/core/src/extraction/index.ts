@@ -29,7 +29,7 @@ export { cleanImageBytes, cleanJpeg, cleanPng, cleanWebp, jpegOrientation } from
 export type { CleanedImage } from './image-clean.ts';
 export { assemblePhotos } from './photo-document.ts';
 export type { PhotoCode, PhotoDocument, PhotoFile, PhotoPorts } from './photo-document.ts';
-export { DOCUMENT_TYPES, suggestDocumentType } from './doc-type.ts';
+export { DOCUMENT_TYPES, scoreTypes, suggestDocumentType } from './doc-type.ts';
 export type { DocTypeConfig, DocumentTypeKey, TypeSuggestion } from './doc-type.ts';
 export { matchPerson, pageTextsOf, parseDate, suggestForUpload, suggestMetadata, suggestReportDate } from './metadata.ts';
 export type { MetadataSuggestion, PersonMatch, PersonProfile, UploadSuggestions } from './metadata.ts';
