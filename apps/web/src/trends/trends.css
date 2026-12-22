@@ -2,15 +2,15 @@
    Colours come from the tokens (custom properties set by tokens-css.ts); the band fill and edge are chart.band.* of tokens.md 4.2 (light and dark). */
 .trends { --chart-band-fill: #DDEBE3; --chart-band-edge: var(--color-outline); }
 @media (prefers-color-scheme: dark) { .trends { --chart-band-fill: #1F3A2E; } }
-.trends { box-sizing: border-box; max-width: 64rem; margin: 0 auto; padding: var(--space-4); }
+.trends, .page.trends { box-sizing: border-box; max-width: 64rem; margin: 0 auto; padding: var(--space-4); }
 .trends > *, .trend-block > * { min-width: 0; }
 
-@media (min-width: 80rem) { .trends { max-width: 80rem; } }
+@media (min-width: 80rem) { .trends, .page.trends { max-width: 80rem; } }
 
 /* TR-1 */
 .trends-presets { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0; }
 .trends-preset { min-height: 72px; width: auto; }
-html[data-ui-mode='calm'] .trends-preset { min-height: 96px; flex: 1 1 14rem; font-size: var(--type-calm-label-size); }
+html[data-ui-mode='calm'] .btn.trends-preset { min-height: 96px; flex: 1 1 14rem; font-size: var(--type-calm-label-size); }
 .trends-search { width: 100%; max-width: 32rem; box-sizing: border-box; min-height: 56px; }
 .trends-more { margin-top: var(--space-3); min-height: 72px; width: auto; }
 .trends-group { margin: var(--space-4) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); }
