@@ -82,6 +82,15 @@ Details, reasons and alternatives are in docs/DISCOVERY_SUMMARY.md (D1-D21).
 | OD-024 | Android design screenshots in CI | Only on request (PR label `design-screenshots`, or a manual run with `design_screens` ticked) and in the nightly run; not on every push (docs/CI.md) |
 | OD-025 | Joining rate limits | `prepare-invite` and `invite-preview` allow 30 an hour per network address (was 10 and 20), because relatives often join from one Wi-Fi or a mobile carrier's shared address; 10 an hour per Google account (`prepare-invite`) and per invite token (`invite-preview`) stay as the abuse controls. Owner: "Raise it to 30" |
 
+## Decided 22 Dec 2026 (design)
+The owner reviewed three design directions, showed them to family members, and chose. Recorded from the team
+lead's relay of the owner's message, 22 Dec 2026.
+
+| ID | Decision | Choice |
+| --- | --- | --- |
+| OD-029 | Layout and visual direction | Direction C ("Clear range": grouped lists, large titles, status pills, a range line on each value) is final. Spec: docs/design/tokens.md, docs/design/c-layout-components.md |
+| OD-030 | Colour choice | People can choose the colour scheme: Cool (direction C's colours, the default) or Warm (direction B's colours on C's layout). Light or dark is a separate choice. Saved on the device, so the app always opens in it. Spec: docs/design/appearance.md |
+
 ## Decided 22 Dec 2026 (v1 scope)
 Owner, 22 Dec 2026 (spelling tidied): "my primary goal is to build an app where I can easily visualize years worth of lab test
 results in timeseries format... follow best practices and security guardrails and make it look like a professional app from the

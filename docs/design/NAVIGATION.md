@@ -92,6 +92,7 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | CM-4 | Whose reports? (sheet) | both | sheet | calm-mode |
 | CM-5 | Settings | both | 2 | calm-mode |
 | CM-6 | Locked | both | 0 | calm-mode |
+| CM-7 | Appearance | both | 3 | appearance |
 | UP-1 | Add a report (sheet) | both | sheet | upload-and-share |
 | UP-2 | Who is this for? | both | 2 | upload-and-share |
 | UP-3 | Camera access | both | 2 | upload-and-share |
@@ -147,7 +148,7 @@ Person selection: a button at the top of Home, Reports and Trends reads "Showing
 marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is stored on the account, not per device (`contracts/S5-B4.md`).
 
 "More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Trash
-(delete), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
+(delete), Settings (settings; holds "Appearance", CM-7), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
 
 Home (standard) region order: person button; Show Doctor button (right after the person button in focus order, and in Calm too: person button, Show Doctor, content, tabs; approved by design-manager); out-of-range and key values summary; "Values to check" card
 (only if the user may confirm); Emergency card button; Visit summary row; Medicines card; Add a report FAB.
@@ -177,7 +178,7 @@ L2  Home -> Emergency card (EC-1/EC-2)           Reports -> Report (DF-3)       
     Home -> Values to check (VR-1)               Home -> Visit summary (VS-1)    Home/any -> Add a report flow (UP-2..UP-9)
     Home -> Settings (CM-5)
 L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4)
-    Values to check -> Check this value (VR-2)   Settings -> How the app looks / Your privacy / Delete / Leave
+    Values to check -> Check this value (VR-2)   Settings -> How the app looks / Appearance / Your privacy / Delete / Leave
 ```
 
 Not in Calm Mode (by the stories): Family setup (people, roles, invites, leave requests), bulk import, add a person, edit emergency card,
