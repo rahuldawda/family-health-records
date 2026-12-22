@@ -175,7 +175,7 @@ export function ReportsContent(p: ReportsContentProps) {
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       <ScrollView
         ref={scroll} testID={listId} stickyHeaderIndices={sticky}
-        contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
+        contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4] + (p.addReport ? 96 : 0), paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
       >
         {nodes}
       </ScrollView>
