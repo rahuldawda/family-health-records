@@ -11,7 +11,7 @@
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
-import { cardLabel, changeSentence, rangeLine, type SummaryCard, type SummaryView } from '@fhr/core';
+import { changeSentence, rangeLine, type SummaryCard, type SummaryView } from '@fhr/core'; // cardLabel is no longer compared with equality here
 import { createI18n } from '@fhr/i18n';
 import { all, byId, idsOf, pageText, parse, text, type El } from './helpers/html.ts';
 import { config, content, fine, high, lowv, nonKeyCodes, noRange, UNITS, val } from './helpers/summary-fixtures.ts';
@@ -197,7 +197,14 @@ describe('STORY-028 the card is one target, read once', () => {
   const html = render({ view: FULL, onOpenCard: noop });
   const card = byId(html, 'summary-card-LDL_C')!;
   it('STORY-028 the card has the accessible name of the contract (the shared sentence), once, on the card itself', () => {
-    expect(card.attrs['aria-label']).toBe(cardLabel(cardsOf(FULL)[0]!));
+    // WCAG 2.5.3 Label in Name (axe label-content-name-mismatch): the name STARTS with the visible text of the card; extra context (units in words, unverified, source deleted) may follow.
+    const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const inner = all(card, (e) => (e.attrs.class ?? '').split(' ').includes('summary-card__inner'))[0];
+    expect(inner, 'the card keeps its visible copy').toBeDefined();
+    const visible = norm(text(inner!));
+    expect(visible.length).toBeGreaterThan(10);
+    const name = card.attrs['aria-label'] ?? '';
+    expect(norm(name).startsWith(visible), `the name "${name}" must start with the visible text "${visible}"`).toBe(true);
     expect(card.attrs['aria-label']).toContain('milligrams per decilitre');
     expect(card.attrs['aria-label']).toMatch(/, unverified, source deleted$/);
   });
