@@ -35,16 +35,19 @@ line 3 gives colours and mode, "Cool, same as device". Every role has it. No new
 Regions, top to bottom:
 1. Back (existing).
 2. Title "How the app looks" (the existing `calm.look.row` string), so the screen is named like its row.
-3. Group heading "Calm and text size": the two existing cards, "Calm (simple, large)" and "Standard". "Save"
+3. Group heading "Size and layout": the two existing cards, "Calm (simple, large)" and "Standard". "Save"
    stays where each app has it today and applies to these cards only (saved on the account; needs a connection;
    states and behaviour as CM-1, unchanged).
 4. Group heading "Colours": radio rows "Cool" then "Warm". Each: radio mark, the word, the word "Selected" on the
    chosen row (visible only; left out of the accessible name, so it is not read twice), and a preview.
 5. Group heading "Mode": radio rows "Same as device", "Light", "Dark".
-6. Note in `type.bodySmall`: "Colours and mode change at once and are saved on this device only."
+6. Note in `type.bodySmall`, under Mode: "Saved on this device only. Signing out keeps it."
 
 Choosing a colour or mode does not clear an unsaved card choice, and needs no Save. Pressing Save or Back keeps
 the colours as chosen.
+
+The cards come first so that they are on screen when it opens: the approved Android Maestro flow (STORY-072) taps
+"Standard" without scrolling.
 
 The setup step CM-1 ("How would you like the app to look?") is unchanged and has no colour choices. The approved
 STORY-072 tests that were read (setup variant, Settings variant, Settings row) do not conflict with this: the
@@ -69,12 +72,12 @@ the undo. Focus stays on the chosen row. No crossfade.
 | appearance.mode.system | Same as device |
 | appearance.mode.systemInline | same as device |
 | appearance.mode.light / .dark | Light / Dark |
-| appearance.look.heading | Calm and text size |
+| appearance.look.heading | Size and layout |
 | appearance.selected | Selected |
-| appearance.note | Colours and mode change at once and are saved on this device only. |
+| appearance.note | Saved on this device only. Signing out keeps it. |
 | appearance.saveFailed | We could not save this choice. It will change back when you close the app. |
 
-Web string that differs: `appearance.note.web` "Colours and mode change at once and are saved in this browser only." The mode label is
+Web string that differs: `appearance.note.web` "Saved in this browser only. Signing out keeps it." The mode label is
 "Same as device" on both web and Android (team lead, 22 Dec 2026): it is also right on a tablet or a computer.
 
 ### States
