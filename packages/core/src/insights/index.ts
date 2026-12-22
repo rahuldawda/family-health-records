@@ -13,3 +13,12 @@ export { chartValuesRequest, MAX_MARKERS_PER_READ } from './chart-request.ts';
 export type { ChartValuesRequest } from './chart-request.ts';
 export { CHART_ERROR_KEYS, createChartApi, toChartRow } from './chart-api.ts';
 export type { ChartApi, ChartReadResult } from './chart-api.ts';
+// S5-B8 (STORY-028): the Home health summary.
+export { buildSummary, outOfRangeCodes, summaryConfig } from './summary.ts';
+export type { ChartValue, Summary, SummaryCard, SummaryChange, SummaryOptions } from './summary.ts';
+export { cardLabel, changeSentence, englishEnv, rangeLine, unitInWords } from './summary-text.ts';
+export type { TextEnv, Translate as SummaryTranslate } from './summary-text.ts';
+export { createSummaryApi } from './summary-api.ts';
+export type { SummaryApi, SummaryRead, SummaryReadResult } from './summary-api.ts';
+export { createSummaryController } from './summary-state.ts';
+export type { SummaryController, SummaryState, SummaryView } from './summary-state.ts';
