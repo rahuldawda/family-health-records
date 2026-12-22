@@ -1,6 +1,6 @@
 # S5-B5 plan-stage security requirements: disclaimer step and About
 
-Owner: security-engineer · 21 Dec 2026 · Plan row: `docs/stories/SLICE5_6_PLAN.md` S5-B5 (STORY-090 AC2, AC4). Migration range `20261222031000`+ (moved
+Owner: security-engineer · 21 Dec 2026 · Plan row: `docs/stories/SLICE5_6_PLAN.md` S5-B5 (STORY-090 AC2, AC4). Migration range `20261222045000`+ (moved
 from `20261222030000` because #92 holds that slot; team lead, 21 Dec 2026). Builds on ADR-003 (`consent_records`), the slice 2 consent migrations,
 `docs/compliance/consent-texts/README.md` (how a text version is published), and `record_my_consent_again` (`20261221160000_slice4_delete_account.sql`)
 as the pattern. Code read on `main` at `5a9b303`.
@@ -27,7 +27,7 @@ the family's consent records (`consent_records_select_owner`). The owner will se
 and should be stated in the PR.
 
 ## 2. Migration shape (MUST)
-1. **Number:** `20261222031000` or later, above `main`'s newest when it merges (TL-8). Forward-only.
+1. **Number:** `20261222045000` or later, above `main`'s newest when it merges (TL-8). Forward-only.
 2. **Publish the text version:** the migration inserts one row `('disclaimer', '<label>-<hash>')` into `public.consent_text_versions`. The hash is of
    the exact catalogue string the compliance-reviewer approved, computed as `docs/compliance/consent-texts/README.md` says. Also:
    - the string and its version go into `packages/core/src/consent-versions.ts` (`CONSENT_VERSIONS.disclaimer`) and a file in
