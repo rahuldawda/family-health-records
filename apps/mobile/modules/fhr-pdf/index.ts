@@ -37,14 +37,17 @@ const isControl = (c: string): boolean => c.length === 0 || c.charCodeAt(0) < 0x
 /** PDFium characters (points, origin bottom-left) to text runs (origin top-left): one run per line segment, ordered top to bottom and then left to right. */
 export function groupPdfiumChars(chars: readonly PdfiumChar[], pageHeight: number): TextItem[] {
   const usable = chars.filter((ch) => !isControl(ch.c) && ch.right >= ch.left && ch.top >= ch.bottom);
-  // Lines: characters whose baselines are within a third of the character height of the line's first character.
-  const byBaseline = [...usable].sort((a, b) => b.bottom - a.bottom || a.left - b.left);
-  const lines: { bottom: number; chars: PdfiumChar[] }[] = [];
-  for (const ch of byBaseline) {
-    const line = lines.find((l) => Math.abs(l.bottom - ch.bottom) <= Math.max(0.5, (ch.top - ch.bottom) / 3));
-    if (line) line.chars.push(ch); else lines.push({ bottom: ch.bottom, chars: [ch] });
+  // Lines. PDFium's character boxes are the glyphs' own boxes, so a baseline is not one number (a capital, an x-height letter, a hyphen and a descender all start at different heights, and a space is a box with no height).
+  // A line is seeded by the tallest character not yet placed; a character belongs to the first line whose box holds the character's vertical centre, so the whole line is one row, spaces included.
+  const LINE_SLACK = 0.3;
+  const tallestFirst = [...usable].sort((a, b) => (b.top - b.bottom) - (a.top - a.bottom) || b.bottom - a.bottom || a.left - b.left);
+  const lines: { bottom: number; top: number; chars: PdfiumChar[] }[] = [];
+  for (const ch of tallestFirst) {
+    const centre = (ch.top + ch.bottom) / 2;
+    const line = lines.find((l) => centre >= l.bottom - LINE_SLACK && centre <= l.top + LINE_SLACK);
+    if (line) line.chars.push(ch); else lines.push({ bottom: ch.bottom, top: ch.top, chars: [ch] });
   }
-  lines.sort((a, b) => b.bottom - a.bottom);
+  lines.sort((a, b) => (b.top + b.bottom) - (a.top + a.bottom));
   const items: TextItem[] = [];
   for (const line of lines) {
     const row = [...line.chars].sort((a, b) => a.left - b.left || a.right - b.right);
