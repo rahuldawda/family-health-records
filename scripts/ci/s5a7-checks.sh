@@ -4,12 +4,28 @@
 # harness around them is here (env, seed, the shims they need, the kill-mid-job step and the lock-across-the-picker flow, which are ours: e2e/mobile/STORY-001-upload-killed-midjob.yaml and
 # STORY-001-lock-across-picker.yaml).
 
+# Hang guard (docs/CI.md, "A failed flow must fail fast"; PR #94 jobs 157769786176 and 157769799079: every flow passed, then the step printed nothing for 27 minutes until the action limit).
+# a7_step names the step in the log BEFORE it runs, so a hang names itself; a7_run <seconds> <step name> <command...> does that and runs the command under `timeout` (KILL 10 s later) with stdin from
+# /dev/null (a command that reads stdin when it is given no file waits for ever: the cause of that hang was `grep -l PATTERN $(find ...)` with an empty find, which reads the terminal). A command that
+# runs out of time prints one ::error with the step name and returns 124, so the caller records the failure and the step goes on or ends with its evidence. adb calls are bounded by adb-bounded.sh.
+a7_step() { echo "--- a7 step: $*" >&2; }
+a7_run() { # $1: seconds, $2: step name, then the command
+  local secs="$1" name="$2" rc=0
+  shift 2
+  a7_step "${name} (limit ${secs} s)"
+  timeout --kill-after=10 "${secs}" "$@" < /dev/null || rc=$?
+  if [ "${rc}" -eq 124 ] || [ "${rc}" -eq 137 ]; then echo "::error title=S5-A7 step timed out::${name} did not finish within ${secs} s and was stopped"; rc=124; fi
+  return "${rc}"
+}
+
 # Each seed of e2e/support/seed-s5a.ts prints NAME=value lines; a7_seed exports the ones the flows need.
 a7_seed() {
-  local k v
+  local k v out rc=0
+  out="$(a7_run "${A7_SEED_TIMEOUT:-120}" "seed $1" node e2e/support/seed-s5a.ts "$1")" || rc=$?
+  [ "${rc}" -eq 0 ] || { echo "::error title=S5-A7 seed failed::seed $1 exited ${rc}"; return "${rc}"; }
   while IFS='=' read -r k v; do
     case "$k" in WHO | VIEWER | PERSON_ID | OWNER_PROFILE) export "$k=$v" ;; esac
-  done < <(node e2e/support/seed-s5a.ts "$1")
+  done <<< "${out}"
 }
 
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis emulator image has `su`, so a
@@ -89,11 +105,13 @@ a7_sizes_regex() { printf '%s' 'Made smaller: [0-9.,]+ (KB|MB) to [0-9.,]+ (KB|M
 # Prints ids, statuses and kinds only. Evidence for amend-a7-optimise-must-shrink.mjs; it never fails the job.
 a7_log_optimise_branch() {
   local cj
-  cj="$(grep -l 'upload-not-optimised' $(find "${HOME}/.maestro/tests" "${MAESTRO_OUT}" -name 'commands-*.json' 2> /dev/null) 2> /dev/null | xargs -r ls -t 2> /dev/null | head -n 1)"
+  a7_step "optimise branch of STORY-006 (looks in the Maestro commands files)"
+  # `grep -l PATTERN` with no file reads stdin: with an empty find it waited for ever (the hang of PR #94, jobs 157769786176 and 157769799079). xargs -r runs grep only when find found files, and stdin is /dev/null.
+  cj="$(find "${HOME}/.maestro/tests" "${MAESTRO_OUT}" -name 'commands-*.json' -print0 2> /dev/null | timeout 60 xargs -0 -r grep -l 'upload-not-optimised' < /dev/null 2> /dev/null | xargs -r ls -t 2> /dev/null | head -n 1)"
   echo "--- STORY-006 optimise branch (fixture fx21-scanned-pdf-no-text-layer): commands file ${cj:-none}"
   if [ -z "${cj}" ] || ! command -v jq > /dev/null 2>&1; then echo "optimise-branch: unknown (no commands file or no jq)"; return 0; fi
-  jq -r '.[] | (.command | tostring) as $c | select($c | test("upload-(made-smaller|not-optimised)")) | "\(.metadata.status // "?") \(.command | keys[0]) \(if ($c | test("upload-not-optimised")) then "upload-not-optimised" else "upload-made-smaller" end)"' "${cj}" 2> /dev/null | sort | uniq -c
-  if jq -e '[.[] | select((.command | tostring | test("upload-not-optimised")) and (.command | keys[0] | test("assert")) and .metadata.status == "COMPLETED")] | length > 0' "${cj}" > /dev/null 2>&1; then
+  timeout 30 jq -r '.[] | (.command | tostring) as $c | select($c | test("upload-(made-smaller|not-optimised)")) | "\(.metadata.status // "?") \(.command | keys[0]) \(if ($c | test("upload-not-optimised")) then "upload-not-optimised" else "upload-made-smaller" end)"' "${cj}" < /dev/null 2> /dev/null | sort | uniq -c
+  if timeout 30 jq -e '[.[] | select((.command | tostring | test("upload-not-optimised")) and (.command | keys[0] | test("assert")) and .metadata.status == "COMPLETED")] | length > 0' "${cj}" < /dev/null > /dev/null 2>&1; then
     echo "optimise-branch: NOT-OPTIMISED (fx21 was saved as it was)"
   else
     echo "optimise-branch: MADE-SMALLER (or not determinable from the statuses above)"
@@ -122,13 +140,28 @@ a7_cache_leftovers() { # $1: label, $2: baseline file written by a7_cache_baseli
 }
 a7_cache_baseline() { a7_sizes_in cache | sort > "${1}"; }
 # a7_stage <label> <STAGE> <END> <FILE> [secure]: run STORY-001-upload-stages, then (screen up) the FLAG_SECURE step, then the leftovers check.
+# What the window dump says about FLAG_SECURE for the app's window, when the device check failed: the flags line(s) only (no screen content). API 36 prints names (SECURE) or hex (bit 0x2000), not always the word
+# the check greps for; this line tells which, so the check can be judged on facts.
+a7_secure_probe() { # $1: label
+  local out
+  a7_step "secure probe (${1})"
+  out="$(adb shell dumpsys window windows < /dev/null 2> /dev/null | tr -d '\r' | grep -A40 "${APP_ID}" | grep -o -E ' (fl|pfl|sf)=[^ ]*( [A-Z_]+)*' | head -n 12)"
+  printf '%s\n' "${out:-no fl= or sf= text found for ${APP_ID}}" | sed 's/^/  window flags: /'
+}
 a7_stage() {
   local label="$1" stage="$2" end="$3" file="$4" secure="${5:-}" base="${RUNNER_TEMP:-/tmp}/a7-cache-base.txt"
-  a7_seed seed-upload-roles
+  a7_step "stage ${label}"
+  a7_seed seed-upload-roles || { failed="${failed} stage-${label}-seed"; return 0; }
   a7_cache_baseline "${base}"
   run_flow "STORY-001-upload-stages" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "STAGE=${stage}" -e "END=${end}" -e "FILE=${file}" || { failed="${failed} stage-${label}-flow"; return 0; }
   if [ "${secure}" = "secure" ] && [ "${end}" = "stay" ]; then
-    PATH="${ashim}:${PATH}" sh e2e/mobile/STORY-001-upload-device-checks.sh secure || failed="${failed} stage-${label}-secure"
+    PATH="${ashim}:${PATH}" a7_run 120 "device check secure (${label})" sh e2e/mobile/STORY-001-upload-device-checks.sh secure || { failed="${failed} stage-${label}-secure"; a7_secure_probe "${label}"; }
+  fi
+  # While the person or the pages screen is up, the app HOLDS the copies it was given (that is the job under way: they are removed when the person leaves the flow or the check screen is reached), so
+  # "no copy left" is judged where none may be held: after a cancel, a refusal or a sign-out, and on the sheet, the review and the refusal screens (run 157821979222: person and pages "failed" with 1 and 3 copies, by design).
+  if [ "${end}" = "stay" ] && { [ "${stage}" = "person" ] || [ "${stage}" = "pages" ]; }; then
+    echo "--- ${label}: the copies held while the ${stage} screen is up are expected; judged after the cancel stages"
+    return 0
   fi
   a7_cache_leftovers "${label}" "${base}" || failed="${failed} stage-${label}-leftovers"
 }
@@ -163,7 +196,7 @@ a7_canary_check() { # $1: the canary
 a7_instrumented() {
   local rc=0 n f
   echo "--- connectedDebugAndroidTest of :fhr-intake (STORY-001.copyIntake)"
-  ( cd apps/mobile/android && bash "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/retry.sh" --label gradle-androidtest -- ./gradlew :fhr-intake:connectedDebugAndroidTest --no-daemon --console=plain < /dev/null ) || rc=$?
+  ( cd apps/mobile/android && a7_run "${A7_GRADLE_TIMEOUT:-900}" "gradle connectedDebugAndroidTest of :fhr-intake" bash "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/retry.sh" --label gradle-androidtest -- ./gradlew :fhr-intake:connectedDebugAndroidTest --no-daemon --console=plain ) || rc=$?
   # the result files have spaces in their names ("TEST-emulator-5554 - 16_...xml"): read them NUL-separated and never from stdin (an unquoted loop once read the script's stdin and hung the step for 26 minutes)
   while IFS= read -r -d '' f; do
     n="$(grep -o '<testsuite [^>]*' "${f}" < /dev/null | head -n 1 | grep -oE '(tests|failures|errors|skipped)="[0-9]+"' | tr '\n' ' ')"
@@ -185,9 +218,10 @@ s5a7_checks() {
   rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true)"
   a7_seed seed-upload-roles
-  mapfile -t counts < <(a7_page_counts)
+  a7_step "page counts of fx18"
+  mapfile -t counts < <(timeout 30 bash -c "$(declare -f a7_page_counts); a7_page_counts" < /dev/null)
   export REMOVED="${counts[0]}" KEPT="${counts[1]}" SIZES; SIZES="$(a7_sizes_regex)"
-  export PSQL="psql ${SUPABASE_DB_URL}"
+  export PSQL="timeout 60 psql ${SUPABASE_DB_URL}" # the driver script runs `$PSQL -c ...` unquoted: every database call has a limit
   echo "--- STORY-001-upload.sh (the file, optimise, removal, three photos and viewer flows, with the device checks between them): REMOVED=${REMOVED} KEPT=${KEPT}"
   # the picker opens where the app last picked from: one real pick from Downloads first (our warm-up flow), so the protected flows start in Downloads
   # everything the picker will be asked for is pushed BEFORE the warm-up, so the media index has it when needed (run 50888034526: a file pushed a few minutes later was not listed)
@@ -202,7 +236,8 @@ s5a7_checks() {
   PATH="${ashim}:${PATH}" adb push fixtures/reports/fx20-phone-photo-jpeg/degraded/low-dpi.jpg /sdcard/Pictures/fhr-photo-3.jpg > /dev/null
   sleep 5
   run_flow "STORY-001-picker-warmup" -e "WHO=${WHO}" -e "WARMUP_FILE=fhr-warmup.pdf" || echo "::warning title=Picker warm-up failed::STORY-001-picker-warmup did not finish; the upload flows may not find their files"
-  PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
+  # the driver script: six flows of at most FLOW_TIMEOUT each, with device checks between them
+  PATH="${ashim}:${mshim}:${PATH}" a7_run "${A7_UPLOAD_SCRIPT_TIMEOUT:-1200}" "STORY-001-upload.sh (all upload flows)" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
   a7_log_optimise_branch
   if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
@@ -211,6 +246,7 @@ s5a7_checks() {
   # R3: kill the app in the middle of a job. The flow picks a file and stops on the person screen (the app removes every copy before the review screen), so a copy sits in files/inbox. Then am force-stop, relaunch, and the inbox is empty at the moment
   # Home is first drawn (the app sweeps the inbox at start, before Home).
   a7_seed seed-upload-roles
+  a7_step "kill mid-job: flow, then force-stop and relaunch"
   adb shell settings put global window_animation_scale 0 > /dev/null 2>&1 || true
   run_flow "STORY-001-upload-killed-midjob" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" || failed="${failed} killed-midjob-flow"
   left="$(PATH="${ashim}:${PATH}" adb shell run-as "${pkg}" ls files/inbox 2> /dev/null | tr -d '\r' | wc -l | tr -d ' ')"
@@ -224,7 +260,7 @@ s5a7_checks() {
     i=$((i + 1)); [ "${i}" -lt 40 ] || break; sleep 0.5
   done
   echo "Home drawn after $((SECONDS - t0)) s (polls: ${i}); checking the inbox now"
-  PATH="${ashim}:${PATH}" sh e2e/mobile/STORY-001-upload-device-checks.sh inbox || failed="${failed} killed-midjob-inbox"
+  PATH="${ashim}:${PATH}" a7_run 120 "device check inbox after the kill" sh e2e/mobile/STORY-001-upload-device-checks.sh inbox || failed="${failed} killed-midjob-inbox"
 
   # M-A7-2: FLAG_SECURE on every upload screen (the existing `secure` step, called while the screen is up), and no copy in files/inbox or cache/ after a cancel (sheet excluded: no copy yet; person, pages,
   # review), a refusal (a synthetic file that is not a PDF, judged by its bytes) and a sign-out (cancel, then Sign out). An engine too_large or timeout refusal has no fixture here and is NOT covered.
@@ -242,16 +278,19 @@ s5a7_checks() {
   adb shell rm -f /sdcard/Download/fhr-refuse.pdf > /dev/null 2>&1 || true
 
   # R4: a picked file whose display name is a unique canary; the name must not appear in the app's log.
+  a7_step "canary flow"
   a7_seed seed-upload-roles
   adb logcat -c
   adb logcat -c
   run_flow "STORY-001-upload-canary" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "CANARY_FILE=${canary}.pdf" || failed="${failed} canary-flow"
-  echo "--- upload_* codes of the app after the canary flow"; bash scripts/ci/print-app-codes.sh 'upload_[a-z0-9_]+'
+  echo "--- upload_* codes of the app after the canary flow"; a7_run 120 "print app codes" bash scripts/ci/print-app-codes.sh 'upload_[a-z0-9_]+'
+  a7_step "canary check"
   a7_canary_check "${canary}" || failed="${failed} canary-in-log"
   adb shell rm -f "/sdcard/Download/${canary}.pdf" > /dev/null 2>&1 || true
 
   # R7.2: the app lock across the picker (the E2E build locks after 5 s in the background, apps/mobile/src/lock-timeout.ts; needs S5-B3).
   if [ -f apps/mobile/src/lock-timeout.ts ]; then
+    a7_step "lock across the picker"
     a7_seed seed-upload-roles
     adb shell locksettings set-pin 1234
     run_flow "STORY-001-lock-across-picker" -e "WHO=${WHO}" || failed="${failed} lock-across-picker"
@@ -260,6 +299,7 @@ s5a7_checks() {
     echo "::notice title=S5-A7 lock across the picker skipped::apps/mobile/src/lock-timeout.ts (the E2E lock time of S5-B3) is not in this tree."
   fi
   # the instrumented tests of the intake module (last: a Gradle debug build of the module and its test APK)
+  a7_step "instrumented tests of the intake module"
   a7_instrumented || failed="${failed} instrumented-intake-tests"
   export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-A7 flows and device checks"
