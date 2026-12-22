@@ -20,7 +20,14 @@ case "$1" in
     [ "$temps" = "0" ] || fail "engine-* temporary files are left"
     echo "ok: the inbox and the engine temporaries are empty" ;;
   secure)   # R7.1: the window of the upload screen carries FLAG_SECURE (run it while the review screen is up)
-    adb shell dumpsys window windows | grep -A40 "$PKG" | grep -q "FLAG_SECURE" || fail "the window of $PKG has no FLAG_SECURE on this screen"
+    # API 36 prints the flags as names without the prefix (SECURE) or as hex (fl=81812100, fl=#81812100, fl=0x81812100). Judge ONLY our window's block of the dump (a block starts at a "Window #" line and
+    # holds our package's name): the next window, for example the launcher, must not count. Accept FLAG_SECURE, SECURE as a word, or bit 0x2000 of the first hex fl= value.
+    win=$(adb shell dumpsys window windows | awk -v p="$PKG" '/^ *Window #/{w=index($0,p)>0} w')
+    [ -n "$win" ] || fail "no window of $PKG in the dump"
+    fl=$(printf '%s\n' "$win" | grep -o -E ' fl=(#|0x)?[0-9a-fA-F]+( |$)' | head -n 1 | sed -E 's/^ fl=(#|0x)?//; s/ $//')
+    if printf '%s\n' "$win" | grep -q -E 'FLAG_SECURE|[ =]SECURE([ }]|$)'; then :
+    elif [ -n "$fl" ] && [ $(( 0x$fl & 0x2000 )) -ne 0 ]; then :
+    else fail "the window of $PKG has no FLAG_SECURE on this screen"; fi
     echo "ok: FLAG_SECURE is set on the upload screen" ;;
   rows)     # AC3 and R8: one document of three pages in the picked order, ready, added by the owner; the pages are the kept pages
     n=$($PSQL -At -c "select count(*) from public.documents where profile_id = '$OWNER_PROFILE' and status = 'ready'")
