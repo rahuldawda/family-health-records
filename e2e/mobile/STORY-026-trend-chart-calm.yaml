@@ -19,6 +19,11 @@ tags:
     text: "Cholesterol"
 - assertVisible:
     id: trends-preset-sugar
+- scrollUntilVisible:
+    element:
+      id: trends-more
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: trends-more
     text: "More tests"
@@ -51,6 +56,11 @@ tags:
 - assertVisible:
     id: trends-title
 # the full list is behind "More tests" (level 2) and has no search either
+- scrollUntilVisible:
+    element:
+      id: trends-more
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: trends-more
 - extendedWaitUntil:
@@ -59,5 +69,10 @@ tags:
     timeout: 15000
 - assertVisible:
     id: trends-list
+- scrollUntilVisible:
+    element:
+      id: trends-row-LDL_C
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: trends-row-LDL_C
