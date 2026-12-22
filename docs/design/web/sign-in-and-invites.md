@@ -1,5 +1,8 @@
 # Web flow: sign-in and invites
 
+Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
+light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
+
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0; updated for slice 3 on 20 Dec 2026 (SI-7, SI-9, cache wording). Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/sign-in-and-invites.md` (same screen IDs SI-1 to SI-9, same copy, same keys). Names and glossary: `docs/design/NAVIGATION.md`. Tokens: `docs/design/tokens.md`. Web-wide rules (breakpoints, shell, focus, zoom, offline): `docs/design/web/calm-mode.md` section "Web-wide rules". Web-only strings use the key prefix `w.signin.*`; every string that is the same as mobile uses the same key as mobile.
 Stories: STORY-085 (AC-1 one button, AC-3 cancel), STORY-086, STORY-066 (AC-2 web copies the link; AC-4 no owner invites; AC-5 and AC-7 under 18), STORY-100, STORY-067 (AC-8 web: open link, sign in with Google, land in the family), STORY-065, STORY-069, STORY-062.

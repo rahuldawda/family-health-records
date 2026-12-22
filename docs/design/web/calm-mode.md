@@ -1,5 +1,8 @@
 # Web flow: Calm Mode, Home, settings and shell (also holds the web-wide rules)
 
+Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
+light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
+
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/calm-mode.md` (CM-1 to CM-6, same copy and keys `m.calm.*`). Names: `docs/design/NAVIGATION.md` (sections 4 to 8). Tokens: `docs/design/tokens.md`. Web-only strings: prefix `w.calm.*` and `w.common.*`.
 Stories: STORY-072 (AC-1 and AC-3 have web tests), STORY-073, STORY-074, STORY-028 (AC-6: 200% zoom, no horizontal scroll, axe clean), STORY-029 AC-2, STORY-013, STORY-068, STORY-087, STORY-088.
@@ -94,7 +97,7 @@ The two limits are layout constants, not tokens. Proposal to the mobile-designer
 | Row | the whole `a` is the target; full width; `min-height: 72px`, grows with the text, never a fixed height; flex row, `align-items: center`; padding `space.2` block, `space.4` inline; `border-radius: radius.lg` (16); `box-sizing: border-box` |
 | Order, start to end | icon 32 px (`home`, `description`, `bar_chart`; `aria-hidden`; Trends is `bar_chart`, not `show_chart`, in the bar, rail and rows, so it is the same picture as Android I3), `space.4` gap, word (`flex: 1`, `min-width: 0`, start aligned), `space.3` gap, marker box 24 px |
 | Word | `type.calm.label` (20 px, line 28 px, in rem); weight 500, current 700; `color.on-surface` |
-| Not current | fill transparent, border 1 px `color.outline` (4.61:1 light and 5.88:1 dark against `color.surface`; `outline-variant` would be 1.63:1; Android uses `outline` too, design-manager 20 Dec 2026); marker box empty so words line up |
+| Not current | fill transparent, border 1 px `color.outline` (at least 3:1 in all four sets, tokens appendix A; `outline-variant` is not; Android uses `outline` too, design-manager 20 Dec 2026); marker box empty so words line up |
 | Current (`aria-current="page"`) | fill `color.primary-container`, word and icon `color.on-primary-container`, weight 700, no border (the 1 px border is replaced by 1 px of padding so the row does not move), marker `check` 24 px. Selection is fill, bold word and tick together, never colour alone. Screen readers: "current page" |
 | Focus ring | tokens section 6: 3 px `color.primary`, 2 px offset, 1 px `color.surface` gap, solid, follows the radius. With the 8 px gap the ring (5 px out) never touches its neighbour's. No `overflow: hidden` on the list and nothing sticky, so a focused row is never covered (2.4.11) |
 | Hover, press | state layer 8 and 12 percent of `color.on-surface`; no motion (`motion.instant`, none under reduced motion) |
@@ -148,7 +151,7 @@ Card = one link to the trend (TR-2), as mobile; "See on report" is a separate 48
 Popover at 768 and up, full-width dialog at 360. List of people (initials circle, a real text, plus full name and age), rows 72 px (Calm) or 56 px. Own person first, "(you)". The choice is stored in the account, not in browser storage (nothing else is kept in the browser). Selecting closes the popover and returns focus to the person button. Offline: other rows are disabled with "Needs a connection" (see `docs/design/contracts/S5-B4.md`, which also fixes the ids and states).
 
 ### CM-5 Settings
-Rows (72 px, icon plus words), same order as mobile except: no "Lock the app", no sub-line about removing the saved copy on "Sign out". Rows: How the app looks, Your privacy, Download my data, Leave the family, Delete my account, About and disclaimer, Trash (Calm Settings includes Trash, as mobile), Sign out. At 768 and up the list is one 38rem column on the left of the page; at 1280 the right side shows nothing (no preview panel: it would be a feature). "Sign out" has no confirmation (same rule as mobile); afterwards SI-1 shows "You signed out." (`w.calm.signedOut`).
+Rows (72 px, icon plus words), same order as mobile except: no "Lock the app", no sub-line about removing the saved copy on "Sign out". Rows: How the app looks, Appearance (`appearance.md`), Your privacy, Download my data, Leave the family, Delete my account, About and disclaimer, Trash (Calm Settings includes Trash, as mobile), Sign out. At 768 and up the list is one 38rem column on the left of the page; at 1280 the right side shows nothing (no preview panel: it would be a feature). "Sign out" has no confirmation (same rule as mobile); afterwards SI-1 shows "You signed out." (`w.calm.signedOut`).
 
 ### CM-6 Locked
 Does not exist on web (see W-5).
@@ -173,7 +176,7 @@ Escape closes popovers and dialogs. Arrow keys move inside the radio groups and 
 | No permission | As mobile: Viewer has no "Add a report", no "Values to check"; Member on another person has no Add, no Values to check, no Edit. Show Doctor, Emergency card, Trends shown to every role |
 
 ## Zoom, motion
-200% zoom: described in W-1. Cards do not use fixed heights. The Calm sizes are in rem. Reduced motion: switching Calm and Standard is an instant swap. Dark theme follows `prefers-color-scheme` with a setting to force either (tokens section 2); `color-scheme` meta set so form controls match. Forced-colors mode: borders and icons use system colours; status still has icon and word, including `status.noRange` ("No range on report") with the icon, colour and chart marker the tokens define for it.
+200% zoom: described in W-1. Cards do not use fixed heights. The Calm sizes are in rem. Reduced motion: switching Calm and Standard is an instant swap. Colours and light or dark follow the Appearance setting (`appearance.md`); "Same as device" follows `prefers-color-scheme`. Forced-colors mode: borders and icons use system colours; status still has icon and word, including `status.noRange` ("No range on report") with the icon, colour and chart marker the tokens define for it.
 
 ## Open points
 - Calm Mode on web: yes. App lock on web: no (OD-004, decided; the web uses the 10 minute idle sign-out in Doctor Mode only).
