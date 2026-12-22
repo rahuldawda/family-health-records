@@ -551,6 +551,10 @@ s5b3_checks() {
   summary_flow() { # $1: flow name, then the font scale to run at
     run_flow "$1" -e "OUT_CODE=${OUT_CODE}" -e "OUT_VALUE=${OUT_VALUE}" -e "LATEST_CODE=${LATEST_CODE}" -e "LATEST_VALUE=${LATEST_VALUE}" -e "BIG_CODE=${BIG_CODE}" -e "BIG_VALUE=${BIG_VALUE}" \
       -e "MANY_NAME=${MANY_NAME}" -e "MANY_OUT_TOTAL=${MANY_OUT_TOTAL}" -e "MANY_LATEST_TOTAL=${MANY_LATEST_TOTAL}" -e "MANY_OUT_HIDDEN_CODE=${MANY_OUT_HIDDEN_CODE}" -e "MANY_LATEST_HIDDEN_CODE=${MANY_LATEST_HIDDEN_CODE}" -e "WHO=owner"
+    # STORY-028 turns airplane mode on (SC-12) and off again only if it gets that far: a failure in between left it on, and every later flow then failed at sign-in (PR #114, job 157960367698)
+    local rc=$?
+    adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+    return "${rc}"
   }
   seed_b seed-summary
   summary_flow "STORY-028-health-summary" || failed="${failed} summary-standard"
