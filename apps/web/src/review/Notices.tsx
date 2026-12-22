@@ -20,16 +20,17 @@ export function SaveNotices({ state, store, online, inDialog = false }: { state:
 }
 
 /** "Marked as matching. Undo" and its kind: Undo only for the two held answers; "Value changed." has none. The held answer waits while the pointer or focus is on it. */
-export function Snack({ state, store }: { state: ReviewState; store: ReviewStore }) {
+export function Snack({ state, store, reserve = false }: { state: ReviewState; store: ReviewStore; /** Keep the snackbar's height free while it is not shown, so the buttons below never move. */ reserve?: boolean }) {
   const { t } = useTranslation();
   const s = state.snackbar;
-  if (!s) return null;
-  return (
+  if (!s) return reserve ? <div className="review-snack-slot" aria-hidden="true" /> : null;
+  const bar = (
     <div className="snackbar review-snackbar" role="status" data-testid="review-snackbar" onMouseEnter={() => store.pauseSnackbar()} onMouseLeave={() => store.resumeSnackbar()} onFocus={() => store.pauseSnackbar()} onBlur={() => store.resumeSnackbar()}>
       <span>{snackWords(t, s.kind)}</span>
       {s.undo ? <button type="button" className="btn btn-text snackbar-undo" data-testid="review-undo" onClick={() => store.undo()}>{t('common.undo')}</button> : null}
     </div>
   );
+  return reserve ? <div className="review-snack-slot">{bar}</div> : bar;
 }
 
 /** One lasting status region whose text changes (a region inserted together with its text is not spoken): "Marked as matching. Undo". Lives above the screens, so a new value does not replace it. */

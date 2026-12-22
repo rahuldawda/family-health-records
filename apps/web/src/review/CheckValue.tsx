@@ -26,7 +26,7 @@ export function CheckValue(p: CheckProps) {
     <>
       <ValueFrame {...p} titleKey="check" title={t('review.check.title')} backId="review-check-back" titleId="review-check-title" onPicture={setPic} ai={<AiChip origin={p.value.origin} />}>
         <ReadBlock value={p.value} calm={p.calm} />
-        <Snack state={p.state} store={p.store} />
+        <Snack state={p.state} store={p.store} reserve />
         {may ? (
           <>
             <p className="review-question" data-testid="review-question">{t('review.check.question')}</p>

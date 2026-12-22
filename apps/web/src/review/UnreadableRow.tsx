@@ -50,7 +50,7 @@ export function UnreadableRow(p: {
     <>
       <ValueFrame {...p} titleKey="unreadable" title={t('review.unread.title')} backId="review-check-back" titleId="unreadable-title" onPicture={setPic}>
         <p data-testid="unreadable-line">{t('review.unread.line')}</p>
-        <Snack state={p.state} store={p.store} />
+        <Snack state={p.state} store={p.store} reserve />
         {may ? (
           <>
             <label className="field-label" htmlFor="unreadable-test">{t('review.unread.test')}</label>
