@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
-  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
+  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
@@ -35,11 +35,14 @@ import { DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, useRoute } from './router.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
+import { SummaryProvider } from './summary/SummaryProvider.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 
 export interface Services {
   backend: Backend;
   family: FamilyApi;
+  /** S5-B8 (STORY-028): the Home summary's read. Without it Home draws no summary. */
+  summary?: SummaryApi;
   /** STORY-087: the reads, signed links and file download of the data export. */
   exportSource: (scope: 'mine' | 'family') => ReturnType<typeof createExportSource>;
   manager: SessionManager;
@@ -201,6 +204,10 @@ export function App({ s }: { s: Services }) {
     if (returned && gate.k === 'ok' && choiceState.status === 'error') void choice.load();
   }, [online, gate.k, choiceState.status, choice]);
   const settingsRole = useFamilyRole(s.family, getToken, look.mode === 'calm' && route === 'settings');
+
+  // The Home summary (S5-B8): the read of the person Home shows. Without the service, Home has no summary.
+  const summaryRead = useMemo<SummaryRead | null>(() => (s.summary ? async (personId) => { const token = await getToken(); return token ? s.summary!.read(token, personId) : { ok: false, code: 'failed' }; } : null), [s, getToken]);
+  const withSummary = (node: ReactNode) => (summaryRead ? <SummaryProvider choice={choice} read={summaryRead} family={s.family} getToken={getToken} online={online}>{node}</SummaryProvider> : node);
 
   const authPort: AuthPort = useMemo(() => ({
     async signInWithIdToken(i) {
@@ -415,7 +422,7 @@ export function App({ s }: { s: Services }) {
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
   if (emergencyRoute) return emergencyScreen();
   const openEmergency = () => navigate('/emergency');
-  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry) => <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />}</UploadHost>;
+  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry) => withSummary(<CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
   // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.
   if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
@@ -430,7 +437,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><HomeScreen choice={choice} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} footer={<DisclaimerFooter />} /></AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}>{withSummary(<HomeScreen choice={choice} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} footer={<DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

@@ -377,3 +377,32 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 }
 .whose-notices:empty { display: none; }
 .whose-notices { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+
+/* S5-B8 Health summary (STORY-028, contract S5-B8): cards in a grid, no fixed height, no ellipsis and no nowrap on text that can grow (200% zoom). Tokens only. */
+.summary { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; margin: 0 0 var(--space-5); }
+.summary-section { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.summary-heading { margin: 0; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: anywhere; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: var(--space-3); min-width: 0; }
+.summary-card { box-sizing: border-box; display: block; min-width: 0; min-height: 48px; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); text-decoration: none; overflow-wrap: anywhere; }
+a.summary-card { cursor: pointer; }
+.summary-card__inner { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.summary-name { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+.summary-line { min-width: 0; }
+.summary-value { margin-inline-end: 0.25em; font-size: var(--type-value-size); line-height: var(--type-value-line); font-weight: var(--type-value-weight); font-variant-numeric: tabular-nums; }
+.summary-unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+.summary-small { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); font-weight: var(--type-body-small-weight); }
+.summary-badges { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.summary-change { display: inline-flex; align-items: flex-start; gap: var(--space-2); }
+.summary-icon { flex: none; width: 1.333em; height: 1.333em; }
+.summary-none, .summary-note { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.summary-state, .summary-waiting { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); }
+.summary-state > p, .summary-waiting > p { margin: 0; }
+.summary-more { min-height: 56px; }
+.summary--calm .summary-heading { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.summary--calm .summary-card { min-height: 96px; padding: var(--space-5); }
+.summary--calm .summary-name, .summary--calm .summary-unit { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.summary--calm .summary-value { font-size: var(--type-calm-value-size); line-height: var(--type-calm-value-line); }
+.summary--calm .summary-small, .summary--calm .summary-change { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+.summary--calm .summary-more { min-height: 64px; }
+.summary--calm .summary-note, .summary--calm .summary-state, .summary--calm .summary-waiting { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+@media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
