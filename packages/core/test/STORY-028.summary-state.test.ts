@@ -3,7 +3,8 @@
 //   view kinds: loading | error | offline | empty | empty_read | waiting { count } | content { summary }
 // No timer: every wait is on a promise the test holds.
 import { describe, expect, it } from 'vitest';
-import { createSummaryController, type SummaryRead, type SummaryReadResult } from '../src/insights/summary-state.ts';
+import { createSummaryController } from '../src/insights/summary-state.ts';
+import type { SummaryRead, SummaryReadResult } from '../src/insights/summary-api.ts';
 import { summaryConfig } from '../src/insights/summary.ts';
 import { config, high, val } from './helpers/summary-rows.ts';
 

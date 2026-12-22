@@ -203,10 +203,12 @@ describe('STORY-028 the card is one target, read once', () => {
   });
   it('STORY-028 with an open handler the card is ONE link or button; every inner text is hidden from screen readers (the label carries them)', () => {
     expect(['a', 'button']).toContain(card.tag);
-    const inner = withAncestors(parse(html)).filter(({ el, up }) => up.includes(card) && /^summary-(name|value|unit|reported|range|date|change)-/.test(el.attrs['data-testid'] ?? ''));
+    const tree = parse(html);
+    const cardEl = all(tree, (e) => e.attrs['data-testid'] === 'summary-card-LDL_C')[0]!;
+    const inner = withAncestors(tree).filter(({ el, up }) => up.includes(cardEl) && /^summary-(name|value|unit|reported|range|date|change)-/.test(el.attrs['data-testid'] ?? ''));
     expect(inner.length).toBeGreaterThanOrEqual(6);
-    for (const { el, up } of inner) expect([el, ...up.slice(up.indexOf(card) + 1)].some((e) => e.attrs['aria-hidden'] === 'true'), el.attrs['data-testid']).toBe(true);
-    expect(all(card, (e) => e !== card && (e.tag === 'a' || e.tag === 'button'))).toEqual([]);
+    for (const { el, up } of inner) expect([el, ...up.slice(up.indexOf(cardEl) + 1)].some((e) => e.attrs['aria-hidden'] === 'true'), el.attrs['data-testid']).toBe(true);
+    expect(all(cardEl, (e) => e !== cardEl && (e.tag === 'a' || e.tag === 'button'))).toEqual([]);
   });
   it('STORY-028 without an open handler the card is plain text, not a dead link: no a, no button, no href, no link role', () => {
     const plain = byId(render({ view: FULL }), 'summary-card-LDL_C')!;
@@ -223,7 +225,7 @@ describe('STORY-028 the card is one target, read once', () => {
 describe('STORY-028 the states (contract section 4)', () => {
   const only = (view: SummaryView, ids: string[], p: Partial<Props> = {}) => {
     const h = render({ view, ...p });
-    expect(summaryIds(h).filter((i) => !i.startsWith('summary-out-title') && !i.startsWith('summary-latest-title'))).toEqual(ids);
+    expect(summaryIds(h).filter((i) => !i.includes('-icon-'))).toEqual(ids);
     return h;
   };
   it('STORY-028 loading draws summary and summary-loading and nothing else of the summary; the words are "Loading results..."', () => {
