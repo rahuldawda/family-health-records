@@ -1,7 +1,7 @@
 // STORY-013 (O1 round 2, clinical rule accepted by the team lead 22 Dec 2026): a value is NEVER auto-accepted, whatever its confidence, when the dictionary's own flags say it needs a person:
 // a. tier lookalike, a context rule with `review`, or an `ambiguous_label` rule; b. unit missing or not accepted; c. an inequality sign; d. unverified facts. Synthetic rows only.
 import { describe, expect, it } from 'vitest';
-import { holdReason, unverifiedFacts } from '../src/extraction/auto-accept-gate.ts';
+import { holdReason } from '../src/extraction/auto-accept-gate.ts';
 import { extractValues } from '../src/extraction/extract.ts';
 import { routeValue, type Thresholds } from '../src/extraction/route.ts';
 import { markerDictionary } from '../src/markers/index.ts';
@@ -58,23 +58,48 @@ describe('STORY-013 hold c: an inequality sign', () => {
   });
 });
 
-describe('STORY-013 hold d: the entry lists unverified facts', () => {
-  it('STORY-013 the display-precision gap that every entry carries does not count; any other unverified fact does', () => {
-    expect(unverifiedFacts('CHOL_TOTAL')).toEqual([]);
-    expect(unverifiedFacts('WBC').length).toBeGreaterThan(0);
-    expect(unverifiedFacts('NOT_A_MARKER')).toEqual([]);
+describe('STORY-013 hold d (narrowed, docs/clinical/auto-accept-hold-d.md): only the row that used an unverified fact is held', () => {
+  const h = (marker_code: string, label: string, unit_text: string | null, value_text = '5') => holdReason({ marker_code, unit_recognised: true, value_text, label, unit_text });
+  it.each([['TG', 'TGL'], ['HDL_C', 'Good Cholesterol'], ['LDL_C', 'Bad Cholesterol'], ['WBC', 'TLC'], ['WBC', 't.l.c.'], ['NEUT_PCT', 'Polymorphs'], ['NEUT_PCT', 'DLC-N']])('STORY-013 an unverified label (%s printed as "%s") is held', (code, label) => {
+    expect(h(code, label, null)).toBe('unverified_label');
   });
-  it('STORY-013 every entry with an unverified fact other than display_decimals is held, and every other (non-lookalike, no ambiguity) entry is not', () => {
-    for (const e of markerDictionary.entries) {
-      const facts = ((e.unverified as string[]) ?? []).filter((x) => !x.startsWith('display_decimals'));
-      const h = holdReason({ ...clean, marker_code: e.code });
-      if (facts.length > 0) expect(h, e.code).not.toBeNull();
-    }
-    expect(holdReason({ ...clean, marker_code: 'WBC' })).toBe('unverified_facts');
-    expect(holdReason({ ...clean, marker_code: 'TG' })).toBe('unverified_facts');
+  it.each([['TG', 'Triglycerides', 'mg/dL'], ['HDL_C', 'HDL Cholesterol', 'mg/dL'], ['LDL_C', 'LDL Cholesterol', 'mg/dL'], ['WBC', 'Total WBC Count', '/cumm'], ['NEUT_PCT', 'Neutrophils', '%'], ['HGB', 'Hemoglobin', 'g%'], ['PLT', 'Platelet Count', 'lakhs/cumm'], ['AST', 'S.G.O.T.', 'U/L'], ['CREAT', 'Creatinine', 'mg/dL'], ['HBA1C', 'HbA1c', '%']])('STORY-013 %s printed as "%s" in %s is not held: a frequency or usage claim does not hold', (code, label, unit) => {
+    expect(h(code, label, unit)).toBeNull();
   });
-  it('STORY-013 a WBC count read from a page is pending at a floor of 0', () => {
-    expect(one(cells('Total WBC Count', '7500', '/cumm'))).toMatchObject({ marker_code: 'WBC', verification_status: 'pending', hold: 'unverified_facts' });
+  it('STORY-013 with no printed label given, the markers with an unverified label are held as a whole (TG, HDL_C, LDL_C, WBC, NEUT_PCT), and others are not', () => {
+    for (const marker_code of ['TG', 'HDL_C', 'LDL_C', 'WBC', 'NEUT_PCT']) expect(holdReason({ ...clean, marker_code }), marker_code).toBe('unverified_label');
+    expect(holdReason({ ...clean, marker_code: 'HGB' })).toBeNull();
+  });
+  it.each(['UREA', 'T3_TOTAL', 'URINE_PROTEIN'])('STORY-013 %s is held as a whole entry', (code) => {
+    expect(h(code, 'any label', 'mg/dL')).toBe('unverified_entry');
+  });
+  it('STORY-013 uric acid is held in a converted unit and not in mg/dL; FT3 in pmol/L and not in pg/mL; TSH in mIU/mL and not in uIU/mL', () => {
+    expect(h('URIC_ACID', 'Uric Acid', 'mmol/L')).toBe('unverified_unit');
+    expect(h('URIC_ACID', 'Uric Acid', 'umol/L')).toBe('unverified_unit');
+    expect(h('URIC_ACID', 'Uric Acid', 'mg/dL')).toBeNull();
+    expect(h('FT3', 'Free T3', 'pmol/L')).toBe('unverified_unit');
+    expect(h('FT3', 'Free T3', 'pg/mL')).toBeNull();
+    expect(h('TSH', 'TSH', 'mIU/mL')).toBe('unverified_unit');
+    expect(h('TSH', 'TSH', 'uIU/mL')).toBeNull();
+    expect(h('TSH', 'TSH', '\u00b5IU/mL')).toBeNull();
+  });
+  it('STORY-013 post-prandial glucose is held when the label states a timing other than 2 hours, and not for 2 hours or no timing', () => {
+    for (const label of ['Glucose PP 1 hr', 'Post Prandial Glucose (90 min)', 'PPBS 1.5 hours']) expect(h('GLU_PP', label, 'mg/dL'), label).toBe('timing');
+    for (const label of ['Glucose PP 2 hr', 'Post Prandial Glucose (120 min)', 'PPBS', 'Glucose Post Prandial']) expect(h('GLU_PP', label, 'mg/dL'), label).toBeNull();
+  });
+  it('STORY-013 read from a page: TGL and TLC rows are pending at a floor of 0, and the same markers under their cited names are accepted', () => {
+    expect(one(cells('TGL', '150', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'pending', hold: 'unverified_label' });
+    expect(one(cells('Triglycerides', '150', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'auto_accepted', hold: null });
+    expect(one(cells('Total WBC Count', '7500', '/cumm'))).toMatchObject({ marker_code: 'WBC', verification_status: 'auto_accepted', hold: null });
+  });
+});
+
+describe('STORY-013 a fuzzy match is never auto-accepted', () => {
+  it('STORY-013 the matcher gives a fuzzy suggestion no marker code, so the value cannot be accepted, and the gate also holds a suggestion that carries one', () => {
+    const v = one(cells('Totl Cholestrl Level', '212', 'mg/dL', '< 200'));
+    expect(v.verification_status).toBe('pending');
+    expect(holdReason({ ...clean, match: { review: false, suggestion: 'CHOL_TOTAL' } })).toBe('fuzzy');
+    expect(holdReason({ ...clean, match: { review: true, suggestion: null } })).toBe('match_review');
   });
 });
 

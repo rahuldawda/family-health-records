@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 // Amendment to TWO PROTECTED core tests (feat/auto-accept-floors, docproc, 22 Dec 2026). Owner decision O1 sets the digital auto-accept floor in packages/core/src/extraction/thresholds.json
-// (docs/architecture/auto-accept-floors.md). Four assertions pinned "nothing is calibrated, the shipped file has no number and nothing is auto-accepted"; each is rewritten to pin what is now true,
+// (docs/architecture/auto-accept-floors.md). Three assertions pinned "nothing is calibrated, the shipped file has no number and nothing is auto-accepted"; each is rewritten to pin what is now true,
 // and none is loosened:
 //   1. STORY-013 AC-7 (routing): the file may carry numbers at exactly two places (autoAccept.digital and autoAcceptMaxErrorRate), embedded-ocr and ocr stay null, and the removal block stays all null.
 //   2. STORY-013 AC-7 (routing): the "null thresholds send everything to review" property is kept, now on an explicit null file (parseThresholds(null)) instead of the shipped one.
-//   3. STORY-013 WBC (routing): WBC carries `unverified` facts in the dictionary, so under the O1 round 2 rule (never auto-accepted) its ordinary count is pending with hold unverified_facts; the normalised value is still asserted.
-//   4. STORY-012 AC-6 (golden): on the golden run with the shipped file, a value is auto_accepted if and only if it clears every gate and its confidence is at or above the digital floor.
+//   3. STORY-012 AC-6 (golden): on the golden run with the shipped file, a value is auto_accepted if and only if it clears every gate and its confidence is at or above the digital floor.
 // Apply in one commit with the thresholds.json change.
 //
 //   node docs/testing/s5-protected-amendments/amend-o1-auto-accept-thresholds.mjs --check
@@ -47,9 +46,6 @@ const edits = [
       + "      expect(v.verification_status, `${r.fx.id} ${v.raw_name}`).toBe(expected ? 'auto_accepted' : 'pending');\n"
       + "      expect(v.chart_eligible, `${r.fx.id} ${v.raw_name}`).toBe(expected);\n    }\n"
       + "    expect(shippedThresholds.autoAccept['embedded-ocr']).toBeNull();\n    expect(shippedThresholds.autoAccept.ocr).toBeNull();\n  });" },
-  { file: ROUTING,
-    old: "it('STORY-013 WBC 7500 /cumm is an ordinary count and is auto-accepted at the same threshold; WBC 7.5 in 10^3/uL (x1000, from the dictionary) too', () => {\n    expect(run('7500', '/cumm')[0]).toMatchObject({ verification_status: 'auto_accepted', chart_eligible: true });\n    const k = run('7.5', '10^3/uL')[0]!;\n    expect(k.verification_status).toBe('auto_accepted');\n",
-    new: "it('STORY-013 WBC 7500 /cumm is an ordinary count with a normalised value; the dictionary lists unverified facts for WBC, so it waits for a person whatever its score (O1 round 2, rule d); WBC 7.5 in 10^3/uL (x1000, from the dictionary) too', () => {\n    expect(run('7500', '/cumm')[0]).toMatchObject({ verification_status: 'pending', chart_eligible: false, hold: 'unverified_facts' });\n    const k = run('7.5', '10^3/uL')[0]!;\n    expect(k.verification_status).toBe('pending');\n" },
 ];
 
 const files = [...new Set(edits.map((e) => e.file))];
