@@ -48,7 +48,7 @@ export function UploadReview(p: UploadReviewProps) {
   const r = p.result;
   const suggest = p.suggestions !== undefined && p.people !== undefined && p.personId !== undefined;
   const today = p.today ?? '9999-12-31';
-  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today) : null));
+  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today, p.people!.filter((x) => x.waiting !== true && (p.onlyId == null || x.id === p.onlyId)).map((x) => x.id)) : null));
   const [raw, setRaw] = useState(() => (form ? rawOf(form.date) : ''));
   const [sheet, setSheet] = useState<null | 'type' | 'people' | 'date'>(null);
   const [touched, setTouched] = useState(false);

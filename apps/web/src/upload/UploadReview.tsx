@@ -37,7 +37,7 @@ export function UploadReview(p: UploadReviewProps) {
   const [before, after] = sizePair(p.result.beforeBytes, p.result.afterBytes);
   const suggest = p.suggestions !== undefined && p.people !== undefined && p.personId !== undefined;
   const today = p.today ?? '9999-12-31';
-  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today) : null));
+  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today, p.people!.filter((x) => x.waiting !== true && (p.onlyId == null || x.id === p.onlyId)).map((x) => x.id)) : null));
   const [sheet, setSheet] = useState<null | { k: 'type' } | { k: 'people'; from: string } | { k: 'date' }>(null);
   const [touched, setTouched] = useState(false);
   const [announce, setAnnounce] = useState(false);
@@ -79,7 +79,7 @@ export function UploadReview(p: UploadReviewProps) {
   const suggestedWord = (id: string) => <span id={id} className="chip upload-suggested" data-testid={id}>{t('upload.suggested')}</span>;
 
   const banner = form && bannerOpen(form) ? (
-    <section className="banner upload-name-banner" data-testid="upload-name-banner" aria-labelledby="upload-name-text">
+    <section className="banner upload-name-banner" data-testid="upload-name-banner" tabIndex={-1} aria-labelledby="upload-name-text">
       <p id="upload-name-text"><span aria-hidden="true">{t('common.iconInfo')}</span> {t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who })}</p>
       <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-name-keep" onClick={() => { update({ ...form, keptNamed: true }); setAnnounce(false); focusNext.current = 'upload-name-kept'; }}>{t('upload.nameKeep', { chosen: who })}</button>
       <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-change" onClick={() => open({ k: 'people', from: 'upload-name-change' })}>{t('upload.nameChange')}</button>

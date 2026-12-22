@@ -32,14 +32,15 @@ const isBlank = (d: DateText): boolean => d.day.trim() === '' && d.month.trim() 
 const sameDate = (a: DateText, b: DateText): boolean => a.day === b.day && a.month === b.month && a.year === b.year;
 
 /** A suggested date in the future is treated as not found (contract OPEN-6). */
-export function initialForm(personId: string, s: SuggestionInput, today: string): ReviewForm {
+/** `allowedIds` are the people the user may add for (not a waiting child; for a member only themselves). A named person outside them is never used (security 5 and 6): no banner. */
+export function initialForm(personId: string, s: SuggestionInput, today: string, allowedIds?: readonly string[]): ReviewForm {
   const future = typeof s.date === 'string' && s.date > today;
   const date = future ? EMPTY_DATE : dateText(s.date);
   return {
     personId, typeKey: s.type, typeSuggested: s.type !== null,
     date, dateSuggested: !isBlank(date),
     lab: s.lab, labSuggested: s.lab.trim() !== '', doctor: s.doctor, doctorSuggested: s.doctor.trim() !== '',
-    namedId: s.namedId, keptNamed: false,
+    namedId: s.namedId !== null && (allowedIds === undefined || allowedIds.includes(s.namedId)) ? s.namedId : null, keptNamed: false,
     askType: s.type === null || s.type === 'other',
   };
 }
