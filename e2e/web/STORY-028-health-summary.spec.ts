@@ -167,7 +167,7 @@ test('STORY-028 the empty states: no reports gives "No reports yet" (and no butt
 
 test('STORY-028 "None out of range" with the check icon shows when values exist and none is High or Low, and is absent when something is out of range', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['other'] });
-  await db().exec(`update public.lab_values set flag = null, ref_low = 30, ref_high = 9999 where profile_id = '${w.people.other}'`);
+  await db().exec(`update public.lab_values set flag = null, ref_low = 30, ref_high = 9999 where profile_id = '${w.people.other}' and marker_code = '${CANARY.marker}'`);
   await open(page, 'owner', { id: w.people.other!, name: NAMES.other });
   await expect(T(page, 'summary-out-none')).toHaveText('None out of range');
   await expect(T(page, 'summary-out-none-icon-check')).toBeAttached();
