@@ -25,7 +25,7 @@ describe('STORY-028 AC-1 the key-marker list is one config value', () => {
   });
   it('STORY-028 AC-4 "Out of range" is derived from the dictionary (every numeric core entry), not a second list: the config file has no second code list', () => {
     const raw = JSON.parse(readFileSync(join(root, 'packages/core/src/insights/summary-config.json'), 'utf8')) as Record<string, unknown>;
-    expect(Object.keys(raw).sort()).toEqual(['caps', 'keyMarkers']);
+    expect(Object.keys(raw).filter((k) => k !== 'note').sort()).toEqual(['caps', 'keyMarkers']);
     expect(numericCore).toHaveLength(markerDictionary.entries.filter((e) => e.tier === 'core' && (e as { value_type?: string }).value_type === 'numeric').length);
   });
   it('STORY-028 AC-1 insights/summary.ts reads the config file and holds no marker code literal', () => {

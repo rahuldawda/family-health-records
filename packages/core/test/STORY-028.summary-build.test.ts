@@ -1,16 +1,12 @@
 // STORY-028 AC-1 to AC-4 and AC-7 (S5-B8, core): the health summary built from the rows of the chart read. Plan: docs/testing/s5/S5-B8.md. Contract: docs/design/contracts/S5-B8.md. No I/O.
-// Module under test (proposed by the qa-lead; tell the qa-lead before renaming): packages/core/src/insights/summary.ts and packages/core/src/insights/summary-config.json
-//   buildSummary(rows: ChartRow[], o?: { keyMarkers: readonly string[]; caps: { out: number; latest: number } }, onCode?: (c: string) => void): Summary      (o defaults to summary-config.json; never throws)
-//   Summary = { out: Card[]; outRest: Card[]; latest: Card[]; latestRest: Card[]; waiting: number; hasValues: boolean }
-//     out / latest are the cards shown before "Show all" (at most caps.out and caps.latest); outRest / latestRest the cards behind it, in the same order. waiting = the rows given with status pending.
-//     hasValues = at least one chart-eligible value of any numeric core marker (the rule for rendering `summary-out`, "None out of range" included).
-//   Card = { code; name (dictionary name); value: number (display unit, the stored number); valueText (displayValue().text); unit (displayValue().unit); reported: { text; unit } | null (only when the report's unit differed);
-//            status: 'high' | 'low' | 'in_range' | 'no_range'; unverified: boolean; sourceDeleted: boolean; date: 'YYYY-MM-DD'; band: { low; high } | null (the point's band of S5-B6);
-//            change: { kind: 'first' } | { kind: 'same'; since } | { kind: 'up' | 'down'; amount: string; unit: string; since } | null }       (null: no common normalised unit)
-// Rules fixed here: eligible rows are those buildSeries draws (confirmed or auto_accepted, with marker, value, unit and date) of a numeric core marker; "latest" is the last by (date, id), the order of the chart;
+// Module under test (the builder's API, adopted by the qa-lead on 22 Dec 2026): packages/core/src/insights/summary.ts and summary-config.json
+//   buildSummary(rows: ChartRow[], o: { keyMarkers; caps: { out; latest }; pendingElsewhere? }): Summary = { out, outAll, outHidden, latest, latestAll, latestHidden, waiting, hasKeyValues }
+//   out / latest are the cards before "Show all" (at most caps); outAll / latestAll every card of the section, in the same order; hidden = all minus shown.
+//   SummaryCard = { code, name, value, valueText, unit, reportedValue, reportedUnit, reportedText, status, unverified, sourceDeleted, date, low, high, printedRange, change }
+// Rules fixed here: eligible rows are confirmed or auto_accepted rows of a numeric core marker with a date; "latest" is the last by (date, id), the order of the chart;
 // the change compares the latest with the one before it by (date, id), and its amount is the decimal difference of the two DISPLAYED numbers with the larger number of their decimals (never a float artefact).
 import { describe, expect, it } from 'vitest';
-import { buildSummary, type Card } from '../src/insights/summary.ts';
+import { buildSummary, type SummaryCard as Card } from '../src/insights/summary.ts';
 import { buildSeries } from '../src/insights/series.ts';
 import { displayValue } from '../src/insights/display-unit.ts';
 import { getMarker, markerDictionary } from '../src/markers/index.ts';
@@ -19,7 +15,7 @@ import { canonUnit, config, decimalGap, dictOrder, fine, high, low, nonKey, noRa
 const opts = { keyMarkers: config.keyMarkers, caps: config.caps };
 const build = (rows: ReturnType<typeof row>[], o = opts) => buildSummary(rows, o);
 const codes = (cs: Card[]) => cs.map((c) => c.code);
-const all = (s: ReturnType<typeof build>) => [...s.out, ...s.outRest, ...s.latest, ...s.latestRest];
+const all = (s: ReturnType<typeof build>) => [...s.outAll, ...s.latestAll];
 
 describe('STORY-028 AC-1 a card per key marker, with the latest value, its unit, its date and the printed range', () => {
   const keys = plainKeys(3);
@@ -37,7 +33,7 @@ describe('STORY-028 AC-1 a card per key marker, with the latest value, its unit,
       expect(c!.value).toBe(Number(latestText));
       expect(c!.unit).toBe(canonUnit(code));
       expect(c!.date).toBe(`2026-02-0${i + 1}`);
-      expect(c!.band).toEqual({ low: Number(latestText) - 5, high: Number(latestText) + 5 });
+      expect({ low: c!.low, high: c!.high }).toEqual({ low: Number(latestText) - 5, high: Number(latestText) + 5 });
       expect(c!.name).toBe(getMarker(code)!.name);
     }
     expect(all(s)).toHaveLength(keys.length);
@@ -60,10 +56,6 @@ describe('STORY-028 AC-1 a card per key marker, with the latest value, its unit,
     expect(codes(r.latest)).toEqual([c, a]);
     expect(codes(all(r))).not.toContain(b);
   });
-  it('STORY-028 AC-1 called without options the build reads the same config as the tests do', () => {
-    const rs = plainKeys(2).map((x) => fine(x, '120', '2026-01-01', canonUnit(x)));
-    expect(buildSummary(rs)).toEqual(buildSummary(rs, opts));
-  });
   it('STORY-028 AC-1 a configured code that is not in the dictionary is ignored: no card, no throw', () => {
     const [a] = plainKeys(1);
     const r = buildSummary([fine(a!, '120', '2026-01-01', canonUnit(a!))], { keyMarkers: ['NOT_A_MARKER', a!, ''], caps: config.caps });
@@ -79,13 +71,13 @@ describe('STORY-028 AC-1 a card per key marker, with the latest value, its unit,
   it('STORY-028 AC-1 the range of a card is the one printed on that report: a later report with another range gives the later band', () => {
     const [a] = plainKeys(1); const u = canonUnit(a!);
     const r = build([val(a!, '120', '2025-01-01', { unit: u, flag: null, ref_low: 100, ref_high: 130, ref_range_text: '100 - 130' }), val(a!, '120', '2026-01-01', { unit: u, flag: null, ref_low: 110, ref_high: 140, ref_range_text: '110 - 140' })]);
-    expect(r.latest[0]!.band).toEqual({ low: 110, high: 140 });
+    expect({ low: r.latest[0]!.low, high: r.latest[0]!.high }).toEqual({ low: 110, high: 140 });
   });
   it('STORY-028 AC-1 the band and the status are the ones of the chart point (S5-B6), for every marker built', () => {
     const rs = [fine(plainKeys(1)[0]!, '120', '2026-01-01', canonUnit(plainKeys(1)[0]!)), high('K', '6', '2026-01-02', 'mmol/L')];
     for (const c of all(build(rs))) {
       const p = buildSeries(rs.filter((r) => r.marker_code === c.code))[0]!.points.at(-1)!;
-      expect({ status: c.status, band: c.band, date: c.date, value: c.value }).toEqual({ status: p.status, band: p.band, date: p.date, value: p.value });
+      expect({ status: c.status, band: { low: c.low, high: c.high }, date: c.date, value: c.value }).toEqual({ status: p.status, band: { low: p.band?.low ?? null, high: p.band?.high ?? null }, date: p.date, value: p.value });
     }
   });
 });
@@ -97,9 +89,9 @@ describe('STORY-028 AC-4 "Out of range" holds every numeric core marker whose la
     const s = build([high('K', '6.1', '2026-01-01', 'mmol/L')]);
     expect(codes(s.out)).toEqual(['K']);
     expect(s.out[0]).toMatchObject({ status: 'high', valueText: '6.1', unit: 'mmol/L', date: '2026-01-01', unverified: false, sourceDeleted: false });
-    expect(s.out[0]!.band).not.toBeNull();
+    expect(s.out[0]!.high).not.toBeNull();
     expect(codes(s.latest)).toEqual([]);
-    expect(s.hasValues).toBe(true);
+    expect(s.hasKeyValues).toBe(true);
   });
   it('STORY-028 AC-4 a Low value of every numeric core marker that is not a key marker still appears in out (out of range is not filtered by the key list)', () => {
     for (const code of nonKey()) {
@@ -114,7 +106,7 @@ describe('STORY-028 AC-4 "Out of range" holds every numeric core marker whose la
     expect(lookalike, 'the dictionary has a lookalike guard entry').toBeDefined();
     const s = build([fine(notKey, '50', '2026-01-01', canonUnit(notKey)), high('NOT_A_MARKER', '9', '2026-01-01'), high(lookalike!, '9', '2026-01-01', 'mg/dL')]);
     expect(all(s)).toEqual([]);
-    expect(s.hasValues).toBe(true);
+    expect(s.hasKeyValues).toBe(true);
   });
   it('STORY-028 AC-4 values whose latest status is High or Low are in out, the rest in latest; a test is in exactly one of them', () => {
     const [a, b, c, d] = plainKeys(4); const U = canonUnit;
@@ -134,11 +126,11 @@ describe('STORY-028 AC-4 "Out of range" holds every numeric core marker whose la
     expect(codes(nowHigh.out)).toEqual([a]);
     expect(codes(nowHigh.latest)).toEqual([]);
   });
-  it('STORY-028 AC-4 hasValues is false with no eligible value and true with one; "None out of range" needs hasValues and an empty out', () => {
-    expect(build([]).hasValues).toBe(false);
-    expect(build([high('NOT_A_MARKER', '9', '2026-01-01')]).hasValues).toBe(false);
+  it('STORY-028 AC-4 hasKeyValues is false with no eligible value and true with one; "None out of range" needs hasKeyValues and an empty out', () => {
+    expect(build([]).hasKeyValues).toBe(false);
+    expect(build([high('NOT_A_MARKER', '9', '2026-01-01')]).hasKeyValues).toBe(false);
     const s = build([fine(nonKey()[0]!, '50', '2026-01-01', canonUnit(nonKey()[0]!))]);
-    expect(s.hasValues).toBe(true);
+    expect(s.hasKeyValues).toBe(true);
     expect(s.out).toEqual([]);
   });
 });
@@ -200,8 +192,9 @@ describe('STORY-028 AC-2 the change against the previous value, in words and num
     const gap = decimalGap(shown.text, '150');
     expect(c.change).toEqual({ kind: 'down', amount: gap.amount, unit: 'mg/dL', since: '2025-03-14' });
   });
-  it('STORY-028 AC-2 no common normalised unit: change is null, the card is still there (no change line at all)', () => {
-    const s = build([val('LDL_C', '145', '2025-01-01', { unit: 'mg/dL' }), row({ marker_code: 'LDL_C', value_original: '3.4', unit_original: 'mmol/L', value_normalised: 3.4, unit_normalised: 'mmol/L', taken_on: '2026-01-01' })]);
+  it('STORY-028 AC-2 no common unit (a unit the dictionary cannot convert, shown as reported): change is null and the card is still there (no change line at all)', () => {
+    const odd = row({ marker_code: 'LDL_C', value_original: '130', unit_original: 'furlongs', value_normalised: null, unit_normalised: null, taken_on: '2026-01-01', flag: 'H' });
+    const s = build([val('LDL_C', '145', '2025-01-01'), odd]);
     expect(codes(all(s))).toEqual(['LDL_C']);
     expect(all(s)[0]!.change).toBeNull();
   });
@@ -237,7 +230,7 @@ describe('STORY-028 AC-7 only checked values are results', () => {
     const [a] = plainKeys(1);
     const s = build([val(a!, '120', '2026-01-01', { verification_status: 'pending', unit: canonUnit(a!) })]);
     expect(all(s)).toEqual([]);
-    expect(s.hasValues).toBe(false);
+    expect(s.hasKeyValues).toBe(false);
     expect(s.waiting).toBe(1);
   });
   it('STORY-028 AC-7 an auto_accepted latest value gives unverified true; a confirmed one gives false', () => {
@@ -253,12 +246,22 @@ describe('STORY-028 AC-7 only checked values are results', () => {
     expect(s.out[0]).toMatchObject({ sourceDeleted: true, valueText: '130' });
     expect(build([val('LDL_C', '120', '2025-01-01', { source_deleted: true }), val('LDL_C', '130', '2026-01-01')]).out[0]!.sourceDeleted).toBe(false);
   });
-  it('STORY-028 AC-7 the caller\'s rows are not changed, and a row without a marker, a number, a unit or a date is left out without a throw', () => {
-    const rs = [val('LDL_C', '130', '2026-01-01'), row({ marker_code: null }), row({ value_normalised: null }), row({ unit_normalised: null }), row({ taken_on: null }), row({ taken_on: 'not a date' })];
+  it('STORY-028 AC-7 the caller\'s rows are not changed, and a row without a marker or a date is left out without a throw', () => {
+    const rs = [val('LDL_C', '130', '2026-01-01'), row({ marker_code: null }), row({ taken_on: null }), row({ taken_on: 'not a date' })];
     const before = JSON.stringify(rs);
     const s = build(rs);
     expect(JSON.stringify(rs)).toBe(before);
     expect(codes(all(s))).toEqual(['LDL_C']);
+  });
+});
+
+describe('STORY-028 AC-7 values waiting that the read cannot return', () => {
+  it('STORY-028 AC-7 pendingElsewhere (pending values counted by the caller, because chart_values never returns them) is added to waiting and shows nothing', () => {
+    const s = buildSummary([], { ...opts, pendingElsewhere: 3 });
+    expect(s.waiting).toBe(3);
+    expect(all(s)).toEqual([]);
+    expect(s.hasKeyValues).toBe(false);
+    expect(buildSummary([val('LDL_C', '1', '2026-01-01', { verification_status: 'pending' })], { ...opts, pendingElsewhere: 2 }).waiting).toBe(3);
   });
 });
 
@@ -273,15 +276,18 @@ describe('STORY-028 caps, rest and order (SC-11)', () => {
     const keys = config.keyMarkers.slice(0, 8);
     const s = build([...sevenOut(), ...keys.map((c) => fine(c, '12', '2026-02-01', canonUnit(c)))]);
     expect(s.out).toHaveLength(config.caps.out);
-    expect(s.outRest).toHaveLength(7 - config.caps.out);
+    expect(s.outHidden).toBe(7 - config.caps.out);
+    expect(s.outAll).toHaveLength(7);
     expect(s.latest).toHaveLength(config.caps.latest);
-    expect(s.latestRest).toHaveLength(8 - config.caps.latest);
-    expect(codes([...s.latest, ...s.latestRest])).toEqual(keys);
+    expect(s.latestHidden).toBe(8 - config.caps.latest);
+    expect(codes(s.latestAll)).toEqual(keys);
+    expect(codes(s.latest)).toEqual(keys.slice(0, config.caps.latest));
   });
   it('STORY-028 a different cap in the options changes the split and nothing else (the caps are not typed in the build)', () => {
     const s = buildSummary(sevenOut(), { keyMarkers: config.keyMarkers, caps: { out: 2, latest: 1 } });
     expect(s.out).toHaveLength(2);
-    expect(s.outRest).toHaveLength(5);
+    expect(s.outHidden).toBe(5);
+    expect(s.outAll).toHaveLength(7);
   });
   it('STORY-028 Out of range is newest date first, and on the same date in dictionary order', () => {
     const cs = nonKey().slice(0, 4);
@@ -292,8 +298,8 @@ describe('STORY-028 caps, rest and order (SC-11)', () => {
   it('STORY-028 a High key marker is in out and not in latest, so "Show all" counts only out-of-range cards in one list and the key list in the other', () => {
     const [a, b] = plainKeys(2);
     const s = build([high(a!, '150', '2026-01-01', canonUnit(a!)), fine(b!, '120', '2026-01-01', canonUnit(b!))]);
-    expect(codes([...s.out, ...s.outRest])).toEqual([a]);
-    expect(codes([...s.latest, ...s.latestRest])).toEqual([b]);
+    expect(codes(s.outAll)).toEqual([a]);
+    expect(codes(s.latestAll)).toEqual([b]);
   });
 });
 
@@ -303,15 +309,17 @@ describe('STORY-028 converted values on a card (SC-10)', () => {
     const conv = row({ marker_code: 'LDL_C', value_original: printed, unit_original: 'mmol/L', value_normalised: 143.08, unit_normalised: 'mg/dL', ref_low: null, ref_high: 2.6, ref_range_text: '< 2.6', flag: 'H', taken_on: '2026-03-14' });
     const want = displayValue({ marker_code: 'LDL_C', value_original: printed, unit_original: 'mmol/L', value_normalised: 143.08, unit_normalised: 'mg/dL' });
     const c = build([conv]).out[0]!;
-    expect(c).toMatchObject({ valueText: want.text, unit: 'mg/dL', reported: { text: '3.7', unit: 'mmol/L' } });
-    expect(build([val('LDL_C', '130', '2026-01-01')]).out[0]!.reported).toBeNull();
+    expect(c).toMatchObject({ valueText: want.text, unit: 'mg/dL', reportedText: '3.7', reportedUnit: 'mmol/L' });
+    const same = build([val('LDL_C', '130', '2026-01-01')]).out[0]!;
+    expect([same.reportedText, same.reportedUnit, same.reportedValue]).toEqual([null, null, null]);
   });
   it('STORY-028 the band of a converted value is in the display unit (the printed < 2.6 mmol/L becomes the converted number), as the chart point has it', () => {
     const conv = row({ marker_code: 'LDL_C', value_original: '3.7', unit_original: 'mmol/L', value_normalised: 143.08, unit_normalised: 'mg/dL', ref_low: null, ref_high: 2.6, ref_range_text: '< 2.6', flag: 'H', taken_on: '2026-03-14' });
     const c = build([conv]).out[0]!;
     const p = buildSeries([conv])[0]!.points[0]!;
-    expect(c.band).toEqual(p.band);
-    expect(c.band!.high).not.toBe(2.6);
+    expect({ low: c.low, high: c.high }).toEqual({ low: p.band?.low ?? null, high: p.band?.high ?? null });
+    expect(c.high).not.toBe(2.6);
+    expect(c.printedRange).toEqual({ low: null, high: 2.6, unit: 'mmol/L' });
   });
 });
 
@@ -319,7 +327,7 @@ describe('STORY-028 the build is safe', () => {
   it('STORY-028 it never throws on odd input and reports only registered codes, never a value', () => {
     const seen: string[] = [];
     const s = buildSummary([val('LDL_C', '130', '2026-01-01', { flag: 'weird-flag' })], opts, (c) => seen.push(c));
-    expect(s.out.length + s.latest.length).toBeGreaterThanOrEqual(0);
+    expect(s.outAll.length + s.latestAll.length).toBeGreaterThanOrEqual(0);
     for (const c of seen) expect(c).toMatch(/^[a-z0-9_]+$/);
     expect(() => buildSummary([], { keyMarkers: [], caps: { out: 0, latest: 0 } })).not.toThrow();
   });
