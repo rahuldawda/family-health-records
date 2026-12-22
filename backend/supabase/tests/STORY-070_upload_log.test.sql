@@ -50,7 +50,7 @@ select is((select count(*)::int from public.activity_log), (select n from _n1), 
 
 -- ---------- pages and values are part of the upload, not uploads of their own
 select is(pg_temp.as_try('00000000-0000-0000-0000-0000000000a1', $$insert into public.document_pages (document_id, page_no) values ('00000000-0000-0000-0000-00000000dd01', 1)$$), 'ok', 'STORY-070 AC1 a page is added to the new document');
-select is(pg_temp.as_try('00000000-0000-0000-0000-0000000000a1', $$insert into public.lab_values (id, document_id, profile_id, raw_text) values ('00000000-0000-0000-0000-0000000000ee', '00000000-0000-0000-0000-00000000dd01', '00000000-0000-0000-0000-0000000000c7', 'Synthetic')$$), 'ok', 'STORY-070 AC1 and a value');
+select is(pg_temp.as_try('00000000-0000-0000-0000-0000000000a1', $$insert into public.lab_values (id, document_id, profile_id, page_no, raw_text) values ('00000000-0000-0000-0000-0000000000ee', '00000000-0000-0000-0000-00000000dd01', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic')$$), 'ok', 'STORY-070 AC1 and a value');
 select is(pg_temp.entries('00000000-0000-0000-0000-00000000dd01'), 'upload|00000000-0000-0000-0000-0000000000a1|00000000-0000-0000-0000-0000000000b1|00000000-0000-0000-0000-0000000000c7|00000000-0000-0000-0000-00000000dd01|t', 'STORY-070 AC1 the document still has exactly its one upload entry');
 
 -- ---------- same transaction: a failing log write fails the upload

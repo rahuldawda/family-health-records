@@ -33,7 +33,7 @@ begin
     if p_table = 'lab_values' then
       -- a value goes only into the caller's own upload in progress (security review M3): the caller first starts a document for the profile
       insert into public.documents (profile_id, sha256, source_sha256, mime_type, size_bytes) values (v_profile, repeat('a', 64), repeat('b', 64), 'application/pdf', 5) returning id into v_doc;
-      execute format('insert into public.lab_values (profile_id, document_id, raw_text) values (%L, %L, ''synthetic'')', v_profile, v_doc);
+      execute format('insert into public.lab_values (profile_id, document_id, page_no, raw_text) values (%L, %L, 1, ''synthetic'')', v_profile, v_doc);
     else
       execute v_sql;
     end if;
@@ -152,6 +152,7 @@ update public.profiles set account_id = null where account_id = '00000000-0000-0
 delete from public.accounts where id = '00000000-0000-0000-0000-0000000000a4';
 select is((select uploaded_by from public.documents where id = '00000000-0000-0000-0000-0000000003c4'), null, 'STORY-057 edge: a deleted uploader leaves the document with a null uploader ("former member")');
 -- deleting a document: pages go with it, values stay without a source, the activity entry stays
+update public.lab_values set source_deleted = true, page_no = null where document_id = '00000000-0000-0000-0000-0000000003c7';
 delete from public.documents where id = '00000000-0000-0000-0000-0000000003c7';
 select is((select count(*)::int from public.document_pages where document_id = '00000000-0000-0000-0000-0000000003c7'), 0, 'ADR-003 deleting a document deletes its pages');
 select is((select count(*)::int from public.lab_values where profile_id = '00000000-0000-0000-0000-0000000000c7' and document_id is null and raw_text = 'synthetic row'), 1, 'REQ-032 a value outlives its document, with document_id null');
