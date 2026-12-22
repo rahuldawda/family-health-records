@@ -116,11 +116,12 @@ export function SummaryRegion(props: SummaryRegionProps) {
             <View style={{ marginRight: space[2] }}><SummaryGlyph name="cloud_off" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-offline-icon-cloud_off" /></View>
             <Body look={look}>{t('family.needsConnection')}</Body>
           </View>
-          <Body look={look}>{t('person.offlineHelp')}</Body>
-          <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />
+          {/* Calm offline says only "Needs a connection": no "try again" wording, and the summary reads again by itself when the connection returns */}
+          {look === 'calm' ? null : <Body look={look}>{t('person.offlineHelp')}</Body>}
+          {look === 'calm' ? null : <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />}
         </View>
       ) : null}
-      {v.kind === 'empty' ? <Body testID="summary-empty" look={look}>{t('summary.empty')}</Body> : null}
+      {v.kind === 'empty' ? <Body testID="summary-empty" look={look}>{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</Body> : null}
       {v.kind === 'empty_read' ? <Body testID="summary-empty-read" look={look}>{t('summary.emptyRead')}</Body> : null}
       {v.kind === 'waiting' ? (
         <View testID="summary-waiting" style={panel}>

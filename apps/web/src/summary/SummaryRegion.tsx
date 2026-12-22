@@ -77,13 +77,14 @@ export function SummaryRegion(props: SummaryRegionProps) {
         </div>
       ) : null}
       {v.kind === 'offline' ? (
+        // Calm offline says only "Needs a connection": the shell's own banner carries the rest, no "try again" wording is drawn, and the summary reads again by itself when the connection returns
         <div className="summary-state" data-testid="summary-offline">
           <p className="summary-note"><SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" /><strong>{t('family.needsConnection')}</strong></p>
-          <p>{t('person.offlineHelp')}</p>
-          <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={props.onRetry}>{t('common.tryAgain')}</button>
+          {look === 'calm' ? null : <p>{t('person.offlineHelp')}</p>}
+          {look === 'calm' ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={props.onRetry}>{t('common.tryAgain')}</button>}
         </div>
       ) : null}
-      {v.kind === 'empty' ? <p className="summary-note" data-testid="summary-empty">{t('summary.empty')}</p> : null}
+      {v.kind === 'empty' ? <p className="summary-note" data-testid="summary-empty">{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</p> : null}
       {v.kind === 'empty_read' ? <p className="summary-note" data-testid="summary-empty-read">{t('summary.emptyRead')}</p> : null}
       {v.kind === 'waiting' ? (
         <div className="summary-waiting" data-testid="summary-waiting">
