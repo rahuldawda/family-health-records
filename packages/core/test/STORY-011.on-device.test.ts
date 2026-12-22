@@ -4,8 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { suggestDocumentType } from '../src/extraction/doc-type.ts';
-import { matchPerson, suggestMetadata } from '../src/extraction/metadata.ts';
-import { isEmpty, person, reportText } from './helpers/report-text.ts';
+import { matchPerson, suggestForUpload, suggestMetadata } from '../src/extraction/metadata.ts';
+import { isEmpty, person, reportPages, reportText } from './helpers/report-text.ts';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const SRC = (f: string) => readFileSync(join(ROOT, 'packages/core/src/extraction', f), 'utf8');
@@ -38,7 +38,7 @@ describe('STORY-011 security 2.1 the suggesters are pure and on the device', () 
     for (const f of all) {
       const text = fxText(f);
       suggestDocumentType(text);
-      suggestMetadata([text], people, { today: '2026-12-22' });
+      suggestMetadata([text], people, undefined, '2026-12-22');
       matchPerson(f.patient, people);
     }
     expect(hits).toEqual([]);
@@ -100,28 +100,31 @@ describe('STORY-011 security 2.3 and 2.4 nothing is logged and an error carries 
     const lines = capture();
     const people = [person('profile-id-7f3a', 'Canary Zebra'), person('profile-id-9c1b', 'Canary Zebra'), person('profile-id-0d2e', 'Other Person')];
     const text = reportText({ patient: CANARY.replace('-', ' '), lab: 'Example Diagnostics Lab' });
-    suggestMetadata([text], people, { today: '2026-12-22' });
-    suggestMetadata([text], [people[0]!, people[2]!], { today: '2026-12-22' });
-    suggestMetadata([reportText({ patient: 'Nobody Known' })], people, { today: '2026-12-22' });
+    suggestMetadata([text], people, undefined, '2026-12-22');
+    suggestMetadata([text], [people[0]!, people[2]!], undefined, '2026-12-22');
+    suggestMetadata([reportText({ patient: 'Nobody Known' })], people, undefined, '2026-12-22');
+    suggestForUpload(reportPages({ patient: CANARY.replace('-', ' ') }), people, people.map((x) => x.id), '2026-12-22');
     suggestDocumentType(text);
     const out = lines.join('\n').toLowerCase();
     for (const s of ['canary', 'zebra', 'profile-id-7f3a', 'profile-id-9c1b', 'nobody known']) expect(out, s).not.toContain(s);
   });
 
-  it('STORY-011 2.4 a suggester input that throws when it is read gives "no suggestion"; the message is in no returned field, log line or console output', () => {
+  it('STORY-011 2.4 a page list or a pool that throws when it is read gives "no suggestion" from the one call of the upload screens; the message is in no returned field, log line or console output', () => {
     const lines = capture();
     const boom = () => { throw new Error('CANARY-ERR'); };
-    const pages = new Proxy(['x'], { get() { return boom(); }, has() { return boom(); }, ownKeys() { return boom(); } });
-    const pool = new Proxy([person('p-a', 'Test Patient A')], { get() { return boom(); }, has() { return boom(); }, ownKeys() { return boom(); } });
-    let a: ReturnType<typeof suggestMetadata> | undefined; let b: ReturnType<typeof suggestMetadata> | undefined;
-    expect(() => { a = suggestMetadata(pages as never, [person('p-a', 'Test Patient A')]); }).not.toThrow();
-    expect(() => { b = suggestMetadata([reportText()], pool as never); }).not.toThrow();
-    for (const r of [a, b]) {
+    const pages = new Proxy(reportPages(), { get: boom, has: boom, ownKeys: boom });
+    const pool = new Proxy([person('p-a', 'Test Patient A')], { get: boom, has: boom, ownKeys: boom });
+    let a: ReturnType<typeof suggestForUpload> | undefined; let b: ReturnType<typeof suggestForUpload> | undefined; let c: ReturnType<typeof suggestForUpload> | undefined;
+    expect(() => { a = suggestForUpload(pages as never, [person('p-a', 'Test Patient A')]); }).not.toThrow();
+    expect(() => { b = suggestForUpload(reportPages(), pool as never); }).not.toThrow();
+    expect(() => { c = suggestForUpload([null as never], [person('p-a', 'Test Patient A')]); }).not.toThrow();
+    for (const r of [a, b, c]) {
       expect(r, 'an answer, not undefined').toBeDefined();
-      expect(isEmpty(r!.personId), 'no person after a failure').toBe(true);
+      expect(isEmpty(r!.metadata.personId), 'no person after a failure').toBe(true);
       expect(JSON.stringify(r)).not.toContain('CANARY-ERR');
     }
-    expect(isEmpty(a!.date) && isEmpty(a!.lab) && isEmpty(a!.doctor) && isEmpty(a!.patientName), 'a page list that cannot be read gives no value at all').toBe(true);
+    expect(a!.type.type, 'a failure preselects nothing').toBeNull();
+    expect(isEmpty(a!.metadata.date) && isEmpty(a!.metadata.lab) && isEmpty(a!.metadata.doctor) && isEmpty(a!.metadata.patientName), 'a page list that cannot be read gives no value at all').toBe(true);
     expect(lines.join('\n')).not.toContain('CANARY-ERR');
   });
 

@@ -3,8 +3,11 @@
 // Failure messages name fixture id and kind only, never text or an expected-versus-received value (security 2.9). Synthetic data only; no path of the private folder.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { suggestDocumentType } from '../../src/extraction/doc-type.ts';
-import { targetOf, textRuns } from './metadata-harness.ts';
+import { suggestForUpload } from '../../src/extraction/metadata.ts';
+import { POOL, POOL_IDS, GOLDEN_TODAY, targetOf, textRuns } from './metadata-harness.ts';
 
+/** the type the upload screens get: the one call on the positioned text of the PDF engine */
+const productType = (r: { pages: Parameters<typeof suggestForUpload>[0] }) => suggestForUpload(r.pages, POOL, POOL_IDS, GOLDEN_TODAY).type.type;
 const NON_LAB = ['fx28', 'fx29', 'fx30', 'fx31', 'fx32', 'fx33', 'fx37'];
 
 describe('STORY-008 AC-2 golden: the suggested type on the digital fixtures', () => {
@@ -19,7 +22,7 @@ describe('STORY-008 AC-2 golden: the suggested type on the digital fixtures', ()
   it('STORY-008 AC-2 the suggested type equals expected.document.type on at least the typeAccuracy target', async () => {
     const runs = await textRuns();
     const wrong: string[] = [];
-    for (const r of runs) if (suggestDocumentType(r.text).type !== r.fx.expected.document.type) wrong.push(r.fx.id.slice(0, 4));
+    for (const r of runs) if (productType(r) !== r.fx.expected.document.type) wrong.push(r.fx.id.slice(0, 4));
     const accuracy = (runs.length - wrong.length) / runs.length;
     expect(accuracy, `typeAccuracy ${accuracy.toFixed(3)} of ${runs.length}; wrong: ${wrong.join(', ') || 'none'}`).toBeGreaterThanOrEqual(targetOf('typeAccuracy'));
   });
@@ -28,7 +31,7 @@ describe('STORY-008 AC-2 golden: the suggested type on the digital fixtures', ()
     const runs = await textRuns();
     for (const p of NON_LAB) {
       const r = runs.find((x) => x.fx.id.startsWith(p))!;
-      const got = suggestDocumentType(r.text);
+      const got = { type: productType(r) };
       expect(got.type === r.fx.expected.document.type, `${p}: the suggested type is the expected one`).toBe(true);
     }
   });

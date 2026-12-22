@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { suggestDocumentType } from '../../src/extraction/doc-type.ts';
-import { suggestMetadata } from '../../src/extraction/metadata.ts';
-import { GOLDEN_TODAY, POOL, textRuns } from './metadata-harness.ts';
+import { suggestForUpload, suggestMetadata } from '../../src/extraction/metadata.ts';
+import { GOLDEN_TODAY, POOL, POOL_IDS, textRuns } from './metadata-harness.ts';
 import { loadFixtures, ws } from './harness.ts';
 
 const captured: string[] = [];
@@ -23,14 +23,15 @@ beforeAll(async () => {
   vi.stubGlobal('WebSocket', class { constructor() { ioAttempts.push('WebSocket'); throw new Error('network I/O in the golden run'); } });
   for (const r of runs) {
     suggestDocumentType(r.text);
-    suggestMetadata(r.texts, POOL, { today: GOLDEN_TODAY });
+    suggestMetadata(r.texts, POOL, POOL_IDS, GOLDEN_TODAY);
+    suggestForUpload(r.pages, POOL, POOL_IDS, GOLDEN_TODAY);
     ran++;
   }
-  // the failure paths: an unreadable page, a page list that throws when read, a pool that throws; each message holds the canary
+  // the failure paths, through the one call of the upload screens (it never throws): an unreadable page, a page list that throws when read, a pool that throws; each message holds the canary
   const boom = () => { throw new Error(CANARY); };
-  suggestMetadata([null as never], POOL, { today: GOLDEN_TODAY });
-  suggestMetadata(new Proxy(['x'], { get: boom, has: boom, ownKeys: boom }) as never, POOL, { today: GOLDEN_TODAY });
-  suggestMetadata(['Patient Name: Test Patient A'], new Proxy([], { get: boom, has: boom, ownKeys: boom }) as never, { today: GOLDEN_TODAY });
+  suggestForUpload([null as never], POOL, POOL_IDS, GOLDEN_TODAY);
+  suggestForUpload(new Proxy(runs[0]!.pages, { get: boom, has: boom, ownKeys: boom }) as never, POOL, POOL_IDS, GOLDEN_TODAY);
+  suggestForUpload(runs[0]!.pages, new Proxy([], { get: boom, has: boom, ownKeys: boom }) as never, POOL_IDS, GOLDEN_TODAY);
   suggestDocumentType({ toString: boom, [Symbol.toPrimitive]: boom } as never);
 }, 120_000);
 afterAll(() => { for (const s of spies) s.mockRestore(); vi.unstubAllGlobals(); });

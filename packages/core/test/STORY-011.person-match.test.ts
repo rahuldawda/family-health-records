@@ -1,12 +1,12 @@
 // STORY-011 AC-4 (S5-A8) and security 2.1, 2.6: the name on the report is matched to ONE of the people the user may add reports for, on the device. A wrong or an ambiguous match gives no suggestion (a report filed
-// to the wrong person is the cost of a wrong yes). Contract (docs/testing/s5/S5-A8.md): packages/core/src/extraction/metadata.ts exports
-//   `matchPerson(reportName: string, people: { id: string; name: string; waiting?: boolean }[], opts?: { onlyId?: string | null }) => { profileId: string | null; unique: boolean }`
-//   `people` is the list UP-2 draws (UploadPersonScreen): the function itself leaves out a `waiting` child (reports cannot be added yet) and, when `onlyId` is set (a member), everyone but that person, BEFORE it matches.
+// to the wrong person is the cost of a wrong yes). Contract (the builders' signatures, packages/core/src/extraction/metadata.ts):
+//   `matchPerson(reportName: string, profiles: { id: string; name: string }[], allowedIds?: string[]) => { profileId: string | null; unique: boolean }`
+//   `allowedIds`, when given, filters the profiles BEFORE matching (the caller lists who the user may add for: a child still waiting for the owner is not in it, a member's list is their own id only).
 //   `profileId` is set only when exactly one allowed person matches; `unique` is true exactly then. The answer holds no name.
 import { describe, expect, it } from 'vitest';
 import { matchPerson } from '../src/extraction/metadata.ts';
 
-const P = (id: string, name: string, waiting = false) => ({ id, name, ...(waiting ? { waiting: true } : {}) });
+const P = (id: string, name: string) => ({ id, name });
 const PEOPLE = [P('p-parent', 'Fixture Parent'), P('p-child', 'Fixture Child'), P('p-ravi', 'Ravi Fixture')];
 
 describe('STORY-011 AC-4 the name on the report is matched to an allowed person', () => {
@@ -66,32 +66,37 @@ describe('STORY-011 AC-4 (OPEN-8) two allowed people could match: no suggestion,
 });
 
 describe('STORY-011 AC-4 only the people the user may add for are compared (security 2.6: the pool is filtered before matching)', () => {
-  it('STORY-011 AC-4 a name that matches a child still waiting for the owner is not suggested', () => {
-    const people = [P('p-me', 'Olive Owner'), P('p-kid', 'Kiran Kid', true)];
-    expect(matchPerson('Kiran Kid', people)).toEqual({ profileId: null, unique: false });
-    expect(matchPerson('Olive Owner', people)).toEqual({ profileId: 'p-me', unique: true });
+  it('STORY-011 AC-4 a name that matches a person outside the allowed ids (a child still waiting for the owner) is not suggested', () => {
+    const people = [P('p-me', 'Olive Owner'), P('p-kid', 'Kiran Kid')];
+    expect(matchPerson('Kiran Kid', people, ['p-me'])).toEqual({ profileId: null, unique: false });
+    expect(matchPerson('Olive Owner', people, ['p-me'])).toEqual({ profileId: 'p-me', unique: true });
   });
 
-  it('STORY-011 AC-4 a member (onlyId) is compared with their own profile only: the report naming another person gives no suggestion', () => {
+  it('STORY-011 AC-4 a member is compared with their own profile only: the report naming another person gives no suggestion', () => {
     const people = [P('p-me', 'Bhanu Brother'), ...PEOPLE];
-    expect(matchPerson('Fixture Parent', people, { onlyId: 'p-me' })).toEqual({ profileId: null, unique: false });
-    expect(matchPerson('Bhanu Brother', people, { onlyId: 'p-me' })).toEqual({ profileId: 'p-me', unique: true });
+    expect(matchPerson('Fixture Parent', people, ['p-me'])).toEqual({ profileId: null, unique: false });
+    expect(matchPerson('Bhanu Brother', people, ['p-me'])).toEqual({ profileId: 'p-me', unique: true });
   });
 
   it('STORY-011 AC-4 the filter runs first: a hidden person who shares the name with an allowed one does not make the match ambiguous, and one who would have won is not returned', () => {
-    // the owner and a waiting child both named Kiran Kid: only the allowed one counts, so the match is unique
-    expect(matchPerson('Kiran Kid', [P('p-kid-w', 'Kiran Kid', true), P('p-kid', 'Kiran Kid')])).toEqual({ profileId: 'p-kid', unique: true });
-    // a member who is Kiran's namesake: the unfiltered list has two, the member's pool has one
-    expect(matchPerson('Kiran Kid', [P('p-a', 'Kiran Kid'), P('p-b', 'Kiran Kid')], { onlyId: 'p-b' })).toEqual({ profileId: 'p-b', unique: true });
-    expect(matchPerson('Kiran Kid', [P('p-a', 'Kiran Kid'), P('p-b', 'Kiran Kid')], { onlyId: 'p-b' }).profileId).not.toBe('p-a');
+    expect(matchPerson('Kiran Kid', [P('p-kid-w', 'Kiran Kid'), P('p-kid', 'Kiran Kid')], ['p-kid'])).toEqual({ profileId: 'p-kid', unique: true });
+    expect(matchPerson('Kiran Kid', [P('p-a', 'Kiran Kid'), P('p-b', 'Kiran Kid')], ['p-b'])).toEqual({ profileId: 'p-b', unique: true });
+    expect(matchPerson('Kiran Kid', [P('p-a', 'Kiran Kid'), P('p-b', 'Kiran Kid')], ['p-b']).profileId).not.toBe('p-a');
   });
 
-  it('STORY-011 AC-4 the unfiltered list with the allowed ids gives the same answer as the filtered list', () => {
-    const all = [P('p-me', 'Bhanu Brother'), P('p-x', 'Fixture Parent'), P('p-w', 'Kiran Kid', true), P('p-y', 'Ravi Fixture')];
+  it('STORY-011 AC-4 the unfiltered list with the allowed ids gives the same answer as the filtered list, for every name in it', () => {
+    const all = [P('p-me', 'Bhanu Brother'), P('p-x', 'Fixture Parent'), P('p-w', 'Kiran Kid'), P('p-y', 'Ravi Fixture')];
     const filtered = all.filter((x) => x.id === 'p-me');
-    for (const name of ['Bhanu Brother', 'Fixture Parent', 'Kiran Kid', 'Ravi Fixture']) {
-      expect(matchPerson(name, all, { onlyId: 'p-me' }), name).toEqual(matchPerson(name, filtered));
-    }
+    for (const name of ['Bhanu Brother', 'Fixture Parent', 'Kiran Kid', 'Ravi Fixture']) expect(matchPerson(name, all, ['p-me']), name).toEqual(matchPerson(name, filtered));
+  });
+
+  it('STORY-011 AC-4 an empty list of allowed ids means nobody is allowed: no suggestion; leaving the argument out compares everyone given', () => {
+    expect(matchPerson('Fixture Parent', PEOPLE, [])).toEqual({ profileId: null, unique: false });
+    expect(matchPerson('Fixture Parent', PEOPLE).profileId).toBe('p-parent');
+  });
+
+  it('STORY-011 AC-4 an allowed id that is not among the profiles changes nothing', () => {
+    expect(matchPerson('Fixture Parent', PEOPLE, ['p-parent', 'p-unknown'])).toEqual({ profileId: 'p-parent', unique: true });
   });
 });
 

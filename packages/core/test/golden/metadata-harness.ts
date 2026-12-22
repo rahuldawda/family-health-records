@@ -1,18 +1,18 @@
-// Golden support for S5-A8 (qa-lead, new file: harness.ts is protected and is used, not changed). The page text exactly as the product reads it (the items of a page joined by one space, as
-// apps/web/src/engines/inspector.worker.ts does), the field comparison rules, and the accuracy floors of golden.config.json for the type and the metadata suggesters.
+// Golden support for S5-A8 (qa-lead, new file: harness.ts is protected and is used, not changed). The positioned text of each page as the PDF engine reports it, and the page text exactly as the product
+// makes it from that (`pageTextsOf` of packages/core: lines, items grouped by height, one function for web and Android), the field comparison rules, and the accuracy floors of golden.config.json for the type and the metadata suggesters.
 // Synthetic fixtures only (fixtures/reports); no path or variable of the private folder anywhere in the golden tests of STORY-008 and STORY-011 (security 2.9).
 import { readFileSync } from 'node:fs';
+import { pageTextsOf } from '../../src/extraction/metadata.ts';
 import type { PositionedText } from '../../src/extraction/parse.ts';
 import { digitalFixtures, textLayer, ws, type Fixture } from './harness.ts';
 
-export const pageTextsOf = (pages: PositionedText[]): string[] => pages.map((p) => p.items.map((i) => i.text).join(' ').replace(/\s+/g, ' ').trim());
-export interface TextRun { fx: Fixture; texts: string[]; text: string }
+export interface TextRun { fx: Fixture; pages: PositionedText[]; texts: string[]; text: string }
 let cache: Promise<TextRun[]> | null = null;
-/** Every digital fixture with its page texts, read once per test file. */
+/** Every digital fixture with its positioned text and its page texts, read once per test file. */
 export function textRuns(): Promise<TextRun[]> {
   cache ??= (async () => {
     const runs: TextRun[] = [];
-    for (const fx of digitalFixtures()) { const texts = pageTextsOf(await textLayer(fx)); runs.push({ fx, texts, text: texts.join(' ') }); }
+    for (const fx of digitalFixtures()) { const pages = await textLayer(fx); const texts = pageTextsOf(pages); runs.push({ fx, pages, texts, text: texts.join('\n') }); }
     return runs;
   })();
   return cache;
@@ -20,6 +20,7 @@ export function textRuns(): Promise<TextRun[]> {
 
 // ---------- the allowed people of the golden run: the synthetic patients of the fixtures, and one more
 export const POOL = [{ id: 'profile-a', name: 'Test Patient A' }, { id: 'profile-b', name: 'Test Patient B' }, { id: 'profile-o', name: 'Olive Owner' }];
+export const POOL_IDS = POOL.map((p) => p.id);
 export const poolIdOf = (patientName: string): string | null => POOL.find((p) => p.name.toLowerCase() === ws(patientName).toLowerCase())?.id ?? null;
 /** the date the golden run treats as today: after every fixture date, so a "future date" rule never hides a fixture's date */
 export const GOLDEN_TODAY = '2026-12-22';

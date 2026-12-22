@@ -1,9 +1,8 @@
 // STORY-008 AC-2 (S5-A8), the unit half: what the type suggester answers for typical text of each type, for text with nothing typical (a forced guess is a bug), at the threshold and one step either side
 // of it, and when it fails (no preselection, never a throw). The golden half over the fixtures is golden/STORY-008.type-suggestion.test.ts.
-// Contract (docs/testing/s5/S5-A8.md): `suggestDocumentType(text: string, config?: { threshold?: number }) => { type: DocumentTypeKey | null; suggested: boolean; score: number }`.
-//   - a type is suggested when its score is AT OR ABOVE the threshold; then `suggested` is true.
-//   - below it the answer is `{ type: 'other', suggested: false }`; a failure is `{ type: null, suggested: false }` and never throws.
-//   - `score` is the best type's score (a number, 0 for no evidence); the threshold comes from thresholds.json (no numeric threshold literal in src, STORY-013 AC-7 style) and `config.threshold` overrides it.
+// Contract (the builders' signatures, packages/core/src/extraction/doc-type.ts): `suggestDocumentType(text: string, config?: { minScore: number }) => { type: DocumentTypeKey | null; suggested: boolean }`.
+//   - when nothing scores at or above the minimum the answer is `{ type: 'other', suggested: false }`; a failure is `{ type: null, suggested: false }` and never throws.
+//   - the minimum comes from the shipped config (no numeric threshold literal in src, STORY-013 AC-7 style) and `config.minScore` overrides it. The answer carries no score, so the boundary is found by search.
 // The texts below are invented, in the layout of the synthetic fixtures (items joined by one space, as the page text of the product is).
 import { describe, expect, it } from 'vitest';
 import { DOCUMENT_TYPES, suggestDocumentType } from '../src/extraction/doc-type.ts';
@@ -66,26 +65,34 @@ describe('STORY-008 AC-2 when nothing is typical the suggestion is "other", neve
   });
 });
 
+/** The largest minScore at which the text is still suggested (bisection): the text's own score, found from the outside. */
+function boundary(text: string): number {
+  let lo = 0; let hi = 1e6;
+  expect(suggestDocumentType(text, { minScore: lo }).suggested, 'a minimum of 0 suggests a typical text').toBe(true);
+  expect(suggestDocumentType(text, { minScore: hi }).suggested, 'a huge minimum suggests nothing').toBe(false);
+  for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (suggestDocumentType(text, { minScore: mid }).suggested) lo = mid; else hi = mid; }
+  return lo;
+}
 describe('STORY-008 AC-2 the threshold is the config\'s, not a number in the code', () => {
-  it('STORY-008 AC-2 a score exactly at the threshold is suggested, one step below is "other" (two different thresholds, taken from the score the text really has)', () => {
-    const base = suggestDocumentType(TEXT.lab_report!, { threshold: 0 });
-    expect(base.type).toBe('lab_report');
-    expect(typeof base.score).toBe('number');
-    expect(base.score).toBeGreaterThan(0);
-    const at = suggestDocumentType(TEXT.lab_report!, { threshold: base.score });
-    expect(at).toMatchObject({ type: 'lab_report', suggested: true });
-    const above = suggestDocumentType(TEXT.lab_report!, { threshold: base.score + 1e-6 });
-    expect(above).toMatchObject({ type: 'other', suggested: false });
-    const below = suggestDocumentType(TEXT.lab_report!, { threshold: base.score - 1e-6 });
-    expect(below).toMatchObject({ type: 'lab_report', suggested: true });
-    // a second text, a second score: the boundary moves with the text, so it is not a constant of the code
-    const bill = suggestDocumentType(TEXT.bill!, { threshold: 0 });
-    expect(suggestDocumentType(TEXT.bill!, { threshold: bill.score })).toMatchObject({ type: 'bill', suggested: true });
-    expect(suggestDocumentType(TEXT.bill!, { threshold: bill.score + 1e-6 })).toMatchObject({ type: 'other', suggested: false });
+  it('STORY-008 AC-2 raising the minimum turns a suggestion into "other" at one point and never back: a step either side of the text\'s own score behaves as the config says', () => {
+    for (const type of ['lab_report', 'bill', 'vaccination']) {
+      const b = boundary(TEXT[type]!);
+      expect(b, `${type}: a positive boundary`).toBeGreaterThan(0);
+      expect(suggestDocumentType(TEXT[type]!, { minScore: b * 0.999 })).toEqual({ type, suggested: true });
+      expect(suggestDocumentType(TEXT[type]!, { minScore: b * 1.001 + 1e-9 })).toEqual({ type: 'other', suggested: false });
+      let was = true;
+      for (let k = 0; k <= 40; k++) { const now = suggestDocumentType(TEXT[type]!, { minScore: (b * 2 * k) / 40 }).suggested; expect(was && !now || was === now, `${type}: monotone at step ${k}`).toBe(true); was = now; }
+    }
   });
-  it('STORY-008 AC-2 a very high threshold turns every typical text into "other", and a threshold of 0 never throws on the letter', () => {
-    for (const [type, text] of Object.entries(TEXT)) expect(suggestDocumentType(text, { threshold: 1e9 }), type).toMatchObject({ type: 'other', suggested: false });
-    expect(() => suggestDocumentType(LETTER, { threshold: 0 })).not.toThrow();
+  it('STORY-008 AC-2 the boundary is a property of the text, not a constant of the code: different texts have at least two different boundaries', () => {
+    const bs = Object.keys(TEXT).map((k) => boundary(TEXT[k]!));
+    expect(new Set(bs.map((x) => x.toFixed(6))).size).toBeGreaterThanOrEqual(2);
+  });
+  it('STORY-008 AC-2 a very high minimum turns every typical text into "other" with the flag off (never null: that is a failure)', () => {
+    for (const [type, text] of Object.entries(TEXT)) expect(suggestDocumentType(text, { minScore: 1e9 }), type).toEqual({ type: 'other', suggested: false });
+  });
+  it('STORY-008 AC-2 a minimum of 0 never throws on the letter and the empty text, and the answer is a known type', () => {
+    for (const t of [LETTER, '']) { expect(() => suggestDocumentType(t, { minScore: 0 })).not.toThrow(); expect(DOCUMENT_TYPES.map((x) => x.key as string)).toContain(suggestDocumentType(t, { minScore: 0 }).type); }
   });
 });
 
@@ -102,10 +109,10 @@ describe('STORY-008 AC-2 a failure is "no suggestion", not an error', () => {
     expect(r).toMatchObject({ type: null, suggested: false });
     expect(JSON.stringify(r)).not.toContain('CANARY-ERR');
   });
-  it('STORY-008 AC-2 (security 2.8) the answer carries no text of the page: its keys are the type, the flag and the score only', () => {
+  it('STORY-008 AC-2 (security 2.8) the answer carries no text of the page: its keys are the type and the flag only', () => {
     for (const text of [...Object.values(TEXT), LETTER, '']) {
       const r = suggestDocumentType(text) as unknown as Record<string, unknown>;
-      expect(Object.keys(r).sort()).toEqual(['score', 'suggested', 'type']);
+      expect(Object.keys(r).sort()).toEqual(['suggested', 'type']);
       const out = JSON.stringify(r);
       for (const piece of ['Test Patient', 'Example', 'Sample Road', 'Cholesterol']) expect(out).not.toContain(piece);
     }

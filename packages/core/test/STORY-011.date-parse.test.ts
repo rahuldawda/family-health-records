@@ -1,8 +1,8 @@
 // STORY-011 AC-2 and AC-3 (S5-A8): reading a date off a report. Day first (5/3/2019 is the 5th of March), no library rollover (31 February is not 3 March), a date-only string that no time zone can move, and
 // the choice between the collection, the reporting and the printing date. The golden half on the real PDFs is golden/STORY-011.metadata.test.ts (fx38 prints all three).
-// Contract (docs/testing/s5/S5-A8.md): packages/core/src/extraction/metadata.ts exports
+// Contract (the builders' signatures, packages/core/src/extraction/metadata.ts):
 //   `parseDate(text: string): string | null`  the first date written in the text, as 'YYYY-MM-DD'; null when there is none or it does not exist (never a Date, never a rollover);
-//   `suggestReportDate(text: string, opts?: { today?: string }): string | null`  'YYYY-MM-DD' or null; `today` ('YYYY-MM-DD') stands in for the clock in tests; a date after today is not suggested (OPEN-6).
+//   `suggestReportDate(pageTexts: string[], today?: string): string | null`  'YYYY-MM-DD' or null; `today` ('YYYY-MM-DD') stands in for the clock in tests; a date after today is not suggested (OPEN-6).
 // Rule of A-Q12 as the story words it: the date the sample was collected; else the reporting date; never the printing date alone; never a date of birth.
 // The whole file also runs in three time zones (below, in child processes), because a Date object would move the day.
 import { execFileSync } from 'node:child_process';
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { parseDate, suggestReportDate } from '../src/extraction/metadata.ts';
 
 const TODAY = '2026-12-22';
-const S = (t: string) => suggestReportDate(t, { today: TODAY });
+const S = (t: string) => suggestReportDate([t], TODAY);
 
 describe('STORY-011 AC-2 a date is read day first and checked against the calendar', () => {
   it.each([
@@ -106,6 +106,12 @@ describe('STORY-011 AC-3 the collection date, else the reporting date, never the
     expect(S('Sample Collected: 31-02-2026')).toBeNull();
     expect(S('Sample Collected: 31-02-2026 Reported: 09-07-2026')).toBe('2026-07-09');
   });
+  it('STORY-011 AC-3 the report is read as lines and as pages: labels on separate lines, and a collection date on a later page than the reporting date', () => {
+    expect(S('Sample Collected: 08-07-2026\nReported: 09-07-2026\nPrinted: 12-07-2026')).toBe('2026-07-08');
+    expect(suggestReportDate(['Reported: 09-07-2026 Printed: 12-07-2026', 'Sample Collected: 08-07-2026'], TODAY)).toBe('2026-07-08');
+    expect(suggestReportDate(['Page 1 of 2', 'Reported: 09-07-2026'], TODAY)).toBe('2026-07-09');
+    expect(suggestReportDate([], TODAY)).toBeNull();
+  });
   it('STORY-011 AC-3 no date at all gives null', () => {
     expect(S('Total Cholesterol 212 mg/dL')).toBeNull();
     expect(S('')).toBeNull();
@@ -116,19 +122,19 @@ describe('STORY-011 AC-3 the collection date, else the reporting date, never the
     expect(S('Sample Collected: 22-12-2026')).toBe('2026-12-22');
     expect(S('Sample Collected: 21-12-2026')).toBe('2026-12-21');
     // with the real clock: a date far in the future is empty whatever day the test runs
-    expect(suggestReportDate('Sample Collected: 01-01-2999')).toBeNull();
+    expect(suggestReportDate(['Sample Collected: 01-01-2999'])).toBeNull();
   });
   it('STORY-011 AC-3 input that is not text gives null and does not throw', () => {
-    for (const bad of [null, undefined, 7, {}] as unknown[]) { expect(() => suggestReportDate(bad as never)).not.toThrow(); expect(suggestReportDate(bad as never)).toBeNull(); }
+    for (const bad of [null, undefined, 7, {}, [null], [7]] as unknown[]) { expect(() => suggestReportDate(bad as never, TODAY)).not.toThrow(); expect(suggestReportDate(bad as never, TODAY)).toBeNull(); }
   });
 });
 
 describe('STORY-011 AC-2 the same text gives the same strings in three time zones', () => {
   const CASES = ['05/03/2019', '05-Mar-2019', '5 March 2019', '2019-03-05', '29/02/2020', '31/12/2019', '01/01/2020', '13/13/2019', '31/02/2019'];
   const SUGGEST = ['Sample Collected: 08-07-2026 Reported: 09-07-2026 Printed: 12-07-2026', 'Reported: 31-12-2025', 'Sample Date: 01-01-2026', 'Printed: 12-07-2026'];
-  const inProcess = JSON.stringify({ parse: CASES.map((c) => parseDate(c)), suggest: SUGGEST.map((c) => suggestReportDate(c, { today: TODAY })) });
+  const inProcess = JSON.stringify({ parse: CASES.map((c) => parseDate(c)), suggest: SUGGEST.map((c) => suggestReportDate([c], TODAY)) });
   const module = pathToFileURL(resolve(import.meta.dirname, '../src/extraction/metadata.ts')).href;
-  const script = `import { parseDate, suggestReportDate } from ${JSON.stringify(module)}; const C = ${JSON.stringify(CASES)}; const S = ${JSON.stringify(SUGGEST)}; process.stdout.write(JSON.stringify({ parse: C.map((c) => parseDate(c)), suggest: S.map((c) => suggestReportDate(c, { today: ${JSON.stringify(TODAY)} })) }));`;
+  const script = `import { parseDate, suggestReportDate } from ${JSON.stringify(module)}; const C = ${JSON.stringify(CASES)}; const S = ${JSON.stringify(SUGGEST)}; process.stdout.write(JSON.stringify({ parse: C.map((c) => parseDate(c)), suggest: S.map((c) => suggestReportDate([c], ${JSON.stringify(TODAY)})) }));`;
   it.each(['America/Los_Angeles', 'Pacific/Auckland', 'Asia/Kolkata', 'Pacific/Kiritimati', 'UTC'])('STORY-011 AC-2 under TZ=%s every date comes out as the same string', (tz) => {
     const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, TZ: tz }, encoding: 'utf8' });
     expect(out).toBe(inProcess);

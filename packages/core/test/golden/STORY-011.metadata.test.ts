@@ -4,15 +4,16 @@
 // Failure messages are lists of "<fixture id> <field> <wrong|missing>": never a value, never report text (security 2.9). Synthetic data only; no path or variable of the private folder.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { suggestMetadata } from '../../src/extraction/metadata.ts';
-import { GOLDEN_TODAY, POOL, poolIdOf, precision, recall, score, targetOf, textRuns, type Field, type Metric, type TextRun } from './metadata-harness.ts';
+import { suggestForUpload, suggestMetadata } from '../../src/extraction/metadata.ts';
+import { GOLDEN_TODAY, POOL, POOL_IDS, poolIdOf, precision, recall, score, targetOf, textRuns, type Field, type Metric, type TextRun } from './metadata-harness.ts';
 
-type Suggested = ReturnType<typeof suggestMetadata>;
+type Suggested = ReturnType<typeof suggestForUpload>['metadata'];
 let runs: TextRun[] = [];
 let got: Map<string, Suggested> = new Map();
 beforeAll(async () => {
   runs = await textRuns();
-  got = new Map(runs.map((r) => [r.fx.id, suggestMetadata(r.texts, POOL, { today: GOLDEN_TODAY })]));
+  // the one call of the upload screens, on the positioned text of the PDF engine
+  got = new Map(runs.map((r) => [r.fx.id, suggestForUpload(r.pages, POOL, POOL_IDS, GOLDEN_TODAY).metadata]));
 }, 120_000);
 
 const rowsFor = (field: Field) => runs.map((r) => {
@@ -71,10 +72,10 @@ describe('STORY-011 AC-3 golden: the date on a real report that prints three of 
     const dates = (r.fx.expected.document as unknown as { dates: { reporting: string } }).dates;
     const dd = (iso: string) => iso.split('-').reverse().join('-');
     const withoutCollected = r.texts.map((t) => t.replace(/Sample Collected:\s*\d{2}-\d{2}-\d{4}/, ''));
-    expect(suggestMetadata(withoutCollected, POOL, { today: GOLDEN_TODAY }).date).toBe(dates.reporting);
+    expect(suggestMetadata(withoutCollected, POOL, POOL_IDS, GOLDEN_TODAY).date).toBe(dates.reporting);
     expect(withoutCollected.join(' ')).toContain(dd(dates.reporting));
     const printedOnly = r.texts.map((t) => t.replace(/Sample Collected:\s*\d{2}-\d{2}-\d{4}/, '').replace(/Reported:\s*\d{2}-\d{2}-\d{4}/, ''));
-    expect((suggestMetadata(printedOnly, POOL, { today: GOLDEN_TODAY }).date ?? '') === '', 'a printing date alone is not suggested').toBe(true);
+    expect((suggestMetadata(printedOnly, POOL, POOL_IDS, GOLDEN_TODAY).date ?? '') === '', 'a printing date alone is not suggested').toBe(true);
   });
 });
 
@@ -93,10 +94,11 @@ describe('STORY-011 AC-4 golden: the person is the allowed profile that bears th
   });
   it('STORY-011 AC-4 with no allowed person named like the report (the pool lacks Test Patient A) no person is suggested on any fixture', () => {
     const pool = POOL.filter((p) => p.name !== 'Test Patient A');
+    const ids = pool.map((p) => p.id);
     const hit: string[] = [];
     for (const r of runs) {
       if (r.fx.expected.document.patient_name !== 'Test Patient A') continue;
-      if (suggestMetadata(r.texts, pool, { today: GOLDEN_TODAY }).personId) hit.push(r.fx.id.slice(0, 4));
+      if (suggestMetadata(r.texts, pool, ids, GOLDEN_TODAY).personId) hit.push(r.fx.id.slice(0, 4));
     }
     expect(hit).toEqual([]);
   });
