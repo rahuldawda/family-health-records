@@ -23,6 +23,6 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   printf '### Edge Functions server log\n\n`WorkerAlreadyRetired`: %s lines, `early termination`: %s lines (of %s).\n\n' "${retired}" "${early}" "${total}" >> "${GITHUB_STEP_SUMMARY}"
 fi
 if [ "${retired}" -gt 0 ] || [ "${early}" -gt 0 ]; then
-  echo "::error title=Edge runtime workers terminated::WorkerAlreadyRetired=${retired} early-termination=${early} in the functions server log (an isolate was cut short, usually a runner stall); the failure is probably infrastructure"
+  echo "::error title=Edge runtime workers terminated::WorkerAlreadyRetired=${retired} early-termination=${early} in the functions server log (a worker was retired or ran out of wall-clock time. With the per_worker policy that happened to every worker on every job, so counts of 30 to 50 meant nothing; since 22 Dec 2026 the policy is oneshot and a line here means one request really did run out of time or the runner stalled: look at the first line and its neighbours before calling it infrastructure)"
 fi
 exit 0
