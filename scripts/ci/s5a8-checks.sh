@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# S5-A8 (STORY-008 AC-1 to AC-3, STORY-011 AC-5 to AC-7): the Android suggestion flows in the `android` job. Sourced by run-maestro.sh after s5a7-checks.sh (defines a function only; it uses the helpers of
+# s5a7-checks.sh: a7_run, a7_step, a7_adb_shim, a7_maestro_shim, and run-maestro.sh's dump_diagnostics, APP_ID and MAESTRO_OUT). The protected driver e2e/mobile/STORY-011-suggestions.sh seeds, pushes the
+# fixtures, runs STORY-008-document-type and the STORY-011-* flows (cancel, confirm, date error, name banner and change, empty, offline, font scale 1.3 and 2.0, Calm, a photo) and reads the database after
+# each. It is run as it is: only the harness around it is here. Every call is bounded and named before it runs (docs/CI.md, "A failed flow must fail fast").
+
+s5a8_checks() {
+  local failed="" ashim mshim
+  if [ ! -f e2e/mobile/STORY-011-suggestions.sh ] || [ ! -f apps/mobile/src/upload/ReviewParts.tsx ]; then
+    echo "::notice title=S5-A8 flows skipped::e2e/mobile/STORY-011-suggestions.sh or apps/mobile/src/upload/ReviewParts.tsx is not in this tree; nothing to run."
+    return 0
+  fi
+  export FLOW_TIMEOUT=240
+  ashim="$(a7_adb_shim)"; mshim="$(a7_maestro_shim)"
+  export MAESTRO_OUT APP_ID FHR_REPO_ROOT="$(pwd)"
+  rm -f "${MAESTRO_OUT}/a7-driver-failed.txt"
+  export PSQL="timeout 60 psql ${SUPABASE_DB_URL}" # the driver runs `$PSQL -c ...` unquoted: every database call has a limit
+  echo "--- STORY-011-suggestions.sh (STORY-008 document type, STORY-011 suggestions: cancel, confirm, date error, name banner and change, empty, offline, font scale 1.3 and 2.0, Calm, photo)"
+  PATH="${ashim}:${mshim}:${PATH}" a7_run "${A8_SCRIPT_TIMEOUT:-1500}" "STORY-011-suggestions.sh (all suggestion flows)" bash e2e/mobile/STORY-011-suggestions.sh || failed="${failed} suggestions-script"
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
+    while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
+  fi
+  export FLOW_TIMEOUT=120
+  bash scripts/ci/timing.sh mark "S5-A8 suggestion flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-A8 checks failed::${failed}"
+    return 1
+  fi
+}
