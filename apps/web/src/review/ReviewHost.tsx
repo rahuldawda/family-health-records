@@ -51,7 +51,7 @@ function ReviewBody(p: ReviewHostProps) {
   const personId = target.personId ?? (p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null);
   const people = pc ? choosablePeople(pc.people) : [];
   const person = people.find((x) => x.id === personId);
-  const personName = person && people.length > 1 ? person.name : null;
+  const personName = person ? person.name : null;
   const forName = person?.name ?? '';
   const wide = p.look === 'standard' && win >= 1280;
   const calm = p.look === 'calm';

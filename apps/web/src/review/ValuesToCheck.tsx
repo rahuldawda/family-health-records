@@ -55,7 +55,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
               <thead><tr><th scope="col">{t('review.listReport')}</th><th scope="col">{t('review.listChecked')}</th></tr></thead>
               <tbody>
                 {q.reports.map((r) => (
-                  <tr key={r.documentId}><td><a href="/values-to-check" className="link review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); p.store.start(r.documentId); }}>{reportTitle(t, r.date)}</a></td><td>{checkedLine(t, r)}</td></tr>
+                  <tr key={r.documentId}><td><a href="/values-to-check" className="link review-row" data-testid={`review-report-${r.documentId}`} onClick={(e) => { e.preventDefault(); p.store.start(r.documentId); }}>{reportTitle(t, r.date)}<span className="review-sr">{checkedLine(t, r)}</span></a></td><td aria-hidden="true">{checkedLine(t, r)}</td></tr>
                 ))}
               </tbody>
             </table>
