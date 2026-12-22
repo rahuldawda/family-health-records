@@ -10,6 +10,10 @@ export type SummaryReadResult =
   | { ok: false; code: 'offline' | 'failed' | 'forbidden' };
 export type SummaryRead = (personId: string) => Promise<SummaryReadResult>;
 
+/** Rows per page, and the most rows one count may read (a family of 15 holds far fewer). */
+export const COUNT_PAGE = 1000;
+const PAGE = COUNT_PAGE;
+const MAX_ROWS = 100 * PAGE;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 export function createSummaryApi(o: BackendOptions) {
@@ -18,13 +22,23 @@ export function createSummaryApi(o: BackendOptions) {
   const base = o.url.slice(0, end);
   const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const chart = createChartApi(o);
-  /** The profile ids of the rows a query matches (RLS decides what the caller may see). Null: could not be read; 0 status: offline. */
+  /** The profile ids of the rows a query matches (RLS decides what the caller may see), read in pages of PAGE rows with the Range header (the address stays the same), because PostgREST stops
+   *  one answer at its max-rows (1000 by default) and a count read from a cut answer would be wrong. Null: could not be read; status 0: offline. */
   async function ids(query: string, accessToken: string): Promise<{ ids: string[] | null; status: number }> {
+    const out: string[] = [];
     try {
-      const res = await doFetch(`${base}/rest/v1/${query}`, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` } });
-      let json: unknown = null;
-      try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
-      return { ids: res.ok && Array.isArray(json) ? json.filter(isRecord).map((x) => (typeof x.profile_id === 'string' ? x.profile_id : '')) : null, status: res.status };
+      for (let from = 0; from < MAX_ROWS; from += PAGE) {
+        const res = await doFetch(`${base}/rest/v1/${query}`, {
+          method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer',
+          headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}`, 'range-unit': 'items', range: `${from}-${from + PAGE - 1}` },
+        });
+        let json: unknown = null;
+        try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+        if (!res.ok || !Array.isArray(json)) return { ids: null, status: res.status };
+        for (const x of json) if (isRecord(x)) out.push(typeof x.profile_id === 'string' ? x.profile_id : '');
+        if (json.length < PAGE) return { ids: out, status: res.status };
+      }
+      return { ids: null, status: 500 }; // more rows than MAX_ROWS: no count is better than a wrong one
     } catch {
       return { ids: null, status: 0 };
     }
