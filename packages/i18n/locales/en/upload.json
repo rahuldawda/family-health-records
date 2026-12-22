@@ -117,9 +117,21 @@
       "choose": "Choose date",
       "change": "Change",
       "done": "Done",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "hintPhone": "For example 5.3.2019"
     },
     "entryOffline": "Needs a connection. Try again when you are online.",
-    "personOnlyOwner": "Only the owner or a caregiver can add reports for {{name}}."
+    "personOnlyOwner": "Only the owner or a caregiver can add reports for {{name}}.",
+    "typeIcon": {
+      "lab_report": "⚗",
+      "prescription": "℞",
+      "imaging_report": "◎",
+      "discharge_summary": "⇥",
+      "consultation_note": "✎",
+      "vaccination": "✚",
+      "bill": "₹",
+      "insurance_policy": "⛨",
+      "other": "…"
+    }
   }
 }

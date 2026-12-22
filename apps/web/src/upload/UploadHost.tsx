@@ -72,9 +72,9 @@ export function UploadHost(p: UploadHostProps) {
 
   const back = useCallback(() => {
     // Cancel and Done: back to where the flow started, with focus on its button
-    cancelled.current = true; stopEngines(); setPhase({ k: 'closed' }); setChosen(null);
+    cancelled.current = true; stopEngines(); ports.forget(); setPhase({ k: 'closed' }); setChosen(null);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="add-report"]')?.focus());
-  }, []);
+  }, [ports]);
 
   const picked = (file: File) => {
     const v = validateFile({ type: file.type });
@@ -111,7 +111,7 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const canAdd = fam !== null && fam.role !== 'viewer';
-  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
+  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou && !x.withdrawn), ...fam.people.filter((x) => !x.isYou && !x.withdrawn)] : []), [fam]);
   const calm = p.look === 'calm';
   // only the people the user may add for are compared with the name on a report: not a waiting child, and for a member only themselves
   const allowed = people.filter((x) => !x.waiting && (fam?.role !== 'member' || x.id === fam.ownProfileId)).map((x) => ({ id: x.id, name: x.name }));

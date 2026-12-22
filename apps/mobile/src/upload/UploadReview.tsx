@@ -11,7 +11,7 @@ import { focusNode } from './focus.ts';
 import { sizePair, type SizeText } from './sizes.ts';
 import { Banner, Body, Button, Chip, Heading, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { CalmDateSheet, FText, PeopleSheet, ReviewField, TypeRows, TypeSheet, useDateError, useTypeWord } from './ReviewParts.tsx';
-import { bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
+import { mayAddFor, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
 import type { UploadPerson } from './UploadPersonScreen.tsx';
 
 export type UploadResult = Pick<UploadPreview, 'kind' | 'beforeBytes' | 'afterBytes' | 'keptPages' | 'removedPages'> & { hasText?: boolean };
@@ -48,13 +48,17 @@ export function UploadReview(p: UploadReviewProps) {
   const r = p.result;
   const suggest = p.suggestions !== undefined && p.people !== undefined && p.personId !== undefined;
   const today = p.today ?? '9999-12-31';
-  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today, p.people!.filter((x) => x.waiting !== true && (p.onlyId == null || x.id === p.onlyId)).map((x) => x.id)) : null));
+  const [form, setForm] = useState<ReviewForm | null>(() => (suggest ? initialForm(p.personId!, p.suggestions!, today, p.people!.filter((x) => mayAddFor(x, p.onlyId)).map((x) => x.id)) : null));
   const [raw, setRaw] = useState(() => (form ? rawOf(form.date) : ''));
   const [sheet, setSheet] = useState<null | 'type' | 'people' | 'date'>(null);
   const [touched, setTouched] = useState(false);
   const refs = useRef<Record<string, unknown>>({});
   const next = useRef<string | null>(null);
   const [announce, setAnnounce] = useState('');
+  const opener = useRef('person');
+  /** A sheet opens from a control; when it closes, TalkBack focus goes back to that control. */
+  const openSheet = (k: 'type' | 'people' | 'date', from: string) => { opener.current = from; setSheet(k); };
+  const closeSheet = () => { next.current = opener.current; setSheet(null); };
 
   useEffect(() => {
     const id = next.current; if (!id) return;
@@ -90,8 +94,8 @@ export function UploadReview(p: UploadReviewProps) {
         <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onPrimaryContainer, marginRight: space[2] }]}>{t('common.iconInfo')}</Text>
         <Text ref={(n) => { refs.current.banner = n; }} accessible testID="upload-name-text" style={[sc.body, { flex: 1, color: c.onPrimaryContainer }]}>{t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who })}</Text>
       </View>
-      <Button kind="primary" testID="upload-name-keep" label={t('upload.nameKeep', { chosen: who })} onPress={() => { edit({ ...form, keptNamed: true }); setAnnounce(''); next.current = 'kept'; }} />
-      <Button kind="outlined" testID="upload-name-change" label={t('upload.nameChange')} onPress={() => setSheet('people')} />
+      <Button kind="outlined" testID="upload-name-keep" label={t('upload.nameKeep', { chosen: who })} onPress={() => { edit({ ...form, keptNamed: true }); setAnnounce(''); next.current = 'kept'; }} />
+      <Button kind="outlined" testID="upload-name-change" label={t('upload.nameChange')} focusRef={(n) => { refs.current['name-change'] = n; }} onPress={() => openSheet('people', 'name-change')} />
     </View>
   ) : form && bannerKept(form) ? (
     <FText testID="upload-name-kept" focusRef={(n) => { refs.current.kept = n; }}>{t('upload.nameKept', { chosen: who })}</FText>
@@ -101,8 +105,8 @@ export function UploadReview(p: UploadReviewProps) {
   const calmDate = form ? (
     <View>
       {dateBlank
-        ? <><Body testID="upload-date-line">{t('upload.date.notFound')}</Body><Button kind="outlined" testID="upload-date-choose" label={t('upload.date.choose')} onPress={() => setSheet('date')} /></>
-        : <><Body testID="upload-date-line">{t('upload.date.calmLine', { date: formatDate(valuesOf(form, today).docDate ?? '') })}</Body>{form.dateSuggested ? <Chip testID="upload-date-suggested">{suggested}</Chip> : null}<Button kind="outlined" testID="upload-date-change" label={t('upload.date.change')} onPress={() => setSheet('date')} /></>}
+        ? <><Body testID="upload-date-line">{t('upload.date.notFound')}</Body><Button kind="outlined" testID="upload-date-choose" label={t('upload.date.choose')} focusRef={(n) => { refs.current['date-choose'] = n; }} onPress={() => openSheet('date', 'date-choose')} /></>
+        : <><Body testID="upload-date-line">{t('upload.date.calmLine', { date: formatDate(valuesOf(form, today).docDate ?? '') })}</Body>{form.dateSuggested ? <Chip testID="upload-date-suggested">{suggested}</Chip> : null}<Button kind="outlined" testID="upload-date-change" label={t('upload.date.change')} focusRef={(n) => { refs.current['date-change'] = n; }} onPress={() => openSheet('date', 'date-change')} /></>}
     </View>
   ) : null;
 
@@ -122,33 +126,31 @@ export function UploadReview(p: UploadReviewProps) {
       look={p.look}
       footer={<>
         {p.failed ? <Banner error testID="upload-save-failed">{t('upload.saveFailed')}</Banner> : null}
-        {reasonText ? <Body testID="upload-save-reason" muted>{reasonText}</Body> : null}
-        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off || blocked} hint={describedBy} onPress={() => { if (off) return; if (blocked) { setTouched(true); return; } p.onSave(form ? valuesOf(form, today) : undefined); }} />
+        <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off || blocked} hint={describedBy} pressWhenDisabled onPress={() => { if (off) return; if (blocked) { setTouched(true); return; } p.onSave(form ? valuesOf(form, today, !calm) : undefined); }} />
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </>}
     >
       <Title focus testID="upload-review-title">{t('upload.readyTitle')}</Title>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
         <Text ref={(n) => { refs.current.person = n; }} accessible testID="upload-person-line" style={[sc.body, { color: c.onSurface, marginRight: space[3] }]}>{t('upload.personLine', { name: who })}</Text>
-        {form ? <Button kind="outlined" testID="upload-person-change" label={t('upload.personChange')} hint={t('upload.personChangeLabel')} onPress={() => setSheet('people')} /> : null}
+        {form ? <Button kind="outlined" testID="upload-person-change" label={t('upload.personChange')} hint={t('upload.personChangeLabel')} focusRef={(n) => { refs.current['person-change'] = n; }} onPress={() => openSheet('people', 'person-change')} /> : null}
       </View>
       {form && !calm ? (
         <>
-          <View accessibilityRole="radiogroup" accessibilityLabel={t('upload.type.label')}>
+          <View>
             <Body>{t('upload.type.label')}</Body>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
               <Text testID="upload-type-chip" accessibilityHint={form.typeSuggested ? t('upload.suggestedHelp') : undefined} style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }]}>{typeWord(form.typeKey)}</Text>
               {form.typeSuggested ? <Chip testID="upload-type-suggested">{suggested}</Chip> : null}
             </View>
             {form.typeSuggested ? <Body testID="upload-type-help" muted>{t('upload.suggestedHelp')}</Body> : null}
-            <Button kind="outlined" testID="upload-type-change" label={t('upload.type.change')} onPress={() => setSheet('type')} />
+            <Button kind="outlined" testID="upload-type-change" label={t('upload.type.change')} focusRef={(n) => { refs.current['type-change'] = n; }} onPress={() => openSheet('type', 'type-change')} />
           </View>
           <View testID="upload-suggest">
             <Heading>{t('upload.suggestTitle')}</Heading>
-            <ReviewField label={t('upload.date.legend')} value={raw} testID="upload-date" suggestedId="upload-date-suggested" suggestedWord={form.dateSuggested ? suggested : null} keyboardType="numeric" invalid={touched && issue !== null}
+            <ReviewField label={t('upload.date.legend')} hintText={t('upload.date.hintPhone')} error={touched && issue ? dateMessage(issue) : undefined} value={raw} testID="upload-date" suggestedId="upload-date-suggested" suggestedWord={form.dateSuggested ? suggested : null} keyboardType="numeric" invalid={touched && issue !== null}
               onChangeText={(v) => { setRaw(v); edit(withDate(form, parseTypedDate(v))); }} onBlur={() => setTouched(true)} />
-            <Body muted>{t('upload.date.hint')}</Body>
-            {touched && issue ? <Body testID="upload-date-error">{dateMessage(issue)}</Body> : null}
+            {touched && issue ? <Body testID="upload-date-error" live>{dateMessage(issue)}</Body> : null}
             <ReviewField label={t('upload.lab')} value={form.lab} testID="upload-lab" suggestedId="upload-lab-suggested" suggestedWord={form.labSuggested ? suggested : null} maxLength={200} onChangeText={(v) => edit(withLab(form, v))} />
             <ReviewField label={t('upload.doctor')} value={form.doctor} testID="upload-doctor" suggestedId="upload-doctor-suggested" suggestedWord={form.doctorSuggested ? suggested : null} maxLength={200} onChangeText={(v) => edit(withDoctor(form, v))} />
           </View>
@@ -162,7 +164,7 @@ export function UploadReview(p: UploadReviewProps) {
           {form.askType ? (
             <View testID="upload-type-question" accessibilityRole="radiogroup">
               <Heading>{t('upload.type.question')}</Heading>
-              <TypeRows types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onPick={(k) => edit(withType(form, k))} />
+              <TypeRows icons types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onPick={(k) => edit(withType(form, k))} />
               {form.typeSuggested ? <Chip testID="upload-type-suggested">{suggested}</Chip> : null}
             </View>
           ) : null}
@@ -173,9 +175,10 @@ export function UploadReview(p: UploadReviewProps) {
       {!form ? lines : null}
       <View accessibilityLiveRegion="polite" importantForAccessibility="yes"><Text style={{ height: 0, opacity: 0 }}>{announce}</Text></View>
       {!p.online ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
-      {form && sheet === 'type' ? <TypeSheet types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { edit(withType(form, k)); setSheet(null); }} /> : null}
-      {form && sheet === 'people' ? <PeopleSheet people={p.people ?? []} onlyId={p.onlyId ?? null} current={form.personId} onClose={() => setSheet(null)} onPick={pickPerson} /> : null}
-      {form && sheet === 'date' ? <CalmDateSheet raw={raw} issueOf={issueOf} onClose={() => setSheet(null)} onDone={(v) => { setRaw(v); edit(withDate(form, parseTypedDate(v))); setSheet(null); }} /> : null}
+      {reasonText ? <Body testID="upload-save-reason" muted>{reasonText}</Body> : null}
+      {form && sheet === 'type' ? <TypeSheet types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onClose={closeSheet} onPick={(k) => { edit(withType(form, k)); closeSheet(); }} /> : null}
+      {form && sheet === 'people' ? <PeopleSheet people={p.people ?? []} onlyId={p.onlyId ?? null} current={form.personId} onClose={closeSheet} onPick={pickPerson} /> : null}
+      {form && sheet === 'date' ? <CalmDateSheet raw={raw} issueOf={issueOf} onClose={closeSheet} onDone={(v) => { setRaw(v); edit(withDate(form, parseTypedDate(v))); closeSheet(); }} /> : null}
     </UploadFrame>
   );
 }

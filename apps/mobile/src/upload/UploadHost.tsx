@@ -111,7 +111,7 @@ export function UploadHost(p: UploadHostProps) {
 
   const openSheet = useCallback(() => { cancelled.current = false; setPhase({ k: 'sheet' }); }, []);
   const canAdd = native !== null && fam !== null && fam.role !== 'viewer';
-  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
+  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou && !x.withdrawn), ...fam.people.filter((x) => !x.isYou && !x.withdrawn)] : []), [fam]);
   const onlyId = fam && fam.role === 'member' ? fam.ownProfileId : null;
   const choosable = people.filter((x) => !x.waiting && (onlyId === null || x.id === onlyId));
   // only the people the user may add for are compared with the name on a report

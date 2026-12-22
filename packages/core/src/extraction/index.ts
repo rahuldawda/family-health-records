@@ -33,5 +33,5 @@ export { DOCUMENT_TYPES, scoreTypes, suggestDocumentType } from './doc-type.ts';
 export type { DocTypeConfig, DocumentTypeKey, TypeSuggestion } from './doc-type.ts';
 export { matchPerson, pageTextsOf, parseDate, suggestForUpload, suggestMetadata, suggestReportDate } from './metadata.ts';
 export type { MetadataSuggestion, PersonMatch, PersonProfile, UploadSuggestions } from './metadata.ts';
-export { bannerKept, bannerOpen, dateIssue, dateText, firstReason, initialForm, MAX_TEXT, suggestionsFor, valuesOf, withDate, withDoctor, withLab, withPerson, withType } from './confirm-form.ts';
+export { mayAddFor, bannerKept, bannerOpen, dateIssue, dateText, firstReason, initialForm, MAX_TEXT, suggestionsFor, valuesOf, withDate, withDoctor, withLab, withPerson, withType } from './confirm-form.ts';
 export type { DateIssue, DateText, ReasonKey, ReviewForm, ReviewValues, SuggestionInput } from './confirm-form.ts';

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DateText, DateIssue } from '@fhr/core';
 
@@ -16,8 +17,8 @@ export function useDateError() {
 }
 
 /** The date of the report as three numeric text boxes in one fieldset (never the native date input), as FS-1. Ids: `upload-date-day`, `-month`, `-year`; the error line is `upload-date-error`. */
-export function ReportDate({ value, onChange, onBlur, issue, suggestedId, showError = true }: {
-  value: DateText; onChange: (v: DateText) => void; onBlur?: () => void; issue: DateIssue | null; /** The id of the "Suggested" word to tie to the fieldset, when it is shown. */ suggestedId?: string; showError?: boolean;
+export function ReportDate({ value, onChange, onBlur, issue, suggestedId, suggested, hideLegend, showError = true }: {
+  value: DateText; onChange: (v: DateText) => void; onBlur?: () => void; issue: DateIssue | null; /** The id of the "Suggested" word to tie to the fieldset, when it is shown. */ suggestedId?: string; /** The "Suggested" word, drawn beside the legend. */ suggested?: ReactNode; /** The legend is only for screen readers (a dialog titled the same). */ hideLegend?: boolean; showError?: boolean;
 }) {
   const { t } = useTranslation();
   const message = useDateError();
@@ -35,7 +36,8 @@ export function ReportDate({ value, onChange, onBlur, issue, suggestedId, showEr
   );
   return (
     <fieldset className="date-set" aria-describedby={suggestedId}>
-      <legend className="field-label">{t('upload.date.legend')}</legend>
+      <legend className={hideLegend ? 'field-label visually-hidden' : 'field-label'}>{t('upload.date.legend')}</legend>
+      {suggested ? <div className="date-suggested">{suggested}</div> : null}
       <p className="note date-hint">{t('upload.date.hint')}</p>
       <div className="date-row">{box('day', 2, t('upload.date.day'))}{box('month', 2, t('upload.date.month'))}{box('year', 4, t('upload.date.year'))}</div>
       {bad && issue ? <p id="upload-date-error" className="error-text" data-testid="upload-date-error">{message(issue)}</p> : null}

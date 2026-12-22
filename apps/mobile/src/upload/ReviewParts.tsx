@@ -1,9 +1,9 @@
 // S5-A8 pieces of UP-7 on the phone: a focusable text, a labelled field with its "Suggested" word, the type sheet, the people sheet and the Calm date sheet. Same ids as the web.
 import { useState, type ReactNode } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
-import { Body, Button, Chip, RadioRow, Sheet, useColors, useScale } from '../kit.tsx';
+import { Body, Button, Chip, Sheet, useColors, useScale } from '../kit.tsx';
 import { PersonRow, type UploadPerson } from './UploadPersonScreen.tsx';
 import type { DateIssue } from '@fhr/core';
 
@@ -48,8 +48,8 @@ export function FText({ children, testID, focusRef, muted, bold }: { children: R
 }
 
 /** A labelled field with its "Suggested" word beside the label, tied for the screen reader: "Lab or hospital, Suggested". */
-export function ReviewField({ label, value, onChangeText, testID, suggestedId, suggestedWord, invalid, keyboardType, maxLength, onBlur, describedBy }: {
-  label: string; value: string; onChangeText: (v: string) => void; testID: string; suggestedId: string; suggestedWord: string | null; invalid?: boolean; keyboardType?: 'default' | 'numeric'; maxLength?: number; onBlur?: () => void; describedBy?: string;
+export function ReviewField({ label, value, onChangeText, testID, suggestedId, suggestedWord, invalid, keyboardType, maxLength, onBlur, describedBy, hintText, error }: {
+  label: string; value: string; onChangeText: (v: string) => void; testID: string; suggestedId: string; suggestedWord: string | null; invalid?: boolean; keyboardType?: 'default' | 'numeric'; maxLength?: number; onBlur?: () => void; describedBy?: string; /** The format hint, shown above the field and read with it. */ hintText?: string; /** The error, read with the field. */ error?: string;
 }) {
   const c = useColors();
   const sc = useScale();
@@ -59,17 +59,53 @@ export function ReviewField({ label, value, onChangeText, testID, suggestedId, s
         <Text style={[sc.body, { color: c.onSurface, fontWeight: '600', marginRight: space[2] }]}>{label}</Text>
         {suggestedWord ? <Chip testID={suggestedId}>{suggestedWord}</Chip> : null}
       </View>
+      {hintText ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{hintText}</Text> : null}
       <TextInput
-        testID={testID} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={describedBy} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
+        testID={testID} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[hintText, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
         style={{ minHeight: 56, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }}
       />
     </View>
   );
 }
 
-export function TypeRows({ types, chosen, onPick }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void }) {
+/** A decorative picture for each type (the word stays); literal keys for the key checker. */
+export function useTypeIcon() {
+  const { t } = useTranslation();
+  return (k: string): string => {
+    switch (k) {
+      case 'lab_report': return t('upload.typeIcon.lab_report');
+      case 'prescription': return t('upload.typeIcon.prescription');
+      case 'imaging_report': return t('upload.typeIcon.imaging_report');
+      case 'discharge_summary': return t('upload.typeIcon.discharge_summary');
+      case 'consultation_note': return t('upload.typeIcon.consultation_note');
+      case 'vaccination': return t('upload.typeIcon.vaccination');
+      case 'bill': return t('upload.typeIcon.bill');
+      case 'insurance_policy': return t('upload.typeIcon.insurance_policy');
+      default: return t('upload.typeIcon.other');
+    }
+  };
+}
+
+/** One type row: a radio mark (filled when chosen), in Calm a picture, and the word. */
+function TypeRow({ k, chosen, icons, onPick }: { k: string; chosen: boolean; icons?: boolean; onPick: () => void }) {
   const word = useTypeWord();
-  return <>{types.map((k) => <RadioRow key={k} testID={`upload-type-option-${k}`} title={word(k)} checked={chosen === k} onPress={() => onPick(k)} />)}</>;
+  const icon = useTypeIcon();
+  const c = useColors();
+  const sc = useScale();
+  return (
+    <Pressable
+      accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityState={{ checked: chosen }} testID={`upload-type-option-${k}`} onPress={onPick}
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }}
+    >
+      <View importantForAccessibility="no" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.primary, backgroundColor: chosen ? c.primary : 'transparent', marginRight: space[3] }} />
+      {icons ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface, marginRight: space[3] }]}>{icon(k)}</Text> : null}
+      <Text style={[sc.body, { color: c.onSurface, fontWeight: '700', flex: 1 }]}>{word(k)}</Text>
+    </Pressable>
+  );
+}
+
+export function TypeRows({ types, chosen, onPick, icons }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; icons?: boolean }) {
+  return <>{types.map((k) => <TypeRow key={k} k={k} chosen={chosen === k} icons={icons} onPick={() => onPick(k)} />)}</>;
 }
 
 export function TypeSheet({ types, chosen, onPick, onClose }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; onClose: () => void }) {
@@ -98,6 +134,7 @@ export function PeopleSheet({ people, onlyId, current, onPick, onClose }: { peop
           const off = x.waiting === true || (limited && x.id !== onlyId);
           return <PersonRow key={x.id} person={x} chosen={sel === x.id} off={off} reason={x.waiting ? t('upload.personNeedsConsent') : null} onChoose={() => setSel(x.id)} />;
         })}
+        {limited ? <Body muted>{t('upload.personOnlyYou')}</Body> : null}
         <Button kind="primary" testID="upload-continue" label={t('upload.personContinue')} onPress={() => onPick(sel)} />
         <Button kind="text" testID="upload-people-close" label={t('upload.cancel')} onPress={onClose} />
       </View>
@@ -115,10 +152,8 @@ export function CalmDateSheet({ raw, issueOf, onDone, onClose }: { raw: string; 
   return (
     <Sheet onClose={onClose}>
       <View testID="upload-date-sheet">
-        <Body>{t('upload.date.legend')}</Body>
-        <ReviewField label={t('upload.date.legend')} value={v} onChangeText={setV} testID="upload-date" suggestedId="upload-date-suggested" suggestedWord={null} keyboardType="numeric" invalid={tried && issue !== null} onBlur={() => setTried(true)} />
-        <Body muted>{t('upload.date.hint')}</Body>
-        {tried && issue ? <Body testID="upload-date-error">{message(issue)}</Body> : null}
+        <ReviewField label={t('upload.date.legend')} hintText={t('upload.date.hintPhone')} error={tried && issue ? message(issue) : undefined} value={v} onChangeText={setV} testID="upload-date" suggestedId="upload-date-suggested" suggestedWord={null} keyboardType="numeric" invalid={tried && issue !== null} onBlur={() => setTried(true)} />
+        {tried && issue ? <Body testID="upload-date-error" live>{message(issue)}</Body> : null}
         <Button kind="primary" testID="upload-date-save" label={t('upload.date.done')} onPress={() => { if (issue) { setTried(true); return; } onDone(v); }} />
         <Button kind="text" testID="upload-date-cancel" label={t('upload.date.cancel')} onPress={onClose} />
       </View>

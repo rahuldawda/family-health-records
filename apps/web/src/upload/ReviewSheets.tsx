@@ -28,8 +28,27 @@ export function useTypeWord() {
 }
 
 /** Rows are buttons with a checked state, not native radios: Enter, Space or a tap chooses and closes; an arrow key only moves focus. */
-export function TypeRows({ types, chosen, onPick }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void }) {
+/** A small picture for each type, decorative (hidden from screen readers; the word stays). Literal keys for the key checker. */
+export function useTypeIcon() {
+  const { t } = useTranslation();
+  return (k: string): string => {
+    switch (k) {
+      case 'lab_report': return t('upload.typeIcon.lab_report');
+      case 'prescription': return t('upload.typeIcon.prescription');
+      case 'imaging_report': return t('upload.typeIcon.imaging_report');
+      case 'discharge_summary': return t('upload.typeIcon.discharge_summary');
+      case 'consultation_note': return t('upload.typeIcon.consultation_note');
+      case 'vaccination': return t('upload.typeIcon.vaccination');
+      case 'bill': return t('upload.typeIcon.bill');
+      case 'insurance_policy': return t('upload.typeIcon.insurance_policy');
+      default: return t('upload.typeIcon.other');
+    }
+  };
+}
+
+export function TypeRows({ types, chosen, onPick, icons }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; /** Calm: each row shows its picture beside the word. */ icons?: boolean }) {
   const word = useTypeWord();
+  const icon = useTypeIcon();
   const { t } = useTranslation();
   const move = (e: KeyboardEvent<HTMLButtonElement>, d: number) => {
     const rows = [...(e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button[role="radio"]') ?? [])];
@@ -40,9 +59,11 @@ export function TypeRows({ types, chosen, onPick }: { types: readonly string[]; 
     <div role="radiogroup" aria-label={t('upload.type.label')} className="upload-type-rows">
       {types.map((k) => (
         <button
-          key={k} type="button" role="radio" aria-checked={chosen === k} data-testid={`upload-type-option-${k}`} className={chosen === k ? 'upload-row upload-row--on' : 'upload-row'} onClick={() => onPick(k)}
+          key={k} type="button" role="radio" aria-checked={chosen === k} tabIndex={chosen === k || (chosen === null && k === types[0]) ? 0 : -1} data-testid={`upload-type-option-${k}`} className={chosen === k ? 'upload-row upload-row--on' : 'upload-row'} onClick={() => onPick(k)}
           onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); move(e, 1); } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); move(e, -1); } }}
         >
+          <span className={chosen === k ? 'upload-radio upload-radio--on' : 'upload-radio'} aria-hidden="true" />
+          {icons ? <span className="upload-type-icon" aria-hidden="true">{icon(k)}</span> : null}
           <strong>{word(k)}</strong>
         </button>
       ))}
@@ -82,6 +103,7 @@ export function PeopleSheet({ people, onlyId, current, onPick, onClose, skipRetu
           );
         })}
       </ul>
+      {limited ? <p className="note">{t('upload.personOnlyYou')}</p> : null}
       <button type="button" className="btn btn-primary upload-save" data-testid="upload-continue" onClick={() => onPick(sel)}>{t('upload.personContinue')}</button>
       <button type="button" className="btn btn-text upload-text-button" data-testid="upload-people-close" onClick={onClose}>{t('upload.cancel')}</button>
     </Sheet>
@@ -89,15 +111,15 @@ export function PeopleSheet({ people, onlyId, current, onPick, onClose, skipRetu
 }
 
 /** Calm: the three-box date in a dialog titled "Date of report", with Done and Cancel; Escape closes it. Done with a bad date keeps it open and says why. */
-export function CalmDateSheet({ value, today, onDone, onClose }: { value: DateText; today: string; onDone: (v: DateText) => void; onClose: () => void }) {
+export function CalmDateSheet({ from, value, today, onDone, onClose }: { from: string; value: DateText; today: string; onDone: (v: DateText) => void; onClose: () => void }) {
   const { t } = useTranslation();
   const [v, setV] = useState<DateText>(value);
   const [tried, setTried] = useState(false);
   const issue = dateIssue(v, today);
   return (
-    <Sheet testId="upload-date-sheet" labelledBy="upload-date-sheet-title" onClose={onClose} returnTo="upload-date-change" firstFocus="upload-date-day">
+    <Sheet testId="upload-date-sheet" labelledBy="upload-date-sheet-title" onClose={onClose} returnTo={from} firstFocus="upload-date-day">
       <h2 id="upload-date-sheet-title">{t('upload.date.legend')}</h2>
-      <ReportDate value={v} onChange={setV} issue={issue} showError={tried} onBlur={() => setTried(true)} />
+      <ReportDate hideLegend value={v} onChange={setV} issue={issue} showError={tried} onBlur={() => setTried(true)} />
       <button type="button" className="btn btn-primary upload-save upload-save--calm" data-testid="upload-date-save" onClick={() => { if (issue) { setTried(true); return; } onDone(v); }}>{t('upload.date.done')}</button>
       <button type="button" className="btn btn-text upload-text-button upload-text-button--calm" data-testid="upload-date-cancel" onClick={onClose}>{t('upload.date.cancel')}</button>
     </Sheet>

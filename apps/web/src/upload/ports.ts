@@ -54,7 +54,7 @@ function logFailure(code: string): void {
 }
 
 /** `takeTexts()` hands over, once, the text of the kept pages for the on-device suggestions of UP-7 (S5-A8) and forgets it; the text is never stored, logged or sent from here. */
-export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts & { takeTexts(): string[] } {
+export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts & { takeTexts(): string[]; forget(): void } {
   let held: string[] = [];
   let seen: { bytes: Uint8Array; layouts: Awaited<ReturnType<typeof analyseFile>> } | null = null; // the layouts of the last optimise step, reused when no page was removed
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
@@ -64,6 +64,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
   };
   return {
     takeTexts: () => { const x = held; held = []; return x; },
+    forget: () => { held = []; seen = null; }, // a stopped or cancelled job keeps no page text in memory
     limits: { maxUploadBytes: uploadCap() },
     engines: {
       async strip(bytes) {

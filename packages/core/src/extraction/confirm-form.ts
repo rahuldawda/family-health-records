@@ -21,6 +21,12 @@ export type ReasonKey = 'type' | 'date' | 'name';
 export type DateIssue = 'day' | 'month' | 'year' | 'not_a_date' | 'future';
 
 export const MAX_TEXT = 200;
+
+/** Whether the user may add a report for this person, and so whether the person is compared with the name on a report and may be named in the banner: not a child waiting for approval, not a profile whose consent was
+ * withdrawn, and for a member (`onlyId` set) no one but themselves (security 5 and 6). */
+export function mayAddFor(x: { id: string; waiting?: boolean; withdrawn?: boolean }, onlyId: string | null | undefined): boolean {
+  return x.waiting !== true && x.withdrawn !== true && (onlyId == null || x.id === onlyId);
+}
 const EMPTY_DATE: DateText = { day: '', month: '', year: '' };
 
 /** A date-only string 'YYYY-MM-DD' as the three boxes (no Date object, so no time zone can shift the day). */
@@ -72,10 +78,11 @@ export const withDoctor = (f: ReviewForm, doctor: string): ReviewForm => ({ ...f
 
 /** What is saved. Empty text is null; the date is a date-only string or null. Call only when `firstReason` is null. */
 export interface ReviewValues { personId: string; docType: string; docDate: string | null; lab: string | null; doctor: string | null }
-export function valuesOf(f: ReviewForm, today: string): ReviewValues {
+/** `labDoctorShown` is false where the screen has no lab or doctor field (Calm): what the person never saw is not saved (team lead decision, security finding 5). */
+export function valuesOf(f: ReviewForm, today: string, labDoctorShown = true): ReviewValues {
   const r = isBlank(f.date) ? null : checkDateOfBirth(f.date, today);
   const clean = (s: string): string | null => { const x = s.normalize('NFC').trim(); return x === '' ? null : x; };
-  return { personId: f.personId, docType: f.typeKey ?? 'other', docDate: r && r.ok ? r.iso : null, lab: clean(f.lab), doctor: clean(f.doctor) };
+  return { personId: f.personId, docType: f.typeKey ?? 'other', docDate: r && r.ok ? r.iso : null, lab: labDoctorShown ? clean(f.lab) : null, doctor: labDoctorShown ? clean(f.doctor) : null };
 }
 
 const NOTHING: SuggestionInput = { type: null, date: null, lab: '', doctor: '', namedId: null };
