@@ -24,7 +24,7 @@ describe('STORY-080 the OkHttp disk cache', () => {
     const app = read('../src/AppRoot.tsx');
     const handler = /if \(event === 'SIGNED_OUT'\) \{[^\n]*/.exec(app)?.[0] ?? '';
     expect(handler).toContain('sweepEngineTemps();'); expect(handler).toContain('purgeHttpCache();');
-    const signOut = /async function signOut\(\) \{[\s\S]*?\n  \}/.exec(app)?.[0] ?? '';
+    const signOut = /async function signOut\(\) \{[\s\S]*?\n {2}\}/.exec(app)?.[0] ?? '';
     expect(signOut).toContain("supabase.auth.signOut({ scope: 'local' })");
     expect(signOut).toContain('purgeHttpCache();');
   });
