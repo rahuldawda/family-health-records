@@ -143,7 +143,7 @@ out" is a text button under the group, not a row. Same in Calm with 72 px rows.
 | Screen | 360 | 768 | 1280 |
 |---|---|---|---|
 | Settings | As above | Column | Column, nothing on the right |
-| How the app looks (colours, mode, Calm or Standard) | `appearance.md` | | |
+| How the app looks (Calm or Standard, then colours and mode) | `appearance.md` | | |
 | Your privacy (CN-5); consent settings | Agreed line, group of rows, "How to complain" card | Column | Complaint card on the right |
 | Download my data, family export (`ExportScreen`, `ExportPage`) | Words in a card, filled "Download", progress words and bar in a card; partial failures as group rows | Column | "What is in the file" card on the right |
 | Delete my account, deletion pending | Bullets in a card; "Download my data first" outlined, "Keep my account" filled, then 32 px and outlined `error` "Delete"; pending screen: one card with the date | Column | Bullets card on the right; DOM order unchanged |

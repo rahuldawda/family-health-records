@@ -19,13 +19,14 @@ text settings apply.
 
 ## 2. Layout
 
-DOM, reading and Tab order: "Back", h1 "How the app looks", group "Colours" (Cool, Warm), group "Mode" (Same as device,
-Light, Dark), save-failed line (when shown, directly under its group), note, group "Size and layout"
-(`appearance.look.heading`; the two CM-1 cards, Calm and Standard), "Save".
+DOM, reading and Tab order, the same as Android: "Back", h1 "How the app looks", group "Size and layout"
+(`appearance.look.heading`; the two CM-1 cards, Calm and Standard), "Save", group "Colours" (Cool, Warm), group "Mode"
+(Same as device, Light, Dark), note. A save-failed line, when shown, is directly under its group. The cards come first so
+they are on screen when it opens (`docs/design/appearance.md` section 2).
 
 | Width | Layout |
 |---|---|
-| 360 | One column, side padding `space.4`, groups `space.5` apart. Colour rows: radio mark, the word with "Selected" under it, the preview at the end (96 x 56; Calm 112 x 64), which wraps under the words at 200% text. Calm and Standard cards stacked; "Save" full width |
+| 360 | One column, side padding `space.4`, groups `space.5` apart. Colour rows: radio mark, the word with "Selected" under it, the preview at the end (96 x 56; Calm 112 x 64), which wraps under the words at 200% text. Calm and Standard cards stacked with "Save" full width under them, then the colour rows |
 | 768 | 38rem column beside the rail; the two look cards side by side |
 | 1280 | Same 38rem column. No second column or larger preview: the whole app is the preview |
 
@@ -48,8 +49,8 @@ Colours and Mode apply when chosen: no Save, confirm, snackbar or transition. "S
 
 ## 4. Keyboard and focus
 
-- On arrival: focus on the h1. Tab: "Back", Colours (checked radio), Mode (checked radio), Calm or Standard (checked
-  radio), "Save". Arrow keys move and select inside a group; a colour or mode applies on each move (the other arrow undoes
+- On arrival: focus on the h1. Tab: "Back", Calm or Standard (checked radio), "Save", Colours (checked radio), Mode
+  (checked radio). Arrow keys move and select inside a group; a colour or mode applies on each move (the other arrow undoes
   it), a look only on "Save". Space selects.
 - Focus stays on the chosen radio while the colours change. The ring is drawn on the row, inset (layout-c.md section 2).
 - No single-key shortcuts. Escape does nothing. "Back" and browser Back return to Settings, focus on the row. An unsaved
@@ -58,7 +59,7 @@ Colours and Mode apply when chosen: no Save, confirm, snackbar or transition. "S
 ## 5. Copy
 
 Title `calm.look.row` "How the app looks". Headings and rows: the `appearance.*` keys of `docs/design/appearance.md`
-section 2 ("Colours", "Cool", "Warm", "Mode", "Same as device", "Light", "Dark", "Size and layout", "Selected",
+section 2 ("Size and layout", "Colours", "Cool", "Warm", "Mode", "Same as device", "Light", "Dark", "Selected",
 `appearance.saveFailed`); cards and "Save": `calm.look.*`. Web note: `appearance.note.web` "Saved in this browser only.
 Signing out keeps it." It sits under Mode, so it is not read as covering Calm or Standard.
 
