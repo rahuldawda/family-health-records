@@ -496,7 +496,7 @@ wrapper adds APK unpacking (`unzip`) and the positive control.
 |---|---|
 | `security` job, every PR and `main` | production `apps/web/dist` (no E2E flag), the `expo export --platform android` bundle, and `expo config --type public --json` (the scheme list). This is the release JS bundle and the release manifest's scheme, built the way a release is built |
 | `web-e2e`, `android` | positive control with `--expect-found`: the E2E web build and the E2E APK must contain a switch. It proves the scan works on those artefacts and that the flag took effect. If the flag is renamed, this fails and the markers are updated together |
-| the release workflow (slice 10, not written yet) | must run `check-release-artefacts.mjs --web <dist> --apk <release APK>` on the real artefacts before it drafts the release or deploys |
+| `release.yml` and `deploy-web.yml` | run `check-release-artefacts.mjs --web <dist> --apk <release APK>` on the real artefacts before it drafts the release or deploys |
 
 The Gradle APK in the `android` job is an E2E build, so it cannot be the release APK. A second Gradle build only to check a manifest
 would add 10 to 15 minutes, which is why the PR check uses the Metro bundle and the resolved config instead.
@@ -565,7 +565,7 @@ confirm on the first Monday run that no `expo-*` major PR appears.
 ## Not here yet
 **Release task (security, slice 3 review I15): third-party licence notices.** Neither app ships them yet. Before the first release, generate a notices
 file from `pnpm licenses list --prod` and link it from Settings > Privacy. Not built; `check-licenses.mjs` only checks the allowed licences in CI.
-`main.yml` (signed APK artifact, preview deploy) and `release.yml` (slice 10). The hosted-pooler run of
+`release.yml` and `deploy-web.yml` now exist ("Release and web deploy" below). A CI-only-key APK from `main` (`main.yml`, STORY-089 AC2) is not built. The hosted-pooler run of
 `backup.yml` waits for the owner's secrets ("End-to-end proof" below).
 
 ## Deploy: `deploy-backend.yml` (STORY-097)
@@ -757,6 +757,25 @@ Result of the spike: **local session pooler: PASS** (CI run 50491120059: `ok` fr
 restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOLER_URL` in `ops`).
 
 **Hosted function secret `WEB_ORIGIN`.** The hosted `create-invite` needs `WEB_ORIGIN` (the production web origin, `https`, no trailing slash) as an Edge Function secret, or it answers 500. This is not a GitHub secret: the owner sets it with `supabase secrets set WEB_ORIGIN=https://<web origin>` (see docs/OWNER_SETUP.md).
+
+## Release and web deploy (devops-release, 22 Dec 2026; STORY-089, ADR-009)
+Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissions: {}` at the top, pinned actions, and neither runs without the owner's variables.
+
+### `release.yml`
+- **Start:** `workflow_dispatch` (input `version`, `MAJOR.MINOR.PATCH`) or a pushed tag `vMAJOR.MINOR.PATCH`. Guards: `github.actor == github.repository_owner`; the repository variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist; the commit is an ancestor of `origin/main`; environment `production` (the owner approves each run). The environment's deployment rules must list the tag pattern `v*`.
+- **Secrets** (environment `production`): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Only the `build` job (contents: read) sees them. The key file is written with umask 077 in `RUNNER_TEMP`, removed right after signing and again in an `always()` step; passwords reach `apksigner` through `env:` options, never an argument; no `set -x`; nothing is echoed. The `draft-release` job (contents: write) has no environment and no signing secret.
+- **Build:** setup, JDK 17, Android SDK as in `ci.yml`, the PDFium lock check and archive verification, `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN` from the variables, `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`, `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64` (all shipped ABIs of the PDFium lock), then `apksigner sign` with the release key (the template signs with the debug key; apksigner replaces it).
+- **Checks, none optional:** one signer and no "Android Debug" certificate; package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `pnpm --filter @fhr/mobile run check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**: no `usesCleartextTraffic`, no `networkSecurityConfig`, no `cleartextTrafficPermitted`); `check-release-artefacts.mjs --apk` and the `check-no-standin-in-artefacts.ts` scan on the unpacked APK (the test-hook markers, including the `fhr-e2e` scheme); `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`.
+- **Output:** workflow artifact `release-<version>` (30 days): the APK, `SHA256SUMS`, `sbom.cdx.json` (`pnpm sbom --sbom-format cyclonedx --lockfile-only --prod`; pnpm 12.30.1 `--help` read 22 Dec 2026). Then a **draft** release `v<version>` through `gh release create --draft --target <sha>`. Nothing publishes; the owner does. An artifact of a public repository can be downloaded by anyone signed in to GitHub who finds it: the APK holds only public values and is signed, but do not treat the artifact as private.
+- **Not yet verified on a runner:** signing, the version `sed`, and the `gh release create` call. Each is read back or fails loudly. Not done: third-party licence notices ("Not here yet" above).
+- The STORY-085 guard test (in `ops/test`) forces every workflow with "deploy" or "release" in its name to contain `check-no-standin-in-artefacts` and to avoid the test-switch names, which is why these files test for `^(EXPO_PUBLIC|VITE)_E2E` by pattern.
+
+### `deploy-web.yml`
+- **Start:** a push to `main` touching `apps/web/**`, `packages/**`, `pnpm-lock.yaml` or the workflow (a **preview** deployment), or a manual run with `target` preview or production. Both need `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID` as repository variables and run from `main` only; otherwise the workflow is skipped.
+- **`build` job** (contents: read, no environment, no secret): checks `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`, `VITE_STORAGE_ORIGINS` (repository variables, mapped to `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_GOOGLE_WEB_CLIENT_ID`, `VITE_STORAGE_ORIGINS`), fails if any `VITE_E2E*` variable is set, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
+- **`deploy` job:** environment `preview` for pushes and preview runs, `production` for a production run. It needs the environment secret `CLOUDFLARE_API_TOKEN`; without it the job notes "Not deployed" and stays green. **Pinned tool:** wrangler 4.176.2 (npm registry, 22 Dec 2026: published 2026-12-21, "MIT OR Apache-2.0", node >=22.19.0, integrity in the workflow). The job compares `npm view` integrity with the pin and installs with `--ignore-scripts`; telemetry off (`WRANGLER_SEND_METRICS=false`, a name present in the package's source). The command `wrangler pages deploy dist --project-name --branch --commit-hash --commit-dirty=false` and the names `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` were read from that version's `--help` and source; developers.cloudflare.com was unreachable (the session's proxy refused it), so Cloudflare's own page was not read. `cloudflare/wrangler-action` was not used: its releases could not be read here (GitHub API access to it is not enabled in this session).
+- Wrangler is not in `pnpm-lock.yaml`, so Dependabot does not track it: bump `WRANGLER_VERSION` and `WRANGLER_INTEGRITY` by hand and re-read the npm metadata.
+- **Not yet verified on a runner:** the whole deploy job. Whether Pages treats `--branch main` as production depends on the project's production-branch setting (PROD_SETUP step 6).
 
 ## Migration versions (devops-release, 20 Dec 2026)
 
