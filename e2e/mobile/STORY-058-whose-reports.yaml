@@ -91,12 +91,13 @@ tags:
 - tapOn: "Olive Owner.*"
 - assertVisible:
     id: whose-sheet
-- assertVisible:
-    id: whose-button
-    text: "Showing: Xavier Xtra"
 - back
 - assertNotVisible:
     id: whose-sheet
+# the button is behind the sheet while it is open, so the choice that did not change is read after closing it
+- assertVisible:
+    id: whose-button
+    text: "Showing: Xavier Xtra"
 - setAirplaneMode: disabled
 # the Emergency card never waits for the people: with no network and a cold start it is on Home at once
 - setAirplaneMode: enabled
