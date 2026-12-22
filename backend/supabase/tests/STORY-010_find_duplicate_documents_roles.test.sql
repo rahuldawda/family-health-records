@@ -2,7 +2,7 @@
 -- It answers what the caller's own SELECT on documents answers: ids, dates and Trash state, never a hash. Synthetic data only.
 -- (The file name carries STORY-010 only so it does not collide with the qa-lead's acceptance file for STORY-009; the titles carry STORY-009.)
 begin;
-select plan(30);
+select plan(34);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -82,6 +82,20 @@ select is(pg_temp.fd('a1', array[repeat('1', 64), repeat('2', 64), repeat('3', 6
 select is(pg_temp.fd('a1', array['NOT-A-HASH', repeat('A', 64)]) || pg_temp.fd('a1', array[repeat('1', 63), repeat('1', 65)]), '{"matches": []}{"matches": []}', 'STORY-009 AC2 text that is not 64 lower-case hex is ignored, never an error');
 select is(pg_temp.fd('a1', null) || pg_temp.fd('a1', '{}'), '{"matches": []}{"matches": []}', 'STORY-009 AC2 a null or empty list gives an empty list');
 select is(pg_temp.fd('anon', array[repeat('1', 64)]), 'err:42501:permission denied for function find_duplicate_documents', 'STORY-009 AC2 anon is refused');
+
+-- POST only as a server rule: PostgREST sets request.method; GET and HEAD are refused with a fixed word, POST and no value work
+create function pg_temp.fdm(p_method text) returns text language plpgsql as $f$
+declare r text; m text;
+begin
+  perform set_config('request.method', p_method, true); perform pg_temp.act(pg_temp.id('a1'));
+  select public.find_duplicate_documents(array[repeat('1', 64)])::text into r; reset role; perform set_config('request.method', '', true); perform set_config('request.jwt.claims', '', true); return 'ok';
+exception when others then
+  get stacked diagnostics m = message_text; reset role; perform set_config('request.method', '', true); perform set_config('request.jwt.claims', '', true); return 'err:' || sqlstate || ':' || m;
+end $f$;
+select is(pg_temp.fdm('GET'), 'err:P0001:method_not_allowed', 'STORY-009 AC2 a GET is refused with the fixed word and no hash');
+select is(pg_temp.fdm('HEAD'), 'err:P0001:method_not_allowed', 'STORY-009 AC2 a HEAD is refused');
+select is(pg_temp.fdm('POST'), 'ok', 'STORY-009 AC2 a POST works');
+select is(pg_temp.fdm(''), 'ok', 'STORY-009 AC2 no request.method (direct SQL) works');
 
 select * from finish();
 rollback;

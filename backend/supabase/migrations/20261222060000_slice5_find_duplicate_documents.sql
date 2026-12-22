@@ -3,6 +3,7 @@
 -- Both hashes travel in a POST body (S5-A6 R6). The answer never holds a hash. No unique constraint or index on sha256/source_sha256, ever
 -- (a 23505 on a group-wide key would reveal a match on a profile the caller cannot see; "Save anyway" needs duplicates).
 -- Input: at most 2 entries (sha256 and source_sha256 of one file), else `bad_request` with no value in the message. Entries that are not 64 lower-case hex are dropped.
+-- A GET or HEAD request is refused with `method_not_allowed` before any hash is read.
 -- Output: {"matches": [{document_id, profile_id, doc_date, saved_on, in_trash, deleted_at}, ...]}, at most 10, not in Trash first, newest first. Only status 'ready' rows.
 create function public.find_duplicate_documents(p_hashes text[])
 returns jsonb
@@ -11,6 +12,11 @@ as $$
 declare
   v_valid text[];
 begin
+  -- POST only, as a server rule: a STABLE function is also served by PostgREST over GET, with the hashes in the URL, where gateways log them.
+  -- PostgREST sets the GUC `request.method` per request; no value (direct SQL, the service role in tests) is allowed.
+  if upper(coalesce(current_setting('request.method', true), '')) in ('GET', 'HEAD') then
+    raise exception 'method_not_allowed' using errcode = 'P0001';
+  end if;
   if p_hashes is not null and cardinality(p_hashes) > 2 then
     raise exception 'bad_request' using errcode = 'P0001';
   end if;
