@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { addSeries, chartOfTest, chartsOfPreset, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartRow, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { addSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, Body, Button, Heading, Title, useColors } from '../kit.tsx';
@@ -18,6 +18,8 @@ export interface TrendScreenProps {
   calm: boolean; online: boolean;
   waiting?: { count: number; canConfirm: boolean; onCheck?: () => void };
   onBack: () => void; onOpenOwn: (code: string) => void;
+  /** Reads the lab and date of the reports behind the values (point details); returns nothing when it cannot. */
+  loadDocs?: (documentIds: string[]) => Promise<DocumentInfo[]>;
   /** Opens the report page at the value (S5-B10 supplies it). */
   onSee?: (p: PointInfo) => void;
 }
@@ -33,6 +35,7 @@ export function TrendScreen(p: TrendScreenProps) {
   const [details, setDetails] = useState<{ ids: string[]; n: number } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [docs, setDocs] = useState<Record<string, DocumentInfo>>({});
   const byId = useMemo(() => rowsById(p.rows), [p.rows]);
   const current = useMemo(() => charts.map((ch) => ({ ...ch, series: ch.series.map((s) => p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series]);
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
@@ -42,7 +45,14 @@ export function TrendScreen(p: TrendScreenProps) {
   const cardOf = (id: string): DetailCard | null => {
     const pt = current.flatMap((ch) => ch.series).flatMap((s) => s.points).find((x) => x.id === id); const i = infoById.get(id);
     if (!pt || !i) return null;
-    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: null, docDate: null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
+    const d = i.documentId ? docs[i.documentId] : undefined;
+    const lab = d ? [d.lab, d.docDate ? dayMonthYear(d.docDate) : null].filter((x): x is string => !!x).join(', ') : '';
+    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
+  };
+  const wantDocs = (ids: string[]) => {
+    const need = [...new Set(ids.map((id) => infoById.get(id)?.documentId).filter((x): x is string => !!x && !docs[x]))];
+    if (need.length === 0 || !p.loadDocs) return;
+    void p.loadDocs(need).then((list) => { if (list.length > 0) setDocs((d) => ({ ...d, ...Object.fromEntries(list.map((x) => [x.id, x])) })); });
   };
   const see = (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); };
   const addTest = (code: string) => {
@@ -71,7 +81,7 @@ export function TrendScreen(p: TrendScreenProps) {
               n={n} personName={p.person?.name ?? null} series={chart.series} names={names} valueTexts={valueTexts} unitWords={uw} selected={chart.selectedBandOf ?? chart.series[0]?.markerCode ?? ''}
               view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={chartWidth} online={p.online} printed={printed} onSee={see}
               onSelect={(code) => setCharts((cs) => cs.map((ch, ci) => (ci === idx ? selectBand(ch, code) : ch)))}
-              onOpen={(ids) => setDetails({ ids, n })} onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))}
+              onOpen={(ids) => { setDetails({ ids, n }); wantDocs(ids); }} onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))}
               actions={n === 1 ? (p.calm
                 ? <Button kind="outlined" testID="trend-more" label={t('trends.chart.moreMenu')} onPress={() => setMoreOpen(true)} />
                 : <Button kind="outlined" testID="trend-add" label={t('trends.chart.add')} onPress={() => setAddOpen(true)} />) : undefined}

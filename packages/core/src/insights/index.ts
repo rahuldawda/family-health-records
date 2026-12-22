@@ -21,3 +21,5 @@ export { GROUP_ORDER, MAX_SERIES, PRESETS, PRESET_ORDER, addOptions, chartOfTest
 export type { AddOption, GroupKey, PointInfo, PresetKey, TestEntry, TestGroup } from './trend-model.ts';
 export { TRENDS_FOREIGN_ROW_CODE, TRENDS_LOAD_FAILED_CODE, createTrends } from './trends-store.ts';
 export type { TrendsDeps, TrendsState, TrendsStore } from './trends-store.ts';
+export { createDocumentInfoApi } from './document-info.ts';
+export type { DocumentInfo, DocumentInfoApi, DocumentInfoResult } from './document-info.ts';

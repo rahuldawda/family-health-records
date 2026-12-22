@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { addSeries, chartOfTest, chartsOfPreset, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartRow, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { addSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { AddTest } from './AddTest.tsx';
@@ -19,6 +19,8 @@ export interface TrendScreenProps {
   /** Values that wait to be checked, for this test or preset; the S5-A11 flow supplies the button. */
   waiting?: { count: number; canConfirm: boolean; onCheck?: () => void };
   onBack: () => void; onOpenOwn: (code: string) => void;
+  /** Reads the lab and date of the reports behind the values (point details); returns nothing when it cannot. */
+  loadDocs?: (documentIds: string[]) => Promise<DocumentInfo[]>;
   /** Opens the report page at the value (S5-B10 supplies it). */
   onSee?: (p: PointInfo) => void;
 }
@@ -33,6 +35,7 @@ export function TrendScreen(p: TrendScreenProps) {
   const [returnFocus, setReturnFocus] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [docs, setDocs] = useState<Record<string, DocumentInfo>>({});
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>();
   const byId = useMemo(() => rowsById(p.rows), [p.rows]);
   // the charts follow the data when it is read again (Try again)
@@ -44,10 +47,17 @@ export function TrendScreen(p: TrendScreenProps) {
   const cardOf = (id: string): DetailCard | null => {
     const pt = pointOf(id); const i = infoById.get(id);
     if (!pt || !i) return null;
-    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: null, docDate: null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
+    const d = i.documentId ? docs[i.documentId] : undefined;
+    const lab = d ? [d.lab, d.docDate ? dayMonthYear(d.docDate) : null].filter((x): x is string => !!x).join(', ') : '';
+    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
   };
   const see = (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); };
   const lastFocus = useRef<string | null>(null);
+  const wantDocs = (ids: string[]) => {
+    const need = [...new Set(ids.map((id) => infoById.get(id)?.documentId).filter((x): x is string => !!x && !docs[x]))];
+    if (need.length === 0 || !p.loadDocs) return;
+    void p.loadDocs(need).then((list) => { if (list.length > 0) setDocs((d) => ({ ...d, ...Object.fromEntries(list.map((x) => [x.id, x])) })); });
+  };
   const closeDetails = () => { setDetails(null); setReturnFocus(lastFocus.current); };
 
   const addTest = (code: string) => {
@@ -81,7 +91,7 @@ export function TrendScreen(p: TrendScreenProps) {
               n={n} personName={p.person?.name ?? null} series={chart.series} names={names} valueTexts={valueTexts} unitWords={uw} selected={chart.selectedBandOf ?? chart.series[0]?.markerCode ?? ''}
               view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={Math.max(240, boxWidth - (wideDetails ? 232 : 0))} online={p.online} printed={printed} returnFocusId={returnFocus}
               onSelect={(code) => setCharts((cs) => cs.map((c, ci) => (ci === idx ? selectBand(c, code) : c)))}
-              onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); }}
+              onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); wantDocs(ids); }}
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
               actions={n === 1 ? (p.calm
                 ? <button type="button" className="btn btn-outlined" data-testid="trend-more" onClick={() => setMoreOpen(true)}>{t('trends.chart.moreMenu')}</button>

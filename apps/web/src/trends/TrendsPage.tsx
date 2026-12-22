@@ -5,7 +5,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
-import { chartApi } from '../chart-api.ts';
+import { chartApi, documentApi } from '../chart-api.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { useWidth } from './useSize.ts';
@@ -98,7 +98,7 @@ export function TrendsPage(p: TrendsPageProps) {
     return wrap(
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} wide={wide} onBack={back} onSee={p.onSee}
+        online={p.online} wide={wide} onBack={back} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={p.onSee}
         onOpenOwn={(code) => { stack.current[stack.current.length - 1] = { k: 'trend', plan: { kind: 'test', code } }; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); setNav({ k: 'trend', plan: { kind: 'test', code } }); }}
       />,
     );

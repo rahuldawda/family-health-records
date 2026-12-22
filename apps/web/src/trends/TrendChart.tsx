@@ -269,11 +269,11 @@ export function TrendChart(p: TrendChartProps) {
                                 <rect className="trend-hit" x={q.hit.x} y={q.hit.y} width={q.hit.w} height={q.hit.h} pointerEvents={stacked ? 'none' : 'all'} />
                                 <path className={q.hollow ? 'trend-marker trend-hollow' : 'trend-marker trend-solid'} d={markerPath(q.kind, q.x, q.y, sizes.marker)} />
                                 {q.badge ? <g className="trend-badge" transform={`translate(${q.x + half - 2} ${q.y - half - 14}) scale(${sizes.badge / 24})`}><path d={LINK_OFF} /></g> : null}
-                                {q.kind === 'diamond' ? <text className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x + half + 6} y={q.y + sizes.text / 3} fontSize={sizes.text}>{words.noRange}</text> : null}
                                 <text className="trend-shape" data-testid={`trend-shape-${q.id}`} aria-hidden="true" x={q.x} y={q.y}>{shapeText(q)}</text>
                               </g>
                             );
                           })}
+                          {order.filter((q) => q.kind === 'diamond').map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x + sizes.marker / 2 + 6} y={q.y + sizes.text / 3} fontSize={sizes.text}>{words.noRange}</text>)}
                           {layout.endLabels.map((l) => (
                             <g key={l.markerCode} className={`trend-s${sIndex(l.seriesIndex)}`}>
                               <rect className="trend-swatch" x={l.x + 8} y={l.y - 5} width={10} height={10} />

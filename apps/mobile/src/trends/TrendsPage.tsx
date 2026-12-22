@@ -8,7 +8,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { BackButton, Body, Button, Title, useColors } from '../kit.tsx';
-import { chartApi } from './chart-api.ts';
+import { chartApi, documentApi } from './chart-api.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 
@@ -97,7 +97,7 @@ export function TrendsPage(p: TrendsPageProps) {
     return wrap(
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} onBack={back} onSee={p.onSee}
+        online={p.online} onBack={back} onSee={p.onSee} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code } }])}
       />,
     );
