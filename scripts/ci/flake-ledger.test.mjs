@@ -44,3 +44,11 @@ test('markdown states the counts and lists what is unclassified', () => {
   assert.match(md, /Not classified: web-e2e/);
 });
 test('a quiet day renders with zero rows', () => assert.match(renderMarkdown(summarise([])), /0 run\(s\), 0 job\(s\)/));
+
+test('a Maestro driver connection retry is counted under its own label', () => {
+  const r = summarise([{ id: 9, event: 'pull_request', jobs: [
+    { name: 'android', conclusion: 'success', annotations: [warn('Maestro driver connection lost', 'STORY-058 (english boot): gRPC UNAVAILABLE from an adb transport error, not an assertion')] },
+  ] }]);
+  assert.equal(r.retries.get('maestro driver-lost retry'), 1);
+  assert.equal(classifyFailure('Maestro driver connection lost: retried once, failed again'), 'maestro-driver');
+});

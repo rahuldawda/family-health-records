@@ -172,12 +172,30 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/s5a7-checks.sh
 # shellcheck source=scripts/ci/logcat-proof.sh
 . scripts/ci/logcat-proof.sh
+DRIVER_LOST_COUNT=0
+# Before every flow attempt: the device must be in state "device". After a snapshot load the emulator's adbd can drop to "offline" a few seconds after
+# the boot check and the warm-up passed (job 157362276136: warm-up ok at 04:45:40, first flow "device offline" at 04:46:05). `adb reconnect offline`
+# re-attaches offline devices and does nothing otherwise; bounded to 30 s, then the flow runs anyway and fails or retries on its own terms.
+ensure_device_online() {
+  local i state
+  for i in $(seq 1 15); do
+    state="$(adb get-state 2> /dev/null | tr -d '\r' || true)"
+    [ "${state}" = "device" ] && return 0
+    [ "${i}" = "1" ] && echo "adb state is '${state:-none}' before a flow: reconnecting"
+    adb reconnect offline > /dev/null 2>&1 || true
+    sleep 2
+  done
+  echo "::warning title=adb device not online::adb get-state still '${state:-none}' after 30 s; running the flow anyway"
+  return 0
+}
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
-  local rc=0 attempt started dbg="${MAESTRO_OUT}/${name}-debug"
+  local rc=0 attempt started attempt_marker mlog dbg="${MAESTRO_OUT}/${name}-debug"
   for attempt in 1 2; do
     rc=0
+    ensure_device_online
+    attempt_marker="$(mktemp)" # maestro.log files newer than this belong to this attempt (maestro_driver_lost)
     started=$SECONDS
     rm -f "${MAESTRO_OUT}/${name}.xml" # a stale file must not be read as this attempt's result
     timeout "${FLOW_TIMEOUT:-120}" maestro test \
@@ -203,7 +221,25 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         printf '\n**Maestro did not start for %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
       fi
       rm -rf "${dbg}"
+      rm -f "${attempt_marker}"
       adb wait-for-device
+      continue
+    fi
+    # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
+    # or "Command failed (tcp:...): closed"). Never a flow's own failure: maestro_driver_lost refuses anything that reads like an assertion, and the
+    # retry is bounded (once per flow, MAESTRO_DRIVER_LOST_MAX per job). The device is brought back and the driver warmed up again first.
+    mlog="$(find "${dbg}" "${HOME}/.maestro/tests" -name maestro.log -newer "${attempt_marker}" -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
+    rm -f "${attempt_marker}"
+    if [ "${attempt}" = "1" ] && [ "${DRIVER_LOST_COUNT}" -lt "${MAESTRO_DRIVER_LOST_MAX:-3}" ] && maestro_driver_lost "${MAESTRO_OUT}/${name}.xml" "${mlog}"; then
+      DRIVER_LOST_COUNT=$((DRIVER_LOST_COUNT + 1))
+      echo "::warning title=Maestro driver connection lost::${name} (${MODE} boot): gRPC UNAVAILABLE from an adb transport error, not an assertion; restoring the device and retrying once (${DRIVER_LOST_COUNT} of ${MAESTRO_DRIVER_LOST_MAX:-3} for this job)"
+      START_RETRIES="${START_RETRIES} ${name}"
+      echo "driver-lost-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
+      if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        printf '\n**Maestro lost its device connection during %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
+      fi
+      rm -rf "${dbg}"
+      warm_up_driver
       continue
     fi
     return "${rc}"
