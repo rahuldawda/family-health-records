@@ -10,7 +10,7 @@ export interface Thresholds {
   autoAcceptMaxErrorRate?: number | null;
 }
 export interface RoutingInput { origin: Origin; source: Source; confidence: number; marker_code: string | null; unit_recognised: boolean; plausible?: boolean;
-  /** a reason from auto-accept-gate.ts: the dictionary says this value needs a person, whatever its score */ hold?: string | null }
+  /** a reason from auto-accept-gate.ts: the dictionary says this value needs a person, whatever its score */ hold: string | null }
 export interface Routing { verification_status: 'auto_accepted' | 'pending'; origin: Origin; chart_eligible: boolean }
 
 const NONE: Thresholds = { version: 'unset', autoAccept: { digital: null, 'embedded-ocr': null, ocr: null }, autoAcceptMaxErrorRate: null };
@@ -28,7 +28,7 @@ export const shippedThresholds: Thresholds = parseThresholds(raw);
 
 export function routeValue(input: RoutingInput, thresholds: Thresholds = shippedThresholds): Routing {
   const t = thresholds.autoAccept.digital;
-  const accepted = input.origin === 'parser' && input.source === 'digital' && input.marker_code !== null && input.unit_recognised === true && input.plausible !== false && (input.hold ?? null) === null
+  const accepted = input.origin === 'parser' && input.source === 'digital' && input.marker_code !== null && input.unit_recognised === true && input.plausible !== false && input.hold === null
     && typeof input.confidence === 'number' && Number.isFinite(input.confidence) && t !== null && input.confidence >= t;
   return accepted ? { verification_status: 'auto_accepted', origin: input.origin, chart_eligible: true } : { verification_status: 'pending', origin: input.origin, chart_eligible: false };
 }

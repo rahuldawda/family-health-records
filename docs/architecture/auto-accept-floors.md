@@ -122,5 +122,6 @@ unverified; a person can confirm or reject each.
   `docs/testing/s5-protected-amendments/amend-o1-auto-accept-thresholds.mjs` (two core test files, five edits) and `amend-o1-auto-accept-switch-on.mjs` (one pgTAP file, one edit) carry the change
   for the qa-lead and the team lead to apply. Until they are applied, these fail on this branch: two in the routing test, one golden calibration test, one pgTAP group, and nothing else does.
 - Holds: `packages/core/src/extraction/auto-accept-gate.ts`, wired in `extract.ts` (`hold` field) and `route.ts` (`hold` input).
+- Security review of PR #120: with no source named (or an unknown one) `extractValues` now reads the strictest source, `ocr`, never auto-accepted; a caller that read a digital text layer says `{ source: 'digital' }`. `hold` is a required input of `routeValue`. Five protected test lines name the source or `hold` and are changed by `amend-o1-source-and-hold-required.mjs`.
 - New tests: `packages/core/test/STORY-013.auto-accept-floor.test.ts`, `packages/core/test/STORY-013.auto-accept-hold.test.ts` and `packages/core/test/golden/STORY-013.auto-accept-floor.test.ts`.
 - The pgTAP file for the edit guard backend (not protected) now starts its off-state block by turning the switch off.

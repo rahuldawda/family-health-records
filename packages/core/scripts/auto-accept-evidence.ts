@@ -5,7 +5,7 @@ import { goldenRuns, wilsonLower } from '../test/golden/harness.ts';
 
 // thresholds of 0 let every gate in route.ts and extract.ts decide alone: what comes back as auto_accepted is exactly the population a floor could ever admit
 const open = { version: 'evidence', autoAccept: { digital: 0, 'embedded-ocr': null, ocr: null } } as const;
-const runs = await goldenRuns((pages) => extractValues(pages, { thresholds: open }));
+const runs = await goldenRuns((pages) => extractValues(pages, { thresholds: open, source: 'digital' }));
 
 interface Row { fixture: string; marker: string | null; confidence: number; gated: boolean; ok: boolean; wrong: string[] }
 const rows: Row[] = [];
