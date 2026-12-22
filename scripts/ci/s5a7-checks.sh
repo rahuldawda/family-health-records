@@ -84,6 +84,55 @@ SHIM
 # and the shape of both sizes and leaves the numbers to the app; the flow asserts the line before saving, from the fixture of fx21 (about 472 KB).
 a7_sizes_regex() { printf '%s' 'Made smaller: [0-9.,]+ (KB|MB) to [0-9.,]+ (KB|MB)\.'; }
 
+# Which line the STORY-006 flow saw on the fx21 scan (fixtures/reports/fx21-scanned-pdf-no-text-layer): "Made smaller" (upload-made-smaller) or "saved as it was" (upload-not-optimised). The flow accepts both
+# (amend-006-optimise-either), so a pass does not say which. Maestro keeps commands-*.json of its last runs under ~/.maestro/tests; the one of the STORY-006 flow is the newest that names both ids.
+# Prints ids, statuses and kinds only. Evidence for amend-a7-optimise-must-shrink.mjs; it never fails the job.
+a7_log_optimise_branch() {
+  local cj
+  cj="$(grep -l 'upload-not-optimised' $(find "${HOME}/.maestro/tests" "${MAESTRO_OUT}" -name 'commands-*.json' 2> /dev/null) 2> /dev/null | xargs -r ls -t 2> /dev/null | head -n 1)"
+  echo "--- STORY-006 optimise branch (fixture fx21-scanned-pdf-no-text-layer): commands file ${cj:-none}"
+  if [ -z "${cj}" ] || ! command -v jq > /dev/null 2>&1; then echo "optimise-branch: unknown (no commands file or no jq)"; return 0; fi
+  jq -r '.[] | (.command | tostring) as $c | select($c | test("upload-(made-smaller|not-optimised)")) | "\(.metadata.status // "?") \(.command | keys[0]) \(if ($c | test("upload-not-optimised")) then "upload-not-optimised" else "upload-made-smaller" end)"' "${cj}" 2> /dev/null | sort | uniq -c
+  if jq -e '[.[] | select((.command | tostring | test("upload-not-optimised")) and (.command | keys[0] | test("assert")) and .metadata.status == "COMPLETED")] | length > 0' "${cj}" > /dev/null 2>&1; then
+    echo "optimise-branch: NOT-OPTIMISED (fx21 was saved as it was)"
+  else
+    echo "optimise-branch: MADE-SMALLER (or not determinable from the statuses above)"
+  fi
+}
+
+# M-A7-2 (security): after a cancel, a refusal and a sign-out nothing of the upload is left in files/inbox or cache/, and every upload screen has FLAG_SECURE while it is up.
+# a7_cache_leftovers: files/inbox must be empty; no file in files/inbox or cache/ may have the size of a fixture the harness pushed (an upload copy is a byte-for-byte copy of its fixture); the new files
+# in cache/ since the baseline are listed (names and sizes only) as information, because the app's own caches may grow. Prints no file content.
+A7_FIXTURE_SIZES=" 6855 471847 6188 497663 423004 165332 "
+a7_sizes_in() { # $1: directory under the app's data dir; prints "size name" per file
+  PATH="${ashim}:${PATH}" adb shell run-as "${pkg}" ls -lRA "$1" 2> /dev/null | tr -d '\r' | awk '/^-/ {print $5, $NF}'
+}
+a7_cache_leftovers() { # $1: label, $2: baseline file written by a7_cache_baseline
+  local label="$1" base="$2" bad=0 sz n inbox cache new
+  inbox="$(a7_sizes_in files/inbox)"; cache="$(a7_sizes_in cache)"
+  n="$(printf '%s' "${inbox}" | grep -c . || true)"
+  echo "--- ${label}: files/inbox entries ${n}; cache/ files $(printf '%s' "${cache}" | grep -c . || true)"
+  [ "${n}" = "0" ] || { echo "FAIL ${label}: files are left in files/inbox"; bad=1; }
+  for sz in $(printf '%s\n%s\n' "${inbox}" "${cache}" | awk 'NF {print $1}'); do
+    case "${A7_FIXTURE_SIZES}" in *" ${sz} "*) echo "FAIL ${label}: a file of ${sz} bytes (the size of a fixture) is in files/inbox or cache/"; bad=1 ;; esac
+  done
+  new="$(printf '%s\n' "${cache}" | sort | comm -13 "${base}" - | head -n 20)"
+  [ -z "${new}" ] || { echo "information: new in cache/ since before this flow (size name):"; printf '%s\n' "${new}"; }
+  return "${bad}"
+}
+a7_cache_baseline() { a7_sizes_in cache | sort > "${1}"; }
+# a7_stage <label> <STAGE> <END> <FILE> [secure]: run STORY-001-upload-stages, then (screen up) the FLAG_SECURE step, then the leftovers check.
+a7_stage() {
+  local label="$1" stage="$2" end="$3" file="$4" secure="${5:-}" base="${RUNNER_TEMP:-/tmp}/a7-cache-base.txt"
+  a7_seed seed-upload-roles
+  a7_cache_baseline "${base}"
+  run_flow "STORY-001-upload-stages" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "STAGE=${stage}" -e "END=${end}" -e "FILE=${file}" || { failed="${failed} stage-${label}-flow"; return 0; }
+  if [ "${secure}" = "secure" ] && [ "${end}" = "stay" ]; then
+    PATH="${ashim}:${PATH}" sh e2e/mobile/STORY-001-upload-device-checks.sh secure || failed="${failed} stage-${label}-secure"
+  fi
+  a7_cache_leftovers "${label}" "${base}" || failed="${failed} stage-${label}-leftovers"
+}
+
 # "Removed" and "kept" pages of fx18 come from its expected.json (pages with must_keep false, and true).
 a7_page_counts() { # prints REMOVED then KEPT
   node -e '
@@ -154,6 +203,7 @@ s5a7_checks() {
   sleep 5
   run_flow "STORY-001-picker-warmup" -e "WHO=${WHO}" -e "WARMUP_FILE=fhr-warmup.pdf" || echo "::warning title=Picker warm-up failed::STORY-001-picker-warmup did not finish; the upload flows may not find their files"
   PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
+  a7_log_optimise_branch
   if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
   fi
@@ -175,6 +225,21 @@ s5a7_checks() {
   done
   echo "Home drawn after $((SECONDS - t0)) s (polls: ${i}); checking the inbox now"
   PATH="${ashim}:${PATH}" sh e2e/mobile/STORY-001-upload-device-checks.sh inbox || failed="${failed} killed-midjob-inbox"
+
+  # M-A7-2: FLAG_SECURE on every upload screen (the existing `secure` step, called while the screen is up), and no copy in files/inbox or cache/ after a cancel (sheet excluded: no copy yet; person, pages,
+  # review), a refusal (a synthetic file that is not a PDF, judged by its bytes) and a sign-out (cancel, then Sign out). An engine too_large or timeout refusal has no fixture here and is NOT covered.
+  adb shell "printf 'synthetic bytes, not a report' > /sdcard/Download/fhr-refuse.pdf" > /dev/null 2>&1 || true
+  a7_stage "stage-sheet-secure" sheet stay fhr-fixture-report.pdf secure
+  a7_stage "stage-person-secure" person stay fhr-fixture-report.pdf secure
+  a7_stage "stage-pages-secure" pages stay fhr-fixture-report.pdf secure
+  a7_stage "stage-review-secure" review stay fhr-fixture-report.pdf secure
+  a7_stage "stage-refused-secure" refused stay fhr-refuse.pdf secure
+  a7_stage "cancel-on-person" person cancel fhr-fixture-report.pdf
+  a7_stage "cancel-on-pages" pages cancel fhr-fixture-report.pdf
+  a7_stage "cancel-on-review" review cancel fhr-fixture-report.pdf
+  a7_stage "cancel-on-refused" refused cancel fhr-refuse.pdf
+  a7_stage "signout-after-cancel" review signout fhr-fixture-report.pdf
+  adb shell rm -f /sdcard/Download/fhr-refuse.pdf > /dev/null 2>&1 || true
 
   # R4: a picked file whose display name is a unique canary; the name must not appear in the app's log.
   a7_seed seed-upload-roles

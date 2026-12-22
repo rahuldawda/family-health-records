@@ -2,7 +2,7 @@
 // (the web's); this holds the screens, the picker hand-off, the cleanup of every copy and who may add. A picked file is copied by the intake into the app's own folder and judged by its bytes; it is read once, and every copy is
 // removed at the end of the job: saved, cancelled, refused, failed, left, or signed out. Nothing of a file is logged. The lock covers the picker: this host is unmounted by the lock screen and ends its job when it goes.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, BackHandler, View } from 'react-native';
+import { AccessibilityInfo, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { accountIdFromToken, assemblePhotos, buildFamily, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, type FamilyApi, type FamilyView, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
@@ -32,7 +32,7 @@ type Phase =
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable', empty: 'unreadable' };
 
-export interface AddReportEntry { canAdd: boolean; onOpen: () => void; /** Changes each time the flow closes: the button takes TalkBack focus back. */ focusKey: number }
+export interface AddReportEntry { canAdd: boolean; /** The family list has never loaded (offline at the start): the button is drawn disabled, with its reason, instead of vanishing. */ unavailable?: boolean; onOpen: () => void; /** Changes each time the flow closes: the button takes TalkBack focus back. */ focusKey: number }
 export interface UploadHostProps {
   api: FamilyApi;
   token: () => Promise<string | null>;
@@ -47,6 +47,9 @@ export interface UploadHostProps {
   /** The page the flow started from: given the way in (`canAdd` false for a viewer, who has none). While UP-2 to UP-9 are open it is not drawn. */
   children: (entry: AddReportEntry) => ReactNode;
 }
+
+/** A reload that fails (the connection changed) keeps the last good value, so a name or a button never goes blank because the network blinked. */
+export function keepLastGood<T>(prev: T | null, next: T | null): T | null { return next ?? prev; }
 
 /** The page the flow started from, drawn by the caller's function (a component of its own, so the caller's function is not called inside the host's render). */
 function Page({ render, entry }: { render: (e: AddReportEntry) => ReactNode; entry: AddReportEntry }) { return <>{render(entry)}</>; }
@@ -65,6 +68,7 @@ export function UploadHost(p: UploadHostProps) {
   const native = useMemo<PhoneNative | null>(() => { try { return getNative(); } catch { return null; } }, [getNative]);
   const { api, token, online, onScreen, onActive } = p;
   const [focusKey, setFocusKey] = useState(0);
+  const [moved, setMoved] = useState<{ n: number; key: number } | null>(null);
   const [undo, setUndo] = useState<{ removed: Removed<Copy>; n: number } | null>(null);
   const up = useMemo(() => (native ? native.upload({ api, token }) : null), [native, api, token]);
 
@@ -75,8 +79,9 @@ export function UploadHost(p: UploadHostProps) {
       const t0 = await token();
       const me = t0 ? accountIdFromToken(t0) : null;
       const r = t0 && me ? await api.loadFamilyRows(t0) : null;
-      if (live) setFam(r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null);
-    })().catch(() => { if (live) setFam(null); });
+      // a reload that fails (the connection changed) keeps the last good list: the name on UP-7 and UP-9 and the button on Home never go blank
+      if (live) setFam((prev) => keepLastGood(prev, r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null));
+    })().catch(() => undefined);
     return () => { live = false; };
   }, [api, token, online]);
 
@@ -181,9 +186,10 @@ export function UploadHost(p: UploadHostProps) {
   const movePage = (n: number, to: number) => {
     setCopies((cur) => { const a = [...cur]; const [m] = a.splice(n - 1, 1); a.splice(to - 1, 0, m!); return a; });
     setPhase({ k: 'pages', open: null });
+    setMoved((m) => ({ n: to, key: (m?.key ?? 0) + 1 }));
     void AccessibilityInfo.announceForAccessibility(t('upload.pageMoved', { n, to }));
   };
-  const entry: AddReportEntry = { canAdd, onOpen: openSheet, focusKey };
+  const entry: AddReportEntry = { canAdd, unavailable: native !== null && fam === null, onOpen: openSheet, focusKey };
   const who = people.find((x) => x.id === chosen)?.name ?? '';
 
   if (phase.k === 'pages') {
@@ -201,20 +207,17 @@ export function UploadHost(p: UploadHostProps) {
           const { rest, removed } = removeAt(copies, n); if (!removed) return;
           setCopies(rest); setUndo({ removed, n }); setPhase({ k: 'pages', open: null });
         }}
-        onAddPage={() => void pick('photos', copies)} onDone={() => { if (copies.length === 0) return; if (undo) { void undo.removed.item.discard(); setUndo(null); } continueFrom(copies); }}
-      />
-    );
-    return (
-      <View style={{ flex: 1 }}>
-        {page}
-        {undo ? (
+        focusPage={moved} onCancel={close}
+        note={undo ? (
           <PageRemovedNote
-            n={undo.n} onUndo={() => { setCopies((cur) => restore(cur, undo.removed)); setUndo(null); }}
+            inline n={undo.n} onUndo={() => { setCopies((cur) => restore(cur, undo.removed)); setUndo(null); }}
             onDismiss={() => { void undo.removed.item.discard(); setUndo(null); if (copies.length === 0) close(); }}
           />
         ) : null}
-      </View>
+        onAddPage={() => void pick('photos', copies)} onDone={() => { if (copies.length === 0) return; if (undo) { void undo.removed.item.discard(); setUndo(null); } continueFrom(copies); }}
+      />
     );
+    return page;
   }
   if (phase.k === 'person') {
     return (

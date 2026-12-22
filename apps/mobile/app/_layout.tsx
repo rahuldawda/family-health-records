@@ -1,3 +1,5 @@
+// first, so the link listener is registered when the route files load, before any screen mounts
+import '../src/early-links.ts';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { getLocales } from 'expo-localization';

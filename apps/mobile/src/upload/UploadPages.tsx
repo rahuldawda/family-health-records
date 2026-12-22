@@ -1,25 +1,33 @@
 // UP-5 Your pages (several photos, design C): one tile per photo in the picked order, each one element for TalkBack ("Page 2 of 3"), a small sheet to move or delete the open page, Add another page, and Done pinned after the
 // scroll content. No drag handle and no "make one report" switch: the pages are one report, in this order.
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, findNodeHandle, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { Button, Sheet, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { PageImage } from '../pages/PageImage.tsx';
+import { focusNode } from './focus.ts';
 
 export interface UploadPage { id: string; src: string; state?: 'loading' | 'failed' }
 export interface UploadPagesProps {
   pages: UploadPage[]; openPage: number | null; look?: Scale; privateDir: string;
-  onOpen: (n: number) => void; onMoveEarlier: (n: number) => void; onMoveLater: (n: number) => void; onDelete: (n: number) => void; onAddPage: () => void; onDone: () => void;
+  onOpen: (n: number) => void; onMoveEarlier: (n: number) => void; onMoveLater: (n: number) => void; onDelete: (n: number) => void; onAddPage: () => void; onDone: () => void; onCancel?: () => void;
+  /** The note "Page n removed. Undo", drawn in the footer above Done so it never covers it. */
+  note?: ReactNode;
+  /** After a move: the page (1-based) whose tile takes TalkBack focus, and a counter that changes with each move. */
+  focusPage?: { n: number; key: number } | null;
 }
 
-function Tile({ n, total, page, privateDir, wide, onOpen }: { n: number; total: number; page: UploadPage; privateDir: string; wide: boolean; onOpen: () => void }) {
+function Tile({ n, total, page, privateDir, wide, onOpen, focusKey }: { n: number; total: number; page: UploadPage; privateDir: string; wide: boolean; onOpen: () => void; focusKey?: number }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   const of = t('upload.pageOf', { n, total });
+  const ref = useRef<ComponentRef<typeof Pressable>>(null);
+  useEffect(() => { if (focusKey) focusNode({ handleOf: (x) => findNodeHandle(x as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focusKey]);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={of} testID={`upload-page-${n}`} onPress={onOpen} style={[styles.tile, { flexBasis: wide ? '100%' : '48%', borderColor: c.outlineVariant, minHeight: 72 }]}>
+    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={of} testID={`upload-page-${n}`} onPress={onOpen} style={[styles.tile, { flexBasis: wide ? '100%' : '48%', borderColor: c.outlineVariant, minHeight: 72 }]}>
       <View importantForAccessibility="no-hide-descendants">
         {page.state === 'failed' ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('upload.pageUnavailable')}</Text>
           : page.state === 'loading' ? <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{t('upload.pageLoading', { n })}</Text>
@@ -32,18 +40,18 @@ function Tile({ n, total, page, privateDir, wide, onOpen }: { n: number; total: 
 
 export function UploadPages(p: UploadPagesProps) {
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
-  const wide = fontScale >= 1.5; // one column at large text and on narrow screens
+  const { fontScale, width } = useWindowDimensions();
+  const wide = fontScale >= 1.5 || width < 360; // one column at large text and on narrow screens
   const total = p.pages.length;
   const open = p.openPage;
   return (
     <UploadFrame
       look={p.look} testID="upload-pages"
-      footer={<Button kind="primary" testID="upload-pages-done" label={t('upload.done')} onPress={p.onDone} />}
+      footer={<>{p.note}<Button kind="primary" testID="upload-pages-done" label={t('upload.done')} onPress={p.onDone} />{p.onCancel ? <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} /> : null}</>}
     >
       <Title focus testID="upload-pages-title">{t('upload.pagesTitle')}</Title>
       <View style={styles.grid}>
-        {p.pages.map((page, i) => <Tile key={page.id} n={i + 1} total={total} page={page} privateDir={p.privateDir} wide={wide} onOpen={() => p.onOpen(i + 1)} />)}
+        {p.pages.map((page, i) => <Tile key={page.id} n={i + 1} total={total} page={page} privateDir={p.privateDir} wide={wide} onOpen={() => p.onOpen(i + 1)} focusKey={p.focusPage?.n === i + 1 ? p.focusPage.key : undefined} />)}
       </View>
       <Button kind="outlined" testID="upload-add-page" label={t('upload.addPage')} onPress={p.onAddPage} />
       {open !== null && open >= 1 && open <= total ? (
@@ -52,6 +60,7 @@ export function UploadPages(p: UploadPagesProps) {
           {open > 1 ? <Button kind="outlined" testID="upload-page-earlier" label={t('upload.earlier')} onPress={() => p.onMoveEarlier(open)} /> : null}
           {open < total ? <Button kind="outlined" testID="upload-page-later" label={t('upload.later')} onPress={() => p.onMoveLater(open)} /> : null}
           <Button kind="outlined" danger testID="upload-page-delete" label={t('upload.deletePage')} onPress={() => p.onDelete(open)} />
+          <Button kind="text" testID="upload-page-sheet-cancel" label={t('upload.cancel')} onPress={() => p.onOpen(0)} />
         </Sheet>
       ) : null}
     </UploadFrame>

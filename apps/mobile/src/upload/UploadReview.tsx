@@ -109,7 +109,7 @@ export function UploadReview(p: UploadReviewProps) {
   const lines = (
     <>
       {r.kind === 'made_smaller' ? <Body testID="upload-made-smaller">{t('upload.madeSmaller', { before: size(before), after: size(after) })}</Body> : null}
-      {r.kind === 'not_optimised' ? <View><Body testID="upload-not-optimised">{t('upload.notOptimised')}</Body></View> : null}
+      {r.kind === 'not_optimised' ? <View style={{ flexDirection: 'row' }}><Text importantForAccessibility="no" accessibilityElementsHidden style={{ marginRight: space[2] }}>{t('common.iconInfo')}</Text><View style={{ flex: 1 }}><Body testID="upload-not-optimised">{t('upload.notOptimised')}</Body></View></View> : null}
       {r.kind === 'photo' ? <><Body testID="upload-photos-as-is">{t('upload.photosAsIs')}</Body><Body testID="upload-no-ocr" muted>{t('upload.noOcrYet')}</Body></> : null}
       {r.removedPages > 0 ? <Body testID="upload-removed-pages">{t('upload.removedPages', { count: r.removedPages })}</Body> : null}
       {r.kind !== 'photo' ? <Body testID="upload-kept-pages">{t('upload.readyPages', { count: r.keptPages })}</Body> : null}
@@ -121,7 +121,7 @@ export function UploadReview(p: UploadReviewProps) {
     <UploadFrame
       look={p.look}
       footer={<>
-        {!p.online ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
+        {p.failed ? <Banner error testID="upload-save-failed">{t('upload.saveFailed')}</Banner> : null}
         {reasonText ? <Body testID="upload-save-reason" muted>{reasonText}</Body> : null}
         <Button kind="primary" testID="upload-save" label={p.saving ? t('upload.saving') : t('upload.saveReport')} disabled={off || blocked} hint={describedBy} onPress={() => { if (off) return; if (blocked) { setTouched(true); return; } p.onSave(form ? valuesOf(form, today) : undefined); }} />
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
@@ -172,7 +172,7 @@ export function UploadReview(p: UploadReviewProps) {
       ) : null}
       {!form ? lines : null}
       <View accessibilityLiveRegion="polite" importantForAccessibility="yes"><Text style={{ height: 0, opacity: 0 }}>{announce}</Text></View>
-      {p.failed ? <Banner error testID="upload-save-failed">{t('upload.saveFailed')}</Banner> : null}
+      {!p.online ? <Body testID="upload-offline-reason" muted>{t('upload.offlineSavePhone')}</Body> : null}
       {form && sheet === 'type' ? <TypeSheet types={p.types ?? DEFAULT_TYPES} chosen={form.typeKey} onClose={() => setSheet(null)} onPick={(k) => { edit(withType(form, k)); setSheet(null); }} /> : null}
       {form && sheet === 'people' ? <PeopleSheet people={p.people ?? []} onlyId={p.onlyId ?? null} current={form.personId} onClose={() => setSheet(null)} onPick={pickPerson} /> : null}
       {form && sheet === 'date' ? <CalmDateSheet raw={raw} issueOf={issueOf} onClose={() => setSheet(null)} onDone={(v) => { setRaw(v); edit(withDate(form, parseTypedDate(v))); setSheet(null); }} /> : null}

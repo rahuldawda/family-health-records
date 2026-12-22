@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
 /** S5-B3, STORY-073 AC5 and STORY-051 AC5: the Home entry "Emergency card", 56 high in Standard and 64 in Calm (OD-023). With no `onOpen` it draws nothing (the Home seam). */
-export function EmergencySlot({ look = 'standard', onOpen }: { look?: 'standard' | 'calm'; onOpen?: () => void } = {}) {
-  return onOpen ? <EmergencyButton look={look} onOpen={onOpen} /> : null;
+export function EmergencySlot({ look = 'standard', onOpen, testId = 'home-emergency' }: { look?: 'standard' | 'calm'; onOpen?: () => void; /** The id of the button: `disclaimer-emergency` on the disclaimer step (S5-B5). */ testId?: string } = {}) {
+  return onOpen ? <EmergencyButton look={look} onOpen={onOpen} testId={testId} /> : null;
 }
 
-function EmergencyButton({ look, onOpen }: { look: 'standard' | 'calm'; onOpen: () => void }) {
+function EmergencyButton({ look, onOpen, testId }: { look: 'standard' | 'calm'; onOpen: () => void; testId: string }) {
   const { t } = useTranslation();
-  return <button type="button" className={look === 'calm' ? 'btn btn-outlined ec-home ec-home--calm' : 'btn btn-outlined ec-home'} data-testid="home-emergency" onClick={onOpen}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="currentColor" /></svg>{t('emergency.whoseTitle')}</button>;
+  return <button type="button" className={look === 'calm' ? 'btn btn-outlined ec-home ec-home--calm' : 'btn btn-outlined ec-home'} data-testid={testId} onClick={onOpen}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="currentColor" /></svg>{t('emergency.whoseTitle')}</button>;
 }
