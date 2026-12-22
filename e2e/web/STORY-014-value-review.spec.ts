@@ -712,6 +712,9 @@ test('STORY-014 AC-1 Bigger and Smaller step the picture 100, 150, 200 and 300 p
   const first = (await img.boundingBox())!.width;
   // the width at 100 percent: step Smaller to the floor
   for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click();
+  // wait until the picture has stopped changing size (two readings in a row are the same), then that is the width at 100 percent
+  let last = -1;
+  await expect.poll(async () => { const x = (await img.boundingBox())!.width; const same = Math.abs(x - last) < 0.5; last = x; return same; }).toBe(true);
   const base = (await img.boundingBox())!.width;
   const steps = REVIEW_CONFIG.zoomSteps;
   const ratio = (x: number) => Math.round((x / base) * 100) / 100;
@@ -721,13 +724,18 @@ test('STORY-014 AC-1 Bigger and Smaller step the picture 100, 150, 200 and 300 p
   const open = firstReadableStep(base * (natural.h / natural.w) * view.row.h, steps);
   expect(ratio(first), 'the opening step').toBe(steps[open]);
   expect(open, 'at 768 the picture does not open at 100 percent').toBeGreaterThan(0);
+  const ratioNow = async () => ratio((await img.boundingBox())!.width);
   const widths: number[] = [];
-  for (let i = open; i < steps.length; i++) { if (i > open) await T(page, 'review-crop-bigger').click(); widths.push((await img.boundingBox())!.width); }
-  expect(widths.map(ratio)).toEqual(steps.slice(open));
+  for (let i = open; i < steps.length; i++) {
+    if (i > open) await T(page, 'review-crop-bigger').click();
+    await expect.poll(ratioNow, { message: `the picture reaches step ${i}` }).toBe(steps[i]); // a wait only: the resize lands after the click
+    widths.push(await ratioNow());
+  }
+  expect(widths).toEqual(steps.slice(open));
   await T(page, 'review-crop-bigger').click();
-  expect(ratio((await img.boundingBox())!.width)).toBe(steps[steps.length - 1]);
+  await expect.poll(ratioNow, { message: 'Bigger at the last step stays there' }).toBe(steps[steps.length - 1]);
   for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click();
-  expect(ratio((await img.boundingBox())!.width)).toBe(1);
+  await expect.poll(ratioNow, { message: 'Smaller reaches 100 percent' }).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
 });
 
