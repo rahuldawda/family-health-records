@@ -1,7 +1,7 @@
 // STORY-008 AC-2 and STORY-011 AC-2 to AC-4 (S5-A8), developer unit tests of the suggesters. Inline synthetic strings only; QA's acceptance files cover the same ground separately.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_TYPES, matchPerson, parseDate, suggestDocumentType, suggestMetadata, suggestReportDate } from '../src/index.ts';
+import { DOCUMENT_TYPES, matchPerson, onSuggestFailure, pageTextsOf, pageTextsOfYielding, parseDate, suggestDocumentType, suggestForUpload, suggestMetadata, suggestReportDate } from '../src/index.ts';
 
 const TODAY = '2026-12-22';
 const P = [{ id: 'p-a', name: 'Fixture Parent' }, { id: 'p-c', name: 'Fixture Child' }];
@@ -91,5 +91,57 @@ describe('STORY-011 AC-3 clinical date-label cases (docs/clinical/S5-A8-date-rul
     expect(r('Collected On 09/12/26')).toBeNull();
     expect(r('Sample Collected: 09.12.2026')).toBe('2026-12-09');
     expect(r('Sample Collected: 01-01-2027', 'Report Date: 10-12-2026')).toBe('2026-12-10');
+  });
+});
+
+describe('STORY-011 security: bounded work on crafted text (S5-A8 finding 1)', () => {
+  const item = (text: string, i: number) => ({ text, x: 10, y: i * 12, w: 6, h: 10 });
+  it('STORY-011 100,000 items each on its own line are handled within budget (it took 55 s) and the answer is a text, never a freeze', () => {
+    const t0 = Date.now();
+    const texts = pageTextsOf([{ page: 1, width: 595, height: 1_200_000, items: Array.from({ length: 100_000 }, (_, i) => item('A', i)) }]);
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(texts).toHaveLength(1);
+  });
+  it('STORY-011 a page under the item cap is grouped exactly as before: 3,000 items on 1,000 lines give 1,000 lines', () => {
+    const items = Array.from({ length: 3000 }, (_, i) => ({ text: 'ab', x: (i % 3) * 30, y: Math.floor(i / 3) * 12, w: 20, h: 10 }));
+    const t0 = Date.now();
+    const lines = pageTextsOf([{ page: 1, width: 595, height: 20000, items }])[0]!.split('\n');
+    expect(lines).toHaveLength(1000); expect(lines[0]).toBe('ab ab ab');
+    expect(Date.now() - t0).toBeLessThan(1000);
+  });
+  it('STORY-011 a 200,000-character line of "Patient: 1 " and one of "Doctor: 1 " are read within budget (16 to 19 s before)', () => {
+    for (const label of ['Patient', 'Doctor']) {
+      const line = `${label}: 1 `.repeat(Math.ceil(200_000 / (label.length + 5))).slice(0, 200_000);
+      const t0 = Date.now();
+      suggestMetadata([line], P, undefined, TODAY);
+      expect(Date.now() - t0, label).toBeLessThan(1000);
+    }
+  });
+  it('STORY-011 a date label followed by 200,000 spaces is read within budget', () => {
+    const t0 = Date.now();
+    suggestReportDate([`Date${' '.repeat(200_000)}`], TODAY);
+    expect(Date.now() - t0).toBeLessThan(1000);
+  });
+  it('STORY-011 the yielding version gives the same texts and hands the loop back between pages', async () => {
+    const pages = [1, 2, 3].map((n) => ({ page: n, width: 595, height: 842, items: [item('Patient Name: Test Patient A', 1)] }));
+    let ticks = 0; const timer = setInterval(() => { ticks++; }, 0);
+    const out = await pageTextsOfYielding(pages);
+    clearInterval(timer);
+    expect(out).toEqual(pageTextsOf(pages)); expect(ticks).toBeGreaterThan(0);
+  });
+  it('STORY-011 a limit or a failure says only the code suggest.failed', () => {
+    const seen: string[] = [];
+    onSuggestFailure((c) => { seen.push(c); });
+    pageTextsOf([{ page: 1, width: 1, height: 1, items: Array.from({ length: 20_001 }, (_, i) => item('A', i)) }]);
+    suggestForUpload(null as never, P);
+    onSuggestFailure(null);
+    expect(seen).toEqual(['suggest.failed', 'suggest.failed']);
+  });
+});
+describe('STORY-011 a cut never leaves half of a surrogate pair', () => {
+  it('STORY-011 a name of letters outside the basic plane that is cut at 200 units gives a value with no lone surrogate', () => {
+    const m = suggestMetadata([`Patient Name: a${'\u{1D400}'.repeat(110)}`], P, undefined, TODAY);
+    expect(m.patientName.length).toBeGreaterThan(150); expect(m.patientName.length).toBeLessThanOrEqual(200);
+    expect(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(m.patientName)).toBe(false);
   });
 });

@@ -2,7 +2,10 @@
 // and nothing here throws on odd text (a failure gives an empty suggestion). Precision before recall: an empty field costs a typed word, a wrong one is accepted by a hurried user.
 // Date rule (A-Q12, working interpretation pending clinical): the collection (sample) date when present, otherwise the reporting date; a printing date alone gives no date.
 import data from './suggest-data.json' with { type: 'json' };
+import limits from './suggest-thresholds.json' with { type: 'json' };
+import { MAX_PAGE_TEXT } from './upload-job.ts';
 import { suggestDocumentType } from './doc-type.ts';
+import { failed } from './suggest-failure.ts';
 import type { TypeSuggestion } from './doc-type.ts';
 import type { PositionedText } from './parse.ts';
 
@@ -22,17 +25,40 @@ const MAX_FIELD = 200;
 const MIN_YEAR = 1900;
 
 // ---------- text of a page
-/** The text of each page as lines: items grouped by their vertical centre, left to right, whitespace collapsed. The one function the web (PDF.js) and Android (PDFium) items go through. */
+/** The text of one page without grouping: its items joined by a space (linear). What a page that is over a limit gets, so it is still searched and the character cap of the upload still sees its length. */
+const plainText = (p: PositionedText): string => p.items.map((i) => (typeof i.text === 'string' ? i.text : '')).join(' ').replace(/\s+/g, ' ').trim();
+const nowMs = (): number => Date.now();
+
+/** One page as lines: items grouped by their vertical centre, left to right, whitespace collapsed. n log n: the items are sorted by centre, so an item can only join a line whose seed lies just above it. */
+function linesOf(p: PositionedText, over: () => boolean): string {
+  let chars = 0; for (const i of p.items) chars += typeof i.text === 'string' ? i.text.length : 0;
+  if (p.items.length > limits.maxItemsPerPage || chars > MAX_PAGE_TEXT) { failed(); return plainText(p); }
+  const items = p.items.filter((i) => typeof i.text === 'string' && i.text.trim() !== '').map((i) => ({ t: i.text, x: i.x, c: i.y + i.h / 2, h: i.h })).sort((a, b) => a.c - b.c || a.x - b.x);
+  const lines: { c: number; h: number; items: { t: string; x: number }[] }[] = [];
+  let maxH = 0; let n = 0;
+  for (const it of items) {
+    if ((++n & 1023) === 0 && over()) { failed(); return plainText(p); }
+    // the first line (in the order they were made) whose seed is within 0.4 of the smaller height; the items arrive in order of centre, so only the lines made lately can be that close
+    let found = -1;
+    for (let k = lines.length - 1; k >= 0; k--) {
+      const l = lines[k]!;
+      if (it.c - l.c > 0.4 * maxH) break;
+      if (Math.abs(l.c - it.c) <= 0.4 * Math.min(l.h, it.h || l.h)) found = k;
+    }
+    if (found >= 0) lines[found]!.items.push({ t: it.t, x: it.x }); else { lines.push({ c: it.c, h: it.h, items: [{ t: it.t, x: it.x }] }); if (it.h > maxH) maxH = it.h; }
+  }
+  return lines.sort((a, b) => a.c - b.c).map((l) => l.items.sort((a, b) => a.x - b.x).map((i) => i.t).join(' ').replace(/\s+/g, ' ').trim()).join('\n');
+}
+/** The text of each page as lines. The one function the web (PDF.js) and Android (PDFium) items go through. Bounded: a page with more than maxItemsPerPage items, or work past budgetMs in all, gives that page as plain joined text. */
 export function pageTextsOf(pages: PositionedText[]): string[] {
-  return pages.map((p) => {
-      const items = p.items.filter((i) => typeof i.text === 'string' && i.text.trim() !== '').map((i) => ({ t: i.text, x: i.x, c: i.y + i.h / 2, h: i.h })).sort((a, b) => a.c - b.c || a.x - b.x);
-      const lines: { c: number; h: number; items: { t: string; x: number }[] }[] = [];
-      for (const it of items) {
-        const line = lines.find((l) => Math.abs(l.c - it.c) <= 0.4 * Math.min(l.h, it.h || l.h));
-        if (line) { line.items.push({ t: it.t, x: it.x }); } else { lines.push({ c: it.c, h: it.h, items: [{ t: it.t, x: it.x }] }); }
-      }
-      return lines.sort((a, b) => a.c - b.c).map((l) => l.items.sort((a, b) => a.x - b.x).map((i) => i.t).join(' ').replace(/\s+/g, ' ').trim()).join('\n');
-  });
+  const end = nowMs() + limits.budgetMs;
+  return pages.map((p) => linesOf(p, () => nowMs() > end));
+}
+/** The same, handing the event loop back between pages so the screen stays alive. */
+export async function pageTextsOfYielding(pages: PositionedText[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const p of pages) { const end = nowMs() + limits.budgetMs; out.push(linesOf(p, () => nowMs() > end)); await new Promise<void>((r) => setTimeout(r, 0)); }
+  return out;
 }
 
 // ---------- dates
@@ -92,10 +118,12 @@ export function suggestReportDate(pageTexts: string[], today: string = localToda
   try {
     const best: Record<'collection' | 'reporting', string | null> = { collection: null, reporting: null };
     for (const page of pageTexts) {
-      for (const line of String(page).normalize('NFKC').split('\n')) {
+      for (const line of String(page).split('\n')) {
+        // each line is cut to the cap before it is read
+        const text = line.slice(0, limits.maxLineChars).normalize('NFKC');
         let from = 0;
-        for (const f of findDates(line)) {
-          const tier = tierOf(line, from, f.at);
+        for (const f of findDates(text)) {
+          const tier = tierOf(text, from, f.at);
           from = f.end;
           if (f.date === null || tier === null || tier === 'printing' || tier === 'ignore' || f.date > today) continue;
           best[tier] ??= f.date;
@@ -110,7 +138,7 @@ export function suggestReportDate(pageTexts: string[], today: string = localToda
 const HIDDEN = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
 const clean = (s: string): string => {
   let t = s.normalize('NFC').replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim();
-  if (t.length > MAX_FIELD) t = t.slice(0, MAX_FIELD).trim();
+  if (t.length > MAX_FIELD) { t = t.slice(0, MAX_FIELD); const last = t.charCodeAt(t.length - 1); if (last >= 0xd800 && last <= 0xdbff) t = t.slice(0, -1); t = t.trim(); } // never half of a surrogate pair
   return t;
 };
 const STOP = new Set(data.stopWords);
@@ -123,7 +151,7 @@ const DOCTOR_GROUPS = data.doctorLabels.map(labelPattern);
 
 /** The words after a label up to the first stop word, a word with a colon, a digit, or `max` words; titles (Mr, Dr...) are dropped unless `keepTitle`. */
 function nameAfter(line: string, start: number, max: number, keepTitle: boolean): string {
-  const words = line.slice(start).split(' ');
+  const words = line.slice(start, start + limits.nameWindowChars).split(' '); // a window, not the rest of the line: at most `max` words are read
   const kept: string[] = [];
   for (const w of words) {
     if (w === '') continue;
@@ -136,7 +164,7 @@ function nameAfter(line: string, start: number, max: number, keepTitle: boolean)
   }
   return kept.join(' ');
 }
-const lineIter = function* (pageTexts: string[]): Generator<string> { for (const p of pageTexts) for (const l of String(p).replace(/\n[ \t]+(?=\S)/g, ' ').replace(/[\u2028\u2029]/g, '\n').split('\n')) { const t = l.replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim(); if (t !== '') yield t; } };
+const lineIter = function* (pageTexts: string[]): Generator<string> { for (const p of pageTexts) for (const l of String(p).replace(/\n[ \t]+(?=\S)/g, ' ').replace(/[\u2028\u2029]/g, '\n').split('\n')) { const t = l.slice(0, limits.maxLineChars).replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim(); if (t !== '') yield t; } };
 
 function findPatient(pageTexts: string[]): string {
   for (const line of lineIter(pageTexts)) {
@@ -153,7 +181,7 @@ function findDoctor(pageTexts: string[]): string {
     for (const line of lineIter(pageTexts)) {
       re.lastIndex = 0;
       for (let m = re.exec(line); m !== null; m = re.exec(line)) {
-        const rest = line.slice(m.index + m[0].length);
+        const rest = line.slice(m.index + m[0].length, m.index + m[0].length + limits.nameWindowChars);
         if (data.noDoctor.includes(rest.trim().toLowerCase())) continue;
         const name = nameAfter(line, m.index + m[0].length, 5, true);
         if (name !== '' && !data.noDoctor.includes(name.toLowerCase()) && /\p{L}{2}/u.test(name.replace(/^(?:dr|prof)\.?\s*/i, ''))) return clean(name);
@@ -204,7 +232,7 @@ export function suggestMetadata(pageTexts: string[], profiles: readonly PersonPr
     const patientName = findPatient(texts);
     const person = matchPerson(patientName, profiles, allowedIds);
     return { date: suggestReportDate(texts, today), patientName, lab: findLab(texts), doctor: findDoctor(texts), personId: person.profileId, personUnique: person.unique };
-  } catch { return { ...EMPTY }; }
+  } catch { failed(); return { ...EMPTY }; }
 }
 
 /** The one call for the upload screens: never throws; a failure gives type null and empty metadata, no message. */
@@ -212,5 +240,5 @@ export function suggestForUpload(pages: PositionedText[], profiles: readonly Per
   try {
     const texts = pageTextsOf(pages);
     return { type: suggestDocumentType(texts.join('\n')), metadata: suggestMetadata(texts, profiles, allowedIds, today) };
-  } catch { return { type: { type: null, suggested: false }, metadata: { ...EMPTY } }; }
+  } catch { failed(); return { type: { type: null, suggested: false }, metadata: { ...EMPTY } }; }
 }

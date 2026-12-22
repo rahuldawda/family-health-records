@@ -3,6 +3,8 @@
 // (suggest-thresholds.json `typeMinScore`, set from the golden run, never a number here). Below it the answer is "other", not suggested. A tie goes to the earlier type of the data file.
 import raw from './suggest-thresholds.json' with { type: 'json' };
 import data from './suggest-data.json' with { type: 'json' };
+import { failed } from './suggest-failure.ts';
+import { MAX_PAGE_TEXT } from './upload-job.ts';
 
 export const DOCUMENT_TYPES = [
   { key: 'lab_report', i18nKey: 'upload.type.lab_report' },
@@ -35,7 +37,7 @@ const shippedConfig = shipped();
 
 /** The score of every type for this text (exported for the golden report: numbers only, no text). */
 export function scoreTypes(text: string): Record<string, number> {
-  const t = text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
+  const t = text.slice(0, MAX_PAGE_TEXT * 2).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
   const out: Record<string, number> = {};
   for (const c of compiled) out[c.key] = c.strong.filter((r) => r.test(t)).length * STRONG + c.weak.filter((r) => r.test(t)).length * WEAK;
   return out;
@@ -51,6 +53,7 @@ export function suggestDocumentType(text: string, config: DocTypeConfig = shippe
     if (best === null || typeof min !== 'number' || Number.isNaN(min) || top < min) return { type: 'other', suggested: false };
     return { type: best, suggested: true };
   } catch {
+    failed();
     return { type: null, suggested: false };
   }
 }
