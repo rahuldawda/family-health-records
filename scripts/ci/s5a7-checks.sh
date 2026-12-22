@@ -84,6 +84,22 @@ SHIM
 # and the shape of both sizes and leaves the numbers to the app; the flow asserts the line before saving, from the fixture of fx21 (about 472 KB).
 a7_sizes_regex() { printf '%s' 'Made smaller: [0-9.,]+ (KB|MB) to [0-9.,]+ (KB|MB)\.'; }
 
+# Which line the STORY-006 flow saw on the fx21 scan (fixtures/reports/fx21-scanned-pdf-no-text-layer): "Made smaller" (upload-made-smaller) or "saved as it was" (upload-not-optimised). The flow accepts both
+# (amend-006-optimise-either), so a pass does not say which. Maestro keeps commands-*.json of its last runs under ~/.maestro/tests; the one of the STORY-006 flow is the newest that names both ids.
+# Prints ids, statuses and kinds only. Evidence for amend-a7-optimise-must-shrink.mjs; it never fails the job.
+a7_log_optimise_branch() {
+  local cj
+  cj="$(grep -l 'upload-not-optimised' $(find "${HOME}/.maestro/tests" "${MAESTRO_OUT}" -name 'commands-*.json' 2> /dev/null) 2> /dev/null | xargs -r ls -t 2> /dev/null | head -n 1)"
+  echo "--- STORY-006 optimise branch (fixture fx21-scanned-pdf-no-text-layer): commands file ${cj:-none}"
+  if [ -z "${cj}" ] || ! command -v jq > /dev/null 2>&1; then echo "optimise-branch: unknown (no commands file or no jq)"; return 0; fi
+  jq -r '.[] | (.command | tostring) as $c | select($c | test("upload-(made-smaller|not-optimised)")) | "\(.metadata.status // "?") \(.command | keys[0]) \(if ($c | test("upload-not-optimised")) then "upload-not-optimised" else "upload-made-smaller" end)"' "${cj}" 2> /dev/null | sort | uniq -c
+  if jq -e '[.[] | select((.command | tostring | test("upload-not-optimised")) and (.command | keys[0] | test("assert")) and .metadata.status == "COMPLETED")] | length > 0' "${cj}" > /dev/null 2>&1; then
+    echo "optimise-branch: NOT-OPTIMISED (fx21 was saved as it was)"
+  else
+    echo "optimise-branch: MADE-SMALLER (or not determinable from the statuses above)"
+  fi
+}
+
 # "Removed" and "kept" pages of fx18 come from its expected.json (pages with must_keep false, and true).
 a7_page_counts() { # prints REMOVED then KEPT
   node -e '
@@ -154,6 +170,7 @@ s5a7_checks() {
   sleep 5
   run_flow "STORY-001-picker-warmup" -e "WHO=${WHO}" -e "WARMUP_FILE=fhr-warmup.pdf" || echo "::warning title=Picker warm-up failed::STORY-001-picker-warmup did not finish; the upload flows may not find their files"
   PATH="${ashim}:${mshim}:${PATH}" sh e2e/mobile/STORY-001-upload.sh || failed="${failed} upload-script"
+  a7_log_optimise_branch
   if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
   fi
