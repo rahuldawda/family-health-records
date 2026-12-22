@@ -1,5 +1,6 @@
 // S5-A2 (STORY-012): text-layer pages in, values out: parse, match (S5-A1), normalise (S5-A1), score and route. Pure; nothing is logged (a log line here could carry a name or a value).
 // A page that cannot be read yields no values and is listed in `unreadable`; the others continue.
+import { pageSource, type DocumentMetadata } from './text-source.ts';
 import { holdReason, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
@@ -19,7 +20,7 @@ export interface ExtractedValue {
   hold: HoldReason | null;
   source: Source; origin: 'parser'; verification_status: 'auto_accepted' | 'pending'; chart_eligible: boolean; review: boolean; loinc: string | null;
 }
-export interface ExtractOptions { thresholds?: Thresholds; source?: Source }
+export interface ExtractOptions { thresholds?: Thresholds; source?: Source; metadata?: DocumentMetadata }
 
 // plausibility.json names the markers whose unit can be a unit slip, and the unit that counts single cells. The cut-off is not written anywhere in this repository's code or data: it is the
 // dictionary's own largest conversion factor for the marker (how many single cells one printed thousand is), so a value below it printed with a single-cell unit is probably a count in
@@ -91,7 +92,9 @@ export function parseDocument(pages: readonly PositionedText[], opts: ExtractOpt
     const read = readPage(page, state);
     if (!read) { unreadable.push(page && typeof page === 'object' && Number.isFinite((page as PositionedText).page) ? (page as PositionedText).page : index + 1); return; }
     state = read.state;
-    for (const row of read.rows) values.push(valueOf(row, source, thresholds));
+    // a digital claim is made stricter per page: a full-page picture under the text, or a scanner in the metadata, means an OCR layer (text-source.ts)
+    const src = pageSource(source, page, opts.metadata);
+    for (const row of read.rows) values.push(valueOf(row, src, thresholds));
   });
   return { values, unreadable };
 }
