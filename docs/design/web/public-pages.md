@@ -14,7 +14,7 @@ Store sources read on 19 Dec 2026 through STORE_CHECKLIST (not re-opened by me t
 | Delete your account | `/delete-account` | No to read; yes to send the request | Store rule: a web way to request deletion without reinstalling (B5, C2). The page is public; the request is made after Google sign-in so only the account holder can request it (STORY-088 AC-2) |
 | Download my data | `/download-my-data` | The page explaining it: no. The download itself: yes | The data is health data; it is built in the browser from what the signed-in person may read (STORY-087), so it cannot work signed out. The page still tells a signed-out visitor how to get it |
 
-Footer of all three (and of SI-1): "Privacy policy", "Delete your account", "Download my data", and the line `disclaimer.footer` ("Not a medical device; consult a doctor."). Same links in Settings, Your privacy (CN-5).
+Footer of all three (and of SI-1): "Privacy policy", "Delete your account", "Download my data", and the line `disclaimer.footer` (the approved long text (`disclaimer.footer`, `docs/compliance/DISCLAIMER.md`)). Same links in Settings, Your privacy (CN-5).
 
 ## Rules that apply to all public pages
 1. Plain static HTML that works with JavaScript off for reading. The request and download controls need script and say so when it is off: "This part needs JavaScript." (`w.public.noScript`).

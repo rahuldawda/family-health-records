@@ -28,7 +28,7 @@ Regions, top to bottom, on `color.surface`, text scale capped at 1.3x of the sys
 4. Section "Other key results": the key tests (list pending Q14, clinical-data-specialist) as the same cards with "In range" (check_circle) or "No range on report" (icon `remove`, `status.noRange` colours, word always shown; a dash is never drawn as a tick).
 5. If a person has no out-of-range values: the section says "None out of range" and key results follow.
 6. Link row "Emergency card" (read-only, opens EC-2 in the same Doctor style).
-7. Footer: `disclaimer.footer` "Not a medical device; consult a doctor." in `type.doctor.label`; it never covers a value (it scrolls at the end; the first screen shows it if space allows, else one scroll).
+7. Footer: `disclaimer.footer` the approved long text (`disclaimer.footer`, `docs/compliance/DISCLAIMER.md`) in `type.doctor.label`; it never covers a value (it scrolls at the end; the first screen shows it if space allows, else one scroll).
 One-line explanation shown the first time "Unverified" appears on the screen: "Unverified: read by the app, not yet checked by a person." (pending a check with a doctor, tokens Q4). Pending values (waiting for review) are never shown. Unverified values are shown with the chip. Doctor Mode never shows the review list.
 Keys `m.doctor.latest.title|outOfRange|other|none|emergency`.
 

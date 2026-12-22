@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useColorScheme, useWindowDimensions, View, type TextStyle } from 'react-native';
 import type { PersonChoiceController } from '@fhr/core';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
@@ -14,7 +15,7 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true, addReport }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; onOpen: () => void } } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true, addReport, footer }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; onOpen: () => void } ; /** The disclaimer footer (STORY-090), passed in by the app, so Home itself draws only its own parts. */ footer?: ReactNode } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -28,7 +29,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
     <ScrollView
       style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[
-        { paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
+        { flexGrow: 1, paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
       {choice ? <><WhoseLoaded choice={choice} /><PersonBar choice={choice} tab="home" online={online} /></> : null}
@@ -48,6 +49,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
       </View>
       {onOpenSettings ? <Button kind="outlined" testID="settings-open" onPress={onOpenSettings} label={t('home.settings')} /> : null}
       {onSignOut ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
+      {footer ? <><View style={{ flex: 1 }} />{footer}</> : null}
     </ScrollView>
     {/* drawn after the scroll content, so TalkBack reaches it last (design A) */}
     <AddReportFab canAdd={addReport?.canAdd} onOpen={addReport?.onOpen} look="standard" />
