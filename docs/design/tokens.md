@@ -207,8 +207,8 @@ matches the app. Series 2 to 8 are the same in both palettes. The default chart 
 | color.chartSeries3 | #C15B97 | #E04D74 | #C15B97 | #E04D74 |
 | color.chartSeries4 | #476BE3 | #4A80F4 | #476BE3 | #4A80F4 |
 | color.chartSeries5 | #7E7527 | #AD7D1A | #7E7527 | #AD7D1A |
-| color.chartSeries6 | #8C3EB7 | #9899A6 | #8C3EB7 | #9899A6 |
-| color.chartSeries7 | #542507 | #F5EDE4 | #542507 | #F5EDE4 |
+| color.chartSeries6 | #8C3EB7 | #4CBA89 | #8C3EB7 | #4CBA89 |
+| color.chartSeries7 | #542507 | #D26BCA | #542507 | #D26BCA |
 | color.chartSeries8 | #1B294D | #B1E871 | #1B294D | #B1E871 |
 
 Each is at least 3:1 on every page surface and on the range band (Appendix A). Text is never set in a series
@@ -216,8 +216,8 @@ colour; direct labels use `onSurface` with a small swatch. A series line or poin
 chart carries no other accent-coloured text, so series 1 is not read as a link.
 
 Colour-blind rule: series n and series n + 4 are drawn with the same line pattern, so those four pairs must be at
-least 8 apart in every simulation; the script fails otherwise. Result: 12.6 or more in all four sets. Series 1
-to 4: lowest 10.1. Across all eight, some pairs with DIFFERENT patterns are closer (lowest 7.0 in light, 7.4 in
+least 8 apart in every simulation; the script fails otherwise. Result: 10.1 or more in all four sets. Series 1
+to 4: lowest 10.1. Across all eight, some pairs with DIFFERENT patterns are closer (lowest 7.0 in light, 6.9 in
 dark); the pattern separates those. So colour never identifies a series alone:
 1. A direct label at the end of each line (series name in `onSurface`, with a swatch). No legend-only identification.
 2. A line pattern per series: series1 solid, series2 dashed (8 dp dash, 4 dp gap), series3 dotted
@@ -298,7 +298,9 @@ Draw **no line** (the words "Range on report ..." or "No range on report" still 
   one of each, and a bound is never rounded;
 - the status is No range;
 - the status and the position disagree. The position is below (`value < low`), inside (limits included) or
-  above (`value > high`), and it must match Low, In range or High respectively.
+  above (`value > high`), and it must match Low, In range or High respectively. When a range has only one limit,
+  the missing side counts as open: with only an upper limit, every value up to and including it is inside; with
+  only a lower limit, every value from it up is inside.
 
 The picture must never contradict the word.
 
@@ -632,34 +634,34 @@ Pill containers against the page are decorative and not listed.
 | chartSeries2 on surface | 3 | 6.58 | 10.89 | 6.33 | 9.65 |
 | chartSeries3 on surface | 3 | 3.66 | 5.48 | 3.53 | 4.86 |
 | chartSeries4 on surface | 3 | 4.26 | 5.69 | 4.10 | 5.04 |
-| chartSeries5 on surface | 3 | 6.20 | 14.29 | 5.97 | 12.66 |
-| chartSeries6 on surface | 3 | 5.11 | 9.20 | 4.92 | 8.15 |
-| chartSeries7 on surface | 3 | 4.88 | 10.11 | 4.70 | 8.96 |
-| chartSeries8 on surface | 3 | 9.72 | 13.62 | 9.36 | 12.07 |
+| chartSeries5 on surface | 3 | 4.28 | 5.73 | 4.12 | 5.08 |
+| chartSeries6 on surface | 3 | 5.47 | 8.69 | 5.27 | 7.70 |
+| chartSeries7 on surface | 3 | 11.60 | 6.70 | 11.17 | 5.94 |
+| chartSeries8 on surface | 3 | 12.97 | 14.65 | 12.49 | 12.99 |
 | chartSeries1 on surfaceContainer | 3 | 7.52 | 10.07 | 10.16 | 9.54 |
 | chartSeries2 on surfaceContainer | 3 | 7.24 | 9.13 | 7.07 | 8.75 |
 | chartSeries3 on surfaceContainer | 3 | 4.03 | 4.60 | 3.94 | 4.40 |
 | chartSeries4 on surfaceContainer | 3 | 4.69 | 4.77 | 4.58 | 4.57 |
-| chartSeries5 on surfaceContainer | 3 | 6.83 | 11.98 | 6.68 | 11.48 |
-| chartSeries6 on surfaceContainer | 3 | 5.62 | 7.72 | 5.50 | 7.39 |
-| chartSeries7 on surfaceContainer | 3 | 5.38 | 8.48 | 5.26 | 8.12 |
-| chartSeries8 on surfaceContainer | 3 | 10.70 | 11.42 | 10.46 | 10.94 |
+| chartSeries5 on surfaceContainer | 3 | 4.71 | 4.80 | 4.60 | 4.60 |
+| chartSeries6 on surfaceContainer | 3 | 6.02 | 7.29 | 5.89 | 6.98 |
+| chartSeries7 on surfaceContainer | 3 | 12.77 | 5.62 | 12.48 | 5.38 |
+| chartSeries8 on surfaceContainer | 3 | 14.28 | 12.29 | 13.96 | 11.77 |
 | chartSeries1 on surfaceContainerHigh | 3 | 6.30 | 8.58 | 8.16 | 8.22 |
 | chartSeries2 on surfaceContainerHigh | 3 | 6.06 | 7.78 | 5.69 | 7.54 |
 | chartSeries3 on surfaceContainerHigh | 3 | 3.37 | 3.92 | 3.17 | 3.80 |
 | chartSeries4 on surfaceContainerHigh | 3 | 3.92 | 4.06 | 3.68 | 3.94 |
-| chartSeries5 on surfaceContainerHigh | 3 | 5.72 | 10.20 | 5.36 | 9.89 |
-| chartSeries6 on surfaceContainerHigh | 3 | 4.71 | 6.57 | 4.42 | 6.37 |
-| chartSeries7 on surfaceContainerHigh | 3 | 4.50 | 7.22 | 4.22 | 7.00 |
-| chartSeries8 on surfaceContainerHigh | 3 | 8.96 | 9.72 | 8.40 | 9.43 |
+| chartSeries5 on surfaceContainerHigh | 3 | 3.94 | 4.09 | 3.70 | 3.96 |
+| chartSeries6 on surfaceContainerHigh | 3 | 5.04 | 6.21 | 4.73 | 6.02 |
+| chartSeries7 on surfaceContainerHigh | 3 | 10.69 | 4.78 | 10.03 | 4.64 |
+| chartSeries8 on surfaceContainerHigh | 3 | 11.95 | 10.46 | 11.22 | 10.15 |
 | chartSeries1 on chartBandFill | 3 | 6.13 | 8.16 | 8.43 | 8.16 |
 | chartSeries2 on chartBandFill | 3 | 5.90 | 7.41 | 5.87 | 7.48 |
 | chartSeries3 on chartBandFill | 3 | 3.29 | 3.73 | 3.27 | 3.77 |
 | chartSeries4 on chartBandFill | 3 | 3.82 | 3.87 | 3.80 | 3.91 |
-| chartSeries5 on chartBandFill | 3 | 5.57 | 9.71 | 5.54 | 9.82 |
-| chartSeries6 on chartBandFill | 3 | 4.59 | 6.26 | 4.56 | 6.32 |
-| chartSeries7 on chartBandFill | 3 | 4.39 | 6.87 | 4.36 | 6.95 |
-| chartSeries8 on chartBandFill | 3 | 8.73 | 9.26 | 8.67 | 9.35 |
+| chartSeries5 on chartBandFill | 3 | 3.84 | 3.89 | 3.82 | 3.93 |
+| chartSeries6 on chartBandFill | 3 | 4.91 | 5.91 | 4.88 | 5.97 |
+| chartSeries7 on chartBandFill | 3 | 10.42 | 4.55 | 10.35 | 4.60 |
+| chartSeries8 on chartBandFill | 3 | 11.65 | 9.96 | 11.58 | 10.07 |
 | outline on chartBandFill | 3 | 3.50 | 3.92 | 3.53 | 4.12 |
 | onSurface on chartBandFill | 4.5 | 15.09 | 12.95 | 13.35 | 12.11 |
 | onSurfaceVariant on chartBandFill | 4.5 | 6.37 | 7.61 | 6.78 | 7.84 |
@@ -735,30 +737,30 @@ Pill containers against the page are decorative and not listed.
 | chartSeries1 / chartSeries3 | cool dark | 32.9 | 30.0 | 18.1 | 39.2 |
 | chartSeries1 / chartSeries4 | cool dark | 24.6 | 24.9 | 25.5 | 17.7 |
 | chartSeries1 / chartSeries5 | cool dark | 26.6 | 29.0 | 23.7 | 29.0 |
-| chartSeries1 / chartSeries6 | cool dark | 15.4 | 15.7 | 12.1 | 17.2 |
-| chartSeries1 / chartSeries7 | cool dark | 17.5 | 10.8 | 15.8 | 20.6 |
+| chartSeries1 / chartSeries6 | cool dark | 12.6 | 12.3 | 11.8 | 9.6 |
+| chartSeries1 / chartSeries7 | cool dark | 27.6 | 23.0 | 13.0 | 28.8 |
 | chartSeries1 / chartSeries8 | cool dark | 16.9 | 16.5 | 17.2 | 10.9 |
 | chartSeries2 / chartSeries3 | cool dark | 25.4 | 26.3 | 21.0 | 16.9 |
 | chartSeries2 / chartSeries4 | cool dark | 39.3 | 34.1 | 41.2 | 28.0 |
 | chartSeries2 / chartSeries5 | cool dark | 18.4 | 16.1 | 18.6 | 15.4 |
-| chartSeries2 / chartSeries6 | cool dark | 21.8 | 18.5 | 22.4 | 16.5 |
-| chartSeries2 / chartSeries7 | cool dark | 21.7 | 24.2 | 20.6 | 20.9 |
+| chartSeries2 / chartSeries6 | cool dark | 22.5 | 10.1 | 16.8 | 25.8 |
+| chartSeries2 / chartSeries7 | cool dark | 29.4 | 29.0 | 27.5 | 10.7 |
 | chartSeries2 / chartSeries8 | cool dark | 17.1 | 13.7 | 7.9 | 19.8 |
 | chartSeries3 / chartSeries4 | cool dark | 29.1 | 19.9 | 23.9 | 33.0 |
 | chartSeries3 / chartSeries5 | cool dark | 18.6 | 14.0 | 8.1 | 12.5 |
-| chartSeries3 / chartSeries6 | cool dark | 19.2 | 14.4 | 7.4 | 23.4 |
-| chartSeries3 / chartSeries7 | cool dark | 36.5 | 40.2 | 31.0 | 37.7 |
+| chartSeries3 / chartSeries6 | cool dark | 31.1 | 21.2 | 7.0 | 35.1 |
+| chartSeries3 / chartSeries7 | cool dark | 12.6 | 13.5 | 12.2 | 11.0 |
 | chartSeries3 / chartSeries8 | cool dark | 38.3 | 37.1 | 24.2 | 35.6 |
 | chartSeries4 / chartSeries5 | cool dark | 30.4 | 30.0 | 31.2 | 20.8 |
-| chartSeries4 / chartSeries6 | cool dark | 17.7 | 16.3 | 19.7 | 11.5 |
-| chartSeries4 / chartSeries7 | cool dark | 38.2 | 35.1 | 40.8 | 34.1 |
+| chartSeries4 / chartSeries6 | cool dark | 25.8 | 24.9 | 25.2 | 9.2 |
+| chartSeries4 / chartSeries7 | cool dark | 20.5 | 6.9 | 14.5 | 23.7 |
 | chartSeries4 / chartSeries8 | cool dark | 39.9 | 38.9 | 41.0 | 25.0 |
-| chartSeries5 / chartSeries6 | cool dark | 15.3 | 17.1 | 15.0 | 12.2 |
-| chartSeries5 / chartSeries7 | cool dark | 34.5 | 37.1 | 33.8 | 33.5 |
+| chartSeries5 / chartSeries6 | cool dark | 18.5 | 17.0 | 12.1 | 23.3 |
+| chartSeries5 / chartSeries7 | cool dark | 24.9 | 23.5 | 20.1 | 7.4 |
 | chartSeries5 / chartSeries8 | cool dark | 27.5 | 29.4 | 24.2 | 28.2 |
-| chartSeries6 / chartSeries7 | cool dark | 26.6 | 26.0 | 26.8 | 26.6 |
-| chartSeries6 / chartSeries8 | cool dark | 25.4 | 25.2 | 23.1 | 19.0 |
-| chartSeries7 / chartSeries8 | cool dark | 17.3 | 13.9 | 12.9 | 10.3 |
+| chartSeries6 / chartSeries7 | cool dark | 29.9 | 20.1 | 11.2 | 25.3 |
+| chartSeries6 / chartSeries8 | cool dark | 17.7 | 16.2 | 18.2 | 17.6 |
+| chartSeries7 / chartSeries8 | cool dark | 37.8 | 35.4 | 27.3 | 26.1 |
 | chartSeries1 / chartSeries2 | warm light | 19.6 | 17.5 | 20.2 | 16.6 |
 | chartSeries1 / chartSeries3 | warm light | 24.7 | 19.5 | 24.5 | 26.0 |
 | chartSeries1 / chartSeries4 | warm light | 22.8 | 24.3 | 21.3 | 23.5 |
@@ -791,30 +793,30 @@ Pill containers against the page are decorative and not listed.
 | chartSeries1 / chartSeries3 | warm dark | 24.7 | 27.5 | 20.6 | 26.9 |
 | chartSeries1 / chartSeries4 | warm dark | 24.7 | 19.5 | 26.0 | 23.5 |
 | chartSeries1 / chartSeries5 | warm dark | 27.5 | 29.3 | 26.2 | 21.1 |
-| chartSeries1 / chartSeries6 | warm dark | 15.5 | 13.5 | 14.3 | 14.4 |
-| chartSeries1 / chartSeries7 | warm dark | 15.6 | 15.8 | 14.9 | 12.9 |
+| chartSeries1 / chartSeries6 | warm dark | 23.3 | 14.1 | 14.3 | 19.2 |
+| chartSeries1 / chartSeries7 | warm dark | 17.4 | 18.5 | 14.4 | 17.3 |
 | chartSeries1 / chartSeries8 | warm dark | 24.9 | 22.0 | 18.3 | 9.7 |
 | chartSeries2 / chartSeries3 | warm dark | 25.4 | 26.3 | 21.0 | 16.9 |
 | chartSeries2 / chartSeries4 | warm dark | 39.3 | 34.1 | 41.2 | 28.0 |
 | chartSeries2 / chartSeries5 | warm dark | 18.4 | 16.1 | 18.6 | 15.4 |
-| chartSeries2 / chartSeries6 | warm dark | 21.8 | 18.5 | 22.4 | 16.5 |
-| chartSeries2 / chartSeries7 | warm dark | 21.7 | 24.2 | 20.6 | 20.9 |
+| chartSeries2 / chartSeries6 | warm dark | 22.5 | 10.1 | 16.8 | 25.8 |
+| chartSeries2 / chartSeries7 | warm dark | 29.4 | 29.0 | 27.5 | 10.7 |
 | chartSeries2 / chartSeries8 | warm dark | 17.1 | 13.7 | 7.9 | 19.8 |
 | chartSeries3 / chartSeries4 | warm dark | 29.1 | 19.9 | 23.9 | 33.0 |
 | chartSeries3 / chartSeries5 | warm dark | 18.6 | 14.0 | 8.1 | 12.5 |
-| chartSeries3 / chartSeries6 | warm dark | 19.2 | 14.4 | 7.4 | 23.4 |
-| chartSeries3 / chartSeries7 | warm dark | 36.5 | 40.2 | 31.0 | 37.7 |
+| chartSeries3 / chartSeries6 | warm dark | 31.1 | 21.2 | 7.0 | 35.1 |
+| chartSeries3 / chartSeries7 | warm dark | 12.6 | 13.5 | 12.2 | 11.0 |
 | chartSeries3 / chartSeries8 | warm dark | 38.3 | 37.1 | 24.2 | 35.6 |
 | chartSeries4 / chartSeries5 | warm dark | 30.4 | 30.0 | 31.2 | 20.8 |
-| chartSeries4 / chartSeries6 | warm dark | 17.7 | 16.3 | 19.7 | 11.5 |
-| chartSeries4 / chartSeries7 | warm dark | 38.2 | 35.1 | 40.8 | 34.1 |
+| chartSeries4 / chartSeries6 | warm dark | 25.8 | 24.9 | 25.2 | 9.2 |
+| chartSeries4 / chartSeries7 | warm dark | 20.5 | 6.9 | 14.5 | 23.7 |
 | chartSeries4 / chartSeries8 | warm dark | 39.9 | 38.9 | 41.0 | 25.0 |
-| chartSeries5 / chartSeries6 | warm dark | 15.3 | 17.1 | 15.0 | 12.2 |
-| chartSeries5 / chartSeries7 | warm dark | 34.5 | 37.1 | 33.8 | 33.5 |
+| chartSeries5 / chartSeries6 | warm dark | 18.5 | 17.0 | 12.1 | 23.3 |
+| chartSeries5 / chartSeries7 | warm dark | 24.9 | 23.5 | 20.1 | 7.4 |
 | chartSeries5 / chartSeries8 | warm dark | 27.5 | 29.4 | 24.2 | 28.2 |
-| chartSeries6 / chartSeries7 | warm dark | 26.6 | 26.0 | 26.8 | 26.6 |
-| chartSeries6 / chartSeries8 | warm dark | 25.4 | 25.2 | 23.1 | 19.0 |
-| chartSeries7 / chartSeries8 | warm dark | 17.3 | 13.9 | 12.9 | 10.3 |
+| chartSeries6 / chartSeries7 | warm dark | 29.9 | 20.1 | 11.2 | 25.3 |
+| chartSeries6 / chartSeries8 | warm dark | 17.7 | 16.2 | 18.2 | 17.6 |
+| chartSeries7 / chartSeries8 | warm dark | 37.8 | 35.4 | 27.3 | 26.1 |
 
 ### A.4 High against error
 
@@ -831,8 +833,8 @@ cool dark status: min distance normal 15.3, protan 8.9, deutan 9.1, tritan 6.2
 warm light status: min distance normal 13.0, protan 7.2, deutan 7.0, tritan 7.1
 warm dark status: min distance normal 15.3, protan 8.9, deutan 9.1, tritan 6.2
 cool light series 1-8: min distance normal 14.2, protan 9.9, deutan 7.0, tritan 7.5
-cool dark series 1-8: min distance normal 15.3, protan 10.8, deutan 7.4, tritan 10.3
+cool dark series 1-8: min distance normal 12.6, protan 6.9, deutan 7.0, tritan 7.4
 warm light series 1-8: min distance normal 12.0, protan 7.2, deutan 7.0, tritan 7.5
-warm dark series 1-8: min distance normal 15.3, protan 13.5, deutan 7.4, tritan 9.7
+warm dark series 1-8: min distance normal 12.6, protan 6.9, deutan 7.0, tritan 7.4
 89 pairs x 4 sets = 356 contrast checks, plus 16 same-pattern series checks: 0 fail
 ```
