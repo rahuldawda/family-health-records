@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { DateText, DateIssue } from './reviewForm.ts';
+import type { DateText, DateIssue } from '@fhr/core';
 
 /** The error line of a date: the shared FS-1 words (`family.dob.*`), plus the one string of this screen for a future date. */
 export function useDateError() {

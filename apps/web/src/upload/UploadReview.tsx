@@ -5,7 +5,7 @@ import { PageTitle } from '../Heading.tsx';
 import { sizePair, type SizeText } from './sizes.ts';
 import { ReportDate } from './ReportDate.tsx';
 import { CalmDateSheet, PeopleSheet, TypeRows, TypeSheet, useTypeWord } from './ReviewSheets.tsx';
-import { bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from './reviewForm.ts';
+import { bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
 import type { UploadPerson } from './UploadPerson.tsx';
 
 export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, buildFamily, DOCUMENT_TYPES, prepareUpload, todayInIndia, validateFile, type FamilyApi, type FamilyView, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { accountIdFromToken, buildFamily, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type FamilyView, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { stopEngines } from '../engines/pipeline.ts';
 import { browserPorts, uploadCap } from './ports.ts';
 import { megabytes } from './sizes.ts';
-import type { ReviewValues, SuggestionInput } from './reviewForm.ts';
-import { suggestionsFor } from './suggest.ts';
+
+
 import { UploadDialog } from './UploadDialog.tsx';
 import { UploadPersonScreen } from './UploadPerson.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
@@ -16,7 +16,7 @@ import { UploadSaved } from './UploadSaved.tsx';
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; input: UploadInput; suggestions: SuggestionInput; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; saving: boolean; failed: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -93,16 +93,13 @@ export function UploadHost(p: UploadHostProps) {
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
     // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
     const suggestions = suggestionsFor(read, allowed, todayInIndia(new Date()));
-    setPhase({ k: 'review', preview: r.preview, input, suggestions, commit: r.commit, saving: false, failed: false });
+    setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, saving: false, failed: false });
   };
 
   const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
-    if (values) { // what the person confirmed is what is saved (the job reads this object when it creates the document)
-      cur.input.profileId = values.personId; cur.input.docType = values.docType; cur.input.docDate = values.docDate; cur.input.labOrHospital = values.lab; cur.input.doctor = values.doctor;
-      setChosen(values.personId);
-    }
+    if (values) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
-    void cur.commit().then((o) => {
+    void cur.commit(values).then((o) => {
       if (cancelled.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }

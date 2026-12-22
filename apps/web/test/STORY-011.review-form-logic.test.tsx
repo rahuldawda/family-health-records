@@ -4,7 +4,6 @@ import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 import { createI18n } from '@fhr/i18n';
 import { UploadReview } from '../src/upload/UploadReview.tsx';
-import { bannerOpen, firstReason, initialForm, valuesOf, withDate, withPerson, withType } from '../src/upload/reviewForm.ts';
 
 const TODAY = '2026-12-22';
 const S = { type: 'lab_report', date: '2019-03-05', lab: 'Example Diagnostics Lab', doctor: 'Dr. Example Referrer', namedId: 'asha' };
@@ -13,39 +12,6 @@ const people = [{ id: 'ravi', name: 'Ravi Fixture' }, { id: 'asha', name: 'Asha 
 const result = { kind: 'made_smaller', beforeBytes: 2000, afterBytes: 1000, keptPages: 1, removedPages: 0 } as const;
 const view = (o: Record<string, unknown> = {}, look: 'standard' | 'calm' = 'standard') => render(<UploadReview person="Ravi Fixture" result={result} online saving={false} failed={false} look={look} onSave={() => {}} onCancel={() => {}} suggestions={S} people={people} personId="ravi" today={TODAY} {...o} />);
 const tag = (h: string, id: string) => new RegExp(`<[a-z0-9]+\\b[^>]*data-testid="${id}"[^>]*>`).exec(h)?.[0] ?? null;
-
-describe('STORY-011 AC5 the form of UP-7', () => {
-  it('STORY-011 AC5 the suggested date is prefilled day first as three boxes, with the word Suggested until it is edited', () => {
-    const f = initialForm('ravi', S, TODAY);
-    expect(f.date).toEqual({ day: '5', month: '3', year: '2019' }); expect(f.dateSuggested).toBe(true);
-    expect(withDate(f, { day: '6', month: '3', year: '2019' }).dateSuggested).toBe(false);
-  });
-  it('STORY-011 AC5 a suggested date in the future is treated as not found', () => {
-    const f = initialForm('ravi', { ...S, date: '2027-01-01' }, TODAY); expect(f.date).toEqual({ day: '', month: '', year: '' }); expect(f.dateSuggested).toBe(false);
-  });
-  it('STORY-008 AC3 choosing another type removes the Suggested mark; a failed suggester preselects nothing and blocks Save with the type reason', () => {
-    expect(withType(initialForm('ravi', S, TODAY), 'bill').typeSuggested).toBe(false);
-    const failed = initialForm('ravi', { ...S, type: null }, TODAY); expect(failed.typeKey).toBeNull(); expect(firstReason(failed, TODAY)).toBe('type');
-  });
-});
-
-describe('STORY-011 AC6 AC7 reasons in screen order and the name question', () => {
-  it('STORY-011 AC6 an empty date is allowed; an impossible one blocks Save; the type reason comes before the date reason, which comes before the name question', () => {
-    const f = initialForm('ravi', { ...S, type: null }, TODAY);
-    expect(firstReason(withType({ ...f, date: { day: '', month: '', year: '' } }, 'bill'), TODAY)).toBe('name');
-    const bad = withType({ ...f, date: { day: '31', month: '2', year: '2019' } }, 'bill'); expect(firstReason(bad, TODAY)).toBe('date');
-    expect(firstReason({ ...f, date: { day: '31', month: '2', year: '2019' } }, TODAY)).toBe('type');
-  });
-  it('STORY-011 AC7 the banner shows for a different allowed person; picking the named person clears it with no question; keeping it enables Save', () => {
-    const f = initialForm('ravi', S, TODAY); expect(bannerOpen(f)).toBe(true);
-    expect(bannerOpen(withPerson(f, 'asha'))).toBe(false);
-    expect(firstReason({ ...f, keptNamed: true }, TODAY)).toBeNull();
-  });
-  it('STORY-011 AC5 what is saved: the person, the type, a date-only string, and empty text as null', () => {
-    const v = valuesOf({ ...initialForm('ravi', S, TODAY), lab: '  ', keptNamed: true }, TODAY);
-    expect(v).toEqual({ personId: 'ravi', docType: 'lab_report', docDate: '2019-03-05', lab: null, doctor: 'Dr. Example Referrer' });
-  });
-});
 
 describe('STORY-011 AC5 AC7 the first render', () => {
   it('STORY-011 AC7 Standard: the banner, Save aria-disabled with the name reason; the person line has no Suggested word', () => {

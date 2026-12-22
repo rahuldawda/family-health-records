@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, assemblePhotos, buildFamily, DOCUMENT_TYPES, prepareUpload, todayInIndia, type FamilyApi, type FamilyView, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { accountIdFromToken, assemblePhotos, buildFamily, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, type FamilyApi, type FamilyView, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
@@ -18,15 +18,15 @@ import { UploadPersonScreen } from './UploadPersonScreen.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
 import { UploadReview, type UploadResult } from './UploadReview.tsx';
 import { UploadSaved } from './UploadSaved.tsx';
-import type { ReviewValues, SuggestionInput } from './reviewForm.ts';
-import { suggestionsFor } from './suggest.ts';
+
+
 import { UploadSourceSheet } from './UploadSourceSheet.tsx';
 
 interface Copy { id: string; file: IntakeFile; src: string | null; discard: () => Promise<void> }
 type Phase =
   | { k: 'closed' } | { k: 'sheet' } | { k: 'picking' }
   | { k: 'pages'; open: number | null } | { k: 'person' } | { k: 'working' }
-  | { k: 'review'; preview: UploadPreview; input: UploadInput; suggestions: SuggestionInput; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; saving: boolean; failed: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string };
 
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
@@ -136,7 +136,7 @@ export function UploadHost(p: UploadHostProps) {
     const preview: UploadPreview = photos ? { ...r.preview, kind: 'photo', beforeBytes: pickedBytes, keptPages: pageCount, removedPages: 0, hasText: false } : r.preview;
     // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
     const suggestions = photos ? suggestionsFor([], allowed, todayInIndia(new Date())) : suggestionsFor(read, allowed, todayInIndia(new Date()));
-    setPhase({ k: 'review', preview, input, suggestions, commit: r.commit, saving: false, failed: false });
+    setPhase({ k: 'review', preview, suggestions, commit: r.commit, saving: false, failed: false });
   };
 
   const continueFrom = (list: Copy[]) => {
@@ -168,12 +168,9 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
-    if (values) { // what the person confirmed is what is saved (the job reads this object when it creates the document)
-      cur.input.profileId = values.personId; cur.input.docType = values.docType; cur.input.docDate = values.docDate; cur.input.labOrHospital = values.lab; cur.input.doctor = values.doctor;
-      setChosen(values.personId);
-    }
+    if (values) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
-    void cur.commit().then((o) => {
+    void cur.commit(values).then((o) => {
       if (cancelled.current || !alive.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { refuse(o.code); return; }
