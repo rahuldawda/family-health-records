@@ -85,7 +85,8 @@ test('STORY-026 AC-8 every point has its date, value, unit and range status in w
   // the converted value reads in the display unit, not in the unit it was printed in (STORY-094 AC4)
   const mm = want.find((p) => p.date.startsWith(String(TREND_MARKS.mmolYear)))!;
   const mmName = await point(page, mm.id).evaluate((e) => e.getAttribute('aria-label') ?? '');
-  expect(mmName).toMatch(/, 143 milligrams per decilitre, High/); expect(mmName).not.toMatch(/mmol|millimoles/);
+  expect(mmName).toMatch(/, 143 milligrams per decilitre, High/); expect(mmName).not.toMatch(/millimoles/);
+  expect(mmName, 'clinical M3: the printed range as printed, then our figure').toMatch(/, report range under 2\.6 mmol\/L as printed, about 100 mg\/dL$/);
   // the chart is described by the summary line; no canvas; one Tab stop
   const summary = await textOf(T(page, 'trend-summary-1'));
   expect(summary).toMatch(/LDL/i); expect(summary).toMatch(/14 results/); expect(summary).toMatch(/latest 141 mg\/dL/); expect(summary).toMatch(/High$/);
@@ -171,7 +172,8 @@ test('STORY-094 AC2 a value reported in mmol/L shows in mg/dL with "Reported as 
   await expect(T(page, `trend-detail-value-${conv.id}`)).toContainText(/143\s*mg\/dL/);
   await expect(T(page, `trend-detail-reported-${conv.id}`)).toContainText(`Reported as ${TREND_MARKS.mmolPrinted} mmol/L`);
   await expect(T(page, `trend-detail-reported-${conv.id}`)).toContainText(/Printed:.*2\.6/);
-  await expect(T(page, `trend-detail-range-${conv.id}`)).toContainText(/Report range under \d+/);
+  await expect(T(page, `trend-detail-range-${conv.id}`)).toContainText(/Report range under 2\.6 mmol\/L as printed, about 100 mg\/dL/);
+  await expect(T(page, `trend-detail-range-${conv.id}`)).not.toContainText('under 101');
   await expect(T(page, `trend-detail-status-${conv.id}`)).toBeVisible();
   await expect(T(page, `trend-detail-status-${conv.id}-word`)).toHaveText('High');
   await closeDetails(page);
