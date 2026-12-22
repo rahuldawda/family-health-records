@@ -111,3 +111,15 @@ create function pg_temp.anon_state(q text) returns text language plpgsql as $f$
 declare s text;
 begin set local role anon; execute q; reset role; return 'ok';
 exception when others then get stacked diagnostics s = returned_sqlstate; reset role; return s; end $f$;
+-- STORY-008 AC5: the actor changes only the type of the document to 'bill' (the document starts as 'other')
+create function pg_temp.type_cell(p_actor text, p_doc text) returns text language plpgsql as $f$
+declare r text; b jsonb; a jsonb; k text[] := array['doc_type'];
+begin
+  perform pg_temp.reset_rl(); perform pg_temp.seed_doc(p_doc);
+  b := pg_temp.docrow(p_doc);
+  r := pg_temp.try_upd(p_actor, 'documents', pg_temp.id(p_doc), $$doc_type = 'bill'$$);
+  a := pg_temp.docrow(p_doc);
+  if r = 'allowed' and not (a->>'doc_type' = 'bill' and (a - k) = (b - k)) then r := 'odd:stored result differs from the edit, or another column changed'; end if;
+  perform pg_temp.seed_doc(p_doc);
+  return r;
+end $f$;
