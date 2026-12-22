@@ -53,13 +53,16 @@ function logFailure(code: string): void {
   }
 }
 
-export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts {
+/** `takeTexts()` hands over, once, the text of the kept pages for the on-device suggestions of UP-7 (S5-A8) and forgets it; the text is never stored, logged or sent from here. */
+export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts & { takeTexts(): string[] } {
+  let held: string[] = [];
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
     const token = await o.token();
     if (!token) throw new Error('no session');
     return fn(token);
   };
   return {
+    takeTexts: () => { const x = held; held = []; return x; },
     limits: { maxUploadBytes: uploadCap() },
     engines: {
       async strip(bytes) {
@@ -88,7 +91,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         }
         return { ok: true, bytes: lossless.bytes };
       },
-      pageTexts: (finalBytes) => readTexts(finalBytes),
+      pageTexts: async (finalBytes) => { const texts = await readTexts(finalBytes); held = texts; return texts; },
     },
     hash: (bytes) => sha256Hex(bytes),
     api: {
