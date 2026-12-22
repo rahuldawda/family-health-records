@@ -2,6 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { createReview, log, REVIEW_CONFIG, type ReviewStore } from '@fhr/core';
 import { useSnackbarMs } from '../kit.tsx';
+import { invalidateCounts } from './access.ts';
 import { reviewApi } from './api.ts';
 
 // The store of the open review, so a sign-out can send the held answer first (the session must still be alive) and a lock or sign-out can drop it.
@@ -23,7 +24,7 @@ export function useReviewStore(token: () => Promise<string | null>): ReviewStore
   useEffect(() => {
     current = store;
     const sub = AppState.addEventListener('change', (s) => { if (s === 'background' || s === 'inactive') void store.background(); });
-    return () => { sub.remove(); if (current === store) current = null; void store.leave(); store.clear(); };
+    return () => { sub.remove(); if (current === store) current = null; void store.leave(); store.clear(); invalidateCounts(); };
   }, [store]);
   return store;
 }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { reviewApi } from './api.ts';
-import { mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
+import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 
 type Counts = { personId: string; waiting: number; checked: number } | 'failed' | null;
 
@@ -13,17 +13,19 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token, !!p.family);
   const personId = p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null;
-  const [counts, setCounts] = useState<Counts>(null);
+  const known = personId ? cachedCounts(personId) : undefined;
+  const [counts0, setCounts] = useState<Counts>(null);
+  const counts: Counts = counts0 ?? (personId && known ? { personId, ...known } : null);
   const [again, setAgain] = useState(0);
   const getToken = p.token;
   useEffect(() => {
-    if (!personId || !p.online) return;
+    if (!personId || !p.online || cachedCounts(personId)) return;
     let live = true;
     void (async () => {
       const token = await getToken();
       const r = token ? await reviewApi.counts(token, personId) : null;
       if (!live) return;
-      if (r && r.ok) setCounts({ personId, waiting: r.waiting, checked: r.checked });
+      if (r && r.ok) { cacheCounts(personId, { waiting: r.waiting, checked: r.checked }); setCounts({ personId, waiting: r.waiting, checked: r.checked }); }
       else { log('review_load_failed'); setCounts('failed'); }
     })().catch(() => { if (live) setCounts('failed'); });
     return () => { live = false; };

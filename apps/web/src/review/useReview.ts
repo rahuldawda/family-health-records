@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { REVIEW_CONFIG, createReview, log, type ReviewStore } from '@fhr/core';
+import { invalidateCounts } from './access.ts';
 import { reviewApi } from './api.ts';
 
 /** One review store for the screens of one visit; the held answer is sent when the visit ends, the page is hidden or it is closed. */
@@ -15,7 +16,7 @@ export function useReviewStore(token: () => Promise<string | null>): ReviewStore
     document.addEventListener('visibilitychange', vis);
     window.addEventListener('pagehide', hide);
     first.current = false;
-    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('pagehide', hide); void store.leave(); store.clear(); };
+    return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('pagehide', hide); void store.leave(); store.clear(); invalidateCounts(); };
   }, [store]);
   return store;
 }

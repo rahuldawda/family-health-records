@@ -7,8 +7,13 @@ let access: Access = { role: null, ownPersonId: null };
 let target: { personId: string | null; documentId: string | null } = { personId: null, documentId: null };
 let opener: (() => void) | null = null;
 const listeners = new Set<() => void>();
+/** The Home card's counts, per person, kept until the review changes something: a tab change does not read them again. */
+const countsCache = new Map<string, { waiting: number; checked: number }>();
+export const cachedCounts = (personId: string): { waiting: number; checked: number } | undefined => countsCache.get(personId);
+export const cacheCounts = (personId: string, c: { waiting: number; checked: number }): void => { countsCache.set(personId, c); };
+export const invalidateCounts = (): void => { countsCache.clear(); };
 export function setReviewAccess(a: Access): void { access = a; for (const l of [...listeners]) l(); }
-export const clearReviewAccess = (): void => { access = { role: null, ownPersonId: null }; target = { personId: null, documentId: null }; };
+export const clearReviewAccess = (): void => { access = { role: null, ownPersonId: null }; countsCache.clear(); target = { personId: null, documentId: null }; };
 
 /** The same rule as `review-start`: the owner and a caregiver for any person, a member for their own person, a viewer never. */
 export const mayAnswer = (personId: string): boolean => mayAnswerFor(access.role, personId, access.ownPersonId);
@@ -30,7 +35,7 @@ export function useReviewAccess(api: FamilyApi | undefined, getToken: (() => Pro
     return () => { listeners.delete(on); };
   }, []);
   useEffect(() => {
-    if (!api || !getToken || !active) return;
+    if (!api || !getToken || !active || access.role) return; // the role is read once per sign-in, not on every tab change
     let live = true;
     void (async () => {
       const token = await getToken();
