@@ -2,7 +2,7 @@
 // Amendment to THREE PROTECTED unit tests (qa-lead, 22 Dec 2026), clinical decision M3 (docs/clinical/S5-B7-converted-range.md), an expected-value change:
 // a converted point shows the range AS PRINTED, then "about N" with the printed bound's significant figures: "report range under 2.6 mmol/L as printed, about 100 mg/dL", never "under 101".
 //  - packages/core/test/STORY-026.point-sentence.test.ts: the old `bandLabel(... printed ...)` case ("Report range under 101 mg/dL, converted from the printed under 2.6 mmol/L") is replaced by
-//    `convertedBandLabel` for 2.6 mmol/L giving "about 100 mg/dL", the same with one more printed figure, and `approxBound` cases (2.6 -> 100, 3.7 -> 140, 3.4 -> 130, 5.2 mmol/L of glucose -> 94). The plain
+//    `convertedBandLabel` for 2.6 mmol/L giving "about 100 mg/dL", the same with one more printed figure, and `approxBound` cases, the printed bound given as TEXT so a trailing zero counts ("2.6" -> 100, "3.7" -> 140, "3.4" -> 130, "5.2" glucose -> 94, "1.0" -> 39, "2.60" -> 101, "100" has one figure -> 4000). The plain
 //    `bandLabel` cases (no conversion) are untouched.
 //  - apps/web/test and apps/mobile/test STORY-094.reported-as.test.tsx: the card's range line is the printed range then "about 100 mg/dL"; "under 101" is asserted absent; the printed unit is now shown there.
 //   node docs/testing/s5-protected-amendments/amend-b7-converted-range-m3.mjs --check
@@ -27,7 +27,7 @@ const jobs = [
      + "    expect(s).toBe('LDL cholesterol: report range under 2.6 mmol/L as printed, about 100 mg/dL');\n    expect(s).not.toMatch(/101/);\n  });\n"
      + "  it('STORY-094 AC2 (clinical M3) with no converted figure the label is the printed range alone; the printed range always comes first, in its own unit', () => {\n"
      + "    expect(convertedBandLabel({ markerName: 'LDL cholesterol', printed: { text: 'under 2.6', unit: 'mmol/L' }, approx: null })).toBe('LDL cholesterol: report range under 2.6 mmol/L as printed');\n  });\n"
-     + "  it.each([[2.6 * 38.67, 2.6, 100], [3.7 * 38.67, 3.7, 140], [3.4 * 38.67, 3.4, 130], [5.2 * 18.018, 5.2, 94], [1.0 * 38.67, 1.0, 40]])('STORY-094 AC2 (clinical M3) %s converted from a printed %s keeps the printed figures: about %s', (converted, printed, want) => {\n    expect(approxBound(converted, printed)).toBe(want);\n  });\n"],
+     + "  it.each([[2.6 * 38.67, '2.6', 100], [3.7 * 38.67, '3.7', 140], [3.4 * 38.67, '3.4', 130], [5.2 * 18.018, '5.2', 94], [1.0 * 38.67, '1.0', 39], [2.6 * 38.67, '2.60', 101], [100 * 38.67, '100', 4000]])('STORY-094 AC2 (clinical M3) %s converted from the printed text \"%s\" keeps the printed figures: about %s', (converted, printed, want) => {\n    expect(approxBound(converted, printed)).toBe(want);\n  });\n"],
   ] },
   { file: 'apps/web/test/STORY-094.reported-as.test.tsx', edits: uiEdits },
   { file: 'apps/mobile/test/STORY-094.reported-as.test.tsx', edits: uiEdits },
