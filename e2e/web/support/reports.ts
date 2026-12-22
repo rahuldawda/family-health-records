@@ -1,7 +1,7 @@
 // S5-B9 helpers (qa-lead, new file): open the Reports tab, seed reports for a family from e2e/support/seed-s5b.ts, read the rows. Plan: docs/testing/s5/S5-B9.md. Ids are the contract's (docs/design/contracts/S5-B9.md).
 import { expect, type Page } from '@playwright/test';
 import type { Db } from '../../support/seed.ts';
-import { reportId, reportSql, reportActivitySql, yearsSeed, manySql, type ReportSeed } from '../../support/seed-s5b.ts';
+import { reportId, reportSql, reportActivitySql, yearsSeed, manySql, type ReportSeed } from '../../support/reports-seed.ts';
 import type { Family, Member } from './family.ts';
 
 export { reportId, reportSql, reportActivitySql, yearsSeed, manySql };

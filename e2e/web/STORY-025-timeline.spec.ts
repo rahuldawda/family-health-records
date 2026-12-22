@@ -1,11 +1,11 @@
 // STORY-025 AC-5 (web, S5-B9): the Reports tab (DF-1) in the browser: year groups newest first, only the chosen person's reports, each row with date, type and lab. Plus the contract's states, paging,
 // "Go to year", Everyone, Calm, keyboard and axe. Plan: docs/testing/s5/S5-B9.md. Contract: docs/design/contracts/S5-B9.md (ids `reports-*`). Needs local Supabase and the stand-in (as STORY-071).
 // Expected values are read from the seed (e2e/support/seed-s5b.ts yearsSeed), never typed. No real data.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { VIEWPORTS, expectNoHorizontalOverflow, must, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
-import { groupOrder, openReports, reportId, rowOrder, seedMany, seedYears, settled, watchApi, yearsSeed } from './support/reports.ts';
+import { groupOrder, openReports, reportId, reportSql, rowOrder, seedMany, seedYears, settled, watchApi, yearsSeed } from './support/reports.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']); });
@@ -55,7 +55,7 @@ test.describe('STORY-025 timeline (web)', () => {
   test('STORY-025 AC-5 "Everyone": the sheet offers it first, rows name the person, a single pick sets every tab', async ({ page }) => {
     const member = must(fam, 'member');
     await seedYears(db(), fam.owner);
-    await seedYears(db(), member);
+    await db().exec(reportSql({ key: 'member-own', profile: `'${member.profileId}'`, uploader: `'${member.userId}'`, date: '2025-02-02', lab: 'Sample Path Labs', addedAt: '2026-01-08T10:00:00Z' }) + 'delete from public.activity_log;');
     await signInAs(page, 'owner');
     await openReports(page);
     await page.getByTestId('whose-button').click();

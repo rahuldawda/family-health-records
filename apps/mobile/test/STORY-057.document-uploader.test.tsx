@@ -23,7 +23,7 @@ describe('STORY-057 AC-6 added by (Android)', () => {
   it('STORY-057 AC-6 "Added by Ravi for Asha on 15 Jun 2026": plain text, not a control', () => {
     const html = screen();
     expect(at(html, 'report-added-by')).toBe('Added by Ravi for Asha on 15 Jun 2026');
-    expect(all(byId(html, 'report-added-by'), isControl)).toHaveLength(0);
+    expect(all(byId(html, 'report-added-by')!, isControl)).toHaveLength(0);
   });
   it('STORY-057 AC-6 a deleted adder account: "Added by a former member for Asha on 15 Jun 2026"', () => { expect(at(screen({ adder: { kind: 'former' } }), 'report-added-by')).toBe('Added by a former member for Asha on 15 Jun 2026'); });
   it('STORY-057 AC-6 the reader added it: "Added by you for Asha on 15 Jun 2026"', () => { expect(at(screen({ adder: { kind: 'you' } }), 'report-added-by')).toBe('Added by you for Asha on 15 Jun 2026'); });

@@ -89,7 +89,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
       ['v3', [{ status: 'confirmed' }, { status: 'confirmed' }], /2 values are on the charts\./],
       ['v4', [], /No values were read from this report\. You can open it any time\./],
     ];
-    for (const [key, values, text] of cases) {
+    for (const [key, values] of cases) {
       await db().exec(reportSql({ key, profile: lit(fam.owner.profileId), uploader: lit(fam.owner.userId), date: '2026-06-14', addedAt: '2026-06-15T05:00:00Z', values }));
     }
     await db().exec('delete from public.activity_log;');
@@ -146,6 +146,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await page.getByTestId('upload-save').click();
     await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
     await page.getByTestId('upload-done').click();
+    await db().exec(`update public.documents set doc_type = 'lab_report' where profile_id = '${fam.owner.profileId}'`); // main uploads type other until S5-A8 merges: the test seeds the type itself
     await openReports(page);
     await page.locator('[data-testid^="reports-row-"]').filter({ hasText: /Lab report/ }).first().click();
     const open = page.getByTestId('report-open');

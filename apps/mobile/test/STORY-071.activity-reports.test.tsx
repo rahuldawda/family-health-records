@@ -11,7 +11,7 @@ import { all, byId, pageText, text } from './helpers/html.ts';
 vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reactNativeStub);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 const { ActivityScreen } = await import('../src/ActivityScreen.tsx');
-const isControl = (e: { tag: string; attrs: Record<string, string> }) => isControl(e) || e.attrs.role === 'button' || e.attrs.role === 'link';
+const isControl = (e: { tag: string; attrs: Record<string, string> }) => e.tag === 'a' || e.tag === 'button' || e.attrs.role === 'button' || e.attrs.role === 'link';
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const noop = () => {};

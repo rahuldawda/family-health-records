@@ -63,7 +63,7 @@ describe('STORY-071 AC-3 a present report is a link; a trashed or purged one rea
   });
   it('STORY-071 AC-3 the "Deleted" chip is words plus an icon that is hidden from screen readers', () => {
     const chip = byId(screen([row('upload', { document: { id: 'd1', type: null, state: 'deleted' } })]), 'activity-deleted-x');
-    expect(all(chip, (e) => e.attrs['aria-hidden'] === 'true').length).toBeGreaterThan(0);
+    expect(all(chip!, (e) => e.attrs['aria-hidden'] === 'true').length).toBeGreaterThan(0);
   });
   it('STORY-071 AC-3 membership rows are unchanged: not links, no chip, the slice 3 words', () => {
     const html = screen([{ id: 'm', at: '2026-12-02T10:00:00Z', action: 'join', actor: ravi } as Entry]);

@@ -24,7 +24,7 @@ describe('STORY-057 AC-6 added by', () => {
   it('STORY-057 AC-6 "Added by Ravi for Asha on 15 Jun 2026": plain text, not a link', () => {
     const html = screen();
     expect(at(html, 'report-added-by')).toBe('Added by Ravi for Asha on 15 Jun 2026');
-    expect(all(byId(html, 'report-added-by'), (e) => e.tag === 'a' || e.tag === 'button')).toHaveLength(0);
+    expect(all(byId(html, 'report-added-by')!, (e) => e.tag === 'a' || e.tag === 'button')).toHaveLength(0);
   });
   it('STORY-057 AC-6 a deleted adder account: "Added by a former member for Asha on 15 Jun 2026"', () => { expect(at(screen({ adder: { kind: 'former' } }), 'report-added-by')).toBe('Added by a former member for Asha on 15 Jun 2026'); });
   it('STORY-057 AC-6 the reader added it: "Added by you for Asha on 15 Jun 2026" (contract question 11, recommendation)', () => { expect(at(screen({ adder: { kind: 'you' } }), 'report-added-by')).toBe('Added by you for Asha on 15 Jun 2026'); });
@@ -71,21 +71,21 @@ describe('STORY-057 AC-6 Open file (web) and what is not on this screen yet', ()
     const html = screen();
     const open = byId(html, 'report-open');
     expect(text(open)).toContain('Open file (opens in a new tab)');
-    expect(open.attrs.target).toBe('_blank');
-    expect(open.attrs.rel).toMatch(/noopener/);
-    expect(open.attrs.rel).toMatch(/noreferrer/);
+    expect(open!.attrs.target).toBe('_blank');
+    expect(open!.attrs.rel).toMatch(/noopener/);
+    expect(open!.attrs.rel).toMatch(/noreferrer/);
     expect(at(html, 'report-open-note')).toBe('Opening a report is saved in Activity');
   });
   it('STORY-057 AC-6 offline: Open file is aria-disabled and described by "Needs a connection"', () => {
     const html = screen({}, { online: false });
-    expect(byId(html, 'report-open').attrs['aria-disabled']).toBe('true');
-    expect(byId(html, 'report-open').attrs['aria-describedby']).toContain('report-open-offline');
+    expect(byId(html, 'report-open')!.attrs['aria-disabled']).toBe('true');
+    expect(byId(html, 'report-open')!.attrs['aria-describedby']).toContain('report-open-offline');
     expect(at(html, 'report-open-offline')).toBe('Needs a connection');
   });
   it('STORY-057 AC-6 failure and limit sentences; the button is enabled again', () => {
     expect(at(screen({}, { status: 'openError' }), 'report-open-error')).toBe('We could not open this file. Try again.');
     expect(at(screen({}, { status: 'openLimit' }), 'report-open-limit')).toBe('You have opened many files in the last hour. Try again later.');
-    expect(byId(screen({}, { status: 'openError' }), 'report-open').attrs['aria-disabled']).not.toBe('true');
+    expect(byId(screen({}, { status: 'openError' }), 'report-open')!.attrs['aria-disabled']).not.toBe('true');
   });
   it('STORY-057 AC-6 in Trash while open: the sentence with the days, and no Open file', () => {
     const html = screen({ inTrash: { daysLeft: 22 } });
