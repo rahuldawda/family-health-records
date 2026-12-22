@@ -2,13 +2,14 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { createBackend, createExportSource, createFamilyApi, createSignExport, createSessionManager } from '@fhr/core';
+import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, createSessionManager, log } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
 import { CrashProbe } from './e2e-crash.tsx';
 import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { createGoogleFactory } from './google-port.ts';
 import { takeGoogleReturn } from './google-redirect.ts';
+import { createAckQueueStore } from './disclaimer-store.ts';
 import { createSessionStore } from './session-store.ts';
 import { applyTokens } from './tokens-css.ts';
 import './styles.css';
@@ -46,6 +47,16 @@ const manager = createSessionManager({
   now: () => Date.now(),
   wipeCache: async () => { /* the web keeps no health data in the browser (ADR-006 item 8) */ },
 });
+// The disclaimer step (S5-B5): the acknowledgement is queued in localStorage (one key, removed with the session) and sent when there is a connection.
+const disclaimer = createDisclaimerAck({
+  version: CONSENT_VERSIONS.disclaimer,
+  ...createAckQueueStore(localStorage),
+  token: () => manager.getAccessToken(),
+  read: (token, account, version) => family.myDisclaimerAcks(token, account, version),
+  send: (token, version) => family.recordDisclaimerAck(token, version),
+  now: () => new Date().toISOString(),
+  log: () => log('disclaimer.ack'),
+});
 // The owner's family export signs its links in batches with `sign-export`; the own export keeps `sign-download`.
 const exportSource = (scope: 'mine' | 'family') => createExportSource({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' }, () => manager.getAccessToken(), scope === 'family' ? createSignExport() : undefined);
 const google = createGoogleFactory({
@@ -68,7 +79,7 @@ flushSync(() => {
       <I18nextProvider i18n={i18n.instance}>
         <ErrorBoundary>
         {import.meta.env.VITE_E2E_STANDIN === '1' ? <CrashProbe /> : null}
-        <App s={{ backend, family, exportSource, manager, google, initialInviteToken, googleReturn, origin: location.origin }} />
+        <App s={{ backend, family, exportSource, manager, disclaimer, google, initialInviteToken, googleReturn, origin: location.origin }} />
         </ErrorBoundary>
       </I18nextProvider>
     </StrictMode>,

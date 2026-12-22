@@ -339,6 +339,29 @@ export function createFamilyApi(o: BackendOptions) {
       const m = str(r.json.message);
       return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
     },
+    /** The caller's own disclaimer acknowledgements (filtered on the caller's account id; RLS alone would also show an owner their members' rows): the text versions, and the time of the current one. Null when it could not be read (the step then shows, Decision 8). */
+    async myDisclaimerAcks(accessToken: string, accountId: string, currentVersion: string): Promise<{ versions: string[]; agreedAt: string | null } | null> {
+      // an owner can read every member's records (the owner policy), so the read names the caller: only the caller's own acknowledgement counts
+      const r = await get(`consent_records?select=account_id,text_version,granted_at&kind=eq.disclaimer&account_id=eq.${encodeURIComponent(accountId)}&order=granted_at.asc`, accessToken);
+      if (!r.ok || !Array.isArray(r.json)) return null;
+      const rows = r.json.filter(isRecord).filter((x) => x.account_id === accountId);
+      const mine = rows.find((x) => x.text_version === currentVersion);
+      return { versions: rows.map((x) => str(x.text_version)), agreedAt: mine && typeof mine.granted_at === 'string' ? mine.granted_at : null };
+    },
+    /** `record_my_disclaimer_ack(p_text_version)` (S5-B5; the server stamps its own time): `recorded` for true, `already` for false (a repeat), `version` for the refusal `disclaimer_version` (the wording changed), `offline` for no answer, `failed` for any other answer. The text is never put in an error. */
+    async recordDisclaimerAck(accessToken: string, textVersion: string): Promise<'recorded' | 'already' | 'version' | 'offline' | 'failed'> {
+      // the function returns a bare boolean, which `post` would drop, so this reads the body itself
+      try {
+        const res = await doFetch(`${base}/rest/v1/rpc/record_my_disclaimer_ack`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_text_version: textVersion }),
+          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+        });
+        let json: unknown = null;
+        try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+        if (res.ok) return json === false ? 'already' : 'recorded';
+        return isRecord(json) && str(json.message) === 'disclaimer_version' ? 'version' : 'failed';
+      } catch { return 'offline'; }
+    },
     /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, anything else `failed`. Nothing of the card is put in an error. */
     async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' }> {
       const r = await get(`emergency_cards?select=blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at,updated_at&profile_id=eq.${encodeURIComponent(profileId)}`, accessToken);
