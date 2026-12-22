@@ -5,6 +5,9 @@ import type { ReportRowView } from '@fhr/core';
 import { navigate, onLinkClick } from '../router.ts';
 import { rememberFocus } from './focus.ts';
 
+// A space between the parts, so a link's own text reads "Lab report 14 Jun 2026 ..." (its name is what is on screen).
+const SP = ' ';
+
 export const reportPath = (id: string): string => `/reports/${id}`;
 
 /** The words of one row, once, for the visible texts and the one accessible name. */
@@ -25,27 +28,27 @@ export function RowChips({ r, w }: { r: ReportRowView; w: ReturnType<typeof useR
   const arrows = r.counts.outHigh > 0 && r.counts.outLow > 0 ? 'both' : r.counts.outLow > 0 ? 'low' : 'high';
   return (
     <>
-      {w.out ? <span className={`chip report-chip report-chip--out report-chip--${arrows}`} data-testid={`reports-row-out-${r.id}`}>{w.out}</span> : null}
-      {w.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`reports-row-waiting-${r.id}`}>{w.waiting}</span> : null}
+      {w.out ? <span className={`chip report-chip report-chip--out report-chip--${arrows}`} data-testid={`reports-row-out-${r.id}`}>{w.out}</span> : null}{SP}
+      {w.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`reports-row-waiting-${r.id}`}>{w.waiting}</span> : null}{SP}
       {w.handwritten ? <span className="chip report-chip report-chip--handwritten" data-testid={`reports-row-handwritten-${r.id}`}>{w.handwritten}</span> : null}
     </>
   );
 }
 
-/** A row on a narrow window (and at 200% zoom): the whole row is the one link. */
+/** A row on a narrow window (and at 200% zoom): the whole row is the one link; its name is its visible text. */
 export function StackedRow({ r, person, showPerson }: { r: ReportRowView; person: string | null; showPerson: boolean }) {
   const w = useRowWords(r, showPerson ? person : null);
   const path = reportPath(r.id);
   return (
     <li className="report-li">
-      <a className="report-row" href={path} data-testid={`reports-row-${r.id}`} aria-label={w.label} onClick={(e) => { rememberFocus(`reports-row-${r.id}`); onLinkClick(path)(e); }}>
-        <span className="report-row-head" aria-hidden="true">
-          <span className="report-type" data-testid={`reports-row-type-${r.id}`}>{w.type}</span>
-          <span className="report-date" data-testid={`reports-row-date-${r.id}`}>{w.date}</span>
+      <a className="report-row" href={path} data-testid={`reports-row-${r.id}`} onClick={(e) => { rememberFocus(`reports-row-${r.id}`); onLinkClick(path)(e); }}>
+        <span className="report-row-head">
+          <span className="report-type" data-testid={`reports-row-type-${r.id}`}>{w.type}</span>{SP}
+          <span className="report-date" data-testid={`reports-row-date-${r.id}`}>{w.date}</span>{SP}
         </span>
-        {r.lab ? <span className="report-lab" aria-hidden="true" data-testid={`reports-row-lab-${r.id}`}>{r.lab}</span> : null}
-        {showPerson && person ? <span className="report-person" aria-hidden="true" data-testid={`reports-row-person-${r.id}`}>{person}</span> : null}
-        <span className="report-chips" aria-hidden="true"><RowChips r={r} w={w} /></span>
+        {r.lab ? <><span className="report-lab" data-testid={`reports-row-lab-${r.id}`}>{r.lab}</span>{SP}</> : null}
+        {showPerson && person ? <><span className="report-person" data-testid={`reports-row-person-${r.id}`}>{person}</span>{SP}</> : null}
+        <span className="report-chips"><RowChips r={r} w={w} /></span>
       </a>
     </li>
   );

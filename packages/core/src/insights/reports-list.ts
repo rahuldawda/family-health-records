@@ -1,6 +1,6 @@
 // S5-B9 (STORY-025): the state of the Reports list, one controller over an injected port, shared by the web and Android apps so the screens stay thin. It holds no health text
 // beyond the rows it is given, keeps nothing on the device, and logs nothing. A new person choice starts a new load and the old rows are gone at once (never two people on one list).
-import { groupTimeline, countLine, cursorOf, yearOptions, PAGE_SIZE, type CountLine, type TimelineCursor, type YearGroup } from './timeline.ts';
+import { groupTimeline, countLine, cursorOf, yearOf, yearOptions, PAGE_SIZE, type CountLine, type TimelineCursor, type YearGroup } from './timeline.ts';
 import { NO_VALUES, valueCounts, type ValueCounts, type ValueRow } from './report-values.ts';
 import type { ReportDoc } from './report-doc.ts';
 
@@ -103,7 +103,11 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
       while (!reached() && state.hasMore) {
         if (!(await older(false))) return;
       }
-      if (reached()) set({ focus: { seq: state.focus.seq + 1, target: { kind: 'year', year } } });
+      if (!reached()) return;
+      // Show the list up to the end of that year's group, not the whole last page: the count line then says exactly what is above the older reports.
+      const lastOfYear = state.rows.reduce((n, r, i) => (yearOf(r.documentDate) === year ? i : n), -1);
+      const rows = state.rows.slice(0, lastOfYear + 1);
+      set({ ...arrange(rows), hasMore: rows.length < total, focus: { seq: state.focus.seq + 1, target: { kind: 'year', year } } });
     },
     /** The person left the screen: nothing is kept. */
     reset(): void { seq++; scope = null; total = 0; state = { ...EMPTY, focus: state.focus }; for (const l of [...listeners]) l(); },
