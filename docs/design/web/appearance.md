@@ -1,67 +1,79 @@
-# Web flow: Appearance (colours, and light or dark)
+# Web flow: How the app looks (colours, light or dark, Calm or Standard)
 
 Owner: web-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-035.
-Starting point: `docs/design/appearance.md` (screen CM-7, strings `appearance.*`, stored values). Names and words come from
-there; if the mobile-designer renames the screen or a group, the web takes the new English under the same key. This file
-adds the web layout, storage, first paint and CSS. Tokens: `docs/design/tokens.md`. Shared layout C rules:
-`docs/design/web/layout-c.md`. Story: STORY-102.
+Starting point: `docs/design/appearance.md` (strings `appearance.*`, stored values) and CM-1 in `calm-mode.md`. Tokens:
+`docs/design/tokens.md`. Shared layout C rules: `docs/design/web/layout-c.md`. Stories: STORY-102, STORY-072.
+
+**Name (team-lead ruling on PR #128, 22 Dec 2026):** the one user-facing name is the existing "How the app looks"
+(`calm.look.row`). There is no "Appearance" row, title or label. This replaces that word in `docs/design/appearance.md`
+and STORY-102 for the web; file names and `appearance.*` key names stay (`appearance.title` is not used).
 
 ## 1. Where it is
 
-Route `/settings/appearance`, `document.title` "Appearance - <app name>". Entry: the row "Appearance" in Settings, directly
-after "How the app looks", in Standard and Calm, for every role. Icon `palette` plus the word; second line
-`appearance.row.value` ("Cool, same as device"); chevron. Signed-out pages use the saved choice but have no setting.
+The existing screen at `/settings/look`, `document.title` "How the app looks - <app name>". Entry: the existing Settings row
+(`settings-look`), in Standard and Calm, for every role: icon `look`, "How the app looks", second line the look ("Calm" or
+"Standard", `settings-look-current`, unchanged), third line `appearance.row.value` ("Cool, same as device"), chevron.
+The setup step CM-1 ("How would you like the app to look?") is unchanged and has no colour choices. Signed-out pages use
+the saved colours but have no setting. Text size has no separate control: Calm is the larger size, and browser zoom and
+text settings apply.
 
 ## 2. Layout
 
-Regions in DOM, reading and Tab order: "Back", h1 "Appearance", group "Colours" (Cool, Warm), group "Mode" (Same as
-device, Light, Dark), save-failed line (when shown, directly under its group), note.
+DOM, reading and Tab order: "Back", h1 "How the app looks", group "Colours" (Cool, Warm), group "Mode" (Same as device,
+Light, Dark), save-failed line (when shown, directly under its group), note, group "Size and layout"
+(`appearance.look.heading`; the two CM-1 cards, Calm and Standard), "Save".
 
 | Width | Layout |
 |---|---|
-| 360 | One column, side padding `space.4`. Two grouped lists, `space.5` apart. Row: radio mark, then the word with "Selected" under it, then the preview at the end (96 x 56; Calm 112 x 64). If the words and preview do not fit (200% text), the preview wraps under the words |
-| 768 | Same, one 38rem column beside the rail |
-| 1280 | Same 38rem column. No second column and no larger preview: desktop adds no feature, and the whole app is the preview, because a choice applies at once |
+| 360 | One column, side padding `space.4`, groups `space.5` apart. Colour rows: radio mark, the word with "Selected" under it, the preview at the end (96 x 56; Calm 112 x 64), which wraps under the words at 200% text. Calm and Standard cards stacked; "Save" full width |
+| 768 | 38rem column beside the rail; the two look cards side by side |
+| 1280 | Same 38rem column. No second column or larger preview: the whole app is the preview |
 
-No Save, no confirm, no snackbar, no transition.
+Colours and Mode apply when chosen: no Save, confirm, snackbar or transition. "Save" belongs to Calm or Standard only
+(CM-1 behaviour: saved on the account, then Home). Choosing colours neither saves nor clears an unsaved look choice.
 
 ## 3. Controls
 
-- Each group is a `fieldset` with a visible `legend` (the group heading, `type.bodySmall`, `onSurfaceVariant`) around one
+- Colours and Mode are each a `fieldset` with a visible `legend` (`type.bodySmall`, `onSurfaceVariant`) around one
   grouped list. Each row is a `label` around a native `input type="radio"` (`name="palette"` / `name="mode"`), so the whole
   row is the target: at least 56 px, Calm 72 px.
+- The look cards are the existing CM-1 radio group (`name="look"`), with the visible legend "Size and layout" on this
+  screen only.
 - Radio mark: 24 px; unchecked ring 2 px `color.outline`; checked ring and 12 px dot `color.primary`. In forced-colors mode
   the native control is restored (`appearance: auto`).
 - The visible word "Selected" is `aria-hidden="true"`: the radio's own checked state already says it.
 - Preview: inline SVG, `aria-hidden="true"`, `focusable="false"`, no text, no data: a `surface` box with a 1 px `outline`
   frame, a `surfaceContainer` block, a range line and a `primary` pill. It carries `data-preview="cool|warm"` and is
-  coloured only by the variables of section 6, in the mode now in effect.
+  coloured only by the variables of section 9, in the mode now in effect.
 
 ## 4. Keyboard and focus
 
-- On arrival: focus on the h1. Tab: "Back", the Colours group (the checked radio), the Mode group (the checked radio).
-  Arrow keys move and select inside a group, and the choice applies on each move (native radio behaviour; harmless,
-  because the other arrow undoes it). Space selects.
-- Focus stays on the chosen radio while the colours change. The ring is drawn on the row (`:focus-within` with
-  `:focus-visible`), inset (layout-c.md section 2).
-- No single-key shortcuts. Escape does nothing. "Back" and browser Back return to Settings, focus on the Appearance row.
+- On arrival: focus on the h1. Tab: "Back", Colours (checked radio), Mode (checked radio), Calm or Standard (checked
+  radio), "Save". Arrow keys move and select inside a group; a colour or mode applies on each move (the other arrow undoes
+  it), a look only on "Save". Space selects.
+- Focus stays on the chosen radio while the colours change. The ring is drawn on the row, inset (layout-c.md section 2).
+- No single-key shortcuts. Escape does nothing. "Back" and browser Back return to Settings, focus on the row. An unsaved
+  look choice is dropped; colours and mode are already saved.
 
 ## 5. Copy
 
-All keys are those of `docs/design/appearance.md` section 2, in `packages/i18n`; no new web key. The web differs only in the
-note: `appearance.note.web` "Saved in this browser only. Signing out keeps it."
+Title `calm.look.row` "How the app looks". Headings and rows: the `appearance.*` keys of `docs/design/appearance.md`
+section 2 ("Colours", "Cool", "Warm", "Mode", "Same as device", "Light", "Dark", "Size and layout", "Selected",
+`appearance.saveFailed`); cards and "Save": `calm.look.*`. Web note: `appearance.note.web` "Saved in this browser only.
+Signing out keeps it." It sits under Mode, so it is not read as covering Calm or Standard.
 
 ## 6. States
 
 | State | Behaviour |
 |---|---|
-| Empty, loading | None: the value is read before first paint and always has a default (Cool, Same as device) |
-| Error: cannot save (`setItem` throws: storage blocked or full) | The choice applies in this tab; `appearance.saveFailed` under that group, in a live region (`role="status"`) that exists before the message, with `info` icon and words. A reload returns to the stored or default value |
-| Error: unreadable value | The default for that field; no message |
-| Offline | Works fully; the offline banner shows as on every screen but disables nothing here |
+| Empty, loading | Colours and mode are read before first paint and always have a default (Cool, Same as device); the look is known once signed in |
+| Error: cannot save colours (`setItem` throws) | The choice applies in this tab; `appearance.saveFailed` under that group, in a live region (`role="status"`) that exists before the message, with `info` icon and words |
+| Error: unreadable stored value | The default for that field; no message |
+| Error or offline: Calm or Standard | As CM-1: applies in this tab, retried while the tab is open |
+| Offline: colours and mode | Work fully |
 | Locked | No web app lock (OD-004) |
 | No permission | None: all roles |
-| Signed out | A visit to the route goes to SI-1 as any app route does; SI-1 is drawn in the saved colours |
+| Signed out | The route goes to SI-1 as any app route does; SI-1 is drawn in the saved colours |
 
 ## 7. Storage
 
@@ -139,16 +151,13 @@ order** (the order and the specificity both matter):
 and 8; without it a dark screen could print light text. The QR code and document page images use no theme variable.
 
 Checks (web-qa): the 12 cases of STORY-102 AC11 (2 palettes x 3 modes x system light or dark) with the module request
-blocked; print emulation with Warm and forced Dark; CM-7 previews in all 12.
+blocked; print emulation with Warm and forced Dark; the previews in all 12.
 
 ## 10. Zoom and motion
 
-200% zoom: the 360 layout; previews wrap under the words; no horizontal scroll. Reduced motion: nothing moves anyway; no
+200% zoom: the 360 layout; previews wrap under the words; look cards stack; no horizontal scroll. Reduced motion: nothing moves anyway; no
 crossfade between themes, for anyone.
 
 ## Open points
 
-- STORY-102 AC3 also lists the row "in More (Standard)". The web More page has no "How the app looks" row to follow: on
-  web the row is in Settings only, which More opens. requirements-analyst to scope that clause to Android, or the team lead
-  to ask for both rows on web More.
-- Design-manager finding 1 on PR #128 may rename "Appearance" and "Mode"; the web follows `docs/design/appearance.md`.
+- `docs/design/appearance.md`, NAVIGATION and STORY-102 still say "Appearance"; their owners align them to the ruling.

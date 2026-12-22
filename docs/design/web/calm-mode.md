@@ -151,7 +151,7 @@ Card = one link to the trend (TR-2), as mobile; "See on report" is a separate 48
 Popover at 768 and up, full-width dialog at 360. List of people (initials circle, a real text, plus full name and age), rows 72 px (Calm) or 56 px. Own person first, "(you)". The choice is stored in the account, not in browser storage (nothing else is kept in the browser). Selecting closes the popover and returns focus to the person button. Offline: other rows are disabled with "Needs a connection" (see `docs/design/contracts/S5-B4.md`, which also fixes the ids and states).
 
 ### CM-5 Settings
-Rows (72 px, icon plus words), same order as mobile except: no "Lock the app", no sub-line about removing the saved copy on "Sign out". Rows: How the app looks, Appearance (`appearance.md`), Your privacy, Download my data, Leave the family, Delete my account, About and disclaimer, Trash (Calm Settings includes Trash, as mobile), Sign out. At 768 and up the list is one 38rem column on the left of the page; at 1280 the right side shows nothing (no preview panel: it would be a feature). "Sign out" has no confirmation (same rule as mobile); afterwards SI-1 shows "You signed out." (`w.calm.signedOut`).
+Rows (72 px, icon plus words), same order as mobile except: no "Lock the app", no sub-line about removing the saved copy on "Sign out". Rows: How the app looks (the screen also holds colours and light or dark, `appearance.md`), Your privacy, Download my data, Leave the family, Delete my account, About and disclaimer, Trash (Calm Settings includes Trash, as mobile), Sign out. At 768 and up the list is one 38rem column on the left of the page; at 1280 the right side shows nothing (no preview panel: it would be a feature). "Sign out" has no confirmation (same rule as mobile); afterwards SI-1 shows "You signed out." (`w.calm.signedOut`).
 
 ### CM-6 Locked
 Does not exist on web (see W-5).
@@ -176,7 +176,7 @@ Escape closes popovers and dialogs. Arrow keys move inside the radio groups and 
 | No permission | As mobile: Viewer has no "Add a report", no "Values to check"; Member on another person has no Add, no Values to check, no Edit. Show Doctor, Emergency card, Trends shown to every role |
 
 ## Zoom, motion
-200% zoom: described in W-1. Cards do not use fixed heights. The Calm sizes are in rem. Reduced motion: switching Calm and Standard is an instant swap. Colours and light or dark follow the Appearance setting (`appearance.md`); "Same as device" follows `prefers-color-scheme`. Forced-colors mode: borders and icons use system colours; status still has icon and word, including `status.noRange` ("No range on report") with the icon, colour and chart marker the tokens define for it.
+200% zoom: described in W-1. Cards do not use fixed heights. The Calm sizes are in rem. Reduced motion: switching Calm and Standard is an instant swap. Colours and light or dark follow the choice on "How the app looks" (`appearance.md`); "Same as device" follows `prefers-color-scheme`. Forced-colors mode: borders and icons use system colours; status still has icon and word, including `status.noRange` ("No range on report") with the icon, colour and chart marker the tokens define for it.
 
 ## Open points
 - Calm Mode on web: yes. App lock on web: no (OD-004, decided; the web uses the 10 minute idle sign-out in Doctor Mode only).

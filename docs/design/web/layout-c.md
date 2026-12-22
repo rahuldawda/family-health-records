@@ -1,7 +1,7 @@
 # Web: layout C on every screen
 
 Owner: web-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-034.
-Values: `docs/design/tokens.md`. Component list: `docs/design/c-layout-components.md`. Appearance setting:
+Values: `docs/design/tokens.md`. Component list: `docs/design/c-layout-components.md`. Colours and light or dark:
 `docs/design/web/appearance.md`. The other files in this folder keep their behaviour, copy, states, roles and focus order;
 **where one of them describes a look that differs from this file (cards, borders, fonts, chips, rows), this file wins.**
 No token is forked; proposals are in section 9. Stories: STORY-103 to STORY-107.
@@ -136,15 +136,14 @@ session is Google sign-in: SI-5 "Sign in again" (also the Doctor Mode idle close
 
 ### 5.4 Settings and its sub-screens
 
-Settings is one group (CM-5 order): How the app looks (second line), **Appearance** (second line), Your privacy, Download
+Settings is one group (CM-5 order): How the app looks (look, then colours and mode, on two lines), Your privacy, Download
 my data, Leave the family, Delete my account, About and disclaimer, Trash. Rows not built or not allowed are absent. "Sign
 out" is a text button under the group, not a row. Same in Calm with 72 px rows.
 
 | Screen | 360 | 768 | 1280 |
 |---|---|---|---|
 | Settings | As above | Column | Column, nothing on the right |
-| Appearance (CM-7) | `appearance.md` | | |
-| How the app looks (CM-1) | As 5.1, button "Save" | | |
+| How the app looks (colours, mode, Calm or Standard) | `appearance.md` | | |
 | Your privacy (CN-5); consent settings | Agreed line, group of rows, "How to complain" card | Column | Complaint card on the right |
 | Download my data, family export (`ExportScreen`, `ExportPage`) | Words in a card, filled "Download", progress words and bar in a card; partial failures as group rows | Column | "What is in the file" card on the right |
 | Delete my account, deletion pending | Bullets in a card; "Download my data first" outlined, "Keep my account" filled, then 32 px and outlined `error` "Delete"; pending screen: one card with the date | Column | Bullets card on the right; DOM order unchanged |
