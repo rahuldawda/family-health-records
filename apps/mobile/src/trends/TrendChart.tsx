@@ -149,7 +149,6 @@ export function TrendChart(p: TrendChartProps) {
           );
         })}
       </View>
-      <KeyRow n={p.n} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
         <Pressable
           testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityState={{ selected: showTable }} accessibilityLabel={calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')} onPress={p.onToggleView}
@@ -263,6 +262,7 @@ export function TrendChart(p: TrendChartProps) {
           {changed ? <Text testID={`trend-band-changed-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</Text> : null}
         </View>
       )}
+      <KeyRow n={p.n} />
     </View>
   );
 }

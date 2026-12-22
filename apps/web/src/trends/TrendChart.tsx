@@ -176,7 +176,6 @@ export function TrendChart(p: TrendChartProps) {
               </button>
             ))}
           </div>
-          <KeyRow n={p.n} />
           {p.panel}
         </div>
         <div className="trend-main">
@@ -291,6 +290,7 @@ export function TrendChart(p: TrendChartProps) {
               {changed ? <p className="note" data-testid={`trend-band-changed-${p.n}`}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</p> : null}
             </>
           )}
+          <KeyRow n={p.n} />
         </div>
       </div>
     </section>
