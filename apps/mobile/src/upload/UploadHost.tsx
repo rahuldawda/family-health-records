@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, assemblePhotos, buildFamily, prepareUpload, todayInIndia, type FamilyApi, type FamilyView, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { accountIdFromToken, assemblePhotos, buildFamily, DOCUMENT_TYPES, prepareUpload, todayInIndia, type FamilyApi, type FamilyView, type UploadInput, type UploadOutcome, type UploadPreview } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
@@ -18,13 +18,15 @@ import { UploadPersonScreen } from './UploadPersonScreen.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
 import { UploadReview, type UploadResult } from './UploadReview.tsx';
 import { UploadSaved } from './UploadSaved.tsx';
+import type { ReviewValues, SuggestionInput } from './reviewForm.ts';
+import { suggestionsFor } from './suggest.ts';
 import { UploadSourceSheet } from './UploadSourceSheet.tsx';
 
 interface Copy { id: string; file: IntakeFile; src: string | null; discard: () => Promise<void> }
 type Phase =
   | { k: 'closed' } | { k: 'sheet' } | { k: 'picking' }
   | { k: 'pages'; open: number | null } | { k: 'person' } | { k: 'working' }
-  | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'review'; preview: UploadPreview; input: UploadInput; suggestions: SuggestionInput; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string };
 
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
@@ -107,6 +109,8 @@ export function UploadHost(p: UploadHostProps) {
   const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
   const onlyId = fam && fam.role === 'member' ? fam.ownProfileId : null;
   const choosable = people.filter((x) => !x.waiting && (onlyId === null || x.id === onlyId));
+  // only the people the user may add for are compared with the name on a report
+  const allowed = choosable.map((x) => ({ id: x.id, name: x.name }));
 
   const prepare = async (list: Copy[], profileId: string) => {
     if (!up) return;
@@ -119,7 +123,10 @@ export function UploadHost(p: UploadHostProps) {
       if (!a.ok) { refuse(REFUSAL_OF[a.code] ?? a.code); return; }
       file = a.file; pickedBytes = a.pickedBytes; pageCount = a.pageCount;
     }
-    const r = await prepareUpload({ profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file }, up.ports);
+    const input: UploadInput = { profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file };
+    up.takeTexts();
+    const r = await prepareUpload(input, up.ports);
+    const read = up.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current || !alive.current) return;
     if (!r.ok) { refuse(REFUSAL_OF[r.code] ?? r.code); return; }
     // the picked files are not needed any more: the bytes are in memory and every copy is removed before the check screen
@@ -127,7 +134,9 @@ export function UploadHost(p: UploadHostProps) {
     if (cancelled.current || !alive.current) return;
     setCopies([]);
     const preview: UploadPreview = photos ? { ...r.preview, kind: 'photo', beforeBytes: pickedBytes, keptPages: pageCount, removedPages: 0, hasText: false } : r.preview;
-    setPhase({ k: 'review', preview, commit: r.commit, saving: false, failed: false });
+    // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
+    const suggestions = photos ? suggestionsFor([], allowed, todayInIndia(new Date())) : suggestionsFor(read, allowed, todayInIndia(new Date()));
+    setPhase({ k: 'review', preview, input, suggestions, commit: r.commit, saving: false, failed: false });
   };
 
   const continueFrom = (list: Copy[]) => {
@@ -158,7 +167,11 @@ export function UploadHost(p: UploadHostProps) {
     continueFrom(all);
   };
 
-  const save = (cur: Extract<Phase, { k: 'review' }>) => {
+  const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
+    if (values) { // what the person confirmed is what is saved (the job reads this object when it creates the document)
+      cur.input.profileId = values.personId; cur.input.docType = values.docType; cur.input.docDate = values.docDate; cur.input.labOrHospital = values.lab; cur.input.doctor = values.doctor;
+      setChosen(values.personId);
+    }
     setPhase({ ...cur, saving: true, failed: false });
     void cur.commit().then((o) => {
       if (cancelled.current || !alive.current) return;
@@ -224,7 +237,12 @@ export function UploadHost(p: UploadHostProps) {
   }
   if (phase.k === 'review') {
     const cur = phase;
-    return <UploadReview person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={() => save(cur)} onCancel={close} />;
+    return (
+      <UploadReview
+        person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={close}
+        suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={onlyId} types={DOCUMENT_TYPES.map((x) => x.key)} today={todayInIndia(new Date())}
+      />
+    );
   }
   if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close} />;
   if (phase.k === 'refused') return <UploadRefused reason={phase.reason} look={p.look} onChooseAnother={() => { setPhase({ k: 'sheet' }); }} onCancel={close} />;
