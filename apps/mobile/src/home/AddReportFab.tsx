@@ -35,3 +35,11 @@ const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5], borderRadius: radius.full },
   pinned: { position: 'absolute', right: space[4], bottom: space[4] },
 });
+
+/** How much of the bottom of Home the pinned button takes: its height (the minimum, or its label at the phone's font scale when that is taller), its distance from the bottom edge, one more `space.4` of air, and the bottom inset.
+ * Home's scroll area ends this far above the bottom, so no control is ever drawn under the button, scrolled or not (STORY-001, STORY-080 sign-out). */
+export function fabReserve(fontScale: number, bottomInset: number): number {
+  const scale = Number.isFinite(fontScale) && fontScale > 1 ? fontScale : 1;
+  const height = Math.max(size.targetMain, Math.ceil(type.label.lineHeight * scale));
+  return height + space[4] + space[4] + Math.max(0, bottomInset);
+}

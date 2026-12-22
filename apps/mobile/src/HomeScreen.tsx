@@ -1,12 +1,12 @@
-import { ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, Text, useColorScheme, useWindowDimensions, View, type TextStyle } from 'react-native';
 import type { PersonChoiceController } from '@fhr/core';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { color, radius, size, space, type } from '@fhr/ui';
+import { color, radius, space, type } from '@fhr/ui';
 import { Button } from './kit.tsx';
-import { AddReportFab } from './home/AddReportFab.tsx';
+import { AddReportFab, fabReserve } from './home/AddReportFab.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { ShowDoctorSlot } from './home/ShowDoctorSlot.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
@@ -20,14 +20,15 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
-  // the pinned button never covers the last line: the scroll content keeps its height plus space 4 free (NAVIGATION 11.3, rule 5)
-  const pinned = addReport?.canAdd === true ? size.targetMain + space[4] : 0;
+  // the pinned button never covers any control: the scroll area ends above it (its height at this font scale, its margin and the bottom inset), scrolled or not (NAVIGATION 11.3, rule 5)
+  const { fontScale } = useWindowDimensions();
+  const reserve = addReport?.canAdd === true ? fabReserve(fontScale, insets.bottom) : 0;
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView
-      style={{ flex: 1 }}
+      style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[
-        { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4] + pinned, paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
+        { paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
       {choice ? <><WhoseLoaded choice={choice} /><PersonBar choice={choice} tab="home" online={online} /></> : null}
