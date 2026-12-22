@@ -12,7 +12,7 @@ interface Call { url: string; method: string; body: string | null; init: Request
 function api(handlers: { chart?: () => Response | Promise<Response>; pending?: () => Response | Promise<Response>; docs?: () => Response | Promise<Response> } = {}) {
   const calls: Call[] = [];
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
-  const fetchFn = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const fetchFn = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     calls.push({ url, method: init?.method ?? 'GET', body: typeof init?.body === 'string' ? init.body : null, init: init ?? {} });
     if (url.includes('/rpc/chart_values')) return (handlers.chart ?? (() => json([])))();

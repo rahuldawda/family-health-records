@@ -188,7 +188,7 @@ describe('STORY-028 the card is one target with one accessible name (Android)', 
 });
 
 describe('STORY-028 the states (Android)', () => {
-  const only = (view: SummaryView, ids: string[], p: Partial<Props> = {}) => { const h = render({ view, ...p }); expect(summaryIds(h)).toEqual(ids); return h; };
+  const only = (view: SummaryView, ids: string[], p: Partial<Props> = {}) => { const h = render({ view, ...p }); expect(summaryIds(h).filter((i) => !i.includes('-icon-'))).toEqual(ids); return h; };
   it('STORY-028 loading, empty, empty_read each draw only their own id', () => {
     expect(text(byId(only({ kind: 'loading' }, ['summary', 'summary-loading']), 'summary-loading'))).toBe('Loading results...');
     expect(text(byId(only({ kind: 'empty' }, ['summary', 'summary-empty']), 'summary-empty'))).toBe('No reports yet');

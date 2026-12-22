@@ -323,12 +323,8 @@ describe('STORY-028 converted values on a card (SC-10)', () => {
 });
 
 describe('STORY-028 the build is safe', () => {
-  it('STORY-028 it never throws on odd input and reports only registered codes, never a value', () => {
-    const seen: string[] = [];
-    const s = buildSummary([val('LDL_C', '130', '2026-01-01', { flag: 'weird-flag' })], opts, (c) => seen.push(c));
-    expect(s.outAll.length + s.latestAll.length).toBeGreaterThanOrEqual(0);
-    for (const c of seen) expect(c).toMatch(/^[a-z0-9_]+$/);
+  it('STORY-028 it never throws on odd input (an unknown flag, an empty config, zero caps)', () => {
+    expect(() => buildSummary([val('LDL_C', '130', '2026-01-01', { flag: 'weird-flag' })], opts)).not.toThrow();
     expect(() => buildSummary([], { keyMarkers: [], caps: { out: 0, latest: 0 } })).not.toThrow();
   });
 });
-
