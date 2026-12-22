@@ -1,0 +1,38 @@
+// STORY-025 AC-5 (web, S5-B9 design round): Back from a report keeps the pages the person loaded and returns focus to the row; "Go to year" on a loaded year takes no report away.
+import { expect, test } from '@playwright/test';
+import { db, requireEnv } from './support/app.ts';
+import { seedFamily, signInAs, type Family } from './support/family.ts';
+import { openReports, rowOrder, seedMany } from './support/reports.ts';
+
+let fam: Family;
+test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']); });
+
+test.describe('STORY-025 Back and Go to year keep the list (web)', () => {
+  test('STORY-025 AC-5 after "Show older reports", opening a row of page 2 and pressing Back shows the loaded pages again with focus on that row', async ({ page }) => {
+    await seedMany(db(), fam.owner);
+    await signInAs(page, 'owner');
+    await openReports(page);
+    await page.getByTestId('reports-older').click();
+    await expect.poll(async () => (await rowOrder(page)).length).toBe(100);
+    const id = (await rowOrder(page))[70]!;
+    await page.getByTestId(`reports-row-${id}`).click();
+    await expect(page.getByTestId('report-title')).toBeVisible();
+    await page.getByTestId('report-back').click();
+    await expect(page.getByTestId(`reports-row-${id}`)).toBeFocused();
+    expect((await rowOrder(page)).length).toBe(100);
+  });
+
+  test('STORY-025 AC-5 "Go to year" on a year that is already loaded keeps every loaded report', async ({ page }) => {
+    await seedMany(db(), fam.owner);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signInAs(page, 'owner');
+    await openReports(page);
+    await page.getByTestId('reports-older').click();
+    await page.getByTestId('reports-older').click();
+    await expect.poll(async () => (await rowOrder(page)).length).toBe(121);
+    await page.getByTestId('reports-go-year').click();
+    await page.getByTestId('reports-years-option-2025').click();
+    await expect(page.getByTestId('reports-year-2025')).toBeFocused();
+    expect((await rowOrder(page)).length).toBe(121);
+  });
+});

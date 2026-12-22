@@ -5,11 +5,12 @@ import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
+import { IconLine } from './IconLine.tsx';
 import { Pill } from './Pill.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
-const CROSS = '\u2715 ';
-const CLOUD = '\u2601 ';
+const CROSS = '\u2715';
+const CLOUD = '\u2601';
 const INFO = '\u2139';
 
 export interface ReportScreenProps {
@@ -37,7 +38,7 @@ export function ReportScreen(p: ReportScreenProps) {
       <Screen header={header}>
         {status === 'error'
           ? <View testID="report-error" accessibilityRole="alert"><Body>{t('common.loadFailed')}</Body></View>
-          : <View testID="report-offline" accessibilityLiveRegion="polite"><Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{CLOUD}{t('family.needsConnection')}</Text><Body>{t('person.offlineHelp')}</Body></View>}
+          : <View testID="report-offline" accessibilityLiveRegion="polite"><IconLine icon={CLOUD} style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine><Body>{t('person.offlineHelp')}</Body></View>}
         <Button kind="primary" testID="report-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
       </Screen>
     );
@@ -49,7 +50,7 @@ export function ReportScreen(p: ReportScreenProps) {
   const line = valuesLine(r.values, !r.photo);
   const lineText = {
     readNoneChecked: t('reports.report.valuesRead', { count: line.n }),
-    someChecked: t('reports.report.valuesSome', { count: line.c, waiting: line.w }),
+    someChecked: [t('reports.report.valuesAll', { count: line.c }), t('reports.report.valuesWaiting', { count: line.w })].join(' '),
     allChecked: t('reports.report.valuesAll', { count: line.c }),
     noneReadPdf: t('reports.report.valuesNonePdf'),
     notRead: t('reports.report.valuesNotRead'),
@@ -73,7 +74,7 @@ export function ReportScreen(p: ReportScreenProps) {
         <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
         <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
       </View>
-      {r.inTrash ? <Body testID="report-in-trash">{CROSS}{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</Body> : null}
+      {r.inTrash ? <IconLine icon={CROSS} testID="report-in-trash" style={[sc.body, { color: c.onSurface }]}>{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</IconLine> : null}
       <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />
     </Screen>
   );

@@ -45,7 +45,7 @@ export function ReportScreen(p: ReportScreenProps) {
   const line = valuesLine(r.values, !r.photo);
   const lineText = {
     readNoneChecked: t('reports.report.valuesRead', { count: line.n }),
-    someChecked: t('reports.report.valuesSome', { count: line.c, waiting: line.w }),
+    someChecked: [t('reports.report.valuesAll', { count: line.c }), t('reports.report.valuesWaiting', { count: line.w })].join(' '),
     allChecked: t('reports.report.valuesAll', { count: line.c }),
     noneReadPdf: t('reports.report.valuesNonePdf'),
     notRead: t('reports.report.valuesNotRead'),
@@ -60,7 +60,7 @@ export function ReportScreen(p: ReportScreenProps) {
       <div className="report-head">
         <p data-testid="report-person">{t('reports.person', { name: r.personName })}</p>
         <p className="note report-added-by" data-testid="report-added-by">{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</p>
-        <p><span className="chip" data-testid="report-type">{type}</span></p>
+        <p><span className="chip report-chip" data-testid="report-type">{type}</span></p>
         <p data-testid="report-date">{date ? t('reports.report.date', { date }) : t('reports.report.dateNone')}</p>
         {r.lab ? <p data-testid="report-lab">{t('reports.report.lab', { name: r.lab })}</p> : null}
         {r.doctor ? <p data-testid="report-doctor">{t('reports.report.doctor', { name: r.doctor })}</p> : null}

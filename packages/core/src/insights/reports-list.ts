@@ -58,7 +58,9 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
   }
 
   /** Starts over for a person (or Everyone): the old rows are gone at once, `loading` shows, then the first page. */
-  async function load(next: ReportsScope): Promise<void> {
+  async function load(next: ReportsScope, force = false): Promise<void> {
+    // The same person, already loaded (or loading): keep the list as it is, so coming Back from a report finds every page the person had loaded.
+    if (!force && scope && scope.key === next.key && (state.status === 'ready' || state.status === 'empty' || state.status === 'loading')) return;
     const mine = ++seq;
     scope = next;
     total = 0;
@@ -92,7 +94,7 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
     load,
     /** Try again after a failure: the first page again, or the older page that failed. */
     async retry(): Promise<void> {
-      if (state.status === 'error' || state.status === 'offline') { if (scope) await load(scope); return; }
+      if (state.status === 'error' || state.status === 'offline') { if (scope) await load(scope, true); return; }
       if (state.older === 'error' || state.older === 'offline') await older(true);
     },
     showOlder: () => older(true),
@@ -100,13 +102,16 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
     async goToYear(year: string): Promise<void> {
       if (state.status !== 'ready' || !state.years.includes(year)) return;
       const reached = () => state.groups.some((g) => g.year === year);
+      const before = state.rows.length;
       while (!reached() && state.hasMore) {
         if (!(await older(false))) return;
       }
       if (!reached()) return;
-      // Show the list up to the end of that year's group, not the whole last page: the count line then says exactly what is above the older reports.
+      // Reports fetched by this jump stop at the end of that year's group (not the whole last page), so the count line says what is above the older reports.
+      // Reports that were already on screen are never taken away.
       const lastOfYear = state.rows.reduce((n, r, i) => (yearOf(r.documentDate) === year ? i : n), -1);
-      const rows = state.rows.slice(0, lastOfYear + 1);
+      const keep = Math.max(before, lastOfYear + 1);
+      const rows = state.rows.slice(0, keep);
       set({ ...arrange(rows), hasMore: rows.length < total, focus: { seq: state.focus.seq + 1, target: { kind: 'year', year } } });
     },
     /** The person left the screen: nothing is kept. */

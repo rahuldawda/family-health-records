@@ -83,3 +83,37 @@ describe('STORY-025 AC-5 the value counts of a row and the values line', () => {
     expect(valuesLine({ read: 3, checked: 3, waiting: 0 }, true).key).toBe('allChecked');
   });
 });
+
+describe('STORY-025 AC-5 coming Back and jumping to a year keep what is on screen', () => {
+  it('STORY-025 AC-5 loading the same person again keeps every loaded page (Back from a report), a different person starts over', async () => {
+    const c = createReportsList(port(many(25)), 10);
+    await c.load({ profileIds: ['p1'], key: 'a' });
+    await c.showOlder();
+    expect(c.state().rows).toHaveLength(20);
+    await c.load({ profileIds: ['p1'], key: 'a' });
+    expect(c.state().rows).toHaveLength(20);
+    expect(c.state().status).toBe('ready');
+    await c.load({ profileIds: ['p2'], key: 'b' });
+    expect(c.state().rows).toHaveLength(10);
+  });
+  it('STORY-025 AC-5 "Go to year" on a year that is already loaded takes no report away', async () => {
+    const c = createReportsList(port(many(25)), 10);
+    await c.load({ profileIds: ['p1'], key: 'a' });
+    await c.showOlder();
+    await c.showOlder();
+    expect(c.state().rows).toHaveLength(25);
+    await c.goToYear('2025');
+    expect(c.state().rows).toHaveLength(25);
+    expect(c.state().count).toMatchObject({ kind: 'all' });
+    expect(c.state().focus.target).toEqual({ kind: 'year', year: '2025' });
+  });
+  it('STORY-025 AC-5 "Go to year" on an unloaded year stops at the end of that year, but never cuts below what was already shown', async () => {
+    const c = createReportsList(port(many(25)), 10);
+    await c.load({ profileIds: ['p1'], key: 'a' });
+    await c.goToYear('2019');
+    const years = c.state().groups.map((g) => g.year);
+    expect(years.at(-1)).toBe('2019');
+    expect(c.state().rows.length).toBeGreaterThanOrEqual(10);
+    expect(c.state().hasMore).toBe(true);
+  });
+});

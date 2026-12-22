@@ -1,12 +1,14 @@
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { AccessibilityInfo, findNodeHandle, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { reportRow, todayInIndia, type ActivityDocumentView } from '@fhr/core';
 import { REPORT_A_REPORT_KEY, REPORT_SENTENCE_KEY, REPORT_TYPE_PHRASE_KEY, space } from '@fhr/ui';
 import { formatDate } from '@fhr/i18n';
+import { IconLine } from './reports/IconLine.tsx';
 import { Body, Button, Screen, Title, BackButton, useColors, useScale } from './kit.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
-const CROSS = '\u2715 ';
+const CROSS = '\u2715';
 
 export type ActivityActor = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
 export type ActivitySubject = { name: string } | { hidden: true } | null;
@@ -25,6 +27,8 @@ export interface ActivityScreenProps {
   onRetry: () => void;
   /** Opens the report an entry names (S5-B9). Without it report rows are plain text. */
   onOpenReport?: (documentId: string, entryId: string) => void;
+  /** The entry whose report was open: TalkBack goes back to it (contract section 6). */
+  returnEntry?: string | null;
 }
 
 /** SC-4 Activity (STORY-071, Android): newest first, who did what, with the date. More entries load with the "Show more" button (`activity-more`). Rows are not links in slice 3. */
@@ -49,6 +53,15 @@ export function ActivityScreen(p: ActivityScreenProps) {
   };
   const c = useColors();
   const sc = useScale();
+  const links = useRef(new Map<string, ComponentRef<typeof Pressable> | null>());
+  const back = useRef(p.returnEntry ?? null);
+  useEffect(() => {
+    if (status !== 'idle' || !back.current) return;
+    const n = links.current.get(back.current);
+    back.current = null;
+    const h = n ? findNodeHandle(n) : null;
+    if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100);
+  }, [status, sorted.length]);
   const actorOf = (e: ActivityEntry): string => (e.actor.kind === 'member' ? e.actor.name : e.actor.kind === 'former' ? t('activity.former') : t('activity.system'));
   const reportEntry = (e: ActivityEntry, doc: ActivityDocumentView) => {
     const person = e.subject && 'name' in e.subject ? e.subject.name : null;
@@ -60,7 +73,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       const open = p.onOpenReport;
       return (
         <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: 72, justifyContent: 'center' }}>
-          <Pressable testID={`activity-link-${e.id}`} accessibilityRole="button" accessibilityLabel={`${r.text} ${date}`} onPress={() => open(doc.id, e.id)} style={{ minHeight: 72, justifyContent: 'center' }}>
+          <Pressable ref={(n) => { links.current.set(e.id, n); }} testID={`activity-link-${e.id}`} accessibilityRole="button" accessibilityLabel={`${r.text} ${date}`} onPress={() => open(doc.id, e.id)} style={{ minHeight: 72, justifyContent: 'center' }}>
             <Text style={[sc.body, { color: c.primary, textDecorationLine: 'underline' }]}>{r.text} {date}</Text>
           </Pressable>
         </View>
@@ -69,7 +82,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     return (
       <View key={e.id} testID={`activity-entry-${e.id}`} style={{ minHeight: 72, justifyContent: 'center' }}>
         <Body>{r.text} {date}</Body>
-        {r.link === 'deleted' ? <Text testID={`activity-deleted-${e.id}`} style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[2] }]}>{CROSS}{t('activity.deleted')}</Text> : null}
+        {r.link === 'deleted' ? <IconLine icon={CROSS} testID={`activity-deleted-${e.id}`} style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[2] }]}>{t('activity.deleted')}</IconLine> : null}
       </View>
     );
   };

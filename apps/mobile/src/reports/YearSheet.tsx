@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { UNDATED } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
@@ -9,8 +10,15 @@ export function YearSheet({ years, current, onPick, onClose }: { years: string[]
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  // First focus: the current group's option (else the first).
+  const first = useRef<ComponentRef<typeof Pressable>>(null);
+  useEffect(() => {
+    const h = first.current ? findNodeHandle(first.current) : null;
+    if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 200);
+  }, []);
+  const focusAt = years.includes(current ?? '') ? current : years[0];
   return (
-    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
+    <Modal transparent animationType="none" visible onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
         <View testID="reports-years-sheet" accessibilityViewIsModal accessibilityLabel={t('reports.yearsTitle')} style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -24,7 +32,7 @@ export function YearSheet({ years, current, onPick, onClose }: { years: string[]
               const label = y === UNDATED ? t('reports.group.undated') : y;
               return (
                 <Pressable
-                  key={y} testID={`reports-years-option-${y}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: y === current }} onPress={() => onPick(y)}
+                  key={y} ref={y === focusAt ? first : undefined} testID={`reports-years-option-${y}`} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: y === current }} onPress={() => onPick(y)}
                   style={{ minHeight: sc.calm ? 72 : 56, justifyContent: 'center', paddingHorizontal: space[3], backgroundColor: y === current ? c.primaryContainer : 'transparent' }}
                 >
                   <Text style={[sc.body, { color: y === current ? c.onPrimaryContainer : c.onSurface, fontWeight: y === current ? '700' : '400' }]}>{label}</Text>

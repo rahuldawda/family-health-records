@@ -46,6 +46,8 @@ export interface FamilyFlowProps {
   onExit: () => void;
   /** Activity: opens the report an entry names (S5-B9). */
   onOpenReport?: (documentId: string, entryId: string) => void;
+  /** The Activity entry whose report was open (focus returns to it). */
+  returnEntry?: string | null;
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
   /** Every time the family is read from the server: lets the saved emergency cards drop a person who is no longer managed (handover, consent withdrawn, profile deleted). */
@@ -383,7 +385,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return <OpenInvitesScreen invites={rows} onAddPerson={() => go({ k: 'add' })} onBack={() => go({ k: 'list' })} />;
   }
   if (step.k === 'activity') {
-    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} onOpenReport={p.onOpenReport} />;
+    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.onExit} onOpenReport={p.onOpenReport} returnEntry={p.returnEntry} />;
   }
   const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
   return (

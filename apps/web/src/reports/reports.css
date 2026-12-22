@@ -1,11 +1,11 @@
 /* S5-B9: Reports (DF-1) and the report screen (DF-3). Classes only (the page's CSP allows no inline style). Values come from the tokens, published as custom properties. */
-.reports { max-width: 56rem; }
+.page.reports { max-width: 56rem; }
 .reports-go-year { width: auto; max-width: 100%; }
 .reports-years { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
 .reports-year-link { display: inline-flex; align-items: center; min-height: var(--size-target); padding: 0 var(--space-2); color: var(--color-primary); text-decoration: underline; }
 .reports-count { margin: var(--space-3) 0; }
 .reports-groups, .reports-rows { list-style: none; margin: 0; padding: 0; }
-.reports-year { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+.reports-year { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: 700; }
 .reports-year:focus { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
 html[data-ui-mode='calm'] .reports-year { font-size: var(--type-calm-headline-size); line-height: var(--type-calm-headline-line); }
 .report-row { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-4); color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-outline-variant); }
@@ -57,3 +57,5 @@ html[data-ui-mode='calm'] .report-open { min-height: 64px; }
 @media (forced-colors: active) { .chip, .report-chip { border: 1px solid CanvasText; } }
 /* The type read with the date in the table's link (the Type column is its own cell), visually hidden. */
 .report-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Calm: the chips that carry a status are Calm body size (22), 48 px tall. */
+html[data-ui-mode='calm'] .report-chip, html[data-ui-mode='calm'] .report-head .chip, html[data-ui-mode='calm'] .activity-deleted { display: inline-flex; align-items: center; min-height: 48px; font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }

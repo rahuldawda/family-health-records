@@ -30,7 +30,7 @@ const yearWord = (y: string, undated: string): string => (y === UNDATED ? undate
 export function ReportsContent(p: ReportsContentProps) {
   const { t } = useTranslation();
   const pc = usePersonChoice(p.choice);
-  const list: ReportsListController = useReportsList(p.api, p.token);
+  const list: ReportsListController = useReportsList(p.api, p.token, p.choice);
   const st = useSyncExternalStore(list.subscribe, list.state, list.state);
   const wide = useMinWidth(48) && p.look === 'standard';
   const [sheet, setSheet] = useState(false);

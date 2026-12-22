@@ -137,7 +137,7 @@ export function AppRoot() {
   const [calmTab, setCalmTab] = useState<CalmTabName>('home');
   const [leaveFromSettings, setLeaveFromSettings] = useState(false);
   // The report screen (S5-B9, DF-3) and where Back goes: the Reports tab (Standard), the Calm Reports tab (home) or Activity.
-  const [report, setReport] = useState<{ id: string; from: 'reports' | 'home' | 'activity' } | null>(null);
+  const [report, setReport] = useState<{ id: string; from: 'reports' | 'home' | 'activity'; entry?: string } | null>(null);
   const reportsRole = useFamilyRole(familyApi, accessToken, screen === 'reports');
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
@@ -701,7 +701,7 @@ export function AppRoot() {
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports')} />;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onOpenReport={(id) => { setReport({ id, from: 'activity' }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
+    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (

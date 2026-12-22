@@ -7,12 +7,14 @@ import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
+import { IconLine } from './IconLine.tsx';
+import { BigButton } from './BigButton.tsx';
 import { useReportsList } from './hooks.ts';
 import { ReportRow } from './ReportRow.tsx';
 import { YearSheet } from './YearSheet.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
-const CLOUD = '\u2601 ';
+const CLOUD = '\u2601';
 
 export interface ReportsContentProps {
   api: FamilyApi;
@@ -40,7 +42,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const sc = useScale();
   const insets = useSafeAreaInsets();
   const pc = usePersonChoice(p.choice);
-  const list = useReportsList(p.api, p.token);
+  const list = useReportsList(p.api, p.token, p.choice);
   const st = useSyncExternalStore(list.subscribe, list.state, list.state);
   const [sheet, setSheet] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -79,13 +81,14 @@ export function ReportsContent(p: ReportsContentProps) {
     if (f.kind === 'row') focusNode(rows.current.get(f.id));
     else { const h = heads.current.get(f.year); if (h) { scroll.current?.scrollTo({ y: h.y, animated: false }); focusNode(h.node); } }
   }, [st.focus]);
+  // Back from a report: the list is still loaded (it is kept for the session); when the row has been laid out, scroll to it and put TalkBack on it.
   const back = useRef(p.returnTo ?? null);
-  useEffect(() => {
-    if (st.status !== 'ready' || !back.current) return;
-    const row = rows.current.get(back.current);
+  const onRowLayout = (id: string, y: number) => {
+    if (back.current !== id) return;
     back.current = null;
-    focusNode(row);
-  }, [st.status]);
+    scroll.current?.scrollTo({ y: Math.max(0, y - space[6]), animated: false });
+    focusNode(rows.current.get(id));
+  };
 
   const names = new Map<string, ChoicePerson>(pc.people.map((x) => [x.id, x]));
   const own = pc.people.find((x) => x.id === personId);
@@ -110,7 +113,7 @@ export function ReportsContent(p: ReportsContentProps) {
   } else if (st.status === 'offline') {
     push(
       <View key="off" testID="reports-offline" accessibilityLiveRegion="polite">
-        <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{CLOUD}{t('family.needsConnection')}</Text>
+        <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
         <Body>{t('person.offlineHelp')}</Body>
         <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
       </View>,
@@ -127,11 +130,11 @@ export function ReportsContent(p: ReportsContentProps) {
           <Text
             ref={(n) => { const prev = heads.current.get(g.year); heads.current.set(g.year, { node: n, y: prev?.y ?? 0 }); }}
             onLayout={(e) => { const prev = heads.current.get(g.year); heads.current.set(g.year, { node: prev?.node ?? null, y: e.nativeEvent.layout.y }); }}
-            accessibilityRole="header" testID={`reports-year-${g.year}`} style={[sc.heading, { color: c.onSurface, marginTop: space[3], marginBottom: space[1] }]}
+            accessibilityRole="header" testID={`reports-year-${g.year}`} style={[sc.calm ? sc.title : sc.heading, { color: c.onSurface, fontWeight: '700', marginTop: space[3], marginBottom: space[1] }]}
           >{yearWord(g.year, undated)}</Text>
         </View>,
       );
-      for (const r of g.docs) push(<ReportRow key={r.id} ref={(n) => { rows.current.set(r.id, n); }} r={r} person={names.get(r.profileId)?.name ?? null} showPerson={everyone} onOpen={p.onOpenReport} />);
+      for (const r of g.docs) push(<ReportRow key={r.id} ref={(n) => { rows.current.set(r.id, n); }} r={r} person={names.get(r.profileId)?.name ?? null} showPerson={everyone} onOpen={p.onOpenReport} onRowLayout={onRowLayout} />);
     }
     if (st.older === 'loading') push(<Text key="ol" testID="reports-older-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.olderLoading')}</Text>);
     if (st.older === 'error') {
@@ -145,13 +148,13 @@ export function ReportsContent(p: ReportsContentProps) {
     if (st.older === 'offline') {
       push(
         <View key="oo" testID="reports-older-offline" accessibilityLiveRegion="polite">
-          <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{CLOUD}{t('family.needsConnection')}</Text>
+          <IconLine icon={CLOUD} style={[body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine>
           <Body>{t('person.offlineHelp')}</Body>
           <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
         </View>,
       );
     }
-    if (st.hasMore && st.older === 'idle') push(<Button key="older" kind="outlined" testID="reports-older" label={t('reports.showOlder')} onPress={() => void list.showOlder()} />);
+    if (st.hasMore && st.older === 'idle') push(<BigButton key="older" testID="reports-older" label={t('reports.showOlder')} onPress={() => void list.showOlder()} />);
   }
   if (p.addReport) push(<View key="add">{p.addReport}</View>);
   const sheetEl = sheet ? <YearSheet years={st.years} current={st.groups[0]?.year ?? null} onPick={(y) => { setSheet(false); void list.goToYear(y); }} onClose={() => setSheet(false)} /> : null;
