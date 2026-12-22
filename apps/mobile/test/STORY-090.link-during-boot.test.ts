@@ -41,3 +41,20 @@ describe('STORY-090 the step and links', () => {
     for (const s of ['gate', 'aboutYou', 'lock', 'emergencyWho'] as const) expect(stepApplies(s, true), s).toBe(false);
   });
 });
+
+describe('STORY-090 cold start, signed out, a used-invite link before boot is done', () => {
+  it('STORY-090 the screen ends on the invite problem screen and the disclaimer gate is never entered', async () => {
+    const { screenAfterSignedOut } = await import('../src/auth-route.ts');
+    let screen: import('../src/secure-screens.ts').ScreenName = 'boot';
+    const signedIn = false;
+    const gateSeen: boolean[] = [];
+    const watch = () => gateSeen.push(stepApplies(screen, signedIn));
+    const inbox = createLinkInbox(() => { screen = 'invite'; watch(); /* the preview says unusable: the screen drawn is the problem screen */ screen = 'problem'; watch(); });
+    inbox.receive('https://x.test/join#t=used', 'event');            // arrives while booting
+    screen = 'signin'; watch();                                      // boot: no session
+    screen = screenAfterSignedOut(screen, false); watch();           // a sign-out event during boot changes nothing
+    inbox.bootDone();
+    expect(screen).toBe('problem');
+    expect(gateSeen.every((x) => x === false)).toBe(true);
+  });
+});

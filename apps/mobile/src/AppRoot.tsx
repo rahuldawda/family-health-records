@@ -50,6 +50,7 @@ import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
+import { takeEarlyLink } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
@@ -351,6 +352,9 @@ export function AppRoot() {
       } catch { /* no initial link */ }
       if (live) inbox.bootDone();
     })();
+    // a link that arrived before this screen mounted was kept by early-links.ts; it is treated like any link that arrives during boot
+    const early = takeEarlyLink();
+    if (early) handleUrl(early, 'event');
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
