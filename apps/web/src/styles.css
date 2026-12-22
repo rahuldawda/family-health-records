@@ -409,3 +409,7 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .upload-sheet .date-part { flex: 1 1 5rem; width: auto; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .upload-sheet .date-year { flex-basis: 7rem; }
 .upload-sheet .date-part .field { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+/* S5-A9: the repeat warning is neutral, not an error: surfaceContainerHigh with a 1px outline (contract S5-A9 sections 0 and 5) */
+.upload-repeat { margin: var(--space-4) 0; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
+.upload-repeat p { margin: 0 0 var(--space-2); overflow-wrap: break-word; }
+.upload-repeat .btn { width: 100%; }

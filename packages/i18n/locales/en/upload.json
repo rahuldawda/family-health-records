@@ -132,6 +132,23 @@
       "bill": "₹",
       "insurance_policy": "⛨",
       "other": "…"
+    },
+    "repeat": {
+      "same": "This file is already saved for {{name}} ({{date}}).",
+      "sameAdded": "This file is already saved for {{name}} (added {{date}}).",
+      "other": "This file is already saved for {{name}} ({{date}}).",
+      "otherAdded": "This file is already saved for {{name}} (added {{date}}).",
+      "family": "This file is already saved in your family.",
+      "trash": "This file is in the Trash for {{name}}. It is deleted permanently on {{date}}.",
+      "trashNoDate": "This file is in the Trash for {{name}}.",
+      "content": "A report from {{lab}} on {{date}} with the same values is already saved.",
+      "failed": "We could not check for repeats. You can still save.",
+      "checking": "Checking for repeats...",
+      "skip": "Skip",
+      "saveAnyway": "Save anyway",
+      "saveFor": "Save for {{name}} anyway",
+      "reason": "Choose Skip or Save anyway above.",
+      "skipped": "Skipped. Nothing was added."
     }
   }
 }
