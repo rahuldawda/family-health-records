@@ -1,0 +1,96 @@
+# STORY-001 AC3 on Android (S5-A7): three photos picked in one selection become ONE document of three pages, in the order shown on "Your pages". UNRUN until the screens exist.
+# Harness (e2e/mobile/STORY-001-upload.sh): three synthetic photos pushed to /sdcard/Pictures as fhr-photo-1.jpg, fhr-photo-2.jpg, fhr-photo-3.jpg. Env WHO = the owner, PERSON_ID = the person.
+# The photo picker is Android's; the flow selects the three by name. After saving, the driver compares the stored row and its pages with the picked order (STORY-001-upload-device-checks.sh rows).
+appId: dev.fhr.app
+name: STORY-001 three photos, one document (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: add-report
+- tapOn:
+    id: upload-choose-photos
+# the picker shows the three photos as thumbnails with no name text: select them by position (the first by a long press, which starts the selection in any mode)
+- extendedWaitUntil:
+    visible:
+      id: "com.google.android.documentsui:id/thumbnail"
+    timeout: 15000
+- longPressOn:
+    id: "com.google.android.documentsui:id/thumbnail"
+    index: 0
+- tapOn:
+    id: "com.google.android.documentsui:id/thumbnail"
+    index: 1
+- tapOn:
+    id: "com.google.android.documentsui:id/thumbnail"
+    index: 2
+# the picker's confirm button: its label differs by mode, so a regex of the labels, retried until the app's page list is up
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "(Add|Open|Select|Done)"
+      - extendedWaitUntil:
+          visible:
+            id: upload-pages
+          timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: upload-pages
+    timeout: 30000
+- assertVisible:
+    id: upload-page-1
+- assertVisible:
+    id: upload-page-2
+# page 3 can be below the fold of a small screen: scroll to it first
+- scrollUntilVisible:
+    element:
+      id: upload-page-3
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-page-3
+- assertNotVisible:
+    id: upload-page-4
+# move the third page up one place: the order the person arranged is the order stored
+- scrollUntilVisible:
+    element:
+      id: upload-page-3
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: upload-page-3
+- tapOn:
+    id: upload-page-earlier
+- tapOn:
+    id: upload-pages-done
+- runFlow:
+    when:
+      visible:
+        id: upload-continue
+    commands:
+      - tapOn:
+          id: upload-person-${PERSON_ID}
+      - tapOn:
+          id: upload-continue
+- extendedWaitUntil:
+    visible:
+      id: upload-save
+    timeout: 60000
+- assertVisible:
+    id: upload-photos-as-is
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000
+- assertVisible:
+    id: upload-values-not-read
+- tapOn:
+    id: upload-done

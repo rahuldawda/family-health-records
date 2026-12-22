@@ -58,6 +58,11 @@ tags:
     id: home-title
     text: "Family Health Records"
 # the same link cannot be used again
+- scrollUntilVisible:
+    element:
+      id: signout-button
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: signout-button
 - openLink: ${INVITE_LINK}

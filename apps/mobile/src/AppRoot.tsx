@@ -12,7 +12,7 @@ import {
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
-import { sweepEngineTemps } from './engine-temps.ts';
+import { sweepEngineTemps, sweepSettledWithin } from './engine-temps.ts';
 import { purgeHttpCache } from '../modules/fhr-http-cache/index.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
@@ -24,6 +24,8 @@ import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
+import { UploadHost } from './upload/UploadHost.tsx';
+import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
@@ -150,6 +152,8 @@ export function AppRoot() {
   const [, setTick] = useState(0);
   const bump = () => setTick((n) => n + 1);
   const [lockProblem, setLockProblem] = useState<'no_screen_lock' | 'failed' | null>(null);
+  const [dropped, setDropped] = useState(false); // the lock ended a report being added: Home says so once
+  const flowActive = useRef(false);
   const [explain, setExplain] = useState<LockExplain>(null);
   const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
   // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
@@ -181,6 +185,8 @@ export function AppRoot() {
   const preview: PreviewValue | null = invite.value;
   const snap = lock?.snapshot();
   const locked = signedIn && (snap?.locked ?? true);
+  // The lock ends a report that was being added (the host goes, every copy goes with it): after unlock Home says it was not saved, once.
+  useEffect(() => { if (locked && flowActive.current) { flowActive.current = false; setDropped(true); } }, [locked]);
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
@@ -353,6 +359,7 @@ export function AppRoot() {
   // Boot: the lock preference, the stored session, then the link that opened the app.
   useEffect(() => {
     let live = true;
+    sweepEngineTemps(); // a crash or a kill can leave picked-file copies and engine temporaries: they go at every start (security S5-A7 R3.3)
     void (async () => {
       // A failure to read the stored state must never leave the app on a blank boot screen. The lock preference already fails closed
       // (lockPreference.load); an unreadable session is treated as signed out, which shows the sign-in screen.
@@ -383,7 +390,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }); }
     });
     return () => { live = false; setAppListening(false); sub.remove(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
@@ -581,6 +588,7 @@ export function AppRoot() {
     await endOffline('sign_out');
     await supabase.auth.signOut({ scope: 'local' });
     sweepEngineTemps(); // leftover temporary copies of reports (THREAT_MODEL P-M5)
+    await sweepSettledWithin(); // the copies of a report in hand are gone before the sign-in screen draws (security L-A7-1)
     purgeHttpCache(); // the network client keeps no disk cache; this removes any http-cache folder an older build left (STORY-080)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
     setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
@@ -731,9 +739,14 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
-    body = look.mode === 'calm'
-      ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />
-      : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} online={online} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>;
+    // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
+    body = (
+      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a) => { flowActive.current = a; }}>
+        {(entry) => look.mode === 'calm'
+          ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
+          : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>}
+      </UploadHost>
+    );
   }
 
   return (
@@ -744,6 +757,8 @@ export function AppRoot() {
         {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
         <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || (screen === 'family' && leaveFromSettings)) ? 'calm' : 'standard'}>{body}</ScaleProvider>
       </View>
+      {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
+      {dropped && !locked && screen === 'home' ? <DroppedNote onDismiss={() => setDropped(false)} /> : null}
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );
