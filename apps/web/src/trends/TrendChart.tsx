@@ -164,6 +164,14 @@ export function TrendChart(p: TrendChartProps) {
     document.addEventListener('keydown', on);
     return () => document.removeEventListener('keydown', on);
   }, [tip]);
+  const tipRef = useRef<HTMLDivElement | null>(null);
+  // keep the tooltip whole inside the visible part of the chart, by its measured width
+  useLayoutEffect(() => {
+    const el = tipRef.current; const box = scrollRef.current;
+    if (!el || !box) return;
+    const left = Math.max(box.scrollLeft + 8, Math.min(parseFloat(el.style.left) || 0, box.scrollLeft + box.clientWidth - el.offsetWidth - 8));
+    el.style.left = `${Math.max(0, left)}px`;
+  });
   const tipPoint = tip ? layout.points.find((q) => q.id === tip) : undefined;
   const bandSelected = layout.bands.filter((b) => b.low !== null || b.high !== null);
   const tableRef = useRef<HTMLTableElement | null>(null);
@@ -279,7 +287,7 @@ export function TrendChart(p: TrendChartProps) {
                           ))}
                         </g>
                       </svg>
-                      {tipPoint ? <div className="trend-tooltip" role="tooltip" data-testid="trend-tooltip" style={{ left: Math.max(0, Math.min(tipPoint.x + pad - 110, fullWidth - 230)), top: tipPoint.y > height / 2 ? Math.max(0, tipPoint.y - sizes.hit / 2 - 84) : tipPoint.y + sizes.hit / 2 + 4 }}>{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
+                      {tipPoint ? <div className="trend-tooltip" ref={tipRef} role="tooltip" data-testid="trend-tooltip" style={{ left: Math.max(0, Math.min(tipPoint.x + pad - 96, fullWidth - 16 - 192)), top: tipPoint.y > height / 2 ? Math.max(0, tipPoint.y - sizes.hit / 2 - 84) : tipPoint.y + sizes.hit / 2 + 4 }}>{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
                     </div>
                   </div>
                 </div>

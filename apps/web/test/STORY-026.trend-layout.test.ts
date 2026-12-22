@@ -30,3 +30,13 @@ describe('STORY-026 H1 the chart uses the main column', () => {
     expect(src).toContain('useWidth<HTMLDivElement>(p.width)');
   });
 });
+
+describe('STORY-026 N3 the tooltip is readable at 360 px', () => {
+  it('STORY-026 N3 the tooltip is as wide as its text, at least 12rem, and never wider than the chart', () => {
+    const tip = css.split('}').find((b) => b.includes('.trend-tooltip {')) ?? '';
+    expect(tip).toMatch(/width: max-content/);
+    expect(tip).toMatch(/min-width: 12rem/);
+    expect(tip).toMatch(/max-width: min\(20rem, calc\(100% - 16px\)\)/);
+    expect(tip).toMatch(/pointer-events: none/);
+  });
+});
