@@ -23,11 +23,34 @@ interface Native {
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const loadNative = (): Native => (require('../../modules/fhr-pdf/native.ts') as { native: () => Native }).native();
 
-export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>, load: () => Native = loadNative) {
+/** The app's real cache folder (where the engines write), from the file system module, without a trailing slash. */
+function realCacheDir(): string {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const uri = (require('expo-file-system') as { Paths: { cache: { uri: string } } }).Paths.cache.uri;
+  return uri.replace(/^file:\/\//, '').replace(/\/+$/, '');
+}
+
+export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>, load: () => Native = loadNative, cacheDir: () => string = realCacheDir) {
   const files = new Map<string, Promise<string>>();
   const pages = new Map<string, Promise<{ path: string; width: number; height: number }>>();
-  const owned: string[] = [];
+  const owned = new Map<string, string[]>(); // report id -> its files
   let disposed = false;
+  const own = (doc: string, path: string): void => { owned.set(doc, [...(owned.get(doc) ?? []), path]); };
+  async function remove(paths: string[]): Promise<void> {
+    let native: Native | null = null;
+    try { native = load(); } catch { /* no module: nothing to remove */ }
+    for (const path of paths) { try { await native?.removeTemp(path); } catch { /* the start sweep removes what is left */ } }
+  }
+  /** The person moved to another report: the files of every other report go now. */
+  async function dropOthers(keep: string): Promise<void> {
+    for (const doc of [...owned.keys()]) {
+      if (doc === keep) continue;
+      const paths = owned.get(doc) ?? [];
+      owned.delete(doc); files.delete(doc);
+      for (const k of [...pages.keys()]) if (k.startsWith(`${doc}:`)) pages.delete(k);
+      await remove(paths);
+    }
+  }
 
   function file(documentId: string): Promise<string> {
     let p = files.get(documentId);
@@ -42,7 +65,8 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       if (!res.ok) throw new PictureError(res.status === 404 ? 'not_found' : 'failed');
       const bytes = new Uint8Array(await res.arrayBuffer());
       const path = await load().createTemp(await encodeBase64Async(bytes));
-      owned.push(path);
+      if (disposed) { await remove([path]); throw new PictureError('failed'); } // finished after the cleanup: gone at once
+      own(documentId, path);
       return path;
     })();
     files.set(documentId, p);
@@ -57,7 +81,8 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       const path = await file(documentId);
       try {
         const r = await load().render(path, Math.max(0, pageNo - 1), REVIEW_CONFIG.pageRenderWidth);
-        owned.push(r.path);
+        if (disposed) { await remove([r.path]); throw new PictureError('failed'); }
+        own(documentId, r.path);
         return { path: r.path, width: r.width, height: r.height };
       } catch { throw new PictureError('failed'); }
     })();
@@ -71,19 +96,20 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       const view = cropView(bbox);
       const row = boxFromStored(bbox);
       if (!view || !row) throw new PictureError('failed');
+      await dropOthers(documentId);
       const pg = await page(documentId, pageNo);
       if (disposed) throw new PictureError('failed');
-      const slash = pg.path.lastIndexOf('/');
-      return { uri: `file://${pg.path}`, privateDir: pg.path.slice(0, slash), width: pg.width, height: pg.height, view, row: { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } };
+      const dir = cacheDir();
+      // the picture must sit directly in the app's own cache folder, which comes from the file system, never from the picture's own path
+      if (!dir.startsWith('/') || !pg.path.startsWith(`${dir}/`) || pg.path.slice(dir.length + 1).includes('/')) throw new PictureError('failed');
+      return { uri: `file://${pg.path}`, privateDir: dir, width: pg.width, height: pg.height, view, row: { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } };
     },
     /** Removes the copy and every page picture of this visit. */
     async dispose(): Promise<void> {
       disposed = true;
-      const mine = owned.splice(0);
-      pages.clear(); files.clear();
-      let native: Native | null = null;
-      try { native = load(); } catch { /* no module: nothing to remove */ }
-      for (const path of mine) { try { await native?.removeTemp(path); } catch { /* the start sweep removes what is left */ } }
+      const mine = [...owned.values()].flat();
+      owned.clear(); pages.clear(); files.clear();
+      await remove(mine);
     },
   };
 }
