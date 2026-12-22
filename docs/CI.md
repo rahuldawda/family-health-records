@@ -407,6 +407,9 @@ Added 20 Dec 2026. Five checks named `STORY-nnn-font-scale-*.yaml` in `e2e/mobil
 - The owner has no "Leave the family" row in Calm Settings on main (`AppRoot.tsx` passes `onLeave` only to a non-owner); the owner flow asserts that it is absent.
 - No screenshots: Settings, Home, the leave page and Your privacy (the export screen) are `FLAG_SECURE` and capture blank (owner decision 20 Dec 2026: it stays, no E2E build skips it). The assertions read the accessibility tree, so they are the check. They run with `DESIGN_SCREENS=1`: the `design-screenshots` label, a manual run, and the nightly.
 
+#### S5-B4 "Whose reports?" (STORY-058)
+Added 21 Dec 2026. After the STORY-096 logcat proof, `run-maestro.sh` runs, on every run while the flow is in the tree, `node e2e/support/seed-person-choice.ts seed-family-people` (the qa-lead's seed: `seed-owner-family` plus the managed adult "Xavier Xtra" added by brother) and then `e2e/mobile/STORY-058-whose-reports.yaml`, which signs in as brother through the identity link itself (no `set_identity`). The flow goes offline in the middle, so flight mode is switched off again afterwards whatever the result. The flow is tagged `nightly`, but the harness names it, so the tag does not gate it.
+
 #### Maestro flow order and what each flow needs in the database
 Every seed in `scripts/ci/maestro-seed.ts` wipes the synthetic data first, so the order in `run-maestro.sh` is fixed. Member "sister" (stand-in
 identity `sister`) is made a member only through the real join flow (`prepare-invite`, Auth sign-in with the stand-in, `redeem-invite` with
