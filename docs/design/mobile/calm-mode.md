@@ -18,7 +18,7 @@ Stories: STORY-072 (choose and switch), STORY-073 (shell), STORY-074 (status com
 | CM-5 | Settings | none (list) |
 | CM-6 | Locked | Unlock |
 
-### CM-1 How would you like the app to look? (setup step; the same cards are in Settings, Appearance)
+### CM-1 How would you like the app to look? (setup step; also Settings, How the app looks)
 Two large choice cards (each at least 120 dp tall, `radius.lg`, `color.outline` border, 2 dp `color.primary` when selected, and a tick icon plus the word "Selected" so selection is not by colour): "Calm (simple, large)" and "Standard". Each shows a picture: a drawn mock of the three-tab screen and of the four-tab screen, built from UI shapes with no text inside the image (the words are real text beside it). No default is selected (STORY-072 AC-1). Main "Continue", disabled until one is chosen, reason line "Choose one to continue". A line "You can change this later in Settings."
 Behaviour: saved on the account and applied at once; no restart; works offline and syncs later (STORY-072). Switching back restores the previous layout. From Settings the same screen opens with the current choice selected and button "Save". Keys `m.calm.look.*` (catalogue `calm.look.*`).
 Build-ready details (slice 4, S4-1, STORY-072 AC1-6):
@@ -28,7 +28,8 @@ Build-ready details (slice 4, S4-1, STORY-072 AC1-6):
 - **Pictures.** Drawn from shapes in the app, no words inside them; empty `contentDescription`, because the sentence beside each picture says what it is.
 - **Own account only (AC6).** The screen only ever changes the signed-in person's own look. No control anywhere sets another person's look; the owner sees nothing extra. A save the server refuses (another account, or a value other than the two) cannot be reached from this UI.
 - **Saving.** Button shows "Saving..." and is not tappable. If the save fails or the phone is offline, the chosen look still applies at once on this phone, the person goes on, and the save retries later with no error message (STORY-072 edge cases).
-- **From Settings (AC3, AC5).** Row "Appearance" with the current look as a sub-line ("Calm" or "Standard"). In Calm: Home, Settings icon, "Appearance" is two taps. Choosing the other look and "Save" switches the layout at once and returns to Home, with no sign-out; switching back restores the earlier layout.
+- The Settings form of this screen is titled "How the app looks" and also holds Colours and Mode (`../appearance.md`, STORY-102).
+- **From Settings (AC3, AC5).** Row "How the app looks" with the current look as a sub-line ("Calm" or "Standard"). In Calm: Home, Settings icon, "How the app looks" is two taps. Choosing the other look and "Save" switches the layout at once and returns to Home, with no sign-out; switching back restores the earlier layout.
 - **States.** Empty and loading: not applicable (both choices are local). Error and offline: as Saving. Locked: lock screen first (Settings only; setup has no lock yet). No permission: every role chooses their own look.
 - **Accessibility.** The two cards are one radio group (one focus stop, arrow between them); TalkBack reads "Calm (simple, large), radio button, not selected, 1 of 2. Three big buttons and large writing."; title announced first; each card is the whole 120 dp touch target. Focus order: title, cards, line, reason, Continue.
 
@@ -56,7 +57,7 @@ Bottom: Show Doctor button (72 dp, full width, filled, icon stethoscope, text "S
 List of people, own person first marked "(you)", each row 72 dp with name and age. Calm shows photo-less initials in a circle plus the full name (initials image has no text baked in: the initials are real text). Picking sets the person for all three tabs and for Show Doctor. Offline: other people are disabled with the reason "Needs a connection" (`contracts/S5-B4.md`).
 
 ### CM-5 Settings (level 2 in Calm; More tab in Standard shows these rows plus Family, Activity, Trash)
-Plain list, 72 dp rows, each icon + words: "Appearance" (CM-7, `../appearance.md`; holds the CM-1 choice), "Lock the app" (switch with words On/Off), "Your privacy" (CN-5), "Download my data" (CN-6), "Leave the family" (FS-9), "Delete my account" (CN-7), "About and disclaimer" (CN-4 text), "Sign out". Calm Settings does not list Family or Activity (STORY-068). Calm Settings has a row "Trash" (icon delete), because STORY-081 puts Trash in settings and not in the three tabs; its placement spec is SC-1 in `secondary-screens.md`.
+Plain list, 72 dp rows, each icon + words: "How the app looks" (CM-1), "Lock the app" (switch with words On/Off), "Your privacy" (CN-5), "Download my data" (CN-6), "Leave the family" (FS-9), "Delete my account" (CN-7), "About and disclaimer" (CN-4 text), "Sign out". Calm Settings does not list Family or Activity (STORY-068). Calm Settings has a row "Trash" (icon delete), because STORY-081 puts Trash in settings and not in the three tabs; its placement spec is SC-1 in `secondary-screens.md`.
 Sign out: no "are you sure": it signs out at once and wipes the local copy; the sign-in screen then explains "You signed out. Your saved copy was removed from this phone." Because sign-out loses the offline copy, the row has a sub-line "Removes the saved copy from this phone".
 
 ### CM-6 Locked
@@ -146,9 +147,9 @@ Each icon has a test id `calm-icon-<name>`; a snapshot test of the View tree is 
 
 **Library, if the Views look wrong on a device.** Not needed and not added. If one is ever wanted, the nearest candidate is the Material Icons font that Expo ships as part of `@expo/vector-icons` (comes with the `expo` package; `package.json` does not list it by name). I did not verify its licence, that it works in an offline-only build, or the current version; someone must check the licence (my recollection is Apache 2.0 for Material Icons, unverified), that it is free, and compatible with Expo 58, before it is used. An SVG library (for example `react-native-svg`) is a second option, same checks. Neither is part of this slice.
 
-### Settings "Appearance" icon (replaces "◐", `common.iconLook`)
+### Settings "How the app looks" icon (replaces "◐", `common.iconLook`)
 I could not verify that U+25D0 renders in Android's default fonts: it is in the Geometric Shapes block, and Roboto is not known to include it, so on some phones it may show as an empty box or come from a fallback font with a different size. The same doubt applies to the other text glyphs in `common.json`: `iconBack` "←", `iconError` "!" (plain letter, fine), `iconTick` "✓" and `iconInfo` "ℹ". Decision: replace "◐" now with a View-drawn shape; the react developer or QA should check the others on a device, or draw them too (a design-manager call, out of scope here).
-- **Look icon (name `look`).** A 24 dp circle: outer View 24 x 24, `borderWidth` 3, `borderRadius` 12, `overflow: 'hidden'`, with one filled child View 9 wide and full height on the left (the left half, as the glyph). Colour `color.primary` as the row text now is. Hidden from TalkBack (the row label already reads "Appearance, Calm, ...").
+- **Look icon (name `look`).** A 24 dp circle: outer View 24 x 24, `borderWidth` 3, `borderRadius` 12, `overflow: 'hidden'`, with one filled child View 9 wide and full height on the left (the left half, as the glyph). Colour `color.primary` as the row text now is. Hidden from TalkBack (the row label already reads "How the app looks, Calm").
 - In `SettingsScreen.tsx` replace `<Text>{t('common.iconLook')}</Text>` with `<CalmIcon name="look" size={24} />` (no Calm/Standard difference), keep the 8 dp gap. Remove the key `common.iconLook` from `common.json` and from any other locale file and from the i18n key check.
 - Because the icon is a picture and not a string, no i18n rule applies to it.
 

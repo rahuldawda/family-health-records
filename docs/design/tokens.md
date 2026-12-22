@@ -8,7 +8,7 @@ Scope: PRD REQ-015 to REQ-019, REQ-027, REQ-028 and REQ-032. Rules come from the
 (70-year-old first-time user, doctor with 30 seconds, status = icon + colour + word, WCAG 2.2 AA,
 Material 3 with Apple-style restraint, every string through i18n).
 
-Related: the Appearance setting is `docs/design/appearance.md`; the components to change are
+Related: the colour and mode setting, inside "How the app looks", is `docs/design/appearance.md`; the components to change are
 `docs/design/c-layout-components.md`. The code still holds the previous values until those PRs land.
 
 ## 0. How to read this file

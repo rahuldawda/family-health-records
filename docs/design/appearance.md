@@ -1,11 +1,13 @@
-# Appearance: colours and light or dark (web and Android)
+# How the app looks: colours and light or dark (web and Android)
 
 Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 22 Dec 2026. Owner decision: OD-035.
-Tokens: `docs/design/tokens.md` section 2. Story: STORY-102.
+Tokens: `docs/design/tokens.md` section 2. Story: STORY-102. ("appearance" is only the internal name: this file,
+string keys, storage key and module.)
 
-Purpose: one place for how the app looks: colours, light or dark, and Calm or Standard. It has one name,
-**Appearance**; the Settings row "How the app looks" is dropped (team lead, 22 Dec 2026). Colours and Mode apply
-when chosen; Calm or Standard keeps its Save button (STORY-072).
+Purpose: one place for how the app looks. The single name people see is **"How the app looks"**, the row and
+screen that already exist (STORY-072; team-lead ruling, 22 Dec 2026). Colours (Cool / Warm) and Mode (Same as
+device / Light / Dark) are added inside that screen, under the Calm or Standard cards. There is no separate
+"Appearance" row, screen or label.
 
 ## 1. What is stored
 
@@ -24,26 +26,29 @@ when chosen; Calm or Standard keeps its Save button (STORY-072).
   and keeps the mode; an unknown or missing mode reads as `system` and keeps the palette. Only if the whole
   stored text cannot be parsed are both unreadable. It never causes an error screen.
 
-## 2. Screen CM-7 "Appearance" (level 3 in Calm; from CM-5 Settings, and More in Standard)
+## 2. The "How the app looks" screen (the Settings form of CM-1; level 3 in Calm)
 
-Entry: **one** row in Settings, where "How the app looks" was, with the same icon (`look`), test id
-`settings-look` and web route `/settings/look`. Words: "Appearance"; second line the look ("Calm" or
-"Standard", `settings-look-current`); third line the colours and mode, "Cool, same as device". Row name for
-TalkBack and screen readers: "Appearance, Calm, Cool, same as device". Every role has it.
+Entry: the existing Settings row "How the app looks" (icon `look`, test id `settings-look`, web route
+`/settings/look`). Line 2 stays the look, "Calm" or "Standard" (`settings-look-current`, that word only). A new
+line 3 gives colours and mode, "Cool, same as device". Every role has it. No new row anywhere.
 
 Regions, top to bottom:
-1. Back row ("Back").
-2. Large title "Appearance".
-3. Group heading "Colours": radio rows "Cool" then "Warm". Each: radio mark, the word, the word "Selected" on the
+1. Back (existing).
+2. Title "How the app looks" (the existing `calm.look.row` string), so the screen is named like its row.
+3. Group heading "Calm and text size": the two existing cards, "Calm (simple, large)" and "Standard". "Save"
+   stays where each app has it today and applies to these cards only (saved on the account; needs a connection;
+   states and behaviour as CM-1, unchanged).
+4. Group heading "Colours": radio rows "Cool" then "Warm". Each: radio mark, the word, the word "Selected" on the
    chosen row (visible only; left out of the accessible name, so it is not read twice), and a preview.
-4. Group heading "Mode": radio rows "Same as device", "Light", "Dark".
-5. Note in `type.bodySmall`: "Saved on this device only. Signing out keeps it."
-6. Group heading "Size and layout": the two look cards of CM-1 (`mobile/calm-mode.md`), "Calm (simple, large)"
-   and "Standard", then their "Save" button. This choice is saved on the account, not the device, and needs a
-   connection; its states and behaviour are CM-1's, unchanged. Choosing colours does not clear an unsaved
-   choice here.
+5. Group heading "Mode": radio rows "Same as device", "Light", "Dark".
+6. Note in `type.bodySmall`: "Colours and mode change at once and are saved on this device only."
 
-The setup step CM-1 ("How would you like the app to look?") is unchanged and has no colour choices.
+Choosing a colour or mode does not clear an unsaved card choice, and needs no Save. Pressing Save or Back keeps
+the colours as chosen.
+
+The setup step CM-1 ("How would you like the app to look?") is unchanged and has no colour choices. The approved
+STORY-072 tests that were read (setup variant, Settings variant, Settings row) do not conflict with this: the
+new groups exist only in the Settings form and the row keeps its name and its second line. Not run.
 
 **Preview**: a drawn sample, about 96 x 56 (Calm 112 x 64): a `surface` box, a `surfaceContainer` card in it,
 a range line and a `primary` pill. It is drawn from the tokens of **that row's palette** in the mode now in
@@ -55,7 +60,7 @@ the undo. Focus stays on the chosen row. No crossfade.
 
 | Key | English |
 |---|---|
-| appearance.title | Appearance (also the value of the existing `calm.look.row`) |
+| calm.look.row (existing, unchanged) | How the app looks |
 | appearance.row.value | {{palette}}, {{mode}} (third line of the row) |
 | appearance.colours.heading | Colours |
 | appearance.colours.cool | Cool |
@@ -64,12 +69,12 @@ the undo. Focus stays on the chosen row. No crossfade.
 | appearance.mode.system | Same as device |
 | appearance.mode.systemInline | same as device |
 | appearance.mode.light / .dark | Light / Dark |
-| appearance.look.heading | Size and layout |
+| appearance.look.heading | Calm and text size |
 | appearance.selected | Selected |
-| appearance.note | Saved on this device only. Signing out keeps it. |
+| appearance.note | Colours and mode change at once and are saved on this device only. |
 | appearance.saveFailed | We could not save this choice. It will change back when you close the app. |
 
-Web string that differs: `appearance.note.web` "Saved in this browser only. Signing out keeps it." The mode label is
+Web string that differs: `appearance.note.web` "Colours and mode change at once and are saved in this browser only." The mode label is
 "Same as device" on both web and Android (team lead, 22 Dec 2026): it is also right on a tablet or a computer.
 
 ### States
@@ -79,16 +84,17 @@ Web string that differs: `appearance.note.web` "Saved in this browser only. Sign
 | Empty, loading | None: the value is read before the first screen and always has a default |
 | Error (cannot save, e.g. browser storage blocked) | The choice applies for this session; `appearance.saveFailed` shows under the group, announced politely |
 | Offline | Works fully |
-| Locked | The lock screen uses the saved appearance; the setting is behind the lock |
+| Locked | The lock screen uses the saved colours; the setting is behind the lock |
 | No permission | None: all roles |
-| Signed out | Sign-in, invite and consent screens use the saved appearance; the setting itself is in Settings only |
+| Signed out | Sign-in, invite and consent screens use the saved colours; the setting itself is in Settings only |
 
 ### Accessibility and Calm Mode
 
 - Android: each list is `accessibilityRole="radiogroup"` with its heading as label; rows are `radio` with
   `accessibilityState.checked`. Web: `fieldset` and `legend` with native radio inputs; arrow keys move within
   a group, Tab moves between groups.
-- Focus order: Back, title, Cool, Warm, Same as device, Light, Dark, note, Calm, Standard, Save.
+- Focus order: Back, title, Calm, Standard, then (web) Save, Cool, Warm, Same as device, Light, Dark, note; on
+  Android the pinned Save comes last, as today.
 - Radio, preview frame and focus-ring colours: tokens 6.0. The preview has a 1 dp `outline` frame.
 - The whole row is the target: at least 56, Calm 72. Text wraps at 200%; the preview moves under the words.
 - Calm: Calm type and row sizes; the same groups and words. Nothing is removed.
