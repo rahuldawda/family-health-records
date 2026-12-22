@@ -19,9 +19,9 @@
     "changeDown": "Down {{amount}} {{unit}} since {{date}}",
     "changeSame": "Same as on {{date}}",
     "firstResult": "First result",
-    "labelRange": "report range {{low}} to {{high}} {{unit}}",
-    "labelUnder": "report range under {{high}} {{unit}}",
-    "labelAbove": "report range above {{low}} {{unit}}",
+    "labelRange": "report range {{low}} to {{high}}",
+    "labelUnder": "report range under {{high}}",
+    "labelAbove": "report range above {{low}}",
     "labelUnverified": "unverified",
     "labelSourceDeleted": "source deleted",
     "empty": "No reports yet",
@@ -30,6 +30,7 @@
     "waiting_other": "{{count}} values from your reports are waiting to be checked.",
     "waitingBy": "Waiting for {{name}} to check them.",
     "waitingMore_one": "{{count}} value is still waiting to be checked.",
-    "waitingMore_other": "{{count}} values are still waiting to be checked."
+    "waitingMore_other": "{{count}} values are still waiting to be checked.",
+    "waitingCheck": "Check them"
   }
 }

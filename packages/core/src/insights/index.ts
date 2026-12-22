@@ -22,3 +22,5 @@ export { createSummaryApi } from './summary-api.ts';
 export type { SummaryApi, SummaryRead, SummaryReadResult } from './summary-api.ts';
 export { createSummaryController } from './summary-state.ts';
 export type { SummaryController, SummaryState, SummaryView } from './summary-state.ts';
+export { waitingActors } from './summary-waiting.ts';
+export type { WaitingRows } from './summary-waiting.ts';

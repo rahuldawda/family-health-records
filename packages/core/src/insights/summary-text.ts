@@ -69,10 +69,9 @@ const statusWord = (s: SummaryCard['status'], t: Translate): string => (s === 'h
 export function cardLabel(card: SummaryCard, env: TextEnv = englishEnv): string {
   const { t } = env;
   const parts: string[] = [`${card.name} ${card.valueText} ${unitInWords(card.unit)}`, statusWord(card.status, t)];
-  const unit = unitInWords(card.unit);
-  if (card.low !== null && card.high !== null) parts.push(t('summary.labelRange', { low: num(card.low), high: num(card.high), unit }));
-  else if (card.high !== null) parts.push(t('summary.labelUnder', { high: num(card.high), unit }));
-  else if (card.low !== null) parts.push(t('summary.labelAbove', { low: num(card.low), unit }));
+  if (card.low !== null && card.high !== null) parts.push(t('summary.labelRange', { low: num(card.low), high: num(card.high) }));
+  else if (card.high !== null) parts.push(t('summary.labelUnder', { high: num(card.high) }));
+  else if (card.low !== null) parts.push(t('summary.labelAbove', { low: num(card.low) }));
   parts.push(env.formatDate(card.date));
   const change = changeSentence(card, env);
   if (change) parts.push(change);

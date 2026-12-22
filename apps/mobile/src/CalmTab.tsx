@@ -7,6 +7,8 @@ import { space, typeCalm } from '@fhr/ui';
 import { InShellScroll, type CalmTabName } from './CalmShell.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
+import { SummarySlot } from './home/SummarySlot.tsx';
+import { useSummary } from './summary/SummaryProvider.tsx';
 import { useColors } from './kit.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
@@ -14,6 +16,8 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
   const { t } = useTranslation();
   const c = useColors();
   const inShell = useContext(InShellScroll);
+  // S5-B8: with the summary mounted, Calm Home's results are its two sections and states, not the interim "no results" line.
+  const summaryHere = useSummary() !== null && p.tab === 'home';
   const title = { home: t('calm.tab.home'), reports: t('calm.tab.reports'), trends: t('calm.tab.trends') }[p.tab];
   const body = { color: c.onSurface, fontSize: typeCalm.body.size, lineHeight: typeCalm.body.lineHeight, marginBottom: space[4] } as const;
   const otherOffline = p.online === false && p.viewing === 'other';
@@ -22,8 +26,9 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
     <>
       {p.notices}
       <Text accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
-      {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.personState}
+      {p.tab === 'home' ? <SummarySlot look="calm" /> : null}
+      {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={body}>{t('common.loading')}</Text> : null}
       {p.status === 'error' ? (
         <>
@@ -38,7 +43,7 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
       ) : null}
       {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSavedPhone')}</Text> : null}
       {p.status === 'empty' && !p.personState && otherOffline ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
-      {p.status === 'empty' && !p.personState && !otherOffline ? (
+      {p.status === 'empty' && !p.personState && !otherOffline && !summaryHere ? (
         <>
           <Text style={body}>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</Text>
           {p.tab === 'reports' && p.role === 'viewer' ? <Text style={[body, { color: c.onSurfaceVariant }]}>{t('calm.tab.askFamily')}</Text> : null}

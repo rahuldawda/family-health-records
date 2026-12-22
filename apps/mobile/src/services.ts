@@ -4,7 +4,7 @@ import { Directory } from 'expo-file-system';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
-import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, log, offlineLog, type KnownGroup } from '@fhr/core';
+import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, createSummaryApi, log, offlineLog, type KnownGroup } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
 import type { SafApi } from './export-sink.ts';
 import { fileSystemPort, offlineDir, secureStorePort } from './offline/adapters.ts';
@@ -29,6 +29,11 @@ export const backend = createBackend({
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
 });
 export const familyApi = createFamilyApi({
+  url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+  publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+});
+/** S5-B8 (STORY-028): the Home summary's read (chart_values by POST, and two counts-only reads); nothing is kept on the phone. */
+export const summaryApi = createSummaryApi({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
 });
