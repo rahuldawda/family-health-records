@@ -84,7 +84,7 @@ export function ValueFrame(p: {
       {titleNode}
       {progressNode}
       {report}
-      <CropPicture state={crop} alt={alt} onRetry={() => setRetry((n) => n + 1)} />
+      <CropPicture state={crop} alt={alt} plain={p.calm} onRetry={() => setRetry((n) => n + 1)} />
       {p.ai}
       {p.children}
       {p.footer}

@@ -105,7 +105,7 @@ export function useWholePage(pictures: Pictures, value: ReviewValue | null, acti
 
 const STEPS = REVIEW_CONFIG.zoomSteps;
 /** The picture with "Bigger" and "Smaller" (the same steps as DF-4: 100, 150, 200, 300 percent). The picture scrolls inside its own region when it is bigger. */
-export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode }) {
+export function CropPicture({ state, alt, onRetry, extra, plain = false }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   return (
@@ -113,7 +113,7 @@ export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; 
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
         {state.k === 'loading' ? <p role="status" className="review-crop-loading" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
         {state.k === 'ready' ? (
-          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage src={state.crop.src} alt={alt} highlight={state.crop.row} scale={STEPS[step] ?? 1} /></div>
+          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage src={state.crop.src} alt={alt} highlight={plain ? null : state.crop.row} scale={STEPS[step] ?? 1} /></div>
         ) : null}
         {state.k === 'failed' ? (
           <div className="review-crop-failed">

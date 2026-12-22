@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { allowedUnits, cleanTyped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
 import { SaveNotices } from './Notices.tsx';
@@ -28,9 +28,17 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
     const ok = await p.store.change({ value: check.value, unit: check.unit });
     if (ok) p.onClose();
   };
+  // Tab stays inside the sheet: from the last control it goes to the first, and back
+  const trap = (e: KeyboardEvent<HTMLDialogElement>) => {
+    if (e.key !== 'Tab') return;
+    const list = [...e.currentTarget.querySelectorAll<HTMLElement>('input, select, button')];
+    const first = list[0]; const last = list[list.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
   const fieldError = error === 'number' || p.state.problem === 'field';
   return (
-    <dialog ref={ref} className="dialog-native review-dialog" data-testid="review-change" aria-modal="true" aria-labelledby="review-change-title" onCancel={(e) => { e.preventDefault(); p.onClose(); }}>
+    <dialog ref={ref} className="dialog-native review-dialog" data-testid="review-change" aria-modal="true" aria-labelledby="review-change-title" onCancel={(e) => { e.preventDefault(); p.onClose(); }} onKeyDown={trap}>
       <h2 id="review-change-title" data-testid="review-change-title">{t('review.change.title')}</h2>
       <p data-testid="review-change-test">{name}</p>
       <label className="field-label" htmlFor="review-change-value">{t('review.change.value')}</label>
