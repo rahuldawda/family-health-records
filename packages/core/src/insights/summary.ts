@@ -1,0 +1,178 @@
+// S5-B8 (STORY-028 AC-1 to AC-4, AC-7): chart rows -> the Home summary. Pure: rows in, cards out, no I/O, nothing logged.
+// Status, display unit and rounding are S5-B6's (series.ts, display-unit.ts, status.ts), used as they are. No marker code is typed here: "Latest results" follows the
+// `keyMarkers` the caller passes (read from summary-config.json by the app); "Out of range" covers every numeric core-tier dictionary entry (a derived set).
+import { dictEntries, foldUnit, isPlainNumber } from '../extraction/units.ts';
+import config from './summary-config.json' with { type: 'json' };
+import { displayValue, displayUnitOf } from './display-unit.ts';
+import { buildSeries, type ChartRow } from './series.ts';
+import { statusOf, type Status } from './status.ts';
+
+export type ChartValue = ChartRow;
+export type SummaryChange =
+  | { kind: 'first' }
+  | { kind: 'same'; since: string }
+  | { kind: 'up' | 'down'; amount: string; unit: string; since: string };
+
+export interface SummaryCard {
+  code: string;
+  /** The dictionary's plain name ("LDL cholesterol"). */
+  name: string;
+  /** The number shown (the display unit's), and its text as rounded for reading (S5-B6's rule). */
+  value: number;
+  valueText: string;
+  unit: string;
+  /** The report's own number and unit when its unit differed from the display unit (STORY-094 AC2), else null. */
+  reportedValue: number | null;
+  reportedUnit: string | null;
+  reportedText: string | null;
+  status: Status;
+  unverified: boolean;
+  sourceDeleted: boolean;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  /** The report's range in the unit shown (null when it cannot be given in that unit). */
+  low: number | null;
+  high: number | null;
+  /** When the value was converted: the range as the report printed it, in the printed unit. */
+  printedRange: { low: number | null; high: number | null; unit: string } | null;
+  /** Null when the latest and the previous value have no common unit (no change line at all). */
+  change: SummaryChange | null;
+}
+
+export interface SummaryOptions {
+  keyMarkers: readonly string[];
+  caps: { out: number; latest: number };
+  /** Pending values the caller counted elsewhere (chart_values never returns them); added to `waiting`. */
+  pendingElsewhere?: number;
+}
+export interface Summary {
+  /** At most `caps.out` cards, newest date first, dictionary order on one day. */
+  out: SummaryCard[];
+  outAll: SummaryCard[];
+  outHidden: number;
+  /** At most `caps.latest` cards, in the order of `keyMarkers`. */
+  latest: SummaryCard[];
+  latestAll: SummaryCard[];
+  latestHidden: number;
+  /** Pending values (they are never shown as results). */
+  waiting: number;
+  /** True when the person has at least one checked value of a numeric core marker (any, not only a key marker). */
+  hasKeyValues: boolean;
+}
+
+/** The one config value (summary-config.json): the ordered key codes and the two caps. */
+export const summaryConfig: { keyMarkers: readonly string[]; caps: { out: number; latest: number } } = { keyMarkers: config.keyMarkers, caps: config.caps };
+
+type Entry = { code: string; name: string; tier?: string; value_type: string };
+const entries = dictEntries as unknown as Entry[];
+const order = new Map(entries.map((e, i) => [e.code, i] as const));
+const names = new Map(entries.map((e) => [e.code, e.name] as const));
+/** Every numeric core-tier dictionary entry: the "Out of range" set (derived, not a second list). */
+export const outOfRangeCodes: ReadonlySet<string> = new Set(entries.filter((e) => e.tier === 'core' && e.value_type === 'numeric').map((e) => e.code));
+
+const DATE = /^\d{4}-\d{2}-\d{2}/;
+const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+
+// ---- decimal arithmetic on printed texts: no binary float artefact (7.2 - 6.9 is 0.3) ----
+const decimalsIn = (s: string): number => { const d = s.indexOf('.'); return d < 0 ? 0 : s.length - d - 1; };
+const scaled = (s: string, decimals: number): bigint => {
+  const neg = s.startsWith('-');
+  const body = s.replace(/^[+-]/, '');
+  const [i = '0', f = ''] = body.split('.');
+  const n = BigInt(i + f.padEnd(decimals, '0'));
+  return neg ? -n : n;
+};
+/** latest - previous as a decimal string with the larger number of decimals of the two texts (never negative: the sign is the direction). */
+function difference(latestText: string, previousText: string): { amount: string; sign: -1 | 0 | 1 } | null {
+  if (!isPlainNumber(latestText) || !isPlainNumber(previousText)) return null;
+  const dec = Math.max(decimalsIn(latestText), decimalsIn(previousText));
+  const d = scaled(latestText, dec) - scaled(previousText, dec);
+  const abs = d < 0n ? -d : d;
+  const t = abs.toString().padStart(dec + 1, '0');
+  const amount = dec > 0 ? `${t.slice(0, -dec)}.${t.slice(-dec)}` : t;
+  return { amount, sign: d === 0n ? 0 : d > 0n ? 1 : -1 };
+}
+
+interface Prepared { row: ChartRow; date: string; shown: ReturnType<typeof displayValue>; number: number }
+
+function prepare(row: ChartRow): Prepared | null {
+  if (!row.marker_code || !outOfRangeCodes.has(row.marker_code)) return null;
+  if (row.verification_status !== 'confirmed' && row.verification_status !== 'auto_accepted') return null;
+  if (!row.taken_on || !DATE.test(row.taken_on)) return null;
+  const shown = displayValue(row);
+  const n = Number(shown.text);
+  if (shown.text.trim() === '' || !Number.isFinite(n)) return null;
+  return { row, date: row.taken_on.slice(0, 10), shown, number: shown.value ?? n };
+}
+
+function statusAndBand(row: ChartRow): { status: Status; low: number | null; high: number | null; unit: string | null } {
+  const p = buildSeries([row])[0]?.points[0];
+  if (p) return { status: p.status, low: p.band?.low ?? null, high: p.band?.high ?? null, unit: p.unit };
+  // no stored normalised value: the report's own flag and range decide, in the printed unit
+  const printed = row.value_original !== null && isPlainNumber(row.value_original.trim()) ? Number(row.value_original) : null;
+  const low = finite(row.ref_low) ? row.ref_low : null; const high = finite(row.ref_high) ? row.ref_high : null;
+  return { status: statusOf({ flag: row.flag, value: printed, refLow: low, refHigh: high, refText: row.ref_range_text }), low: null, high: null, unit: null };
+}
+
+function cardOf(code: string, list: Prepared[]): SummaryCard {
+  const latest = list[list.length - 1]!;
+  const previous = list.length > 1 ? list[list.length - 2]! : null;
+  const { row, shown } = latest;
+  const sb = statusAndBand(row);
+  const display = displayUnitOf(code);
+  // the band is given only in the unit it is in (series.ts); against another display unit no range line is drawn
+  const sameUnit = sb.unit !== null && display !== null && foldUnit(sb.unit) === foldUnit(display);
+  let change: SummaryChange | null;
+  if (!previous) change = { kind: 'first' };
+  else if (shown.value === null || previous.shown.value === null || foldUnit(shown.unit) !== foldUnit(previous.shown.unit)) change = null;
+  else {
+    const d = difference(shown.text, previous.shown.text);
+    change = !d ? null : d.sign === 0 ? { kind: 'same', since: previous.date } : { kind: d.sign > 0 ? 'up' : 'down', amount: d.amount, unit: shown.unit, since: previous.date };
+  }
+  const hasPrinted = finite(row.ref_low) || finite(row.ref_high);
+  return {
+    code, name: names.get(code) ?? code, value: latest.number, valueText: shown.text, unit: shown.unit,
+    reportedValue: shown.converted ? Number(shown.reported.text) : null, reportedUnit: shown.converted ? shown.reported.unit : null, reportedText: shown.converted ? shown.reported.text : null,
+    status: sb.status, unverified: row.verification_status === 'auto_accepted', sourceDeleted: row.source_deleted === true, date: latest.date,
+    low: sameUnit ? sb.low : null, high: sameUnit ? sb.high : null,
+    printedRange: shown.converted && hasPrinted && row.unit_original ? { low: finite(row.ref_low) ? row.ref_low : null, high: finite(row.ref_high) ? row.ref_high : null, unit: row.unit_original } : null,
+    change,
+  };
+}
+
+/**
+ * The summary of one person's chart rows. Only `confirmed` and `auto_accepted` rows make cards; `pending` rows are counted in `waiting`, `rejected` ones are ignored.
+ * The latest value is the newest by date of report (one day: the later id); its status is its own report's, never the history's. A test is in exactly one section.
+ * A configured code that is not a numeric core dictionary entry is ignored. Never throws.
+ */
+export function buildSummary(values: readonly ChartRow[], o: SummaryOptions): Summary {
+  const byMarker = new Map<string, Prepared[]>();
+  let waiting = 0;
+  for (const row of values) {
+    if (row.verification_status === 'pending') { waiting++; continue; }
+    const p = prepare(row);
+    if (!p) continue;
+    const list = byMarker.get(row.marker_code!);
+    if (list) list.push(p); else byMarker.set(row.marker_code!, [p]);
+  }
+  const cards = new Map<string, SummaryCard>();
+  for (const [code, list] of byMarker) {
+    list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0));
+    cards.set(code, cardOf(code, list));
+  }
+  const all = [...cards.values()];
+  const outAll = all.filter((c) => c.status === 'high' || c.status === 'low')
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0)));
+  const seen = new Set<string>();
+  const latestAll: SummaryCard[] = [];
+  for (const code of o.keyMarkers) {
+    const c = cards.get(code);
+    if (!c || seen.has(code) || c.status === 'high' || c.status === 'low') continue;
+    seen.add(code); latestAll.push(c);
+  }
+  return {
+    out: outAll.slice(0, o.caps.out), outAll, outHidden: Math.max(0, outAll.length - o.caps.out),
+    latest: latestAll.slice(0, o.caps.latest), latestAll, latestHidden: Math.max(0, latestAll.length - o.caps.latest),
+    waiting: waiting + (o.pendingElsewhere ?? 0), hasKeyValues: all.length > 0,
+  };
+}
