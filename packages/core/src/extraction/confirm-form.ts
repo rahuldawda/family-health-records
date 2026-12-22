@@ -1,6 +1,8 @@
-// S5-A8: the state of UP-7 "Check before saving" as plain data and pure functions (STORY-008 AC3, STORY-011 AC5 to AC7). What the suggesters found comes in as `SuggestionInput`; what the person did
+// S5-A8 (STORY-008 AC3, STORY-011 AC5 to AC7), one copy for web and Android: the state of UP-7 "Check before saving" as plain data and pure functions (STORY-008 AC3, STORY-011 AC5 to AC7). What the suggesters found comes in as `SuggestionInput`; what the person did
 // is the form; `valuesOf` is what is saved. Nothing here reads the report text, logs, or keeps a name: the only identity is a profile id.
-import { checkDateOfBirth, type DateOfBirthInput } from '@fhr/core';
+import { checkDateOfBirth, type DateOfBirthInput } from '../date-of-birth.ts';
+import { suggestDocumentType } from './doc-type.ts';
+import { suggestMetadata, type PersonProfile } from './metadata.ts';
 
 /** What the suggesters made of the file, as the screen needs it. `type` is null when the suggester failed (nothing is chosen for the person). `namedId` is the one allowed person the report names, or null. */
 export interface SuggestionInput { type: string | null; date: string | null; lab: string; doctor: string; namedId: string | null }
@@ -73,4 +75,18 @@ export function valuesOf(f: ReviewForm, today: string): ReviewValues {
   const r = isBlank(f.date) ? null : checkDateOfBirth(f.date, today);
   const clean = (s: string): string | null => { const x = s.normalize('NFC').trim(); return x === '' ? null : x; };
   return { personId: f.personId, docType: f.typeKey ?? 'other', docDate: r && r.ok ? r.iso : null, lab: clean(f.lab), doctor: clean(f.doctor) };
+}
+
+const NOTHING: SuggestionInput = { type: null, date: null, lab: '', doctor: '', namedId: null };
+
+/** `profiles` are only the people the user may add for (the pool is filtered before matching, security 2.6). `today` is 'YYYY-MM-DD' in India. */
+export function suggestionsFor(texts: readonly string[], profiles: readonly PersonProfile[], today: string): SuggestionInput {
+  try {
+    const pages = [...texts];
+    const type = suggestDocumentType(pages.join('\n'));
+    const meta = suggestMetadata(pages, profiles, profiles.map((x) => x.id), today);
+    return { type: type.type, date: meta.date, lab: meta.lab, doctor: meta.doctor, namedId: meta.personId };
+  } catch {
+    return NOTHING; // the error is dropped: its text may hold a value
+  }
 }

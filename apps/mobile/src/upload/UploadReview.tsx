@@ -11,7 +11,7 @@ import { focusNode } from './focus.ts';
 import { sizePair, type SizeText } from './sizes.ts';
 import { Banner, Body, Button, Chip, Heading, Title, useColors, useScale, type Scale } from '../kit.tsx';
 import { CalmDateSheet, FText, PeopleSheet, ReviewField, TypeRows, TypeSheet, useDateError, useTypeWord } from './ReviewParts.tsx';
-import { bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from './reviewForm.ts';
+import { bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
 import type { UploadPerson } from './UploadPersonScreen.tsx';
 
 export type UploadResult = Pick<UploadPreview, 'kind' | 'beforeBytes' | 'afterBytes' | 'keptPages' | 'removedPages'> & { hasText?: boolean };

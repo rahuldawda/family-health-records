@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { radius, space } from '@fhr/ui';
 import { Body, Button, Chip, RadioRow, Sheet, useColors, useScale } from '../kit.tsx';
 import { PersonRow, type UploadPerson } from './UploadPersonScreen.tsx';
-import type { DateIssue } from './reviewForm.ts';
+import type { DateIssue } from '@fhr/core';
 
 /** The nine types' words, with literal keys so the key checker sees each one. */
 export function useTypeWord() {

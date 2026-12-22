@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from './Sheet.tsx';
 import { ReportDate } from './ReportDate.tsx';
-import { dateIssue, type DateText } from './reviewForm.ts';
+import { dateIssue, type DateText } from '@fhr/core';
 import type { UploadPerson } from './UploadPerson.tsx';
 
 /** The nine types, in the order of the core list (STORY-008 AC1). */
