@@ -80,12 +80,14 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   const current = useMemo(() => charts.map((ch) => ({ ...ch, series: ch.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series, p.fresh]);
   const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const ch of current) for (const s of ch.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
   const chartWidth = Math.max(240, winWidth - 2 * space[4]);
+  const asPrintedWord = t('trends.words.asPrinted');
+  const aboutWord = t('trends.words.about');
   const cardOf = (id: string): DetailCard | null => {
     const pt = current.flatMap((ch) => ch.series).flatMap((s) => s.points).find((x) => x.id === id); const i = infoById.get(id);
     if (!pt || !i) return null;
     const d = i.documentId ? docs[i.documentId] : undefined;
     const lab = d ? [d.lab, d.docDate ? dayMonthYear(d.docDate) : null].filter((x): x is string => !!x).join(', ') : '';
-    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
+    return { point: pt, markerName: i.seriesName, valueText: i.valueText, unit: i.unit, lab: lab || null, docDate: d?.docDate ?? null, reported: i.reported ? { text: i.reported.text, unit: i.reported.unit, printedRange: i.printedRange ? `${i.printedRange.text} ${i.printedRange.unit}` : null } : null, rangeText: i.printedRange && i.rangeText ? [t('trends.details.range', { range: [i.printedRange.text, i.printedRange.unit, asPrintedWord].join(' ') }), i.approxRange ? [aboutWord, i.approxRange].join(' ') : ''].filter(Boolean).join(', ') : i.rangeText ? t('trends.details.range', { range: `${i.rangeText} ${i.unit}` }) : null };
   };
   const wantDocs = (ids: string[]) => {
     const need = [...new Set(ids.map((id) => infoById.get(id)?.documentId).filter((x): x is string => !!x && !docs[x]))];
@@ -104,10 +106,10 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
       {current.length === 0 ? <Body testID="trend-empty">{t('trends.chart.empty', { test: p.title })}</Body> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
-        const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string }> = {};
+        const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string; approx: string | null }> = {};
         for (const s of chart.series) {
           names[s.markerCode] = markerName(s.markerCode); uw[s.unit] = unitWords(s.unit);
-          for (const pt of s.points) { const i = infoById.get(pt.id); if (i) { valueTexts[pt.id] = i.valueText; if (i.printedRange) printed[pt.id] = i.printedRange; } }
+          for (const pt of s.points) { const i = infoById.get(pt.id); if (i) { valueTexts[pt.id] = i.valueText; if (i.printedRange) printed[pt.id] = { ...i.printedRange, approx: i.approxRange }; } }
         }
         return (
           <View key={n}>

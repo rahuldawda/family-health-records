@@ -3,7 +3,7 @@
 import { getMarker } from '../markers/index.ts';
 import { addSeries, chartConfig, emptyChart, type Chart } from './chart.ts';
 import { displayValue } from './display-unit.ts';
-import { rangeText, statusWord } from './point-text.ts';
+import { approxBound, rangeText, statusWord } from './point-text.ts';
 import type { ChartRow, Point, Series } from './series.ts';
 import type { Status } from './status.ts';
 
@@ -141,6 +141,8 @@ export interface PointInfo {
   reported: { text: string; unit: string } | null;
   /** The range as the report printed it, when its unit differed ("under 2.6 mmol/L"). */
   printedRange: { text: string; unit: string } | null;
+  /** Our converted range, with the printed bound's significant figures, as "100 mg/dL" ("70 to 100 mg/dL"); null when nothing was converted. */
+  approxRange: string | null;
   documentId: string | null; pageNo: number | null;
 }
 export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: string, words?: Parameters<typeof statusWord>[1]): PointInfo {
@@ -149,6 +151,12 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
   const differs = !!shown && shown.converted && printedUnit !== null;
   const printedBand = row && differs ? { low: row.ref_low, high: row.ref_high } : null;
   const pr = printedBand ? rangeText(printedBand) : null;
+  let approx: string | null = null;
+  if (printedBand && p.band) {
+    const lo = p.band.low !== null && printedBand.low !== null ? approxBound(p.band.low, printedBand.low) : null;
+    const hi = p.band.high !== null && printedBand.high !== null ? approxBound(p.band.high, printedBand.high) : null;
+    approx = lo !== null && hi !== null ? `${lo} to ${hi} ${p.unit}` : hi !== null ? `${hi} ${p.unit}` : lo !== null ? `${lo} ${p.unit}` : null;
+  }
   return {
     id: p.id, seriesKey: markerCode, seriesName: markerName(markerCode), date: p.date, status: p.status, statusWord: statusWord(p.status, words),
     valueText: shown && shown.value !== null ? shown.text : String(p.value), unit: shown && shown.value !== null ? shown.unit : p.unit,
@@ -156,6 +164,7 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
     verified: p.verified, sourceDeleted: p.sourceDeleted,
     reported: differs && shown ? { text: shown.reported.text, unit: shown.reported.unit } : null,
     printedRange: pr && printedUnit !== null ? { text: pr, unit: printedUnit } : null,
+    approxRange: approx,
     documentId: row?.document_id ?? null, pageNo: row?.page_no ?? null,
   };
 }

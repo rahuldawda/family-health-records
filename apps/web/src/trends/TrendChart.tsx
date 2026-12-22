@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CHART_SIZES, bandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, seriesStyle, statusWord, summaryLine, unitWords as unitWordsOf, yearSlot,
+  CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, seriesStyle, statusWord, summaryLine, unitWords as unitWordsOf, yearSlot,
   type Layout, type PlacedPoint, type Point, type Series,
 } from '@fhr/core';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -54,7 +54,7 @@ export interface TrendChartProps {
   online?: boolean;
   onSee?: (pointId: string) => void;
   /** The printed range when the report's unit differed, by point id (the band label then says so). */
-  printed?: Record<string, { text: string; unit: string }>;
+  printed?: Record<string, { text: string; unit: string; approx?: string | null }>;
   /** "Reported as 3.7 mmol/L" (and the printed range) by point id, for the tooltip. */
   reportedTexts?: Record<string, string>;
 }
@@ -114,7 +114,8 @@ export function TrendChart(p: TrendChartProps) {
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
-    const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words };
+    const pr = p.printed?.[e.pt.id];
+    const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words, ...(pr ? { converted: { printed: { text: pr.text, unit: pr.unit }, approx: pr.approx ?? null } } : {}) };
     return many ? pointLabel(e.pt, { ...o, markerName: p.names[e.s.markerCode] ?? e.s.markerCode }) : pointSentence(e.pt, o);
   };
   const summary = p.series.map((s, si) => {
@@ -123,7 +124,8 @@ export function TrendChart(p: TrendChartProps) {
   }).join('; ');
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
-  const selLabel = sel && lastPt ? bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, printed: p.printed?.[lastPt.id] ?? null, words }) : '';
+  const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
 
@@ -202,7 +204,7 @@ export function TrendChart(p: TrendChartProps) {
                         <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
                         {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                       </td>
-                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : bandText(pt, words)}</td>
+                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : (p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</td>
                       <td data-label={t('trends.table.source')}>
                         {pt.sourceDeleted
                           ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />

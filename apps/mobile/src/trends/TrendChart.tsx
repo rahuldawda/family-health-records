@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
-  CHART_SIZES, bandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, yearSlot,
+  CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, yearSlot,
   type Layout, type PlacedPoint, type Point, type Series,
 } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
@@ -35,7 +35,7 @@ export interface TrendChartProps {
   /** After the toggle button (the host's "Add a test"). */
   actions?: ReactNode;
   online?: boolean; onSee?: (pointId: string) => void;
-  printed?: Record<string, { text: string; unit: string }>;
+  printed?: Record<string, { text: string; unit: string; approx?: string | null }>;
 }
 
 function Swatch({ index }: { index: number }) {
@@ -113,7 +113,8 @@ export function TrendChart(p: TrendChartProps) {
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
-    const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words };
+    const pr = p.printed?.[e.pt.id];
+    const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words, ...(pr ? { converted: { printed: { text: pr.text, unit: pr.unit }, approx: pr.approx ?? null } } : {}) };
     return many ? pointLabel(e.pt, { ...o, markerName: p.names[e.s.markerCode] ?? e.s.markerCode }) : pointSentence(e.pt, o);
   };
   const summary = p.series.map((s, si) => {
@@ -122,7 +123,8 @@ export function TrendChart(p: TrendChartProps) {
   }).join('; ');
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
-  const selLabel = sel && lastPt ? bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, printed: p.printed?.[lastPt.id] ?? null, words }) : '';
+  const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
   const showTable = p.view === 'table';
@@ -156,7 +158,7 @@ export function TrendChart(p: TrendChartProps) {
               <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, valueOf(pt)].join(' ') : valueOf(pt)}</Text>
               <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
               <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} />
-              {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{bandText(pt, words)}</Text> : null}
+              {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{(p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {pt.sourceDeleted
                 ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />

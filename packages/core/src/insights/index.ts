@@ -15,7 +15,7 @@ export { CHART_ERROR_KEYS, createChartApi, toChartRow } from './chart-api.ts';
 export type { ChartApi, ChartReadResult } from './chart-api.ts';
 export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, kindOf, latestScrollOffset, layoutChart, niceTicks, rowsOfPerson, scrolls, yearSlot } from './chart-geometry.ts';
 export type { BandRect, BandStep, ChartScale, EndLabel, Layout, LayoutOptions, MarkerKind, PlacedPoint, PlacedSegment } from './chart-geometry.ts';
-export { ENGLISH_WORDS, bandLabel, dayMonthYear, limitMessage, personLine, pointLabel, pointSentence, rangeText, rowTexts, safeKey, statusWord, summaryLine, unitWords } from './point-text.ts';
+export { ENGLISH_WORDS, approxBound, bandLabel, convertedBandLabel, convertedClause, dayMonthYear, limitMessage, personLine, pointLabel, pointSentence, rangeText, rowTexts, safeKey, statusWord, summaryLine, unitWords } from './point-text.ts';
 export type { PointWords, SentenceOptions, SentencePoint } from './point-text.ts';
 export { GROUP_ORDER, MAX_SERIES, PRESETS, PRESET_ORDER, addOptions, chartOfTest, chartsOfPreset, groupOf, latestOf, markerName, matchesQuery, pointInfo, presetKeysFor, presetsWithResults, rowsById, selectBand, seriesInfo, testEntry, testGroups } from './trend-model.ts';
 export type { AddOption, GroupKey, PointInfo, PresetKey, TestEntry, TestGroup } from './trend-model.ts';

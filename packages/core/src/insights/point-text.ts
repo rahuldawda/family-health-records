@@ -11,6 +11,8 @@ export interface PointWords {
   reportRange: string; under: string; over: string; to: string;
   result: string; results: string; latest: string;
   converted: string; printed: string;
+  /** "under 2.6 mmol/L as printed" and "about 100 mg/dL" (clinical rule for a converted range, S5-B7 M3). */
+  asPrinted: string; about: string;
 }
 export const ENGLISH_WORDS: PointWords = {
   high: 'High', low: 'Low', inRange: 'In range', noRange: 'No range on report',
@@ -18,6 +20,7 @@ export const ENGLISH_WORDS: PointWords = {
   reportRange: 'report range', under: 'under', over: 'over', to: 'to',
   result: 'result', results: 'results', latest: 'latest',
   converted: 'converted from the printed', printed: 'the printed',
+  asPrinted: 'as printed', about: 'about',
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -67,6 +70,8 @@ export interface SentenceOptions {
   /** The value as it is shown ("142"); default: the number. */
   valueText?: string;
   words?: PointWords;
+  /** The point was converted: its range is the report's own, in the unit the report printed it in; `approx` is our converted figure ("100 mg/dL"), marked as such. */
+  converted?: { printed: { text: string; unit: string }; approx: string | null };
 }
 
 /**
@@ -77,10 +82,30 @@ export function pointSentence(p: SentencePoint, o: SentenceOptions = {}): string
   const w = o.words ?? ENGLISH_WORDS;
   const parts = [dayMonthYear(p.date), `${o.valueText ?? num(p.value)} ${o.unitWords ?? unitWords(p.unit)}`, statusWord(p.status, w)];
   const range = p.status === 'no_range' ? null : rangeText(p.band, w);
-  if (range) parts.push(`${w.reportRange} ${range}`);
+  if (o.converted && p.status !== 'no_range') parts.push(convertedClause(o.converted, w));
+  else if (range) parts.push(`${w.reportRange} ${range}`);
   if (!p.verified) parts.push(w.unverified);
   if (p.sourceDeleted) parts.push(w.sourceDeleted);
   return parts.join(', ');
+}
+
+/** "report range under 2.6 mmol/L as printed, about 100 mg/dL": the printed range first, in its own unit; the converted figure is ours and says so. Never a rounded bound that looks printed. */
+export function convertedClause(c: { printed: { text: string; unit: string }; approx: string | null }, w: PointWords = ENGLISH_WORDS): string {
+  const head = `${w.reportRange} ${c.printed.text} ${c.printed.unit} ${w.asPrinted}`;
+  return c.approx ? `${head}, ${w.about} ${c.approx}` : head;
+}
+
+/** The band label of a converted point: "LDL cholesterol: report range under 2.6 mmol/L as printed, about 100 mg/dL". */
+export const convertedBandLabel = (i: { markerName: string; printed: { text: string; unit: string }; approx: string | null; words?: PointWords }): string =>
+  `${i.markerName}: ${convertedClause(i, i.words)}`;
+
+/** A converted bound with the significant figures of the printed bound (2.6 has two: about 100, never 101). */
+export function approxBound(converted: number, printed: number): number {
+  const sf = Math.max(1, String(Math.abs(printed)).replace('.', '').replace(/^0+/, '').length);
+  if (converted === 0 || !Number.isFinite(converted)) return converted;
+  const mag = Math.floor(Math.log10(Math.abs(converted)));
+  const f = 10 ** (sf - 1 - mag);
+  return Math.round(converted * f) / f;
 }
 
 /** "Ravi, LDL cholesterol: 6 results, latest 142 mg/dL, High". The name starts it only when two or more people can be chosen (`personName` null otherwise). */

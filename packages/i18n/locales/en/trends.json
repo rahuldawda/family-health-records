@@ -108,7 +108,9 @@
       "results": "results",
       "latest": "latest",
       "converted": "converted from the printed",
-      "printed": "the printed"
+      "printed": "the printed",
+      "asPrinted": "as printed",
+      "about": "about"
     }
   }
 }
