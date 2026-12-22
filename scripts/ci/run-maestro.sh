@@ -176,6 +176,8 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/maestro-start-failure.sh
 # shellcheck source=scripts/ci/s5a7-checks.sh
 . scripts/ci/s5a7-checks.sh
+# shellcheck source=scripts/ci/s5a8-checks.sh
+. scripts/ci/s5a8-checks.sh
 # shellcheck source=scripts/ci/s5a9-checks.sh
 . scripts/ci/s5a9-checks.sh
 # shellcheck source=scripts/ci/logcat-proof.sh
@@ -660,6 +662,8 @@ if [ "${MODE}" = "english" ]; then
   run_flow "STORY-100-under-18"
   # S5-A7 (add a report on Android): the upload flows, device checks, the kill mid-job and the lock across the picker (scripts/ci/s5a7-checks.sh; skipped while apps/mobile/src/upload is absent).
   s5a7_checks
+  # S5-A8 (suggestions on Android): STORY-008 and STORY-011 flows through the protected driver e2e/mobile/STORY-011-suggestions.sh (scripts/ci/s5a8-checks.sh; skipped while the review parts are absent).
+  s5a8_checks
   # S5-A9 (duplicates before saving on Android): the driver e2e/mobile/STORY-009-duplicate-file.sh, with its seed e2e/support/seed-duplicates.ts (scripts/ci/s5a9-checks.sh; skipped while the warning is absent).
   s5a9_checks
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
