@@ -44,5 +44,28 @@ expect "early failure with a message, foreground unknown"  no-retry "${d}/reason
 expect "launcher in front but the flow ran 56 s"           no-retry "${d}/reason-body.xml" 56 "${launcher}"
 expect "launcher in front, no failure element (unclear)"   no-retry "${d}/no-failure.xml" 2 "${launcher}"
 expect "no message, our app in front, 2 s (driver never started)" retry "${d}/empty-body.xml" 2 "${ours}"
+# fourth rule: the connection between Maestro and the device was lost (maestro_driver_lost; jobs 157401862000 and 157362276136, 22 Dec 2026)
+expect_lost() { # $1 label, $2 expected (retry|no-retry), $3 xml, $4 log
+  local got="no-retry"
+  if maestro_driver_lost "$3" "$4"; then got="retry"; fi
+  if [ "${got}" = "$2" ]; then echo "ok   $1: ${got}"; else echo "FAIL $1: wanted $2, got ${got}"; fails=$((fails + 1)); fi
+}
+printf 'java.lang.RuntimeException: boom\nCaused by: io.grpc.StatusRuntimeException: UNAVAILABLE\n\tat io.grpc.stub.ClientCalls.x\nCaused by: java.io.IOException: Command failed (tcp:44251): closed\n' > "${d}/lost-tcp.log"
+printf 'Caused by: io.grpc.StatusRuntimeException: UNAVAILABLE\nCaused by: java.io.IOException: Command failed (host:transport:emulator-5554): device offline\n' > "${d}/lost-offline.log"
+printf 'Caused by: io.grpc.StatusRuntimeException: UNAVAILABLE\n' > "${d}/grpc-only.log"
+printf 'Command failed (tcp:44251): closed\n' > "${d}/adb-only.log"
+printf 'Element not found: Text matching regex: x\n' > "${d}/assertion.log"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="0"><failure>io.grpc.StatusRuntimeException: UNAVAILABLE</failure></testcase></testsuite></testsuites>\n' > "${d}/lost.xml"
+printf '<testsuites><testsuite name="s"><testcase id="x" time="30"><failure message="Assertion is false: home-title is visible"/></testcase></testsuite></testsuites>\n' > "${d}/assert.xml"
+expect_lost "tcp closed, JUnit says UNAVAILABLE"                       retry    "${d}/lost.xml" "${d}/lost-tcp.log"
+expect_lost "device offline, no JUnit file"                            retry    "${d}/missing.xml" "${d}/lost-offline.log"
+expect_lost "empty-body JUnit, tcp closed"                             retry    "${d}/empty-body.xml" "${d}/lost-tcp.log"
+expect_lost "transport signature but the JUnit holds an assertion"     no-retry "${d}/assert.xml" "${d}/lost-tcp.log"
+expect_lost "transport signature but the JUnit says no visible element" no-retry "${d}/reason-body.xml" "${d}/lost-tcp.log"
+expect_lost "gRPC UNAVAILABLE without an adb transport cause"          no-retry "${d}/lost.xml" "${d}/grpc-only.log"
+expect_lost "adb error without the gRPC status"                        no-retry "${d}/lost.xml" "${d}/adb-only.log"
+expect_lost "log of a plain assertion failure"                         no-retry "${d}/lost.xml" "${d}/assertion.log"
+expect_lost "no maestro.log"                                           no-retry "${d}/lost.xml" ""
+expect_lost "maestro.log path that does not exist"                     no-retry "${d}/lost.xml" "${d}/nope.log"
 [ "${fails}" -eq 0 ] && echo "maestro start-failure decision: all cases pass"
 exit "${fails}"

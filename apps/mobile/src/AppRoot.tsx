@@ -13,6 +13,7 @@ import {
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
 import { sweepEngineTemps } from './engine-temps.ts';
+import { purgeHttpCache } from '../modules/fhr-http-cache/index.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
@@ -382,7 +383,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }
     });
     return () => { live = false; setAppListening(false); sub.remove(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
@@ -580,6 +581,7 @@ export function AppRoot() {
     await endOffline('sign_out');
     await supabase.auth.signOut({ scope: 'local' });
     sweepEngineTemps(); // leftover temporary copies of reports (THREAT_MODEL P-M5)
+    purgeHttpCache(); // the network client keeps no disk cache; this removes any http-cache folder an older build left (STORY-080)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
     setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }

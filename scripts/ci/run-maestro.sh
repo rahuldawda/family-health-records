@@ -170,12 +170,30 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/maestro-start-failure.sh
 # shellcheck source=scripts/ci/logcat-proof.sh
 . scripts/ci/logcat-proof.sh
+DRIVER_LOST_COUNT=0
+# Before every flow attempt: the device must be in state "device". After a snapshot load the emulator's adbd can drop to "offline" a few seconds after
+# the boot check and the warm-up passed (job 157362276136: warm-up ok at 04:45:40, first flow "device offline" at 04:46:05). `adb reconnect offline`
+# re-attaches offline devices and does nothing otherwise; bounded to 30 s, then the flow runs anyway and fails or retries on its own terms.
+ensure_device_online() {
+  local i state
+  for i in $(seq 1 15); do
+    state="$(adb get-state 2> /dev/null | tr -d '\r' || true)"
+    [ "${state}" = "device" ] && return 0
+    [ "${i}" = "1" ] && echo "adb state is '${state:-none}' before a flow: reconnecting"
+    adb reconnect offline > /dev/null 2>&1 || true
+    sleep 2
+  done
+  echo "::warning title=adb device not online::adb get-state still '${state:-none}' after 30 s; running the flow anyway"
+  return 0
+}
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
-  local rc=0 attempt started dbg="${MAESTRO_OUT}/${name}-debug"
+  local rc=0 attempt started attempt_marker mlog dbg="${MAESTRO_OUT}/${name}-debug"
   for attempt in 1 2; do
     rc=0
+    ensure_device_online
+    attempt_marker="$(mktemp)" # maestro.log files newer than this belong to this attempt (maestro_driver_lost)
     started=$SECONDS
     rm -f "${MAESTRO_OUT}/${name}.xml" # a stale file must not be read as this attempt's result
     timeout "${FLOW_TIMEOUT:-120}" maestro test \
@@ -201,7 +219,25 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         printf '\n**Maestro did not start for %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
       fi
       rm -rf "${dbg}"
+      rm -f "${attempt_marker}"
       adb wait-for-device
+      continue
+    fi
+    # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
+    # or "Command failed (tcp:...): closed"). Never a flow's own failure: maestro_driver_lost refuses anything that reads like an assertion, and the
+    # retry is bounded (once per flow, MAESTRO_DRIVER_LOST_MAX per job). The device is brought back and the driver warmed up again first.
+    mlog="$(find "${dbg}" "${HOME}/.maestro/tests" -name maestro.log -newer "${attempt_marker}" -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -n 1 | cut -d' ' -f2- || true)"
+    rm -f "${attempt_marker}"
+    if [ "${attempt}" = "1" ] && [ "${DRIVER_LOST_COUNT}" -lt "${MAESTRO_DRIVER_LOST_MAX:-3}" ] && maestro_driver_lost "${MAESTRO_OUT}/${name}.xml" "${mlog}"; then
+      DRIVER_LOST_COUNT=$((DRIVER_LOST_COUNT + 1))
+      echo "::warning title=Maestro driver connection lost::${name} (${MODE} boot): gRPC UNAVAILABLE from an adb transport error, not an assertion; restoring the device and retrying once (${DRIVER_LOST_COUNT} of ${MAESTRO_DRIVER_LOST_MAX:-3} for this job)"
+      START_RETRIES="${START_RETRIES} ${name}"
+      echo "driver-lost-retry: ${name} (${MODE} boot)" >> "${MAESTRO_OUT}/start-retries.txt"
+      if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        printf '\n**Maestro lost its device connection during %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
+      fi
+      rm -rf "${dbg}"
+      warm_up_driver
       continue
     fi
     return "${rc}"
@@ -401,6 +437,28 @@ SHIM
   [ -z "${bt}" ] || export PATH="${bt}:${PATH}" # aapt2, for the `backup` check
   echo "adb shim for run-as installed; su answers: $(adb shell 'su 0 id' 2> /dev/null | tr -d '\r' | cut -c1-40 || true); aapt2: $(command -v aapt2 || echo none)"
 }
+# STORY-080: React Native's OkHttp client must keep no disk cache. RN 0.88.2 would write every 200 GET (PostgREST reads, signed-download bodies) to cache/http-cache as plain files
+# (OkHttpClientProvider.kt:61-77); the app sets a client without it (modules/fhr-http-cache) and the sign-out wipe deletes the folder. Fresco's image caches (cache/image_cache,
+# cache/image_manager_disk_cache) are checked too. Positive control first: a probe file is created in cache/ the same way, must be listed, and is deleted, so an empty or broken listing
+# (a failed run-as, a shim that prints nothing) cannot pass. Counts file names only; nothing is read. Any file under the three folders fails.
+assert_no_http_cache() {
+  local when="$1" out n probe="cache/.fhr-probe-$$"
+  if ! adb shell run-as "${APP_ID}" sh -c "echo probe > ${probe}" > /dev/null 2>&1; then
+    echo "::error title=cache check cannot write its probe ${when}::run-as did not create a file in cache/"; return 1
+  fi
+  out="$(adb shell run-as "${APP_ID}" find cache -type f 2>&1 | tr -d '\r' || true)"
+  adb shell run-as "${APP_ID}" rm -f "${probe}" > /dev/null 2>&1 || true
+  if ! printf '%s\n' "${out}" | grep -qF "${probe}"; then
+    echo "::error title=cache check positive control failed ${when}::the probe file was not listed; the listing cannot be trusted"; printf '%s\n' "${out}" | head -n 3; return 1
+  fi
+  n="$(printf '%s\n' "${out}" | grep -cE '^cache/(http-cache|image_cache|image_manager_disk_cache)/' || true)"
+  if [ "${n}" -ne 0 ]; then
+    echo "::error title=STORY-080 network cache files exist ${when}::${n} file(s) under cache/http-cache, image_cache or image_manager_disk_cache (names only below)"
+    printf '%s\n' "${out}" | grep -E '^cache/(http-cache|image_cache|image_manager_disk_cache)/' | head -n 20 | sed -E 's#[0-9a-f]{16,}#<hex>#g'
+    return 1
+  fi
+  echo "ok: no http-cache or Fresco image cache files ${when} (probe listed)"
+}
 s5b3_checks() {
   local failed="" step
   if [ ! -d apps/mobile/src/emergency ] || [ ! -f e2e/mobile/STORY-051-emergency-card-offline.yaml ]; then
@@ -413,6 +471,8 @@ s5b3_checks() {
   seed_b seed-emergency-offline
   run_flow "STORY-051-emergency-card-offline" -e "WHO=sister" -e "MANAGED_ID=${MANAGED_ID}" -e "OTHER_ID=${OTHER_ID}" -e "OTHER_NAME=${OTHER_NAME}" || failed="${failed} offline-flow"
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  # the flow above read profiles, documents and cards over the network: none of it may sit in an HTTP cache on disk
+  assert_no_http_cache "after the STORY-051 offline flow's reads" || failed="${failed} http-cache-after-reads"
   for step in encrypted prefs backup permissions; do
     echo "--- STORY-051-device-checks.sh ${step}"
     sh e2e/mobile/STORY-051-device-checks.sh "${step}" || failed="${failed} device-${step}"
@@ -452,6 +512,7 @@ s5b3_checks() {
     adb shell "su 0 sh -c 'ls -la /data/data/${APP_ID}/no_backup'" 2>&1 | tr -d '\r' | head -n 20 || true
     adb shell "date" 2>&1 | tr -d '\r' || true
   }
+  assert_no_http_cache "after the STORY-080 sign-out wipe" || failed="${failed} http-cache-after-signout"
   # the diagnostics of any flow the driver script's maestro shim saw fail (run_flow's own dump, which the shim cannot call)
   if [ -r "${MAESTRO_OUT}/driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/driver-failed.txt"
