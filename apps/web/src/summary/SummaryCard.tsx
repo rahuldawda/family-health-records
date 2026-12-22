@@ -6,6 +6,8 @@ import { summaryWords } from '@fhr/ui';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SummaryIcon } from './Icons.tsx';
 
+/** A real space between the card's parts, so the text of the card reads with spaces (the browser's text of a link has none between inline parts, and axe's Label in Name check reads that text). Invisible in the flex layout. */
+const SP = ' ';
 const CHANGE_ICON = { up: 'trending_up', down: 'trending_down', same: 'trending_flat' } as const;
 
 /** The words of a card come from the app's own `t` (a translation can reorder them) and the date format of the app. */
@@ -26,21 +28,26 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const range = rangeLine(card, env);
   const change = changeSentence(card, env);
   const label = cardLabel(card, env);
+  // a link or button is named by its visible text first (WCAG 2.5.3 Label in Name), then the context a listener needs: units in words, "unverified", "source deleted"
+  const statusWord = card.status === 'high' ? t('status.high') : card.status === 'low' ? t('status.low') : card.status === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const visible = [card.name, card.valueText, card.unit, card.reportedText !== null ? t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }) : '', statusWord, card.unverified ? t('status.unverified') : '', card.sourceDeleted ? t('status.sourceDeleted') : '',
+    card.status !== 'no_range' && range !== null ? range : '', env.formatDate(card.date), change ?? ''].filter((x) => x !== '').join(' ');
+  const nameOfControl = `${visible}, ${label}`;
   const inner = (
     <span className="summary-card__inner" aria-hidden="true">
-      <span className="summary-name" data-testid={`summary-name-${k}`}>{card.name}</span>
+      <span className="summary-name" data-testid={`summary-name-${k}`}>{card.name}</span>{SP}
       <span className="summary-line">
-        <span className="summary-value" data-testid={`summary-value-${k}`}>{card.valueText}</span>
+        <span className="summary-value" data-testid={`summary-value-${k}`}>{card.valueText}</span>{SP}
         <span className="summary-unit" data-testid={`summary-unit-${k}`}>{card.unit}</span>
-      </span>
-      {card.reportedText !== null ? <span className="summary-small" data-testid={`summary-reported-${k}`}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</span> : null}
+      </span>{SP}
+      {card.reportedText !== null ? <span className="summary-small" data-testid={`summary-reported-${k}`}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</span> : null}{SP}
       <span className="summary-badges">
-        <RangeStatus state={card.status} size={size} testId={`summary-status-${k}`} />
-        {card.unverified ? <span data-testid={`summary-unverified-${k}`}><StatusChip kind="unverified" size={size} testId={`summary-chip-${k}`} /></span> : null}
+        <RangeStatus state={card.status} size={size} testId={`summary-status-${k}`} />{SP}
+        {card.unverified ? <span data-testid={`summary-unverified-${k}`}><StatusChip kind="unverified" size={size} testId={`summary-chip-${k}`} /></span> : null}{SP}
         {card.sourceDeleted ? <span data-testid={`summary-deleted-${k}`}><StatusChip kind="sourceDeleted" size={size} testId={`summary-chip-${k}`} /></span> : null}
-      </span>
-      {range !== null && card.status !== 'no_range' ? <span className="summary-body" data-testid={`summary-range-${k}`}>{range}</span> : null}
-      <span className="summary-small" data-testid={`summary-date-${k}`}>{env.formatDate(card.date)}</span>
+      </span>{SP}
+      {range !== null && card.status !== 'no_range' ? <span className="summary-body" data-testid={`summary-range-${k}`}>{range}</span> : null}{SP}
+      <span className="summary-small" data-testid={`summary-date-${k}`}>{env.formatDate(card.date)}</span>{SP}
       {change !== null ? (
         <span className="summary-change summary-body" data-testid={`summary-change-${k}`}>
           {card.change && card.change.kind !== 'first' ? <SummaryIcon name={CHANGE_ICON[card.change.kind]} id={`summary-change-${k}-icon-${CHANGE_ICON[card.change.kind]}`} /> : null}
@@ -52,8 +59,8 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const className = `summary-card summary-card--${look}`;
   const id = `summary-card-${k}`;
   // one target: a link when the card has an address, else a button; with no way to open it, plain text (never a dead link)
-  if (href !== undefined) return <a ref={ref as React.Ref<HTMLAnchorElement>} className={className} href={href} data-testid={id} aria-label={label} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(); } : undefined}>{inner}</a>;
-  if (onOpen) return <button ref={ref as React.Ref<HTMLButtonElement>} type="button" className={`${className} summary-card--button`} data-testid={id} aria-label={label} onClick={onOpen}>{inner}</button>;
+  if (href !== undefined) return <a ref={ref as React.Ref<HTMLAnchorElement>} className={className} href={href} data-testid={id} aria-label={nameOfControl} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(); } : undefined}>{inner}</a>;
+  if (onOpen) return <button ref={ref as React.Ref<HTMLButtonElement>} type="button" className={`${className} summary-card--button`} data-testid={id} aria-label={nameOfControl} onClick={onOpen}>{inner}</button>;
   // plain text: the label is real text inside the card, so browse mode reads it; the visual copy is hidden so nothing is read twice (the group role makes the aria-label allowed ARIA; the text span is what browse mode reads)
   return <div ref={ref as React.Ref<HTMLDivElement>} className={className} data-testid={id} role="group" aria-label={label} tabIndex={-1}><span className="summary-sr">{label}</span>{inner}</div>;
 });
