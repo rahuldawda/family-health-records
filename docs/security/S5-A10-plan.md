@@ -149,3 +149,7 @@ database cannot check units against the dictionary. Accepted: the log records wh
 ## 6. What I check at review
 The grants line by line against 2.2; that `documents` still has exactly one UPDATE policy; both guards against 2.4 and 2.5; the trigger names and
 order; the log triggers; P-M1; the TL-4 pre-check; every case in section 3; and the pasted output of the full local db suite.
+
+## 7. Evidence: the TL-4 stop (backend-engineer, 22 Dec 2026)
+Local stack reset to `20261222030000` (`supabase db reset --version`), one value seeded with no `page_no` and `source_deleted` false, then `20261222050000` applied with `psql --single-transaction`:
+`ERROR:  values_without_source` (P0001, raised at the pre-check); afterwards no `lab_values_source_required`, no `app.settings`, no new policy, the row still there and unchanged. After deleting that row, the same file applies cleanly (constraint and `app.settings` present). The stop never rewrites a row.
