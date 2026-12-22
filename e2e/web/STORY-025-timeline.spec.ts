@@ -63,7 +63,9 @@ test.describe('STORY-025 timeline (web)', () => {
     await page.getByTestId('whose-row-everyone').click();
     await settled(page);
     await expect(page.getByTestId('whose-button')).toContainText('Everyone');
-    expect(await page.locator('[data-testid^="reports-row-person-"]').count()).toBeGreaterThan(0);
+    const people = (await page.locator('[data-testid^="reports-row-person-"]').allInnerTexts()).join(' | ');
+    expect(people, 'Everyone: the rows name the owner').toContain(fam.owner.name);
+    expect(people, 'Everyone: the rows name the member').toContain(member.name);
     await page.getByTestId('whose-button').click();
     await page.getByTestId(`whose-row-${member.profileId}`).click();
     await settled(page);

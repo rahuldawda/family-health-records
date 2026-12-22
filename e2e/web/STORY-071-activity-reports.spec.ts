@@ -3,7 +3,7 @@
 // Plan: docs/testing/s5/S5-B9.md (RC-7, RC-8, RC-16). Contract: docs/design/contracts/S5-B9.md section 3. Synthetic people only.
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
-import { CHILD_DOB, addChild, expectNoHorizontalOverflow, must, openMore, seedFamily, signInAs, type Family } from './support/family.ts';
+import { CHILD_DOB, VIEWPORTS, addChild, expectNoHorizontalOverflow, must, openMore, seedFamily, signInAs, type Family } from './support/family.ts';
 import { reportActivitySql, reportId, reportSql } from './support/reports.ts';
 
 let fam: Family;
@@ -141,4 +141,17 @@ test.describe('STORY-071 AC-3 report rows in Activity (web)', () => {
     await expectNoHorizontalOverflow(page, 'activity report rows at 200 percent');
     await expectNoAxeViolations(page, 'activity with report rows');
   });
+
+  for (const vp of VIEWPORTS) {
+    test(`STORY-071 AC-3 axe: Activity with a present, a trashed and a purged report row at ${vp.name}: no violation, no sideways scroll, the Deleted chip and the link are both there`, async ({ page }) => {
+      await seedThree();
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await signInAs(page, 'owner');
+      await openActivity(page);
+      await expect(page.locator('[data-testid^="activity-deleted-"]')).toHaveCount(2);
+      await expect(page.locator('[data-testid^="activity-link-"]')).toHaveCount(1);
+      await expectNoAxeViolations(page, `activity report rows ${vp.name}`);
+      await expectNoHorizontalOverflow(page, `activity report rows ${vp.name}`);
+    });
+  }
 });

@@ -95,11 +95,13 @@ test.describe('STORY-073 AC3 large text (web)', () => {
   test('STORY-073 W-2 a tab change sets the page title and moves focus to the new h1, without reloading the family data', async ({ page }) => {
     await calmAs(page, 360, 800, 100);
     let reads = 0;
-    page.on('request', (r) => { if (r.url().includes('/rest/v1/') && !r.url().includes('/rest/v1/documents') && r.method() === 'GET') reads++; /* the Reports tab reads the person's reports (S5-B9): documents only; any other read still fails this test */ });
+    let reportsTap = false; // set just before the Reports tap: only then may the person's reports (documents) be read
+    page.on('request', (r) => { if (r.url().includes('/rest/v1/') && !(reportsTap && r.url().includes('/rest/v1/documents')) && r.method() === 'GET') reads++; /* the Reports tab reads the person's reports (S5-B9): documents only; any other read still fails this test */ });
     await page.getByTestId('calm-tab-trends').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trends');
     await expect.poll(() => page.title()).toBe('Trends - Family Health Records');
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    reportsTap = true;
     await page.getByTestId('calm-tab-reports').click();
     await expect.poll(() => page.title()).toBe('Reports - Family Health Records');
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
