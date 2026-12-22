@@ -1,0 +1,15 @@
+{
+  "status": {
+    "high": "High",
+    "low": "Low",
+    "inRange": "In range",
+    "noRange": "No range on report",
+    "unverified": "Unverified",
+    "sourceDeleted": "Source deleted",
+    "label": {
+      "range": "{{head}}, report range {{low}} to {{high}}",
+      "under": "{{head}}, report range under {{high}}",
+      "over": "{{head}}, report range over {{low}}"
+    }
+  }
+}

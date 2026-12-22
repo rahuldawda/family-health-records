@@ -68,7 +68,8 @@
       "ordinal": "graded text such as Nil/Trace/1+",
       "text": "free text or range such as \"2-4 /HPF\""
     },
-    "context_rules_toplevel": "Top-level context_rules array: { id, names: [bare labels], section_any?: [header phrases], specimen_any?: [specimens], target: marker code, review?: true, sources: [registry ids], description }. A bare label listed in any rule is never matched without a section or specimen cue. A rule fires when the section contains a listed phrase as whole words (any case, longest phrase wins) or the specimen is a listed one. Labels that two markers print and that a unit tells apart (Neut, Lym, WBC) are decided by the entries' disambiguate_by_unit rules and are not listed here."
+    "context_rules_toplevel": "Top-level context_rules array: { id, names: [bare labels], section_any?: [header phrases], specimen_any?: [specimens], target: marker code, review?: true, sources: [registry ids], description }. A bare label listed in any rule is never matched without a section or specimen cue. A rule fires when the section contains a listed phrase as whole words (any case, longest phrase wins) or the specimen is a listed one. Labels that two markers print and that a unit tells apart (Neut, Lym, WBC) are decided by the entries' disambiguate_by_unit rules and are not listed here.",
+    "display_decimals": "Optional integer 0..4 on an entry: decimals to show for a value in the entry's canonical_unit, which is the display unit (mg/dL where the entry lists it, otherwise the canonical unit). Rule: round half away from zero to display_decimals; a marker without the field falls back to the decimals the report printed (STORY-094 AC1). Present only where a published source states the reporting precision; display_decimals_src lists the source ids. The field never changes the stored value, only its display."
   },
   "sources": {
     "LOINC_TX": {
@@ -145,6 +146,11 @@
       "url": "internal:specialist-authored",
       "title": "Written by the clinical-data-specialist from general knowledge of Indian lab-report layouts. NOT yet validated against real reports. Validate in slice 1 with private-fixtures and golden tests.",
       "accessed": "2026-12-19"
+    },
+    "HBA1C_CONSENSUS": {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2909083",
+      "title": "International consensus on HbA1c standardisation (IFCC/ADA/EASD/IDF): HbA1c is reported in SI units (mmol/mol, no decimals) and derived NGSP units (%, one decimal) using the IFCC-NGSP master equation. Wording seen in a search result for the quoted sentence; PMC2909083 was the first hit, but the page could not be fetched (host not reachable from the session), so the article identity is unconfirmed. A human should open it and confirm.",
+      "accessed": "2026-12-21"
     }
   },
   "context_rules": [
@@ -352,7 +358,9 @@
         "(?i)chol(esterol)?\\s*/\\s*hdl",
         "(?i)risk"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "CT_PROTOCOL",
@@ -468,7 +476,8 @@
         "(?i)\\bTGA\\b"
       ],
       "unverified": [
-        "TGL abbreviation frequency on Indian reports"
+        "TGL abbreviation frequency on Indian reports",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -581,7 +590,8 @@
         "(?i)/\\s*hdl"
       ],
       "unverified": [
-        "\"Good Cholesterol\" printed as label (seen on patient-friendly reports; not verified)"
+        "\"Good Cholesterol\" printed as label (seen on patient-friendly reports; not verified)",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -699,7 +709,8 @@
         "(?i)\\bnon[- ]?hdl"
       ],
       "unverified": [
-        "\"Bad Cholesterol\" printed as a label"
+        "\"Bad Cholesterol\" printed as a label",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -805,7 +816,9 @@
       "negative_patterns": [
         "(?i)ratio"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -895,7 +908,9 @@
       "negative_patterns": [
         "(?i)ratio"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -970,7 +985,8 @@
       ],
       "negative_patterns": [],
       "unverified": [
-        "\"Cardiac Risk Ratio\" label: seen on some reports, not verified"
+        "\"Cardiac Risk Ratio\" label: seen on some reports, not verified",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -1077,7 +1093,8 @@
         "(?i)hb\\s?a2"
       ],
       "unverified": [
-        "\"gm%\" and \"g%\" usage frequency"
+        "\"gm%\" and \"g%\" usage frequency",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -1200,7 +1217,9 @@
         "(?i)rbc\\s*morphology",
         "(?i)rbcs?\\s*/\\s*hpf"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "UNIT_IDENTITY",
@@ -1357,7 +1376,8 @@
         "(?i)wbc\\s*casts?"
       ],
       "unverified": [
-        "\"TLC\" is standard Indian usage; not backed by a citable source"
+        "\"TLC\" is standard Indian usage; not backed by a citable source",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -1544,7 +1564,8 @@
         "(?i)adequate"
       ],
       "unverified": [
-        "Frequency of \"lakhs/cumm\" unit; used on many Indian reports per author experience, no citable source"
+        "Frequency of \"lakhs/cumm\" unit; used on many Indian reports per author experience, no citable source",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -1747,7 +1768,9 @@
         "(?i)\\bPCT\\b",
         "(?i)procalcitonin"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "WIKI_PCV",
@@ -1848,7 +1871,9 @@
         "(?i)\\bMCHC?\\b",
         "(?i)\\bMPV\\b"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "UNIT_IDENTITY",
@@ -1964,7 +1989,8 @@
         "(?i)NLR"
       ],
       "unverified": [
-        "\"Polymorphs\" and \"DLC-N\" as Indian labels (author knowledge)"
+        "\"Polymorphs\" and \"DLC-N\" as Indian labels (author knowledge)",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -2059,7 +2085,9 @@
         "(?i)lymphocyte\\s*(to|/)\\s*",
         "(?i)NLR"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -2132,7 +2160,9 @@
         }
       ],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -2285,7 +2315,9 @@
         }
       ],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -2438,7 +2470,9 @@
       "negative_patterns": [
         "(?i)mchc"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -2490,7 +2524,9 @@
       ],
       "context_rules": [],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -2611,7 +2647,9 @@
         "(?i)urine\\s*bilirubin",
         "(?i)bilirubin\\s*\\(urine\\)"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -2712,7 +2750,9 @@
         "(?i)\\bin[- ]?direct",
         "(?i)unconjugated"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -2797,7 +2837,9 @@
         }
       ],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -2898,7 +2940,8 @@
         "(?i)sgot\\s*/\\s*sgpt"
       ],
       "unverified": [
-        "\"S.G.O.T.\" punctuated form (author knowledge)"
+        "\"S.G.O.T.\" punctuated form (author knowledge)",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -3025,7 +3068,9 @@
         "(?i)ratio",
         "(?i)alt\\s*/\\s*ast"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "WIKI_ALT",
@@ -3149,7 +3194,9 @@
         "(?i)acid\\s*phosph",
         "(?i)bone[- ]specific"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "UNIT_IDENTITY",
@@ -3281,7 +3328,9 @@
         "(?i)globulin",
         "(?i)c[- ]?reactive"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -3402,7 +3451,9 @@
         "(?i)micro\\s*albumin",
         "(?i)urine"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -3500,7 +3551,9 @@
       "negative_patterns": [
         "(?i)a\\s*/\\s*g"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -3597,7 +3650,9 @@
         }
       ],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -3662,7 +3717,9 @@
       ],
       "context_rules": [],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "UNIT_IDENTITY",
@@ -3808,7 +3865,8 @@
         "(?i)\\bCK[- ]?MB\\b"
       ],
       "unverified": [
-        "Whether labs print mmol/L creatinine (very rare); factor kept for safety"
+        "Whether labs print mmol/L creatinine (very rare); factor kept for safety",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -3936,7 +3994,8 @@
         "(?i)ureaplasma"
       ],
       "unverified": [
-        "Assumption that Indian reports mostly print Urea (mg/dL) with \"BUN\" as a separate row; confirm with real reports"
+        "Assumption that Indian reports mostly print Urea (mg/dL) with \"BUN\" as a separate row; confirm with real reports",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -4029,7 +4088,9 @@
         "(?i)bun\\s*/\\s*creat",
         "(?i)ratio"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "ACUTE_UREA",
@@ -4125,7 +4186,8 @@
         "(?i)\\burates\\b"
       ],
       "unverified": [
-        "Factor 16.81 / 59.48 (molar-mass based) not sourced; Labcorp rounded value used"
+        "Factor 16.81 / 59.48 (molar-mass based) not sourced; Labcorp rounded value used",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -4246,7 +4308,8 @@
         "(?i)anti[- ]?tsh"
       ],
       "unverified": [
-        "\"mIU/mL\" magnitude/frequency (flag to review always)"
+        "\"mIU/mL\" magnitude/frequency (flag to review always)",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -4406,7 +4469,8 @@
         "(?i)resin"
       ],
       "unverified": [
-        "Unit-based hint ranges are not interpretations: they only separate FT3 from TT3 when the label is ambiguous; confirm with real data"
+        "Unit-based hint ranges are not interpretations: they only separate FT3 from TT3 when the label is ambiguous; confirm with real data",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -4539,7 +4603,9 @@
         "(?i)index",
         "(?i)\\bFTI\\b"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -4683,7 +4749,8 @@
         "(?i)uptake"
       ],
       "unverified": [
-        "Free T3 not in Labcorp table; factor from Mayo/other table via search snippets only"
+        "Free T3 not in Labcorp table; factor from Mayo/other table via search snippets only",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -4811,7 +4878,9 @@
         "(?i)binding",
         "(?i)index"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "MAYO_SI",
@@ -4966,7 +5035,9 @@
         "(?i)\\bPP\\b",
         "(?i)random"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -5120,7 +5191,8 @@
         "(?i)75\\s*g"
       ],
       "unverified": [
-        "LOINC 1521-4 is defined as \"2 hours post meal\"; labelling \"PP\" with other timings (1 hr) would be a different LOINC; confirm with real reports"
+        "LOINC 1521-4 is defined as \"2 hours post meal\"; labelling \"PP\" with other timings (1 hr) would be a different LOINC; confirm with real reports",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -5233,7 +5305,9 @@
         "(?i)\\beAG\\b",
         "(?i)tolerance|\\bGTT\\b|\\bOGTT\\b"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -5363,7 +5437,8 @@
       "sources": [
         "LOINC_TX",
         "NGSP_IFCC",
-        "AUTHORED"
+        "AUTHORED",
+        "HBA1C_CONSENSUS"
       ],
       "code": "HBA1C",
       "name": "Glycated hemoglobin (HbA1c)",
@@ -5398,6 +5473,10 @@
         }
       ],
       "canonical_unit": "%",
+      "display_decimals": 1,
+      "display_decimals_src": [
+        "HBA1C_CONSENSUS"
+      ],
       "accepted_units": [
         {
           "unit": "%",
@@ -5463,7 +5542,9 @@
         }
       ],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -5583,7 +5664,8 @@
         "(?i)binding protein"
       ],
       "unverified": [
-        "Indian labels \"Vitamin D3\" meaning total: author knowledge, ambiguity flagged"
+        "Indian labels \"Vitamin D3\" meaning total: author knowledge, ambiguity flagged",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -5715,7 +5797,9 @@
         "(?i)\\bD3\\b",
         "(?i)total"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "CDC_VITD",
@@ -5807,7 +5891,9 @@
         "(?i)calcitriol",
         "(?i)\\bD2\\b"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "CDC_VITD",
@@ -5912,7 +5998,8 @@
         "(?i)vitamin\\s*b\\s*6"
       ],
       "unverified": [
-        "\"Vitamin B1\" (thiamine) is excluded by the negative pattern vitamin\\s*b\\s*1(?![\\s-]*\\d): \"Vitamin B1\" and \"Vitamin B 1\" match, \"Vitamin B12\", \"Vitamin B 12\" and the misspelling \"Vitamin B 1 2\" do not (checked against this entry's own names by STORY-016.dictionary-schema, 20 Dec 2026). Labels printed with other punctuation, such as \"Vitamin B-1\", are not excluded: untested on real reports"
+        "\"Vitamin B1\" (thiamine) is excluded by the negative pattern vitamin\\s*b\\s*1(?![\\s-]*\\d): \"Vitamin B1\" and \"Vitamin B 1\" match, \"Vitamin B12\", \"Vitamin B 12\" and the misspelling \"Vitamin B 1 2\" do not (checked against this entry's own names by STORY-016.dictionary-schema, 20 Dec 2026). Labels printed with other punctuation, such as \"Vitamin B-1\", are not excluded: untested on real reports",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -6036,7 +6123,9 @@
         "(?i)nacl\\s*(0\\.9|solution)",
         "(?i)sodium\\s*bicarb"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -6161,7 +6250,9 @@
         "(?i)\\bK\\s*/\\s*uL\\b",
         "(?i)\\bKg\\b"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -6275,7 +6366,9 @@
         "(?i)\\bclinical\\b",
         "(?i)chlorine"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -6398,7 +6491,9 @@
         "(?i)blood\\s*gas",
         "(?i)\\bABG\\b"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
@@ -6513,7 +6608,8 @@
         "(?i)total\\s*protein"
       ],
       "unverified": [
-        "Whether Indian reports print \"Albumin\" for the dipstick protein row: seen in practice per author knowledge; confirm with real reports"
+        "Whether Indian reports print \"Albumin\" for the dipstick protein row: seen in practice per author knowledge; confirm with real reports",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -6655,7 +6751,9 @@
         "(?i)fasting",
         "(?i)post\\s*prandial"
       ],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "LABCORP",
@@ -6821,7 +6919,8 @@
         "(?i)\\bTLC\\b"
       ],
       "unverified": [
-        "Frequency of the label \"Pus Cells\" vs \"WBC\" on Indian urine reports: author knowledge"
+        "Frequency of the label \"Pus Cells\" vs \"WBC\" on Indian urine reports: author knowledge",
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
       ],
       "sources": [
         "LOINC_TX",
@@ -6918,7 +7017,9 @@
       ],
       "context_rules": [],
       "negative_patterns": [],
-      "unverified": [],
+      "unverified": [
+        "display_decimals: no verified source for the printed precision of this marker in its display unit; display falls back to the decimals the report printed"
+      ],
       "sources": [
         "LOINC_TX",
         "AUTHORED"
