@@ -19,7 +19,7 @@ export function tabStatus(online: boolean | undefined, state: HostState): 'empty
 }
 
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
-export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController; addReport?: { canAdd: boolean; onOpen: () => void } }) {
+export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController; addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } }) {
   const { api, token: getToken } = p;
   const [state, setState] = useState<HostState>({ k: 'loading' });
   const load = useCallback(async () => {

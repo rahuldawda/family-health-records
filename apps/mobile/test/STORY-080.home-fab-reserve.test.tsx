@@ -12,19 +12,19 @@ vi.mock('react-native-safe-area-context', async () => (await import('./helpers/r
 const { fabReserve } = await import('../src/home/AddReportFab.tsx');
 
 describe('STORY-080 STORY-001 the room kept for the pinned button', () => {
-  it('STORY-080 at font scale 1 the reserve is the 56 dp button, its space 4 margin, one more space 4 and the bottom inset', () => {
-    expect(fabReserve(1, 0)).toBe(size.targetMain + space[4] + space[4]);
-    expect(fabReserve(1, 24)).toBe(size.targetMain + space[4] + space[4] + 24);
+  it('STORY-080 at font scale 1 the reserve is the 56 dp button, its space 4 margin and one more space 4 (88 dp), with no inset', () => {
+    expect(fabReserve(1)).toBe(size.targetMain + space[4] + space[4]);
+    expect(fabReserve(1)).toBe(88); // the bottom inset is not counted again: Home sits above the tab bar (design review, finding 8)
   });
   it('STORY-080 at 1.3 and 2.0 the reserve follows the label when the label is taller than 56 dp, and is never less than at 1', () => {
     for (const f of [1.3, 2]) {
       const h = Math.max(size.targetMain, Math.ceil(type.label.lineHeight * f));
-      expect(fabReserve(f, 0)).toBe(h + space[4] + space[4]);
-      expect(fabReserve(f, 0)).toBeGreaterThanOrEqual(fabReserve(1, 0));
+      expect(fabReserve(f)).toBe(h + space[4] + space[4]);
+      expect(fabReserve(f)).toBeGreaterThanOrEqual(fabReserve(1));
     }
   });
   it('STORY-080 a nonsense scale or inset is read as 1 and 0', () => {
-    expect(fabReserve(Number.NaN, -5)).toBe(fabReserve(1, 0));
+    expect(fabReserve(Number.NaN)).toBe(fabReserve(1));
   });
   it('STORY-080 Home draws Sign out in the scroll area and the button after it when the person may add, and no button otherwise (the margin itself is `fabReserve`, pinned above)', async () => {
     const { HomeScreen } = await import('../src/HomeScreen.tsx');

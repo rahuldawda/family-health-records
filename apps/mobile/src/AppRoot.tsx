@@ -746,13 +746,14 @@ export function AppRoot() {
 
   return (
     <>
-      {dropped && !locked && screen === 'home' ? <DroppedNote onDismiss={() => setDropped(false)} /> : null}
       {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }} /> : null}
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
       <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
         {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
         <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || (screen === 'family' && leaveFromSettings)) ? 'calm' : 'standard'}>{body}</ScaleProvider>
       </View>
+      {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
+      {dropped && !locked && screen === 'home' ? <DroppedNote onDismiss={() => setDropped(false)} /> : null}
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );
