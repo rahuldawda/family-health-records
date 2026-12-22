@@ -140,7 +140,7 @@ export function AppRoot() {
   const [report, setReport] = useState<{ id: string; from: 'reports' | 'home' | 'activity'; entry?: string } | null>(null);
   // True only between Back from a report and the list (or Activity) that it returns to: that is the one time the kept pages, scroll and focus are used.
   const [returning, setReturning] = useState(false);
-  useEffect(() => { if (returning && screen !== 'report' && screen !== 'reports' && screen !== 'home' && screen !== 'activity') setReturning(false); }, [screen, returning]);
+  useEffect(() => { if (returning && screen !== 'report' && screen !== 'reports' && screen !== 'home' && screen !== 'activity') setReturning(false); }, [screen, returning]); // eslint-disable-line react-hooks/set-state-in-effect
   const reportsRole = useFamilyRole(familyApi, accessToken, screen === 'reports');
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
