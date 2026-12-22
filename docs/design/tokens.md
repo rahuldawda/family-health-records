@@ -83,7 +83,7 @@ values change with the palette and mode.
 
 ### 2.2 Contrast
 
-Every text and boundary pair in all four sets is in Appendix A: 89 pairs x 4 sets = 356 checks, 0 fail.
+Every text and boundary pair in all four sets is in Appendix A: 89 pairs x 4 sets = 356 contrast checks and 16 same-pattern series checks, 0 fail.
 Re-run `node docs/design/tools/check-palettes.mjs` after any change. Disabled controls are exempt from WCAG
 contrast; a disabled control keeps its current opacity rule and ALWAYS has a visible reason line beneath it.
 
@@ -135,6 +135,16 @@ surface; container = pill background; onContainer = text on a pill. In code: `st
 onContainer, `type.bodySmall` weight 700, padding 4 x 12. It wraps; it is never truncated. It sits at the
 end of the value row, or on its own line when it does not fit.
 
+| Pill size | Icon | Word (weight 700) | Padding (top/bottom x sides) |
+|---|---|---|---|
+| Standard | 18 | type.bodySmall, 16 | 4 x 12 |
+| Calm | 24 | type.calm.bodySmall, 20 | 6 x 14 |
+| Doctor | 40 | type.doctor.label, 24 | 8 x 16 |
+
+**Source deleted** on a confirmed value is **one pill with both words**, in the range state's colours: range icon
+and word, then `link_off` and "Source deleted" ("High, Source deleted"; "No range on report, Source deleted"). It
+wraps inside the pill. Unverified stays its own pill, as before.
+
 Contrast: fg at least 4.5:1 on all three page surfaces and on its own pill; onContainer at least 8.5:1 on
 the pill (Appendix A).
 
@@ -152,7 +162,33 @@ second cue, 8 or more is the target.
 - Lowest without simulation: 13.0 (In range / Unverified, light), for the same reason acceptable: tick in a
   filled circle versus a question mark, and two different words.
 
+**High against `error`** is not separable by colour: 1.1 under deuteranopia in light (Appendix A.4), and no amber
+tried did much better. This is accepted on one rule: **`error` never appears inside a value row, pill, range line
+or chart**, and always comes with the error icon and words.
+
+Two more consequences: pill container fills are not a cue at all, and the Unverified foreground is close to
+`primary` for some colour-blind readers, so a status word in fg colour always has its icon and never looks like a
+link on its own.
+
+The icon and word are never dropped wherever a status appears (pill, list, tooltip, accessibility label, Doctor
+Mode, print), and the six icon shapes stay distinct.
+
 Full table in Appendix A. A review by a family member with colour-vision deficiency is still open (Q3).
+
+## 3.1 Changes from the approved mock-ups
+
+The owner approved direction C's layout and saw its colours and direction B's. These differ in the spec:
+
+| What | Mock-up | Now | Why |
+|---|---|---|---|
+| Low (both palettes, light) | Cool #3D4DA8 (indigo); Warm #1E5585 (blue) | #383DA5 | One Low colour in both palettes, so it means the same on two family phones. With the mock-up values, Low and In range were only 4.0 apart under tritanopia, below the floor of 6; now 8.8 |
+| In range (light) | Cool #256444; Warm #2F6238 | #1B7340 | Same reason |
+| High (light) | Cool #8C4600; Warm #8A4300 | #A04A00 | Tuned with the other five so every status pair clears 6 (High / In range 7.0, High / Unverified 10.6 at the lowest) |
+| Warm status colours | B's own | the shared set, as above | Status never changes with the palette |
+| Warm chart series 1 | #6A3D85 | #55306B | Series 1 is the palette's accent, so a one-test chart matches the buttons; #55306B is Warm's accent |
+| Unverified, Source deleted, No range | not shown, or draft | tuned as a set | Same check |
+
+Pills look slightly different for these reasons; layout, neutrals and accents are as approved.
 
 ## 4. Chart tokens (REQ-015, REQ-032)
 
@@ -170,18 +206,19 @@ matches the app. Series 2 to 8 are the same in both palettes. The default chart 
 | color.chartSeries2 | #963A00 | #FEA902 | #963A00 | #FEA902 |
 | color.chartSeries3 | #C15B97 | #E04D74 | #C15B97 | #E04D74 |
 | color.chartSeries4 | #476BE3 | #4A80F4 | #476BE3 | #4A80F4 |
-| color.chartSeries5 | #6A5A00 | #E6D84A | #6A5A00 | #E6D84A |
-| color.chartSeries6 | #C62828 | #FF8A80 | #C62828 | #FF8A80 |
-| color.chartSeries7 | #5B5FC7 | #A9ADFF | #5B5FC7 | #A9ADFF |
-| color.chartSeries8 | #3E3E3E | #D0D0D0 | #3E3E3E | #D0D0D0 |
+| color.chartSeries5 | #7E7527 | #AD7D1A | #7E7527 | #AD7D1A |
+| color.chartSeries6 | #8C3EB7 | #9899A6 | #8C3EB7 | #9899A6 |
+| color.chartSeries7 | #542507 | #F5EDE4 | #542507 | #F5EDE4 |
+| color.chartSeries8 | #1B294D | #B1E871 | #1B294D | #B1E871 |
 
 Each is at least 3:1 on every page surface and on the range band (Appendix A). Text is never set in a series
 colour; direct labels use `onSurface` with a small swatch. A series line or point is not a control colour: the
 chart carries no other accent-coloured text, so series 1 is not read as a link.
 
-CVD result for series 1 to 4 (all pairs, four sets): lowest 10.1 (series 1 / 3, Cool light, protanopia), all
-others higher, which meets the target of 8. Series 5 to 8 are unchanged values and were NOT re-run; they
-appear only when a person adds more than four tests. So colour never identifies a series alone:
+Colour-blind rule: series n and series n + 4 are drawn with the same line pattern, so those four pairs must be at
+least 8 apart in every simulation; the script fails otherwise. Result: 12.6 or more in all four sets. Series 1
+to 4: lowest 10.1. Across all eight, some pairs with DIFFERENT patterns are closer (lowest 7.0 in light, 7.4 in
+dark); the pattern separates those. So colour never identifies a series alone:
 1. A direct label at the end of each line (series name in `onSurface`, with a swatch). No legend-only identification.
 2. A line pattern per series: series1 solid, series2 dashed (8 dp dash, 4 dp gap), series3 dotted
    (2 dp dash, 4 dp gap), series4 dash-dot; series 5 to 8 repeat solid, dashed, dotted, dash-dot.
@@ -222,37 +259,54 @@ text summary sits above the chart, e.g. "LDL: 6 results, latest 142 mg/dL, High"
 
 ### 4.3 Range line (new)
 
-A small horizontal picture of one value against **that report's own range**. It adds no advice and nothing
-the text does not already say.
+A small picture of one value against **that report's own range**. It says which side of the range the value is
+on, never how far. It adds no advice and nothing the text does not already say. Clinical sign-off: given on
+22 Dec 2026 with the four rules marked (C1) to (C4) below (relayed by the team lead).
 
-Where: Home value rows, TR-1 test rows, VR-2 "Read as" block, DF-3 value rows. Not in Doctor Mode, print,
-the emergency card or the TR-2 chart (the chart already shows the range).
+Where: Home value rows, TR-1 test rows, VR-2 "Read as" block, DF-3 value rows. Not in Doctor Mode, print, the
+emergency card, the upload review (v1) or the TR-2 chart (the chart already shows the range).
 
 | Part | Standard | Calm | Colour |
 |---|---|---|---|
 | Height of the whole line | 24 | 32 | |
-| Track | 2 dp, full width of the row | 3 dp | outline |
-| Range segment | 12 dp high, 1.5 dp edge | 16 dp, 2 dp | chartBandFill, edge outline |
-| Marker | 16 to 20 dp: circle in range, triangle up High, triangle down Low | 24 dp | status fg, 2 dp ring of surfaceContainer |
-| Unverified | same shape, hollow (2.5 dp outline) | | status fg on surfaceContainer |
+| Track | 2 dp, full width of the row | 3 dp | outline, always (C4) |
+| Range segment | 12 dp high, 1.5 dp edge | 16 dp, 2 dp | chartBandFill with outline edge, always (C4) |
+| Marker (width) | 20 dp: circle in range, triangle up High, triangle down Low | 24 dp | status fg with a 2 dp surfaceContainer ring |
 
-Position rule (one pure function in `packages/core`, used by both apps; the input is the printed value and range):
-- Both limits, low < high: the axis runs from `low - w` to `high + w`, where `w = high - low`. If the value is
-  outside that, the axis is extended on that side to the value plus `0.1 w`. Position is linear.
-- Upper limit only ("Under 200"): let `s = max(0.5 x |high|, 1.25 x |value - high|)`. The axis runs from
-  `high - 2s` to `high + s`. The range segment starts at the left end with NO left edge (open).
-- Lower limit only ("Above 40"): mirrored: axis `low - s` to `low + 2s`, segment open on the right.
-- A value exactly on a limit is drawn inside the segment.
+- **(C4)** Track and segment are neutral. Status colour is on the marker only. No coloured zones.
+- Unverified: the shape and colour of its range state, drawn hollow (2.5 dp outline).
+- Source deleted: drawn as its range state, with no badge; the row's pill carries the words.
 
-Draw **no line at all** (the text "Range on report" or "No range on report" still shows) when: there is no
-printed range; the value or a limit is not a plain number (for example "<0.5" or "Positive"); the range has
-`low >= high`; the unit of the range differs from the unit of the value; the status is No range; or the status
-and the position disagree (a printed flag says High while the number lies inside the printed range, and the
-like). The picture must never contradict the word.
+**Positions** (one pure function in `packages/core`, used by both apps). `W` is the line's width, `m` the marker width.
+- Two limits, `low < high`: the segment is fixed, from `x = 40` to `x = W - 40`. Inside the range (limits
+  included) the marker is linear: `40 + (value - low) / (high - low) x (W - 80)`.
+- **(C1) Outside the range the marker has ONE fixed place** on that side: its centre `m / 2 + 4` beyond the
+  segment end (below `low`: `x = 40 - m/2 - 4`; above `high`: `x = W - 40 + m/2 + 4`). Just outside, far
+  outside and a unit slip all look the same. The picture never says how far.
+- Upper limit only ("Under 200"): the limit is at `x = W - 40`; the segment runs from the left end with NO left
+  edge. At or below the limit: `x = (W - 40) - (limit - value) / |limit| x (W - 40 - m/2)`, not less than `m/2`.
+  Above: the fixed place beyond the limit.
+- Lower limit only ("Above 40"): mirrored. The limit is at `x = 40`, segment open on the right. At or above:
+  `x = 40 + (value - limit) / |limit| x (W - 40 - m/2)`, not more than `W - m/2`. Below: the fixed place.
 
-Accessibility: hidden from screen readers (the row label already reads value, status and range). Not
-touchable: the row is the target. It is fixed in height and does not scale with font size; it mirrors for
-right-to-left layouts only if the app ever adds one.
+Draw **no line** (the words "Range on report ..." or "No range on report" still show) when any of these holds:
+- **(C2)** the report row does not have exactly one printed range: none, or several (tiers such as Desirable,
+  Borderline, High; ranges by sex or age);
+- the value or a limit is not a plain number ("<0.5", "Positive");
+- two limits with `low >= high`, or a single limit of 0;
+- **(C3)** value and range are not in the same unit. Both as printed, or both converted by the same rule; never
+  one of each, and a bound is never rounded;
+- the status is No range;
+- the status and the position disagree. The position is below (`value < low`), inside (limits included) or
+  above (`value > high`), and it must match Low, In range or High respectively.
+
+The picture must never contradict the word.
+
+Golden tests in `packages/core`, before C6: both limits and one limit; exactly on each limit; just outside and far
+outside giving the same x; each "no line" case above; unverified and source deleted.
+
+Accessibility: hidden from screen readers (the row label already reads value, status and range). Not touchable:
+the row is the target. Fixed height; it does not scale with font size.
 
 ## 5. Typography
 
@@ -383,6 +437,11 @@ on web, and keep the bottom action bar out of scrolling content on Android.
 - **Tab indicator**: the selected tab has a `primaryContainer` pill (`radius.full`) behind its icon, or behind
   the whole item in the Calm side rail, `onPrimaryContainer` icon, and a weight 700 label in `primary`.
   Unselected: `onSurfaceVariant`, weight 400. Shape and weight both show the selection, not colour alone.
+- **Control colours**: radio mark 24 (Calm 28): unselected a 2 dp `outline` ring; selected a 2 dp `primary`
+  ring with a 12 (Calm 14) `primary` dot. Chevron: `onSurfaceVariant`. The FAB "Add a report" is an extended
+  button, `primary` / `onPrimary`, `radius.lg`, 56 high (Calm 64), icon plus words, no shadow.
+- **Focus in a group**: rows are clipped by the rounded corners, so their focus ring is **inset** (3 px inside the
+  row edge).
 - **Buttons**: `radius.lg`. Filled, outlined (1.5 dp `outline`; VR-2 "No, change it" keeps its 2 dp `primary`
   border) and text, as in section 10.
 
@@ -640,45 +699,140 @@ Pill containers against the page are decorative and not listed.
 | statusUnverified / statusNoRange | dark | 15.3 | 14.7 | 15.8 | 10.8 |
 | statusSourceDeleted / statusNoRange | dark | 27.7 | 27.8 | 24.7 | 19.8 |
 
-### A.3 Series 1 to 4 distances
+### A.3 Series 1 to 8 distances
 
 | Pair | Set | Normal | Protan | Deutan | Tritan |
 | --- | --- | --- | --- | --- | --- |
 | chartSeries1 / chartSeries2 | cool light | 21.1 | 12.2 | 14.5 | 24.5 |
 | chartSeries1 / chartSeries3 | cool light | 27.4 | 10.1 | 18.3 | 27.9 |
 | chartSeries1 / chartSeries4 | cool light | 21.0 | 20.5 | 19.7 | 13.1 |
+| chartSeries1 / chartSeries5 | cool light | 17.8 | 14.8 | 18.2 | 15.5 |
+| chartSeries1 / chartSeries6 | cool light | 23.7 | 14.4 | 12.7 | 16.3 |
+| chartSeries1 / chartSeries7 | cool light | 19.0 | 19.3 | 14.4 | 21.2 |
+| chartSeries1 / chartSeries8 | cool light | 16.8 | 17.4 | 15.8 | 16.7 |
 | chartSeries2 / chartSeries3 | cool light | 20.0 | 21.0 | 18.4 | 14.6 |
 | chartSeries2 / chartSeries4 | cool light | 31.6 | 32.1 | 29.8 | 28.4 |
+| chartSeries2 / chartSeries5 | cool light | 14.7 | 14.1 | 7.9 | 15.6 |
+| chartSeries2 / chartSeries6 | cool light | 24.4 | 25.7 | 23.7 | 12.6 |
+| chartSeries2 / chartSeries7 | cool light | 15.5 | 12.0 | 15.4 | 16.2 |
+| chartSeries2 / chartSeries8 | cool light | 26.5 | 18.4 | 26.3 | 28.7 |
 | chartSeries3 / chartSeries4 | cool light | 21.9 | 12.9 | 18.4 | 24.6 |
+| chartSeries3 / chartSeries5 | cool light | 21.9 | 16.3 | 13.1 | 13.0 |
+| chartSeries3 / chartSeries6 | cool light | 14.2 | 12.3 | 15.7 | 13.1 |
+| chartSeries3 / chartSeries7 | cool light | 31.7 | 29.4 | 29.8 | 29.3 |
+| chartSeries3 / chartSeries8 | cool light | 35.9 | 26.2 | 33.9 | 38.3 |
+| chartSeries4 / chartSeries5 | cool light | 28.3 | 28.5 | 28.5 | 13.8 |
+| chartSeries4 / chartSeries6 | cool light | 14.7 | 9.9 | 7.0 | 17.0 |
+| chartSeries4 / chartSeries7 | cool light | 35.1 | 38.2 | 33.7 | 31.5 |
+| chartSeries4 / chartSeries8 | cool light | 30.3 | 31.5 | 29.8 | 29.4 |
+| chartSeries5 / chartSeries6 | cool light | 28.1 | 26.5 | 23.5 | 7.5 |
+| chartSeries5 / chartSeries7 | cool light | 24.4 | 26.0 | 23.0 | 23.7 |
+| chartSeries5 / chartSeries8 | cool light | 31.3 | 29.9 | 32.4 | 28.5 |
+| chartSeries6 / chartSeries7 | cool light | 29.1 | 29.6 | 26.8 | 19.9 |
+| chartSeries6 / chartSeries8 | cool light | 27.6 | 21.8 | 23.9 | 25.9 |
+| chartSeries7 / chartSeries8 | cool light | 14.6 | 12.2 | 14.4 | 15.2 |
 | chartSeries1 / chartSeries2 | cool dark | 24.0 | 20.1 | 20.8 | 26.2 |
 | chartSeries1 / chartSeries3 | cool dark | 32.9 | 30.0 | 18.1 | 39.2 |
 | chartSeries1 / chartSeries4 | cool dark | 24.6 | 24.9 | 25.5 | 17.7 |
+| chartSeries1 / chartSeries5 | cool dark | 26.6 | 29.0 | 23.7 | 29.0 |
+| chartSeries1 / chartSeries6 | cool dark | 15.4 | 15.7 | 12.1 | 17.2 |
+| chartSeries1 / chartSeries7 | cool dark | 17.5 | 10.8 | 15.8 | 20.6 |
+| chartSeries1 / chartSeries8 | cool dark | 16.9 | 16.5 | 17.2 | 10.9 |
 | chartSeries2 / chartSeries3 | cool dark | 25.4 | 26.3 | 21.0 | 16.9 |
 | chartSeries2 / chartSeries4 | cool dark | 39.3 | 34.1 | 41.2 | 28.0 |
+| chartSeries2 / chartSeries5 | cool dark | 18.4 | 16.1 | 18.6 | 15.4 |
+| chartSeries2 / chartSeries6 | cool dark | 21.8 | 18.5 | 22.4 | 16.5 |
+| chartSeries2 / chartSeries7 | cool dark | 21.7 | 24.2 | 20.6 | 20.9 |
+| chartSeries2 / chartSeries8 | cool dark | 17.1 | 13.7 | 7.9 | 19.8 |
 | chartSeries3 / chartSeries4 | cool dark | 29.1 | 19.9 | 23.9 | 33.0 |
+| chartSeries3 / chartSeries5 | cool dark | 18.6 | 14.0 | 8.1 | 12.5 |
+| chartSeries3 / chartSeries6 | cool dark | 19.2 | 14.4 | 7.4 | 23.4 |
+| chartSeries3 / chartSeries7 | cool dark | 36.5 | 40.2 | 31.0 | 37.7 |
+| chartSeries3 / chartSeries8 | cool dark | 38.3 | 37.1 | 24.2 | 35.6 |
+| chartSeries4 / chartSeries5 | cool dark | 30.4 | 30.0 | 31.2 | 20.8 |
+| chartSeries4 / chartSeries6 | cool dark | 17.7 | 16.3 | 19.7 | 11.5 |
+| chartSeries4 / chartSeries7 | cool dark | 38.2 | 35.1 | 40.8 | 34.1 |
+| chartSeries4 / chartSeries8 | cool dark | 39.9 | 38.9 | 41.0 | 25.0 |
+| chartSeries5 / chartSeries6 | cool dark | 15.3 | 17.1 | 15.0 | 12.2 |
+| chartSeries5 / chartSeries7 | cool dark | 34.5 | 37.1 | 33.8 | 33.5 |
+| chartSeries5 / chartSeries8 | cool dark | 27.5 | 29.4 | 24.2 | 28.2 |
+| chartSeries6 / chartSeries7 | cool dark | 26.6 | 26.0 | 26.8 | 26.6 |
+| chartSeries6 / chartSeries8 | cool dark | 25.4 | 25.2 | 23.1 | 19.0 |
+| chartSeries7 / chartSeries8 | cool dark | 17.3 | 13.9 | 12.9 | 10.3 |
 | chartSeries1 / chartSeries2 | warm light | 19.6 | 17.5 | 20.2 | 16.6 |
 | chartSeries1 / chartSeries3 | warm light | 24.7 | 19.5 | 24.5 | 26.0 |
 | chartSeries1 / chartSeries4 | warm light | 22.8 | 24.3 | 21.3 | 23.5 |
+| chartSeries1 / chartSeries5 | warm light | 26.1 | 26.1 | 24.9 | 18.0 |
+| chartSeries1 / chartSeries6 | warm light | 16.3 | 14.7 | 14.8 | 14.2 |
+| chartSeries1 / chartSeries7 | warm light | 15.0 | 16.2 | 14.5 | 8.6 |
+| chartSeries1 / chartSeries8 | warm light | 12.0 | 7.2 | 9.6 | 12.7 |
 | chartSeries2 / chartSeries3 | warm light | 20.0 | 21.0 | 18.4 | 14.6 |
 | chartSeries2 / chartSeries4 | warm light | 31.6 | 32.1 | 29.8 | 28.4 |
+| chartSeries2 / chartSeries5 | warm light | 14.7 | 14.1 | 7.9 | 15.6 |
+| chartSeries2 / chartSeries6 | warm light | 24.4 | 25.7 | 23.7 | 12.6 |
+| chartSeries2 / chartSeries7 | warm light | 15.5 | 12.0 | 15.4 | 16.2 |
+| chartSeries2 / chartSeries8 | warm light | 26.5 | 18.4 | 26.3 | 28.7 |
 | chartSeries3 / chartSeries4 | warm light | 21.9 | 12.9 | 18.4 | 24.6 |
+| chartSeries3 / chartSeries5 | warm light | 21.9 | 16.3 | 13.1 | 13.0 |
+| chartSeries3 / chartSeries6 | warm light | 14.2 | 12.3 | 15.7 | 13.1 |
+| chartSeries3 / chartSeries7 | warm light | 31.7 | 29.4 | 29.8 | 29.3 |
+| chartSeries3 / chartSeries8 | warm light | 35.9 | 26.2 | 33.9 | 38.3 |
+| chartSeries4 / chartSeries5 | warm light | 28.3 | 28.5 | 28.5 | 13.8 |
+| chartSeries4 / chartSeries6 | warm light | 14.7 | 9.9 | 7.0 | 17.0 |
+| chartSeries4 / chartSeries7 | warm light | 35.1 | 38.2 | 33.7 | 31.5 |
+| chartSeries4 / chartSeries8 | warm light | 30.3 | 31.5 | 29.8 | 29.4 |
+| chartSeries5 / chartSeries6 | warm light | 28.1 | 26.5 | 23.5 | 7.5 |
+| chartSeries5 / chartSeries7 | warm light | 24.4 | 26.0 | 23.0 | 23.7 |
+| chartSeries5 / chartSeries8 | warm light | 31.3 | 29.9 | 32.4 | 28.5 |
+| chartSeries6 / chartSeries7 | warm light | 29.1 | 29.6 | 26.8 | 19.9 |
+| chartSeries6 / chartSeries8 | warm light | 27.6 | 21.8 | 23.9 | 25.9 |
+| chartSeries7 / chartSeries8 | warm light | 14.6 | 12.2 | 14.4 | 15.2 |
 | chartSeries1 / chartSeries2 | warm dark | 22.7 | 23.4 | 22.5 | 11.4 |
 | chartSeries1 / chartSeries3 | warm dark | 24.7 | 27.5 | 20.6 | 26.9 |
 | chartSeries1 / chartSeries4 | warm dark | 24.7 | 19.5 | 26.0 | 23.5 |
+| chartSeries1 / chartSeries5 | warm dark | 27.5 | 29.3 | 26.2 | 21.1 |
+| chartSeries1 / chartSeries6 | warm dark | 15.5 | 13.5 | 14.3 | 14.4 |
+| chartSeries1 / chartSeries7 | warm dark | 15.6 | 15.8 | 14.9 | 12.9 |
+| chartSeries1 / chartSeries8 | warm dark | 24.9 | 22.0 | 18.3 | 9.7 |
 | chartSeries2 / chartSeries3 | warm dark | 25.4 | 26.3 | 21.0 | 16.9 |
 | chartSeries2 / chartSeries4 | warm dark | 39.3 | 34.1 | 41.2 | 28.0 |
+| chartSeries2 / chartSeries5 | warm dark | 18.4 | 16.1 | 18.6 | 15.4 |
+| chartSeries2 / chartSeries6 | warm dark | 21.8 | 18.5 | 22.4 | 16.5 |
+| chartSeries2 / chartSeries7 | warm dark | 21.7 | 24.2 | 20.6 | 20.9 |
+| chartSeries2 / chartSeries8 | warm dark | 17.1 | 13.7 | 7.9 | 19.8 |
 | chartSeries3 / chartSeries4 | warm dark | 29.1 | 19.9 | 23.9 | 33.0 |
+| chartSeries3 / chartSeries5 | warm dark | 18.6 | 14.0 | 8.1 | 12.5 |
+| chartSeries3 / chartSeries6 | warm dark | 19.2 | 14.4 | 7.4 | 23.4 |
+| chartSeries3 / chartSeries7 | warm dark | 36.5 | 40.2 | 31.0 | 37.7 |
+| chartSeries3 / chartSeries8 | warm dark | 38.3 | 37.1 | 24.2 | 35.6 |
+| chartSeries4 / chartSeries5 | warm dark | 30.4 | 30.0 | 31.2 | 20.8 |
+| chartSeries4 / chartSeries6 | warm dark | 17.7 | 16.3 | 19.7 | 11.5 |
+| chartSeries4 / chartSeries7 | warm dark | 38.2 | 35.1 | 40.8 | 34.1 |
+| chartSeries4 / chartSeries8 | warm dark | 39.9 | 38.9 | 41.0 | 25.0 |
+| chartSeries5 / chartSeries6 | warm dark | 15.3 | 17.1 | 15.0 | 12.2 |
+| chartSeries5 / chartSeries7 | warm dark | 34.5 | 37.1 | 33.8 | 33.5 |
+| chartSeries5 / chartSeries8 | warm dark | 27.5 | 29.4 | 24.2 | 28.2 |
+| chartSeries6 / chartSeries7 | warm dark | 26.6 | 26.0 | 26.8 | 26.6 |
+| chartSeries6 / chartSeries8 | warm dark | 25.4 | 25.2 | 23.1 | 19.0 |
+| chartSeries7 / chartSeries8 | warm dark | 17.3 | 13.9 | 12.9 | 10.3 |
 
-### A.4 Summary printed by the script
+### A.4 High against error
+
+| Pair | Mode | Normal | Protan | Deutan | Tritan |
+| --- | --- | --- | --- | --- | --- |
+| statusHigh / error | light | 7.4 | 5.4 | 1.1 | 5.3 |
+| statusHigh / error | dark | 15.6 | 18.4 | 14.8 | 14.9 |
+
+### A.5 Summary printed by the script
 
 ```
 cool light status: min distance normal 13.0, protan 7.2, deutan 7.0, tritan 7.1
 cool dark status: min distance normal 15.3, protan 8.9, deutan 9.1, tritan 6.2
 warm light status: min distance normal 13.0, protan 7.2, deutan 7.0, tritan 7.1
 warm dark status: min distance normal 15.3, protan 8.9, deutan 9.1, tritan 6.2
-cool light series 1-4: min distance normal 20.0, protan 10.1, deutan 14.5, tritan 13.1
-cool dark series 1-4: min distance normal 24.0, protan 19.9, deutan 18.1, tritan 16.9
-warm light series 1-4: min distance normal 19.6, protan 12.9, deutan 18.4, tritan 14.6
-warm dark series 1-4: min distance normal 22.7, protan 19.5, deutan 20.6, tritan 11.4
-89 pairs x 4 sets = 356 checks, 0 fail
+cool light series 1-8: min distance normal 14.2, protan 9.9, deutan 7.0, tritan 7.5
+cool dark series 1-8: min distance normal 15.3, protan 10.8, deutan 7.4, tritan 10.3
+warm light series 1-8: min distance normal 12.0, protan 7.2, deutan 7.0, tritan 7.5
+warm dark series 1-8: min distance normal 15.3, protan 13.5, deutan 7.4, tritan 9.7
+89 pairs x 4 sets = 356 contrast checks, plus 16 same-pattern series checks: 0 fail
 ```

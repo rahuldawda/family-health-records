@@ -45,10 +45,10 @@ export const palettes = {
       chartSeries2: '#963A00',
       chartSeries3: '#C15B97',
       chartSeries4: '#476BE3',
-      chartSeries5: '#6A5A00',
-      chartSeries6: '#C62828',
-      chartSeries7: '#5B5FC7',
-      chartSeries8: '#3E3E3E',
+      chartSeries5: '#7E7527',
+      chartSeries6: '#8C3EB7',
+      chartSeries7: '#542507',
+      chartSeries8: '#1B294D',
       chartBandFill: '#E3E9EC',
     },
     dark: {
@@ -93,10 +93,10 @@ export const palettes = {
       chartSeries2: '#FEA902',
       chartSeries3: '#E04D74',
       chartSeries4: '#4A80F4',
-      chartSeries5: '#E6D84A',
-      chartSeries6: '#FF8A80',
-      chartSeries7: '#A9ADFF',
-      chartSeries8: '#D0D0D0',
+      chartSeries5: '#AD7D1A',
+      chartSeries6: '#9899A6',
+      chartSeries7: '#F5EDE4',
+      chartSeries8: '#B1E871',
       chartBandFill: '#262B30',
     },
   },
@@ -143,10 +143,10 @@ export const palettes = {
       chartSeries2: '#963A00',
       chartSeries3: '#C15B97',
       chartSeries4: '#476BE3',
-      chartSeries5: '#6A5A00',
-      chartSeries6: '#C62828',
-      chartSeries7: '#5B5FC7',
-      chartSeries8: '#3E3E3E',
+      chartSeries5: '#7E7527',
+      chartSeries6: '#8C3EB7',
+      chartSeries7: '#542507',
+      chartSeries8: '#1B294D',
       chartBandFill: '#ECE7DC',
     },
     dark: {
@@ -191,10 +191,10 @@ export const palettes = {
       chartSeries2: '#FEA902',
       chartSeries3: '#E04D74',
       chartSeries4: '#4A80F4',
-      chartSeries5: '#E6D84A',
-      chartSeries6: '#FF8A80',
-      chartSeries7: '#A9ADFF',
-      chartSeries8: '#D0D0D0',
+      chartSeries5: '#AD7D1A',
+      chartSeries6: '#9899A6',
+      chartSeries7: '#F5EDE4',
+      chartSeries8: '#B1E871',
       chartBandFill: '#2D2925',
     },
   },
@@ -232,6 +232,11 @@ const PAIRS = [
 ];
 const SETS = ['cool', 'warm'].flatMap((p) => ['light', 'dark'].map((m) => [`${p} ${m}`, palettes[p][m]]));
 const fails = SETS.flatMap(([name, c]) => PAIRS.filter(([f, b, n]) => contrast(c[f], c[b]) < n).map(([f, b, n]) => `${name}: ${f} on ${b} ${contrast(c[f], c[b]).toFixed(2)} < ${n}`));
+// Series n and n + 4 have the same line pattern, so colour has to separate them: at least 8 in every simulation.
+for (const [name, c] of SETS) for (const n of [1, 2, 3, 4]) {
+  const d = Math.min(...['protan', 'deutan', 'tritan'].map((k) => dE(c[`chartSeries${n}`], c[`chartSeries${n + 4}`], k)));
+  if (d < 8) fails.push(`${name}: chartSeries${n} and chartSeries${n + 4} share a line pattern and are ${d.toFixed(1)} apart (< 8)`);
+}
 const row = (cells) => `| ${cells.join(' | ')} |`;
 const head = (cells) => `${row(cells)}\n${row(cells.map(() => '---'))}`;
 
@@ -246,13 +251,15 @@ if (process.argv.includes('--tables')) {
       out(row([`${keys[i]} / ${keys[j]}`, title === 'CVD-STATUS' ? name.split(' ')[1] : name, ...[undefined, 'protan', 'deutan', 'tritan'].map((k) => dE(c[keys[i]], c[keys[j]], k).toFixed(1))]));
   };
   cvd('CVD-STATUS', STATUS);
-  cvd('CVD-SERIES', ['chartSeries1', 'chartSeries2', 'chartSeries3', 'chartSeries4']);
+  cvd('CVD-SERIES', [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `chartSeries${n}`));
+  out('CVD-ERROR'); out(head(['Pair', 'Mode', 'Normal', 'Protan', 'Deutan', 'Tritan']));
+  for (const m of ['light', 'dark']) out(row(['statusHigh / error', m, ...[undefined, 'protan', 'deutan', 'tritan'].map((k) => dE(palettes.cool[m].statusHigh, palettes.cool[m].error, k).toFixed(1))]));
 }
-for (const [label, keys] of [['status', STATUS], ['series 1-4', ['chartSeries1', 'chartSeries2', 'chartSeries3', 'chartSeries4']]]) {
+for (const [label, keys] of [['status', STATUS], ['series 1-8', [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `chartSeries${n}`)]]) {
   for (const [name, c] of SETS) {
     const worst = (k) => Math.min(...keys.flatMap((a, i) => keys.slice(i + 1).map((b) => dE(c[a], c[b], k))));
     out(`${name} ${label}: min distance normal ${worst().toFixed(1)}, protan ${worst('protan').toFixed(1)}, deutan ${worst('deutan').toFixed(1)}, tritan ${worst('tritan').toFixed(1)}`);
   }
 }
-out(`${PAIRS.length} pairs x ${SETS.length} sets = ${PAIRS.length * SETS.length} checks, ${fails.length} fail`);
+out(`${PAIRS.length} pairs x ${SETS.length} sets = ${PAIRS.length * SETS.length} contrast checks, plus 16 same-pattern series checks: ${fails.length} fail`);
 if (fails.length) { out(fails.join('\n')); process.exitCode = 1; }

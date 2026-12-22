@@ -19,31 +19,43 @@ No behaviour, copy or focus order changes unless a row says so. Test IDs and str
 | 6 | Cards | Become groups: `radius.md`, no shadow | `.block`, `.leave-card`, `.ec-item`, `.look-card` | new `Group`; `LeaveScreen.tsx`, emergency views, `LookChoiceScreen.tsx` |
 | 7 | Settings and More | Outlined buttons become grouped rows; sign out stays a text button. Adds the Appearance row | `SettingsScreen.tsx`, `MoreScreen.tsx`, `.calm-settings` | `SettingsScreen.tsx`, `MoreScreen.tsx`, `LockSettings.tsx` |
 | 8 | Family and people lists | Grouped lists | `FamilyScreen.tsx`, `PeopleAndRolesScreen.tsx`, `OpenInvitesScreen.tsx`, `LeaveRequestsScreen.tsx`, `ActivityScreen.tsx`, `person/PersonSheet.tsx` | same names |
-| 9 | Status pill | tokens section 3 | `RangeStatus.tsx`, `.range-status`, `.range-chip`, `.chip` | `RangeStatus.tsx`, `kit.tsx` `Chip` |
+| 9 | Status pill | tokens section 3: three sizes; one pill for Source deleted | `RangeStatus.tsx`, `.range-status`, `.range-chip`, `.chip` | `RangeStatus.tsx`, `kit.tsx` `Chip` |
 | 10 | Tab indicator | Pill and weight (tokens 6.0) | `AppNav.tsx`, `.appnav-item`, `CalmShell.tsx`, `.calm-tab-link` | `kit.tsx` `TabBar`, `CalmShell.tsx`, `CalmIcons.tsx` colour |
 | 11 | Buttons and fields | `radius.lg` instead of the pill; outlined uses 1.5 dp `outline`. Heights unchanged | `.btn*`, `.field`, `.ec-input`, `.ec-select`, `.ec-button` | `kit.tsx` `Button`, `Field`; the Look row in `SettingsScreen.tsx` |
 | 12 | Banners, dialogs, sheets, snackbar | Colours, `radius.md`, sheets `radius.xl` top | `.banner`, `.dialog-card`, `.dialog-native`, `.snackbar` | `kit.tsx` `Banner`, `Sheet`, `Snackbar` |
 | 13 | Range line | New (tokens 4.3): `rangeLineLayout` in `packages/core` plus one view per app | new `RangeLine.tsx` | new `RangeLine.tsx` (`react-native-svg`, already a dependency) |
 | 14 | Value rows | Name, value, pill, range line, range text, change | Home `SummarySlot.tsx` (empty today), Trends, report values | `home/SummarySlot.tsx` (empty today), Trends, report values |
 | 15 | Trend and Values to check | `type.hero` value, chart in a group, colours; VR-2 layout | with S5-B7/B9 and S5-A11 screens | the same |
-| 16 | Appearance screen | New, CM-7 | new screen and route | new screen |
+| 16 | Appearance screen | CM-7: colour and mode groups plus the look choice; row renamed | `LookChoiceScreen.tsx` (Settings form), `/settings/look`, `SettingsScreen.tsx`, `RadioRows.tsx` | `LookChoiceScreen.tsx`, `SettingsScreen.tsx`, `kit.tsx` `RadioRow` |
+| 17 | Doctor Mode | Not built (v1.1). When built: Doctor pill size, `type.doctor.*`, colours from the provider; no range line | none now | none now |
+| 18 | Upload | Shared parts from C3 (dialog, rows, buttons); nothing else screen-specific. `UploadReview` shows no value pill or range line in v1 | `upload/UploadDialog.tsx`, `UploadPerson.tsx`, `UploadReview.tsx`, `UploadSaved.tsx`, `UploadRefused.tsx`, `UploadNotAllowed.tsx`, `pages/PageImage.tsx` (image itself untouched) | `DocumentUpdateApp.tsx`: shared parts only |
+| 19 | Emergency card | Cards become groups; large title; Show and Call buttons keep size | `emergency/EmergencyCardView.tsx`, `WhoseCard.tsx`, `EmergencyFlow.tsx`, `home/EmergencySlot.tsx`, `.ec-*` | the same names |
+| 20 | Before a look is chosen, and lock | Large title, buttons and fields from C3; Standard sizes; saved colours apply; nothing else | `SignInScreen`, `Invite*`, `ConsentFlowScreen`, `ChildConsentScreen`, `RecordAgreementScreen`, `disclaimer/`, `AboutYouScreen`, `PublicPages` | the same, plus `GateScreens`, `LockScreen` (CM-6) |
+| 21 | Settings sub-screens | Shared parts from C3; lists become groups (C4). Destructive buttons keep `error` | `ConsentSettings`, `ExportScreen`, `ExportPage`, `DeleteAccountScreen`, `DeletionPendingScreen`, `WithdrawConsentDialog`, `TransferOwnershipScreen` | the same, `WithdrawConsentScreen`, `LockSettings` (web has no app lock) |
+| 22 | Home parts | Show Doctor and person button take `radius.lg` and `primary`; FAB per tokens 6.0; ValuesToCheck row is a group; disclaimer colours only | `home/ShowDoctorSlot.tsx`, `person/PersonBar.tsx`, `home/ValuesToCheckSlot.tsx`, `DisclaimerFooter.tsx`, `home/AddReportFab.tsx` | the same names |
+| 23 | Shared web parts | Radio colours, dialog radius, snackbar, fields: C3 | `RadioRows.tsx`, `ModalDialog.tsx`, `Snackbar.tsx`, `DateFields.tsx`, `InviteLinkField.tsx` | covered by `kit.tsx` |
+| 24 | Crash screen | Must draw even if the appearance provider failed: Cool, following the device | `ErrorBoundary.tsx` | `ErrorBoundary.tsx`: read no context |
 
 The Doctor Mode, emergency card and print layouts do not change in structure; they pick up colours and font.
 Show Doctor keeps its size and place. QR (`.qr-svg`, `QrCode.tsx`) must stay dark on white in every set:
 check it.
 
-## 2. Suggested PRs (in order; the team lead decides)
+## 2. PRs, in this order
 
-| PR | Rows | Needs | Note |
-|---|---|---|---|
-| C1 | 1, 3 | | Colours and type change everywhere at once; no layout change |
-| C2 | 2, 16, and the row in 7 | C1 | The Appearance setting; includes native code |
-| C3 | 4, 5, 6, 11, 12 | C1 | Shared parts in `kit.tsx` and `styles.css` |
-| C4 | 7, 8 | C3 | Screen by screen |
-| C5 | 9, 10 | C1 | |
-| C6 | 13, 14, 15 | C3, C5, and the S5 screens merged | |
+**C1, C2, C3, C5, C4, C6.** One at a time, because `tokens.ts`, `styles.css`, `kit.tsx` and `SettingsScreen.tsx`
+have one writer each.
 
-One writer per shared file (`tokens.ts`, `styles.css`, `kit.tsx`): run C1, C3, C5 one after another.
+| Order | PR | Story | Rows | Writes the shared files |
+|---|---|---|---|---|
+| 1 | C1 | STORY-103 | 1, 3 | `tokens.ts`, `styles.css` |
+| 2 | C2 | STORY-102 | 2, 16 | `kit.tsx` (`useColors`), `SettingsScreen.tsx` (the Appearance row), `styles.css` |
+| 3 | C3 | STORY-104 | 4, 5, 6, 11, 12, 19, 20, 23 | `kit.tsx`, `styles.css` |
+| 4 | C5 | STORY-106 | 9, 10 | `kit.tsx`, `styles.css` |
+| 5 | C4 | STORY-105 | 7, 8, 21, 22. Restyles the Appearance row as a grouped row | `SettingsScreen.tsx`, `styles.css` |
+| 6 | C6 | STORY-107 | 13, 14, 15; needs the S5 value screens merged | new files |
+
+Rows 17, 18 and 24 need no PR of their own (24 goes with C2). C1 moves layout a little (title weight and size,
+`radius.md`, system font), so run `pnpm e2e:web` on it too.
 
 ## 3. Tests that may notice
 
@@ -51,6 +63,7 @@ From a search of the tests on 22 Dec 2026; QA confirms before each PR.
 
 | Watch | Why |
 |---|---|
+| **"How the app looks" (STORY-072 web, mobile, e2e web, Maestro; a STORY-073 e2e title)** | **These approved tests assert the old row name, so C2 needs amendments by QA before it can pass** |
 | `color.light.*`, `type.*` by name (STORY-090) | Safe while `color` stays Cool and names stay |
 | `--color-on-surface-variant`, `--type-*-size`, `--space-5`, `--space-7` (STORY-090 web) | Safe while names stay |
 | 56, 64, 72 heights; 18, 20, 22 sp; `.btn` and `.field` `min-height: 56px` (STORY-072, 073, 100, 101) | Sizes are unchanged; keep them |
