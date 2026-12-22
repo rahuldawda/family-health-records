@@ -788,7 +788,9 @@ test('SEC-A11-02 STORY-096 AC-3 a whole review leaves no value, raw text, marker
   const secrets = ROWS.flatMap((r) => [r.text, r.marker ?? '']).filter((s) => s.length > 3);
   for (const line of watcher.consoleLines()) { for (const s of secrets) expect(line).not.toContain(s); expect(line).not.toMatch(/X-Amz-|Signature=/i); }
   for (const u of watcher.requests()) {
-    for (const s of ['LDL', 'cholesterol', '142', 'mg/dL', 'Synthetic', w.ownerName]) expect(decodeURIComponent(u), u).not.toContain(s);
+    for (const s of ['LDL', 'cholesterol', 'mg/dL', 'Synthetic', w.ownerName]) expect(decodeURIComponent(u), new URL(u).origin).not.toContain(s);
+    // the number is looked for in our own API's addresses only: a signed storage address holds a random signature and object key that can contain any digits
+    if (new URL(u).origin === new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin) expect(decodeURIComponent(u), u).not.toContain('142');
   }
   const origins = new Set(watcher.requests().filter((u) => /^https?:/.test(u)).map((u) => new URL(u).origin));
   const allowed = new Set([new URL(page.url()).origin, new URL(process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321').origin]);
