@@ -30,21 +30,23 @@ function engine(): Promise<PdfJs> {
   return pdfjs;
 }
 
-async function drawPdf(bytes: Uint8Array, pageNo: number, width: number): Promise<Page> {
+type Pdf = Awaited<ReturnType<PdfJs['getDocument']>['promise']>;
+interface Doc { pdf: Pdf; destroy: () => Promise<void> }
+async function openPdf(bytes: Uint8Array): Promise<Doc> {
   const lib = await engine();
   const task = lib.getDocument({ data: bytes.slice(), ...PDFJS_DOCUMENT_OPTIONS });
-  const doc = await task.promise;
-  try {
-    const n = Math.min(Math.max(1, pageNo), doc.numPages);
-    const page = await doc.getPage(n);
-    const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: width / base.width });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-    await page.render({ canvas, viewport, ...PDFJS_RENDER_OPTIONS }).promise;
-    page.cleanup();
-    return { canvas, pageCount: doc.numPages };
-  } finally { await task.destroy(); }
+  return { pdf: await task.promise, destroy: () => task.destroy() };
+}
+async function drawPdfPage(doc: Pdf, pageNo: number, width: number): Promise<Page> {
+  const n = Math.min(Math.max(1, pageNo), doc.numPages);
+  const page = await doc.getPage(n);
+  const base = page.getViewport({ scale: 1 });
+  const viewport = page.getViewport({ scale: width / base.width });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+  await page.render({ canvas, viewport, ...PDFJS_RENDER_OPTIONS }).promise;
+  page.cleanup();
+  return { canvas, pageCount: doc.numPages };
 }
 
 async function drawImage(bytes: Uint8Array, width: number): Promise<Page> {
@@ -60,6 +62,7 @@ async function drawImage(bytes: Uint8Array, width: number): Promise<Page> {
 export function createPictures(api: ReviewApi, getToken: () => Promise<string | null>) {
   const files = new Map<string, Promise<Loaded>>();
   const pages = new Map<string, Promise<Page>>();
+  const docs = new Map<string, Promise<Doc>>(); // a report is parsed once per visit, not once per page
   let disposed = false;
 
   function file(documentId: string): Promise<Loaded> {
@@ -85,7 +88,12 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     if (p) return p;
     p = (async () => {
       const f = await file(documentId);
-      try { return isPdf(f.bytes) ? await drawPdf(f.bytes, pageNo, REVIEW_CONFIG.pageRenderWidth) : await drawImage(f.bytes, REVIEW_CONFIG.pageRenderWidth); } catch { throw new PictureError('failed'); }
+      try {
+        if (!isPdf(f.bytes)) return await drawImage(f.bytes, REVIEW_CONFIG.pageRenderWidth);
+        let d = docs.get(documentId);
+        if (!d) { d = openPdf(f.bytes); docs.set(documentId, d); }
+        return await drawPdfPage((await d).pdf, pageNo, REVIEW_CONFIG.pageRenderWidth);
+      } catch { docs.delete(documentId); throw new PictureError('failed'); }
     })();
     pages.set(key, p);
     p.catch(() => { if (pages.get(key) === p) pages.delete(key); });
@@ -125,6 +133,8 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       disposed = true;
       for (const p of pages.values()) void p.then((x) => { x.canvas.width = 0; }, () => undefined);
       pages.clear(); files.clear();
+      for (const d of docs.values()) void d.then((x) => x.destroy(), () => undefined);
+      docs.clear();
     },
   };
 }

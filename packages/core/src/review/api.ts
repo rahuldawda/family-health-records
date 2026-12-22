@@ -74,18 +74,22 @@ export function createReviewApi(o: BackendOptions) {
       return { ok: true, values, docs };
     },
 
-    /** The Home card's two numbers: values waiting and values checked, of live reports only. Ids and statuses only; the request names the person and the statuses, nothing else. */
+    /** The Home card's two numbers from `rpc/trends_counts` (POST: the person is in the body; counts only, no value leaves it): values waiting, and values that are checked or accepted by the app. */
     async counts(token: string, profileId: string): Promise<CountsResult> {
       if (!UUID.test(profileId)) return { ok: false, code: 'failed' };
-      const rows = await get(token, `lab_values?select=id,document_id,verification_status&profile_id=eq.${profileId}&verification_status=in.(pending,confirmed,rejected,auto_accepted)&document_id=not.is.null&order=id`);
-      if (typeof rows === 'string') return { ok: false, code: rows };
-      const ids = [...new Set(rows.map((r) => r.document_id).filter((d): d is string => typeof d === 'string' && UUID.test(d)))].slice(0, MAX_DOCS);
-      if (ids.length === 0) return { ok: true, waiting: 0, checked: 0 };
-      const docs = await liveDocs(token, ids, 'id');
-      if (typeof docs === 'string') return { ok: false, code: docs };
-      const live = new Set(docs.map((d) => d.id));
+      let res: Response;
+      try {
+        res = await doFetch(`${base}/rest/v1/rpc/trends_counts`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_profile: profileId }),
+          headers: { ...auth(token), 'content-type': 'application/json' },
+        });
+      } catch { return { ok: false, code: 'offline' }; }
+      let json: unknown = null;
+      try { json = await res.json(); } catch { /* an empty body */ }
+      if (!res.ok || !Array.isArray(json)) return { ok: false, code: 'failed' };
+      const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
       let waiting = 0; let checked = 0;
-      for (const r of rows) { if (!live.has(r.document_id)) continue; if (r.verification_status === 'pending') waiting++; else checked++; }
+      for (const r of json) if (isRecord(r)) { waiting += n(r.pending_count); checked += n(r.confirmed_count) + n(r.unverified_count); }
       return { ok: true, waiting, checked };
     },
 
