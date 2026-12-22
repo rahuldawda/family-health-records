@@ -6,12 +6,14 @@
 //   node e2e/support/seed-s5b.ts seed-emergency-alone          the owner alone, with a card (the single-card rule). WHO is owner.
 //   node e2e/support/seed-s5b.ts seed-emergency-standard       owner, sister (member, card), brother (caregiver, card), Standard look. Prints PERSON_ID (sister's profile). WHO is brother.
 //   node e2e/support/seed-s5b.ts seed-emergency-calm           as -standard, and brother chose the Calm look.
+//   node e2e/support/seed-s5b.ts seed-summary / seed-summary-calm   S5-B8: owner (WHO owner, Standard or Calm look) whose own person holds the summary data, and the managed adult "Mani Many" (seven out of range, eight latest); prints OUT_CODE ... (see runSummary).
 //   node e2e/support/seed-s5b.ts seed-emergency-two-accounts   two families of one: the owner (card names a contact) and sister (her own family, own card). Prints WHO_A, NAME_A, WHO_B.
 import { pathToFileURL } from 'node:url';
 import { IDS, FAMILY, TEXT_VERSIONS, psqlDb, resetSql, seedFamilySql, type Db } from './seed.ts';
 process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have read the current disclaimer (resetSql in e2e/support/seed.ts); the functions int tests do not set this
 import { IDENTITIES } from './standin-oidc.ts';
 import { ownerFamily, ownerIdentitySql, publishManagedTextsSql, managedAdultSql, S3 } from './seed-slice3.ts';
+import { DATA, NAMES, NS, dataSql, expectedSummary } from '../web/support/summary-data.ts';
 
 interface Card { blood: string; allergy: string; contact?: { name: string; relationship: string; phone: string } }
 
@@ -49,6 +51,7 @@ const soloSisterSql = () => `
           jsonb_build_object('sub', '${IDENTITIES.sister!.sub}', 'email', '${IDENTITIES.sister!.email}', 'email_verified', true), 'google', now(), now(), now());`;
 
 export async function run(cmd: string, db: Db): Promise<void> {
+  if (cmd === 'seed-summary' || cmd === 'seed-summary-calm') return runSummary(cmd, db);
   if (cmd === 'seed-emergency-offline') {
     const f = await ownerFamily(db, true, 'caregiver');
     await db.exec(managedAdultSql(f.sister)); // "Raj Rao", managed by sister, S3.rajRao
@@ -86,6 +89,30 @@ export async function run(cmd: string, db: Db): Promise<void> {
   } else {
     throw new Error('usage: seed-s5b.ts seed-emergency-offline | seed-emergency-alone | seed-emergency-standard | seed-emergency-calm | seed-emergency-two-accounts');
   }
+}
+
+/** S5-B8 (STORY-028): the owner's own person holds the "main" summary data (out-of-range cards and latest results), and the managed adult "Mani Many" holds seven out-of-range and eight latest cards (both caps crossed). WHO is owner.
+ *  Prints NAME=value lines the flows read: OUT_CODE and OUT_VALUE (the first Out of range card of the owner), LATEST_CODE and LATEST_VALUE (the first Latest results card), BIG_CODE and BIG_VALUE (the card with the longest number),
+ *  MANY_NAME, MANY_OUT_TOTAL, MANY_LATEST_TOTAL, MANY_OUT_HIDDEN_CODE (the first out-of-range card behind "Show all"). Numbers come from core's build over the seeded rows (summary-data.ts), never typed here. */
+async function runSummary(cmd: string, db: Db): Promise<void> {
+  const f = await ownerFamily(db, true, 'member');
+  const many = '00000000-0000-0000-0000-0000000000d5';
+  await db.exec(`
+    insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship, approved_at, approved_by)
+    values ('${many}', '${IDS.group}', null, '${NAMES.many}', '1950-03-12', '${f.owner}', 'parent', null, null);
+    insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
+    values ('${f.owner}', '${many}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', now());
+    update public.accounts set ui_mode = '${cmd === 'seed-summary-calm' ? 'calm' : 'standard'}', ui_mode_chosen_at = now() where id = '${f.owner}';`);
+  await db.exec(dataSql(DATA.main(), { profile: IDS.ownerProfile, uploader: f.owner, ns: NS.main }));
+  await db.exec(dataSql(DATA.many(), { profile: many, uploader: f.owner, ns: NS.many }));
+  const main = expectedSummary(DATA.main(), NS.main);
+  const big = [...main.outAll, ...main.latestAll].reduce((a, c) => (c.valueText.length > a.valueText.length ? c : a));
+  const m = expectedSummary(DATA.many(), NS.many);
+  const lines = {
+    OUT_CODE: main.out[0]!.code, OUT_VALUE: main.out[0]!.valueText, LATEST_CODE: main.latest[0]!.code, LATEST_VALUE: main.latest[0]!.valueText, BIG_CODE: big.code, BIG_VALUE: big.valueText,
+    MANY_NAME: NAMES.many, MANY_OUT_TOTAL: String(m.outAll.length), MANY_LATEST_TOTAL: String(m.latestAll.length), MANY_OUT_HIDDEN_CODE: m.outAll[m.out.length]!.code, MANY_LATEST_HIDDEN_CODE: m.latestAll[m.latest.length]!.code,
+  };
+  for (const [k, v] of Object.entries(lines)) console.log(`${k}=${v}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
