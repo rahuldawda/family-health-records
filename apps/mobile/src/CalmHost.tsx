@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
+import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 // loaded only when the Trends tab opens: the chart's drawing library (react-native-svg) is not read for the other tabs
@@ -51,7 +52,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
         tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
         loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
       >
-        <Suspense fallback={null}><TrendsPage look="calm" choice={p.choice} token={getToken} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
+        <Suspense fallback={null}><TrendsPage look="calm" family={p.api} choice={p.choice} token={getToken} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
       </CalmShell>
     );
   }
@@ -60,7 +61,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
       tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
       loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
     >
-      <CalmTab tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
+      <CalmTab tab={p.tab} review={<ValuesToCheckSlot look="calm" choice={p.choice} token={p.token} online={p.online !== false} family={p.api} />} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
     </CalmShell>
   );
 }
