@@ -37,10 +37,10 @@ tags:
 - assertVisible:
     id: whose-close
     text: "Close"
-- assertVisible: "Bhanu Brother"
-- assertVisible: "Olive Owner"
-- assertVisible: "Sita Sister"
-- assertVisible: "Xavier Xtra"
+- assertVisible: "Bhanu Brother.*"
+- assertVisible: "Olive Owner.*"
+- assertVisible: "Sita Sister.*"
+- assertVisible: "Xavier Xtra.*"
 - assertNotVisible: "Other Family Canary"
 - assertVisible: "Selected"
 # Everyone is not offered on Home
@@ -60,7 +60,7 @@ tags:
     visible:
       id: whose-list
     timeout: 15000
-- tapOn: "Xavier Xtra"
+- tapOn: "Xavier Xtra.*"
 - assertNotVisible:
     id: whose-sheet
 - assertVisible:
@@ -87,8 +87,8 @@ tags:
 - extendedWaitUntil:
     visible: "Needs a connection"
     timeout: 20000
-- assertVisible: "Xavier Xtra"
-- tapOn: "Olive Owner"
+- assertVisible: "Xavier Xtra.*"
+- tapOn: "Olive Owner.*"
 - assertVisible:
     id: whose-sheet
 - assertVisible:
