@@ -18,7 +18,16 @@ tags:
 - tapOn: "fhr-photo-1.jpg"
 - tapOn: "fhr-photo-2.jpg"
 - tapOn: "fhr-photo-3.jpg"
-- tapOn: "Add"
+# the picker's confirm button: its label differs by mode, so a regex of the labels, retried until the app's page list is up
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "(Add|Open|Select|Done)"
+      - extendedWaitUntil:
+          visible:
+            id: upload-pages
+          timeout: 10000
 - extendedWaitUntil:
     visible:
       id: upload-pages
