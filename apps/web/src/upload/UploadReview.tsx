@@ -108,7 +108,7 @@ export function UploadReview(p: UploadReviewProps) {
 
   const personRow = (
     <div className="upload-person-row">
-      <p data-testid="upload-person-line">{t('upload.personLine', { name: who })}</p>
+      <p data-testid="upload-person-line" tabIndex={-1}>{t('upload.personLine', { name: who })}</p>
       {form ? <button type="button" className={calm ? 'btn btn-outlined upload-text-button upload-text-button--calm' : 'btn btn-outlined upload-text-button'} data-testid="upload-person-change" aria-label={t('upload.personChangeLabel')} onClick={() => open({ k: 'people', from: 'upload-person-change' })}>{t('upload.personChange')}</button> : null}
     </div>
   );
