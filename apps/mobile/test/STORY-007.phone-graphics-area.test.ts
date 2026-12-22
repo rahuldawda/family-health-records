@@ -28,13 +28,13 @@ async function harness(bytes: Uint8Array) {
 }
 
 describe('STORY-007 the phone removes the pages the web removes', () => {
-  it('STORY-007 fx18 under the E2E thresholds: the blank page and the text-only overview go, the values page and the cover stay, as on the web (the cover reads as both cover and blank once the area is measured, so it is left alone)', async () => {
+  it('STORY-007 fx18 under the E2E thresholds: the cover, the blank page and the text-only overview go and only the values page stays, as on the web', async () => {
     vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', '1'); vi.stubEnv('EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS', E2E);
     const h = await harness(FX18);
     const r = await h.ports.engines.optimise(FX18);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.removedPages).toBe(2);
-    expect(h.kept).toEqual([[1, 2]]);
+    if (r.ok) expect(r.removedPages).toBe(3);
+    expect(h.kept).toEqual([[2]]);
     expect(vi.mocked(graphicsAreaFractions)).toHaveBeenCalledTimes(1);
   });
 
