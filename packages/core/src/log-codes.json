@@ -1,5 +1,6 @@
 {
   "events": [
+    "chart_status_unknown",
     "link_received",
     "invite_preview",
     "supabase_env_missing",
@@ -32,7 +33,8 @@
     "db_selfcheck_random_accepted",
     "db_selfcheck_timeout",
     "db_selfcheck_done",
-    "upload_failed"
+    "upload_failed",
+    "disclaimer.ack"
   ],
   "errorCodes": [
     "ok",

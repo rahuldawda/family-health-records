@@ -109,6 +109,8 @@ export default defineConfig(({ mode, command }) => {
   for (const d of MUST_KEEP) if (!csp.includes(d)) throw new Error(`the content security policy lost ${d}`);
   return {
   plugins: [react(), cspMeta(csp), headersFile(csp), pdfjsData(), ...literalWorkerStarts()],
+  // The version the About screen shows is the one this build was made from (S5-B5): one source, the package's own version.
+  define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version as string) },
   build: { target: 'es2023', sourcemap: false },
   worker: { format: 'es' as const, plugins: () => literalWorkerStarts() },
   // Unit tests run in Vitest (node, no DOM); Playwright specs live in e2e/web and run via `pnpm e2e`.

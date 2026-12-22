@@ -44,7 +44,19 @@ export interface NormalisedValue {
   loinc: string | null; review: boolean; reason: string;
 }
 
-const PLAIN_NUMBER = /^-?(?:\d+\.?\d*|\.\d+)$/;
+/** "-?(digits[.digits*] | .digits)" by a linear scan (no regular expression, so no backtracking on long input). */
+export function isPlainNumber(s: string): boolean {
+  let i = s.charCodeAt(0) === 45 ? 1 : 0;
+  const isDigit = (c: number) => c >= 48 && c <= 57;
+  let before = 0;
+  while (i < s.length && isDigit(s.charCodeAt(i))) { i++; before++; }
+  if (i === s.length) return before > 0;
+  if (s.charCodeAt(i) !== 46) return false;
+  i++;
+  let after = 0;
+  while (i < s.length && isDigit(s.charCodeAt(i))) { i++; after++; }
+  return i === s.length && (before > 0 || after > 0);
+}
 /** "percent = a x unit + b" read from the entry's own text. */
 const FORMULA = /=\s*(\d+(?:\.\d+)?)\s*x\s*[^+-]+?\s*([+-])\s*(\d+(?:\.\d+)?)/;
 
@@ -68,7 +80,7 @@ export function normaliseValue(input: NormaliseInput): NormalisedValue {
   };
   if (!e) return { ...out, reason: 'unknown_marker' };
   const text = typeof value === 'string' ? value.trim() : '';
-  if (!PLAIN_NUMBER.test(text) || !Number.isFinite(Number(text))) {
+  if (!isPlainNumber(text) || !Number.isFinite(Number(text))) {
     // a graded or text result on a graded or text marker is kept as printed and is not a problem
     return e.value_type !== 'numeric' && text !== '' ? { ...out, review: false, reason: 'kept_as_printed' } : { ...out, reason: 'value_not_numeric' };
   }

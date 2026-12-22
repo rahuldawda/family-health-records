@@ -282,6 +282,29 @@ export function createFamilyApi(o: BackendOptions) {
       const r = await post('rest/v1/rpc/set_my_ui_mode', accessToken, { p_mode: mode });
       return r.ok;
     },
+    /** The account's two stored choices (RLS lets a person read only their own accounts row). Null when they could not be read. A missing or unreadable column is "no choice". */
+    async readPersonChoice(accessToken: string, accountId: string): Promise<{ person: string | null; reports: string | null; reportsEveryone: boolean } | null> {
+      const r = await get(`accounts?select=person_choice_profile_id,reports_choice_profile_id,reports_choice_everyone&id=eq.${encodeURIComponent(accountId)}`, accessToken);
+      const row = r.ok && Array.isArray(r.json) && isRecord(r.json[0]) ? r.json[0] : null;
+      if (!row) return null;
+      const id = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+      return { person: id(row.person_choice_profile_id), reports: id(row.reports_choice_profile_id), reportsEveryone: row.reports_choice_everyone === true };
+    },
+    /** `set_my_person_choice` (S5-B4): a single-person pick sets both stored choices and turns Everyone off; null clears both. `not_found` (P0001): the person cannot be chosen any more; anything else that failed is `failed` (offline, 42501, server). */
+    async setPersonChoice(accessToken: string, profileId: string | null): Promise<'saved' | 'not_found' | 'failed'> {
+      const r = await post('rest/v1/rpc/set_my_person_choice', accessToken, { p_profile: profileId });
+      return r.ok ? 'saved' : r.json?.code === 'P0001' || r.json?.message === 'not_found' ? 'not_found' : 'failed';
+    },
+    /** `set_my_reports_everyone` (S5-B4): changes the Reports choice only. */
+    async setReportsEveryone(accessToken: string, everyone: boolean): Promise<'saved' | 'not_found' | 'failed'> {
+      const r = await post('rest/v1/rpc/set_my_reports_everyone', accessToken, { p_everyone: everyone });
+      return r.ok ? 'saved' : r.json?.code === 'P0001' || r.json?.message === 'not_found' ? 'not_found' : 'failed';
+    },
+    /** `clear_my_unavailable_choices` (S5-B4): nulls the stored ids the caller can no longer choose; never changes Everyone. Best effort: false when it did not go through. */
+    async clearUnavailableChoices(accessToken: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/clear_my_unavailable_choices', accessToken, {});
+      return r.ok;
+    },
     /** `record_export` (SR-17, backend migration 20261221110000): logs the owner's family export. No parameters, returns void; 42501 means the caller is not an owner. Any failure is `false`, and the export is then refused. */
     async recordExport(accessToken: string): Promise<boolean> {
       const r = await post('rest/v1/rpc/record_export', accessToken, {});
@@ -315,6 +338,29 @@ export function createFamilyApi(o: BackendOptions) {
       if (r.status === 0) return { ok: false, code: 'offline' };
       const m = str(r.json.message);
       return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
+    },
+    /** The caller's own disclaimer acknowledgements (filtered on the caller's account id; RLS alone would also show an owner their members' rows): the text versions, and the time of the current one. Null when it could not be read (the step then shows, Decision 8). */
+    async myDisclaimerAcks(accessToken: string, accountId: string, currentVersion: string): Promise<{ versions: string[]; agreedAt: string | null } | null> {
+      // an owner can read every member's records (the owner policy), so the read names the caller: only the caller's own acknowledgement counts
+      const r = await get(`consent_records?select=account_id,text_version,granted_at&kind=eq.disclaimer&account_id=eq.${encodeURIComponent(accountId)}&order=granted_at.asc`, accessToken);
+      if (!r.ok || !Array.isArray(r.json)) return null;
+      const rows = r.json.filter(isRecord).filter((x) => x.account_id === accountId);
+      const mine = rows.find((x) => x.text_version === currentVersion);
+      return { versions: rows.map((x) => str(x.text_version)), agreedAt: mine && typeof mine.granted_at === 'string' ? mine.granted_at : null };
+    },
+    /** `record_my_disclaimer_ack(p_text_version)` (S5-B5; the server stamps its own time): `recorded` for true, `already` for false (a repeat), `version` for the refusal `disclaimer_version` (the wording changed), `offline` for no answer, `failed` for any other answer. The text is never put in an error. */
+    async recordDisclaimerAck(accessToken: string, textVersion: string): Promise<'recorded' | 'already' | 'version' | 'offline' | 'failed'> {
+      // the function returns a bare boolean, which `post` would drop, so this reads the body itself
+      try {
+        const res = await doFetch(`${base}/rest/v1/rpc/record_my_disclaimer_ack`, {
+          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_text_version: textVersion }),
+          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+        });
+        let json: unknown = null;
+        try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+        if (res.ok) return json === false ? 'already' : 'recorded';
+        return isRecord(json) && str(json.message) === 'disclaimer_version' ? 'version' : 'failed';
+      } catch { return 'offline'; }
     },
     /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, anything else `failed`. Nothing of the card is put in an error. */
     async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' }> {

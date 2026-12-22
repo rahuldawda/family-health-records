@@ -9,6 +9,7 @@
 //   node e2e/support/seed-s5b.ts seed-emergency-two-accounts   two families of one: the owner (card names a contact) and sister (her own family, own card). Prints WHO_A, NAME_A, WHO_B.
 import { pathToFileURL } from 'node:url';
 import { IDS, FAMILY, TEXT_VERSIONS, psqlDb, resetSql, seedFamilySql, type Db } from './seed.ts';
+process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have read the current disclaimer (resetSql in e2e/support/seed.ts); the functions int tests do not set this
 import { IDENTITIES } from './standin-oidc.ts';
 import { ownerFamily, ownerIdentitySql, publishManagedTextsSql, managedAdultSql, S3 } from './seed-slice3.ts';
 
