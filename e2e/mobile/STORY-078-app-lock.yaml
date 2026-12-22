@@ -18,6 +18,11 @@ tags:
 - assertVisible:
     id: home-title
 # turn app lock on in settings
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: settings-open
 - tapOn:
@@ -49,6 +54,11 @@ tags:
 - assertNotVisible:
     id: lock-screen
 # AC7: turning the lock off asks for authentication first; cancelling leaves it on
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: settings-open
 - tapOn:

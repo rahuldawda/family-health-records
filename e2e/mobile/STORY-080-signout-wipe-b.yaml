@@ -31,6 +31,11 @@ tags:
     visible:
       id: home-title
     timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: signout-button
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: signout-button
 - extendedWaitUntil:
