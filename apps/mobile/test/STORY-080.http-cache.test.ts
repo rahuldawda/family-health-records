@@ -20,10 +20,13 @@ describe('STORY-080 the OkHttp disk cache', () => {
     expect(() => purgeHttpCache(() => { throw new Error('module not found'); })).not.toThrow();
   });
 
-  it('STORY-080 the app purges the http-cache folder on the auth SIGNED_OUT event and in signOut() itself', () => {
+  it('STORY-080 the app purges the http-cache folder on the auth SIGNED_OUT event and in signOut() itself (the order among the other clean-up steps does not matter)', () => {
     const app = read('../src/AppRoot.tsx');
-    expect(app).toMatch(/event === 'SIGNED_OUT'\) \{ sweepEngineTemps\(\); purgeHttpCache\(\);/);
-    expect(app).toMatch(/await supabase\.auth\.signOut\(\{ scope: 'local' \}\);\s*sweepEngineTemps\(\);[^\n]*\n\s*purgeHttpCache\(\);/);
+    const handler = /if \(event === 'SIGNED_OUT'\) \{[^\n]*/.exec(app)?.[0] ?? '';
+    expect(handler).toContain('sweepEngineTemps();'); expect(handler).toContain('purgeHttpCache();');
+    const signOut = /async function signOut\(\) \{[\s\S]*?\n  \}/.exec(app)?.[0] ?? '';
+    expect(signOut).toContain("supabase.auth.signOut({ scope: 'local' })");
+    expect(signOut).toContain('purgeHttpCache();');
   });
 
   it('STORY-080 the app builds its network client with no disk cache: the factory uses RN\'s parameterless builder, never one that takes a context or a cache size', () => {
@@ -61,16 +64,29 @@ describe('STORY-080 the OkHttp disk cache', () => {
     expect(fn).toContain('image_cache'); expect(fn).toContain('image_manager_disk_cache'); expect(fn).toContain('http-cache');
   });
 
-  it('STORY-080 no source in apps/mobile/src or app/ shows a remote image or downloads a file with expo-file-system (so Fresco\'s image caches stay empty and nothing is saved to cache/)', () => {
+  // Fresco 3.7.0 (the version React Native 0.88.2 pins, gradle/libs.versions.toml:26; source read on 22 Dec 2026 at github.com/facebook/fresco, tag v3.7.0): ImageRequestBuilder.isDiskCacheEnabled()
+  // (imagepipeline/.../request/ImageRequestBuilder.java:363-367) is true only for a network URI (UriUtil.isNetworkUri) or a custom network scheme; ImageRequest.java:177-184 then adds DISK_READ and DISK_WRITE
+  // to the disabled caches, and DiskCacheWriteProducer.kt:56-58 writes only when DISK_WRITE is enabled. So a file:// picture never reaches image_cache or image_manager_disk_cache. React Native's own sources
+  // (ReactAndroid/.../views/image, modules/fresco) neither set a custom network scheme nor a disk-cache config. Hence an <Image> is allowed only for the validated private file; a remote URI is not.
+  it('STORY-080 the only <Image> is the page picture, shown from a validated private file:// address; no remote image, no expo-image, no download call', () => {
     const files: string[] = [];
     const walk = (dir: string) => { for (const n of readdirSync(dir)) { const f = join(dir, n); if (statSync(f).isDirectory()) walk(f); else if (/\.(ts|tsx)$/.test(n) && !n.endsWith('.generated.ts')) files.push(f); } };
     walk(new URL('../src', import.meta.url).pathname); walk(new URL('../app', import.meta.url).pathname);
     expect(files.length).toBeGreaterThan(20);
+    const allowed = new URL('../src/pages/PageImage.tsx', import.meta.url).pathname;
     for (const f of files) {
       const src = readFileSync(f, 'utf8');
-      expect(src, f).not.toMatch(/<(Image|ImageBackground)\b|from 'expo-image'|require\('expo-image'\)/);
+      if (f !== allowed) expect(src, f).not.toMatch(/<(Image|ImageBackground)\b/);
+      expect(src, f).not.toMatch(/from 'expo-image'|require\('expo-image'\)/);
       expect(src, f).not.toMatch(/uri\s*:\s*['"`]https?:/);
       expect(src, f).not.toMatch(/\bdownloadAsync\b|\bdownloadFileAsync\b|\bcreateDownloadResumable\b/);
     }
+    const page = readFileSync(allowed, 'utf8');
+    expect(page).toMatch(/const prefix = `file:\/\/\$\{privateDir\}\/`/); // isPrivateFile: file:// + the private folder only
+    expect(page).toMatch(/!isPrivateFile\(p\.uri, p\.privateDir\)/); // refused before any <Image> is drawn
+    expect(page.indexOf('isPrivateFile(p.uri')).toBeLessThan(page.indexOf('<Image'));
+    expect(page.match(/<Image\b/g)?.length).toBe(1);
+    expect(page).toContain('source={{ uri: p.uri }}');
+    expect(page).not.toMatch(/https?:/);
   });
 });
