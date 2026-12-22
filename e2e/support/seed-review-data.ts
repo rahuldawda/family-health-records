@@ -137,7 +137,7 @@ const DOUBTFUL = new Set([6, 7]);
 /** Routes each value as the upload would, with the SHIPPED floors (O1): ten are confident (confidence 1), two doubtful (confidence 0: positions 6 and 7, NEUT_PCT and LYMPH_PCT). Throws if the digital floor is not set (nothing could be auto-accepted: AC-8 cannot be proved). */
 export function routedFx22(): Array<{ v: Fx22Value; status: 'auto_accepted' | 'pending' }> {
   if (shippedThresholds.autoAccept.digital === null) throw new Error('STORY-013 AC-8 needs the O1 floor for digital reports in packages/core/src/extraction/thresholds.json (it is still unset)');
-  return fx22Values().map((v, i) => ({ v, status: routeValue({ origin: 'parser', source: 'digital', confidence: DOUBTFUL.has(i) ? 0 : 1, marker_code: v.marker_code, unit_recognised: true, plausible: true }, shippedThresholds).verification_status }));
+  return fx22Values().map((v, i) => ({ v, status: routeValue({ origin: 'parser', source: 'digital', confidence: DOUBTFUL.has(i) ? 0 : 1, marker_code: v.marker_code, unit_recognised: true, plausible: true, hold: null }, shippedThresholds).verification_status }));
 }
 export async function seedRouting(db: Db, o: { identity: string; profile: string }): Promise<{ docId: string; ids: Record<string, string>; waiting: number; accepted: number }> {
   const routed = routedFx22();
