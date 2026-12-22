@@ -4,6 +4,8 @@
 begin;
 select plan(36);
 \ir fixtures/rls_fixture.psql
+-- S5-A10 (P-M1): the server switch for auto_accepted values is off by default; this file tests the rest of the insert policy, so the service role turns it on
+update app.settings set auto_accept_enabled = true;
 
 create function pg_temp.docs(p_actor uuid, p_profile uuid, p_id uuid default gen_random_uuid(), p_status text default 'uploading') returns text language plpgsql as $$
 declare s text;
@@ -31,7 +33,7 @@ declare s text;
 begin
   perform pg_temp.act(p_actor);
   begin
-    execute format('insert into public.lab_values (profile_id, document_id, origin, verification_status, %s) values (%L, %L, %L, %L, %s)', p_extra_col, p_profile, p_doc, p_origin, p_status, p_extra_val);
+    execute format('insert into public.lab_values (profile_id, document_id, page_no, origin, verification_status, %s) values (%L, %L, 1, %L, %L, %s)', p_extra_col, p_profile, p_doc, p_origin, p_status, p_extra_val);
     s := 'ok';
   exception when others then get stacked diagnostics s = returned_sqlstate; end;
   reset role;
@@ -105,7 +107,7 @@ select is(pg_temp.msg($$insert into public.document_pages (document_id, page_no,
 reset role;
 select is(pg_temp.val(:'o', :'d1', :'px', 'parser', 'pending'), 'ok', 'M4 the 5,000th value of the hour is allowed');
 select pg_temp.act(:'o');
-select is(pg_temp.msg($$insert into public.lab_values (profile_id, document_id, raw_text) values ('00000000-0000-0000-0000-0000000000c7', '00000000-0000-0000-0000-0000000004d1', 'x')$$), 'rate_limited', 'M4 the 5,001st value answers rate_limited');
+select is(pg_temp.msg($$insert into public.lab_values (profile_id, document_id, page_no, raw_text) values ('00000000-0000-0000-0000-0000000000c7', '00000000-0000-0000-0000-0000000004d1', 1, 'x')$$), 'rate_limited', 'M4 the 5,001st value answers rate_limited');
 reset role;
 -- another account is not affected; the service role is not counted
 select is(pg_temp.docs(:'o', :'px'), 'ok', 'M4 allowed: another account''s documents are counted separately');

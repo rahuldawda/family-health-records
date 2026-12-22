@@ -1,0 +1,10 @@
+# S5-A10 edit and confirm acceptance (STORY-059 060 014 008 070 015)
+backend/supabase/tests/STORY-059_rls_edit.test.sql
+backend/supabase/tests/STORY-060_rls_confirm.test.sql
+backend/supabase/tests/STORY-014_confirm_values_rls.test.sql
+backend/supabase/tests/STORY-008_document_type_rls.test.sql
+backend/supabase/tests/STORY-070_edit_confirm_log.test.sql
+backend/supabase/tests/STORY-015_value_source_required.test.sql
+backend/supabase/tests/STORY-060_policy_combination.test.sql
+backend/supabase/tests/STORY-059_edit_hardening.test.sql
+backend/supabase/tests/fixtures/edit_confirm.psql
