@@ -7,7 +7,7 @@ import { extractValues } from '../../src/extraction/extract.ts';
 import { shippedThresholds } from '../../src/extraction/route.ts';
 import { goldenRuns, wilsonLower } from './harness.ts';
 
-const runs = () => goldenRuns((pages) => extractValues(pages));
+const runs = () => goldenRuns((pages) => extractValues(pages, { source: 'digital' }));
 
 describe('STORY-012 AC-6 confidence calibration on the golden run', () => {
   it('STORY-012 AC-6 with the shipped thresholds a value is auto-accepted exactly when it has a marker, no qualifier, no review reason and no dictionary hold, and scores at or above the digital floor; every other value is pending', async () => {

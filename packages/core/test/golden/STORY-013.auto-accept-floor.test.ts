@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { extractValues } from '../../src/extraction/extract.ts';
 import { goldenRuns, wilsonLower } from './harness.ts';
 
-const runs = () => goldenRuns((pages) => extractValues(pages));
+const runs = () => goldenRuns((pages) => extractValues(pages, { source: 'digital' }));
 
 describe('STORY-013 golden: the auto-accept floor on the digital fixtures', () => {
   it('STORY-013 AC-1 every auto_accepted value on the golden set is right in every field (marker, name, value, unit, range, flag): zero wrong', async () => {

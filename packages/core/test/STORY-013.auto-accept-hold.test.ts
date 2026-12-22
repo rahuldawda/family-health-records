@@ -8,7 +8,7 @@ import { markerDictionary } from '../src/markers/index.ts';
 import { cells, pageOf } from './helpers/page.ts';
 
 const open: Thresholds = { version: 'test', autoAccept: { digital: 0, 'embedded-ocr': null, ocr: null } }; // a floor of 0: only the holds and gates decide
-const one = (row: ReturnType<typeof cells>) => extractValues([pageOf([row])], { thresholds: open })[0]!;
+const one = (row: ReturnType<typeof cells>) => extractValues([pageOf([row])], { thresholds: open, source: 'digital' })[0]!;
 const clean = { marker_code: 'CHOL_TOTAL', unit_recognised: true, value_text: '212' };
 
 describe('STORY-013 the control: a clean marker with a unit is auto-accepted at a floor of 0, so each hold below is the hold and nothing else', () => {
@@ -105,7 +105,7 @@ describe('STORY-013 a fuzzy match is never auto-accepted', () => {
 
 describe('STORY-013 the hold beats the score and an unknown marker is held', () => {
   it('STORY-013 routing: a perfect score with a hold is pending; with no hold it is accepted; the gate holds a marker that is not in the dictionary', () => {
-    const base = { origin: 'parser', source: 'digital', confidence: 1, marker_code: 'CHOL_TOTAL', unit_recognised: true } as const;
+    const base = { origin: 'parser', source: 'digital', confidence: 1, marker_code: 'CHOL_TOTAL', unit_recognised: true, hold: null } as const;
     expect(routeValue({ ...base, hold: 'inequality' }, open).verification_status).toBe('pending');
     expect(routeValue({ ...base, hold: null }, open).verification_status).toBe('auto_accepted');
     expect(holdReason({ ...clean, marker_code: 'NOT_A_MARKER' })).not.toBeNull();

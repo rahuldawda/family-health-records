@@ -83,7 +83,8 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
 /** Values of every readable page, in reading order, and the numbers of the pages that could not be read. */
 export function parseDocument(pages: readonly PositionedText[], opts: ExtractOptions = {}): { values: ExtractedValue[]; unreadable: number[] } {
   const thresholds = opts.thresholds ?? shippedThresholds;
-  const source = opts.source ?? 'digital';
+  // no source named, or one that is not a known source: the strictest, which is never auto-accepted. A caller that read a born-digital text layer says so with source: 'digital'.
+  const source: Source = opts.source === 'digital' || opts.source === 'embedded-ocr' || opts.source === 'ocr' ? opts.source : 'ocr';
   const values: ExtractedValue[] = []; const unreadable: number[] = [];
   let state = emptyState();
   (Array.isArray(pages) ? pages : []).forEach((page, index) => {
