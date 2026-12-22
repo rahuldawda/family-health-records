@@ -86,6 +86,15 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   use `x-job-secret`; `ops-status` uses `x-watchdog-secret`. Shared code is in `functions/_shared/`.
 - `functions/tests/*.int.test.ts`: contract tests (protected), run by `pnpm --filter @fhr/backend test:int`.
 
+## Consent texts on a hosted database: `scripts/publish-consent-texts.ts`
+```
+SUPABASE_DB_URL=<admin connection> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/supabase/scripts/publish-consent-texts.ts            # dry run
+SUPABASE_DB_URL=<admin connection> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/supabase/scripts/publish-consent-texts.ts --apply    # publish
+```
+Publishes the versions in `packages/core/src/consent-versions.ts` (default kinds: `privacy_notice`, `family_visibility`, `disclaimer`; `--kinds managed_adult,parental` or
+`--kinds all` for the others). A text with a placeholder, a wrong hash, a catalogue that differs from the file, or uncommitted changes blocks the whole run and nothing is
+written. Insert only, one transaction, safe to run again. Same TLS rule as the bootstrap script. Owner steps: `docs/PROD_SETUP.md` step 13a.
+
 ## First family: `scripts/bootstrap-owner.ts`
 ```
 SUPABASE_DB_URL=<admin connection> WEB_ORIGIN=https://<web origin> [SUPABASE_DB_CA_FILE=<ca.pem>] \

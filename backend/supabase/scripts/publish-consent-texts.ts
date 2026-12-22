@@ -22,17 +22,16 @@ const die = (message: string, code = 1): never => {
   process.exit(code);
 };
 
-let apply = false;
-let kinds;
-try {
-  const { values } = parseArgs({ options: { apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, kinds: { type: 'string' } }, strict: true, allowPositionals: false });
-  if (values.apply && values['dry-run']) throw new Error('both');
-  apply = values.apply === true;
-  kinds = parseKinds(values.kinds);
-} catch (e) {
-  die(`${USAGE}${e instanceof Error && /^unknown kind|distinct/.test(e.message) ? `\n${e.message}` : ''}`, 2);
-  throw new Error('unreachable');
+function parseCli(): { apply: boolean; kinds: ReturnType<typeof parseKinds> } {
+  try {
+    const { values } = parseArgs({ options: { apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, kinds: { type: 'string' } }, strict: true, allowPositionals: false });
+    if (values.apply && values['dry-run']) throw new Error('--apply and --dry-run together');
+    return { apply: values.apply === true, kinds: parseKinds(values.kinds) };
+  } catch (e) {
+    return die(`${USAGE}${e instanceof Error && /^unknown kind|distinct/.test(e.message) ? `\n${e.message}` : ''}`, 2);
+  }
 }
+const { apply, kinds } = parseCli();
 
 const root = resolve(import.meta.dirname, '../../..');
 const isDirty = (paths: string[]): boolean => {
@@ -61,13 +60,13 @@ if (!process.env.SUPABASE_DB_URL) {
   process.exit(0);
 }
 
-let config;
-try {
-  config = connectionFrom(process.env, (p) => readFileSync(p, 'utf8'));
-} catch (e) {
-  die(e instanceof Error ? e.message : 'bad connection settings', 2);
-  throw new Error('unreachable');
-}
+const config = (() => {
+  try {
+    return connectionFrom(process.env, (p) => readFileSync(p, 'utf8'));
+  } catch (e) {
+    return die(e instanceof Error ? e.message : 'bad connection settings', 2);
+  }
+})();
 const { default: pg } = await import('pg');
 const client = new pg.Client(config);
 try {

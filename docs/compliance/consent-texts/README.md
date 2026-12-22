@@ -42,7 +42,7 @@ CI check (already written, `ops/test/STORY-091.release-texts.test.ts`): for ever
         h=$(sha256sum "$f" | cut -c1-8)
         git mv "$f" docs/compliance/consent-texts/privacy-$h.md
 
-3. Put the new string in `packages/core/src/consent-versions.ts` (`CONSENT_VERSIONS`) and add it to `consent_text_versions` in a new migration (do not remove the old row).
+3. Put the new string in `packages/core/src/consent-versions.ts` (`CONSENT_VERSIONS`) and publish it: on a hosted database the owner runs `node backend/supabase/scripts/publish-consent-texts.ts` (dry run) and then `--apply` (it checks hash, format, placeholders, catalogue equality and that the file is committed, then inserts idempotently); a migration is used only for a text that must exist on every database (the disclaimer did). Local and CI databases get versions from `backend/supabase/seed.sql`. Never remove an old row.
 4. Make the catalogue equal to the file.
 5. Once any person has agreed to a version, that file is never edited and never deleted. A change is a new file. While a version has no placeholder in it, an older one may stay in this folder.
 6. A version that still contains a placeholder (a bracketed OPEN marker) must never be published to `consent_text_versions` for real use. The release gate test fails on any such file in this folder, on purpose. Replace the draft file instead of keeping both.

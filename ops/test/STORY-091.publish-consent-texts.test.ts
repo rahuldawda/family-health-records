@@ -15,7 +15,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 /** A repository-shaped folder with one text per kind given in `texts` (label -> file body) and a matching catalogue. */
-function fixture(texts: Record<string, string>, catalogue: Record<string, string>, overrideVersions?: Record<string, string>): { root: string; versions: Record<string, string> } {
+function fixture(texts: Record<string, string>, catalogue: object, overrideVersions?: Record<string, string>): { root: string; versions: Record<string, string> } {
   const root = mkdtempSync(join(tmpdir(), 'fhr-consent-'));
   dirs.push(root);
   mkdirSync(join(root, 'packages/core/src'), { recursive: true });
@@ -117,7 +117,7 @@ describe('STORY-091 publish-consent-texts: this repository', () => {
     expect(by.disclaimer).toEqual([]);
     // Flip this expectation (to []) in the PR that fills in the owner's details. Until then the block is the intended outcome.
     const privacy = readFileSync(join(repo, `docs/compliance/consent-texts/${checks[0]!.version}.md`), 'utf8');
-    expect(by.privacy_notice.length > 0).toBe(/\[OPEN|owner to fill in/i.test(privacy));
+    expect((by.privacy_notice ?? []).length > 0).toBe(/\[OPEN|owner to fill in/i.test(privacy));
   });
 
   it('STORY-091 CLI dry run with no database: exits 1 and writes nothing while a chosen text is blocked, exits 0 for the clean ones', () => {

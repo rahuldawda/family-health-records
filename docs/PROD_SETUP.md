@@ -19,7 +19,7 @@ screen looks different, tell the team lead what you see.
 **Not built yet, so some steps cannot be completed today** (docs/CI.md "Not here yet", ADR-009):
 - There is **no web deploy workflow** and **no `release.yml`** in `.github/workflows/` (only `ci`, `deploy-backend`, `keep-alive`, `backup`, `restore-test`, `usage`, `purge`). Steps 6 and 10 say exactly what you can set up now and what waits.
 - The deletion confirmation email has **no sender implemented** (OD-012: only if a free sender is verified in slice 9). Step 12.
-- `consent_text_versions` is **empty on hosted** until the final consent texts are published; until then nobody can join, you included (`consent_missing`, backend/supabase/README.md). Step 13 is blocked on that and on the five consent decisions in docs/STATUS.md item 3.
+- `consent_text_versions` is **empty on hosted** until the final consent texts are published; until then nobody can join, you included (`consent_missing`, backend/supabase/README.md). Step 13a publishes them with `backend/supabase/scripts/publish-consent-texts.ts`, but the privacy text is blocked until you give the five details in docs/STATUS.md item 3.
 
 ## Order at a glance
 1 GitHub settings, 2 Supabase project, 3 Google sign-in, 4 function secrets, 5 deploy migrations and functions, 6 Cloudflare Pages (web), 7 R2 and B2 buckets, 8 GitHub variables and secrets, 9 keep-alive and backup jobs (with the watchdog), 10 Android signing key and release APK, 11 Android Developer Console, 12 deletion email, 13 first owner.
@@ -124,8 +124,22 @@ Read 22 Dec 2026 at https://developer.android.com/developer-verification/guides/
 - **You:** nothing now. If you want the email later, the team lead proposes a free sender; you would then create that account and its verified sending domain or address and add its key through `request_credential` or Supabase secrets, never in GitHub. Do not add a paid sender. Free sending limits and domain rules: check at the sender's official page when chosen.
 - **Check:** deleting a test account shows the date in the app. No email is expected.
 
-## 13. First owner (bootstrap)
-Blocked until the consent texts are published to hosted (`consent_text_versions` is empty; docs/STATUS.md item 3 lists the five decisions) and steps 2 to 7 are done.
+## 13. Publish the consent texts, then the first owner (bootstrap)
+Steps 2 to 7 must be done first. Without a published privacy notice and family-visibility text every join answers `consent_missing`, you included.
+
+### 13a. Fill in the five owner details, then publish the texts
+Status on 22 Dec 2026 (checked by `node backend/supabase/scripts/publish-consent-texts.ts`, which needs no database for the dry run):
+- `family-2f7d3c75` (family visibility) and `disclaimer-ca2e694a` (the disclaimer; its migration `20261222045000_slice5_disclaimer_ack.sql` already publishes it when step 5 runs): **ready**, no placeholder, catalogue equals file.
+- `privacy-bdd19ab8` (privacy notice): **blocked**. It still holds `[OPEN: owner to fill in ...]` placeholders (8 lines), and so does the matching catalogue text. README rule 6 in `docs/compliance/consent-texts/` forbids publishing a placeholder version, and the script refuses it. The five details only you can give: (1) grievance contact name and email, (2) Cloudflare R2 bucket region and whether it is in India, (3) Backblaze bucket region and whether it is in India, (4) how long a short proof of consent and of the deletion request is kept after deletion, (5) how people are told about policy changes (use the suggested wording only if the app really asks again).
+- `managed-985a8bdb` and `parental-2ce4c48d` (people without a phone, children): drafts with the same kind of placeholders, and the app has no catalogue keys for them yet. **Not needed to join.** Publish them later with `--kinds all` once they are filled in and the app uses them.
+- **You:** send the five answers to the team lead. The team lead has the compliance reviewer put them into the privacy file and the catalogue, rename the file to its new hash (`docs/compliance/consent-texts/README.md`, "How to change a text"), update `packages/core/src/consent-versions.ts` and merge that PR. Wording from a qualified Indian privacy lawyer is still recommended before anyone outside your relatives is invited (OD-009); this is compliance guidance, not legal advice.
+- **Then, on your own machine** (never CI), with the merged `main` checked out and Node 26. Use the same admin connection as in 13b:
+  1. Dry run (writes nothing): `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> node backend/supabase/scripts/publish-consent-texts.ts`
+  2. If it prints `ok` for all three texts and `would publish` for the ones not yet there, publish: `SUPABASE_DB_URL=... node backend/supabase/scripts/publish-consent-texts.ts --apply`
+  The script checks the hash, the file format, that no placeholder is left, that the English catalogue equals the file word for word, and that the file is committed; if any check fails it writes nothing. It only inserts (never updates or deletes), in one transaction, and a second run says `already published`. It never prints the connection string.
+- **Check:** the second run (dry run or `--apply`) prints `already published` for every text; in Supabase, Table Editor, `consent_text_versions` has a privacy_notice, family_visibility and disclaimer row. Once a person has agreed to a version its file is never edited (a change is a new version and a new publish).
+
+### 13b. First owner
 - **You:** on **your own machine** (never CI), with the repository checked out and Node 26:
   `SUPABASE_DB_URL=<admin connection, sslmode=verify-full> WEB_ORIGIN=https://<web origin> node backend/supabase/scripts/bootstrap-owner.ts --family-name "<family>" --display-name "<your name>"`
   The admin connection string is in Supabase, Connect (use the direct or session string and your database password; for a CA file, `SUPABASE_DB_CA_FILE`). It prints one line, the invite link. **That link is ownership of the family**: single-use, 7 days, treat it like a password; never paste it in an issue, PR, chat or log. Open it in a browser, read and tick the consent, sign in with the Google account you added as a test user. Then in the app: invite family members (QR or link); each joins with their own Google account.
@@ -147,6 +161,6 @@ Blocked until the consent texts are published to hosted (`consent_text_versions`
 - [ ] 10 release key made and stored offline; signed APK (pending slice 10)
 - [ ] 11 Developer Console `[optional]`
 - [ ] 12 deletion email: nothing to do
-- [ ] 13 consent texts published, then bootstrap the first owner
+- [ ] 13 five consent details given, texts published (13a), then bootstrap the first owner (13b)
 
-Questions for the team lead are the "not built" items: the web deploy command or workflow, `release.yml`, narrow B2 and R2 usage keys, the watchdog deploy command, consent text publishing.
+Questions for the team lead are the "not built" items: the web deploy command or workflow, `release.yml`, narrow B2 and R2 usage keys, the watchdog deploy command, consent text publishing (now `publish-consent-texts.ts`; waits on the five owner details).
