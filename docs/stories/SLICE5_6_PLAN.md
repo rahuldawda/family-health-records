@@ -6,6 +6,27 @@ Owner: requirements-analyst. Written 20 Dec 2026 from the team lead's brief, `do
 that already exist in STORY-xxx files. Where a story is ambiguous or two documents disagree, the question is listed below with the
 interpretations; the plan follows the recommendation only as a working assumption and says so.
 
+## v1 scope (22 Dec 2026)
+Owner decisions OD-026 to OD-028 in `docs/OWNER_DECISIONS.md` ("Decided 22 Dec 2026", with the owner's words): the team lead's proposal,
+agreed by the owner. No acceptance criterion changes; this section only says which release each PR ships in. PR rows below that ship
+later are marked **v1.1**.
+- **v1 (the MVP release):** every PR merged by 22 Dec 2026, plus the PRs in flight: S5-A7, S5-A8, S5-A9, S5-A11 "Values to check",
+  S5-B4 to S5-B9, and the auto-accept floors (OD-027). S5-A10 is merged (#102).
+- **Input in v1:** digital PDF reports only. Photos and scans are stored but not read.
+- **O1 closed (OD-027, option A):** values the app is confident about are auto-accepted, with floors set from the golden-run evidence
+  (DOCUMENT_PIPELINE 9.5) and only ever raised (OD-006); doubtful values still go to manual confirmation.
+- **O2 stays B (OD-028):** no recompression of scans.
+- **v1.1:** S5-B10 (the report page, "See on report"); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1
+  with the family; S6-A2 to S6-A6; S6-B1 and S6-B2 (Doctor Mode); S6-B3 to S6-B5 (search, filters, trash); slice 7 as already planned
+  ("Not placed by this plan", TL-2).
+- **Not changed here, for the team lead:** (1) the Order table's step 12 fallback for S5-A11 ("take S6-A3 first") now points at a v1.1
+  PR; (2) this scope does not say whether slices 9 and 10 (TRACEABILITY.md: the deletion email and tombstone replay; the release,
+  STORY-089 and STORY-067 AC10) are v1 or v1.1; (3) `docs/PRD.md` still lists every affected requirement under "MVP": REQ-001 (photos
+  and camera scan; its done-when is a paper report), REQ-002, REQ-003, REQ-004 (scan compression), REQ-006 (STORY-010 AC3, 4),
+  REQ-008 ("every value links to its page", STORY-015 AC2, 3), REQ-010, REQ-011, REQ-012, REQ-013, REQ-017, REQ-018, REQ-020, REQ-021,
+  REQ-030 (the cache beyond the emergency card), REQ-031 (the Trash screen); and `docs/stories/TRACEABILITY.md` still shows slices,
+  not releases.
+
 - **Track A, documents in:** upload, optimisation, text-layer reading, OCR, parser, suggestions, duplicates, review of values (REQ-001 to REQ-011).
 - **Track B, seeing the data:** trends, health summary, Reports and the document screen, Doctor Mode, the emergency card, search,
   filters, trash (REQ-012 to REQ-017, REQ-019, REQ-031, REQ-032, cross-cutting disclaimer and mg/dL).
@@ -19,7 +40,8 @@ interpretations; the plan follows the recommendation only as a working assumptio
   delivery order.
 - **Owner questions, proceeding on defaults the owner can override** (team lead, 20 Dec 2026):
   - O1: auto-accept stays off (null thresholds, everything to review) until the first golden run; then the team proposes floors with evidence.
-  - O2: B for now: no recompression of scans, page removal only.
+    **Closed 22 Dec 2026 (OD-027):** A, the owner approved auto-accept with floors set from the golden-run evidence.
+  - O2: B for now: no recompression of scans, page removal only. **Owner, 22 Dec 2026 (OD-028):** stays B.
   - O3: the team lead is asking the owner for the phone models; until then timings come from the CI emulator.
   - O4: A: leaving Doctor Mode always asks for the phone's screen lock, even with the app lock off.
   - O5: B: the printed flag, else the range printed on the same report, never another range; the clinical-data-specialist confirms.
@@ -103,13 +125,13 @@ feature branch is cut:
 | 10 | S5-A9 | S5-B6 (needs S5-A1) |
 | 11 | S5-A10 (needs S4-8) | S5-B7 |
 | 12 | S5-A11 (needs S5-A10, S5-B1, S5-B6, S5-B7; if one is not merged, take S6-A3 first) | S5-B8 |
-| 13 | S6-A1 | S5-B9 |
-| 14 | S6-A2 | S5-B10 (needs S5-A6, S5-A7, S5-A10) |
-| 15 | S6-A3 | S6-B1 |
-| 16 | S6-A4 | S6-B2 |
-| 17 | S6-A5 | S6-B3 |
-| 18 | S6-A6 | S6-B4 |
-| 19 | | S6-B5 |
+| 13 | S6-A1 (v1.1) | S5-B9 |
+| 14 | S6-A2 (v1.1) | S5-B10 (v1.1; needs S5-A6, S5-A7, S5-A10) |
+| 15 | S6-A3 (v1.1) | S6-B1 (v1.1) |
+| 16 | S6-A4 (v1.1) | S6-B2 (v1.1) |
+| 17 | S6-A5 (v1.1) | S6-B3 (v1.1) |
+| 18 | S6-A6 (v1.1) | S6-B4 (v1.1) |
+| 19 | | S6-B5 (v1.1) |
 
 A step starts when the PR before it in the same slot has merged or is approved and waiting on CI, and its "needs" have merged. A slot that
 would wait for the other track takes its next PR with no unmerged dependency instead; the step numbers are an order, not dates.
@@ -167,12 +189,12 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 ### Track A, slice 6
 | PR | Stories and criteria | Needs | Touches | Migration | Security at plan stage | Design sign-off before build | Blocked by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **S6-A1** Scans and photos: OCR (L) | STORY-006 AC2, 7; STORY-021 AC3; STORY-010 AC3, 4 | S5-A9, `chore/s6-deps-ocr` | `apps/web/src/engines/ocr/**` (Tesseract.js worker, WASM and language data served from our origin), `apps/mobile/modules/fhr-ocr/**` (ML Kit text recognition), `_headers`, golden scan files | none | **ADR-010 addendum**: self-hosted OCR files and CSP, bundled or Play-services ML Kit (DOCUMENT_PIPELINE Q8, compliance), OCR text upload (OD-005) | UP-6 "Getting ready" while reading, "OCR not ready" state, "no values read" | O2 (only the size saving) |
-| **S6-A2** Camera scan, several pages (M) | STORY-002 AC1-5 | S6-A1 | `apps/mobile/src/upload/scan/**`, `fhr-ocr` or a scanner module, `app.config.ts` | none | ML Kit Document Scanner through Play services; whether it needs the camera permission is UNVERIFIED; compliance for the data inventory | UP-3, UP-4 (the scanner's own screens, per the upload review), permission refused | O3 (timing only) |
-| **S6-A3** Share to the app (M) | STORY-003 AC1-7 | S5-A7 | `apps/mobile/app.config.ts` (intent filters), `app/+native-intent.ts` (share only), `apps/mobile/src/upload/share/**` | none | exported intent filters, validating shared URIs, locked and signed-out handling (AC6, 7) | UP-10 | none |
-| **S6-A4** Import many, resume after close (L) | STORY-004 AC1-6; STORY-005 AC1-6; STORY-009 AC5 | S6-A1 | `extraction/import-queue.ts`, `upload/import/**` (both apps), `functions/create-upload/**` (idempotency key) | `20261223020000`+: idempotency key for `create-upload` (STORY-005 AC3) | **migration draft**; the queue persisted on Android only, in app-private storage, wiped on sign-out (AC6); the web keeps nothing | UP-8 import many, the end summary, resume | none (A-Q5 settled in STORY-005 AC5: the web resumes with the tab open) |
-| **S6-A5** Handwritten prescriptions (S) | STORY-020 AC1, 2, 4, 5, 6 | S6-A1 | `extraction/handwriting.ts`, `upload/**` confirm step | none | none | the "Handwritten" label and its suggestion switch | none (AC3 waits for STORY-052, TL-2) |
-| **S6-A6** Gemini Nano suggestions (M) | STORY-019 AC1-8 | S5-A11 | `apps/mobile/modules/fhr-nano/**`, `extraction/nano.ts` | none | no network during processing (AC6), prompts stay on the device, the AICore model download in the data inventory (compliance) | the review label for AI suggestions (already in VR-2) | O3 (OD-018 phone for the real-device check) |
+| **S6-A1** Scans and photos: OCR (L) **v1.1** | STORY-006 AC2, 7; STORY-021 AC3; STORY-010 AC3, 4 | S5-A9, `chore/s6-deps-ocr` | `apps/web/src/engines/ocr/**` (Tesseract.js worker, WASM and language data served from our origin), `apps/mobile/modules/fhr-ocr/**` (ML Kit text recognition), `_headers`, golden scan files | none | **ADR-010 addendum**: self-hosted OCR files and CSP, bundled or Play-services ML Kit (DOCUMENT_PIPELINE Q8, compliance), OCR text upload (OD-005) | UP-6 "Getting ready" while reading, "OCR not ready" state, "no values read" | O2 (only the size saving) |
+| **S6-A2** Camera scan, several pages (M) **v1.1** | STORY-002 AC1-5 | S6-A1 | `apps/mobile/src/upload/scan/**`, `fhr-ocr` or a scanner module, `app.config.ts` | none | ML Kit Document Scanner through Play services; whether it needs the camera permission is UNVERIFIED; compliance for the data inventory | UP-3, UP-4 (the scanner's own screens, per the upload review), permission refused | O3 (timing only) |
+| **S6-A3** Share to the app (M) **v1.1** | STORY-003 AC1-7 | S5-A7 | `apps/mobile/app.config.ts` (intent filters), `app/+native-intent.ts` (share only), `apps/mobile/src/upload/share/**` | none | exported intent filters, validating shared URIs, locked and signed-out handling (AC6, 7) | UP-10 | none |
+| **S6-A4** Import many, resume after close (L) **v1.1** | STORY-004 AC1-6; STORY-005 AC1-6; STORY-009 AC5 | S6-A1 | `extraction/import-queue.ts`, `upload/import/**` (both apps), `functions/create-upload/**` (idempotency key) | `20261223020000`+: idempotency key for `create-upload` (STORY-005 AC3) | **migration draft**; the queue persisted on Android only, in app-private storage, wiped on sign-out (AC6); the web keeps nothing | UP-8 import many, the end summary, resume | none (A-Q5 settled in STORY-005 AC5: the web resumes with the tab open) |
+| **S6-A5** Handwritten prescriptions (S) **v1.1** | STORY-020 AC1, 2, 4, 5, 6 | S6-A1 | `extraction/handwriting.ts`, `upload/**` confirm step | none | none | the "Handwritten" label and its suggestion switch | none (AC3 waits for STORY-052, TL-2) |
+| **S6-A6** Gemini Nano suggestions (M) **v1.1** | STORY-019 AC1-8 | S5-A11 | `apps/mobile/modules/fhr-nano/**`, `extraction/nano.ts` | none | no network during processing (AC6), prompts stay on the device, the AICore model download in the data inventory (compliance) | the review label for AI suggestions (already in VR-2) | O3 (OD-018 phone for the real-device check) |
 
 ### Track B, slice 5
 | PR | Stories and criteria | Needs | Touches | Migration | Security at plan stage | Design sign-off before build | Blocked by |
@@ -186,19 +208,19 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 | **S5-B7** Trends (M-L) | STORY-026 AC4, 6, 8; STORY-027 AC1, 2; STORY-094 AC2; STORY-084 AC1, 3, 5 | S5-B6, S5-B4, S5-B1, `chore/s5-deps-chart` | `apps/*/src/trends/**`, Calm Trends tab, `trends.json` | none | **ADR-011 draft** (TL-12): licence, no network | TR-1 to TR-4 against OD-023, the series limit, mixed units (A-Q13 working interpretation A), Calm | TL-12 |
 | **S5-B8** Health summary (M) | STORY-028 AC1-7 | S5-B6, S5-B4 | `insights/summary.ts`, `apps/*/src/summary/**`, `SummarySlot` | none | none | the Home summary region in Standard and Calm; the summary value type token | the key-marker list (A-Q14, clinical-data-specialist, not owner) |
 | **S5-B9** Reports: timeline and the document screen (M) | STORY-025 AC1-6; STORY-057 AC6; STORY-071 AC3 | S5-B4 | `insights/timeline.ts`, `apps/*/src/reports/**` (DF-1 timeline, DF-3), `reports.json` | none (plain reads through RLS) | none | DF-1 (the full year-grouped list, paged), DF-3 "Added by", deleted-document entries in Activity | none |
-| **S5-B10** Report page and "See on report" (M) | STORY-015 AC2, 3; STORY-028 AC8; STORY-084 AC2; STORY-008 AC4; STORY-059 edit-controls tests | S5-B9, S5-A7, S5-A10 | `apps/*/src/reports/**` (DF-4, edit details), links from `trends/**` and `summary/**` | none | uses `sign-download` (logged `view`, STORY-070 AC2) | DF-4 with the highlighted row, "Bigger" and "Smaller"; edit details per role | none |
+| **S5-B10** Report page and "See on report" (M) **v1.1** | STORY-015 AC2, 3; STORY-028 AC8; STORY-084 AC2; STORY-008 AC4; STORY-059 edit-controls tests | S5-B9, S5-A7, S5-A10 | `apps/*/src/reports/**` (DF-4, edit details), links from `trends/**` and `summary/**` | none | uses `sign-download` (logged `view`, STORY-070 AC2) | DF-4 with the highlighted row, "Bigger" and "Smaller"; edit details per role | none |
 
 ### Track B, slice 6
 | PR | Stories and criteria | Needs | Touches | Migration | Security at plan stage | Design sign-off before build | Blocked by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **S6-B1** Doctor Mode (L) | STORY-029 AC1-6; STORY-030 AC1-8; STORY-073 AC2; STORY-070 AC3; STORY-084 AC4 (Doctor Mode part) | S5-B7, S5-B8, S5-B10 | `insights/doctor.ts`, `apps/*/src/doctor/**`, `ShowDoctorSlot`, Calm "Show Doctor", `doctor.json` | `20261223010000`+: the ids-only `view` entry when Doctor Mode opens | **migration draft**; one person only on every Doctor Mode screen | DM-1 to DM-3 against OD-023, DM-1 at 1.3x font (doctor-mode review, finding 3), system Back | none |
-| **S6-B2** Leaving Doctor Mode (S) | STORY-029 AC8-10; STORY-078 AC8-12 | S6-B1 | `apps/*/src/doctor/**`, `packages/core/src/app-lock.ts` only through its existing API | none | the OD-004 exit and the 10-minute idle on both platforms | exit copy | O4 |
-| **S6-B3** Search (M) | STORY-021 AC1, 2, 4-7; STORY-022 AC1-7 | S5-B9 | migration, `insights/search.ts`, `reports/**` search box | `20261223030000`+: search function (SECURITY INVOKER) and its index over `document_pages.text` | **migration draft**; whether `pg_trgm` is available on the free plan and the index size against 0.5 GB are UNVERIFIED and must be checked; search terms never logged (AC7) | DF-1 search, no results | none |
-| **S6-B4** Filters and chips (M) | STORY-023 AC1-10; STORY-024 AC1-5 | S6-B3 | migration (extends S6-B3's function), `insights/filters.ts`, `reports/**` | `20261223040000`+ | **migration draft** | DF-2 sheet, chips | O5 (AC4), TL-6 (AC9, 10) |
-| **S6-B5** Trash screen (M) | STORY-081 AC1-6; STORY-096 AC3 (trash flow) | S5-B9, S4-8 (TL-1) | `apps/*/src/trash/**`, the More row, `trash.json` | none (S4-8 owns the backend) | none new | **SC-1 Trash needs a full spec and review** (secondary-screens review: placement only) | TL-1 |
+| **S6-B1** Doctor Mode (L) **v1.1** | STORY-029 AC1-6; STORY-030 AC1-8; STORY-073 AC2; STORY-070 AC3; STORY-084 AC4 (Doctor Mode part) | S5-B7, S5-B8, S5-B10 | `insights/doctor.ts`, `apps/*/src/doctor/**`, `ShowDoctorSlot`, Calm "Show Doctor", `doctor.json` | `20261223010000`+: the ids-only `view` entry when Doctor Mode opens | **migration draft**; one person only on every Doctor Mode screen | DM-1 to DM-3 against OD-023, DM-1 at 1.3x font (doctor-mode review, finding 3), system Back | none |
+| **S6-B2** Leaving Doctor Mode (S) **v1.1** | STORY-029 AC8-10; STORY-078 AC8-12 | S6-B1 | `apps/*/src/doctor/**`, `packages/core/src/app-lock.ts` only through its existing API | none | the OD-004 exit and the 10-minute idle on both platforms | exit copy | O4 |
+| **S6-B3** Search (M) **v1.1** | STORY-021 AC1, 2, 4-7; STORY-022 AC1-7 | S5-B9 | migration, `insights/search.ts`, `reports/**` search box | `20261223030000`+: search function (SECURITY INVOKER) and its index over `document_pages.text` | **migration draft**; whether `pg_trgm` is available on the free plan and the index size against 0.5 GB are UNVERIFIED and must be checked; search terms never logged (AC7) | DF-1 search, no results | none |
+| **S6-B4** Filters and chips (M) **v1.1** | STORY-023 AC1-10; STORY-024 AC1-5 | S6-B3 | migration (extends S6-B3's function), `insights/filters.ts`, `reports/**` | `20261223040000`+ | **migration draft** | DF-2 sheet, chips | O5 (AC4), TL-6 (AC9, 10) |
+| **S6-B5** Trash screen (M) **v1.1** | STORY-081 AC1-6; STORY-096 AC3 (trash flow) | S5-B9, S4-8 (TL-1) | `apps/*/src/trash/**`, the More row, `trash.json` | none (S4-8 owns the backend) | none new | **SC-1 Trash needs a full spec and review** (secondary-screens review: placement only) | TL-1 |
 
 ## Not placed by this plan
-Proposed for slice 7 (TL-2): STORY-031, 032, 052, 053, 054, 055, 075, 076, 077, 079; STORY-080 AC1, 2, 4, 6; STORY-029 AC7; STORY-020 AC3;
+Proposed for slice 7 (TL-2; v1.1 per OD-026): STORY-031, 032, 052, 053, 054, 055, 075, 076, 077, 079; STORY-080 AC1, 2, 4, 6; STORY-029 AC7; STORY-020 AC3;
 STORY-083 AC5, 6; STORY-084 AC4 (visit summary part); STORY-096 AC3 for the export flow. Each new UI PR above still runs axe on its own routes
 and keeps 48 dp targets, as the slice 2 to 4 PRs do.
 
