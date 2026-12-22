@@ -18,7 +18,7 @@ insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256
   ('00000000-0000-0000-0000-0000000000d9', '00000000-0000-0000-0000-0000000000ca', '00000000-0000-0000-0000-0000000000a2', repeat('9', 64), repeat('8', 64), 'application/pdf', 1009);
 insert into public.document_pages (document_id, page_no)
   select id, 1 from public.documents;
-insert into public.lab_values (id, document_id, profile_id, raw_text)
-  select ('00000000-0000-0000-0000-0000000000e' || substr(id::text, 36, 1))::uuid, id, profile_id, 'Synthetic value' from public.documents;
+insert into public.lab_values (id, document_id, profile_id, page_no, raw_text)
+  select ('00000000-0000-0000-0000-0000000000e' || substr(id::text, 36, 1))::uuid, id, profile_id, 1, 'Synthetic value' from public.documents;
 -- the shared fixture promises an empty activity log; the document insert trigger (STORY-070 AC1) wrote entries for the rows above
 delete from public.activity_log;

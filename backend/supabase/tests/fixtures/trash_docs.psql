@@ -8,9 +8,9 @@ insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256
   ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', repeat('b', 64), repeat('1', 64), 'application/pdf', 1010),
   ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000a2', repeat('c', 64), repeat('2', 64), 'application/pdf', 1011);
 insert into public.document_pages (document_id, page_no) select id, 1 from public.documents where id in ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2');
-insert into public.lab_values (id, document_id, profile_id, raw_text) values
-  ('00000000-0000-0000-0000-000000000ef1', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', 'Synthetic value'),
-  ('00000000-0000-0000-0000-000000000ef2', '00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000c2', 'Synthetic value');
+insert into public.lab_values (id, document_id, profile_id, page_no, raw_text) values
+  ('00000000-0000-0000-0000-000000000ef1', '00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', 1, 'Synthetic value'),
+  ('00000000-0000-0000-0000-000000000ef2', '00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000c2', 1, 'Synthetic value');
 update public.documents set status = 'ready';
 delete from public.activity_log;
 
