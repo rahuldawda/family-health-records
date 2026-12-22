@@ -7,6 +7,7 @@
 import { joinThroughFlow, requireEnv } from '../../e2e/support/flow.ts';
 import { CONSENT_VERSIONS } from '../../packages/core/src/consent-versions.ts';
 import { IDS, countsSql, psqlDb, randomToken, resetSql, seedFamilySql, seedInviteSql } from '../../e2e/support/seed.ts';
+process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have read the current disclaimer (resetSql in e2e/support/seed.ts); the functions int tests do not set this
 
 const url = process.env.SUPABASE_DB_URL;
 if (!url) { console.error('SUPABASE_DB_URL is not set'); process.exit(2); }
@@ -51,7 +52,7 @@ if (cmd === 'seed') {
     (select count(*) from public.accounts a join auth.users u on u.id = a.id where u.email = '${arg}'),
     (select count(*) from public.profiles p join auth.users u on u.id = p.account_id where u.email = '${arg}'),
     (select count(*) from public.memberships m join auth.users u on u.id = m.account_id where u.email = '${arg}'),
-    (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}'),
+    (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}' and c.kind <> 'disclaimer'),
     (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}'
        and ((c.kind = 'privacy_notice' and c.text_version = '${CONSENT_VERSIONS.privacy_notice}') or (c.kind = 'family_visibility' and c.text_version = '${CONSENT_VERSIONS.family_visibility}')));`);
   const names = ['auth users', 'accounts', 'profiles', 'memberships', 'consent records', 'consent records of the right kind and text version'];

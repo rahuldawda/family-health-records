@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
-  type AuthPort, type Backend, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
+  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
@@ -29,6 +29,10 @@ import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind
 import { portFromReturn, type GoogleReturn, type Intent } from './google-redirect.ts';
 import { DeleteAccountPage, PolicyPage } from './PublicPages.tsx';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
+import { DisclaimerFooter } from './DisclaimerFooter.tsx';
+import { AboutScreen } from './disclaimer/index.ts';
+import { DisclaimerStep } from './disclaimer/index.ts';
+import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, reportIdOf, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
 import { ReportsTab } from './reports/ReportsTab.tsx';
@@ -41,6 +45,8 @@ export interface Services {
   /** STORY-087: the reads, signed links and file download of the data export. */
   exportSource: (scope: 'mine' | 'family') => ReturnType<typeof createExportSource>;
   manager: SessionManager;
+  /** S5-B5: the disclaimer step's check, queue and send (the rules are core's). */
+  disclaimer: DisclaimerAck;
   google: { forIntent(i: Intent): GooglePort };
   /** The invite token read from the address on load (already removed from the address bar), or null. */
   initialInviteToken: string | null;
@@ -50,6 +56,8 @@ export interface Services {
 }
 
 type Auth = 'loading' | 'in' | 'out' | 'again';
+/** The disclaimer step (S5-B5): not asked yet, being decided, due (with the state of its save), or settled. */
+type Disc = { k: 'idle' } | { k: 'checking' } | { k: 'needed'; status: 'idle' | 'saving' | 'failed' } | { k: 'done' };
 type Preview = { kind: 'loading' } | { kind: 'ok'; preview: InvitePreview } | { kind: 'failed' } | { kind: 'unusable' };
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 
@@ -103,6 +111,35 @@ export function App({ s }: { s: Services }) {
     })();
     return () => { live = false; };
   }, [auth, gateTry, s]);
+  // S5-B5 (STORY-090 AC2): after FS-1 and before Home, a person with no current acknowledgement meets "Please read". Anything the app cannot tell shows the step: it never skips and never blocks.
+  const [disc, setDisc] = useState<Disc>({ k: 'idle' });
+  const discRun = useRef(0);
+  useEffect(() => {
+    if (auth !== 'in') { discRun.current++; setDisc((d) => (d.k === 'idle' ? d : { k: 'idle' })); return; } // eslint-disable-line react-hooks/set-state-in-effect
+    if (gate.k !== 'ok' || disc.k !== 'idle') return;
+    const run = ++discRun.current;
+    setDisc({ k: 'checking' });
+    void (async () => {
+      const token = await s.manager.getAccessToken();
+      const me = token ? accountIdFromToken(token) : null;
+      const r = me ? await s.disclaimer.check(me) : { needed: true };
+      if (run === discRun.current) setDisc(r.needed ? { k: 'needed', status: 'idle' } : { k: 'done' });
+    })();
+  }, [auth, gate.k, disc.k, s]);
+  // A queued acknowledgement is sent when the connection returns.
+  useEffect(() => {
+    if (auth !== 'in' || !online) return;
+    void (async () => { const token = await s.manager.getAccessToken(); const me = token ? accountIdFromToken(token) : null; if (me) await s.disclaimer.flush(me); })();
+  }, [auth, online, s]);
+  async function understand() {
+    if (disc.k !== 'needed' || disc.status === 'saving') return;
+    const run = discRun.current;
+    setDisc({ k: 'needed', status: 'saving' });
+    const token = await s.manager.getAccessToken();
+    const me = token ? accountIdFromToken(token) : null;
+    const r = me ? await s.disclaimer.acknowledge(me) : 'failed';
+    if (run === discRun.current) setDisc(r === 'done' ? { k: 'done' } : { k: 'needed', status: 'failed' });
+  }
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setGate((g) => (g.k === 'form' ? { ...g, status: 'saving' } : g));
     const token = await s.manager.getAccessToken();
@@ -179,6 +216,13 @@ export function App({ s }: { s: Services }) {
   // Signed-in Home is its own history entry (push), so after sign-out Back lands on the sign-in screen at "/" and never leaves the app.
   const signedIn = useCallback(() => { setAuth('in'); navigate('/'); }, []);
 
+  const acknowledgeAfterJoin = useCallback(async () => {
+    try {
+      const token = await s.manager.getAccessToken();
+      const me = token ? accountIdFromToken(token) : null;
+      if (me) await s.disclaimer.acknowledge(me);
+    } catch { /* the step shows after joining if this did not go through */ }
+  }, [s]);
   const runJoin = useCallback(async (token: string, consent: ConsentResult, google: GooglePort) => {
     setJoinBusy(true); setJoinError(null);
     const r = await joinWithInvite({
@@ -189,11 +233,12 @@ export function App({ s }: { s: Services }) {
     });
     setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
-    if (st === 'joined') { setInvite(clearInvite); setConsentOpen(false); signedIn(); }
+    // The person has just read the same text in CN-4: it is recorded as their acknowledgement, queued like any other (S5-B5), before the gate looks.
+    if (st === 'joined') { await acknowledgeAfterJoin(); setInvite(clearInvite); setConsentOpen(false); signedIn(); }
     else if (st === 'member') { setProblem('member'); setAuth('in'); }
     else if (st === 'unknown' || st === 'used' || st === 'expired') setProblem(st);
     else if (st === 'offline' || st === 'failed') setJoinError(st);
-  }, [authPort, s, signedIn]);
+  }, [acknowledgeAfterJoin, authPort, s, signedIn]);
 
   // Boot: is there a session? Then, if the page came back from Google, finish what the person started.
   useEffect(() => {
@@ -344,6 +389,17 @@ export function App({ s }: { s: Services }) {
       />
     );
   }
+  const emergencyRoute = route === 'emergency' || route === 'emergencyPerson';
+  const emergencyScreen = () => {
+    const flow = <EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />;
+    return look.mode === 'calm' ? flow : <AppNav route={route} online={online}>{flow}</AppNav>;
+  };
+  // The emergency card is never behind the step (S5-B5 Decision 2): it opens from the step and from the check, and Back returns to the step.
+  if (disc.k !== 'done' && emergencyRoute) return <EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />; // no app navigation while the step is due
+  if (disc.k !== 'done') {
+    const status = disc.k !== 'needed' || look.status === 'loading' ? 'checking' : disc.status === 'saving' ? 'saving' : disc.status === 'failed' ? 'error' : 'ready';
+    return <DisclaimerStep status={status} look={look.mode} offline={!online} onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={() => navigate('/emergency')} />;
+  }
   // Waiting for the look is not a page: no `main` landmark until there is content, so a reader or a test that finds `main` finds the real screen.
   if (look.status === 'loading') return <div className="page"><p role="status"><Loading /></p></div>;
   if (look.needsSetup) {
@@ -357,12 +413,9 @@ export function App({ s }: { s: Services }) {
   }
   // Calm: the three-tab shell replaces the Standard frame (STORY-073). Reports and Trends have no Standard page yet, so Standard shows Home for them.
   // Calm has no More, Family or Activity: an address to one of them opens Calm Home. Settings stays reachable from the top bar.
-  const calmTab = route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'familyLeave' || route === 'report' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
+  const calmTab = route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'settingsAbout' || route === 'familyLeave' || route === 'report' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
-  if (route === 'emergency' || route === 'emergencyPerson') {
-    const flow = <EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />;
-    return look.mode === 'calm' ? flow : <AppNav route={route} online={online}>{flow}</AppNav>;
-  }
+  if (emergencyRoute) return emergencyScreen();
   const openEmergency = () => navigate('/emergency');
   // A report (DF-3) is a level-2 page: Calm has no frame around it, Standard keeps the bar with Reports current.
   if (route === 'report') {
@@ -380,12 +433,13 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'settings') return <SettingsScreen uiMode={look.mode} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} showLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner'} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} />;
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
+  if (route === 'settingsAbout') return <AboutPage s={s} look={look.mode} />;
   if (route === 'settingsDelete') {
     return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={(r) => { clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }} />;
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><HomeScreen choice={choice} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} /></AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><HomeScreen choice={choice} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} footer={<DisclaimerFooter />} /></AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {
@@ -404,6 +458,23 @@ function Loading() {
 function JoiningText() {
   const { t } = useTranslation();
   return <>{t('signin.invite.joining')}</>;
+}
+
+/** About and disclaimer (S5-B5): the bundled text always shows; "Agreed on" only when the account's acknowledgement time could be read. */
+function AboutPage({ s, look }: { s: Services; look: 'standard' | 'calm' }) {
+  const { t } = useTranslation();
+  const [agreedAt, setAgreedAt] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const token = await s.manager.getAccessToken();
+      const me = token ? accountIdFromToken(token) : null;
+      const r = me ? await s.disclaimer.check(me) : null;
+      if (live && r) setAgreedAt(r.agreedAt);
+    })();
+    return () => { live = false; };
+  }, [s]);
+  return <AboutScreen agreedOn={agreedAt} version={import.meta.env.VITE_APP_VERSION ?? ''} appName={t('home.title')} licences={LICENCES} look={look} onBack={() => navigate('/settings')} />;
 }
 
 function PrivacySettingsPage({ s }: { s: Services }) {
