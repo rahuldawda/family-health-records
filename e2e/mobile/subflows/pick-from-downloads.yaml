@@ -1,0 +1,59 @@
+# S5-A7: in the Android system file picker (DocumentsUI), pick the file named FILE from the Downloads root. Env: FILE = the file name as shown in the picker.
+# On API 36 the picker opens on "Recent" or in a folder with its roots drawer closed (and the warm-up's folder is not always remembered), and the file list can load a moment after the screen shows. So:
+# every wait is on what the screen must show, never a fixed pause; the roots are opened by the toolbar's "Show roots" or a swipe from the left edge; the name is matched exactly or, if the picker
+# shortened it in the middle, by its first 5 and last 7 characters; the list is scrolled; and the whole navigation is retried up to 3 times from a fresh roots drawer (Maestro's limit for retry).
+appId: dev.fhr.app
+---
+- evalScript: ${output.fileRe = FILE + '|' + FILE.slice(0, 5) + '.*' + FILE.slice(-7)}
+- retry:
+    maxRetries: 3
+    commands:
+      # the file is already listed (the picker opened in Downloads): nothing to navigate. The list may still be loading, so wait for it first
+      - extendedWaitUntil:
+          visible:
+            text: ${output.fileRe}
+          timeout: 5000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              text: ${output.fileRe}
+          commands:
+            - tapOn:
+                text: "Show roots"
+                optional: true
+            - extendedWaitUntil:
+                visible:
+                  text: "Downloads"
+                timeout: 5000
+                optional: true
+            - runFlow:
+                when:
+                  notVisible:
+                    text: "Downloads"
+                commands:
+                  - swipe:
+                      start: 1%, 50%
+                      end: 80%, 50%
+                  - extendedWaitUntil:
+                      visible:
+                        text: "Downloads"
+                      timeout: 5000
+            - tapOn:
+                text: "Downloads"
+            - extendedWaitUntil:
+                visible:
+                  text: ${output.fileRe}
+                timeout: 8000
+                optional: true
+            - scrollUntilVisible:
+                element:
+                  text: ${output.fileRe}
+                direction: DOWN
+                timeout: 8000
+                optional: true
+      # the retry runs again from the top when this fails
+      - assertVisible:
+          text: ${output.fileRe}
+- tapOn:
+    text: ${output.fileRe}

@@ -1,0 +1,46 @@
+# STORY-001 and security S5-A7 R4 (Android): the file name of a picked report is never logged. The harness (scripts/ci/s5a7-checks.sh) pushes a fixture PDF under a unique canary name to /sdcard/Download,
+# clears logcat, and runs this flow: the owner picks that file by its name, chooses the person, saves. Afterwards the harness fails if the canary appears in a log line written by the app's own process.
+# Env: WHO = the owner's stand-in identity, PERSON_ID = the person, CANARY_FILE = the file name shown in the picker (with .pdf).
+appId: dev.fhr.app
+name: STORY-001 upload with a canary file name
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: add-report
+- extendedWaitUntil:
+    visible:
+      id: upload-sheet
+    timeout: 10000
+- tapOn:
+    id: upload-choose-file
+- runFlow:
+    file: subflows/pick-from-downloads.yaml
+    env:
+      FILE: ${CANARY_FILE}
+- runFlow:
+    when:
+      visible:
+        id: upload-continue
+    commands:
+      - tapOn:
+          id: upload-person-${PERSON_ID}
+      - tapOn:
+          id: upload-continue
+- extendedWaitUntil:
+    visible:
+      id: upload-save
+    timeout: 60000
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000
+- tapOn:
+    id: upload-done

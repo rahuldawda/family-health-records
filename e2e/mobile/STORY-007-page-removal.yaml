@@ -1,0 +1,54 @@
+# STORY-007 AC7 on Android (S5-A7): a fixture with removable pages shows "N pages removed (blank or graph pages)." before saving, then the pages kept. UNRUN until the screens exist.
+# Harness: fx18-cover-summary-blank-removed-digital (its expected.json removes pages 1, 3 and 4) pushed as /sdcard/Download/fhr-fixture-removal.pdf; env WHO, PERSON_ID, REMOVED = the number of removed pages (3), KEPT = pages kept (1).
+# Per the team lead there is no removed-page preview in this slice: the count line only.
+appId: dev.fhr.app
+name: STORY-007 removed pages note (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: add-report
+- tapOn:
+    id: upload-choose-file
+# the system picker: pick the file from Downloads (the shared subflow opens the roots, waits, scrolls and retries)
+- runFlow:
+    file: subflows/pick-from-downloads.yaml
+    env:
+      FILE: "fhr-fixture-removal.pdf"
+- runFlow:
+    when:
+      visible:
+        id: upload-continue
+    commands:
+      - tapOn:
+          id: upload-person-${PERSON_ID}
+      - tapOn:
+          id: upload-continue
+- extendedWaitUntil:
+    visible:
+      id: upload-save
+    timeout: 60000
+- assertVisible:
+    id: upload-removed-pages
+    text: "${REMOVED} pages removed \\(blank or graph pages\\)\\."
+- assertVisible:
+    id: upload-kept-pages
+    text: "${KEPT} page kept\\."
+# removing pages makes the file smaller: the review says so (the qa-lead's condition for the sizes expectation of STORY-006)
+- assertVisible:
+    id: upload-made-smaller
+- assertNotVisible: "Keep this page"
+- assertNotVisible: "Show removed pages"
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000
+- assertVisible:
+    id: upload-removed-pages

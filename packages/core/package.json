@@ -8,7 +8,8 @@
     "./markers/dictionary-v0.json": "./src/markers/dictionary-v0.json",
     "./pdf": "./src/pdf/index.ts",
     "./extraction/optimise": "./src/extraction/optimise.ts",
-    "./pdf/limits": "./src/pdf/limits.ts"
+    "./pdf/limits": "./src/pdf/limits.ts",
+    "./pdf/graphics": "./src/pdf/graphics.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

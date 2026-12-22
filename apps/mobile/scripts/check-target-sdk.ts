@@ -63,12 +63,20 @@ export function checkNoCleartext(manifestTree: string, o: { allowE2eConfig?: boo
 
 export const E2E_NSC_FILE = 'res/xml/fhr_e2e_network_security_config.xml';
 
+/** A private IPv4 address in 172.16.0.0/12 (RFC 1918): 172.16.0.0 to 172.31.255.255, written plainly (no leading zeros). */
+export function isPrivate172(host: string): boolean {
+  const m = /^172\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(host);
+  if (!m) return false;
+  const [b, c, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return b >= 16 && b <= 31 && c <= 255 && d <= 255;
+}
+
 /**
  * The only cleartext allowance the test build may carry. `tree` is `aapt2 dump xmltree <apk> --file res/xml/fhr_e2e_network_security_config.xml`
- * (null when the file is missing). Requires exactly one domain-config with cleartextTrafficPermitted=true, exactly one <domain> equal to
- * 10.0.2.2 with includeSubdomains=false, and no base-config.
+ * (null when the file is missing). Requires exactly one domain-config with cleartextTrafficPermitted=true and no base-config. The <domain> entries must be EITHER exactly {10.0.2.2} OR exactly {10.0.2.2, X}, where X is
+ * the storage host the build was made for: the value of E2E_STORAGE_HOST at check time (or `o.storageHost`), and only when it is a private IPv4 address in 172.16.0.0/12. Every domain must set includeSubdomains=false.
  */
-export function checkE2eNetworkConfig(tree: string | null): { ok: boolean; errors: string[] } {
+export function checkE2eNetworkConfig(tree: string | null, o: { storageHost?: string } = {}): { ok: boolean; errors: string[] } {
   if (tree === null) return { ok: false, errors: [`${E2E_NSC_FILE} is missing or unreadable`] };
   const errors: string[] = [];
   const lines = tree.split(/\r?\n/);
@@ -82,11 +90,17 @@ export function checkE2eNetworkConfig(tree: string | null): { ok: boolean; error
   const dcLine = lines.find((l) => /cleartextTrafficPermitted/.test(l));
   if (!dcLine || !truthy.test(dcLine) || lines.filter((l) => /cleartextTrafficPermitted/.test(l)).length !== 1) errors.push('the domain-config must set cleartextTrafficPermitted=true exactly once');
   const doms = elems('domain');
-  if (doms !== 1) errors.push(`the test network security config must have exactly one domain, found ${doms}`);
   const texts = lines.filter((l) => /^\s*T: /.test(l)).map((l) => /^\s*T: ['"]?([^'"]*?)['"]?\s*(\(|$)/.exec(l)?.[1]?.trim() ?? '');
-  if (texts.length !== 1 || texts[0] !== '10.0.2.2') errors.push('the only domain must be 10.0.2.2');
+  const configured = (o.storageHost ?? process.env.E2E_STORAGE_HOST ?? '').trim();
+  const extra = isPrivate172(configured) ? configured : null;
+  const justBase = texts.length === 1 && texts[0] === '10.0.2.2';
+  const basePlusExtra = extra !== null && texts.length === 2 && texts.includes('10.0.2.2') && texts.includes(extra) && texts[0] !== texts[1];
+  if (doms !== texts.length || (!justBase && !basePlusExtra)) {
+    errors.push(`the test network security config domains must be exactly 10.0.2.2${extra ? ` or exactly 10.0.2.2 and ${extra}` : ''}; found ${texts.length}`);
+    if (!texts.includes('10.0.2.2')) errors.push('the domains must include 10.0.2.2');
+  }
   const inc = lines.filter((l) => /includeSubdomains/.test(l));
-  if (inc.length !== 1 || !falsy.test(inc[0]!)) errors.push('the domain must set includeSubdomains=false');
+  if (inc.length !== doms || inc.some((l) => !falsy.test(l))) errors.push('every domain must set includeSubdomains=false');
   return { ok: errors.length === 0, errors };
 }
 
