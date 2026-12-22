@@ -136,7 +136,6 @@ describe('STORY-028 AC-4 "Out of range" holds every numeric core marker whose la
 });
 
 describe('STORY-028 AC-2 the change against the previous value, in words and numbers, never an opinion', () => {
-  const [m] = plainKeys(1); const u = canonUnit(m!);
   it('STORY-028 AC-2 latest 130 mg/dL and previous 145 mg/dL gives down 15 mg/dL since the previous date', () => {
     const s = build([val('LDL_C', '145', '2026-01-10', { flag: 'H' }), val('LDL_C', '130', '2026-06-14', { flag: 'H' })]);
     expect(s.out[0]!.change).toEqual({ kind: 'down', amount: '15', unit: 'mg/dL', since: '2026-01-10' });
