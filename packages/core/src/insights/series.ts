@@ -56,11 +56,11 @@ export interface Point {
   verified: boolean;
   sourceDeleted: boolean;
 }
-export interface LegendEntry { kind: 'confirmed' | 'unverified' | 'source_deleted'; shape: string; wordKey: string }
+export interface LegendEntry { kind: 'confirmed' | 'unverified' | 'source_deleted'; shape: string; /** The confirmed entry has no word: solid is the plain case (TL decision, 22 Dec 2026). */ wordKey?: string }
 export interface Series { markerCode: string; unit: string; points: Point[]; legend: LegendEntry[] }
 
 const LEGEND: Record<LegendEntry['kind'], LegendEntry> = {
-  confirmed: { kind: 'confirmed', shape: SHAPE_CONFIRMED, wordKey: 'chart.confirmed' },
+  confirmed: { kind: 'confirmed', shape: SHAPE_CONFIRMED },
   unverified: { kind: 'unverified', shape: SHAPE_UNVERIFIED, wordKey: 'status.unverified' },
   source_deleted: { kind: 'source_deleted', shape: SHAPE_SOURCE_DELETED, wordKey: 'status.sourceDeleted' },
 };

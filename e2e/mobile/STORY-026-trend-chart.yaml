@@ -1,0 +1,93 @@
+# STORY-026 AC-4 and AC-8 on Android (S5-B7): two values on one day, the stack and the details with both values and their sources (AC-4); "Show as list" reads each point in words (AC-8).
+# UNRUN (no emulator in the QA container, 22 Dec 2026). Runs in CI only (emulator and KVM). Ids and words: docs/design/contracts/S5-B7.md. Plan: docs/testing/s5/S5-B7.md (TC-1, TC-3).
+# Seed: `node e2e/support/seed-s5b.ts seed-trends` (owner "Olive Owner" with the lipid and glucose history; two reports on 14 Mar 2026 each hold a GLU_FASTING and an LDL_C). Stand-in identity: owner.
+# What Maestro cannot read: what TalkBack says, and the text of the SVG (react-native-svg draws no accessibility nodes): the labels are checked by apps/mobile/test/STORY-026.trend-chart.test.tsx and the manual
+# TalkBack script at release. The point markers and stacks are our own pressables with ids, so they ARE in the tree.
+appId: dev.fhr.app
+name: STORY-026 trend chart, same-day stack and list
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- assertVisible:
+    id: trends-title
+- tapOn:
+    id: trends-row-GLU_FASTING
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- assertNotVisible:
+    id: trend-loading
+- assertVisible:
+    id: trend-summary-1
+    text: ".*results.*latest.*"
+# the chart says whose it is, and there is one summary for the whole chart
+- assertVisible:
+    id: trend-person
+    text: "For Olive Owner.*you.*"
+# AC-4: the day with two glucose values is a stack; tapping it lists both values with their sources
+- extendedWaitUntil:
+    visible:
+      id: trend-stack-1-2026-03-14
+    timeout: 15000
+- tapOn:
+    id: trend-stack-1-2026-03-14
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- assertVisible:
+    id: trend-details-title
+    text: "Point details"
+- assertVisible: "108 mg/dL"
+- assertVisible: "112 mg/dL"
+- assertVisible: ".*Sample Path Labs.*"
+- assertVisible: ".*Second Lab.*"
+- assertVisible: "14 Mar 2026"
+- assertVisible:
+    text: "See on report"
+- tapOn:
+    id: trend-details-close
+- assertNotVisible:
+    id: trend-details
+# AC-8: "Show as list" is the guaranteed path for a screen reader: it is reachable and lists every point in words
+- tapOn:
+    id: trend-list-toggle-1
+- extendedWaitUntil:
+    visible:
+      id: trend-table-1
+    timeout: 15000
+- assertVisible:
+    text: "14 Mar 2026"
+- assertVisible:
+    text: "High"
+- assertVisible:
+    text: "Date"
+- assertVisible:
+    text: "Report range"
+- scrollUntilVisible:
+    element:
+      id: disclaimer-footer
+    direction: DOWN
+    timeout: 30000
+# back to the chart, and out: the disclaimer is the last thing on the screen
+- scrollUntilVisible:
+    element:
+      id: trend-list-toggle-1
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: trend-list-toggle-1
+- assertVisible:
+    id: trend-chart-1
+- tapOn:
+    id: trend-back
+- assertVisible:
+    id: trends-title

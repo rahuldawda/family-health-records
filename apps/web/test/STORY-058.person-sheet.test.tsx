@@ -185,6 +185,18 @@ describe('STORY-058 the short messages', () => {
     expect(live(render(<WhoseNotSaved />), 'whose-not-saved')).toMatch(/status|polite/);
     expect(live(render(<WhoseGone onDismiss={noop} />), 'whose-gone')).toMatch(/status|polite/);
   });
+  it('STORY-058 inside an outer live region (the Trends tab, S5-B7) the two messages take `live={false}`: no role and no aria-live of their own, so nothing is announced twice; text and ids are unchanged', () => {
+    const gone = render(<WhoseGone onDismiss={noop} live={false} />);
+    const saved = render(<WhoseNotSaved live={false} />);
+    for (const [html, id] of [[gone, 'whose-gone'], [saved, 'whose-not-saved']] as const) {
+      expect(byId(html, id), `${id} is still rendered`).not.toBeNull();
+      expect(byId(html, id)!.attrs.role, `${id} has no role`).toBeUndefined();
+      expect(byId(html, id)!.attrs['aria-live'], `${id} has no aria-live`).toBeUndefined();
+    }
+    expect(text(byId(gone, 'whose-gone'))).toContain('This person is not available any more. Showing you.');
+    expect(text(byId(gone, 'whose-gone-dismiss'))).toBe('Dismiss');
+    expect(text(byId(saved, 'whose-not-saved'))).toBe('We could not remember your choice.');
+  });
 });
 
 describe('STORY-058 the words come from the catalogue', () => {
