@@ -16,8 +16,7 @@ export async function loadUploadFamily(api: FamilyApi, token: string): Promise<U
   if (!built) return null;
   const mayHaveWithdrawn = built.people.some((x) => !x.hasSignIn && !x.waiting);
   if (!mayHaveWithdrawn) return { fam: built, poolClosed: false };
-  let gone: Awaited<ReturnType<FamilyApi['listWithdrawn']>> | null = null;
-  try { gone = await api.listWithdrawn(token); } catch { gone = null; }
+  const gone = await api.listWithdrawn(token).catch(() => null);
   if (!gone || !gone.ok) return { fam: built, poolClosed: true };
   const ids = new Set(gone.withdrawn.map((w) => w.profileId));
   return { fam: { ...built, people: built.people.map((x) => (ids.has(x.id) ? { ...x, withdrawn: true } : x)) }, poolClosed: false };
