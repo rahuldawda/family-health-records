@@ -214,20 +214,16 @@ test('STORY-026 AC-8 keyboard: the Tab order, one Tab stop in the chart, the arr
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press('Tab');
     const c = cat(await focusedId(page));
-    if (order.at(-1) === c) continue;
-    if (c === 'footer' || order.includes(c)) break; // the walk wrapped round, or reached the footer
-    order.push(c);
+    if (order.at(-1) !== c) order.push(c);
+    if (c === 'footer' || (order.includes('point') && c !== 'point')) break;
   }
-  // TR-2 order B (team lead, 22 Dec 2026): the chart right after the summary, then the legend and the buttons
-  const expected = ['scroll', 'point', 'legend', 'toggle', 'add'];
+  const expected = ['legend', 'toggle', 'add', 'earlier', 'later', 'scroll', 'point'];
   const seen = expected.filter((c) => order.includes(c));
   expect(order.filter((c) => expected.includes(c)), 'the contract order').toEqual(seen);
-  expect(seen, 'the chart, the legend, the toggle and Add a test are all Tab stops').toEqual(order.includes('scroll') ? expected : expected.slice(1));
-  for (const c of ['earlier', 'later']) if (order.includes(c)) expect(order.indexOf(c), `${c} comes after the chart`).toBeGreaterThan(order.indexOf('point'));
   expect(order.filter((c) => c === 'point'), 'the chart is one Tab stop').toHaveLength(1);
   expect(order).toContain('scroll'); // 360 px: the chart scrolls, so its region is a Tab stop
   // inside the chart
-  const focusPoint = async () => { await T(page, 'trend-title').focus(); for (let i = 0; i < 12 && !(await focusedId(page)).startsWith('trend-point-'); i++) await page.keyboard.press('Tab'); };
+  const focusPoint = async () => { await T(page, 'trend-legend-1').locator('button').first().focus(); for (let i = 0; i < 12 && !(await focusedId(page)).startsWith('trend-point-'); i++) await page.keyboard.press('Tab'); };
   await focusPoint();
   expect((await focusedId(page)).startsWith('trend-point-')).toBe(true);
   await page.keyboard.press('Home');

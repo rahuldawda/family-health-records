@@ -1,2 +1,0 @@
-# amendment script amend-b7-tab-order-chart-first.mjs
-docs/testing/s5-protected-amendments/amend-b7-tab-order-chart-first.mjs

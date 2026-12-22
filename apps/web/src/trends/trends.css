@@ -80,7 +80,6 @@ html[data-ui-mode='calm'] .trend-legend-entry { min-height: 56px; font-size: var
 .trend-band-label { margin: var(--space-2) 0; overflow-wrap: anywhere; color: var(--color-on-surface-variant); }
 .trend-waiting { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .trend-back { margin-bottom: var(--space-3); }
-html[data-ui-mode='calm'] .trend-axis text, html[data-ui-mode='calm'] .trend-svg text { font-size: var(--type-calm-body-size); }
 
 /* the table alternative */
 .trend-table-wrap { overflow-x: auto; max-width: 100%; }
@@ -92,7 +91,7 @@ html[data-ui-mode='calm'] .trend-axis text, html[data-ui-mode='calm'] .trend-svg
 
 /* TR-3 and TR-4 */
 .trend-details { box-sizing: border-box; color: var(--color-on-surface); background: var(--color-surface); }
-.trend-details--dialog, .trend-add-sheet { width: 100%; max-width: 40rem; max-height: 90vh; margin: auto auto 0; padding: var(--space-4); border: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: auto; color: var(--color-on-surface); background: var(--color-surface); }
+.trend-details--dialog, .trend-add-sheet { box-sizing: border-box; overflow-wrap: break-word; width: 100%; max-width: 40rem; max-height: 90vh; margin: auto auto 0; padding: var(--space-4); border: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: auto; color: var(--color-on-surface); background: var(--color-surface); }
 @media (min-width: 48rem) { .trend-details--dialog, .trend-add-sheet { margin: auto; border-radius: var(--radius-lg); } }
 .trend-details--dialog::backdrop, .trend-add-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 .trend-details--panel { padding: var(--space-3); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin: var(--space-3) 0; }
@@ -121,3 +120,15 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
   .trend-badge, .trend-text { fill: CanvasText; }
   .trend-swatch { fill: CanvasText; }
 }
+
+/* The table: below 48rem each row is a card (no word is broken inside); from 48rem a table whose cells wrap at word boundaries. */
+.trend-table, .trend-table th, .trend-table td { word-break: normal; overflow-wrap: normal; hyphens: none; }
+.trend-table td { min-width: 5rem; }
+@media (max-width: 47.99rem) {
+  .trend-table, .trend-table tbody, .trend-table tr, .trend-table td, .trend-table caption { display: block; width: 100%; box-sizing: border-box; }
+  .trend-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .trend-table tr { margin: 0 0 var(--space-3); padding: var(--space-2); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); }
+  .trend-table td { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: var(--space-1) 0; min-width: 0; }
+  .trend-table td::before { content: attr(data-label) ':'; font-weight: 700; flex: none; }
+}
+@media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }

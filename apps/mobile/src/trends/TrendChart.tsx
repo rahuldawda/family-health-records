@@ -134,21 +134,7 @@ export function TrendChart(p: TrendChartProps) {
     <View>
       <Text testID={`trend-summary-${p.n}`} style={body}>{summary}</Text>
       <Text testID={`trend-axis-unit-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{p.series[0]?.unit ?? ''}</Text>
-      <View testID={`trend-legend-${p.n}`} accessibilityRole="list" accessibilityLabel={t('trends.chart.legend')} style={{ marginVertical: space[2] }}>
-        {p.series.map((s, si) => {
-          const on = s.markerCode === (sel?.markerCode ?? '');
-          const name = p.names[s.markerCode] ?? s.markerCode;
-          return (
-            <Pressable
-              key={s.markerCode} testID={`trend-legend-${p.n}-${s.markerCode}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={name} onPress={() => p.onSelect(s.markerCode)}
-              style={{ minHeight: calm ? 56 : 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], marginBottom: space[1], borderWidth: 1, borderColor: on ? c.primary : c.outline, borderRadius: radius.md, backgroundColor: on ? c.primaryContainer : 'transparent' }}
-            >
-              <Swatch index={si} />
-              <Text style={{ ...body, marginBottom: 0, flex: 1, fontWeight: on ? '700' : '400' }}>{on ? [t('common.iconTick'), name].join(' ') : name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {showTable ? (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
         <Pressable
           testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityState={{ selected: showTable }} accessibilityLabel={calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')} onPress={p.onToggleView}
@@ -158,6 +144,7 @@ export function TrendChart(p: TrendChartProps) {
         </Pressable>
         {p.actions ? <View style={{ flex: 1, minWidth: 140 }}>{p.actions}</View> : null}
       </View>
+      ) : null}
       {showTable ? (
         <View testID={`trend-table-${p.n}`} accessibilityRole="list" style={{ marginTop: space[3] }}>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
@@ -261,6 +248,32 @@ export function TrendChart(p: TrendChartProps) {
           {selLabel ? <Text testID={`trend-band-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{selLabel}</Text> : null}
           {changed ? <Text testID={`trend-band-changed-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</Text> : null}
         </View>
+      )}
+      <View testID={`trend-legend-${p.n}`} accessibilityRole="list" accessibilityLabel={t('trends.chart.legend')} style={{ marginVertical: space[2] }}>
+        {p.series.map((s, si) => {
+          const on = s.markerCode === (sel?.markerCode ?? '');
+          const name = p.names[s.markerCode] ?? s.markerCode;
+          return (
+            <Pressable
+              key={s.markerCode} testID={`trend-legend-${p.n}-${s.markerCode}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={name} onPress={() => p.onSelect(s.markerCode)}
+              style={{ minHeight: calm ? 56 : 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], marginBottom: space[1], borderWidth: 1, borderColor: on ? c.primary : c.outline, borderRadius: radius.md, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+            >
+              <Swatch index={si} />
+              <Text style={{ ...body, marginBottom: 0, flex: 1, fontWeight: on ? '700' : '400' }}>{on ? [t('common.iconTick'), name].join(' ') : name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {showTable ? null : (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+        <Pressable
+          testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityState={{ selected: showTable }} accessibilityLabel={calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')} onPress={p.onToggleView}
+          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4], backgroundColor: showTable ? c.primaryContainer : 'transparent' }}
+        >
+          <Text style={{ color: c.primary, fontSize: sc.label.fontSize, lineHeight: sc.label.lineHeight, fontWeight: '500', textAlign: 'center' }}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</Text>
+        </Pressable>
+        {p.actions ? <View style={{ flex: 1, minWidth: 140 }}>{p.actions}</View> : null}
+      </View>
       )}
       <KeyRow n={p.n} />
     </View>

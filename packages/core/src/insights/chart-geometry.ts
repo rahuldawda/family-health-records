@@ -150,6 +150,13 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   const steps = bandSteps(selected);
   const values = all.map((p) => p.value);
   for (const b of steps) { if (b.low !== null) values.push(b.low); if (b.high !== null) values.push(b.high); }
+  // an upper-only band needs room below its limit, a lower-only band above it, so some of the band is always drawn (never a zero-height band on the axis edge)
+  const spread = values.length > 0 ? Math.max(...values) - Math.min(...values) : 0;
+  const room = spread > 0 ? spread * 0.2 : Math.abs(values[0] ?? 1) * 0.2 || 1;
+  for (const b of steps) {
+    if (b.high !== null && b.low === null) values.push(b.high - room);
+    if (b.low !== null && b.high === null) values.push(b.low + room);
+  }
   const scale = values.length > 0 ? niceTicks(Math.min(...values), Math.max(...values)) : { min: 0, max: 1, ticks: [0, 1] };
   const yOf = (v: number): number => bottom - ((v - scale.min) / (scale.max - scale.min || 1)) * (bottom - top);
   const ticks = scale.ticks.map((value) => ({ value, y: yOf(value) }));
@@ -203,12 +210,13 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   // direct labels at the end of each line, nudged apart so two names never sit on top of each other
   const endLabels: EndLabel[] = series.flatMap((s, si) => {
     const last = points.filter((p) => p.seriesIndex === si).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop();
-    return last ? [{ markerCode: s.markerCode, seriesIndex: si, x: last.x, y: last.y - size.marker - 4 }] : [];
+    // right-anchored at the end of the plot, where the chart opens: the name is never cut by the left edge of the window
+    return last ? [{ markerCode: s.markerCode, seriesIndex: si, x: scrollWidth, y: Math.max(top, last.y - size.marker - 4) }] : [];
   });
   endLabels.sort((a, b) => a.y - b.y);
   for (let i = 1; i < endLabels.length; i++) {
     const prev = endLabels[i - 1]!; const cur = endLabels[i]!;
-    if (Math.abs(cur.x - prev.x) < 160 && cur.y - prev.y < size.text + 4) cur.y = prev.y + size.text + 4;
+    if (cur.y - prev.y < size.text + 4) cur.y = prev.y + size.text + 4;
   }
 
   return {

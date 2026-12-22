@@ -5,6 +5,7 @@ import {
   type Layout, type PlacedPoint, type Point, type Series,
 } from '@fhr/core';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { useWidth } from './useSize.ts';
 import { usePointWords } from './words.ts';
 
 // The link_off icon (Material Symbols, as in RangeStatus), drawn at 16 px beside a point whose source was deleted.
@@ -54,6 +55,8 @@ export interface TrendChartProps {
   onSee?: (pointId: string) => void;
   /** The printed range when the report's unit differed, by point id (the band label then says so). */
   printed?: Record<string, { text: string; unit: string }>;
+  /** "Reported as 3.7 mmol/L" (and the printed range) by point id, for the tooltip. */
+  reportedTexts?: Record<string, string>;
 }
 
 const sIndex = (i: number): number => (i % 8) + 1;
@@ -90,10 +93,11 @@ export function TrendChart(p: TrendChartProps) {
   const calm = p.scale === 'calm';
   const scaleName: 'standard' | 'calm' = calm ? 'calm' : 'standard';
   const sizes = CHART_SIZES[scaleName];
-  const height = calm ? (p.width < 700 ? 320 : 360) : p.width >= 960 ? 420 : p.width >= 680 ? 360 : 280;
+  const [mainRef, mainWidth] = useWidth<HTMLDivElement>(p.width);
+  const height = calm ? (mainWidth < 700 ? 320 : 360) : mainWidth >= 900 ? 420 : mainWidth >= 680 ? 360 : 280;
   const axisWidth = Math.ceil(6 * sizes.text * 0.6) + 8;
   const pad = Math.ceil(sizes.hit / 2);
-  const available = Math.max(120, p.width - axisWidth);
+  const available = Math.max(120, mainWidth - axisWidth);
   const base = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: 56, scale: scaleName, selected: p.selected }), [p.series, available, height, scaleName, p.selected]);
   const slot = yearSlot(available - 2 * pad, base.years.length);
   const layout: Layout = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: slot, scale: scaleName, selected: p.selected }), [p.series, available, height, slot, scaleName, p.selected]);
@@ -152,6 +156,12 @@ export function TrendChart(p: TrendChartProps) {
     e.preventDefault();
     if (target) { focusPoint(target.id); setTip(target.id); }
   };
+  useEffect(() => {
+    if (!tip) return;
+    const on = (e: KeyboardEvent) => { if (e.key === 'Escape') setTip(null); };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, [tip]);
   const tipPoint = tip ? layout.points.find((q) => q.id === tip) : undefined;
   const bandSelected = layout.bands.filter((b) => b.low !== null || b.high !== null);
   const tableRef = useRef<HTMLTableElement | null>(null);
@@ -168,21 +178,13 @@ export function TrendChart(p: TrendChartProps) {
       <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}>{summary}</p>
       <p className="note trend-axis-unit" data-testid={`trend-axis-unit-${p.n}`}>{p.series[0]?.unit ?? ''}</p>
       <div className="trend-layout">
-        <div className="trend-side">
-          <div className="trend-legend" data-testid={`trend-legend-${p.n}`} role="group" aria-label={t('trends.chart.legend')}>
-            {p.series.map((s, si) => (
-              <button key={s.markerCode} type="button" className="trend-legend-entry" data-testid={`trend-legend-${p.n}-${s.markerCode}`} aria-pressed={s.markerCode === (sel?.markerCode ?? '')} onClick={() => p.onSelect(s.markerCode)}>
-                <Swatch index={si} /><span>{p.names[s.markerCode] ?? s.markerCode}</span>{s.points.length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
-              </button>
-            ))}
+        <div className="trend-main" ref={mainRef}>
+          {showTable ? (
+            <div className="trend-buttons">
+              <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} aria-pressed={showTable} onClick={p.onToggleView}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</button>
+              {p.actions}
           </div>
-          {p.panel}
-        </div>
-        <div className="trend-main">
-          <div className="trend-buttons">
-            <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} aria-pressed={showTable} onClick={p.onToggleView}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</button>
-            {p.actions}
-          </div>
+          ) : null}
           {showTable ? (
             <div className="trend-table-wrap">
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
@@ -193,15 +195,15 @@ export function TrendChart(p: TrendChartProps) {
                 <tbody>
                   {p.series.flatMap((s) => s.points.map((pt) => ({ pt, s }))).map(({ pt, s }) => (
                     <tr key={pt.id} data-testid={`trend-row-${pt.id}`} aria-label={sentenceOf(pt.id)}>
-                      <td>{dayMonthYear(pt.date)}</td>
-                      <td>{many ? <span className="note">{p.names[s.markerCode] ?? s.markerCode} </span> : null}{valueOf(pt)}</td>
-                      <td>{pt.unit}</td>
-                      <td>
+                      <td data-label={t('trends.table.date')}>{dayMonthYear(pt.date)}</td>
+                      <td data-label={t('trends.table.value')}>{many ? <span className="note">{p.names[s.markerCode] ?? s.markerCode} </span> : null}{valueOf(pt)}</td>
+                      <td data-label={t('trends.table.unit')}>{pt.unit}</td>
+                      <td data-label={t('trends.table.status')}>
                         <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
                         {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                       </td>
-                      <td>{pt.status === 'no_range' ? '' : bandText(pt, words)}</td>
-                      <td>
+                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : bandText(pt, words)}</td>
+                      <td data-label={t('trends.table.source')}>
                         {pt.sourceDeleted
                           ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
                           : <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button>}
@@ -272,7 +274,7 @@ export function TrendChart(p: TrendChartProps) {
                               </g>
                             );
                           })}
-                          {order.filter((q) => q.kind === 'diamond').map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x + sizes.marker / 2 + 6} y={q.y + sizes.text / 3} fontSize={sizes.text}>{words.noRange}</text>)}
+                          {order.filter((q) => q.kind === 'diamond').map((q) => <text key={q.id} className="trend-text trend-norange" data-testid={`trend-norange-${q.id}`} x={q.x} y={q.y - sizes.marker - 8} textAnchor="middle" fontSize={sizes.text}>{words.noRange}</text>)}
                           {layout.endLabels.map((l) => (
                             <g key={l.markerCode} className={`trend-s${sIndex(l.seriesIndex)}`}>
                               <rect className="trend-swatch" x={l.x + 8} y={l.y - 5} width={10} height={10} />
@@ -281,7 +283,7 @@ export function TrendChart(p: TrendChartProps) {
                           ))}
                         </g>
                       </svg>
-                      {tipPoint ? <div className="trend-tooltip" role="tooltip" data-testid="trend-tooltip" style={{ left: Math.min(tipPoint.x + pad + 12, Math.max(0, fullWidth - 220)), top: Math.max(0, tipPoint.y + sizes.marker + 4) }}>{sentenceOf(tipPoint.id)}</div> : null}
+                      {tipPoint ? <div className="trend-tooltip" role="tooltip" data-testid="trend-tooltip" style={{ left: Math.min(tipPoint.x + pad + 12, Math.max(0, fullWidth - 220)), top: Math.max(0, tipPoint.y + sizes.marker + 4) }}>{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
                     </div>
                   </div>
                 </div>
@@ -290,7 +292,23 @@ export function TrendChart(p: TrendChartProps) {
               {changed ? <p className="note" data-testid={`trend-band-changed-${p.n}`}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</p> : null}
             </>
           )}
+        </div>
+        <div className="trend-side">
+          <div className="trend-legend" data-testid={`trend-legend-${p.n}`} role="group" aria-label={t('trends.chart.legend')}>
+            {p.series.map((s, si) => (
+              <button key={s.markerCode} type="button" className="trend-legend-entry" data-testid={`trend-legend-${p.n}-${s.markerCode}`} aria-pressed={s.markerCode === (sel?.markerCode ?? '')} onClick={() => p.onSelect(s.markerCode)}>
+                <Swatch index={si} /><span>{p.names[s.markerCode] ?? s.markerCode}</span>{s.points.length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
+              </button>
+            ))}
+          </div>
+          {showTable ? null : (
+            <div className="trend-buttons">
+            <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} aria-pressed={showTable} onClick={p.onToggleView}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</button>
+            {p.actions}
+          </div>
+          )}
           <KeyRow n={p.n} />
+          {p.panel}
         </div>
       </div>
     </section>

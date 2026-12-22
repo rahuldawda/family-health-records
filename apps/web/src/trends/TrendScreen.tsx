@@ -117,6 +117,8 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
           names[s.markerCode] = markerName(s.markerCode); uw[s.unit] = unitWords(s.unit);
           for (const pt of s.points) { const i = infoById.get(pt.id); if (i) { valueTexts[pt.id] = i.valueText; if (i.printedRange) printed[pt.id] = i.printedRange; } }
         }
+        const reportedTexts: Record<string, string> = {};
+        for (const s of chart.series) for (const pt of s.points) { const i = infoById.get(pt.id); if (i?.reported) reportedTexts[pt.id] = [t('trends.details.reported', { value: i.reported.text, unit: i.reported.unit }), i.printedRange ? t('trends.details.printed', { range: `${i.printedRange.text} ${i.printedRange.unit}` }) : ''].filter(Boolean).join('. '); }
         const cards = details && details.n === n ? details.ids.map(cardOf).filter((c): c is DetailCard => c !== null) : [];
         const panel = cards.length > 0 && wideDetails ? <PointDetails cards={cards} online={p.online} panel onClose={closeDetails} onSee={see} /> : null;
         return (
@@ -124,7 +126,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
             {current.length > 1 ? <h2 data-testid={`trend-heading-${n}`}>{chart.series.map((s) => names[s.markerCode]).join(', ')}</h2> : null}
             <TrendChart
               n={n} personName={p.person?.name ?? null} series={chart.series} names={names} valueTexts={valueTexts} unitWords={uw} selected={chart.selectedBandOf ?? chart.series[0]?.markerCode ?? ''}
-              view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={Math.max(240, boxWidth - (wideDetails ? 240 : 0))} online={p.online} printed={printed} returnFocusId={returnFocus}
+              view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={Math.max(240, boxWidth)} online={p.online} printed={printed} reportedTexts={reportedTexts} returnFocusId={returnFocus}
               onSelect={(code) => setCharts((cs) => cs.map((c, ci) => (ci === idx ? selectBand(c, code) : c)))}
               onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); wantDocs(ids); }}
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
