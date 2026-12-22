@@ -1,0 +1,99 @@
+// Publishes the approved consent text versions to `public.consent_text_versions` on a real database (STORY-091). Until a version is
+// published there, nobody can join (`consent_missing`). Run by the OWNER on their own machine, never from CI:
+//
+//   SUPABASE_DB_URL=<admin connection> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/supabase/scripts/publish-consent-texts.ts            # dry run
+//   SUPABASE_DB_URL=<admin connection> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/supabase/scripts/publish-consent-texts.ts --apply    # publish
+//
+// Options: --apply (without it nothing is written, the default is a dry run), --kinds <list|all> (default: privacy_notice,
+// family_visibility,disclaimer; the others are managed_adult and parental).
+// Safe by construction: every chosen text is checked first (hash, file format, no placeholder, catalogue equals file, committed;
+// see consent-texts-lib.ts) and if any fails, nothing is written. The insert is idempotent (`on conflict do nothing`), runs in one
+// transaction, never updates or deletes a row, and a row once published is never changed. Never prints the database URL.
+// With no SUPABASE_DB_URL the dry run checks the files only.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { checkAll, connectionFrom, parseKinds } from './consent-texts-lib.ts';
+
+const USAGE = 'usage: [SUPABASE_DB_URL=...] node publish-consent-texts.ts [--apply] [--kinds <privacy_notice,family_visibility,...|all>]';
+const die = (message: string, code = 1): never => {
+  console.error(message);
+  process.exit(code);
+};
+
+let apply = false;
+let kinds;
+try {
+  const { values } = parseArgs({ options: { apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, kinds: { type: 'string' } }, strict: true, allowPositionals: false });
+  if (values.apply && values['dry-run']) throw new Error('both');
+  apply = values.apply === true;
+  kinds = parseKinds(values.kinds);
+} catch (e) {
+  die(`${USAGE}${e instanceof Error && /^unknown kind|distinct/.test(e.message) ? `\n${e.message}` : ''}`, 2);
+  throw new Error('unreachable');
+}
+
+const root = resolve(import.meta.dirname, '../../..');
+const isDirty = (paths: string[]): boolean => {
+  try {
+    return execFileSync('git', ['status', '--porcelain', '--', ...paths], { cwd: root, encoding: 'utf8' }).trim() !== '';
+  } catch {
+    return true; // cannot tell: treat as not committed
+  }
+};
+
+const checks = checkAll({ root, kinds, isDirty });
+let bad = 0;
+for (const c of checks) {
+  if (c.problems.length === 0) console.log(`ok       ${c.kind} ${c.version}`);
+  else {
+    bad += 1;
+    console.log(`BLOCKED  ${c.kind} ${c.version ?? '(none)'}`);
+    for (const p of c.problems) console.log(`           - ${p}`);
+  }
+}
+if (bad > 0) die(`${bad} text(s) cannot be published. Nothing was written.`);
+
+if (!process.env.SUPABASE_DB_URL) {
+  if (apply) die('SUPABASE_DB_URL is not set', 2);
+  console.log('dry run: files are ready; the database was not checked (SUPABASE_DB_URL is not set).');
+  process.exit(0);
+}
+
+let config;
+try {
+  config = connectionFrom(process.env, (p) => readFileSync(p, 'utf8'));
+} catch (e) {
+  die(e instanceof Error ? e.message : 'bad connection settings', 2);
+  throw new Error('unreachable');
+}
+const { default: pg } = await import('pg');
+const client = new pg.Client(config);
+try {
+  await client.connect();
+  await client.query(apply ? 'begin' : 'begin read only');
+  for (const c of checks) {
+    const existing = await client.query<{ text_version: string }>('select text_version from public.consent_text_versions where kind = $1 order by published_at', [c.kind]);
+    const have = existing.rows.map((r) => r.text_version);
+    if (have.includes(c.version!)) {
+      console.log(`already published  ${c.kind} ${c.version}`);
+      continue;
+    }
+    if (have.length > 0) console.log(`note     ${c.kind}: ${have.length} other version(s) are already published; this one becomes the latest`);
+    if (!apply) {
+      console.log(`would publish      ${c.kind} ${c.version}`);
+      continue;
+    }
+    const res = await client.query('insert into public.consent_text_versions (kind, text_version) values ($1, $2) on conflict do nothing', [c.kind, c.version]);
+    console.log(res.rowCount === 1 ? `published          ${c.kind} ${c.version}` : `already published  ${c.kind} ${c.version}`);
+  }
+  await client.query(apply ? 'commit' : 'rollback');
+  if (!apply) console.log('dry run: nothing was written. Add --apply to publish.');
+} catch (e) {
+  await client.query('rollback').catch(() => undefined);
+  const code = typeof (e as { code?: unknown }).code === 'string' && /^[A-Z0-9_]{3,20}$/.test((e as { code: string }).code) ? ` (${(e as { code: string }).code})` : '';
+  die(`could not publish${code}. Nothing was written.`);
+} finally {
+  await client.end().catch(() => undefined);
+}
