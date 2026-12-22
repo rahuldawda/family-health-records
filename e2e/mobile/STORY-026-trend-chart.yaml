@@ -17,6 +17,11 @@ tags:
     file: subflows/open-trends.yaml
 - assertVisible:
     id: trends-title
+- scrollUntilVisible:
+    element:
+      id: trends-row-GLU_FASTING
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: trends-row-GLU_FASTING
 - extendedWaitUntil:

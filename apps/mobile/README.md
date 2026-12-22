@@ -69,3 +69,9 @@ initialises). Do not edit the flow.
 - `@fhr/i18n` and `@fhr/ui` are `workspace:*` dependencies whose `package.json` files are being written elsewhere; `pnpm install`
   fails until they exist, and `pnpm-lock.yaml` must be regenerated when they land.
 - pnpm reports two peer warnings: `react-dom` wants react ^19.3.1 (Expo pins 19.3.0), `@react-native/metro-config` 0.89.1 vs 0.88.2. Not failures.
+
+## Add a report on Android (S5-A7, JS side)
+- Flow: `src/upload/UploadHost.tsx` (sheet, system picker, who, your pages for photos, check, saved, refusals) over the web's `prepareUpload`; ports in `src/upload/ports.ts`, native wiring in `src/upload/nativeUpload.ts` (loaded only when the flow is used).
+- The picker (`expo-document-picker`, pinned) is called with `copyToCacheDirectory: false`; the `content://` URI goes to `copyIntake` of the FhrPdf module (android-dev), which copies into `files/inbox` under a random name, counts the cap while copying and judges the type by bytes. Every copy is removed at the end of the job, at sign-out and at app start.
+- Several photos become one PDF (`assemblePhotos` in core, `src/upload/pdf-builder.ts`): JPEG bytes and PNG (transparency kept as a soft mask, via pdf-lib) are embedded as they are (the EXIF turn becomes the page rotation); a WebP is turned into a PNG at the intake (`webpToPng` of FhrIntake, lossless).
+- Unit tests: `pnpm --filter @fhr/mobile test`. Maestro flows and the adb scripts (`e2e/mobile/STORY-001-upload*`) need an emulator and are not run here.

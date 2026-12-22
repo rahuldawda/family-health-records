@@ -1,0 +1,312 @@
+// S5-A7 (STORY-007, STORY-006): the share of each page that is drawn shapes, measured in plain JavaScript from the PDF's own content streams, so the phone gives the page classifier the same evidence as the web.
+// The web measures it from the PDF.js operator list (apps/web/src/engines/inspector.worker.ts): the box of every painted path (the `constructPath` operations, `minMax`, in the page's or the form's own
+// user space, the current matrix is not applied), a box at least 20 pt wide AND 20 pt high adds width times height, the sum divided by the area of the scale-1 viewport and capped at 1. This module repeats that
+// definition: the same operators that end a path, the same box arithmetic (the box is a Float32Array, curves are bounded exactly, as PDF.js does), Form XObjects read where they are drawn, and the same
+// viewport (the crop box inside the media box, the user unit, the page turn). Annotations are not read (the strip has taken them off every file this is given). Bytes in, numbers out, no I/O, never throws.
+// Nothing of the file's content is kept or reported: a result is numbers and a reason code.
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
+import { Unzlib } from 'fflate';
+import { DEFAULT_LIMITS, type Limits } from './limits.ts';
+import { makePace, type Pace, type StripPace } from './pace.ts';
+
+export type GraphicsReason = 'unreadable' | 'encrypted' | 'too_large' | 'too_many_pages' | 'timeout';
+/** One entry per page, in page order. `null` is "not measured" (the page's content uses a filter this module does not read, or its content is damaged): the classifier then treats the area as unknown (no "nothing is drawn" signal), as the phone did before this module. */
+export type GraphicsResult = { ok: true; fractions: (number | null)[] } | { ok: false; reason: GraphicsReason };
+export interface GraphicsOptions { limits?: Partial<Limits>; signal?: AbortSignal; pace?: StripPace }
+
+/** A shape counts only when both its sides are at least this long, in points (hairline rules and tick marks are not graphics): the same number as the web adapter's. */
+const MIN_SIDE = 20;
+const MAX_DEPTH = 12; // nested Form XObjects
+const TOKENS_PER_STEP = 2048; // tokens read between two looks at the clock
+const INFLATE_STEP = 262144; // compressed bytes fed to the inflater per call
+const FORM_CACHE_BYTES = 8 * 1024 * 1024; // decoded forms kept for the next page that draws them
+
+class Stop extends Error {
+  reason: GraphicsReason;
+  constructor(reason: GraphicsReason) { super(reason); this.reason = reason; }
+}
+
+const isSpace = (c: number): boolean => c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0;
+const isDelim = (c: number): boolean => c === 0x28 || c === 0x29 || c === 0x3c || c === 0x3e || c === 0x5b || c === 0x5d || c === 0x7b || c === 0x7d || c === 0x2f || c === 0x25;
+const isDigit = (c: number): boolean => c >= 0x30 && c <= 0x39;
+
+/** The box arithmetic of PDF.js's `Util` (pdf.worker.mjs, `bezierBoundingBox` and its helpers), with the same constants, so a curve is bounded by its true extremes and not by its control points. */
+function curveExtremum(x0: number, x1: number, x2: number, x3: number, y0: number, y1: number, y2: number, y3: number, t: number, mm: Float32Array): void {
+  if (t <= 0 || t >= 1) return;
+  const mt = 1 - t; const tt = t * t; const ttt = tt * t;
+  const x = mt * (mt * (mt * x0 + 3 * t * x1) + 3 * tt * x2) + ttt * x3;
+  const y = mt * (mt * (mt * y0 + 3 * t * y1) + 3 * tt * y2) + ttt * y3;
+  mm[0] = Math.min(mm[0]!, x); mm[1] = Math.min(mm[1]!, y); mm[2] = Math.max(mm[2]!, x); mm[3] = Math.max(mm[3]!, y);
+}
+function extremum(x0: number, x1: number, x2: number, x3: number, y0: number, y1: number, y2: number, y3: number, a: number, b: number, c: number, mm: Float32Array): void {
+  if (Math.abs(a) < 1e-12) { if (Math.abs(b) >= 1e-12) curveExtremum(x0, x1, x2, x3, y0, y1, y2, y3, -c / b, mm); return; }
+  const delta = b ** 2 - 4 * c * a;
+  if (delta < 0) return;
+  const sq = Math.sqrt(delta); const a2 = 2 * a;
+  curveExtremum(x0, x1, x2, x3, y0, y1, y2, y3, (-b + sq) / a2, mm);
+  curveExtremum(x0, x1, x2, x3, y0, y1, y2, y3, (-b - sq) / a2, mm);
+}
+function bezierBox(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, mm: Float32Array): void {
+  mm[0] = Math.min(mm[0]!, x0, x3); mm[1] = Math.min(mm[1]!, y0, y3); mm[2] = Math.max(mm[2]!, x0, x3); mm[3] = Math.max(mm[3]!, y0, y3);
+  extremum(x0, x1, x2, x3, y0, y1, y2, y3, 3 * (-x0 + 3 * (x1 - x2) + x3), 6 * (x0 - 2 * x1 + x2), 3 * (x1 - x0), mm);
+  extremum(x0, x1, x2, x3, y0, y1, y2, y3, 3 * (-y0 + 3 * (y1 - y2) + y3), 6 * (y0 - 2 * y1 + y2), 3 * (y1 - y0), mm);
+}
+
+type Arg = number | string | null;
+interface Run {
+  doc: PDFDocument;
+  pace: Pace;
+  tick: () => void;
+  /** Bytes that may still be decoded (every stream decoded, every time, is charged). */
+  left: number;
+  area: number;
+  tokens: number;
+  cache: Map<string, Uint8Array>;
+  cached: number;
+}
+
+/** How a stream is filtered: none, Flate with no predictor, or something else (not read here). */
+function filterOf(dict: PDFDict): 'none' | 'flate' | 'other' {
+  let f: PDFObject | undefined = dict.lookup(PDFName.of('Filter'));
+  if (f instanceof PDFArray) { if (f.size() === 0) f = undefined; else if (f.size() === 1) f = f.lookup(0); else return 'other'; }
+  if (f === undefined) return 'none';
+  if (!(f instanceof PDFName)) return 'other';
+  const name = f.decodeText();
+  if (name !== 'FlateDecode' && name !== 'Fl') return 'other';
+  let p: PDFObject | undefined = dict.lookup(PDFName.of('DecodeParms')) ?? dict.lookup(PDFName.of('DP'));
+  if (p instanceof PDFArray) p = p.size() === 1 ? p.lookup(0) : undefined;
+  if (p instanceof PDFDict) { const pred = p.lookup(PDFName.of('Predictor')); if (pred instanceof PDFNumber && pred.asNumber() > 1) return 'other'; }
+  return 'flate';
+}
+
+/** The decoded bytes of a content stream, charged to the budget; null when it is not read (another filter, or damaged). */
+async function decode(run: Run, stream: PDFStream): Promise<Uint8Array | null> {
+  const raw = stream.getContents();
+  const kind = filterOf(stream.dict);
+  if (kind === 'other') return null;
+  const charge = (n: number): void => { run.left -= n; if (run.left < 0) throw new Stop('too_large'); };
+  if (kind === 'none') { charge(raw.length); return raw; }
+  const chunks: Uint8Array[] = []; let size = 0;
+  try {
+    const z = new Unzlib((chunk) => { charge(chunk.length); size += chunk.length; chunks.push(chunk); });
+    if (raw.length === 0) z.push(raw, true);
+    for (let o = 0; o < raw.length; o += INFLATE_STEP) { z.push(raw.subarray(o, Math.min(raw.length, o + INFLATE_STEP)), o + INFLATE_STEP >= raw.length); await run.pace(); }
+  } catch (e) { if (e instanceof Stop) throw e; return null; }
+  const out = new Uint8Array(size); let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+/** Where the data of an inline image ends: the `EI` after whitespace, followed by whitespace or the end and then by text-like bytes (binary data can hold the letters, text cannot hold what follows). */
+function inlineImageEnd(buf: Uint8Array, from: number): number {
+  const n = buf.length;
+  for (let j = buf.indexOf(0x45, from); j >= 0; j = buf.indexOf(0x45, j + 1)) {
+    if (buf[j + 1] !== 0x49 || (j > from && !isSpace(buf[j - 1]!)) || (j + 2 < n && !isSpace(buf[j + 2]!))) continue;
+    let text = true;
+    for (let k = j + 2; k < Math.min(n, j + 17); k++) { const c = buf[k]!; if (c > 0x7f || (c < 0x20 && !isSpace(c))) { text = false; break; } }
+    if (text) return j + 2;
+  }
+  return n;
+}
+
+/** A string, a hex string, an array or a dictionary that starts at `i`, skipped whole; the index after it. */
+function skipObject(buf: Uint8Array, i: number): number {
+  const n = buf.length; let depth = 0;
+  while (i < n) {
+    const c = buf[i]!;
+    if (c === 0x28) { i = skipString(buf, i); if (depth === 0) return i; continue; }
+    if (c === 0x3c) {
+      if (buf[i + 1] === 0x3c) { depth++; i += 2; continue; }
+      const e = buf.indexOf(0x3e, i + 1); i = e < 0 ? n : e + 1; if (depth === 0) return i; continue;
+    }
+    if (c === 0x3e && buf[i + 1] === 0x3e) { depth--; i += 2; if (depth <= 0) return i; continue; }
+    if (c === 0x5b) { depth++; i++; continue; }
+    if (c === 0x5d) { depth--; i++; if (depth <= 0) return i; continue; }
+    if (c === 0x25) { while (i < n && buf[i] !== 10 && buf[i] !== 13) i++; continue; }
+    i++;
+  }
+  return n;
+}
+function skipString(buf: Uint8Array, i: number): number {
+  const n = buf.length; let depth = 0;
+  while (i < n) {
+    const c = buf[i]!;
+    if (c === 0x5c) { i += 2; continue; }
+    if (c === 0x28) depth++;
+    else if (c === 0x29 && --depth === 0) return i + 1;
+    i++;
+  }
+  return n;
+}
+
+/** Adds the area of the shapes a content stream paints (and of the forms it draws) to `run.area`. */
+async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined, depth: number, active: Set<string>): Promise<void> {
+  const n = buf.length; let i = 0;
+  let args: Arg[] = [];
+  const mm = new Float32Array(4).fill(Infinity, 0, 2).fill(-Infinity, 2, 4);
+  const reset = (): void => { mm[0] = Infinity; mm[1] = Infinity; mm[2] = -Infinity; mm[3] = -Infinity; };
+  let buffered = false; let cx = 0; let cy = 0; let inInline = false;
+  const num = (k: number): number | null => { const v = args[k]; return typeof v === 'number' ? v : null; };
+  const point = (x: number, y: number): void => { mm[0] = Math.min(mm[0]!, x); mm[1] = Math.min(mm[1]!, y); mm[2] = Math.max(mm[2]!, x); mm[3] = Math.max(mm[3]!, y); };
+  const paint = (closes: boolean): void => {
+    if (closes) buffered = true;
+    if (buffered) { const w = Math.abs(mm[2]! - mm[0]!); const h = Math.abs(mm[3]! - mm[1]!); if (w >= MIN_SIDE && h >= MIN_SIDE) run.area += w * h; }
+    buffered = false; reset();
+  };
+  while (i < n) {
+    if ((++run.tokens % TOKENS_PER_STEP) === 0) await run.pace();
+    const c = buf[i]!;
+    if (isSpace(c)) { i++; continue; }
+    if (c === 0x25) { while (i < n && buf[i] !== 10 && buf[i] !== 13) i++; continue; }
+    if (c === 0x2f) { // a name
+      let j = i + 1; while (j < n && !isSpace(buf[j]!) && !isDelim(buf[j]!)) j++;
+      let s = ''; for (let k = i + 1; k < j; k++) { const b = buf[k]!; s += String.fromCharCode(b); }
+      if (s.includes('#')) s = s.replace(/#([0-9a-fA-F]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
+      args.push(s); i = j; continue;
+    }
+    if (c === 0x28 || c === 0x3c || c === 0x5b) { i = skipObject(buf, i); args.push(null); continue; }
+    if (c === 0x29 || c === 0x3e || c === 0x5d || c === 0x7b || c === 0x7d) { i++; continue; }
+    if (isDigit(c) || c === 0x2b || c === 0x2d || c === 0x2e) { // a number, read the way PDF.js reads it: the longest numeric prefix, then the next token
+      let j = i; let sign = 1;
+      if (buf[j] === 0x2d) { sign = -1; j++; while (buf[j] === 0x2d) j++; } else if (buf[j] === 0x2b) j++;
+      let base = 0; let divide = 1; let seen = false;
+      while (j < n && isDigit(buf[j]!)) { base = base * 10 + (buf[j]! - 0x30); j++; seen = true; }
+      if (buf[j] === 0x2e) { j++; while (j < n && isDigit(buf[j]!)) { base = base * 10 + (buf[j]! - 0x30); divide *= 10; j++; seen = true; } }
+      args.push(seen ? (sign * base) / divide : 0); i = j > i ? j : i + 1; continue;
+    }
+    let j = i; while (j < n && !isSpace(buf[j]!) && !isDelim(buf[j]!)) j++;
+    let op = ''; for (let k = i; k < j; k++) op += String.fromCharCode(buf[k]!);
+    i = j;
+    if (inInline) {
+      if (op === 'ID') { if (buf[i] === 13 && buf[i + 1] === 10) i += 2; else if (isSpace(buf[i] ?? 1)) i++; i = inlineImageEnd(buf, i); inInline = false; }
+      args = []; continue;
+    }
+    switch (op) {
+      case 'BI': inInline = true; break;
+      case 'm': case 'l': { const x = num(0); const y = num(1); if (x !== null && y !== null) { cx = x; cy = y; point(x, y); buffered = true; } break; }
+      case 're': {
+        const x = num(0); const y = num(1); const w = num(2); const h = num(3);
+        if (x !== null && y !== null && w !== null && h !== null) { cx = x; cy = y; const xw = x + w; const yh = y + h; mm[0] = Math.min(mm[0]!, x, xw); mm[1] = Math.min(mm[1]!, y, yh); mm[2] = Math.max(mm[2]!, x, xw); mm[3] = Math.max(mm[3]!, y, yh); buffered = true; }
+        break;
+      }
+      case 'c': {
+        const a = [0, 1, 2, 3, 4, 5].map(num);
+        if (a.every((v) => v !== null)) { const [x1, y1, x2, y2, x, y] = a as number[]; bezierBox(cx, cy, x1!, y1!, x2!, y2!, x!, y!, mm); cx = x!; cy = y!; buffered = true; }
+        break;
+      }
+      case 'v': {
+        const a = [0, 1, 2, 3].map(num);
+        if (a.every((v) => v !== null)) { const [x1, y1, x, y] = a as number[]; bezierBox(cx, cy, cx, cy, x1!, y1!, x!, y!, mm); cx = x!; cy = y!; buffered = true; }
+        break;
+      }
+      case 'y': {
+        const a = [0, 1, 2, 3].map(num);
+        if (a.every((v) => v !== null)) { const [x1, y1, x, y] = a as number[]; bezierBox(cx, cy, x1!, y1!, x!, y!, x!, y!, mm); cx = x!; cy = y!; buffered = true; }
+        break;
+      }
+      case 'h': buffered = true; break;
+      case 'S': case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'n': paint(false); break;
+      case 's': case 'b': case 'b*': paint(true); break; // these close the path first, so even an empty path has something in it
+      case 'Do': {
+        const name = args[0];
+        if (typeof name !== 'string' || depth >= MAX_DEPTH) break;
+        const xoo = resources?.lookup(PDFName.of('XObject')); const xo = xoo instanceof PDFDict ? xoo : undefined;
+        const ref = xo?.get(PDFName.of(name));
+        const obj = xo?.lookup(PDFName.of(name));
+        if (!(obj instanceof PDFStream)) break;
+        const sub = obj.dict.lookup(PDFName.of('Subtype'));
+        if (!(sub instanceof PDFName) || sub.decodeText() !== 'Form') break;
+        const tag = ref !== undefined && 'tag' in ref ? String((ref as { tag: string }).tag) : null;
+        if (tag !== null && active.has(tag)) break; // a form that draws itself
+        let bytes = tag !== null ? run.cache.get(tag) : undefined;
+        if (bytes === undefined) {
+          const got = await decode(run, obj);
+          if (got === null) break;
+          bytes = got;
+          if (tag !== null && run.cached + got.length <= FORM_CACHE_BYTES) { run.cache.set(tag, got); run.cached += got.length; }
+        }
+        if (tag !== null) active.add(tag);
+        const fr = obj.dict.lookup(PDFName.of('Resources'));
+        await measure(run, bytes, fr instanceof PDFDict ? fr : resources, depth + 1, active);
+        if (tag !== null) active.delete(tag);
+        break;
+      }
+      default: break;
+    }
+    args = [];
+    run.tick();
+  }
+}
+
+const numberOf = (o: PDFObject | undefined): number | null => (o instanceof PDFNumber ? o.asNumber() : null);
+function boxOf(doc: PDFDocument, v: PDFObject | undefined): number[] | null {
+  const a = v === undefined ? undefined : doc.context.lookup(v);
+  if (!(a instanceof PDFArray) || a.size() < 4) return null;
+  const r = [0, 1, 2, 3].map((k) => numberOf(a.lookup(k)));
+  if (r.some((x) => x === null)) return null;
+  const [x0, y0, x1, y1] = r as number[];
+  return [Math.min(x0!, x1!), Math.min(y0!, y1!), Math.max(x0!, x1!), Math.max(y0!, y1!)];
+}
+/** The size of the page at scale 1, as PDF.js's `getViewport` gives it: the crop box inside the media box (the media box when they do not overlap), times the user unit, with width and height swapped by a quarter turn. */
+function viewportOf(doc: PDFDocument, node: { getInheritableAttribute(n: PDFName): PDFObject | undefined; lookup?: unknown }): { width: number; height: number } {
+  const at = (k: string): PDFObject | undefined => node.getInheritableAttribute(PDFName.of(k));
+  const sane = (b: number[] | null): number[] | null => (b !== null && b[2]! - b[0]! > 0 && b[3]! - b[1]! > 0 ? b : null);
+  const media = sane(boxOf(doc, at('MediaBox'))) ?? [0, 0, 612, 792];
+  const crop = sane(boxOf(doc, at('CropBox')));
+  let view = media;
+  if (crop !== null && !(crop[0] === media[0] && crop[1] === media[1] && crop[2] === media[2] && crop[3] === media[3])) {
+    const x0 = Math.max(crop[0]!, media[0]!); const x1 = Math.min(crop[2]!, media[2]!); const y0 = Math.max(crop[1]!, media[1]!); const y1 = Math.min(crop[3]!, media[3]!);
+    if (x0 <= x1 && y0 <= y1 && x1 - x0 > 0 && y1 - y0 > 0) view = [x0, y0, x1, y1];
+  }
+  const uu = numberOf(doc.context.lookup(node.getInheritableAttribute(PDFName.of('UserUnit')) as PDFObject));
+  const unit = uu !== null && uu > 0 ? uu : 1;
+  let rot = numberOf(doc.context.lookup(at('Rotate') as PDFObject)) ?? 0;
+  if (rot % 90 !== 0) rot = 0; else rot = ((rot % 360) + 360) % 360;
+  const w = (view[2]! - view[0]!) * unit; const h = (view[3]! - view[1]!) * unit;
+  return rot === 90 || rot === 270 ? { width: h, height: w } : { width: w, height: h };
+}
+
+/** The share of each page covered by drawn shapes (0 to 1), in page order. Refuses (`ok: false`) an encrypted or unreadable file, too many pages, more decoded bytes than the limits allow, or more time than the limits allow; the caller then
+ *  has no measurement (every page null), which is safe. Hands control back every `pace.sliceMs` (25 ms) so a phone's JS thread is never blocked for long. */
+export async function graphicsAreaFractions(input: Uint8Array, opts: GraphicsOptions = {}): Promise<GraphicsResult> {
+  const limits: Limits = { ...DEFAULT_LIMITS, ...(opts.limits ?? {}) };
+  const t0 = Date.now();
+  const tick = (): void => { if (opts.signal?.aborted || Date.now() - t0 >= limits.timeoutMs) throw new Stop('timeout'); };
+  const pace = makePace(opts.pace, tick);
+  try {
+    tick();
+    if (!(input instanceof Uint8Array) || input.length === 0) throw new Stop('unreadable');
+    if (input.length > limits.maxInputBytes) throw new Stop('too_large');
+    let doc: PDFDocument;
+    try { doc = await PDFDocument.load(input, { updateMetadata: false }); } catch (e) { throw new Stop(e instanceof Error && /encrypt/i.test(e.name + e.message) ? 'encrypted' : 'unreadable'); }
+    tick();
+    const pages = doc.getPages();
+    if (pages.length > limits.maxPages) throw new Stop('too_many_pages');
+    if (doc.context.enumerateIndirectObjects().length > limits.maxObjects) throw new Stop('too_large');
+    const run: Run = { doc, pace, tick, left: limits.maxInflatedBytes, area: 0, tokens: 0, cache: new Map(), cached: 0 };
+    const fractions: (number | null)[] = [];
+    for (const page of pages) {
+      await pace();
+      const node = page.node;
+      const vp = viewportOf(doc, node);
+      const size = vp.width * vp.height;
+      const contents = node.lookup(PDFName.of('Contents'));
+      const streams: PDFStream[] = [];
+      if (contents instanceof PDFStream) streams.push(contents);
+      else if (contents instanceof PDFArray) for (let k = 0; k < contents.size(); k++) { const s = contents.lookup(k); if (s instanceof PDFStream) streams.push(s); }
+      const parts: Uint8Array[] = []; let readable = true; let total = 0;
+      for (const s of streams) { const d = await decode(run, s); if (d === null) { readable = false; break; } parts.push(d); total += d.length + 1; }
+      if (!readable || !(size > 0) || !Number.isFinite(size)) { fractions.push(null); continue; }
+      const all = new Uint8Array(total); let at = 0;
+      for (const p of parts) { all.set(p, at); at += p.length; all[at++] = 10; }
+      run.area = 0;
+      const resources = node.getInheritableAttribute(PDFName.of('Resources'));
+      const rl = resources === undefined ? undefined : doc.context.lookup(resources); const rd = rl instanceof PDFDict ? rl : undefined;
+      await measure(run, all, rd, 0, new Set());
+      fractions.push(Math.min(1, run.area / size));
+    }
+    return { ok: true, fractions };
+  } catch (e) {
+    return { ok: false, reason: e instanceof Stop ? e.reason : 'unreadable' };
+  }
+}

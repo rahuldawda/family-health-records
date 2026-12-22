@@ -124,6 +124,9 @@ function signalsFor(e: PageEvidence, cfg: RemovalThresholds): Record<'blank' | '
   };
 }
 
+/** Which removable kind wins when several qualify for one page. */
+const REMOVABLE_ORDER = ['blank', 'cover', 'graph', 'summary', 'disclaimer'] as const;
+
 export function classifyPages(evidence: readonly PageEvidence[], cfg: RemovalThresholds): PageClass[] {
   return evidence.map((e): PageClass => {
     const keep = (kind: PageKind, signals: string[] = []): PageClass => ({ page: e.page, kind, signals, candidates: e.candidates });
@@ -132,8 +135,9 @@ export function classifyPages(evidence: readonly PageEvidence[], cfg: RemovalThr
     if (cfg.minSignals === null) return keep('unknown');
     const s = signalsFor(e, cfg);
     const qualifying = (Object.keys(s) as (keyof typeof s)[]).filter((k) => s[k].length >= cfg.minSignals!);
-    if (qualifying.length !== 1) return keep('unknown'); // none, or two kinds that both qualify: conflict, keep
-    const kind = qualifying[0]!;
+    if (qualifying.length === 0) return keep('unknown');
+    // two or more removable kinds qualify (a cover that is also nearly blank): the page is removable either way, so it gets the first of them in this order. A page that could hold lab values never gets here (candidates above).
+    const kind = REMOVABLE_ORDER.find((k) => qualifying.includes(k))!;
     return keep(kind, s[kind]);
   });
 }
