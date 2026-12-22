@@ -140,7 +140,7 @@ export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
       const out: PositionedText[] = [];
       for (const p of r.pages) {
         // one page at a time, handing the event loop back between pages so the screen stays alive, and the same time limit as the service call over the whole of it
-        if (Date.now() - started > timeoutMs) throw { code: 'timeout' };
+        if (Date.now() - started >= timeoutMs) throw { code: 'timeout' };
         out.push({ page: p.page, width: p.width, height: p.height, items: groupPdfiumChars(p.chars, p.height) });
         await yieldNow();
       }
