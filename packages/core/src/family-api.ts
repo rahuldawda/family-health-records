@@ -71,7 +71,7 @@ export function createFamilyApi(o: BackendOptions) {
   async function get(query: string, accessToken: string): Promise<{ ok: boolean; status: number; json: unknown }> {
     try {
       const res = await doFetch(`${base}/rest/v1/${query}`, {
-        method: 'GET', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` },
+        method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` },
       });
       let json: unknown = null;
       try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
