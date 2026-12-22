@@ -18,7 +18,7 @@
 | AC-5 | UI-mobile | Given seeded data, When the summary is shown on a 360 dp-wide screen, Then the value text uses the summary value type token (minimum size from `docs/design/tokens.md`, pending Q14) and no value text is truncated or ellipsised | `e2e/mobile/STORY-028-health-summary.yaml` |
 | AC-6 | UI-web | Given seeded data, When the summary page is shown at 200% browser zoom, Then all values remain visible without horizontal scrolling and axe reports no contrast violations | `e2e/web/STORY-028-health-summary.spec.ts` |
 | AC-7 | unit | Given pending (unreviewed) values, When the summary is built, Then they are excluded; `auto_accepted` values show the "unverified" mark | `packages/core/test/STORY-028.summary-build.test.ts` |
-| AC-8 | UI-mobile | Given a summary value, When tapped, Then the trend (STORY-026) and the source page (STORY-015) are one tap away | `e2e/mobile/STORY-028-health-summary.yaml` |
+| AC-8 | UI-mobile | Given a summary value, When tapped, Then the trend (STORY-026) and the source page (STORY-015) are one tap away | `e2e/mobile/STORY-028-summary-see.yaml` |
 
 ## Edge cases
 - Empty: no values - "No results yet" and, for users who may upload, "Add a report".
