@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs, type Family } from './support/family.ts';
-import { openReports, rowOrder, seedMany } from './support/reports.ts';
+import { openReports, reportId, reportSql, rowOrder, seedMany, seedYears, settled } from './support/reports.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']); });
@@ -34,5 +34,19 @@ test.describe('STORY-025 Back and Go to year keep the list (web)', () => {
     await page.getByTestId('reports-years-option-2025').click();
     await expect(page.getByTestId('reports-year-2025')).toBeFocused();
     expect((await rowOrder(page)).length).toBe(121);
+  });
+
+  test('STORY-025 AC-5 a report added meanwhile shows after Home and back to Reports (the list is kept only on Back from a report)', async ({ page }) => {
+    await seedYears(db(), fam.owner);
+    await signInAs(page, 'owner');
+    await openReports(page);
+    expect((await rowOrder(page)).length).toBe(7);
+    await page.getByTestId('nav-home').click();
+    await expect(page.getByTestId('home-title')).toBeVisible();
+    await db().exec(reportSql({ key: 'added-later', profile: `'${fam.owner.profileId}'`, uploader: `'${fam.owner.userId}'`, date: '2026-09-01', addedAt: '2026-12-20T05:00:00Z' }) + 'delete from public.activity_log;');
+    await page.getByTestId('nav-reports').click();
+    await settled(page);
+    expect((await rowOrder(page)).length).toBe(8);
+    await expect(page.getByTestId(`reports-row-${reportId('added-later')}`)).toBeVisible();
   });
 });

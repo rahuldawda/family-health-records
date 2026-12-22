@@ -117,3 +117,17 @@ describe('STORY-025 AC-5 coming Back and jumping to a year keep what is on scree
     expect(c.state().hasMore).toBe(true);
   });
 });
+
+describe('STORY-025 AC-5 a forced load reads the reports again', () => {
+  it('STORY-025 AC-5 a report added meanwhile shows on a forced load, and is not on a kept (not forced) one', async () => {
+    const all = many(5);
+    const c = createReportsList(port(all), 10);
+    await c.load({ profileIds: ['p1'], key: 'a' });
+    expect(c.state().rows).toHaveLength(5);
+    all.unshift(doc(99, '2026-12-01'));
+    await c.load({ profileIds: ['p1'], key: 'a' }, false);
+    expect(c.state().rows).toHaveLength(5);
+    await c.load({ profileIds: ['p1'], key: 'a' }, true);
+    expect(c.state().rows).toHaveLength(6);
+  });
+});

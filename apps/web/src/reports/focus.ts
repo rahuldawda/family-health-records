@@ -13,3 +13,5 @@ export function restoreFocus(): boolean {
   return true;
 }
 export const hasPendingFocus = (): boolean => pending !== null;
+/** True when the remembered element belongs to a list row (its test id starts with `prefix`): the person is coming Back from a report they opened from that list. */
+export const pendingFocusIs = (prefix: string): boolean => pending !== null && pending.startsWith(prefix);

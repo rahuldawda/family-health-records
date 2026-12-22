@@ -5,7 +5,7 @@ import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
 import { useFamilyRole } from '../useFamilyRole.ts';
-import { restoreFocus } from './focus.ts';
+import { pendingFocusIs, restoreFocus } from './focus.ts';
 import { useMinWidth, useReportsList } from './hooks.ts';
 import { StackedRow, TableRow } from './ReportRow.tsx';
 import { YearSheet } from './YearSheet.tsx';
@@ -43,9 +43,13 @@ export function ReportsContent(p: ReportsContentProps) {
   const ids = everyone ? choosable.map((x) => x.id) : personId ? [personId] : null;
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
   const { load } = list;
+  // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
+  const keep = useRef(pendingFocusIs('reports-row-'));
   useEffect(() => {
     if (!scopeKey || !ids) return;
-    void load({ profileIds: ids, key: scopeKey });
+    const reload = !keep.current;
+    keep.current = false;
+    void load({ profileIds: ids, key: scopeKey }, reload);
     // The scope key is the whole input: the ids come from it.
   }, [scopeKey, load]); // eslint-disable-line react-hooks/exhaustive-deps
 

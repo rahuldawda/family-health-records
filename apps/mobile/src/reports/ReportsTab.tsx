@@ -31,6 +31,8 @@ export interface ReportsContentProps {
   frame: 'scroll' | 'inline';
   /** The report that was open when the person came back: focus returns to its row. */
   returnTo?: string | null;
+  /** Called once the list has been shown after a Back (the host forgets the return). */
+  onReturned?: () => void;
 }
 
 const yearWord = (y: string, undated: string): string => (y === UNDATED ? undated : y);
@@ -55,9 +57,15 @@ export function ReportsContent(p: ReportsContentProps) {
   const ids = everyone ? choosablePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
   const { load } = list;
+  // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
+  const keep = useRef(!!p.returnTo);
+  const { onReturned } = p;
   useEffect(() => {
     if (!scopeKey || !ids) return;
-    void load({ profileIds: ids, key: scopeKey });
+    const reload = !keep.current;
+    keep.current = false;
+    void load({ profileIds: ids, key: scopeKey }, reload);
+    onReturned?.();
   }, [scopeKey, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wasOnline = useRef(p.online);
