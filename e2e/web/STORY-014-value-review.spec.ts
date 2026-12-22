@@ -36,8 +36,11 @@ test('STORY-014 AC-1 O1: VR-1 lists only the doubtful values: the sentence, the 
   // the accepted values are in no number: the report A line counts 1 confirmed + 4 waiting = 5, not the 2 auto_accepted rows
   expect(report('A').total).toBe(report('A').waiting + report('A').checked);
   await expect(T(page, 'review-explain')).toBeVisible(); // 5 or more values wait
-  await expect(T(page, 'review-start')).toHaveText('Start checking');
-  await expect(T(page, 'review-progress')).toHaveCount(0); // nothing checked in this visit yet
+  // the seed has one value a person already confirmed (report A): VR-1 says how many are checked and offers "Carry on checking"
+  const checkedAlready = reports.reduce((n, r) => n + r.checked, 0);
+  expect(checkedAlready).toBeGreaterThan(0);
+  await expect(T(page, 'review-progress')).toHaveText(`${checkedAlready} checked, ${waiting} left`);
+  await expect(T(page, 'review-start')).toHaveText('Carry on checking');
   await expect(T(page, 'review-skipped')).toHaveCount(0);
   await expect(T(page, 'review-unreadable')).toContainText('1 row could not be read');
   await expect(T(page, 'disclaimer-footer')).toBeVisible();
@@ -75,7 +78,7 @@ test('STORY-014 AC-1 the sentences: the size line and the report rows come from 
   await pressYes(page);
   await T(page, 'review-check-back').click();
   await listReady(page);
-  await expect(T(page, 'review-progress')).toHaveText(`1 checked, ${pendingOf().length - 1} left`.replace(/^1 checked/, `${a.checked + 1} checked`));
+  await expect(T(page, 'review-progress')).toHaveText(`${a.checked + 1} checked, ${pendingOf().length - 1} left`);
   await expect(T(page, 'review-start')).toHaveText('Carry on checking');
   await expect(T(page, 'review-size')).toHaveText(sizeWords(pendingOf().length - 1, expectedReports().length));
 });
