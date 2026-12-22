@@ -336,7 +336,7 @@ test.describe('STORY-011 empty, failed and offline states (Standard)', () => {
 });
 
 test.describe('STORY-011 AC-5 AC-6 AC-7 in Calm', () => {
-  test('STORY-011 AC-5 Calm shows the person line with its Change button, the date line with its Suggested word, and Save; no type chip row, no lab, no doctor; and the lab and doctor are still saved', async ({ page }) => {
+  test('STORY-011 AC-5 Calm shows the person line with its Change button, the date line with its Suggested word, and Save; no type chip row, no lab, no doctor; and the lab and doctor, never shown, are not saved (TL decision D5)', async ({ page }) => {
     const w = await seedWorld({ calm: true }); const e = expectedOf('fx01').document;
     await reviewOf(page, fx01(), w.patientA);
     await expect(page.getByTestId('upload-person-line')).toHaveText(word('upload.personLine', { name: 'Test Patient A' }));
@@ -347,7 +347,7 @@ test.describe('STORY-011 AC-5 AC-6 AC-7 in Calm', () => {
     await expect(page.getByTestId('upload-date-change')).toBeVisible();
     await hasNo(page, ['upload-type-chip', 'upload-type-change', 'upload-lab', 'upload-doctor', 'upload-lab-suggested', 'upload-doctor-suggested', 'upload-type-question', 'upload-date-day', 'upload-name-banner']);
     await save(page);
-    await expect.poll(rows).toEqual([{ profileId: w.patientA, type: e.type, date: e.date, lab: e.lab_name, doctor: e.doctor, status: 'ready' }]);
+    await expect.poll(rows).toEqual([{ profileId: w.patientA, type: e.type, date: e.date, lab: '', doctor: '', status: 'ready' }]);
   });
 
   test('STORY-011 AC-6 Calm date: Change opens a dialog titled "Date of report" with the three boxes; a bad date keeps it open with the shared message; Done saves the new date, removes "Suggested" and returns focus; Escape closes with no change', async ({ page }) => {
