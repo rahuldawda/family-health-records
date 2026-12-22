@@ -3,7 +3,7 @@
 // Pinned decisions: Undo holds the answer on the device and sends it when the snackbar ends, or once on leaving or backgrounding; "Value changed." has no Undo; the range is read-only (no range fields); viewers are read-only;
 // the crop is never written to storage, address or console; the hold is released by Back or by the next answer here, so no spec waits 15 seconds.
 import { expect, test } from '@playwright/test';
-import { allowedUnits, cropView } from '../../packages/core/src/index.ts';
+import { REVIEW_CONFIG, allowedUnits, cropView, firstReadableStep } from '../../packages/core/src/index.ts';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { openSheet, pickPerson } from './support/person.ts';
@@ -709,14 +709,25 @@ test('STORY-014 AC-1 Bigger and Smaller step the picture 100, 150, 200 and 300 p
   await page.setViewportSize({ width: 768, height: 900 });
   await openValue(page, idOf(w, 'LDL'));
   const img = T(page, 'review-crop').locator('img').first();
-  const widths: number[] = [(await img.boundingBox())!.width];
-  for (let i = 0; i < 3; i++) { await T(page, 'review-crop-bigger').click(); widths.push((await img.boundingBox())!.width); }
-  const base = widths[0]!;
-  expect(widths.map((x) => Math.round((x / base) * 100) / 100)).toEqual([1, 1.5, 2, 3]);
-  await T(page, 'review-crop-bigger').click();
-  expect(Math.round(((await img.boundingBox())!.width / base) * 100) / 100).toBe(3);
+  const first = (await img.boundingBox())!.width;
+  // the width at 100 percent: step Smaller to the floor
   for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click();
-  expect(Math.round(((await img.boundingBox())!.width / base) * 100) / 100).toBe(1);
+  const base = (await img.boundingBox())!.width;
+  const steps = REVIEW_CONFIG.zoomSteps;
+  const ratio = (x: number) => Math.round((x / base) * 100) / 100;
+  // it OPENED at the first readable step: the row at least 32 px tall (design's condition, PR #125), at 768 as at 360
+  const view = cropView(rowBy('LDL').box)!;
+  const natural = await img.evaluate((e) => ({ w: (e as HTMLImageElement).naturalWidth, h: (e as HTMLImageElement).naturalHeight }));
+  const open = firstReadableStep(base * (natural.h / natural.w) * view.row.h, steps);
+  expect(ratio(first), 'the opening step').toBe(steps[open]);
+  expect(open, 'at 768 the picture does not open at 100 percent').toBeGreaterThan(0);
+  const widths: number[] = [];
+  for (let i = open; i < steps.length; i++) { if (i > open) await T(page, 'review-crop-bigger').click(); widths.push((await img.boundingBox())!.width); }
+  expect(widths.map(ratio)).toEqual(steps.slice(open));
+  await T(page, 'review-crop-bigger').click();
+  expect(ratio((await img.boundingBox())!.width)).toBe(steps[steps.length - 1]);
+  for (let i = 0; i < 5; i++) await T(page, 'review-crop-smaller').click();
+  expect(ratio((await img.boundingBox())!.width)).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
 });
 
