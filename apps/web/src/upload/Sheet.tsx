@@ -17,7 +17,8 @@ export function Sheet({ testId, labelledBy, onClose, returnTo, skipReturn, first
     return () => {
       if (d.open) d.close();
       if (skip?.()) return;
-      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${back}"]`)?.focus());
+      // at once, not a frame later: WebKit does not give focus back to the opener on close, and a check made right after the sheet is gone must already find it there
+      document.querySelector<HTMLElement>(`[data-testid="${back}"]`)?.focus();
     };
   }, [firstFocus, back, skip]);
   return (
