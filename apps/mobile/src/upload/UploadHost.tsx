@@ -94,14 +94,15 @@ export function UploadHost(p: UploadHostProps) {
   useEffect(() => { onActive?.(flowOpen); }, [flowOpen, onActive]); // no call on unmount: the lock reads the last value
   useEffect(() => { const k = PHASE_OF[phase.k]; onScreen?.(k ? uploadScreenFor(k) : null); }, [phase.k, onScreen]);
 
-  const close = useCallback(() => {
+  const close = useCallback((moveFocus = true) => {
     cancelled.current = true;
     void native?.stopEngines().catch(() => undefined);
-    void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setUndo(null); setPhase({ k: 'closed' }); setFocusKey((n) => n + 1); } });
+    void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setUndo(null); setPhase({ k: 'closed' }); if (moveFocus) setFocusKey((n) => n + 1); } });
   }, [cleanup, native]);
 
   /** "Skip" on the repeat warning (S5-A9): nothing was created; every copy goes as Cancel removes them, then the skipped note is shown. */
-  const skip = useCallback(() => { setSkipped(true); close(); }, [close]);
+  // TalkBack hears the skipped note (a live region) and is not pulled to the button, so the note is not cut off (contract section 2)
+  const skip = useCallback(() => { setSkipped(true); close(false); }, [close]);
 
   // the connection came back on UP-7 after the check could not run: it runs once more (contract question 3); nothing is saved unchecked
   const reviewing = phase.k === 'review' ? phase : null;

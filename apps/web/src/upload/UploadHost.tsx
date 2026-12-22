@@ -88,6 +88,20 @@ export function UploadHost(p: UploadHostProps) {
     return () => window.clearTimeout(id);
   }, [skipped]);
 
+  // after Skip the page's own h1 takes focus (W-2); a page that draws its h1 a moment later is tried for a few frames
+  const skippedHome = skipped && phase.k === 'closed';
+  useEffect(() => {
+    if (!skippedHome) return;
+    let n = 0; let id = 0;
+    const tryFocus = () => {
+      const h = document.querySelector<HTMLElement>('h1');
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); if (document.activeElement === h) return; }
+      if (++n < 30) id = requestAnimationFrame(tryFocus);
+    };
+    id = requestAnimationFrame(tryFocus);
+    return () => cancelAnimationFrame(id);
+  }, [skippedHome]);
+
   // the connection came back on UP-7 after the check could not run: it runs once more (contract question 3); nothing is saved unchecked
   const reviewing = phase.k === 'review' ? phase : null;
   const wasOnline = useRef(online);
