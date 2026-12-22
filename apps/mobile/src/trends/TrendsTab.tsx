@@ -1,17 +1,20 @@
-import type { ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { dayMonthYear, markerName, presetsWithResults, testGroups, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
+import { AddReportFab } from '../home/AddReportFab.tsx';
 import { RangeStatus } from '../RangeStatus.tsx';
 import { Body, Button, Heading, useColors, useScale } from '../kit.tsx';
 import { groupLabel, presetLabel } from './labels.ts';
+
+/** What the host's "Add a report" flow hands a page (the same as the Home entry). */
+export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
 
 export interface WaitingInfo { count: number; by: string | null; canConfirm: boolean; onCheck?: () => void }
 
 export interface TrendsTabProps {
   calm: boolean; series: Series[]; query: string; onQuery: (q: string) => void; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
-  waiting?: WaitingInfo; emptyKind: 'none' | 'read'; addReport?: ReactNode;
+  waiting?: WaitingInfo; emptyKind: 'none' | 'read'; addReport?: TrendsAddReport;
 }
 
 function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => void }) {
@@ -77,7 +80,7 @@ export function TrendsTab(p: TrendsTabProps) {
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>
             <Body testID="trends-empty">{t('calm.tab.noReports')}</Body>
-            {p.addReport ? <View testID="trends-empty-add">{p.addReport}</View> : null}
+            {p.addReport?.canAdd || p.addReport?.unavailable ? <View testID="trends-empty-add"><AddReportFab canAdd={p.addReport.canAdd} unavailable={p.addReport.unavailable} onOpen={p.addReport.onOpen} focusKey={p.addReport.focusKey} look={p.calm ? 'calm' : 'standard'} /></View> : null}
           </>
         ) : null}
       </>

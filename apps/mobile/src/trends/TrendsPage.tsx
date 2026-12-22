@@ -10,7 +10,7 @@ import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { BackButton, Body, Button, Title, useColors } from '../kit.tsx';
 import { chartApi, documentApi } from './chart-api.ts';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
-import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
+import { TestList, TrendsTab, type TrendsAddReport, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 
 export interface TrendsPageProps {
@@ -19,7 +19,7 @@ export interface TrendsPageProps {
   token: () => Promise<string | null>;
   online: boolean;
   /** The "Add a report" entry of the host, for people who may add. */
-  addReport?: ReactNode;
+  addReport?: TrendsAddReport;
   waiting?: WaitingInfo;
   /** The family reads, for the role that decides who may check values (S5-A11). */
   family?: FamilyApi;

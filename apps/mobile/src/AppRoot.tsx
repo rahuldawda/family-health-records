@@ -718,8 +718,6 @@ export function AppRoot() {
           onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')} />
       </ScaleProvider>
     );
-  } else if (screen === 'trends') {
-    body = <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" family={familyApi} choice={choice} token={accessToken} online={online} /></WithTabs>;
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
@@ -764,7 +762,9 @@ export function AppRoot() {
       <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a) => { flowActive.current = a; }}>
         {(entry) => look.mode === 'calm'
           ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
-          : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>}
+          : screen === 'trends'
+            ? <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
+            : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>}
       </UploadHost>
     );
   }

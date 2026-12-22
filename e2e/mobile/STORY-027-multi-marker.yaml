@@ -15,6 +15,11 @@ tags:
       WHO: owner
 - runFlow:
     file: subflows/open-trends.yaml
+- scrollUntilVisible:
+    element:
+      id: trends-row-CHOL_TOTAL
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: trends-row-CHOL_TOTAL
 - extendedWaitUntil:
