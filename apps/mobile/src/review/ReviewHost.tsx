@@ -63,12 +63,13 @@ export function ReviewHost(p: ReviewHostProps) {
     return () => { backRef.current = null; };
   }, [backRef, state.view, store]);
 
+  const leaveThen = (go: () => void) => () => { void store.leave().then(go, go); };
   const canAnswer = person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);
-  if (!personId || state.status === 'idle') return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} onBack={p.onClose} onDone={p.onClose} onSeeTrends={p.onSeeTrends} footer={p.footer} />;
+  if (!personId || state.status === 'idle') return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
   if (state.view === 'rest' && state.rest) return <ReportChecked state={state} store={store} footer={p.footer} />;
   if ((state.view === 'check' || state.view === 'unreadable') && current) {
     const common = { state, store, pictures, value: current, docDate: current.documentId ? state.docDates[current.documentId] ?? null : null, personName, forName, canAnswer, online: p.online, footer: p.footer, onBack: () => { void store.back(); } };
     return state.view === 'unreadable' && canAnswer ? <UnreadableRow key={current.id} {...common} /> : <CheckValue key={current.id} {...common} />;
   }
-  return <ValuesToCheck state={state} store={store} personName={personName} forName={forName} canAnswer={canAnswer} online={p.online} onBack={p.onClose} onDone={p.onClose} onSeeTrends={p.onSeeTrends} footer={p.footer} />;
+  return <ValuesToCheck state={state} store={store} personName={personName} forName={forName} canAnswer={canAnswer} online={p.online} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
 }

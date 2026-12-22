@@ -112,7 +112,7 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false }: { sta
   const [ref, w] = useWidth<HTMLDivElement>();
   // opens at the first step where the row is at least 32 px tall, not at fit-width
   const src = state.k === 'ready' ? state.crop.src : '';
-  const open = state.k === 'ready' ? firstReadableStep(w * (state.crop.height / state.crop.width) * state.crop.row.h, STEPS) : 0;
+  const open = state.k === 'ready' && w < 500 ? firstReadableStep(w * (state.crop.height / state.crop.width) * state.crop.row.h, STEPS) : 0;
   useEffect(() => { setStep(open); }, [src, open]); // eslint-disable-line react-hooks/set-state-in-effect
   return (
     <div className="review-crop-block" ref={ref}>

@@ -51,6 +51,8 @@ function ReviewBody(p: ReviewHostProps) {
 
 function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewState }) {
   const { store, state } = p;
+  // the held answer is written before the next screen reads the counts (the Home card)
+  const leaveThen = (go: () => void) => () => { void store.leave().then(go, go); };
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token);
   const { w: win, h: winHeight } = useWindowSize();
@@ -106,11 +108,11 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const canAnswer = person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);
   const back = useCallback(() => { if (history.length > 1 && addressId) history.back(); else void store.back(); }, [addressId, store]);
 
-  if (!personId || state.status === 'idle') return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} calm={calm} onBack={p.onClose} onDone={p.onClose} onSeeTrends={p.onSeeTrends} footer={p.footer} />;
+  if (!personId || state.status === 'idle') return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
   if (state.view === 'rest' && state.rest) return <ReportChecked state={state} store={store} footer={p.footer} />;
   if ((state.view === 'check' || state.view === 'unreadable') && current) {
     const common = { state, store, pictures, value: current, docDate: current.documentId ? state.docDates[current.documentId] ?? null : null, personName, forName, canAnswer, online: p.online, wide, calm, footer: p.footer, onBack: back };
     return state.view === 'unreadable' && canAnswer ? <UnreadableRow key={current.id} {...common} /> : <CheckValue key={current.id} {...common} />;
   }
-  return <ValuesToCheck state={state} store={store} personName={personName} forName={forName} canAnswer={canAnswer} online={p.online} calm={calm} onBack={p.onClose} onDone={p.onClose} onSeeTrends={p.onSeeTrends} footer={p.footer} />;
+  return <ValuesToCheck state={state} store={store} personName={personName} forName={forName} canAnswer={canAnswer} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
 }
