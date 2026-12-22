@@ -55,7 +55,8 @@
       "waitingMore_other": "{{count}} more values are waiting to be checked.",
       "waitingOnly_one": "{{count}} value for {{test}} is waiting to be checked.",
       "waitingOnly_other": "{{count}} values for {{test}} are waiting to be checked.",
-      "bandChanged": "Range on report changed on {{date}}"
+      "bandChanged": "Range on report changed on {{date}}",
+      "noResults": "No results"
     },
     "key": {
       "label": "What the shapes mean",
@@ -81,7 +82,7 @@
       "close": "Close",
       "range": "Report range {{range}}",
       "reported": "Reported as {{value}} {{unit}}",
-      "printed": "Printed: {{range}} {{unit}}",
+      "printed": "Printed: {{range}}",
       "see": "See on report",
       "deletedNote": "Source deleted. The report is gone; this value stays.",
       "stack": "{{count}} results on this day"

@@ -26,8 +26,8 @@ export interface LayoutOptions {
   /** Width of one calendar year, at least MIN_YEAR_SLOT (a smaller value is raised). */
   pxPerYear: number;
   scale: ChartScale;
-  /** The one person the chart is for. A point that carries another `profile_id` is dropped and counted. */
-  personId: string;
+  /** The one person the chart is for. A point that carries another `profile_id` is dropped and counted (optional: `rowsOfPerson` filters rows before they become series). */
+  personId?: string;
   /** The series whose band is drawn (default: the first). */
   selected?: string | null;
 }
@@ -38,14 +38,14 @@ export function yearSlot(availableWidth: number, years: number): number {
 }
 
 export interface PlacedPoint {
-  id: string; seriesKey: string; seriesIndex: number; date: string;
+  id: string; markerCode: string; seriesIndex: number; date: string;
   x: number; y: number; kind: MarkerKind; hollow: boolean; badge: boolean; offset: number;
   hit: { x: number; y: number; w: number; h: number };
 }
-export interface PlacedSegment { seriesKey: string; seriesIndex: number; fromId: string; toId: string; x1: number; y1: number; x2: number; y2: number; /** The point the line runs into is unverified: the segment is drawn dashed. */ dashed: boolean }
+export interface PlacedSegment { markerCode: string; seriesIndex: number; fromId: string; toId: string; x1: number; y1: number; x2: number; y2: number; /** The point the line runs into is unverified: the segment is drawn dashed. */ dashed: boolean }
 export interface BandStep { fromDate: string; low: number | null; high: number | null }
 export interface BandRect { fromDate: string; x: number; width: number; low: number | null; high: number | null; yLow: number | null; yHigh: number | null; top: number; bottom: number }
-export interface EndLabel { seriesKey: string; seriesIndex: number; x: number; y: number }
+export interface EndLabel { markerCode: string; seriesIndex: number; x: number; y: number }
 export interface Layout {
   years: number[];
   /** Width of the scrolling plot: `pxPerYear` per year. */
@@ -56,7 +56,12 @@ export interface Layout {
   yearTicks: Array<{ year: number; x: number; xEnd: number; center: number }>;
   points: PlacedPoint[];
   segments: PlacedSegment[];
-  stacks: Array<{ date: string; ids: string[]; x: number; y: number; w: number; h: number }>;
+  /** One per series and day with two or more values: the stack button of STORY-026 AC-4; `hit` covers all of its points. */
+  stacks: Array<{ markerCode: string; date: string; ids: string[]; hit: { x: number; y: number; w: number; h: number } }>;
+  /** Plot x of a date (0 to scrollWidth), linear in calendar days from 1 January of the first year to 1 January after the last. */
+  dayX: (date: string) => number;
+  /** Space the draw layer leaves at each side of the plot so a marker at the edge is not cut (half a touch target). */
+  pad: number;
   bandSteps: BandStep[];
   bands: BandRect[];
   endLabels: EndLabel[];
@@ -90,7 +95,7 @@ export function niceTicks(min: number, max: number, count = 5): { min: number; m
 }
 
 /** The distinct, ordered steps of the printed band of one series: a step starts where the printed range changed (never a guessed band). */
-export function bandStepsOf(series: Series | undefined): BandStep[] {
+export function bandSteps(series: Series | undefined): BandStep[] {
   const steps: BandStep[] = [];
   if (!series) return steps;
   for (const p of series.points) {
@@ -111,7 +116,7 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   const series: Series[] = input.map((s) => {
     const kept = s.points.filter((p) => {
       const owner = (p as unknown as { profile_id?: unknown }).profile_id;
-      if (typeof owner === 'string' && owner !== o.personId) { dropped++; return false; }
+      if (typeof owner === 'string' && o.personId !== undefined && owner !== o.personId) { dropped++; return false; }
       return true;
     });
     return kept.length === s.points.length ? s : { ...s, points: kept };
@@ -128,13 +133,13 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   const years = Array.from({ length: Math.max(0, y1 - y0 + 1) }, (_, i) => y0 + i);
   const scrollWidth = years.length * pxPerYear;
   const pad = Math.ceil(size.hit / 2);
-  const plotLeft = Math.min(pad, scrollWidth / 2);
-  const plotRight = scrollWidth - plotLeft;
+  const plotLeft = 0;
+  const plotRight = scrollWidth;
   const startDay = empty ? 0 : Date.UTC(y0, 0, 1);
   const endDay = empty ? 1 : Date.UTC(y1 + 1, 0, 1);
   const xOf = (date: string): number => {
     const f = (dayOf(date) - startDay) / (endDay - startDay || DAY);
-    return plotLeft + f * (plotRight - plotLeft);
+    return empty ? 0 : f * scrollWidth;
   };
   const slot = years.length > 0 ? (plotRight - plotLeft) / years.length : 0;
   const yearTicks = years.map((year, i) => ({ year, x: plotLeft + i * slot, xEnd: plotLeft + (i + 1) * slot, center: plotLeft + (i + 0.5) * slot }));
@@ -142,9 +147,9 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   // value scale: every point and the drawn band of the selected series
   const selectedKey = o.selected ?? series[0]?.markerCode ?? null;
   const selected = series.find((s) => s.markerCode === selectedKey) ?? series[0];
-  const bandSteps = bandStepsOf(selected);
+  const steps = bandSteps(selected);
   const values = all.map((p) => p.value);
-  for (const b of bandSteps) { if (b.low !== null) values.push(b.low); if (b.high !== null) values.push(b.high); }
+  for (const b of steps) { if (b.low !== null) values.push(b.low); if (b.high !== null) values.push(b.high); }
   const scale = values.length > 0 ? niceTicks(Math.min(...values), Math.max(...values)) : { min: 0, max: 1, ticks: [0, 1] };
   const yOf = (v: number): number => bottom - ((v - scale.min) / (scale.max - scale.min || 1)) * (bottom - top);
   const ticks = scale.ticks.map((value) => ({ value, y: yOf(value) }));
@@ -162,11 +167,11 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
         const offset = (i - (g.length - 1) / 2) * SAME_DAY_OFFSET;
         const x = xOf(p.date) + offset; const y = yOf(p.value);
         const placed: PlacedPoint = {
-          id: p.id, seriesKey: s.markerCode, seriesIndex: si, date, x, y, kind: kindOf(p), hollow: !p.verified, badge: p.sourceDeleted, offset,
+          id: p.id, markerCode: s.markerCode, seriesIndex: si, date, x, y, kind: kindOf(p), hollow: !p.verified, badge: p.sourceDeleted, offset,
           hit: { x: x - size.hit / 2, y: y - size.hit / 2, w: size.hit, h: size.hit },
         };
         points.push(placed); placedById.set(p.id, placed);
-        if (g.length >= 2) { const ids = byDay.get(date); if (ids) ids.push(p.id); else byDay.set(date, [p.id]); }
+        if (g.length >= 2) { const k = `${si}|${date}`; const ids = byDay.get(k); if (ids) ids.push(p.id); else byDay.set(k, [p.id]); }
       });
     }
     // the line joins the dates in order; points of one date are not joined to each other
@@ -174,20 +179,21 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
     for (let i = 1; i < dates.length; i++) {
       const from = groups.get(dates[i - 1]!)!; const to = groups.get(dates[i]!)!;
       const a = placedById.get(from[from.length - 1]!.id)!; const b = placedById.get(to[0]!.id)!;
-      segments.push({ seriesKey: s.markerCode, seriesIndex: si, fromId: a.id, toId: b.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y, dashed: b.hollow });
+      segments.push({ markerCode: s.markerCode, seriesIndex: si, fromId: a.id, toId: b.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y, dashed: b.hollow });
     }
   });
-  const stacks = [...byDay.entries()].map(([date, ids]) => {
-    const own = points.filter((p) => ids.includes(p.id));
+  const stacks = [...byDay.entries()].map(([k, ids]) => {
+    const own = ids.map((id) => points.find((p) => p.id === id)!);
     const x1 = Math.min(...own.map((p) => p.hit.x)); const x2 = Math.max(...own.map((p) => p.hit.x + p.hit.w));
     const y1 = Math.min(...own.map((p) => p.hit.y)); const y2 = Math.max(...own.map((p) => p.hit.y + p.hit.h));
-    return { date, ids, x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
-  });
+    const [si, date] = k.split('|') as [string, string];
+    return { markerCode: series[Number(si)]!.markerCode, date, ids, hit: { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }, order: Number(si) };
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order)).map(({ order: _o, ...rest }) => rest);
 
   // the band of the selected series, as steps: each from its first date to the next step's (the last to the plot's right edge)
-  const bands: BandRect[] = bandSteps.map((b, i) => {
+  const bands: BandRect[] = steps.map((b, i) => {
     const x = i === 0 ? plotLeft : xOf(b.fromDate);
-    const next = bandSteps[i + 1];
+    const next = steps[i + 1];
     const end = next ? xOf(next.fromDate) : plotRight;
     const hiY = b.high !== null ? yOf(b.high) : null; const loY = b.low !== null ? yOf(b.low) : null;
     const yTop = hiY ?? top; const yBottom = loY ?? bottom;
@@ -197,7 +203,7 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   // direct labels at the end of each line, nudged apart so two names never sit on top of each other
   const endLabels: EndLabel[] = series.flatMap((s, si) => {
     const last = points.filter((p) => p.seriesIndex === si).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop();
-    return last ? [{ seriesKey: s.markerCode, seriesIndex: si, x: last.x, y: last.y - size.marker - 4 }] : [];
+    return last ? [{ markerCode: s.markerCode, seriesIndex: si, x: last.x, y: last.y - size.marker - 4 }] : [];
   });
   endLabels.sort((a, b) => a.y - b.y);
   for (let i = 1; i < endLabels.length; i++) {
@@ -207,7 +213,7 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
 
   return {
     years, scrollWidth, height: o.height, plot: { left: plotLeft, right: plotRight, top, bottom }, axis: { width: axisWidth, ticks }, yearTicks,
-    points, segments, stacks, bandSteps, bands, endLabels, dropped, yDomain: { min: scale.min, max: scale.max },
+    points, segments, stacks, bandSteps: steps, bands, endLabels, dropped, yDomain: { min: scale.min, max: scale.max }, dayX: xOf, pad,
   };
 }
 
@@ -216,3 +222,12 @@ export function dashArrayOf(index: number): string | null {
   const p = seriesStyle(index).pattern;
   return p === 'dashed' ? '8 4' : p === 'dotted' ? '2 4' : p === 'dash_dot' ? '8 4 2 4' : null;
 }
+
+/** Keeps only the rows of this person and counts the others (security plan 2.2: one person per chart). */
+export function rowsOfPerson<T extends { profile_id: string }>(rows: readonly T[], personId: string): { rows: T[]; dropped: number } {
+  const own = rows.filter((r) => r.profile_id === personId);
+  return { rows: own, dropped: rows.length - own.length };
+}
+/** The chart opens at its latest results: scrolled to the end. */
+export const latestScrollOffset = (scrollWidth: number, viewportWidth: number): number => Math.max(0, scrollWidth - viewportWidth);
+export const scrolls = (scrollWidth: number, viewportWidth: number): boolean => scrollWidth > viewportWidth;

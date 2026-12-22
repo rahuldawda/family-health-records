@@ -91,16 +91,28 @@ export function summaryLine(i: { personName: string | null; markerName: string; 
 }
 
 /**
- * The band label. "LDL cholesterol: report range under 100 mg/dL"; when the band was converted from the printed unit: "..., converted from the printed under 2.6 mmol/L".
- * `printed` is the range as the report printed it, in its own unit.
+ * The band label. "LDL cholesterol: report range under 100 mg/dL"; with `printed` (the report's unit differed): "Report range under 100 mg/dL, converted from the printed under 2.6 mmol/L";
+ * no band: "LDL cholesterol: No range on report". `printed.text` is the printed range in words ("under 2.6").
  */
-export function bandLabel(i: { markerName: string; band: { low: number | null; high: number | null } | null; unit: string; printed?: { band: { low: number | null; high: number | null } | null; unit: string } | null; words?: PointWords }): string | null {
+export function bandLabel(i: { markerName: string; band: { low: number | null; high: number | null } | null; unit: string; printed?: { text: string; unit: string } | null; words?: PointWords }): string {
   const w = i.words ?? ENGLISH_WORDS;
   const r = rangeText(i.band, w);
-  if (!r) return null;
-  const base = `${i.markerName}: ${w.reportRange} ${r} ${i.unit}`;
-  const printed = i.printed ? rangeText(i.printed.band, w) : null;
-  return printed && i.printed ? `${base}, ${w.converted} ${printed} ${i.printed.unit}` : base;
+  if (!r) return `${i.markerName}: ${w.noRange}`;
+  if (i.printed) { const head = `${w.reportRange} ${r} ${i.unit}`; return `${head.charAt(0).toUpperCase()}${head.slice(1)}, ${w.converted} ${i.printed.text} ${i.printed.unit}`; }
+  return `${i.markerName}: ${w.reportRange} ${r} ${i.unit}`;
+}
+
+/** The accessible name of a marker on a chart with more than one series: the test name first (plan D5). */
+export function pointLabel(p: SentencePoint, o: SentenceOptions & { markerName: string }): string {
+  return `${o.markerName}, ${pointSentence(p, o)}`;
+}
+
+/** "For Ravi"; your own person: "For Asha (you)". */
+export const personLine = (i: { name: string; isYou: boolean }): string => (i.isYou ? `For ${i.name} (you)` : `For ${i.name}`);
+
+/** The three texts of a Trends list row: "6 results", "142 mg/dL", "Last: 14 Jun 2026". */
+export function rowTexts(i: { count: number; latest: string; unit: string; lastDate: string }): { count: string; latest: string; last: string } {
+  return { count: `${i.count} ${i.count === 1 ? 'result' : 'results'}`, latest: `${i.latest} ${i.unit}`, last: `Last: ${dayMonthYear(i.lastDate)}` };
 }
 
 /** The series limit message (STORY-027 AC-7); the number is the configured one, never typed here. */
