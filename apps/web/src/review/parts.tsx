@@ -1,0 +1,135 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { REVIEW_CONFIG, log, type ReviewValue } from '@fhr/core';
+import { PageImage } from '../pages/PageImage.tsx';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { type Crop, type Pictures, type WholePage } from './pictures.ts';
+import { readLabel, readModel } from './words.ts';
+
+const AUTO_AWESOME = 'M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z';
+const CHECK_CIRCLE = 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z';
+export function Icon({ d, className = 'review-icon' }: { d: string; className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={d} fill="currentColor" /></svg>;
+}
+export const CheckCircle = () => <Icon d={CHECK_CIRCLE} />;
+
+/** STORY-014 AC5: the on-device AI label, icon and words, shown when and only when the stored origin says so. */
+export function AiChip({ origin }: { origin: string }) {
+  const { t } = useTranslation();
+  if (origin !== 'gemini_nano') return null;
+  return <p className="review-ai" data-testid="review-ai"><Icon d={AUTO_AWESOME} /><span>{t('review.ai')}</span></p>;
+}
+
+/** The read-as block (VR-2 region 3): test, value, unit, the report's range and status, "Unverified". Plain text only; read as one group by a screen reader. */
+export function ReadBlock({ value, calm }: { value: ReviewValue; calm: boolean }) {
+  const { t } = useTranslation();
+  const m = readModel(t, value);
+  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : t('status.noRange');
+  return (
+    <div className="review-read" data-testid="review-read" role="group" aria-label={readLabel(t, m, word)}>
+      <div aria-hidden="true">
+        <p className="review-read-name" data-testid="review-read-name">{m.name}</p>
+        <p className="review-read-line"><span className={calm ? 'review-read-value review-read-value--calm' : 'review-read-value'} data-testid="review-read-value">{m.value}</span><span className="review-read-unit" data-testid="review-read-unit">{m.unit}</span></p>
+        {m.range ? <p className="review-read-range" data-testid="review-read-range">{m.range}</p> : null}
+        <p className="review-read-chips">
+          <RangeStatus state={m.state} testId="review-read-status" size={calm ? 'calm' : 'standard'} />
+          <span data-testid="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={calm ? 'calm' : 'standard'} /></span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** "More": the menu with "Not a test result" and "Skip for now". Enter or Down opens; arrows move; Escape closes and returns focus. No single-key shortcuts. */
+export function MoreMenu({ disabled, onNotResult, onSkip, buttonId = 'review-more' }: { disabled: boolean; onNotResult: () => void; onSkip?: () => void; buttonId?: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const items = useRef<Array<HTMLButtonElement | null>>([]);
+  const id = useId();
+  useEffect(() => { if (open) items.current[0]?.focus(); }, [open]);
+  const close = (back: boolean) => { setOpen(false); if (back) button.current?.focus(); };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const list = items.current.filter((x): x is HTMLButtonElement => !!x);
+    const i = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'Escape') { e.preventDefault(); close(true); } else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length]?.focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); } else if (e.key === 'Tab') close(false);
+  };
+  return (
+    <div className="review-more">
+      <button ref={button} type="button" className="btn btn-text review-more-button" data-testid={buttonId} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} aria-disabled={disabled || undefined}
+        onClick={() => { if (!disabled) setOpen((o) => !o); }} onKeyDown={(e) => { if (!disabled && e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}>{t('review.more')}</button>
+      {open ? (
+        <div id={id} role="menu" className="review-more-menu" data-testid="review-more-menu" onKeyDown={key}>
+          <button ref={(el) => { items.current[0] = el; }} type="button" role="menuitem" className="btn btn-text" data-testid="review-not-result" onClick={() => { close(false); onNotResult(); }}>{t('review.notResult')}</button>
+          {onSkip ? <button ref={(el) => { items.current[1] = el; }} type="button" role="menuitem" className="btn btn-text" data-testid="review-skip" onClick={() => { close(false); onSkip(); }}>{t('review.skip')}</button> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export type CropState = { k: 'loading' } | { k: 'ready'; crop: Crop } | { k: 'failed' };
+/** Makes the row's picture on the device for the value shown; the picture of the value before is gone before the next is made. */
+export function useCrop(pictures: Pictures, value: ReviewValue | null, retry: number): CropState {
+  const [state, setState] = useState<{ id: string; retry: number; s: CropState } | null>(null);
+  const id = value?.id ?? null;
+  useEffect(() => {
+    if (!value || !value.documentId || value.pageNo === null) return;
+    let live = true;
+    void pictures.crop(value.documentId, value.pageNo, value.bbox).then(
+      (crop) => { if (live) setState({ id: value.id, retry, s: { k: 'ready', crop } }); },
+      () => { log('review_crop_failed'); if (live) setState({ id: value.id, retry, s: { k: 'failed' } }); },
+    );
+    return () => { live = false; };
+  }, [pictures, id, retry]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!value) return { k: 'loading' };
+  if (!value.documentId || value.pageNo === null || !value.bbox) return { k: 'failed' };
+  return state && state.id === value.id && state.retry === retry ? state.s : { k: 'loading' };
+}
+export type PageState = { k: 'loading' } | { k: 'ready'; page: WholePage } | { k: 'failed' };
+export function useWholePage(pictures: Pictures, value: ReviewValue | null, active: boolean, pageNo: number | null, retry = 0): PageState {
+  const [state, setState] = useState<{ key: string; s: PageState } | null>(null);
+  const key = value && pageNo !== null ? `${value.id}:${pageNo}:${retry}` : '';
+  useEffect(() => {
+    if (!active || !value || !value.documentId || pageNo === null) return;
+    let live = true;
+    void pictures.wholePage(value.documentId, pageNo, pageNo === value.pageNo ? value.bbox : null).then(
+      (page) => { if (live) setState({ key, s: { k: 'ready', page } }); },
+      () => { log('review_crop_failed'); if (live) setState({ key, s: { k: 'failed' } }); },
+    );
+    return () => { live = false; };
+  }, [pictures, key, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!active || !value || pageNo === null) return { k: 'loading' };
+  return state && state.key === key ? state.s : { k: 'loading' };
+}
+
+const STEPS = REVIEW_CONFIG.zoomSteps;
+/** The picture with "Bigger" and "Smaller" (the same steps as DF-4: 100, 150, 200, 300 percent). The picture scrolls inside its own region when it is bigger. */
+export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode }) {
+  const { t } = useTranslation();
+  const [step, setStep] = useState(0);
+  return (
+    <div className="review-crop-block">
+      <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
+        {state.k === 'loading' ? <p role="status" className="review-crop-loading" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
+        {state.k === 'ready' ? (
+          <div className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage src={state.crop.src} alt={alt} highlight={state.crop.row} scale={STEPS[step] ?? 1} /></div>
+        ) : null}
+        {state.k === 'failed' ? (
+          <div className="review-crop-failed">
+            <p role="status" data-testid="review-crop-failed">{t('review.crop.failed')}</p>
+            <p data-testid="review-crop-paper">{t('review.crop.paper')}</p>
+            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-retry" onClick={onRetry}>{t('common.tryAgain')}</button>
+          </div>
+        ) : null}
+      </div>
+      {state.k === 'ready' ? (
+        <div className="review-zoom">
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
+          {extra}
+        </div>
+      ) : null}
+    </div>
+  );
+}
