@@ -6,7 +6,7 @@ select plan(28);
 \ir fixtures/rls_documents.psql
 
 create function pg_temp.rm(p_actor uuid, p_target uuid) returns text language plpgsql as $$
-declare m text; begin set local role service_role; perform public.remove_member(p_actor, p_target, '2026-12-21 10:00:00+00'); reset role; return 'ok'; exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
+declare m text; begin set local role service_role; perform public.remove_member(p_actor, p_target, '2099-01-01 10:00:00+00'); reset role; return 'ok'; exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 
 -- M7: well above the old cap of 20 groups, so every removal below proves a removal does not depend on room for another group
 insert into public.groups (name) select 'filler ' || g from generate_series(1, 25) g;

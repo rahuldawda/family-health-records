@@ -1,12 +1,15 @@
 # Design tokens (shared by Android and web)
 
-Owner: mobile-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
+Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 19 Dec 2026; redesigned 22 Dec 2026 for layout "C" (OD-034, OD-035).
 Consumers: `packages/ui` (react-developer), the Android theme (android-developer), and the web
 specs in `docs/design/web/` (web-designer). Propose changes to the mobile-designer; do not fork.
 
 Scope: PRD REQ-015 to REQ-019, REQ-027, REQ-028 and REQ-032. Rules come from the repo's UI rules
 (70-year-old first-time user, doctor with 30 seconds, status = icon + colour + word, WCAG 2.2 AA,
 Material 3 with Apple-style restraint, every string through i18n).
+
+Related: the colour and mode setting, inside "How the app looks", is `docs/design/appearance.md`; the components to change are
+`docs/design/c-layout-components.md`. The code still holds the previous values until those PRs land.
 
 ## 0. How to read this file
 
@@ -23,71 +26,66 @@ Material 3 with Apple-style restraint, every string through i18n).
 ## 1. Principles that drive the tokens
 
 1. Information is never carried by colour alone [S1]. Status = icon + colour + word. Chart series = colour + direct label + line pattern. Android's own guidance says the same [S9].
-2. Text is at least 4.5:1 against its background; UI boundaries, icons and chart marks at least 3:1 [S2, S3]. This palette aims higher (most text pairs 6:1 or more) because the main user is old and reads in sunlight.
+2. Text is at least 4.5:1 against its background; UI boundaries, icons and chart marks at least 3:1 [S2, S3]. Primary text is far above that in all four sets, because the main user is old and reads in sunlight.
 3. Smallest text anywhere is 16 sp. Body is 18 sp. Text follows the system font scale up to 200% without loss of content [S4].
-4. Restraint: warm neutral surfaces, one blue-teal accent, no gradients, no decorative colour. Colour is kept for meaning (status, chart series).
+4. Restraint: calm neutral surfaces, one accent, grouped lists, large titles, no gradients, no shadows on content, no decorative colour. Colour is kept for meaning (status, chart series).
+5. The person picks a palette (Cool or Warm) and a mode. Status colours and chart series 2 to 8 are the same in both palettes, so a colour never changes its meaning between two family members' phones.
 
 ## 2. Colour roles
 
-Names follow Material 3 role names [S9]. Two palettes: `light` and `dark`. The app follows the system
-setting by default; the user can force either in settings. Dynamic colour (Android 12+ wallpaper
-colours) is OFF: status and chart colours were checked against these exact surfaces, and
-wallpaper-derived colours would void those checks. This is my reason; dynamic colour is optional in M3 [S9].
+Names follow Material 3 role names [S9]. Two **palettes**, `cool` (default) and `warm`, each in `light` and
+`dark`: four sets with the same role names. The **mode** (light or dark) follows the phone unless the person
+chooses one; the palette is a separate choice (`docs/design/appearance.md`). Dynamic colour (Android 12+
+wallpaper colours) is OFF: status and chart colours were checked against these exact surfaces.
+
+Code (`packages/ui`): `palettes.cool.light`, `palettes.cool.dark`, `palettes.warm.light`,
+`palettes.warm.dark`. The existing export `color` stays and equals `palettes.cool`, so code and tests that
+read `color.light` keep working. Web custom properties keep their names (`--color-on-surface`); only the
+values change with the palette and mode.
 
 ### 2.1 Core roles
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| color.surface | #FBFAF7 | #121316 | Screen background and chart background |
-| color.onSurface | #1C1B1F | #E5E2E6 | Primary text and icons |
-| color.onSurfaceVariant | #48454E | #C9C5CE | Secondary text (still body size) |
-| color.surfaceContainer | #F1EFEA | #1E1F23 | Cards, list rows |
-| color.surfaceContainerHigh | #E9E6E0 | #292A2F | Sheets, selected rows, dialogs, snackbar |
-| color.primary | #1F5F7A | #8CCDE8 | Main action, links, focus ring, selected tab |
-| color.onPrimary | #FFFFFF | #003548 | Text on primary |
-| color.primaryContainer | #CFE8F3 | #134B62 | Selected tab pill, info banners |
-| color.onPrimaryContainer | #0B3141 | #CFE8F3 | Text on primaryContainer |
-| color.secondary | #47606D | #B2CBD8 | Secondary buttons, quieter accents |
-| color.onSecondary | #FFFFFF | #1B333F | Text on secondary |
-| color.secondaryContainer | #D5E4EC | #304A56 | Selected filter chips |
-| color.onSecondaryContainer | #0E1F27 | #D5E4EC | Text on secondaryContainer |
-| color.error | #B3261E | #FFB4AB | System errors (upload failed, sign-in failed) |
-| color.onError | #FFFFFF | #690005 | Text on error |
-| color.errorContainer | #F9DEDC | #93000A | Error banners |
-| color.onErrorContainer | #410E0B | #FFDAD6 | Text on errorContainer |
-| color.outline | #767079 | #948F99 | Borders of inputs, buttons, cards that must be found (3:1) |
-| color.outlineVariant | #CAC4D0 | #49454F | Decorative dividers and gridlines only. Never for a boundary a user needs to find. Not contrast-checked because it carries no information. |
-| color.scrim | #000000 at 40% | #000000 at 60% | Behind dialogs |
+| Token | Cool light | Cool dark | Warm light | Warm dark |
+|---|---|---|---|---|
+| color.surface | #F3F4F6 | #000000 | #F4EFE9 | #161210 |
+| color.surfaceContainer | #FFFFFF | #17191C | #FFFCF8 | #211C19 |
+| color.surfaceContainerHigh | #E9EBEE | #24272B | #EAE3DA | #2E2823 |
+| color.onSurface | #101418 | #F2F4F6 | #241E1A | #F1EAE3 |
+| color.onSurfaceVariant | #4B535C | #B7BEC6 | #564C44 | #C9BDB2 |
+| color.primary | #005E66 | #6FD3DA | #55306B | #D9B6EE |
+| color.onPrimary | #FFFFFF | #00363B | #FFFFFF | #35124A |
+| color.primaryContainer | #DCEFF0 | #0B454B | #EEE3F4 | #48285C |
+| color.onPrimaryContainer | #002F33 | #CDF3F5 | #2D1140 | #F2E0FB |
+| color.secondary | #44606A | #AFC8D0 | #6B5566 | #D3BFCB |
+| color.onSecondary | #FFFFFF | #17323A | #FFFFFF | #382C33 |
+| color.secondaryContainer | #DAE6EA | #2E474F | #EFE0E9 | #50424A |
+| color.onSecondaryContainer | #0D2026 | #D6E8EE | #27151F | #F2DDE7 |
+| color.error | #B3261E | #FFB4AB | #B3261E | #FFB4AB |
+| color.onError | #FFFFFF | #690005 | #FFFFFF | #690005 |
+| color.errorContainer | #F9DEDC | #93000A | #F9DEDC | #93000A |
+| color.onErrorContainer | #410E0B | #FFDAD6 | #410E0B | #FFDAD6 |
+| color.outline | #737B84 | #7F8790 | #83776C | #948779 |
+| color.outlineVariant | #DEE1E5 | #2E3237 | #DDD4C9 | #3A332D |
+| color.scrim | #000000 at 40% | #000000 at 60% | #000000 at 40% | #000000 at 60% |
 
-`error` is for system errors. It is NOT the colour of a high lab value: a high value is not a failure,
-and the status tokens (section 3) use orange for high, so a high result does not look like an error.
-`tertiary` is not used in v1; do not add one.
+| Token | Use |
+|---|---|
+| surface | Screen background |
+| surfaceContainer | Groups, cards, list rows, chart panel, tab bar |
+| surfaceContainerHigh | Sheets, selected rows, dialogs, snackbar |
+| primary | Main action, links, focus ring, selected tab |
+| primaryContainer | Selected tab pill, info banners |
+| error | System errors only (upload failed). NOT the colour of a high value |
+| outline | Borders of inputs and buttons; range-line track (3:1) |
+| outlineVariant | Separators inside a group only. Never a boundary a person needs to find |
 
-### 2.2 Contrast of every text/background pair (copied from Appendix A)
+`tertiary` is not used; do not add one.
 
-| Pair | Light | Dark | Need |
-|---|---|---|---|
-| onSurface on surface | 16.41 | 14.47 | 4.5 |
-| onSurfaceVariant on surface | 8.99 | 10.93 | 4.5 |
-| onSurface on surfaceContainer | 14.91 | 12.82 | 4.5 |
-| onSurfaceVariant on surfaceContainer | 8.17 | 9.69 | 4.5 |
-| onSurface on surfaceContainerHigh | 13.75 | 11.15 | 4.5 |
-| onPrimary on primary | 7.06 | 7.49 | 4.5 |
-| onPrimaryContainer on primaryContainer | 10.78 | 7.46 | 4.5 |
-| onSecondary on secondary | 6.64 | 7.81 | 4.5 |
-| onSecondaryContainer on secondaryContainer | 12.97 | 7.21 | 4.5 |
-| onError on error | 6.54 | 7.72 | 4.5 |
-| onErrorContainer on errorContainer | 12.77 | 7.24 | 4.5 |
-| primary (link text) on surface | 6.76 | 10.63 | 4.5 |
-| secondary on surface | 6.36 | 10.99 | 4.5 |
-| error (text) on surface | 6.26 | 10.94 | 4.5 |
-| outline vs surface (non-text) | 4.61 | 5.88 | 3 |
-| outline vs surfaceContainer (non-text) | 4.19 | 5.21 | 3 |
-| primary vs surface (non-text: focus ring, active icon) | 6.76 | 10.63 | 3 |
+### 2.2 Contrast
 
-All pass; the script printed 0 FAIL lines. Disabled controls are exempt from WCAG contrast, but here a
-disabled control is shown at 60% opacity AND always has a visible reason line beneath it ("Add a name
-first"); it is never silently greyed.
+Every text and boundary pair in all four sets is in Appendix A: 89 pairs x 4 sets = 356 contrast checks and 16 same-pattern series checks, 0 fail.
+Re-run `node docs/design/tools/check-palettes.mjs` after any change. Disabled controls are exempt from WCAG
+contrast; a disabled control keeps its current opacity rule and ALWAYS has a visible reason line beneath it.
 
 ## 3. Status tokens (REQ-028)
 
@@ -108,53 +106,89 @@ I did not fetch the icon catalogue; the names are from my knowledge of Material 
 react-developer confirms each name exists at build time (https://fonts.google.com/icons). Icons are
 24 dp (Calm 32 dp, Doctor 40 dp), drawn in the status foreground colour, always next to the word, never alone.
 
-Colour tokens (fg = icon and word colour on `surface` or `surfaceContainer`; container = chip
-background; onContainer = text on a chip):
+Status colours are the same in Cool and Warm; they differ only by mode. fg = icon and word colour on a page
+surface; container = pill background; onContainer = text on a pill. In code: `statusHigh`,
+`statusHighContainer`, `statusHighOnContainer`, and so on.
 
-| Token | Light fg | Light container | Light onContainer | Dark fg | Dark container | Dark onContainer |
-|---|---|---|---|---|---|---|
-| status.high | #A83A00 | #FFE3D3 | #4A1A00 | #FFA878 | #5C2200 | #FFE3D3 |
-| status.low | #1D4F9C | #DCE7FA | #0B2347 | #9CC3FF | #0F3470 | #DCE7FA |
-| status.inRange | #146C43 | #D6F0E0 | #06301D | #7FD8A5 | #0B4A2B | #D6F0E0 |
-| status.unverified | #5C5C66 | #E8E8EE | #24242B | #BFBFCC | #3A3A44 | #E8E8EE |
-| status.sourceDeleted | #8A2A6A | #F8E0EE | #47102F | #F2A6D4 | #5E1C45 | #F8E0EE |
-| status.noRange | #6B5200 | #EFE6C8 | #2E2300 | #E3CF85 | #4A3D0F | #F3EBC9 |
-
-Contrast (Appendix A), order high / low / in range / unverified / source deleted (the sixth state, no range, is listed after the table):
-
-| Pair | Light | Dark |
+| Token | Light | Dark |
 |---|---|---|
-| fg on surface | 6.15 / 7.59 / 6.18 / 6.33 / 7.68 | 9.84 / 10.32 / 10.85 / 10.21 / 9.89 |
-| fg on surfaceContainer | 5.59 / 6.89 / 5.61 / 5.75 / 6.98 | 8.72 / 9.14 / 9.62 / 9.05 / 8.77 |
-| onContainer on container | 11.94 / 12.52 / 12.01 / 12.63 / 12.21 | 10.20 / 9.66 / 8.58 / 9.21 / 9.77 |
-| fg on its own container | 5.25 / 6.36 / 5.34 / 5.42 / 6.45 | 6.61 / 6.68 / 6.05 / 6.18 / 6.47 |
+| status.high fg | #A04A00 | #F37F2A |
+| status.high container | #FCEAD6 | #4F2A06 |
+| status.high onContainer | #3F1E00 | #FFE5CC |
+| status.low fg | #383DA5 | #6AA0FD |
+| status.low container | #E5E8FA | #262F6B |
+| status.low onContainer | #121B52 | #E2E6FF |
+| status.inRange fg | #1B7340 | #69C585 |
+| status.inRange container | #E0F1E8 | #11452C |
+| status.inRange onContainer | #082A18 | #D6F5E3 |
+| status.unverified fg | #50535A | #BCC5D2 |
+| status.unverified container | #EBEDF0 | #363B41 |
+| status.unverified onContainer | #20252B | #F2F4F6 |
+| status.sourceDeleted fg | #611542 | #D284C1 |
+| status.sourceDeleted container | #F8E3EF | #57203F |
+| status.sourceDeleted onContainer | #41102B | #FBE0EE |
+| status.noRange fg | #433700 | #F2DF87 |
+| status.noRange container | #F1EACB | #463B0C |
+| status.noRange onContainer | #2C2300 | #F5ECC4 |
 
-status.noRange (computed with the same WCAG formula on 19 Dec 2026): fg on surface 7.10 light / 11.97 dark; fg on surfaceContainer 6.45 / 10.61; onContainer on container 12.40 / 8.92; fg on its own container 5.94 / 6.88; container vs surface 1.20 / 1.74. The Appendix A script should be re-run to include it.
+**Status pill** (layout C): `radius.full`, container fill, icon 18 dp (Calm 24) in fg, word in
+onContainer, `type.bodySmall` weight 700, padding 4 x 12. It wraps; it is never truncated. It sits at the
+end of the value row, or on its own line when it does not fit.
 
-All at least 4.5:1. The chip container versus the surface is only 1.16 to 1.81:1; that is acceptable
-because the chip is never the only carrier of meaning (icon and word sit inside it), and a chip on a
-similar-tone surface gets a 1 dp `color.outline` border (3:1).
+| Pill size | Icon | Word (weight 700) | Padding (top/bottom x sides) |
+|---|---|---|---|
+| Standard | 18 | type.bodySmall, 16 | 4 x 12 |
+| Calm | 24 | type.calm.bodySmall, 20 | 6 x 14 |
+| Doctor | 40 | type.doctor.label, 24 | 8 x 16 |
 
-### Colour-blind check: how, and what it showed
+**Source deleted** on a confirmed value is **one pill with both words**, in the range state's colours: range icon
+and word, then `link_off` and "Source deleted" ("High, Source deleted"; "No range on report, Source deleted"). It
+wraps inside the pill. Unverified stays its own pill, as before.
 
-Method: I simulated deuteranopia, protanopia and tritanopia on the five foreground colours with the
-Machado et al. (2009) 3x3 matrices (full severity) in linear RGB, converted to CIELAB and took the CIE76
-colour difference (dE) for each pair (Appendix A). The matrix constants were typed from memory of the
-published values and I did not fetch the paper, so the simulation constants are UNVERIFIED. Working rule:
-dE under about 20 means "could be confused on colour alone".
+Contrast: fg at least 4.5:1 on all three page surfaces and on its own pill; onContainer at least 8.5:1 on
+the pill (Appendix A).
 
-Result:
-- The two clinically critical states are safe: High (orange) versus Low (blue) is dE 101 deuteranopia,
-  87 protanopia, 92 tritanopia (light). High is orange, not red, to stay away from the classic
-  red/green failure.
-- Weaker pairs (dE under 20 in at least one simulation): high vs in range (dark, protanopia 15; light
-  protanopia 23 is borderline), low vs in range (tritanopia 15 light, 14 dark), low vs source deleted
-  (dark, protanopia 15), in range vs unverified (light, deuteranopia 19), unverified vs source deleted
-  (deuteranopia 6 light, 2 dark), high vs source deleted (dark, tritanopia 12).
-- Why this is acceptable: in every weak pair the icon shape and the word differ (arrow up, arrow down,
-  tick, question mark, broken link), so colour is the third cue and never the only one, which is what
-  WCAG 1.4.1 requires [S1]. Chart markers add a shape change (section 4). Still, two family members with
-  colour-vision deficiency should look at the chips before slice 1 builds them (Q3).
+### Colour-blind check: method and result
+
+Method: Machado, Oliveira and Fernandes (2009) simulation at severity 1.0 in linear RGB for protanopia,
+deuteranopia and tritanopia; distance between two colours = Euclidean distance in OKLab x 100. The matrices
+are the ones in the palette validator of the `dataviz` tool used to write this file; I did not fetch the paper.
+Working rule from that validator: under 6 the pair cannot rely on colour, 6 to 8 is acceptable only with a
+second cue, 8 or more is the target.
+
+- High versus Low, the pair that matters most: 24.8 or more in every simulation, both modes.
+- Lowest of all 15 status pairs: light 7.0 (High / In range, deuteranopia), dark 6.2 (Low / In range,
+  tritanopia). Both are in the 6 to 8 band. Every status also has its own icon shape and word.
+- Lowest without simulation: 13.0 (In range / Unverified, light), for the same reason acceptable: tick in a
+  filled circle versus a question mark, and two different words.
+
+**High against `error`** is not separable by colour: 1.1 under deuteranopia in light (Appendix A.4), and no amber
+tried did much better. This is accepted on one rule: **`error` never appears inside a value row, pill, range line
+or chart**, and always comes with the error icon and words.
+
+Two more consequences: pill container fills are not a cue at all, and the Unverified foreground is close to
+`primary` for some colour-blind readers, so a status word in fg colour always has its icon and never looks like a
+link on its own.
+
+The icon and word are never dropped wherever a status appears (pill, list, tooltip, accessibility label, Doctor
+Mode, print), and the six icon shapes stay distinct.
+
+Full table in Appendix A. A review by a family member with colour-vision deficiency is still open (Q3).
+
+## 3.1 Changes from the approved mock-ups
+
+The owner approved direction C's layout and saw its colours and direction B's. These differ in the spec:
+
+| What | Mock-up | Now | Why |
+|---|---|---|---|
+| Low (both palettes, light) | Cool #3D4DA8 (indigo); Warm #1E5585 (blue) | #383DA5 | One Low colour in both palettes, so it means the same on two family phones. With the mock-up values, Low and In range were only 4.0 apart under tritanopia, below the floor of 6; now 8.8 |
+| In range (light) | Cool #256444; Warm #2F6238 | #1B7340 | Same reason |
+| High (light) | Cool #8C4600; Warm #8A4300 | #A04A00 | Tuned with the other five so every status pair clears 6 (High / In range 7.0, High / Unverified 10.6 at the lowest) |
+| Warm status colours | B's own | the shared set, as above | Status never changes with the palette |
+| Warm chart series 1 | #6A3D85 | #55306B | Series 1 is the palette's accent, so a one-test chart matches the buttons; #55306B is Warm's accent |
+| Unverified, Source deleted, No range | not shown, or draft | tuned as a set | Same check |
+
+Pills look slightly different for these reasons; layout, neutrals and accents are as approved.
 
 ## 4. Chart tokens (REQ-015, REQ-032)
 
@@ -163,47 +197,41 @@ charts (axis labels, direct labels) is `color.onSurface`, 16 sp minimum (Calm 20
 
 ### 4.1 Series colours
 
-One colour per marker series (marker = lab test, e.g. LDL). Eight are defined. The default chart shows
-at most four series at once; more only when the user adds them (reason: the CVD check below shows some
-pairs are close).
+One colour per marker series (marker = lab test). Series 1 is the palette's accent, so a single-test chart
+matches the app. Series 2 to 8 are the same in both palettes. The default chart shows at most four series.
 
-| Token | Light | Dark | Contrast vs surface, light / dark |
-|---|---|---|---|
-| chart.series1 | #B3590D | #F5A33B | 4.62 / 9.01 |
-| chart.series2 | #0072B2 | #56B4E9 | 4.97 / 8.05 |
-| chart.series3 | #00785A | #4DD0A8 | 5.25 / 9.65 |
-| chart.series4 | #B0428A | #F29AD0 | 5.04 / 9.12 |
-| chart.series5 | #6A5A00 | #E6D84A | 6.54 / 12.64 |
-| chart.series6 | #C62828 | #FF8A80 | 5.39 / 8.14 |
-| chart.series7 | #5B5FC7 | #A9ADFF | 5.15 / 8.94 |
-| chart.series8 | #3E3E3E | #D0D0D0 | 10.25 / 12.04 |
+| Token | Cool light | Cool dark | Warm light | Warm dark |
+|---|---|---|---|---|
+| color.chartSeries1 | #005E66 | #6FD3DA | #55306B | #D9B6EE |
+| color.chartSeries2 | #963A00 | #FEA902 | #963A00 | #FEA902 |
+| color.chartSeries3 | #C15B97 | #E04D74 | #C15B97 | #E04D74 |
+| color.chartSeries4 | #476BE3 | #4A80F4 | #476BE3 | #4A80F4 |
+| color.chartSeries5 | #7E7527 | #AD7D1A | #7E7527 | #AD7D1A |
+| color.chartSeries6 | #8C3EB7 | #4CBA89 | #8C3EB7 | #4CBA89 |
+| color.chartSeries7 | #542507 | #D26BCA | #542507 | #D26BCA |
+| color.chartSeries8 | #1B294D | #B1E871 | #1B294D | #B1E871 |
 
-All at least 4.5:1 on the chart background. They also cross the shaded reference band: against the band
-the lowest are series1 light 3.92 and series2 light 4.21; all others at least 4.37 light, 5.34 dark
-(Appendix A), so every series is at least 3:1 on every background it touches, as WCAG 1.4.11 requires for
-graphics [S3]. Text is never set in a series colour; direct labels use `onSurface` with a small swatch.
+Each is at least 3:1 on every page surface and on the range band (Appendix A). Text is never set in a series
+colour; direct labels use `onSurface` with a small swatch. A series line or point is not a control colour: the
+chart carries no other accent-coloured text, so series 1 is not read as a link.
 
-The series hues follow the idea of the Okabe-Ito colour-blind-friendly palette (orange, sky blue, bluish
-green, and so on), but each value was darkened (light mode) or lightened (dark mode) to clear 4.5:1, so
-they are not the published hex values. The Okabe-Ito origin is stated from memory (UNVERIFIED); the
-contrast figures are measured.
-
-CVD finding (Appendix A, "series pairwise"): some pairs are close under simulation (lowest minimum dE:
-light s1-s5 7, s5-s6 9, s1-s6 10; dark s2-s7 6). So colour never identifies a series alone:
+Colour-blind rule: series n and series n + 4 are drawn with the same line pattern, so those four pairs must be at
+least 8 apart in every simulation; the script fails otherwise. Result: 10.1 or more in all four sets. Series 1
+to 4: lowest 10.1. Across all eight, some pairs with DIFFERENT patterns are closer (lowest 7.0 in light, 6.9 in
+dark); the pattern separates those. So colour never identifies a series alone:
 1. A direct label at the end of each line (series name in `onSurface`, with a swatch). No legend-only identification.
 2. A line pattern per series: series1 solid, series2 dashed (8 dp dash, 4 dp gap), series3 dotted
    (2 dp dash, 4 dp gap), series4 dash-dot; series 5 to 8 repeat solid, dashed, dotted, dash-dot.
 3. Line width 3 dp (web 3 px).
-4. The first four colours are the most distinct (orange, blue, green, magenta); 5 to 8 appear only when the user adds more than four.
 
 ### 4.2 Reference band, point shapes and states
 
-| Token | Light | Dark | Rule |
-|---|---|---|---|
-| chart.band.fill | #DDEBE3 | #1F3A2E | The report's own reference range, shaded. Decorative fill (1.18 / 1.51 vs surface), so always paired with the edge and the label |
-| chart.band.edge | = color.outline | = color.outline | 1 dp dashed lines at the low and high limits; 4.61 / 5.88 vs surface (3:1 needed) |
-| chart.band.label | = color.onSurfaceVariant | same | Text on the chart, e.g. "Reference range 150 to 199 mg/dL" |
-| chart.grid | = color.outlineVariant | same | Decorative gridlines, 1 dp |
+| Token | Value | Rule |
+|---|---|---|
+| chart.band.fill (`chartBandFill`) | #E3E9EC / #262B30 / #ECE7DC / #2D2925 (Cool light, Cool dark, Warm light, Warm dark) | The report's own reference range, shaded. Neutral, not green. Decorative fill, so always paired with the edge and the label |
+| chart.band.edge | = color.outline | 1 dp dashed lines at the low and high limits |
+| chart.band.label | = color.onSurfaceVariant | Text on the chart, e.g. "Reference range 150 to 199 mg/dL" |
+| chart.grid | = color.outlineVariant | Decorative gridlines, 1 dp |
 
 If the report's range changed between reports, the band is drawn per report as steps, each step labelled
 with its date. If a report has no range, no band is drawn and the label says "No reference range on report".
@@ -229,26 +257,73 @@ Accessibility alternative (required): every chart has a "Show as list" button th
 as a table (date, value, unit, status word). Screen readers read the table, not the canvas. A one-line
 text summary sits above the chart, e.g. "LDL: 6 results, latest 142 mg/dL, High".
 
+### 4.3 Range line (new)
+
+A small picture of one value against **that report's own range**. It says which side of the range the value is
+on, never how far. It adds no advice and nothing the text does not already say. Clinical sign-off: given on
+22 Dec 2026 with the four rules marked (C1) to (C4) below (relayed by the team lead).
+
+Where: Home value rows, TR-1 test rows, VR-2 "Read as" block, DF-3 value rows. Not in Doctor Mode, print, the
+emergency card, the upload review (v1) or the TR-2 chart (the chart already shows the range).
+
+| Part | Standard | Calm | Colour |
+|---|---|---|---|
+| Height of the whole line | 24 | 32 | |
+| Track | 2 dp, full width of the row | 3 dp | outline, always (C4) |
+| Range segment | 12 dp high, 1.5 dp edge | 16 dp, 2 dp | chartBandFill with outline edge, always (C4) |
+| Marker (width) | 20 dp: circle in range, triangle up High, triangle down Low | 24 dp | status fg with a 2 dp surfaceContainer ring |
+
+- **(C4)** Track and segment are neutral. Status colour is on the marker only. No coloured zones.
+- Unverified: the shape and colour of its range state, drawn hollow (2.5 dp outline).
+- Source deleted: drawn as its range state, with no badge; the row's pill carries the words.
+
+**Positions** (one pure function in `packages/core`, used by both apps). `W` is the line's width, `m` the marker width.
+- Two limits, `low < high`: the segment is fixed, from `x = 40` to `x = W - 40`. Inside the range (limits
+  included) the marker is linear: `40 + (value - low) / (high - low) x (W - 80)`.
+- **(C1) Outside the range the marker has ONE fixed place** on that side: its centre `m / 2 + 4` beyond the
+  segment end (below `low`: `x = 40 - m/2 - 4`; above `high`: `x = W - 40 + m/2 + 4`). Just outside, far
+  outside and a unit slip all look the same. The picture never says how far.
+- Upper limit only ("Under 200"): the limit is at `x = W - 40`; the segment runs from the left end with NO left
+  edge. At or below the limit: `x = (W - 40) - (limit - value) / |limit| x (W - 40 - m/2)`, not less than `m/2`.
+  Above: the fixed place beyond the limit.
+- Lower limit only ("Above 40"): mirrored. The limit is at `x = 40`, segment open on the right. At or above:
+  `x = 40 + (value - limit) / |limit| x (W - 40 - m/2)`, not more than `W - m/2`. Below: the fixed place.
+
+Draw **no line** (the words "Range on report ..." or "No range on report" still show) when any of these holds:
+- **(C2)** the report row does not have exactly one printed range: none, or several (tiers such as Desirable,
+  Borderline, High; ranges by sex or age);
+- the value or a limit is not a plain number ("<0.5", "Positive");
+- two limits with `low >= high`, or a single limit of 0;
+- **(C3)** value and range are not in the same unit. Both as printed, or both converted by the same rule; never
+  one of each, and a bound is never rounded;
+- the status is No range;
+- the status and the position disagree. The position is below (`value < low`), inside (limits included) or
+  above (`value > high`), and it must match Low, In range or High respectively. When a range has only one limit,
+  the missing side counts as open: with only an upper limit, every value up to and including it is inside; with
+  only a lower limit, every value from it up is inside.
+
+The picture must never contradict the word.
+
+Golden tests in `packages/core`, before C6: both limits and one limit; exactly on each limit; just outside and far
+outside giving the same x; each "no line" case above; unverified and source deleted.
+
+Accessibility: hidden from screen readers (the row label already reads value, status and range). Not touchable:
+the row is the target. Fixed height; it does not scale with font size.
+
 ## 5. Typography
 
 ### 5.1 Font family
 
-- Latin: Noto Sans. Devanagari (Hindi, v1.1): Noto Sans Devanagari. Both belong to the Noto project,
-  whose repositories are licensed under the SIL Open Font License 1.1 [S7, S8]; the OFL allows free
-  bundling in software, including commercial, if the licence text and copyright notice travel with each
-  copy [S10]. This fits the $0 budget.
-- Why not Roboto, the Material 3 default [S11]: Roboto has no Devanagari, so Hindi would fall back to a
-  different design mid-line. Noto Sans and Noto Sans Devanagari are designed to sit together, so mixed
-  English and Hindi lines look consistent.
-- Verification limits: the notofonts GitHub pages say the Devanagari and the Latin-Greek-Cyrillic
-  repositories are under OFL 1.1 [S7, S8], but neither page I retrieved names "Noto Sans" itself, and
-  the Google Fonts licence page returned only a title [S12]. UNVERIFIED: that the exact files we ship carry
-  the OFL. The react-developer must read the OFL.txt in the downloaded files and ship it in
-  `packages/ui` and on the app's licences screen.
-- Bundle the fonts (no runtime network fetch: offline use, and no third-party request that reveals the app
-  was opened). Weights 400, 500, 700 only.
-- Numerals: always Western digits 0 to 9 (section 9). Use tabular figures (`font-variant-numeric:
-  tabular-nums`) for lab values.
+The **system font**, on both apps. No font is bundled or fetched.
+
+- Web: `font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`.
+- Android: leave `fontFamily` unset (the device's default face).
+- This replaces the earlier choice of Noto Sans, which was never bundled. Consequences: no font files, licence
+  text or download; text shape differs a little between devices. Hindi (v1.1) uses the device's Devanagari
+  fallback; test mixed English and Hindi lines on the family's phones before v1.1.
+- Weights 400, 500, 700 only.
+- Numerals: always Western digits 0 to 9 (section 9). Tabular figures for lab values
+  (`font-variant-numeric: tabular-nums`; Android `fontVariant: ['tabular-nums']`).
 
 ### 5.2 Scale
 
@@ -262,11 +337,12 @@ Standard scale:
 |---|---|---|---|---|---|
 | type.body | 18 | 1.125 | 28 | 400 | All body text, list rows |
 | type.bodySmall | 16 | 1.000 | 24 | 400 | Smallest allowed: captions, dates, units |
-| type.label | 16 | 1.000 | 24 | 500 | Buttons, chips, tab labels |
-| type.title | 22 | 1.375 | 30 | 500 | Card titles |
-| type.titleLarge | 26 | 1.625 | 34 | 500 | Screen titles |
-| type.headline | 32 | 2.000 | 40 | 700 | Section headline, big status words |
-| type.value | 36 | 2.250 | 44 | 700 | A lab value in the summary |
+| type.label | 17 | 1.0625 | 24 | 500 | Buttons, chips, tab labels |
+| type.title | 20 | 1.250 | 28 | 700 | Row and group titles (test names) |
+| type.titleLarge | 26 | 1.625 | 34 | 500 | Dialog and sheet titles |
+| type.headline | 32 | 2.000 | 40 | 700 | Large screen title (layout C), big status words |
+| type.value | 36 | 2.250 | 44 | 700 | A lab value in a list or check screen |
+| type.hero | 56 | 3.500 | 60 | 700 | New. The latest value at the top of TR-2 only |
 
 Which scale applies: every screen shown before a person has chosen a look (sign-in, invite, first-join consent, lock screen today) uses the Standard scale (body 18 sp, 56 dp main buttons). The Calm scale applies only once Calm is chosen at setup. Owner decision, 20 Dec 2026, option B.
 
@@ -277,10 +353,11 @@ Calm Mode scale (REQ-027; chosen at setup; one step larger throughout):
 | type.calm.body | 22 | 1.375 | 32 | 400 |
 | type.calm.bodySmall | 20 | 1.250 | 28 | 400 |
 | type.calm.label | 20 | 1.250 | 28 | 500 |
-| type.calm.title | 26 | 1.625 | 34 | 500 |
+| type.calm.title | 26 | 1.625 | 34 | 700 |
 | type.calm.titleLarge | 30 | 1.875 | 38 | 500 |
 | type.calm.headline | 36 | 2.250 | 44 | 700 |
 | type.calm.value | 44 | 2.750 | 52 | 700 |
+| type.calm.hero | 64 | 4.000 | 68 | 700 |
 
 Doctor Mode scale (REQ-016, REQ-017: "readable at arm's length"):
 
@@ -321,14 +398,11 @@ Spacing (dp on Android = CSS px on web; base unit 4):
 | space.7 | 48 | Large separations, bottom bar padding |
 | space.8 | 64 | Web page gutters at 1280 px |
 
-Radius: radius.xs 4, radius.sm 8, radius.md 12 (cards), radius.lg 16 (sheets, Calm buttons), radius.xl 24,
-radius.full 999 (chips, pills). These follow the M3 shape scale values in the Compose sample (4, 8, 12,
-16, 24 dp) [S11].
+Radius: radius.xs 4, radius.sm 8 (document crops), radius.md **16** (groups and cards; was 12), radius.lg 16
+(buttons, inputs), radius.xl 24 (sheet top corners), radius.full 999 (pills, tab indicator).
 
-Elevation: M3 expresses elevation mainly with tonal surface colours rather than shadows [S11]. Layers
-here are separated by tone: card = `surfaceContainer`, sheet and dialog = `surfaceContainerHigh`. One
-shadow only, `elevation.dialog` = 6 dp equivalent, for modals. The 6 dp figure is my choice (UNVERIFIED
-against the M3 elevation spec, whose page did not load); it is decorative because tone and border already separate layers.
+Elevation: none on content. Groups are separated from the page by tone (`surfaceContainer` on `surface`);
+sheets and dialogs use `surfaceContainerHigh`. One shadow only, `elevation.dialog` = 6 dp equivalent, for modals.
 
 Touch targets: at least 48 x 48 dp for anything tappable, at least 8 dp between targets; this is Android's
 own guidance (about 9 mm physical size) [S5]. On web the same minimum applies to touch layouts (below
@@ -342,7 +416,7 @@ Focus ring (web, and Android with hardware keyboard or switch access):
 
 | Token | Value |
 |---|---|
-| focus.color | `color.primary` (6.76 vs surface light, 10.63 dark; 3:1 needed) |
+| focus.color | `color.primary` (at least 4.5:1 on every page surface in all four sets; 3:1 needed) |
 | focus.width | 3 px |
 | focus.offset | 2 px, with a 1 px `color.surface` gap between element and ring so it shows on any fill |
 | focus.style | solid, follows the element's radius; use `:focus-visible`, never remove the outline |
@@ -351,6 +425,27 @@ This also satisfies the stricter AAA criterion 2.4.13 Focus Appearance (ring at 
 between focused and unfocused states) [S6]. A focused element must not be entirely hidden by a sticky
 header or bottom bar (2.4.11, AA, new in 2.2 [S6]): use `scroll-padding-top` equal to the header height
 on web, and keep the bottom action bar out of scrolling content on Android.
+
+### 6.0 Grouped lists, large title, tab indicator (layout C)
+
+- **Grouped list**: rows that belong together share one `surfaceContainer` block, `radius.md`, inset
+  `space.4` from the screen edges, horizontal padding `space.4`. Rows are separated by 1 dp `outlineVariant`
+  (not after the last row). Row vertical padding `space.3`, minimum height 56 (Calm 72). `space.5` between
+  groups, with an optional group heading above in `type.bodySmall`, `onSurfaceVariant`, sentence case. A whole
+  row is one target; a row that opens something ends in a chevron. Cards are groups with one row.
+- **Large title**: `type.headline` (Calm `type.calm.headline`), left aligned, first thing in the scrolling
+  content under the back row or person button. It wraps, never truncates, scrolls with the content (no
+  collapsing bar in v1), and is the screen's heading for focus and screen readers.
+- **Tab indicator**: the selected tab has a `primaryContainer` pill (`radius.full`) behind its icon, or behind
+  the whole item in the Calm side rail, `onPrimaryContainer` icon, and a weight 700 label in `primary`.
+  Unselected: `onSurfaceVariant`, weight 400. Shape and weight both show the selection, not colour alone.
+- **Control colours**: radio mark 24 (Calm 28): unselected a 2 dp `outline` ring; selected a 2 dp `primary`
+  ring with a 12 (Calm 14) `primary` dot. Chevron: `onSurfaceVariant`. The FAB "Add a report" is an extended
+  button, `primary` / `onPrimary`, `radius.lg`, 56 high (Calm 64), icon plus words, no shadow.
+- **Focus in a group**: rows are clipped by the rounded corners, so their focus ring is **inset** (3 px inside the
+  row edge).
+- **Buttons**: `radius.lg`. Filled, outlined (1.5 dp `outline`; VR-2 "No, change it" keeps its 2 dp `primary`
+  border) and text, as in section 10.
 
 ### 6.1 Additional size tokens (web proposals T-4 and T-5, approved by design-manager)
 
@@ -426,10 +521,10 @@ Android version; android-developer adds a unit test with that literal string.
 
 ## 10. Component notes that follow from the tokens
 
-- Buttons: filled (`primary` / `onPrimary`) for the one main action per screen; outlined (`outline` border)
+- Buttons (`radius.lg`): filled (`primary` / `onPrimary`) for the one main action per screen; outlined (`outline` border)
   for secondary; text buttons only for low emphasis ("Cancel"). Minimum height 56 dp (Calm 64).
 - Undo instead of "are you sure?": an 8-second snackbar on `surfaceContainerHigh` with `onSurface` text
-  (13.75 light, 11.15 dark) and an "Undo" button at least 48 dp tall.
+  (at least 4.5:1 in all four sets) and an "Undo" button at least 48 dp tall.
 - Inputs: 56 dp tall, 1 dp `outline` border (2 dp `primary` on focus), label always visible above the field, never placeholder-only.
 - Errors: `error` text with an error icon and a plain-words message ("Name is needed"), and an
   `errorContainer` banner for form-level errors.
@@ -443,13 +538,14 @@ Hindi strings arrive in v1.1; line heights are generous because Devanagari needs
 
 - Q1. Dynamic colour: proposed OFF so checked contrast holds. Option: allow for neutral surfaces only. Recommendation: OFF in v1.
 - Q2. Hindi digits: Western only. Option: user setting for Devanagari digits in v1.1. Recommendation: Western only, revisit with Hindi-speaking users.
-- Q3. Colour-blind review: the simulation used constants typed from memory. Recommendation: two family members with colour-vision deficiency review the status chips and the chart before slice 1.
+- Q3. Colour-blind review by people: not done. Recommendation: one or two family members with colour-vision deficiency review the status pills and a two-test chart on a phone, if the family has any.
 - Q4. Doctor Mode sizes (28 sp body, 56 sp values) are an estimate. Recommendation: test at arm's length with a doctor on a 360 dp phone.
 - Q5. Cap extra system font scaling in Doctor Mode at 1.3x? Recommendation: yes; uncapped 200% leaves one value per screen.
 - Q6. 12-hour vs 24-hour time. Recommendation: 12-hour default, follow the system 24-hour setting.
-- Q7. Series1 on the light band is 3.92:1 (passes the 3:1 graphics rule). If design-manager wants every graphic at 4.5:1, darken series1 light to about #A94F08 (not yet computed). Recommendation: keep.
 
 ## 13. Sources (all accessed 19 Dec 2026)
+
+S7, S8, S10 and S12 concern Noto fonts, which are no longer used (section 5.1); they stay for history.
 
 | ID | Fact used | URL | Result |
 |---|---|---|---|
@@ -472,138 +568,273 @@ the Okabe-Ito origin, the Android reduce-motion API, exact `en-IN` output.
 
 ## Appendix A. Contrast and colour-vision check (full output)
 
-Generated 19 Dec 2026 by a short Node script: WCAG relative luminance
-(L = 0.2126 R + 0.7152 G + 0.0722 B on linearised sRGB), ratio = (L1 + 0.05) / (L2 + 0.05);
-Machado et al. 2009 simulation matrices (severity 1.0) and CIE76 dE in CIELAB (D65) for colour-blind
-pairs. PASS uses 4.5 for text and 3 for non-text. "link" in the output is the same colour as `primary`.
-Result: 0 FAIL lines. The script lives only in the author's scratch folder; regenerate it from the formula above if a hex changes.
+Generated 22 Dec 2026 by `node docs/design/tools/check-palettes.mjs --tables` (no dependencies; the script
+holds a copy of the four sets, so change both together until `packages/ui` holds them and the script reads them).
+Pill containers against the page are decorative and not listed.
+
+### A.1 Contrast
+
+| Foreground on background | Need | Cool light | Cool dark | Warm light | Warm dark |
+| --- | --- | --- | --- | --- | --- |
+| onSurface on surface | 4.5 | 16.81 | 19.05 | 14.40 | 15.62 |
+| onSurfaceVariant on surface | 4.5 | 7.09 | 11.19 | 7.31 | 10.11 |
+| primary on surface | 4.5 | 6.83 | 12.01 | 9.09 | 10.53 |
+| secondary on surface | 4.5 | 6.10 | 12.00 | 5.89 | 10.71 |
+| error on surface | 4.5 | 5.94 | 12.37 | 5.72 | 10.96 |
+| statusHigh on surface | 4.5 | 5.49 | 7.88 | 5.29 | 6.99 |
+| statusLow on surface | 4.5 | 8.02 | 8.06 | 7.72 | 7.14 |
+| statusInRange on surface | 4.5 | 5.34 | 9.93 | 5.14 | 8.80 |
+| statusUnverified on surface | 4.5 | 7.00 | 12.06 | 6.74 | 10.69 |
+| statusSourceDeleted on surface | 4.5 | 11.26 | 7.81 | 10.84 | 6.92 |
+| statusNoRange on surface | 4.5 | 10.69 | 15.68 | 10.29 | 13.90 |
+| onSurface on surfaceContainer | 4.5 | 18.50 | 15.98 | 16.10 | 14.15 |
+| onSurfaceVariant on surfaceContainer | 4.5 | 7.80 | 9.39 | 8.17 | 9.16 |
+| primary on surfaceContainer | 4.5 | 7.52 | 10.07 | 10.16 | 9.54 |
+| secondary on surfaceContainer | 4.5 | 6.72 | 10.06 | 6.59 | 9.71 |
+| error on surfaceContainer | 4.5 | 6.54 | 10.37 | 6.39 | 9.94 |
+| statusHigh on surfaceContainer | 4.5 | 6.04 | 6.61 | 5.91 | 6.33 |
+| statusLow on surfaceContainer | 4.5 | 8.83 | 6.76 | 8.63 | 6.47 |
+| statusInRange on surfaceContainer | 4.5 | 5.88 | 8.33 | 5.75 | 7.97 |
+| statusUnverified on surfaceContainer | 4.5 | 7.70 | 10.11 | 7.53 | 9.68 |
+| statusSourceDeleted on surfaceContainer | 4.5 | 12.40 | 6.55 | 12.12 | 6.27 |
+| statusNoRange on surfaceContainer | 4.5 | 11.76 | 13.15 | 11.50 | 12.60 |
+| onSurface on surfaceContainerHigh | 4.5 | 15.49 | 13.60 | 12.93 | 12.20 |
+| onSurfaceVariant on surfaceContainerHigh | 4.5 | 6.53 | 8.00 | 6.57 | 7.90 |
+| primary on surfaceContainerHigh | 4.5 | 6.30 | 8.58 | 8.16 | 8.22 |
+| secondary on surfaceContainerHigh | 4.5 | 5.62 | 8.57 | 5.29 | 8.37 |
+| error on surfaceContainerHigh | 4.5 | 5.47 | 8.83 | 5.14 | 8.57 |
+| statusHigh on surfaceContainerHigh | 4.5 | 5.06 | 5.63 | 4.75 | 5.46 |
+| statusLow on surfaceContainerHigh | 4.5 | 7.39 | 5.76 | 6.94 | 5.58 |
+| statusInRange on surfaceContainerHigh | 4.5 | 4.92 | 7.09 | 4.62 | 6.87 |
+| statusUnverified on surfaceContainerHigh | 4.5 | 6.45 | 8.61 | 6.05 | 8.35 |
+| statusSourceDeleted on surfaceContainerHigh | 4.5 | 10.38 | 5.58 | 9.74 | 5.41 |
+| statusNoRange on surfaceContainerHigh | 4.5 | 9.85 | 11.20 | 9.24 | 10.86 |
+| outline on surface | 3 | 3.90 | 5.77 | 3.81 | 5.32 |
+| outline on surfaceContainer | 3 | 4.29 | 4.84 | 4.26 | 4.82 |
+| outline on surfaceContainerHigh | 3 | 3.59 | 4.12 | 3.42 | 4.16 |
+| onPrimary on primary | 4.5 | 7.52 | 7.55 | 10.39 | 8.88 |
+| onPrimaryContainer on primaryContainer | 4.5 | 12.13 | 9.02 | 13.37 | 9.71 |
+| onSecondary on secondary | 4.5 | 6.72 | 7.72 | 6.74 | 7.67 |
+| onSecondaryContainer on secondaryContainer | 4.5 | 13.17 | 7.81 | 13.61 | 7.33 |
+| onError on error | 4.5 | 6.54 | 7.72 | 6.54 | 7.72 |
+| onErrorContainer on errorContainer | 4.5 | 12.77 | 7.24 | 12.77 | 7.24 |
+| statusHighOnContainer on statusHighContainer | 8.5 | 12.80 | 10.40 | 12.80 | 10.40 |
+| statusHigh on statusHighContainer | 4.5 | 5.15 | 4.73 | 5.15 | 4.73 |
+| statusLowOnContainer on statusLowContainer | 8.5 | 13.23 | 9.99 | 13.23 | 9.99 |
+| statusLow on statusLowContainer | 4.5 | 7.25 | 4.74 | 7.25 | 4.74 |
+| statusInRangeOnContainer on statusInRangeContainer | 8.5 | 13.23 | 9.43 | 13.23 | 9.43 |
+| statusInRange on statusInRangeContainer | 4.5 | 5.01 | 5.19 | 5.01 | 5.19 |
+| statusUnverifiedOnContainer on statusUnverifiedContainer | 8.5 | 13.16 | 10.25 | 13.16 | 10.25 |
+| statusUnverified on statusUnverifiedContainer | 4.5 | 6.57 | 6.49 | 6.57 | 6.49 |
+| statusSourceDeletedOnContainer on statusSourceDeletedContainer | 8.5 | 12.91 | 10.10 | 12.91 | 10.10 |
+| statusSourceDeleted on statusSourceDeletedContainer | 4.5 | 10.17 | 4.64 | 10.17 | 4.64 |
+| statusNoRangeOnContainer on statusNoRangeContainer | 8.5 | 12.89 | 9.35 | 12.89 | 9.35 |
+| statusNoRange on statusNoRangeContainer | 4.5 | 9.73 | 8.29 | 9.73 | 8.29 |
+| chartSeries1 on surface | 3 | 6.83 | 12.01 | 9.09 | 10.53 |
+| chartSeries2 on surface | 3 | 6.58 | 10.89 | 6.33 | 9.65 |
+| chartSeries3 on surface | 3 | 3.66 | 5.48 | 3.53 | 4.86 |
+| chartSeries4 on surface | 3 | 4.26 | 5.69 | 4.10 | 5.04 |
+| chartSeries5 on surface | 3 | 4.28 | 5.73 | 4.12 | 5.08 |
+| chartSeries6 on surface | 3 | 5.47 | 8.69 | 5.27 | 7.70 |
+| chartSeries7 on surface | 3 | 11.60 | 6.70 | 11.17 | 5.94 |
+| chartSeries8 on surface | 3 | 12.97 | 14.65 | 12.49 | 12.99 |
+| chartSeries1 on surfaceContainer | 3 | 7.52 | 10.07 | 10.16 | 9.54 |
+| chartSeries2 on surfaceContainer | 3 | 7.24 | 9.13 | 7.07 | 8.75 |
+| chartSeries3 on surfaceContainer | 3 | 4.03 | 4.60 | 3.94 | 4.40 |
+| chartSeries4 on surfaceContainer | 3 | 4.69 | 4.77 | 4.58 | 4.57 |
+| chartSeries5 on surfaceContainer | 3 | 4.71 | 4.80 | 4.60 | 4.60 |
+| chartSeries6 on surfaceContainer | 3 | 6.02 | 7.29 | 5.89 | 6.98 |
+| chartSeries7 on surfaceContainer | 3 | 12.77 | 5.62 | 12.48 | 5.38 |
+| chartSeries8 on surfaceContainer | 3 | 14.28 | 12.29 | 13.96 | 11.77 |
+| chartSeries1 on surfaceContainerHigh | 3 | 6.30 | 8.58 | 8.16 | 8.22 |
+| chartSeries2 on surfaceContainerHigh | 3 | 6.06 | 7.78 | 5.69 | 7.54 |
+| chartSeries3 on surfaceContainerHigh | 3 | 3.37 | 3.92 | 3.17 | 3.80 |
+| chartSeries4 on surfaceContainerHigh | 3 | 3.92 | 4.06 | 3.68 | 3.94 |
+| chartSeries5 on surfaceContainerHigh | 3 | 3.94 | 4.09 | 3.70 | 3.96 |
+| chartSeries6 on surfaceContainerHigh | 3 | 5.04 | 6.21 | 4.73 | 6.02 |
+| chartSeries7 on surfaceContainerHigh | 3 | 10.69 | 4.78 | 10.03 | 4.64 |
+| chartSeries8 on surfaceContainerHigh | 3 | 11.95 | 10.46 | 11.22 | 10.15 |
+| chartSeries1 on chartBandFill | 3 | 6.13 | 8.16 | 8.43 | 8.16 |
+| chartSeries2 on chartBandFill | 3 | 5.90 | 7.41 | 5.87 | 7.48 |
+| chartSeries3 on chartBandFill | 3 | 3.29 | 3.73 | 3.27 | 3.77 |
+| chartSeries4 on chartBandFill | 3 | 3.82 | 3.87 | 3.80 | 3.91 |
+| chartSeries5 on chartBandFill | 3 | 3.84 | 3.89 | 3.82 | 3.93 |
+| chartSeries6 on chartBandFill | 3 | 4.91 | 5.91 | 4.88 | 5.97 |
+| chartSeries7 on chartBandFill | 3 | 10.42 | 4.55 | 10.35 | 4.60 |
+| chartSeries8 on chartBandFill | 3 | 11.65 | 9.96 | 11.58 | 10.07 |
+| outline on chartBandFill | 3 | 3.50 | 3.92 | 3.53 | 4.12 |
+| onSurface on chartBandFill | 4.5 | 15.09 | 12.95 | 13.35 | 12.11 |
+| onSurfaceVariant on chartBandFill | 4.5 | 6.37 | 7.61 | 6.78 | 7.84 |
+
+### A.2 Status colour distances (OKLab x 100; the same in both palettes)
+
+| Pair | Set | Normal | Protan | Deutan | Tritan |
+| --- | --- | --- | --- | --- | --- |
+| statusHigh / statusLow | light | 29.0 | 24.8 | 28.7 | 25.0 |
+| statusHigh / statusInRange | light | 19.5 | 7.2 | 7.0 | 24.5 |
+| statusHigh / statusUnverified | light | 15.9 | 10.6 | 14.5 | 18.3 |
+| statusHigh / statusSourceDeleted | light | 21.3 | 21.2 | 21.4 | 17.8 |
+| statusHigh / statusNoRange | light | 19.7 | 12.5 | 18.2 | 21.3 |
+| statusLow / statusInRange | light | 25.4 | 23.2 | 22.0 | 8.8 |
+| statusLow / statusUnverified | light | 15.3 | 14.7 | 15.3 | 7.1 |
+| statusLow / statusSourceDeleted | light | 19.2 | 18.8 | 16.7 | 20.7 |
+| statusLow / statusNoRange | light | 24.8 | 25.0 | 24.1 | 13.9 |
+| statusInRange / statusUnverified | light | 13.0 | 10.7 | 7.8 | 9.6 |
+| statusInRange / statusSourceDeleted | light | 27.5 | 25.1 | 15.8 | 25.6 |
+| statusInRange / statusNoRange | light | 18.1 | 18.9 | 15.1 | 19.5 |
+| statusUnverified / statusSourceDeleted | light | 15.4 | 15.4 | 9.5 | 16.1 |
+| statusUnverified / statusNoRange | light | 13.1 | 13.9 | 12.7 | 10.9 |
+| statusSourceDeleted / statusNoRange | light | 15.3 | 11.9 | 8.2 | 8.7 |
+| statusHigh / statusLow | dark | 30.7 | 27.5 | 29.3 | 30.7 |
+| statusHigh / statusInRange | dark | 23.2 | 14.5 | 9.1 | 29.0 |
+| statusHigh / statusUnverified | dark | 21.5 | 23.1 | 18.4 | 23.5 |
+| statusHigh / statusSourceDeleted | dark | 18.4 | 19.8 | 18.4 | 9.2 |
+| statusHigh / statusNoRange | dark | 22.1 | 24.3 | 18.1 | 24.1 |
+| statusLow / statusInRange | dark | 22.8 | 21.5 | 21.3 | 6.2 |
+| statusLow / statusUnverified | dark | 16.9 | 14.9 | 18.3 | 15.4 |
+| statusLow / statusSourceDeleted | dark | 16.6 | 8.9 | 11.3 | 22.0 |
+| statusLow / statusNoRange | dark | 31.9 | 29.2 | 33.7 | 26.2 |
+| statusInRange / statusUnverified | dark | 15.3 | 10.4 | 10.0 | 11.1 |
+| statusInRange / statusSourceDeleted | dark | 25.4 | 17.6 | 10.3 | 20.8 |
+| statusInRange / statusNoRange | dark | 18.7 | 11.4 | 16.7 | 21.4 |
+| statusUnverified / statusSourceDeleted | dark | 16.1 | 15.6 | 10.7 | 16.0 |
+| statusUnverified / statusNoRange | dark | 15.3 | 14.7 | 15.8 | 10.8 |
+| statusSourceDeleted / statusNoRange | dark | 27.7 | 27.8 | 24.7 | 19.8 |
+
+### A.3 Series 1 to 8 distances
+
+| Pair | Set | Normal | Protan | Deutan | Tritan |
+| --- | --- | --- | --- | --- | --- |
+| chartSeries1 / chartSeries2 | cool light | 21.1 | 12.2 | 14.5 | 24.5 |
+| chartSeries1 / chartSeries3 | cool light | 27.4 | 10.1 | 18.3 | 27.9 |
+| chartSeries1 / chartSeries4 | cool light | 21.0 | 20.5 | 19.7 | 13.1 |
+| chartSeries1 / chartSeries5 | cool light | 17.8 | 14.8 | 18.2 | 15.5 |
+| chartSeries1 / chartSeries6 | cool light | 23.7 | 14.4 | 12.7 | 16.3 |
+| chartSeries1 / chartSeries7 | cool light | 19.0 | 19.3 | 14.4 | 21.2 |
+| chartSeries1 / chartSeries8 | cool light | 16.8 | 17.4 | 15.8 | 16.7 |
+| chartSeries2 / chartSeries3 | cool light | 20.0 | 21.0 | 18.4 | 14.6 |
+| chartSeries2 / chartSeries4 | cool light | 31.6 | 32.1 | 29.8 | 28.4 |
+| chartSeries2 / chartSeries5 | cool light | 14.7 | 14.1 | 7.9 | 15.6 |
+| chartSeries2 / chartSeries6 | cool light | 24.4 | 25.7 | 23.7 | 12.6 |
+| chartSeries2 / chartSeries7 | cool light | 15.5 | 12.0 | 15.4 | 16.2 |
+| chartSeries2 / chartSeries8 | cool light | 26.5 | 18.4 | 26.3 | 28.7 |
+| chartSeries3 / chartSeries4 | cool light | 21.9 | 12.9 | 18.4 | 24.6 |
+| chartSeries3 / chartSeries5 | cool light | 21.9 | 16.3 | 13.1 | 13.0 |
+| chartSeries3 / chartSeries6 | cool light | 14.2 | 12.3 | 15.7 | 13.1 |
+| chartSeries3 / chartSeries7 | cool light | 31.7 | 29.4 | 29.8 | 29.3 |
+| chartSeries3 / chartSeries8 | cool light | 35.9 | 26.2 | 33.9 | 38.3 |
+| chartSeries4 / chartSeries5 | cool light | 28.3 | 28.5 | 28.5 | 13.8 |
+| chartSeries4 / chartSeries6 | cool light | 14.7 | 9.9 | 7.0 | 17.0 |
+| chartSeries4 / chartSeries7 | cool light | 35.1 | 38.2 | 33.7 | 31.5 |
+| chartSeries4 / chartSeries8 | cool light | 30.3 | 31.5 | 29.8 | 29.4 |
+| chartSeries5 / chartSeries6 | cool light | 28.1 | 26.5 | 23.5 | 7.5 |
+| chartSeries5 / chartSeries7 | cool light | 24.4 | 26.0 | 23.0 | 23.7 |
+| chartSeries5 / chartSeries8 | cool light | 31.3 | 29.9 | 32.4 | 28.5 |
+| chartSeries6 / chartSeries7 | cool light | 29.1 | 29.6 | 26.8 | 19.9 |
+| chartSeries6 / chartSeries8 | cool light | 27.6 | 21.8 | 23.9 | 25.9 |
+| chartSeries7 / chartSeries8 | cool light | 14.6 | 12.2 | 14.4 | 15.2 |
+| chartSeries1 / chartSeries2 | cool dark | 24.0 | 20.1 | 20.8 | 26.2 |
+| chartSeries1 / chartSeries3 | cool dark | 32.9 | 30.0 | 18.1 | 39.2 |
+| chartSeries1 / chartSeries4 | cool dark | 24.6 | 24.9 | 25.5 | 17.7 |
+| chartSeries1 / chartSeries5 | cool dark | 26.6 | 29.0 | 23.7 | 29.0 |
+| chartSeries1 / chartSeries6 | cool dark | 12.6 | 12.3 | 11.8 | 9.6 |
+| chartSeries1 / chartSeries7 | cool dark | 27.6 | 23.0 | 13.0 | 28.8 |
+| chartSeries1 / chartSeries8 | cool dark | 16.9 | 16.5 | 17.2 | 10.9 |
+| chartSeries2 / chartSeries3 | cool dark | 25.4 | 26.3 | 21.0 | 16.9 |
+| chartSeries2 / chartSeries4 | cool dark | 39.3 | 34.1 | 41.2 | 28.0 |
+| chartSeries2 / chartSeries5 | cool dark | 18.4 | 16.1 | 18.6 | 15.4 |
+| chartSeries2 / chartSeries6 | cool dark | 22.5 | 10.1 | 16.8 | 25.8 |
+| chartSeries2 / chartSeries7 | cool dark | 29.4 | 29.0 | 27.5 | 10.7 |
+| chartSeries2 / chartSeries8 | cool dark | 17.1 | 13.7 | 7.9 | 19.8 |
+| chartSeries3 / chartSeries4 | cool dark | 29.1 | 19.9 | 23.9 | 33.0 |
+| chartSeries3 / chartSeries5 | cool dark | 18.6 | 14.0 | 8.1 | 12.5 |
+| chartSeries3 / chartSeries6 | cool dark | 31.1 | 21.2 | 7.0 | 35.1 |
+| chartSeries3 / chartSeries7 | cool dark | 12.6 | 13.5 | 12.2 | 11.0 |
+| chartSeries3 / chartSeries8 | cool dark | 38.3 | 37.1 | 24.2 | 35.6 |
+| chartSeries4 / chartSeries5 | cool dark | 30.4 | 30.0 | 31.2 | 20.8 |
+| chartSeries4 / chartSeries6 | cool dark | 25.8 | 24.9 | 25.2 | 9.2 |
+| chartSeries4 / chartSeries7 | cool dark | 20.5 | 6.9 | 14.5 | 23.7 |
+| chartSeries4 / chartSeries8 | cool dark | 39.9 | 38.9 | 41.0 | 25.0 |
+| chartSeries5 / chartSeries6 | cool dark | 18.5 | 17.0 | 12.1 | 23.3 |
+| chartSeries5 / chartSeries7 | cool dark | 24.9 | 23.5 | 20.1 | 7.4 |
+| chartSeries5 / chartSeries8 | cool dark | 27.5 | 29.4 | 24.2 | 28.2 |
+| chartSeries6 / chartSeries7 | cool dark | 29.9 | 20.1 | 11.2 | 25.3 |
+| chartSeries6 / chartSeries8 | cool dark | 17.7 | 16.2 | 18.2 | 17.6 |
+| chartSeries7 / chartSeries8 | cool dark | 37.8 | 35.4 | 27.3 | 26.1 |
+| chartSeries1 / chartSeries2 | warm light | 19.6 | 17.5 | 20.2 | 16.6 |
+| chartSeries1 / chartSeries3 | warm light | 24.7 | 19.5 | 24.5 | 26.0 |
+| chartSeries1 / chartSeries4 | warm light | 22.8 | 24.3 | 21.3 | 23.5 |
+| chartSeries1 / chartSeries5 | warm light | 26.1 | 26.1 | 24.9 | 18.0 |
+| chartSeries1 / chartSeries6 | warm light | 16.3 | 14.7 | 14.8 | 14.2 |
+| chartSeries1 / chartSeries7 | warm light | 15.0 | 16.2 | 14.5 | 8.6 |
+| chartSeries1 / chartSeries8 | warm light | 12.0 | 7.2 | 9.6 | 12.7 |
+| chartSeries2 / chartSeries3 | warm light | 20.0 | 21.0 | 18.4 | 14.6 |
+| chartSeries2 / chartSeries4 | warm light | 31.6 | 32.1 | 29.8 | 28.4 |
+| chartSeries2 / chartSeries5 | warm light | 14.7 | 14.1 | 7.9 | 15.6 |
+| chartSeries2 / chartSeries6 | warm light | 24.4 | 25.7 | 23.7 | 12.6 |
+| chartSeries2 / chartSeries7 | warm light | 15.5 | 12.0 | 15.4 | 16.2 |
+| chartSeries2 / chartSeries8 | warm light | 26.5 | 18.4 | 26.3 | 28.7 |
+| chartSeries3 / chartSeries4 | warm light | 21.9 | 12.9 | 18.4 | 24.6 |
+| chartSeries3 / chartSeries5 | warm light | 21.9 | 16.3 | 13.1 | 13.0 |
+| chartSeries3 / chartSeries6 | warm light | 14.2 | 12.3 | 15.7 | 13.1 |
+| chartSeries3 / chartSeries7 | warm light | 31.7 | 29.4 | 29.8 | 29.3 |
+| chartSeries3 / chartSeries8 | warm light | 35.9 | 26.2 | 33.9 | 38.3 |
+| chartSeries4 / chartSeries5 | warm light | 28.3 | 28.5 | 28.5 | 13.8 |
+| chartSeries4 / chartSeries6 | warm light | 14.7 | 9.9 | 7.0 | 17.0 |
+| chartSeries4 / chartSeries7 | warm light | 35.1 | 38.2 | 33.7 | 31.5 |
+| chartSeries4 / chartSeries8 | warm light | 30.3 | 31.5 | 29.8 | 29.4 |
+| chartSeries5 / chartSeries6 | warm light | 28.1 | 26.5 | 23.5 | 7.5 |
+| chartSeries5 / chartSeries7 | warm light | 24.4 | 26.0 | 23.0 | 23.7 |
+| chartSeries5 / chartSeries8 | warm light | 31.3 | 29.9 | 32.4 | 28.5 |
+| chartSeries6 / chartSeries7 | warm light | 29.1 | 29.6 | 26.8 | 19.9 |
+| chartSeries6 / chartSeries8 | warm light | 27.6 | 21.8 | 23.9 | 25.9 |
+| chartSeries7 / chartSeries8 | warm light | 14.6 | 12.2 | 14.4 | 15.2 |
+| chartSeries1 / chartSeries2 | warm dark | 22.7 | 23.4 | 22.5 | 11.4 |
+| chartSeries1 / chartSeries3 | warm dark | 24.7 | 27.5 | 20.6 | 26.9 |
+| chartSeries1 / chartSeries4 | warm dark | 24.7 | 19.5 | 26.0 | 23.5 |
+| chartSeries1 / chartSeries5 | warm dark | 27.5 | 29.3 | 26.2 | 21.1 |
+| chartSeries1 / chartSeries6 | warm dark | 23.3 | 14.1 | 14.3 | 19.2 |
+| chartSeries1 / chartSeries7 | warm dark | 17.4 | 18.5 | 14.4 | 17.3 |
+| chartSeries1 / chartSeries8 | warm dark | 24.9 | 22.0 | 18.3 | 9.7 |
+| chartSeries2 / chartSeries3 | warm dark | 25.4 | 26.3 | 21.0 | 16.9 |
+| chartSeries2 / chartSeries4 | warm dark | 39.3 | 34.1 | 41.2 | 28.0 |
+| chartSeries2 / chartSeries5 | warm dark | 18.4 | 16.1 | 18.6 | 15.4 |
+| chartSeries2 / chartSeries6 | warm dark | 22.5 | 10.1 | 16.8 | 25.8 |
+| chartSeries2 / chartSeries7 | warm dark | 29.4 | 29.0 | 27.5 | 10.7 |
+| chartSeries2 / chartSeries8 | warm dark | 17.1 | 13.7 | 7.9 | 19.8 |
+| chartSeries3 / chartSeries4 | warm dark | 29.1 | 19.9 | 23.9 | 33.0 |
+| chartSeries3 / chartSeries5 | warm dark | 18.6 | 14.0 | 8.1 | 12.5 |
+| chartSeries3 / chartSeries6 | warm dark | 31.1 | 21.2 | 7.0 | 35.1 |
+| chartSeries3 / chartSeries7 | warm dark | 12.6 | 13.5 | 12.2 | 11.0 |
+| chartSeries3 / chartSeries8 | warm dark | 38.3 | 37.1 | 24.2 | 35.6 |
+| chartSeries4 / chartSeries5 | warm dark | 30.4 | 30.0 | 31.2 | 20.8 |
+| chartSeries4 / chartSeries6 | warm dark | 25.8 | 24.9 | 25.2 | 9.2 |
+| chartSeries4 / chartSeries7 | warm dark | 20.5 | 6.9 | 14.5 | 23.7 |
+| chartSeries4 / chartSeries8 | warm dark | 39.9 | 38.9 | 41.0 | 25.0 |
+| chartSeries5 / chartSeries6 | warm dark | 18.5 | 17.0 | 12.1 | 23.3 |
+| chartSeries5 / chartSeries7 | warm dark | 24.9 | 23.5 | 20.1 | 7.4 |
+| chartSeries5 / chartSeries8 | warm dark | 27.5 | 29.4 | 24.2 | 28.2 |
+| chartSeries6 / chartSeries7 | warm dark | 29.9 | 20.1 | 11.2 | 25.3 |
+| chartSeries6 / chartSeries8 | warm dark | 17.7 | 16.2 | 18.2 | 17.6 |
+| chartSeries7 / chartSeries8 | warm dark | 37.8 | 35.4 | 27.3 | 26.1 |
+
+### A.4 High against error
+
+| Pair | Mode | Normal | Protan | Deutan | Tritan |
+| --- | --- | --- | --- | --- | --- |
+| statusHigh / error | light | 7.4 | 5.4 | 1.1 | 5.3 |
+| statusHigh / error | dark | 15.6 | 18.4 | 14.8 | 14.9 |
+
+### A.5 Summary printed by the script
 
 ```
-## light roles
-text onSurface #1C1B1F on surface #FBFAF7: 16.41 PASS
-text onSurfaceVariant #48454E on surface #FBFAF7: 8.99 PASS
-text onSurface #1C1B1F on surfaceContainer #F1EFEA: 14.91 PASS
-text onSurfaceVariant #48454E on surfaceContainer #F1EFEA: 8.17 PASS
-text onSurface #1C1B1F on surfaceContainerHigh #E9E6E0: 13.75 PASS
-text onPrimary #FFFFFF on primary #1F5F7A: 7.06 PASS
-text onPrimaryContainer #0B3141 on primaryContainer #CFE8F3: 10.78 PASS
-text onSecondary #FFFFFF on secondary #47606D: 6.64 PASS
-text onSecondaryContainer #0E1F27 on secondaryContainer #D5E4EC: 12.97 PASS
-text onError #FFFFFF on error #B3261E: 6.54 PASS
-text onErrorContainer #410E0B on errorContainer #F9DEDC: 12.77 PASS
-text primary #1F5F7A on surface #FBFAF7: 6.76 PASS
-text secondary #47606D on surface #FBFAF7: 6.36 PASS
-text error #B3261E on surface #FBFAF7: 6.26 PASS
-text link #1F5F7A on surface #FBFAF7: 6.76 PASS
-non-text outline #767079 vs surface #FBFAF7: 4.61 PASS
-non-text outline #767079 vs surfaceContainer #F1EFEA: 4.19 PASS
-non-text primary #1F5F7A vs surface #FBFAF7: 6.76 PASS
-
-## light status
-high: fg #A83A00 on surface 6.15; fg on surfaceContainer 5.59; onContainer #4A1A00 on container #FFE3D3 11.94; fg #A83A00 on container 5.25; container vs surface 1.17
-low: fg #1D4F9C on surface 7.59; fg on surfaceContainer 6.89; onContainer #0B2347 on container #DCE7FA 12.52; fg #1D4F9C on container 6.36; container vs surface 1.19
-inRange: fg #146C43 on surface 6.18; fg on surfaceContainer 5.61; onContainer #06301D on container #D6F0E0 12.01; fg #146C43 on container 5.34; container vs surface 1.16
-unverified: fg #5C5C66 on surface 6.33; fg on surfaceContainer 5.75; onContainer #24242B on container #E8E8EE 12.63; fg #5C5C66 on container 5.42; container vs surface 1.17
-sourceDeleted: fg #8A2A6A on surface 7.68; fg on surfaceContainer 6.98; onContainer #47102F on container #F8E0EE 12.21; fg #8A2A6A on container 6.45; container vs surface 1.19
--- colour-blind pairwise CIE76 dE of status fg (normal, deuteranopia, protanopia, tritanopia):
-high vs low: normal 103 deut 101 prot 87 trit 92
-high vs inRange: normal 86 deut 38 prot 23 trit 95
-high vs unverified: normal 70 deut 57 prot 48 trit 70
-high vs sourceDeleted: normal 67 deut 62 prot 66 trit 27
-low vs inRange: normal 79 deut 64 prot 66 trit 15
-low vs unverified: normal 43 deut 45 prot 39 trit 22
-low vs sourceDeleted: normal 46 deut 39 prot 22 trit 69
-inRange vs unverified: normal 43 deut 19 prot 27 trit 28
-inRange vs sourceDeleted: normal 89 deut 24 prot 47 trit 75
-unverified vs sourceDeleted: normal 46 deut 6 prot 21 trit 48
-
-## light chart series on surface #FBFAF7 and on chart-band reference
-series1 #B3590D: vs surface 4.62
-series2 #0072B2: vs surface 4.97
-series3 #00785A: vs surface 5.25
-series4 #B0428A: vs surface 5.04
-series5 #6A5A00: vs surface 6.54
-series6 #C62828: vs surface 5.39
-series7 #5B5FC7: vs surface 5.15
-series8 #3E3E3E: vs surface 10.25
-band #DDEBE3 vs surface 1.18 (decorative fill; has outline edges)
-series1 vs band 3.92
-series2 vs band 4.21
-series3 vs band 4.45
-series4 vs band 4.27
-series5 vs band 5.55
-series6 vs band 4.57
-series7 vs band 4.37
-series8 vs band 8.69
--- series pairwise min dE over normal/deut/prot/trit (lowest 6 pairs)
-s1-s5 minDE 7
-s5-s6 minDE 9
-s1-s6 minDE 10
-s2-s3 minDE 11
-s2-s7 minDE 11
-s2-s4 minDE 14
-
-## dark roles
-text onSurface #E5E2E6 on surface #121316: 14.47 PASS
-text onSurfaceVariant #C9C5CE on surface #121316: 10.93 PASS
-text onSurface #E5E2E6 on surfaceContainer #1E1F23: 12.82 PASS
-text onSurfaceVariant #C9C5CE on surfaceContainer #1E1F23: 9.69 PASS
-text onSurface #E5E2E6 on surfaceContainerHigh #292A2F: 11.15 PASS
-text onPrimary #003548 on primary #8CCDE8: 7.49 PASS
-text onPrimaryContainer #CFE8F3 on primaryContainer #134B62: 7.46 PASS
-text onSecondary #1B333F on secondary #B2CBD8: 7.81 PASS
-text onSecondaryContainer #D5E4EC on secondaryContainer #304A56: 7.21 PASS
-text onError #690005 on error #FFB4AB: 7.72 PASS
-text onErrorContainer #FFDAD6 on errorContainer #93000A: 7.24 PASS
-text primary #8CCDE8 on surface #121316: 10.63 PASS
-text secondary #B2CBD8 on surface #121316: 10.99 PASS
-text error #FFB4AB on surface #121316: 10.94 PASS
-text link #8CCDE8 on surface #121316: 10.63 PASS
-non-text outline #948F99 vs surface #121316: 5.88 PASS
-non-text outline #948F99 vs surfaceContainer #1E1F23: 5.21 PASS
-non-text primary #8CCDE8 vs surface #121316: 10.63 PASS
-
-## dark status
-high: fg #FFA878 on surface 9.84; fg on surfaceContainer 8.72; onContainer #FFE3D3 on container #5C2200 10.20; fg #FFA878 on container 6.61; container vs surface 1.49
-low: fg #9CC3FF on surface 10.32; fg on surfaceContainer 9.14; onContainer #DCE7FA on container #0F3470 9.66; fg #9CC3FF on container 6.68; container vs surface 1.54
-inRange: fg #7FD8A5 on surface 10.85; fg on surfaceContainer 9.62; onContainer #D6F0E0 on container #0B4A2B 8.58; fg #7FD8A5 on container 6.05; container vs surface 1.79
-unverified: fg #BFBFCC on surface 10.21; fg on surfaceContainer 9.05; onContainer #E8E8EE on container #3A3A44 9.21; fg #BFBFCC on container 6.18; container vs surface 1.65
-sourceDeleted: fg #F2A6D4 on surface 9.89; fg on surfaceContainer 8.77; onContainer #F8E0EE on container #5E1C45 9.77; fg #F2A6D4 on container 6.47; container vs surface 1.53
--- colour-blind pairwise CIE76 dE of status fg (normal, deuteranopia, protanopia, tritanopia):
-high vs low: normal 76 deut 76 prot 65 trit 68
-high vs inRange: normal 68 deut 27 prot 15 trit 76
-high vs unverified: normal 51 deut 47 prot 40 trit 43
-high vs sourceDeleted: normal 50 deut 50 prot 51 trit 12
-low vs inRange: normal 64 deut 50 prot 53 trit 14
-low vs unverified: normal 27 deut 29 prot 24 trit 25
-low vs sourceDeleted: normal 40 deut 27 prot 15 trit 60
-inRange vs unverified: normal 47 deut 21 prot 29 trit 33
-inRange vs sourceDeleted: normal 78 deut 23 prot 41 trit 68
-unverified vs sourceDeleted: normal 33 deut 2 prot 12 trit 35
-
-## dark chart series on surface #121316 and on chart-band reference
-series1 #F5A33B: vs surface 9.01
-series2 #56B4E9: vs surface 8.05
-series3 #4DD0A8: vs surface 9.65
-series4 #F29AD0: vs surface 9.12
-series5 #E6D84A: vs surface 12.64
-series6 #FF8A80: vs surface 8.14
-series7 #A9ADFF: vs surface 8.94
-series8 #D0D0D0: vs surface 12.04
-band #1F3A2E vs surface 1.51 (decorative fill; has outline edges)
-series1 vs band 5.98
-series2 vs band 5.34
-series3 vs band 6.40
-series4 vs band 6.05
-series5 vs band 8.39
-series6 vs band 5.40
-series7 vs band 5.94
-series8 vs band 8.00
--- series pairwise min dE over normal/deut/prot/trit (lowest 6 pairs)
-s2-s7 minDE 6
-s1-s5 minDE 10
-s2-s4 minDE 11
-s3-s8 minDE 11
-s2-s3 minDE 12
-s1-s6 minDE 12
+cool light status: min distance normal 13.0, protan 7.2, deutan 7.0, tritan 7.1
+cool dark status: min distance normal 15.3, protan 8.9, deutan 9.1, tritan 6.2
+warm light status: min distance normal 13.0, protan 7.2, deutan 7.0, tritan 7.1
+warm dark status: min distance normal 15.3, protan 8.9, deutan 9.1, tritan 6.2
+cool light series 1-8: min distance normal 14.2, protan 9.9, deutan 7.0, tritan 7.5
+cool dark series 1-8: min distance normal 12.6, protan 6.9, deutan 7.0, tritan 7.4
+warm light series 1-8: min distance normal 12.0, protan 7.2, deutan 7.0, tritan 7.5
+warm dark series 1-8: min distance normal 12.6, protan 6.9, deutan 7.0, tritan 7.4
+89 pairs x 4 sets = 356 contrast checks, plus 16 same-pattern series checks: 0 fail
 ```

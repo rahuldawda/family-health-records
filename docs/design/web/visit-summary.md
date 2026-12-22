@@ -1,5 +1,8 @@
 # Web flow: visit summary (one A4 page, print CSS)
 
+Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
+light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
+
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/visit-summary.md` (VS-1; copy and keys `m.visit.*` unchanged; "the web print stylesheet is the same"). Tokens: `docs/design/tokens.md` section 8 (Print: A4, black on white regardless of theme, body at least 11 pt, status by icon and word not colour, tested in greyscale), sections 3 and 5.1. Web-wide rules: `docs/design/web/calm-mode.md`. Web-only strings: `w.visit.*`.
 Stories: STORY-031 (content; AC-7 trimming; the preview equals the print), STORY-032 (AC-1 print to PDF is exactly 1 page A4 by Playwright `page.pdf`; AC-2 text present and smallest font at least the print minimum; AC-4 navigation, buttons and colour that carries meaning replaced by words, legible in black and white), STORY-028, STORY-084, STORY-052, STORY-053, STORY-090.
@@ -40,7 +43,7 @@ Applied with `@media print` and also to the 1280 sheet. All values below are dec
 | Body, table text, values | 11 pt (at least; mobile spec and tokens 8) | 400 |
 | Disclaimer the approved long text (`disclaimer.footer`, `docs/compliance/DISCLAIMER.md`) | 11 pt (`print.type.body`; a required safety statement is not the smallest text on the sheet; design-manager) | 400 |
 | "Made on <date>" line only | 9 pt (`print.type.footer`) | 400 |
-- Noto Sans bundled, Western digits, tabular figures for values (tokens 5.1). Line height 1.35 in print. No italics for values, no all-caps. The mobile minimum (11 pt) is a design proposal pending owner (Q14), not a cited standard.
+- System font (tokens 5.1), Western digits, tabular figures for values (tokens 5.1). Line height 1.35 in print. No italics for values, no all-caps. The mobile minimum (11 pt) is a design proposal pending owner (Q14), not a cited standard.
 - Pt units are used in print only (the one place tokens use fixed sizes); the screen uses rem.
 
 ### Content order (STORY-031 AC-1)
