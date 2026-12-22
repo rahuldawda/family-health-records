@@ -1,0 +1,47 @@
+# STORY-071 AC-3 on Android (S5-B9): a report still present is a row that opens it; a trashed and a purged report read "Deleted" and are not links. Plan: docs/testing/s5/S5-B9.md (RC-7, RC-8).
+# New file: the slice 3 Activity flow is protected and stays as it is. Seed: `node e2e/support/seed-s5b.ts seed-reports-activity` (r1 present 14 Mar 2026, r2 trashed (a bill), r3 purged; log rows newest first:
+# purge r3 (13 Dec), upload r1 (11 Dec), upload r2 (10 Dec), and a membership row). WHO is owner. UNRUN until an emulator runs it (CI only).
+appId: dev.fhr.app
+name: STORY-071 activity report rows
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow: subflows/open-activity.yaml
+- extendedWaitUntil:
+    visible:
+      id: "activity-entry-.*"
+    timeout: 30000
+- assertVisible: ".*System deleted a report of .* permanently.*"
+- assertVisible: ".*added a lab report for .*"
+- assertVisible: ".*added a bill for .*"
+- assertVisible: ".*[0-9]{1,2} [A-Z][a-z]{2} 2026.*"
+- assertNotVisible: ".*(null|undefined|made a change).*"
+# two rows are "Deleted" (the trashed and the purged report), the present one is not
+- assertVisible:
+    id: "activity-deleted-.*"
+- assertVisible: "Deleted"
+# the present report opens
+- tapOn:
+    id: "activity-link-.*"
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 20000
+- assertVisible: "Lab report, 14 Mar 2026"
+- assertNotVisible:
+    id: report-open
+- back
+- extendedWaitUntil:
+    visible:
+      id: activity-title
+    timeout: 20000
+# a Deleted row is plain text: tapping it stays on Activity
+- tapOn: ".*added a bill for .*"
+- assertVisible:
+    id: activity-title
+- assertNotVisible:
+    id: report-title
