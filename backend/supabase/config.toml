@@ -416,12 +416,11 @@ enabled = true
 # Supported request policies: `oneshot`, `per_worker`.
 # `per_worker` (default) — enables hot reload during local development.
 # `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).
-# fhr: `oneshot` (22 Dec 2026). With `per_worker` a worker lives for a fixed wall-clock time after it boots and is then retired ("wall clock duration
-# warning" and "early termination has been triggered" in the serve log, the same on every CI job, tests or not); a request that meets a worker
-# at that moment fails with WorkerAlreadyRetired, which showed as a WebKit sign-in that never reached Home (PR #94). `oneshot` boots a worker per
-# request, so no request meets a retiring one. A request takes about 0.1 to 0.6 s more (measured on the CLI pinned in CI). Local cost: no hot reload,
-# restart `supabase functions serve` after editing a function. See docs/CI.md, "Edge runtime workers".
-policy = "oneshot"
+# fhr: keep `per_worker`. `oneshot` was tried on 22 Dec 2026 and rejected: it boots a worker per request, and a burst of 100 concurrent requests
+# gave 44 to 88 percent 500s and a few 503s ("WorkerUnavailable: worker did not respond in time") against none under `per_worker`
+# (docs/CI.md, "Edge runtime workers"). The CLI 3.7.0 schema has no worker lifetime or concurrency key under [edge_runtime]
+# (keys: enabled, image, policy, deno_version, inspector_port, secrets).
+policy = "per_worker"
 # Port to attach the Chrome inspector for debugging edge functions.
 inspector_port = 8083
 # The Deno major version to use.
