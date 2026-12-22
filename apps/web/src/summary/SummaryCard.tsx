@@ -54,6 +54,6 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   // one target: a link when the card has an address, else a button; with no way to open it, plain text (never a dead link)
   if (href !== undefined) return <a ref={ref as React.Ref<HTMLAnchorElement>} className={className} href={href} data-testid={id} aria-label={label} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(); } : undefined}>{inner}</a>;
   if (onOpen) return <button ref={ref as React.Ref<HTMLButtonElement>} type="button" className={`${className} summary-card--button`} data-testid={id} aria-label={label} onClick={onOpen}>{inner}</button>;
-  // plain text: the label is real text inside the card, so browse mode reads it; the visual copy is hidden so nothing is read twice (a generic element's aria-label is not announced, it only names the card for tools)
-  return <div ref={ref as React.Ref<HTMLDivElement>} className={className} data-testid={id} aria-label={label} tabIndex={-1}><span className="summary-sr">{label}</span>{inner}</div>;
+  // plain text: the label is real text inside the card, so browse mode reads it; the visual copy is hidden so nothing is read twice (the group role makes the aria-label allowed ARIA; the text span is what browse mode reads)
+  return <div ref={ref as React.Ref<HTMLDivElement>} className={className} data-testid={id} role="group" aria-label={label} tabIndex={-1}><span className="summary-sr">{label}</span>{inner}</div>;
 });

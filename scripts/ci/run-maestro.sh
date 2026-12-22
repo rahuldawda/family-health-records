@@ -186,6 +186,26 @@ ensure_device_online() {
   echo "::warning title=adb device not online::adb get-state still '${state:-none}' after 30 s; running the flow anyway"
   return 0
 }
+# S5-B8 evidence for the design review: Home is FLAG_SECURE (no E2E build skips it, docs/CI.md), so there are no screenshots. After a STORY-028 flow the view hierarchy of the screen it
+# ended on is dumped, reduced to the summary nodes (synthetic seed data only; email- or token-like text is dropped) and printed in dp with PASS/FAIL lines for the design checklist.
+# Uploaded by ci.yml as the artifact summary-hierarchy-<mode>. Never fails the job: a missing dump is a warning.
+summary_hierarchy() { # $1: mode (standard | standard-font200 | calm), $2: look (standard | calm)
+  local dir="${MAESTRO_OUT}/summary-hierarchy/$1" raw dens size
+  mkdir -p "${dir}"
+  raw="$(mktemp)"
+  if ! timeout 90 maestro hierarchy > "${raw}" 2> "${dir}/maestro-hierarchy.err"; then
+    echo "::warning title=no hierarchy dump::maestro hierarchy failed for summary mode $1"; rm -f "${raw}"; return 0
+  fi
+  dens="$(adb shell wm density 2> /dev/null | grep -oE '[0-9]+' | tail -n 1)"
+  size="$(adb shell wm size 2> /dev/null | grep -oE '[0-9]+x[0-9]+' | tail -n 1)"
+  node scripts/ci/summary-hierarchy.mjs "${raw}" --json > "${dir}/summary-nodes.json" || true
+  {
+    echo "font_scale $(adb shell settings get system font_scale 2> /dev/null | tr -d '\r')"
+    node scripts/ci/summary-hierarchy.mjs "${raw}" --density "${dens:-420}" --size "${size:-1080x2400}" --look "$2"
+  } > "${dir}/summary-report.txt" || true
+  rm -f "${raw}"
+  echo "::group::summary hierarchy, mode $1"; cat "${dir}/summary-report.txt"; echo "::endgroup::"
+}
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
@@ -486,12 +506,15 @@ s5b3_checks() {
   }
   seed_b seed-summary
   summary_flow "STORY-028-health-summary" || failed="${failed} summary-standard"
+  summary_hierarchy standard standard
   adb shell settings put system font_scale 2.0
   seed_b seed-summary
   summary_flow "STORY-028-health-summary" || failed="${failed} summary-standard-font200"
+  summary_hierarchy standard-font200 standard
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   seed_b seed-summary-calm
   summary_flow "STORY-028-health-summary-calm" || failed="${failed} summary-calm"
+  summary_hierarchy calm calm
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"

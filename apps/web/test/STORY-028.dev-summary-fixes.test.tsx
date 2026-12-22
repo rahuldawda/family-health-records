@@ -23,10 +23,11 @@ describe('STORY-028 design fixes (web)', () => {
     expect(block).toContain('.home:has(> .summary) > .ec-home { grid-column: 2; }');
     expect(block).not.toMatch(/> \* \{ grid-column: 2/);
   });
-  it('STORY-028 a plain card is read in browse mode: its label is real text, there is no group role, and the visual copy is hidden', () => {
+  it('STORY-028 a plain card is read in browse mode: its label is real text, its role is group (so aria-label is allowed), and the visual copy is hidden', () => {
     const html = render('standard');
     const card = /<div[^>]*data-testid="summary-card-K"[^>]*>/.exec(html)![0];
-    expect(card).not.toContain('role=');
+    expect(card).toContain('role="group"');
+    expect(card).toContain('aria-label=');
     expect(html).toMatch(/data-testid="summary-card-K"[^>]*><span class="summary-sr">Potassium[^<]*High[^<]*<\/span>/);
     expect(html).toContain('aria-hidden="true"');
   });
