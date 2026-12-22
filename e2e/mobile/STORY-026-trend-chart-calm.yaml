@@ -1,0 +1,63 @@
+# STORY-026 AC-8 in Calm on Android (S5-B7, plan TC-11): presets as cards for the tests that have results, "More tests", no search and no list on the tab, "Add a test" only inside "More", the person line.
+# UNRUN (no emulator in the QA container, 22 Dec 2026). Runs in CI only. Seed: `seed-trends-calm` (owner chose the Calm look). Ids and words: docs/design/contracts/S5-B7.md section 5.
+appId: dev.fhr.app
+name: STORY-026 trends in Calm
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- assertVisible:
+    id: trends-presets
+- assertVisible:
+    id: trends-preset-cholesterol
+    text: "Cholesterol"
+- assertVisible:
+    id: trends-preset-sugar
+- assertVisible:
+    id: trends-more
+    text: "More tests"
+- assertNotVisible:
+    id: trends-search
+- assertNotVisible:
+    id: trends-list
+- tapOn:
+    id: trends-preset-cholesterol
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- assertVisible:
+    id: trend-person
+    text: "For Olive Owner.*you.*"
+- assertVisible:
+    id: trend-list-toggle-1
+- assertNotVisible:
+    id: trend-add
+- tapOn:
+    id: trend-more
+- extendedWaitUntil:
+    visible:
+      id: trend-add
+    timeout: 15000
+- back
+- tapOn:
+    id: trend-back
+- assertVisible:
+    id: trends-title
+# the full list is behind "More tests" (level 2) and has no search either
+- tapOn:
+    id: trends-more
+- extendedWaitUntil:
+    visible:
+      id: trends-all-title
+    timeout: 15000
+- assertVisible:
+    id: trends-list
+- assertVisible:
+    id: trends-row-LDL_C

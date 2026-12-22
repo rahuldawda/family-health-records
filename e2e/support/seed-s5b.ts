@@ -6,10 +6,14 @@
 //   node e2e/support/seed-s5b.ts seed-emergency-alone          the owner alone, with a card (the single-card rule). WHO is owner.
 //   node e2e/support/seed-s5b.ts seed-emergency-standard       owner, sister (member, card), brother (caregiver, card), Standard look. Prints PERSON_ID (sister's profile). WHO is brother.
 //   node e2e/support/seed-s5b.ts seed-emergency-calm           as -standard, and brother chose the Calm look.
+//   node e2e/support/seed-s5b.ts seed-trends                  S5-B7 (STORY-026, 027, 084, 094): owner (WHO=owner), sister (member), brother (caregiver) and the managed adult "Raj Rao". The owner's own profile holds the
+//                                                              synthetic lipid history 2014 to 2026 (see TRENDS below), Raj Rao a few values of his own. Prints MAIN_NAME, OTHER_NAME, OTHER_ID.
+//   node e2e/support/seed-s5b.ts seed-trends-calm             as seed-trends, and the owner chose the Calm look.
 //   node e2e/support/seed-s5b.ts seed-emergency-two-accounts   two families of one: the owner (card names a contact) and sister (her own family, own card). Prints WHO_A, NAME_A, WHO_B.
 import { pathToFileURL } from 'node:url';
 import { IDS, FAMILY, TEXT_VERSIONS, psqlDb, resetSql, seedFamilySql, type Db } from './seed.ts';
 import { IDENTITIES } from './standin-oidc.ts';
+import { mainTrendData, otherTrendData, trendDataSql, NS } from './seed-trends-data.ts';
 import { ownerFamily, ownerIdentitySql, publishManagedTextsSql, managedAdultSql, S3 } from './seed-slice3.ts';
 
 interface Card { blood: string; allergy: string; contact?: { name: string; relationship: string; phone: string } }
@@ -47,6 +51,8 @@ const soloSisterSql = () => `
   values ('${IDENTITIES.sister!.sub}', '${SISTER_SOLO.account}',
           jsonb_build_object('sub', '${IDENTITIES.sister!.sub}', 'email', '${IDENTITIES.sister!.email}', 'email_verified', true), 'google', now(), now(), now());`;
 
+export * from './seed-trends-data.ts';
+
 export async function run(cmd: string, db: Db): Promise<void> {
   if (cmd === 'seed-emergency-offline') {
     const f = await ownerFamily(db, true, 'caregiver');
@@ -70,6 +76,16 @@ export async function run(cmd: string, db: Db): Promise<void> {
     if (cmd === 'seed-emergency-calm') await db.exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${f.brother}'`);
     const rows = await db.rows(`select ${ownProfile(f.sister)}::text`);
     console.log(`PERSON_ID=${rows[0]![0]}`);
+  } else if (cmd === 'seed-trends' || cmd === 'seed-trends-calm') {
+    // owner (own profile = the main person), sister (member), brother (caregiver) and the managed adult Raj Rao, managed by sister
+    const f = await ownerFamily(db, true, 'member');
+    await db.exec(managedAdultSql(f.sister));
+    await db.exec(trendDataSql(mainTrendData(), { profile: IDS.ownerProfile, uploader: f.owner, ns: NS.main }));
+    await db.exec(trendDataSql(otherTrendData(), { profile: S3.rajRao, uploader: f.owner, ns: NS.other }));
+    if (cmd === 'seed-trends-calm') await db.exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${f.owner}'`);
+    console.log('MAIN_NAME=Olive Owner');
+    console.log('OTHER_NAME=Raj Rao');
+    console.log(`OTHER_ID=${S3.rajRao}`);
   } else if (cmd === 'seed-emergency-two-accounts') {
     // two families of one, so the single-card rule opens each card at once: A is the owner (the card names a contact), B is sister in her own family
     await db.exec(resetSql());
@@ -83,7 +99,7 @@ export async function run(cmd: string, db: Db): Promise<void> {
     console.log('NAME_A=Chandra Testcontact');
     console.log('WHO_B=sister');
   } else {
-    throw new Error('usage: seed-s5b.ts seed-emergency-offline | seed-emergency-alone | seed-emergency-standard | seed-emergency-calm | seed-emergency-two-accounts');
+    throw new Error('usage: seed-s5b.ts seed-emergency-offline | seed-emergency-alone | seed-emergency-standard | seed-emergency-calm | seed-trends | seed-trends-calm | seed-emergency-two-accounts');
   }
 }
 
