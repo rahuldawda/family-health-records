@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createUiMode, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
   type AuthPort, type Backend, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
@@ -147,22 +147,6 @@ export function App({ s }: { s: Services }) {
   }, [ui, look.sync]);
 
   const getToken = useCallback(() => s.manager.getAccessToken(), [s]);
-  // "Whose reports?" (S5-B4): one controller per sign-in; the choice is kept in the account, nothing about it in the browser. A new sign-in starts a fresh one.
-  const newChoice = useCallback(() => createPersonChoice(personChoicePort(s.family, getToken)), [s, getToken]);
-  const [choice, setChoice] = useState(newChoice);
-  const choiceState = useSyncExternalStore(choice.subscribe, choice.state);
-  useEffect(() => {
-    if (gate.k === 'ok') void choice.load();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    else if (gate.k === 'checking') setChoice((c) => (c.state().status === 'loading' ? c : newChoice()));
-  }, [gate.k, choice, newChoice]);
-  // Back online after the people or the stored choice failed to load: load again by itself.
-  const choiceWasOnline = useRef(online);
-  useEffect(() => {
-    const returned = online && !choiceWasOnline.current;
-    choiceWasOnline.current = online;
-    if (returned && gate.k === 'ok' && choiceState.status === 'error') void choice.load();
-  }, [online, gate.k, choiceState.status, choice]);
   const settingsRole = useFamilyRole(s.family, getToken, look.mode === 'calm' && route === 'settings');
 
   const authPort: AuthPort = useMemo(() => ({
@@ -362,7 +346,7 @@ export function App({ s }: { s: Services }) {
     return look.mode === 'calm' ? flow : <AppNav route={route} online={online}>{flow}</AppNav>;
   }
   const openEmergency = () => navigate('/emergency');
-  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry) => <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />}</UploadHost>;
+  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry) => <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} onOpenEmergency={openEmergency} />}</UploadHost>;
   // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.
   if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
@@ -376,7 +360,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><HomeScreen choice={choice} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} /></AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><HomeScreen onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} /></AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

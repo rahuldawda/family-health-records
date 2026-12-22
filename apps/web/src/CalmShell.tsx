@@ -16,13 +16,12 @@ const ICON: Record<CalmTabName | 'settings', string> = {
 };
 
 /** The Calm shell (STORY-073): a top bar with Settings (icon and word), then exactly three tabs, Home, Reports and Trends, each with an icon and its word. No More, no drawer, no Show Doctor yet. */
-export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: () => void; /** The person button with its messages (S5-B4); `loadedPeople` says the people and the stored choice have settled, so a test can tell "one person, no button" from "not loaded yet". */ personBar?: ReactNode; loadedPeople?: boolean; children: ReactNode }) {
+export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <div className="calm">
-      <header className="calm-bar" data-loaded-people={p.loadedPeople ? 'true' : undefined}>
-        {p.personBar ? <div className="calm-person">{p.personBar}</div> : null}
+      <header className="calm-bar">
         <button type="button" className="calm-settings" data-testid="settings-open" onClick={p.onSettings ?? (() => navigate('/settings'))}>
           <Icon d={ICON.settings} /><span>{t('home.settings')}</span>
         </button>

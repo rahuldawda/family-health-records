@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
+import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
-import { PersonBar, PersonLoadState } from './person/PersonBar.tsx';
-import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
-export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null>; tab: CalmTabName; online: boolean; addReport?: ReactNode; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController }) {
+export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null>; tab: CalmTabName; online: boolean; addReport?: ReactNode; onOpenEmergency?: () => void }) {
   const { api, token: getToken } = p;
   const [state, setState] = useState<{ k: 'loading' } | { k: 'error' } | { k: 'ok'; role: RoleWord }>({ k: 'loading' });
   const load = useCallback(async () => {
@@ -25,12 +23,10 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
     wasOnline.current = p.online;
     if (returned && state.k === 'error') { setState({ k: 'loading' }); void load(); }
   }, [p.online, state.k, load]);
-  const pc = useOptionalPersonChoice(p.choice);
-  // No person content until the people and the stored choice have loaded (never the own person first and then a switch).
-  const status = state.k === 'ok' && pc?.status === 'loading' ? 'loading' : state.k === 'ok' ? 'empty' : state.k === 'error' && !p.online ? 'offline' : state.k;
+  const status = state.k === 'ok' ? 'empty' : state.k === 'error' && !p.online ? 'offline' : state.k;
   return (
-    <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice && p.tab !== undefined ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="button" /> : undefined}>
-      <CalmTab tab={p.tab} addReport={p.addReport} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online} /> : undefined} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+    <CalmShell tab={p.tab} online={p.online}>
+      <CalmTab tab={p.tab} addReport={p.addReport} onOpenEmergency={p.onOpenEmergency} status={status} role={state.k === 'ok' ? state.role : 'member'} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
     </CalmShell>
   );
 }

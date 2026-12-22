@@ -24,8 +24,7 @@
     "undo": "Undo",
     "offlineBanner": "Offline. This page needs a connection.",
     "loadFailed": "We could not load this. Try again.",
-    "offlineBannerPhone": "Offline. Showing what is saved on this phone.",
-    "dismiss": "Dismiss"
+    "offlineBannerPhone": "Offline. Showing what is saved on this phone."
   },
   "document": {
     "updateApp": "This report was saved with a newer version of the app. Update the app, then open the report again.",

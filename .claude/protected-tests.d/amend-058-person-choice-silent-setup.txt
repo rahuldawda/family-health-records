@@ -1,2 +1,0 @@
-# amendment script amend-058-person-choice-silent-setup.mjs
-docs/testing/s5-protected-amendments/amend-058-person-choice-silent-setup.mjs

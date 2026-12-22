@@ -144,7 +144,7 @@ The first three tabs and their order match Calm Mode, so a person switching look
 Add a report: an extended floating action button "Add a report" (icon add) on Home and Reports, for roles who may add.
 
 Person selection: a button at the top of Home, Reports and Trends reads "Showing: <name>" (own person first,
-marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is stored on the account, not per device (`contracts/S5-B4.md`).
+marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is kept per device until changed.
 
 "More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Trash
 (delete), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".

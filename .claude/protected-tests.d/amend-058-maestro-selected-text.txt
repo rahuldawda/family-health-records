@@ -1,2 +1,0 @@
-# amendment script amend-058-maestro-selected-text.mjs
-docs/testing/s5-protected-amendments/amend-058-maestro-selected-text.mjs

@@ -35,7 +35,7 @@ export function useLargeText(): boolean {
 }
 
 /** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends. At large text the tabs are rows at the top of the content instead of a bottom bar. */
-export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; /** The person button with its messages (S5-B4), drawn at the start of the top bar; and the zero-size signal that the people have settled. */ personBar?: ReactNode; loaded?: ReactNode; online?: boolean; offlineWords?: 'phone' | 'page'; largeText?: boolean; children: ReactNode }) {
+export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; offlineWords?: 'phone' | 'page'; largeText?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -44,9 +44,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <View style={{ paddingTop: insets.top, paddingHorizontal: space[4], minHeight: 64 + insets.top, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        {p.loaded}
-        <View style={{ flex: 1, marginRight: space[2] }}>{p.personBar}</View>
+      <View style={{ paddingTop: insets.top, paddingHorizontal: space[4], minHeight: 64 + insets.top, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('home.settings')} testID="settings-open" onPress={p.onSettings}
           style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3] }}
