@@ -22,8 +22,11 @@ export interface SummaryRegionProps {
 }
 
 /** One section of cards with its heading and "Show all". "Show all" adds the rest in place; the button goes and focus moves to the first card added. */
-function Section({ id, title, shown, all, hidden, more, look, props, startOpen }: { id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+function Section({ id, title, shown, all, hidden, more, look, props, startOpen, focusCode }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
+  // coming back from a card that "Show all" had added: the section opens again first, so that card exists to be focused
+  const hiddenFocus = focusCode !== null && !shown.some((c) => c.code === focusCode) && all.some((c) => c.code === focusCode);
+  const [open, setOpen] = useState(startOpen || hiddenFocus);
+  useEffect(() => { if (focusCode) document.querySelector<HTMLElement>(`[data-testid="summary-card-${CSS.escape(focusCode)}"]`)?.focus(); }, [focusCode]);
   const pressed = useRef(false);
   const firstAdded = useRef<HTMLElement | null>(null);
   const cards = open ? all : shown;
@@ -42,7 +45,7 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen }
   );
 }
 
-function Content({ summary, look, props }: { summary: Summary; look: Look; props: SummaryRegionProps }) {
+function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
   return (
     <>
@@ -51,8 +54,8 @@ function Content({ summary, look, props }: { summary: Summary; look: Look; props
           <h2 className="summary-heading" id="summary-out-title" data-testid="summary-out-title">{t('summary.outTitle')}</h2>
           <p className="summary-none" data-testid="summary-out-none"><SummaryIcon name="check" id="summary-out-none-icon-check" />{t('summary.outNone')}</p>
         </div>
-      ) : <Section id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
-      {summary.latestAll.length > 0 ? <Section id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
+      ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
+      {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
       {summary.waiting > 0 ? <p className="summary-note" data-testid="summary-waiting-more">{t('summary.waitingMore', { count: summary.waiting })}</p> : null}
     </>
   );
@@ -62,13 +65,8 @@ function Content({ summary, look, props }: { summary: Summary; look: Look; props
 export function SummaryRegion(props: SummaryRegionProps) {
   const { t } = useTranslation();
   const { view: v, look = 'standard', waiting } = props;
-  // back from a trend opened with a card: focus that card, once, when the cards are on screen
-  const ready = v.kind === 'content';
-  useEffect(() => {
-    if (!ready) return;
-    const code = takeReturnFocus();
-    if (code) document.querySelector<HTMLElement>(`[data-testid="summary-card-${CSS.escape(code)}"]`)?.focus();
-  }, [ready]);
+  // back from a trend opened with a card: that card is focused, once, when the cards are on screen
+  const [focusCode] = useState(() => takeReturnFocus());
   return (
     <div className={`summary summary--${look}`} data-testid="summary">
       {v.kind === 'loading' ? <p role="status" className="summary-note" data-testid="summary-loading">{t('summary.loading')}</p> : null}
@@ -94,7 +92,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
           {!waiting?.canConfirm && waiting?.by ? <p data-testid="summary-waiting-by">{t('summary.waitingBy', { name: waiting.by })}</p> : null}
         </div>
       ) : null}
-      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={props} /> : null}
+      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={props} focusCode={focusCode} /> : null}
     </div>
   );
 }

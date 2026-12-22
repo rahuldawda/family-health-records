@@ -38,7 +38,9 @@ function ActionButton({ label, onPress, testID, look, primary = false }: { label
 function Section({ focusCode, id, title, shown, all, hidden, more, look, props, startOpen }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
   const c = useColors();
   const ts = look === 'calm' ? typeCalm : type;
-  const [open, setOpen] = useState(startOpen);
+  // coming back from a card that "Show all" had added: the section opens again first, so that card exists to be focused
+  const hiddenFocus = focusCode !== null && !shown.some((c) => c.code === focusCode) && all.some((c) => c.code === focusCode);
+  const [open, setOpen] = useState(startOpen || hiddenFocus);
   const pressed = useRef(false);
   const firstAdded = useRef<CardNode | null>(null);
   const cards = open ? all : shown;

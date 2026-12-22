@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { cardLabel, changeSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { summaryWords } from '@fhr/ui';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -32,7 +32,8 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const statusWord = card.status === 'high' ? t('status.high') : card.status === 'low' ? t('status.low') : card.status === 'in_range' ? t('status.inRange') : t('status.noRange');
   const visible = [card.name, card.valueText, card.unit, card.reportedText !== null ? t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }) : '', statusWord, card.unverified ? t('status.unverified') : '', card.sourceDeleted ? t('status.sourceDeleted') : '',
     card.status !== 'no_range' && range !== null ? range : '', env.formatDate(card.date), change ?? ''].filter((x) => x !== '').join(' ');
-  const nameOfControl = `${visible}, ${label}`;
+  // the name is the visible text plus only what is not visible: the unit in words, then "unverified" and "source deleted" (the card is read once, not twice)
+  const nameOfControl = [visible, unitInWords(card.unit), card.unverified ? env.t('summary.labelUnverified') : '', card.sourceDeleted ? env.t('summary.labelSourceDeleted') : ''].filter((x) => x !== '').join(', ');
   const inner = (
     <span className="summary-card__inner" aria-hidden="true">
       <span className="summary-name" data-testid={`summary-name-${k}`}>{card.name}</span>{SP}
