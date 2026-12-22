@@ -1,7 +1,7 @@
 // S5-A11 (STORY-014 AC4, security plan R1): the picture of one row, made on this device. The stored report is fetched once per report per visit (one `sign-download`, one `view` entry), the page is
 // drawn with PDF.js with the ADR-010 settings (no annotation or link layer), and the row is cut from the page canvas into a second canvas. The crop is handed on as a `data:image/` string:
 // no Blob URL, nothing in browser storage. Everything here lives in memory and is dropped by `dispose()` when the person leaves the review, at sign-out and at the idle sign-out.
-import { REVIEW_CONFIG, cropBox, boxFromStored, type ReviewApi } from '@fhr/core';
+import { REVIEW_CONFIG, boxFromStored, cropView, type ReviewApi } from '@fhr/core';
 import { PDFJS_DOCUMENT_OPTIONS, PDFJS_RENDER_OPTIONS } from '../engines/pdfjs-config.ts';
 
 export type PictureFailure = 'not_found' | 'rate_limited' | 'offline' | 'failed';
@@ -97,14 +97,13 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
   return {
     /** The row with its margin, cut from the stored page. A value with no usable box has no crop (`failed`). */
     async crop(documentId: string, pageNo: number, bbox: readonly number[] | null): Promise<Crop> {
-      const row = boxFromStored(bbox);
-      if (!row) throw new PictureError('failed');
+      const view = cropView(bbox);
+      if (!view) throw new PictureError('failed');
       const pg = await page(documentId, pageNo);
       if (disposed) throw new PictureError('failed');
       const W = pg.canvas.width; const H = pg.canvas.height;
-      const box = cropBox([row[0] * W, row[1] * H, row[2] * W, row[3] * H], { width: W, height: H });
-      if (!box) throw new PictureError('failed');
-      const sx = Math.floor(box[0]); const sy = Math.floor(box[1]); const sw = Math.max(1, Math.ceil(box[2]) - sx); const sh = Math.max(1, Math.ceil(box[3]) - sy);
+      const sx = Math.floor(view.crop.x * W); const sy = Math.floor(view.crop.y * H);
+      const sw = Math.max(1, Math.round(view.crop.w * W)); const sh = Math.max(1, Math.round(view.crop.h * H));
       const out = document.createElement('canvas');
       out.width = sw; out.height = sh;
       const ctx = out.getContext('2d');
@@ -112,7 +111,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       ctx.drawImage(pg.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
       const src = out.toDataURL('image/png');
       out.width = 0;
-      return { src, width: sw, height: sh, row: { x: (row[0] * W - sx) / sw, y: (row[1] * H - sy) / sh, w: ((row[2] - row[0]) * W) / sw, h: ((row[3] - row[1]) * H) / sh } };
+      return { src, width: sw, height: sh, row: view.row };
     },
     /** The whole page, for the wide layout (the row is framed on it). */
     async wholePage(documentId: string, pageNo: number, bbox: readonly number[] | null): Promise<WholePage> {

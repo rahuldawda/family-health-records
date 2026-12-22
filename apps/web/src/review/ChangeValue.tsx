@@ -30,7 +30,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   };
   const fieldError = error === 'number' || p.state.problem === 'field';
   return (
-    <dialog ref={ref} className="dialog-native review-dialog" data-testid="review-change" aria-labelledby="review-change-title" onCancel={(e) => { e.preventDefault(); p.onClose(); }}>
+    <dialog ref={ref} className="dialog-native review-dialog" data-testid="review-change" aria-modal="true" aria-labelledby="review-change-title" onCancel={(e) => { e.preventDefault(); p.onClose(); }}>
       <h2 id="review-change-title" data-testid="review-change-title">{t('review.change.title')}</h2>
       <p data-testid="review-change-test">{name}</p>
       <label className="field-label" htmlFor="review-change-value">{t('review.change.value')}</label>

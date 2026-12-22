@@ -30,7 +30,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const sc = useScale();
   const s = p.state;
   const q = s.queue;
-  const checkedAny = q.counts.checked > 0;
+  const checkedAny = q.counts.checked > 0 || s.answered > 0;
   const done = s.status === 'ready' && q.counts.waiting === 0;
   const skipped = s.skipped.length;
   const body = (

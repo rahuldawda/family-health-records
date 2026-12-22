@@ -39,7 +39,7 @@ export interface ReviewHostProps {
 
 /** The review's route: VR-1 to VR-5 for the chosen person, one value per screen. The address holds `/values-to-check` and a value id only. */
 export function ReviewHost(p: ReviewHostProps) {
-  return <main className="review-main"><ReviewBody {...p} /></main>;
+  return <main className="review-main" tabIndex={-1}><ReviewBody {...p} /></main>;
 }
 
 function ReviewBody(p: ReviewHostProps) {

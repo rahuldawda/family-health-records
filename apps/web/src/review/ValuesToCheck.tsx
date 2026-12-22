@@ -24,7 +24,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const s = p.state;
   const q = s.queue;
   const wide = win >= 768;
-  const checkedAny = q.counts.checked > 0;
+  const checkedAny = q.counts.checked > 0 || s.answered > 0;
   const done = s.status === 'ready' && q.counts.waiting === 0;
   const skipped = s.skipped.length;
   const start = p.canAnswer ? <button type="button" className="btn btn-primary review-start" data-testid="review-start" onClick={() => p.store.start()}>{checkedAny ? t('review.carryOn') : t('review.start')}</button>

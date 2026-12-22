@@ -62,8 +62,8 @@ export function ValueFrame(p: {
             {whole.k === 'failed' ? <div><p role="status" data-testid="review-crop-failed">{t('review.crop.failed')}</p><p data-testid="review-crop-paper">{t('review.crop.paper')}</p><button type="button" className="btn btn-outlined review-small" data-testid="review-crop-retry" onClick={() => setRetry((n) => n + 1)}>{t('common.tryAgain')}</button></div> : null}
           </section>
           <div className="review-page-buttons">
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
+            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
+            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
             <button type="button" className="btn btn-outlined review-small" data-testid="review-page-prev" aria-disabled={(pageNo ?? 1) <= 1 || undefined} onClick={() => setPageNo((n) => Math.max(1, (n ?? 1) - 1))}>{t('review.page.prev')}</button>
             <button type="button" className="btn btn-outlined review-small" data-testid="review-page-next" aria-disabled={total === null || (pageNo ?? 1) >= total || undefined} onClick={() => setPageNo((n) => (n ?? 1) + 1)}>{t('review.page.next')}</button>
           </div>

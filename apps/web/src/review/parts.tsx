@@ -125,8 +125,8 @@ export function CropPicture({ state, alt, onRetry, extra }: { state: CropState; 
       </div>
       {state.k === 'ready' ? (
         <div className="review-zoom">
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
+          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
           {extra}
         </div>
       ) : null}
