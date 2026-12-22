@@ -34,6 +34,7 @@ import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { openTrendFromHome } from './summary/trend-entry.ts';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
@@ -694,7 +695,7 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'trends') {
-    body = <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" choice={choice} token={accessToken} online={online} /></WithTabs>;
+    body = <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" onLeave={() => setScreen('home')} choice={choice} token={accessToken} online={online} /></WithTabs>;
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
@@ -734,7 +735,7 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
-    const withSummary = (node: ReactNode) => <SummaryProvider choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online}>{node}</SummaryProvider>;
+    const withSummary = (node: ReactNode) => <SummaryProvider choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
     body = look.mode === 'calm'
       ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)
       : <WithTabs current="home" go={setScreen}>{withSummary(<HomeScreen choice={choice} online={online} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>;

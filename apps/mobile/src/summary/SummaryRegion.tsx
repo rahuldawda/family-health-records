@@ -6,6 +6,7 @@ import { radius, size as targets, space, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
 import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
+import { takeReturnFocus } from './trend-entry.ts';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -34,13 +35,19 @@ function ActionButton({ label, onPress, testID, look, primary = false }: { label
   );
 }
 
-function Section({ id, title, shown, all, hidden, more, look, props, startOpen }: { id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
+function Section({ focusCode, id, title, shown, all, hidden, more, look, props, startOpen }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
   const c = useColors();
   const ts = look === 'calm' ? typeCalm : type;
   const [open, setOpen] = useState(startOpen);
   const pressed = useRef(false);
   const firstAdded = useRef<CardNode | null>(null);
   const cards = open ? all : shown;
+  const back = useRef<CardNode | null>(null);
+  // back from a trend opened with a card: accessibility focus goes to that card, once
+  useEffect(() => {
+    const node = back.current ? findNodeHandle(back.current) : null;
+    if (focusCode && node !== null && node !== undefined) AccessibilityInfo.setAccessibilityFocus(node);
+  }, [focusCode]);
   // After "Show all" accessibility focus moves to the first card added.
   useEffect(() => {
     if (!open || !pressed.current) return;
@@ -52,7 +59,7 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen }
       <Text accessibilityRole="header" testID={`summary-${id}-title`} style={{ color: c.onSurface, fontSize: ts.title.size, lineHeight: ts.title.lineHeight, fontWeight: weight(ts.title.weight), marginBottom: space[2] }}>{title}</Text>
       {cards.map((card, i) => {
         const named = props.names?.[card.code] !== undefined ? { ...card, name: props.names[card.code]! } : card;
-        return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard ? () => props.onOpenCard?.(card.code) : undefined} cardRef={i === shown.length ? firstAdded : undefined} />;
+        return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard ? () => props.onOpenCard?.(card.code) : undefined} cardRef={card.code === focusCode ? back : i === shown.length ? firstAdded : undefined} />;
       })}
       {!open && hidden > 0 ? <ActionButton label={more} testID={`summary-${id}-more`} look={look} onPress={() => { pressed.current = true; setOpen(true); }} /> : null}
     </View>
@@ -65,7 +72,7 @@ function Body({ children, testID, look, live }: { children: React.ReactNode; tes
   return <Text testID={testID} accessibilityLiveRegion={live} style={{ color: c.onSurface, fontSize: ts.body.size, lineHeight: ts.body.lineHeight, fontWeight: weight(ts.body.weight), marginBottom: space[2] }}>{children}</Text>;
 }
 
-function Content({ summary, look, props }: { summary: Summary; look: Look; props: SummaryRegionProps }) {
+function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
   const c = useColors();
   return (
@@ -78,8 +85,8 @@ function Content({ summary, look, props }: { summary: Summary; look: Look; props
             <Body testID="summary-out-none" look={look}>{t('summary.outNone')}</Body>
           </View>
         </View>
-      ) : <Section id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
-      {summary.latestAll.length > 0 ? <Section id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
+      ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
+      {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
       {summary.waiting > 0 ? <Body testID="summary-waiting-more" look={look}>{t('summary.waitingMore', { count: summary.waiting })}</Body> : null}
     </>
   );
@@ -90,6 +97,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
   const { t } = useTranslation();
   const c = useColors();
   const { view: v, look = 'standard', waiting } = props;
+  const [focusCode] = useState(() => takeReturnFocus());
   const panel = { padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3] } as const;
   return (
     <View testID="summary" style={{ marginBottom: space[4] }}>
@@ -122,7 +130,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
           {!waiting?.canConfirm && waiting?.by ? <Body testID="summary-waiting-by" look={look}>{t('summary.waitingBy', { name: waiting.by })}</Body> : null}
         </View>
       ) : null}
-      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={props} /> : null}
+      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={props} focusCode={focusCode} /> : null}
     </View>
   );
 }

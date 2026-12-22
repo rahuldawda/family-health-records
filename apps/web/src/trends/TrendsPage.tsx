@@ -9,6 +9,7 @@ import { chartApi, documentApi } from '../chart-api.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { useWidth } from './useSize.ts';
+import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import './trends.css';
 
 export interface TrendsPageProps {
@@ -59,19 +60,23 @@ export function TrendsPage(p: TrendsPageProps) {
   useEffect(() => () => store.clear(), [store]);
 
   // the page's own steps (Back and the browser's Back go one step up); nothing about them is in the address
-  const [nav, setNav] = useState<Nav>({ k: 'tab' });
-  const stack = useRef<Nav[]>([{ k: 'tab' }]);
+  // opened from a Home card (S5-B8): the trend of that test is the first step, and Back leaves to Home
+  const [fromHome] = useState(() => peekTrendEntry());
+  useEffect(() => { const id = setTimeout(clearTrendEntry, 0); return () => clearTimeout(id); }, []);
+  const first: Nav = fromHome ? { k: 'trend', plan: { kind: 'test', code: fromHome.code } } : { k: 'tab' };
+  const [nav, setNav] = useState<Nav>(first);
+  const stack = useRef<Nav[]>([first]);
   const go = useCallback((n: Nav) => {
     stack.current = [...stack.current.slice(0, stack.current.length), n];
     history.pushState({ fhrTrends: stack.current.length - 1 }, '');
     setNav(n);
   }, []);
   useEffect(() => {
-    const on = () => { const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0; setNav(stack.current[d] ?? { k: 'tab' }); stack.current = stack.current.slice(0, d + 1); };
+    const on = () => { const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0; setNav(stack.current[d] ?? first); stack.current = stack.current.slice(0, d + 1); };
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
-  }, []);
-  const back = () => { if (stack.current.length > 1) history.back(); else setNav({ k: 'tab' }); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const back = () => { if (stack.current.length > 1 || fromHome) history.back(); else setNav({ k: 'tab' }); };
   const [query, setQuery] = useState('');
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
   const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);

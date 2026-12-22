@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Summary, SummaryCard as Card, SummaryView } from '@fhr/core';
 import { SummaryIcon } from './Icons.tsx';
 import { SummaryCardView } from './SummaryCard.tsx';
+import { takeReturnFocus } from './trend-entry.ts';
 
 type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
@@ -61,6 +62,13 @@ function Content({ summary, look, props }: { summary: Summary; look: Look; props
 export function SummaryRegion(props: SummaryRegionProps) {
   const { t } = useTranslation();
   const { view: v, look = 'standard', waiting } = props;
+  // back from a trend opened with a card: focus that card, once, when the cards are on screen
+  const ready = v.kind === 'content';
+  useEffect(() => {
+    if (!ready) return;
+    const code = takeReturnFocus();
+    if (code) document.querySelector<HTMLElement>(`[data-testid="summary-card-${CSS.escape(code)}"]`)?.focus();
+  }, [ready]);
   return (
     <div className={`summary summary--${look}`} data-testid="summary">
       {v.kind === 'loading' ? <p role="status" className="summary-note" data-testid="summary-loading">{t('summary.loading')}</p> : null}
