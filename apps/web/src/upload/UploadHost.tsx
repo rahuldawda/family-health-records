@@ -28,6 +28,9 @@ export interface UploadHostProps {
   children: (entry: ReactNode) => ReactNode;
 }
 
+/** The E2E build alone may make the suggester fail on request (STORY-008 OPEN-2 edge); a production build never reads the flag. */
+const e2eSuggesterFails = (): boolean => import.meta.env.VITE_E2E_STANDIN === '1' && (window as unknown as { __FHR_E2E_SUGGEST_FAIL__?: boolean }).__FHR_E2E_SUGGEST_FAIL__ === true;
+
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable' };
 
 /**
@@ -92,7 +95,7 @@ export function UploadHost(p: UploadHostProps) {
     if (cancelled.current) return;
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
     // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
-    const suggestions = suggestionsFor(read, allowed, todayInIndia(new Date()));
+    const suggestions = e2eSuggesterFails() ? { type: null, date: null, lab: '', doctor: '', namedId: null } : suggestionsFor(read, allowed, todayInIndia(new Date()));
     setPhase({ k: 'review', preview: r.preview, suggestions, commit: r.commit, saving: false, failed: false });
   };
 
