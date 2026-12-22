@@ -49,10 +49,26 @@ tags:
     id: upload-type-option-vaccination
 - assertVisible:
     id: upload-type-option-bill
+# nine rows do not fit the sheet on a small screen: scroll to the last rows first
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-insurance_policy
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-type-option-insurance_policy
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-other
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-type-option-other
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-bill
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: upload-type-option-bill
 - extendedWaitUntil:
