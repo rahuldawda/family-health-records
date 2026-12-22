@@ -92,7 +92,7 @@ const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.l
  * The first half of an upload, up to the check screen: type and cap, strip, optimise or clean, the text of the kept pages, the hashes. Nothing is created or stored yet. `commit()` is the second half: it creates the
  * document, writes the pages, PUTs the one copy and completes. A failed `commit()` may be run again (a half-made document stays `uploading` and the nightly expiry removes it).
  */
-export async function prepareUpload(input: UploadInput, ports: UploadPorts): Promise<Prepared> {
+export async function prepareUpload(input: UploadInput, ports: UploadPorts, hooks?: { /** Called when the same-file check starts, so UP-6 can say "Checking for repeats". */ onChecking?: () => void }): Promise<Prepared> {
   try {
     const p = await prepare(input, ports);
     // the same-file check, before anything is created: both hashes (the file as it will be stored, and as it was picked) go to our own backend by POST and nowhere else; they are not returned, logged or kept
@@ -102,6 +102,7 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts): Pro
       if (!find) return { ok: false };
       try { const r: unknown = await find.call(ports.api, hashes); return typeof r === 'object' && r !== null && (r as { ok?: unknown }).ok === true && Array.isArray((r as { matches?: unknown }).matches) ? (r as DuplicateCheck) : { ok: false }; } catch { return { ok: false }; }
     };
+    try { hooks?.onChecking?.(); } catch { /* a screen's callback never breaks the job */ }
     const duplicates = await check();
     const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== '') };
     return {

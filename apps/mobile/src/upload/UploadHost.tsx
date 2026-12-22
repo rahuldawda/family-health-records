@@ -70,6 +70,7 @@ export function UploadHost(p: UploadHostProps) {
   const { api, token, online, onScreen, onActive } = p;
   const [focusKey, setFocusKey] = useState(0);
   const [skipped, setSkipped] = useState(false);
+  const [step, setStep] = useState<'reading' | 'checking'>('reading');
   const [moved, setMoved] = useState<{ n: number; key: number } | null>(null);
   const [undo, setUndo] = useState<{ removed: Removed<Copy>; n: number } | null>(null);
   const up = useMemo(() => (native ? native.upload({ api, token }) : null), [native, api, token]);
@@ -102,7 +103,7 @@ export function UploadHost(p: UploadHostProps) {
 
   /** "Skip" on the repeat warning (S5-A9): nothing was created; every copy goes as Cancel removes them, then the skipped note is shown. */
   // TalkBack hears the skipped note (a live region) and is not pulled to the button, so the note is not cut off (contract section 2)
-  const skip = useCallback(() => { setSkipped(true); close(false); }, [close]);
+  const skip = useCallback(() => { setSkipped(true); close(false); void AccessibilityInfo.announceForAccessibility(t('upload.repeat.skipped')); }, [close, t]);
 
   // the connection came back on UP-7 after the check could not run: it runs once more (contract question 3); nothing is saved unchecked
   const reviewing = phase.k === 'review' ? phase : null;
@@ -137,7 +138,7 @@ export function UploadHost(p: UploadHostProps) {
 
   const prepare = async (list: Copy[], profileId: string) => {
     if (!up) return;
-    cancelled.current = false; setPhase({ k: 'working' });
+    cancelled.current = false; setStep('reading'); setPhase({ k: 'working' });
     const photos = list.length > 1 || list[0]?.file.type !== 'application/pdf';
     let file: IntakeFile = list[0]!.file; let pickedBytes = 0; let pageCount = 1;
     if (photos) {
@@ -148,7 +149,7 @@ export function UploadHost(p: UploadHostProps) {
     }
     const input: UploadInput = { profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file };
     up.takeTexts();
-    const r = await prepareUpload(input, up.ports);
+    const r = await prepareUpload(input, up.ports, { onChecking: () => setStep('checking') });
     const read = up.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current || !alive.current) return;
     if (!r.ok) { refuse(REFUSAL_OF[r.code] ?? r.code); return; }
@@ -249,7 +250,7 @@ export function UploadHost(p: UploadHostProps) {
     return (
       <UploadFrame look={p.look} footer={<Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={close} />}>
         <Title focus testID="upload-working-title">{t('upload.chooseTitle')}</Title>
-        <Body testID="upload-progress" live>{t('upload.working')}</Body>
+        <Body testID="upload-progress" live>{step === 'checking' ? t('upload.repeat.step') : t('upload.working')}</Body>
       </UploadFrame>
     );
   }

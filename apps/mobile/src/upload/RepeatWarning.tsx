@@ -9,7 +9,7 @@ import { Body, Button, useColors, useScale } from '../kit.tsx';
 
 type T = ReturnType<typeof useTranslation>['t'];
 /** The sentence of one warning. Each key is written out, so the key check can see it is used. */
-function sentenceOf(t: T, v: WarningView): string {
+export function sentenceOf(t: T, v: WarningView): string {
   const o = { name: v.name, date: v.date ? formatDate(v.date) : '' };
   switch (v.key) {
     case 'same': return t('upload.repeat.same', o);
@@ -27,6 +27,8 @@ export interface RepeatWarningProps {
   view: WarningView | null; failed: boolean; checking: boolean; who: string;
   saving: boolean; pressed: 'report' | 'anyway'; blocked: boolean; hint?: string;
   onSkip: () => void; onSaveAnyway: () => void;
+  /** Receives the "Skip" button, so the screen can move TalkBack focus to it. */
+  skipRef?: (node: unknown) => void; calm?: boolean;
 }
 
 export function RepeatWarning(p: RepeatWarningProps) {
@@ -37,7 +39,7 @@ export function RepeatWarning(p: RepeatWarningProps) {
   const v = p.view;
   if (!p.failed && !v) return null;
   const card = { backgroundColor: c.surfaceContainerHigh, borderColor: c.outline, borderWidth: 1, borderRadius: radius.md, padding: space[4], marginVertical: space[4] } as const;
-  const icon = <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface, marginRight: space[2] }]}>{t('common.iconInfo')}</Text>;
+  const icon = <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface, marginRight: space[2] }, p.calm ? { fontSize: 32, lineHeight: 40 } : null]}>{t('common.iconInfo')}</Text>;
   if (p.failed || !v) {
     return (
       <View testID="upload-repeat" style={card}>
@@ -52,7 +54,7 @@ export function RepeatWarning(p: RepeatWarningProps) {
         {icon}
         <Text accessible testID={`upload-repeat-${v.id}`} style={[sc.body, { flex: 1, color: c.onSurface }]}>{sentenceOf(t, v)}</Text>
       </View>
-      <Button kind="primary" testID="upload-repeat-skip" label={t('upload.repeat.skip')} disabled={p.saving} onPress={p.onSkip} />
+      <Button kind="primary" testID="upload-repeat-skip" label={t('upload.repeat.skip')} disabled={p.saving} focusRef={p.skipRef} onPress={p.onSkip} />
       <Button kind="text" testID="upload-repeat-save" label={anyway} disabled={p.saving || p.blocked} hint={p.hint} pressWhenDisabled onPress={p.onSaveAnyway} />
     </View>
   );

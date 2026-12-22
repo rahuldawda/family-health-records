@@ -46,6 +46,7 @@ export function UploadHost(p: UploadHostProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [skipped, setSkipped] = useState(false);
+  const [step, setStep] = useState<'reading' | 'checking'>('reading');
   const cancelled = useRef(false);
   const entry = useRef<HTMLDivElement>(null);
   const ports = useMemo(() => browserPorts({ api: p.api, token: p.token }), [p.api, p.token]);
@@ -95,7 +96,7 @@ export function UploadHost(p: UploadHostProps) {
     let n = 0; let id = 0;
     const tryFocus = () => {
       const h = document.querySelector<HTMLElement>('h1');
-      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); if (document.activeElement === h) return; }
+      if (h) { h.tabIndex = -1; window.scrollTo(0, 0); h.focus({ preventScroll: true }); if (document.activeElement === h) return; } // the page is at its top, so the h1 that has the focus is in view
       if (++n < 30) id = requestAnimationFrame(tryFocus);
     };
     id = requestAnimationFrame(tryFocus);
@@ -122,12 +123,12 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const prepare = async (file: File, profileId: string) => {
-    cancelled.current = false; ports.takeTexts(); setPhase({ k: 'working' });
+    cancelled.current = false; ports.takeTexts(); setStep('reading'); setPhase({ k: 'working' });
     const input: UploadInput = {
       profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false,
       file: { type: file.type, size: file.size, read: async () => new Uint8Array(await file.arrayBuffer()) },
     };
-    const r = await prepareUpload(input, ports);
+    const r = await prepareUpload(input, ports, { onChecking: () => setStep('checking') });
     const read = ports.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current) return;
     if (!r.ok) { setPhase({ k: 'refused', reason: REFUSAL_OF[r.code] ?? r.code, sizeMb: r.code === 'too_large' ? megabytes(file.size) : undefined }); return; }
@@ -193,7 +194,7 @@ export function UploadHost(p: UploadHostProps) {
     return (
       <main className="page upload-page">
         <PageTitle testId="upload-working-title">{t('upload.chooseTitle')}</PageTitle>
-        <p role="status" data-testid="upload-progress">{t('upload.working')}</p>
+        <p role="status" data-testid="upload-progress">{step === 'checking' ? t('upload.repeat.step') : t('upload.working')}</p>
         <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onClick={back}>{t('upload.cancel')}</button>
       </main>
     );

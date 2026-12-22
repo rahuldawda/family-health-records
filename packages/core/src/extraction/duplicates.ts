@@ -81,12 +81,12 @@ export function isContentDuplicate(a: ContentKey, b: ContentKey): boolean {
 export interface WarningView { id: 'same' | 'other' | 'family' | 'trash' | 'content'; key: 'same' | 'sameAdded' | 'other' | 'otherAdded' | 'family' | 'trash' | 'trashNoDate' | 'content'; name: string; date: string | null; forOther: boolean; /** The lab as it is stored, for the same-content sentence only. */ lab?: string }
 
 /** The words of one picked warning (contract section 2). The date of a same-file match is its date of report, or, when it has none, the day it was added (question 4). Null when there is nothing to warn about. */
-export function warningView(p: Picked, o: { chosenProfileId: string; nameOf: (profileId: string) => string }): WarningView | null {
+export function warningView(p: Picked, o: { chosenProfileId: string; nameOf: (profileId: string) => string; /** Today as a day in India: a Trash day already past (the purge ran late) is not written, so the sentence never gives a date behind us. */ today?: string }): WarningView | null {
   const m = p.match;
   if (p.kind === 'none' || !m) return null;
   const forOther = m.profileId !== o.chosenProfileId;
   if (p.kind === 'family') return { id: 'family', key: 'family', name: '', date: null, forOther: true };
-  if (p.kind === 'trash') { const d = trashDeleteDay(m.deletedAt); return { id: 'trash', key: d ? 'trash' : 'trashNoDate', name: o.nameOf(m.profileId), date: d, forOther }; }
+  if (p.kind === 'trash') { const d0 = trashDeleteDay(m.deletedAt); const d = d0 !== null && o.today !== undefined && d0 < o.today ? null : d0; return { id: 'trash', key: d ? 'trash' : 'trashNoDate', name: o.nameOf(m.profileId), date: d, forOther }; }
   const id = p.kind === 'same' ? 'same' : 'other';
   const added = m.docDate === null;
   return { id, key: added ? (id === 'same' ? 'sameAdded' : 'otherAdded') : id, name: o.nameOf(m.profileId), date: m.docDate ?? m.savedOn, forOther };

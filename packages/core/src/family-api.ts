@@ -13,6 +13,12 @@ import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
+/** How long the same-file check may take before it counts as "could not check" (10 s: our choice, not a measured figure; the team lead may change it). */
+export const DUPLICATE_CHECK_MS = 10_000;
+
+/** The calls that have a time limit, by name; every other call waits as before. */
+const CALL_LIMIT_MS: Record<string, number | undefined> = { 'rest/v1/rpc/find_duplicate_documents': DUPLICATE_CHECK_MS };
+
 export type FamilyFailure = { ok: false; status: number; code: string };
 export type FamilyResult<T> = ({ ok: true } & T) | FamilyFailure;
 
@@ -56,9 +62,13 @@ export function createFamilyApi(o: BackendOptions) {
 
   /** POST to /functions/v1/<name> (or, for a name starting with `rest/`, that path on the same origin). A thrown fetch becomes `offline` (status 0). */
   async function post(name: string, accessToken: string, body: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+    // a call with a time limit is cut off by an abort: the fetch throws, which below is `offline` (status 0), the same answer as no connection
+    const timeoutMs = CALL_LIMIT_MS[name];
+    const stop = timeoutMs === undefined ? null : new AbortController();
+    const timer = stop && timeoutMs !== undefined ? setTimeout(() => stop.abort(), timeoutMs) : null;
     try {
       const res = await doFetch(`${base}${name.startsWith('rest/') ? '/' : '/functions/v1/'}${name}`, {
-        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body), ...(stop ? { signal: stop.signal } : {}),
         headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
       });
       let json: unknown = null;
@@ -66,6 +76,8 @@ export function createFamilyApi(o: BackendOptions) {
       return { ok: res.ok, status: res.status, json: isRecord(json) ? json : {} };
     } catch {
       return { ok: false, status: 0, json: {} };
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
   /** GET /rest/v1/<query> with the person's token (RLS decides what comes back). */

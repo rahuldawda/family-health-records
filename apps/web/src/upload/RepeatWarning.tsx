@@ -4,7 +4,7 @@ import type { WarningView } from '@fhr/core';
 
 type T = ReturnType<typeof useTranslation>['t'];
 /** The sentence of one warning. Each key is written out, so the key check can see it is used. */
-function sentenceOf(t: T, v: WarningView): string {
+export function sentenceOf(t: T, v: WarningView): string {
   const o = { name: v.name, date: v.date ? formatDate(v.date) : '' };
   switch (v.key) {
     case 'same': return t('upload.repeat.same', o);
@@ -43,8 +43,8 @@ export function RepeatWarning(p: RepeatWarningProps) {
   if (p.checking) return <p id="upload-repeat-checking" role="status" className="note" data-testid="upload-repeat-checking">{t('upload.repeat.checking')}</p>;
   if (p.failed) {
     return (
-      <section className="upload-repeat" data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
-        <p id="upload-repeat-text"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-repeat-failed">{t('upload.repeat.failed')}</span></p>
+      <section className={calm ? 'upload-repeat upload-repeat--calm' : 'upload-repeat'} data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
+        <p id="upload-repeat-text"><span aria-hidden="true" className="upload-repeat-icon">{t('common.iconInfo')}</span> <span data-testid="upload-repeat-failed">{t('upload.repeat.failed')}</span></p>
       </section>
     );
   }
@@ -53,8 +53,8 @@ export function RepeatWarning(p: RepeatWarningProps) {
   const off = p.saving;
   const anyway = p.saving && p.pressed === 'anyway' ? t('upload.saving') : v.forOther ? t('upload.repeat.saveFor', { name: p.who }) : t('upload.repeat.saveAnyway');
   return (
-    <section className="upload-repeat" data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
-      <p id="upload-repeat-text"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid={`upload-repeat-${v.id}`}>{sentenceOf(t, v)}</span></p>
+    <section className={calm ? 'upload-repeat upload-repeat--calm' : 'upload-repeat'} data-testid="upload-repeat" aria-labelledby="upload-repeat-text">
+      <p id="upload-repeat-text"><span aria-hidden="true" className="upload-repeat-icon">{t('common.iconInfo')}</span> <span data-testid={`upload-repeat-${v.id}`}>{sentenceOf(t, v)}</span></p>
       <button type="button" className={`btn btn-primary upload-save${big}`} data-testid="upload-repeat-skip" aria-disabled={off ? true : undefined} onClick={() => { if (!off) p.onSkip(); }}>{t('upload.repeat.skip')}</button>
       <button type="button" className={`btn btn-text upload-text-button${big}`} data-testid="upload-repeat-save" aria-disabled={off || p.blocked ? true : undefined} aria-busy={p.saving && p.pressed === 'anyway' ? true : undefined} aria-describedby={p.describedBy} onClick={p.onSaveAnyway}>{anyway}</button>
     </section>

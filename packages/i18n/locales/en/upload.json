@@ -144,6 +144,7 @@
       "content": "A report from {{lab}} on {{date}} with the same values is already saved.",
       "failed": "We could not check for repeats. You can still save.",
       "checking": "Checking for repeats...",
+      "step": "Checking for repeats",
       "skip": "Skip",
       "saveAnyway": "Save anyway",
       "saveFor": "Save for {{name}} anyway",
