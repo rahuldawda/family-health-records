@@ -47,7 +47,8 @@ import { screenAfterSignedOut } from './auth-route.ts';
 import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
-import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
+import { ScaleProvider, SettingsLoading } from './kit.tsx';
+import { WithTabs } from './WithTabs.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
 import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportSource, familyApi, summaryApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
@@ -696,9 +697,9 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'trends') {
-    body = <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" onLeave={() => setScreen('home')} choice={choice} token={accessToken} online={online} /></WithTabs>;
+    body = <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} choice={choice} token={accessToken} online={online} /></WithTabs>;
   } else if (screen === 'more') {
-    body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+    body = <WithTabs current="more" go={setScreen} online={online}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
     body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
@@ -739,7 +740,7 @@ export function AppRoot() {
     const withSummary = (node: ReactNode) => <SummaryProvider choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
     body = look.mode === 'calm'
       ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)
-      : <WithTabs current="home" go={setScreen}>{withSummary(<HomeScreen choice={choice} online={online} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>;
+      : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} online={online} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>;
   }
 
   return (
@@ -761,15 +762,3 @@ function HomeBlank({ onBack, failed, onRetry }: { onBack: () => void; failed: bo
 }
 
 /** The bottom bar of Standard mode with the destinations that exist in this build (Home, Trends, More; Reports arrives in a later slice). */
-function WithTabs({ current, go, children }: { current: 'home' | 'trends' | 'more'; go: (w: 'home' | 'trends' | 'more') => void; children: React.ReactNode }) {
-  const { t } = useTranslation();
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }}>{children}</View>
-      <TabBar
-        current={current}
-        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'trends', label: t('trends.title'), testID: 'tab-trends', onPress: () => go('trends') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
-      />
-    </View>
-  );
-}
