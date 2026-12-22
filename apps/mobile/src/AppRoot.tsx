@@ -22,6 +22,8 @@ import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
+import { ReportScreen } from './reports/ReportScreen.tsx';
+import { ReportsTab } from './reports/ReportsTab.tsx';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
 import { mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
@@ -123,6 +125,9 @@ export function AppRoot() {
   const [pick, setPick] = useState<UiMode | null>(null);
   const [calmTab, setCalmTab] = useState<CalmTabName>('home');
   const [leaveFromSettings, setLeaveFromSettings] = useState(false);
+  // The report screen (S5-B9, DF-3) and where Back goes: the Reports tab (Standard), the Calm Reports tab (home) or Activity.
+  const [report, setReport] = useState<{ id: string; from: 'reports' | 'home' | 'activity' } | null>(null);
+  const reportsRole = useFamilyRole(familyApi, accessToken, screen === 'reports');
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
   const [status, setStatus] = useState<SignInStatus>('idle');
@@ -468,13 +473,15 @@ export function AppRoot() {
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
       if (screen === 'more') { setScreen('home'); return true; }
+      if (screen === 'report') { setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
+      if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
       if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen, report]);
 
   async function doSignIn() {
     setStatus('busy');
@@ -626,8 +633,12 @@ export function AppRoot() {
     );
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+  } else if (screen === 'reports') {
+    body = <WithTabs current="reports" go={setScreen}><ReportsTab api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={report?.from === 'reports' ? report.id : null} onOpenReport={(id) => { setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>;
+  } else if (screen === 'report' && report) {
+    body = <ReportScreen key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports')} />;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
+    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onOpenReport={(id) => { setReport({ id, from: 'activity' }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -662,7 +673,7 @@ export function AppRoot() {
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
     body = look.mode === 'calm'
-      ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />
+      ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={report?.from === 'home' ? report.id : null} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />
       : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} online={online} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>;
   }
 
@@ -684,15 +695,15 @@ function HomeBlank({ onBack, failed, onRetry }: { onBack: () => void; failed: bo
   return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('common.loading')} />;
 }
 
-/** The bottom bar of Standard mode with the destinations that exist in this build (Home, More; Reports and Trends arrive in later slices). */
-function WithTabs({ current, go, children }: { current: 'home' | 'more'; go: (w: 'home' | 'more') => void; children: React.ReactNode }) {
+/** The bottom bar of Standard mode with the destinations that exist in this build (Home, Reports, More; Trends arrives in a later slice). */
+function WithTabs({ current, go, children }: { current: 'home' | 'reports' | 'more'; go: (w: 'home' | 'reports' | 'more') => void; children: React.ReactNode }) {
   const { t } = useTranslation();
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>{children}</View>
       <TabBar
         current={current}
-        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
+        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'reports', label: t('reports.title'), testID: 'tab-reports', onPress: () => go('reports') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
       />
     </View>
   );

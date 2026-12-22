@@ -1,0 +1,81 @@
+// S5-B9 (STORY-057 AC6, STORY-025): the state of the report screen (DF-3) and of "Open file" on the web. One controller over an injected port, shared by both apps.
+// A report that is not readable (purged, or a person the reader cannot see) is "gone"; one in Trash comes back with its days left and no "Open file". The signed link is handed
+// to the caller once and never kept here; nothing is logged.
+import { NO_VALUES, valueCounts, valuesLine, type ValueCounts, type ValuesLine, type ValueRow } from './report-values.ts';
+import { adderOf, type Adder } from './added-by.ts';
+import type { ReportDoc } from './report-doc.ts';
+import type { PortResult } from './reports-list.ts';
+import { daysLeftInTrash } from '../trash.ts';
+
+export interface ReportFamily { accountId: string; personName: (profileId: string) => string | null; accountName: (accountId: string) => string | null }
+export type SignResult = { ok: true; url: string } | { ok: false; code: 'rate_limited' | 'offline' | 'not_found' | 'failed' };
+
+export interface ReportScreenPort {
+  report(documentId: string): Promise<PortResult<{ report: ReportDoc | null }>>;
+  values(documentIds: string[]): Promise<PortResult<{ rows: ValueRow[] }>>;
+  family(): Promise<PortResult<{ family: ReportFamily }>>;
+  sign(documentId: string): Promise<SignResult>;
+}
+
+export interface ReportScreenView {
+  report: ReportDoc;
+  /** The person the report is for; '' when their name cannot be read (the screen then drops the "For" lines). */
+  person: string;
+  adder: Adder;
+  counts: ValueCounts;
+  line: ValuesLine;
+  /** Whole days left in Trash when the report is in Trash, else null. */
+  trashDays: number | null;
+}
+export interface ReportScreenState {
+  status: 'loading' | 'ready' | 'error' | 'offline' | 'gone';
+  view: ReportScreenView | null;
+  open: 'idle' | 'opening' | 'failed' | 'limit' | 'offline';
+}
+const START: ReportScreenState = { status: 'loading', view: null, open: 'idle' };
+
+export function createReportScreen(port: ReportScreenPort, now: () => Date = () => new Date()) {
+  let state: ReportScreenState = START;
+  let seq = 0;
+  const listeners = new Set<() => void>();
+  const set = (next: Partial<ReportScreenState>) => { state = { ...state, ...next }; for (const l of [...listeners]) l(); };
+  const safe = async <T,>(fn: () => Promise<PortResult<T>>): Promise<PortResult<T>> => { try { return await fn(); } catch { return { ok: false, offline: false }; } };
+
+  async function load(documentId: string): Promise<void> {
+    const mine = ++seq;
+    set({ ...START });
+    const [r, fam] = await Promise.all([safe(() => port.report(documentId)), safe(() => port.family())]);
+    if (mine !== seq) return;
+    if (!r.ok || !fam.ok) { set({ status: (!r.ok ? r.offline : false) || (!fam.ok && fam.offline) ? 'offline' : 'error' }); return; }
+    // No row, or a person the reader cannot see: the same words, so neither reveals which it was.
+    const name = r.report ? fam.family.personName(r.report.profileId) : null;
+    if (!r.report || name === null) { set({ status: 'gone' }); return; }
+    const v = await safe(() => port.values([documentId]));
+    if (mine !== seq) return;
+    if (!v.ok) { set({ status: v.offline ? 'offline' : 'error' }); return; }
+    const counts = valueCounts(v.rows).get(documentId) ?? NO_VALUES;
+    const report = r.report;
+    set({
+      status: 'ready',
+      view: { report, person: name, adder: adderOf(report.uploadedBy, fam.family.accountId, fam.family.accountName), counts, line: valuesLine(counts, report.isPdf), trashDays: report.deletedAt ? Math.max(0, daysLeftInTrash(report.deletedAt, now())) : null },
+    });
+  }
+
+  return {
+    state: (): ReportScreenState => state,
+    subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    load,
+    /** "Open file" (web): one request at a time; the second press is ignored. Returns the signed link for the caller to open, or null. A report in Trash is never opened. */
+    async openFile(online: boolean): Promise<string | null> {
+      const v = state.view;
+      if (!v || v.trashDays !== null || state.open === 'opening') return null;
+      if (!online) { set({ open: 'offline' }); return null; }
+      set({ open: 'opening' });
+      const r = await port.sign(v.report.id).catch((): SignResult => ({ ok: false, code: 'failed' }));
+      if (r.ok) { set({ open: 'idle' }); return r.url; }
+      set({ open: r.code === 'rate_limited' ? 'limit' : r.code === 'offline' ? 'offline' : 'failed' });
+      return null;
+    },
+  };
+}
+export type ReportScreenController = ReturnType<typeof createReportScreen>;

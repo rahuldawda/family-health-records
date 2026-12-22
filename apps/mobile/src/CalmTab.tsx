@@ -2,15 +2,16 @@ import { useContext } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { RoleWord } from '@fhr/core';
+import type { FamilyApi, PersonChoiceController, RoleWord } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
 import { InShellScroll, type CalmTabName } from './CalmShell.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { useColors } from './kit.tsx';
+import { ReportsContent } from './reports/ReportsTab.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
-export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void; onOpenEmergency?: () => void }) {
+export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Reports keeps its empty state. */ reports?: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; choice: PersonChoiceController; onOpenReport: (documentId: string) => void; returnTo: string | null }; tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void; onOpenEmergency?: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const inShell = useContext(InShellScroll);
@@ -37,8 +38,9 @@ export function CalmTab(p: { tab: CalmTabName; status: 'empty' | 'loading' | 'er
         </>
       ) : null}
       {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSavedPhone')}</Text> : null}
-      {p.status === 'empty' && !p.personState && otherOffline ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
-      {p.status === 'empty' && !p.personState && !otherOffline ? (
+      {p.tab === 'reports' && p.reports && p.status === 'empty' && !p.personState ? <ReportsContent {...p.reports} frame="inline" role={p.role} /> : null}
+      {p.status === 'empty' && !p.personState && otherOffline && !(p.tab === 'reports' && p.reports) ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
+      {p.status === 'empty' && !p.personState && !otherOffline && !(p.tab === 'reports' && p.reports) ? (
         <>
           <Text style={body}>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</Text>
           {p.tab === 'reports' && p.role === 'viewer' ? <Text style={[body, { color: c.onSurfaceVariant }]}>{t('calm.tab.askFamily')}</Text> : null}

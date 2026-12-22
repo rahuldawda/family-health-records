@@ -1,0 +1,179 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { choosablePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
+import { space } from '@fhr/ui';
+import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
+import { usePersonChoice } from '../person/usePersonChoice.ts';
+import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
+import { useReportsList } from './hooks.ts';
+import { ReportRow } from './ReportRow.tsx';
+import { YearSheet } from './YearSheet.tsx';
+
+export interface ReportsContentProps {
+  api: FamilyApi;
+  token: () => Promise<string | null>;
+  online: boolean;
+  choice: PersonChoiceController;
+  role: RoleWord | 'loading' | null;
+  onOpenReport: (documentId: string) => void;
+  /** The way into "Add a report" for roles that may add (Track A, S5-A7); nothing until that PR. */
+  addReport?: ReactNode;
+  /** Nodes that come first in the scrolling column (the title and person button of the Standard tab). */
+  lead?: ReactNode[];
+  /** `scroll`: this draws its own scrolling column with sticky year headings (Standard); `inline`: the host's own scroll area holds it (Calm). */
+  frame: 'scroll' | 'inline';
+  /** The report that was open when the person came back: focus returns to its row. */
+  returnTo?: string | null;
+}
+
+const yearWord = (y: string, undated: string): string => (y === UNDATED ? undated : y);
+
+/** DF-1 Reports on Android: the content under the title, shared by the Standard tab and the Calm tab. Every decision is in core (`createReportsList`); this draws what it says. */
+export function ReportsContent(p: ReportsContentProps) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const insets = useSafeAreaInsets();
+  const pc = usePersonChoice(p.choice);
+  const list = useReportsList(p.api, p.token);
+  const st = useSyncExternalStore(list.subscribe, list.state, list.state);
+  const [sheet, setSheet] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const rows = useRef(new Map<string, ComponentRef<typeof Pressable> | null>());
+  const heads = useRef(new Map<string, { node: ComponentRef<typeof Text> | null; y: number }>());
+
+  const resolved = pc.status === 'ready' ? p.choice.resolve('reports') : null;
+  const personId = resolved?.personId ?? null;
+  const everyone = resolved?.everyone === true;
+  const ids = everyone ? choosablePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
+  const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
+  const { load } = list;
+  useEffect(() => {
+    if (!scopeKey || !ids) return;
+    void load({ profileIds: ids, key: scopeKey });
+  }, [scopeKey, load]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const wasOnline = useRef(p.online);
+  useEffect(() => {
+    const returned = p.online && !wasOnline.current;
+    wasOnline.current = p.online;
+    if (returned && (st.status === 'offline' || st.older === 'offline')) void list.retry();
+  }, [p.online, st.status, st.older, list]);
+
+  const focusNode = (n: ComponentRef<typeof Text> | ComponentRef<typeof Pressable> | null | undefined) => {
+    const h = n ? findNodeHandle(n) : null;
+    if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100);
+  };
+  // After "Show older reports": the first new row. After a year is chosen: scroll to its heading and focus it. Back from a report: its row.
+  const seen = useRef(st.focus.seq);
+  useEffect(() => {
+    if (st.focus.seq === seen.current) return;
+    seen.current = st.focus.seq;
+    const f = st.focus.target;
+    if (!f) return;
+    if (f.kind === 'row') focusNode(rows.current.get(f.id));
+    else { const h = heads.current.get(f.year); if (h) { scroll.current?.scrollTo({ y: h.y, animated: false }); focusNode(h.node); } }
+  }, [st.focus]);
+  const back = useRef(p.returnTo ?? null);
+  useEffect(() => {
+    if (st.status !== 'ready' || !back.current) return;
+    const row = rows.current.get(back.current);
+    back.current = null;
+    focusNode(row);
+  }, [st.status]);
+
+  const names = new Map<string, ChoicePerson>(pc.people.map((x) => [x.id, x]));
+  const own = pc.people.find((x) => x.id === personId);
+  const undated = t('reports.group.undated');
+  const body = sc.body;
+  const nodes: ReactNode[] = [...(p.lead ?? [])];
+  const sticky: number[] = [];
+  const push = (n: ReactNode) => { nodes.push(n); };
+
+  if (pc.status === 'error') push(<PersonLoadState key="pls" choice={p.choice} online={p.online} calm={sc.calm} />);
+  else if (pc.status === 'loading' || st.status === 'loading') push(<Text key="load" testID="reports-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text>);
+  else if (st.status === 'empty') {
+    push(<Text key="empty" testID="reports-empty" style={[body, { color: c.onSurface, marginBottom: space[4] }]}>{everyone || !own || own.isYou ? t('reports.empty') : t('reports.emptyFor', { name: own.name })}</Text>);
+    if (p.role === 'viewer') push(<Text key="viewer" testID="reports-empty-viewer" style={[body, { color: c.onSurfaceVariant }]}>{t('reports.emptyViewer')}</Text>);
+  } else if (st.status === 'error') {
+    push(
+      <View key="err" testID="reports-error" accessibilityRole="alert">
+        <Body>{t('common.loadFailed')}</Body>
+        <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+      </View>,
+    );
+  } else if (st.status === 'offline') {
+    push(
+      <View key="off" testID="reports-offline" accessibilityLiveRegion="polite">
+        <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{'\u2601 '}{t('family.needsConnection')}</Text>
+        <Body>{t('person.offlineHelp')}</Body>
+        <Button kind="primary" testID="reports-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+      </View>,
+    );
+  } else {
+    const cl = st.count;
+    const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.count }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.year, undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from, undated), to: yearWord(cl.to, undated), count: cl.older });
+    if (st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
+    push(<Text key="count" testID="reports-count" accessibilityLiveRegion="polite" style={[body, { color: c.onSurfaceVariant, marginVertical: space[3] }]}>{countText}</Text>);
+    for (const g of st.groups) {
+      sticky.push(nodes.length);
+      push(
+        <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} style={{ backgroundColor: c.surface }}>
+          <Text
+            ref={(n) => { const prev = heads.current.get(g.year); heads.current.set(g.year, { node: n, y: prev?.y ?? 0 }); }}
+            onLayout={(e) => { const prev = heads.current.get(g.year); heads.current.set(g.year, { node: prev?.node ?? null, y: e.nativeEvent.layout.y }); }}
+            accessibilityRole="header" testID={`reports-year-${g.year}`} style={[sc.heading, { color: c.onSurface, marginTop: space[3], marginBottom: space[1] }]}
+          >{yearWord(g.year, undated)}</Text>
+        </View>,
+      );
+      for (const r of g.docs) push(<ReportRow key={r.id} ref={(n) => { rows.current.set(r.id, n); }} r={r} person={names.get(r.profileId)?.name ?? null} showPerson={everyone} onOpen={p.onOpenReport} />);
+    }
+    if (st.older === 'loading') push(<Text key="ol" testID="reports-older-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.olderLoading')}</Text>);
+    if (st.older === 'error') {
+      push(
+        <View key="oe" testID="reports-older-error" accessibilityRole="alert">
+          <Body>{t('common.loadFailed')}</Body>
+          <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+        </View>,
+      );
+    }
+    if (st.older === 'offline') {
+      push(
+        <View key="oo" testID="reports-older-offline" accessibilityLiveRegion="polite">
+          <Text style={[body, { color: c.onSurface, fontWeight: '700' }]}>{'\u2601 '}{t('family.needsConnection')}</Text>
+          <Body>{t('person.offlineHelp')}</Body>
+          <Button kind="primary" testID="reports-older-retry" label={t('common.tryAgain')} onPress={() => void list.retry()} />
+        </View>,
+      );
+    }
+    if (st.hasMore && st.older === 'idle') push(<Button key="older" kind="outlined" testID="reports-older" label={t('reports.showOlder')} onPress={() => void list.showOlder()} />);
+  }
+  if (p.addReport) push(<View key="add">{p.addReport}</View>);
+  const sheetEl = sheet ? <YearSheet years={st.years} current={st.groups[0]?.year ?? null} onPick={(y) => { setSheet(false); void list.goToYear(y); }} onClose={() => setSheet(false)} /> : null;
+
+  if (p.frame === 'inline') return <>{nodes}{sheetEl}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.surface }}>
+      <ScrollView
+        ref={scroll} stickyHeaderIndices={sticky}
+        contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] }}
+      >
+        {nodes}
+      </ScrollView>
+      {sheetEl}
+    </View>
+  );
+}
+
+/** The Standard Reports tab (DF-1): the person button, the title, the list. */
+export function ReportsTab(p: Omit<ReportsContentProps, 'frame' | 'lead' | 'role'> & { role: RoleWord | 'loading' | null }) {
+  const { t } = useTranslation();
+  const lead: ReactNode[] = [
+    <WhoseLoaded key="loaded" choice={p.choice} />,
+    <PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />,
+    <Title key="title" testID="reports-title">{t('reports.title')}</Title>,
+  ];
+  return <ReportsContent {...p} frame="scroll" lead={lead} />;
+}

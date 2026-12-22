@@ -210,7 +210,8 @@
       "viewer": "{{actor}} made {{name}} a viewer"
     },
     "leave": "{{actor}} left the family",
-    "remove": "{{actor}} removed a member"
+    "remove": "{{actor}} removed a member",
+    "deleted": "Deleted"
   },
   "nav": {
     "home": "Home",

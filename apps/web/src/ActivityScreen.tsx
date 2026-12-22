@@ -1,12 +1,19 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { todayInIndia } from '@fhr/core';
+import { reportSentence, todayInIndia, type ActivityReportView } from '@fhr/core';
+import { REPORT_TYPE_PHRASE_KEY } from '@fhr/ui';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { onLinkClick } from './router.ts';
+import { rememberFocus, restoreFocus } from './reports/focus.ts';
+import './reports/reports.css';
 
 export type ActivityActor = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
 export type ActivitySubject = { name: string } | { hidden: true } | null;
 export interface ActivityEntry {
   id: string; at: string; action: string; actor: ActivityActor; subject?: ActivitySubject; role?: 'owner' | 'caregiver' | 'member' | 'viewer';
+  /** Set only on an entry that names a report (S5-B9): the report and person as the reader may see them. */
+  report?: ActivityReportView;
 }
 export interface ActivityScreenProps {
   /** Labelled Back, for a screen that is not a tab root. */
@@ -18,7 +25,7 @@ export interface ActivityScreenProps {
   onRetry: () => void;
 }
 
-/** SC-4 Activity (STORY-071): newest first, who did what, with the date. The caller looks the names up; this shows what it is given. Rows are not links in slice 3. */
+/** SC-4 Activity (STORY-071): newest first, who did what, with the date. The caller looks the names up; this shows what it is given. A row about a report that still exists is a link to it; one whose report is in Trash or purged says "Deleted" (S5-B9). */
 export function ActivityScreen(p: ActivityScreenProps) {
   const { t } = useTranslation();
   const status = p.status ?? 'idle';
@@ -38,6 +45,28 @@ export function ActivityScreen(p: ActivityScreenProps) {
     }
     return t('activity.other', { actor });
   };
+  const actorOf = (e: ActivityEntry): string => (e.actor.kind === 'member' ? e.actor.name : e.actor.kind === 'former' ? t('activity.former') : t('activity.system'));
+  const reportRow = (e: ActivityEntry, rep: ActivityReportView) => {
+    const phrase = rep.typeKey ? t(REPORT_TYPE_PHRASE_KEY[rep.typeKey]) : undefined;
+    const r = reportSentence(e.action, { actor: actorOf(e), person: rep.person, typeKey: rep.typeKey, state: rep.state, typePhrase: phrase }, (k, o) => t(k, o ?? {}));
+    const date = formatDate(todayInIndia(new Date(e.at)));
+    const path = `/reports/${rep.documentId}`;
+    if (r.link === 'report') {
+      return (
+        <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
+          <a className="activity-link" href={path} data-testid={`activity-link-${e.id}`} onClick={(ev) => { rememberFocus(`activity-link-${e.id}`); onLinkClick(path)(ev); }}>{r.text}</a> <span className="note">{date}</span>
+        </li>
+      );
+    }
+    return (
+      <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
+        <span>{r.text}</span> <span className="note">{date}</span>
+        {r.link === 'deleted' ? <> <span className="chip activity-deleted" data-testid={`activity-deleted-${e.id}`}>{t('activity.deleted')}</span></> : null}
+      </li>
+    );
+  };
+  // Back from a report: focus returns to the row's link once the entries are on the page.
+  useEffect(() => { if (status === 'idle' && sorted.length > 0) restoreFocus(); }, [status, sorted.length]);
   return (
     <main className="page">
       {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
@@ -48,7 +77,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
       {status === 'idle' && sorted.length === 0 ? <p className="note" data-testid="activity-empty">{t('activity.empty')}</p> : null}
       {status === 'idle' || status === 'loading' ? (
         <ul className="rows">
-          {sorted.map((e) => (
+          {sorted.map((e) => e.report ? reportRow(e, e.report) : (
             <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
               <span>{sentence(e)}</span> <span className="note">{formatDate(todayInIndia(new Date(e.at)))}</span>
             </li>
