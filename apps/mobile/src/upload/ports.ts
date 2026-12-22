@@ -1,7 +1,7 @@
 // S5-A7: the phone's ports for the upload job (packages/core/src/extraction/upload-job.ts), over the S5-A5 engines. The strip and the page removal run on the app's own temporary copy of the bytes (`engine-*`, removed at once);
 // the clean of a photo is the web's `cleanImageBytes`; the one PUT goes from the app to the storage origin with no SDK. Plain TypeScript: everything native is given in `deps`. Nothing here holds a name or a URI, and a
 // failure is one registered line with a code.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, pageTextsOf, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
 import { graphicsAreaFractions } from '@fhr/core/pdf/graphics';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
@@ -89,7 +89,16 @@ export interface PhoneUpload {
   photoPorts(maxPages: number): PhotoPorts;
 }
 
+/** The suggesters say only the code `suggest.failed`, with no data, when they fail or hit a limit (security MUST 2.3); this writes that one registered line. Registered once. */
+let registered = false;
+export function registerSuggestLogging(): void {
+  if (registered) return;
+  registered = true;
+  onSuggestFailure(() => { log('suggest.failed'); });
+}
+
 export function phoneUpload(deps: PhoneDeps): PhoneUpload {
+  registerSuggestLogging();
   let held: string[] = [];
   // the EXIF turn of a photo is taken off by the clean; it is remembered per cleaned buffer and goes into the PDF as the page turn (the pixels are never redrawn)
   const turns = new WeakMap<Uint8Array, number>();
@@ -133,7 +142,7 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
       async pageTexts(finalBytes) {
         return withTemp(deps, finalBytes, async (path) => {
           const pages = await deps.engines.positioned(path);
-          held = pageTextsOf(pages); // lines of each kept page, for the suggestions; the stored text below is unchanged
+          held = await pageTextsOfYielding(pages); // yields between pages; lines of each kept page, for the suggestions; the stored text below is unchanged
           return pages.map((p) => p.items.map((i) => i.text).join(' ').replace(/\s+/g, ' ').trim());
         });
       },

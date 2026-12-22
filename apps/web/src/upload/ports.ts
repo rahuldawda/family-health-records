@@ -1,6 +1,6 @@
 // S5-A6: the browser's ports for the upload job (packages/core/src/extraction/upload-job.ts): the engine workers of S5-A3, the lossless photo clean, the family API and the one PUT to the storage origin.
 // Nothing here holds a file name, logs a value, or makes a blob URL.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, pageTextsOf, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { sha256Hex } from '../engines/hasher.ts';
 import { analyseFile, optimiseFile, processFile, readTexts } from '../engines/pipeline.ts';
@@ -53,8 +53,18 @@ function logFailure(code: string): void {
   }
 }
 
+
+/** The suggesters say only the code `suggest.failed`, with no data, when they fail or hit a limit (security MUST 2.3); this writes that one registered line. Registered once. */
+let registered = false;
+export function registerSuggestLogging(): void {
+  if (registered) return;
+  registered = true;
+  onSuggestFailure(() => { log('suggest.failed'); });
+}
+
 /** `takeTexts()` hands over, once, the text of the kept pages for the on-device suggestions of UP-7 (S5-A8) and forgets it; the text is never stored, logged or sent from here. */
 export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts & { takeTexts(): string[]; forget(): void } {
+  registerSuggestLogging();
   let held: string[] = [];
   let seen: { bytes: Uint8Array; layouts: Awaited<ReturnType<typeof analyseFile>> } | null = null; // the layouts of the last optimise step, reused when no page was removed
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
@@ -98,7 +108,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         const texts = await readTexts(finalBytes);
         const layouts = seen !== null && seen.bytes === finalBytes ? seen.layouts : await analyseFile(finalBytes).catch(() => null);
         seen = null;
-        held = layouts ? pageTextsOf(layouts.map((l) => ({ page: l.page, width: l.width, height: l.height, items: l.items }))) : [];
+        held = layouts ? await pageTextsOfYielding(layouts.map((l) => ({ page: l.page, width: l.width, height: l.height, items: l.items }))) : []; // yields between pages
         return texts;
       },
     },

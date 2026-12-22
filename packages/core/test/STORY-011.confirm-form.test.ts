@@ -61,3 +61,22 @@ describe('STORY-011 AC5 commit(values) sends what the person confirmed', () => {
     expect(input.profileId).toBe('ravi');
   });
 });
+
+import { mayAddFor } from '../src/index.ts';
+describe('STORY-011 AC7 security 5 and 6 who may be compared and named; what the person never saw is not saved', () => {
+  it('STORY-011 AC7 not a waiting child, not a withdrawn profile, and for a member only themselves', () => {
+    expect(mayAddFor({ id: 'a' }, null)).toBe(true);
+    expect(mayAddFor({ id: 'a', waiting: true }, null)).toBe(false);
+    expect(mayAddFor({ id: 'a', withdrawn: true }, null)).toBe(false);
+    expect(mayAddFor({ id: 'a' }, 'me')).toBe(false); expect(mayAddFor({ id: 'me' }, 'me')).toBe(true);
+  });
+  it('STORY-011 AC7 a named person outside the allowed ids is not used: no banner', () => {
+    expect(bannerOpen(initialForm('ravi', S, TODAY, ['ravi']))).toBe(false);
+    expect(bannerOpen(initialForm('ravi', S, TODAY, ['ravi', 'asha']))).toBe(true);
+  });
+  it('STORY-011 AC5 where lab and doctor are not shown (Calm) they are saved as null, shown they are kept', () => {
+    const f = { ...initialForm('ravi', S, TODAY), keptNamed: true };
+    expect(valuesOf(f, TODAY, false)).toMatchObject({ lab: null, doctor: null, docType: 'lab_report', docDate: '2019-03-05' });
+    expect(valuesOf(f, TODAY, true)).toMatchObject({ lab: 'Example Diagnostics Lab', doctor: 'Dr. Example Referrer' });
+  });
+});
