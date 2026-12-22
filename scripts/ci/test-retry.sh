@@ -34,9 +34,29 @@ check "registry class: data limit, then ok" "error from registry: Data limit exc
 check "registry class ignores a network-only message" "ETIMEDOUT" 1 7 1 registry
 check "a URL in the match is not copied" "Failed to fetch https://example.invalid/a/b?token=SECRETVALUE Bad Gateway" 1 0 2
 if grep -q "SECRETVALUE\|example.invalid" "${FHR_LEDGER_FILE}" "${tmp}/out-annotation" 2> /dev/null; then echo "FAIL the ledger or the annotation holds the URL"; fail=1; else echo "ok   the ledger and the annotation hold no URL"; fi
+# --attempt-timeout: a try that stalls is killed and retried once; a second stall is returned; a plain failure is not retried; healthy runs are untouched
+cat > "${tmp}/slow.sh" <<'FAKE'
+#!/usr/bin/env bash
+# $1: how many calls stall (sleep far beyond the limit) before one passes
+n="$(cat "${FAKE_DIR}/n" 2> /dev/null || echo 0)"; n=$((n + 1)); echo "${n}" > "${FAKE_DIR}/n"
+if [ "${n}" -le "$1" ]; then echo "fetching..."; sleep 30; fi
+echo "fine"; exit 0
+FAKE
+chmod +x "${tmp}/slow.sh"
+timeout_check() { # name stalling_calls expected_nonzero(0|1) expected_calls
+  rm -f "${tmp}/n"
+  bash "${here}/retry.sh" --label "$1" --attempt-timeout 1 -- "${tmp}/slow.sh" "$2" > "${tmp}/out" 2>&1; rc=$?
+  calls="$(cat "${tmp}/n" 2> /dev/null || echo 0)"
+  if { [ "$3" = 0 ] && [ "${rc}" = 0 ]; } || { [ "$3" = 1 ] && [ "${rc}" != 0 ]; }; then ok=1; else ok=0; fi
+  if [ "${ok}" = 1 ] && [ "${calls}" = "$4" ]; then echo "ok   $1"; else echo "FAIL $1: exit ${rc}, calls ${calls} (want $4)"; fail=1; fi
+}
+timeout_check "attempt timeout: one stall, then ok (one retry)" 1 0 2
+timeout_check "attempt timeout: two stalls, the second is returned" 2 1 2
+timeout_check "attempt timeout: healthy run is not retried" 0 0 1
+if grep -q 'matched=attempt timeout' "${tmp}/out-annotation" 2> /dev/null || grep -q '"matched":"attempt timeout"' "${FHR_LEDGER_FILE}"; then echo "ok   the timeout retry is in the ledger"; else echo "FAIL the timeout retry is not in the ledger"; fail=1; fi
 [ -n "${DUMP:-}" ] && cat "${FHR_LEDGER_FILE}"
 n="$(wc -l < "${FHR_LEDGER_FILE}" 2> /dev/null || echo 0)"
-if [ "${n}" = "8" ]; then echo "ok   ledger has one line per retry that happened (${n})"; else echo "FAIL ledger lines ${n}, want 8"; fail=1; fi
+if [ "${n}" = "10" ]; then echo "ok   ledger has one line per retry that happened (${n})"; else echo "FAIL ledger lines ${n}, want 10"; fail=1; fi
 bash "${here}/retry.sh" --label x > /dev/null 2>&1; [ "$?" = 2 ] && echo "ok   usage error exits 2" || { echo "FAIL usage"; fail=1; }
 [ "${fail}" = 0 ] && echo "retry.sh: all cases pass"
 exit "${fail}"

@@ -1,0 +1,125 @@
+-- S5-A10 helpers (edit and confirm, in the database). Included with `\ir fixtures/edit_confirm.psql` AFTER rls_fixture.psql, rls_documents.psql and trash_docs.psql.
+-- Not named *.sql, for the reason given in rls_fixture.psql. Synthetic data only; rolled back with the including test. It adds helpers and changes no shared fixture.
+-- Ids: pg_temp.id('a1') ... as in the shared fixtures. A document is named by its suffix ('d3', 'f1'); its one value by pg_temp.vid('d3').
+--   O a1, C a2, M a3, V a4 (group G1), O2 a5, M2 a6 (group G2). D_M_M d1, D_M_C d2, D_X_C d3, D_X_O d4, D_V_C d5, D_2 d6, D_O_O f1 (P_O), D_C_C f2 (P_C).
+-- "Owner SQL" below means the table owner with no signed-in caller (the guards and the log triggers do nothing then), so a test can set a state up without going through the rules it tests.
+-- Every cell helper starts from a known state, runs ONE signed-in UPDATE, reports 'allowed' (one row changed, and the stored result is what the cell says) or 'denied'
+-- (42501 or no row visible, and the row is byte-for-byte unchanged), or 'odd:...' with what happened, and puts the row back with owner SQL.
+
+create function pg_temp.vid(p_doc text) returns uuid language sql immutable as $f$
+  select case when p_doc ~ '^d[0-9]$' then ('00000000-0000-0000-0000-0000000000e' || substr(p_doc, 2))::uuid
+              else ('00000000-0000-0000-0000-000000000e' || p_doc)::uuid end $f$;
+create function pg_temp.own() returns void language plpgsql as $f$ begin perform set_config('request.jwt.claims', '', true); end $f$;
+-- the shared hourly limit of edits and confirms is not what the matrix cells test: start every cell with an empty counter
+create function pg_temp.reset_rl() returns void language sql as $f$ delete from public.rate_limit_hits $f$;
+create function pg_temp.snap(p_table text, p_id uuid) returns jsonb language plpgsql as $f$
+declare r jsonb; begin execute format('select to_jsonb(t) from public.%I t where t.id = %L', p_table, p_id) into r; return r; end $f$;
+create function pg_temp.docrow(p_doc text) returns jsonb language sql as $f$ select pg_temp.snap('documents', pg_temp.id(p_doc)) $f$;
+create function pg_temp.valrow(p_doc text) returns jsonb language sql as $f$ select pg_temp.snap('lab_values', pg_temp.vid(p_doc)) $f$;
+
+-- owner SQL: the metadata of a document and the state of its value
+create function pg_temp.seed_doc(p_doc text) returns void language plpgsql as $f$
+begin
+  perform pg_temp.own();
+  update public.documents set doc_type = 'other', doc_date = null, lab_or_hospital = null, doctor = null where id = pg_temp.id(p_doc);
+end $f$;
+create function pg_temp.seed_val(p_doc text, p_status text default 'pending') returns void language plpgsql as $f$
+begin
+  perform pg_temp.own();
+  update public.lab_values set
+    verification_status = p_status, document_id = coalesce(document_id, pg_temp.id(p_doc)), page_no = coalesce(page_no, 1), source_deleted = false, taken_on = null,
+    marker_code      = case when p_status = 'pending' then null else 'CHOL' end,
+    value_original   = case when p_status = 'pending' then null else '180' end,
+    unit_original    = case when p_status = 'pending' then null else 'mg/dL' end,
+    value_normalised = case when p_status = 'pending' then null else 180 end,
+    unit_normalised  = case when p_status = 'pending' then null else 'mg/dL' end,
+    verified_by      = case when p_status = 'pending' then null else pg_temp.id('a1') end,
+    verified_at      = case when p_status = 'pending' then null else now() - interval '1 day' end
+   where id = pg_temp.vid(p_doc);
+end $f$;
+
+-- one signed-in UPDATE as the account: 'rows:N', or 'SQLSTATE|message' of the refusal. The message is kept so a cell can tell a refusal by a row rule or a guard from the blanket
+-- "permission denied" of a column that has no grant (which is what every cell gets before the migration, for the wrong reason).
+create function pg_temp.upd_msg(p_account text, q text) returns text language plpgsql as $f$
+declare n int; s text; m text;
+begin perform pg_temp.act(pg_temp.id(p_account)); execute q; get diagnostics n = row_count; reset role; perform set_config('request.jwt.claims', '', true); return 'rows:' || n;
+exception when others then get stacked diagnostics s = returned_sqlstate, m = message_text; reset role; perform set_config('request.jwt.claims', '', true); return s || '|' || m; end $f$;
+
+-- one signed-in UPDATE of one row of one table: 'allowed' (one row changed); 'denied' (no row visible, or a 42501 that is not a missing privilege, and the row is unchanged); else 'odd:...'
+create function pg_temp.try_upd(p_actor text, p_table text, p_id uuid, p_set text) returns text language plpgsql as $f$
+declare b jsonb := pg_temp.snap(p_table, p_id); a jsonb; r text;
+begin
+  r := pg_temp.upd_msg(p_actor, format('update public.%I set %s where id = %L', p_table, p_set, p_id));
+  a := pg_temp.snap(p_table, p_id);
+  if r = 'rows:1' and a is distinct from b then return 'allowed'; end if;
+  if (r = 'rows:0' or (r like '42501|%' and r not like '42501|permission denied%')) and a is not distinct from b then return 'denied'; end if;
+  return 'odd:' || r || ':unchanged=' || (a is not distinct from b)::text;
+end $f$;
+
+-- STORY-059: the actor edits the four metadata fields of the document in one statement
+create function pg_temp.edit_doc_cell(p_actor text, p_doc text) returns text language plpgsql as $f$
+declare r text; b jsonb; a jsonb; k text[] := array['doc_type', 'doc_date', 'lab_or_hospital', 'doctor'];
+begin
+  perform pg_temp.reset_rl(); perform pg_temp.seed_doc(p_doc);
+  b := pg_temp.docrow(p_doc);
+  r := pg_temp.try_upd(p_actor, 'documents', pg_temp.id(p_doc), $$doc_type = 'prescription', doc_date = '2026-01-15', lab_or_hospital = 'Canary Lab Name', doctor = 'Dr Canary Edit'$$);
+  a := pg_temp.docrow(p_doc);
+  if r = 'allowed' and not (a->>'doc_type' = 'prescription' and a->>'doc_date' = '2026-01-15' and a->>'lab_or_hospital' = 'Canary Lab Name' and a->>'doctor' = 'Dr Canary Edit' and (a - k) = (b - k)) then
+    r := 'odd:stored result differs from the edit, or another column changed';
+  end if;
+  perform pg_temp.seed_doc(p_doc);
+  return r;
+end $f$;
+-- STORY-059: the actor edits the value fields of a confirmed value (status stays confirmed); the audit columns follow the actor
+create function pg_temp.edit_val_cell(p_actor text, p_doc text) returns text language plpgsql as $f$
+declare r text; b jsonb; a jsonb; k text[] := array['value_original', 'unit_original', 'value_normalised', 'unit_normalised', 'marker_code', 'verified_by', 'verified_at'];
+begin
+  perform pg_temp.reset_rl(); perform pg_temp.seed_val(p_doc, 'confirmed');
+  b := pg_temp.valrow(p_doc);
+  r := pg_temp.try_upd(p_actor, 'lab_values', pg_temp.vid(p_doc), $$value_original = '190', unit_original = 'mg/dL', value_normalised = 190, unit_normalised = 'mg/dL', marker_code = 'LDL'$$);
+  a := pg_temp.valrow(p_doc);
+  if r = 'allowed' and not (a->>'value_original' = '190' and a->>'marker_code' = 'LDL' and a->>'verification_status' = 'confirmed' and (a->>'value_normalised')::numeric = 190
+                            and a->>'verified_by' = pg_temp.id(p_actor)::text and (a - k) = (b - k)) then
+    r := 'odd:stored result differs from the edit, or another column changed';
+  end if;
+  perform pg_temp.seed_val(p_doc, 'pending');
+  return r;
+end $f$;
+-- STORY-060: the actor moves the value of the document from p_from to p_to with a status-only UPDATE
+create function pg_temp.confirm_cell(p_actor text, p_doc text, p_to text default 'confirmed', p_from text default 'pending') returns text language plpgsql as $f$
+declare r text; b jsonb; a jsonb; k text[] := array['verification_status', 'verified_by', 'verified_at'];
+begin
+  perform pg_temp.reset_rl(); perform pg_temp.seed_val(p_doc, p_from);
+  b := pg_temp.valrow(p_doc);
+  r := pg_temp.try_upd(p_actor, 'lab_values', pg_temp.vid(p_doc), format('verification_status = %L', p_to));
+  a := pg_temp.valrow(p_doc);
+  if r = 'allowed' and not (a->>'verification_status' = p_to and a->>'verified_by' = pg_temp.id(p_actor)::text and (a->>'verified_at')::timestamptz = now() and (a - k) = (b - k)) then
+    r := 'odd:stored result differs from the confirm, or another column changed';
+  end if;
+  perform pg_temp.seed_val(p_doc, 'pending');
+  return r;
+end $f$;
+
+-- STORY-059 cell 21 and the S4-8 restore cases: the account's role is changed (owner SQL) between two statements of the same sign-in
+create function pg_temp.set_role(p_account text, p_role text) returns void language plpgsql as $f$
+begin perform pg_temp.own(); update public.memberships set role = p_role where account_id = pg_temp.id(p_account); end $f$;
+-- number of activity entries of one action for one document
+create function pg_temp.entries(p_action text, p_doc text) returns int language sql as $f$
+  select count(*)::int from public.activity_log where action = p_action and document_id = pg_temp.id(p_doc) $f$;
+-- the SQLSTATE of a statement run as the anonymous role ('ok' when it ran)
+create function pg_temp.anon_state(q text) returns text language plpgsql as $f$
+declare s text;
+begin set local role anon; execute q; reset role; return 'ok';
+exception when others then get stacked diagnostics s = returned_sqlstate; reset role; return s; end $f$;
+-- STORY-008 AC5: the actor changes only the type of the document to 'bill' (the document starts as 'other')
+create function pg_temp.type_cell(p_actor text, p_doc text) returns text language plpgsql as $f$
+declare r text; b jsonb; a jsonb; k text[] := array['doc_type'];
+begin
+  perform pg_temp.reset_rl(); perform pg_temp.seed_doc(p_doc);
+  b := pg_temp.docrow(p_doc);
+  r := pg_temp.try_upd(p_actor, 'documents', pg_temp.id(p_doc), $$doc_type = 'bill'$$);
+  a := pg_temp.docrow(p_doc);
+  if r = 'allowed' and not (a->>'doc_type' = 'bill' and (a - k) = (b - k)) then r := 'odd:stored result differs from the edit, or another column changed'; end if;
+  perform pg_temp.seed_doc(p_doc);
+  return r;
+end $f$;

@@ -6,6 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, log, offlineLog, type KnownGroup } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
+import { withoutCacheOption } from './plain-get-fetch.ts';
 import type { SafApi } from './export-sink.ts';
 import { fileSystemPort, offlineDir, secureStorePort } from './offline/adapters.ts';
 import { createEmergencyStore, type EmergencyStore } from './offline/emergency-store.ts';
@@ -36,6 +37,8 @@ export const familyApi = createFamilyApi({
 export const exportSource = (scope: 'mine' | 'family') => createExportSource({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
+  // core asks for `cache: 'no-store'` on the file download; React Native's fetch would add `_=<time>` to the signed link and break its signature (plain-get-fetch.ts)
+  fetchFn: withoutCacheOption((input, init) => fetch(input, init)),
 }, async () => (await supabase.auth.getSession()).data.session?.access_token ?? null, scope === 'family' ? createSignExport() : undefined);
 /** The system "Save to" folder picker (Storage Access Framework): no default shared folder, no storage permission. */
 export const saf: SafApi = { pickDirectory: async () => Directory.pickDirectoryAsync() };
