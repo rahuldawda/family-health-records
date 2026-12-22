@@ -110,7 +110,7 @@ test.describe('STORY-088 the request (AC1, AC9, AC11)', () => {
     expect(forms(t + 30 * DAY).has(dateIn(text, 'fully deleted by')), 'fully deleted by = request + 30 days').toBe(true);
     expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}T|e-?mail/i);
     // consent is withdrawn and every session is gone on the server
-    expect(await db().rows(`select count(*) from public.consent_records where account_id = '${sita.userId}' and subject_profile_id is null and withdrawn_at is null and kind <> 'disclaimer'`)).toEqual([['0']]);
+    expect(await db().rows(`select count(*) from public.consent_records where account_id = '${sita.userId}' and subject_profile_id is null and withdrawn_at is null`)).toEqual([['0']]);
     expect(await db().rows(`select count(*) from auth.sessions where user_id = '${sita.userId}'`)).toEqual([['0']]);
     // OK ends on the sign-in screen: the person is signed out, and a new tab at "/" does not open the family
     await page.getByTestId('delete-done-ok').click();
@@ -169,7 +169,7 @@ test.describe('STORY-088 signing in again with a request under way (AC12, Q6)', 
     // consent was withdrawn by the request and is not restored (append-only): the person agrees again before anything of the family is drawn
     await expect(page.getByTestId('consent-step'), 'a consent step follows Keep').toBeVisible();
     await expect(page.getByTestId('home-title')).toHaveCount(0);
-    expect(await db().rows(`select count(*) from public.consent_records where account_id = '${sita.userId}' and subject_profile_id is null and withdrawn_at is null and kind <> 'disclaimer'`), 'consent is not restored by Keep').toEqual([['0']]);
+    expect(await db().rows(`select count(*) from public.consent_records where account_id = '${sita.userId}' and subject_profile_id is null and withdrawn_at is null`), 'consent is not restored by Keep').toEqual([['0']]);
   });
 
   test('STORY-088 AC12 from day 8 there is no "Keep my account" and no date to change your mind: "deleted by" and "fully deleted by" and the way out', async ({ page }) => {
@@ -218,7 +218,7 @@ test.describe('STORY-088 the owner (AC10, Q3)', () => {
     await expect(page.getByTestId('delete-start')).toHaveCount(0);
     await expect(page.getByTestId('delete-confirm')).toHaveCount(0);
     expect(await requests(fam.owner.userId), 'nothing was requested').toEqual([0, 0]);
-    expect(await db().rows(`select count(*) from public.consent_records where account_id = '${fam.owner.userId}' and subject_profile_id is null and withdrawn_at is null and kind <> 'disclaimer'`), 'own consent untouched').toEqual([['2']]);
+    expect(await db().rows(`select count(*) from public.consent_records where account_id = '${fam.owner.userId}' and subject_profile_id is null and withdrawn_at is null`), 'own consent untouched').toEqual([['2']]);
     await page.getByTestId('delete-managed-open').click();
     await expect(page.getByTestId('family-title')).toBeVisible();
   });

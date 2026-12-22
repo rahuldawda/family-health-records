@@ -3,7 +3,6 @@
 // fictional; example.test is a reserved test domain.
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { CONSENT_VERSIONS } from '../../packages/core/src/consent-versions.ts';
 
 export const IDS = {
   owner: '00000000-0000-0000-0000-0000000000a1',
@@ -40,27 +39,6 @@ export const resetSql = () => `
       create or replace function e2e.choose_look() returns trigger language plpgsql as $f$ begin new.ui_mode_chosen_at := coalesce(new.ui_mode_chosen_at, now()); return new; end $f$;
       drop trigger if exists e2e_choose_look on public.accounts;
       create trigger e2e_choose_look before insert on public.accounts for each row execute function e2e.choose_look();
-    end if;
-  end $$;
-  -- STORY-090 (slice 5, S5-B5): test-only. An account created while the harness runs has already read the current disclaimer, so the older flows are not stopped by the "Please read" step.
-  -- The version is the one the app ships (CONSENT_VERSIONS.disclaimer, imported), if it is published; until it is (before the migration) the trigger writes nothing.
-  -- The STORY-090 specs and seeds clear or avoid this themselves.
-  -- Scoped: installed only when E2E_ACK_DISCLAIMER is '1' (the browser and Maestro harness set it); otherwise dropped, so the functions int tests, which count consent_records, see the database as before.
-  drop trigger if exists e2e_acknowledge_disclaimer on public.accounts;
-  do $$ begin
-    if ${process.env.E2E_ACK_DISCLAIMER === '1' ? 'true' : 'false'} and to_regclass('public.consent_text_versions') is not null then
-      create schema if not exists e2e;
-      create or replace function e2e.acknowledge_disclaimer() returns trigger language plpgsql security definer set search_path = '' as $f$
-      declare v text;
-      begin
-        select t.text_version into v from public.consent_text_versions t where t.kind = 'disclaimer' and t.text_version = '${(CONSENT_VERSIONS as Record<string, string>).disclaimer}' and t.published_at <= now();
-        if v is not null then
-          insert into public.consent_records (account_id, kind, capacity, text_version, method) values (new.id, 'disclaimer', 'self', v, 'button');
-        end if;
-        return null;
-      end $f$;
-      drop trigger if exists e2e_acknowledge_disclaimer on public.accounts;
-      create trigger e2e_acknowledge_disclaimer after insert on public.accounts for each row execute function e2e.acknowledge_disclaimer();
     end if;
   end $$;`;
 

@@ -64,7 +64,7 @@ test.describe('STORY-091 keyboard-only (web)', () => {
     await completeAboutYou(page, { keyboard: true }); // STORY-100: FS-1 comes first after joining
     await expect(page.getByTestId('home-title')).toBeVisible();
     expect(google.calls()).toBe(1);
-    expect(await db().rows(`select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${IDENTITIES.sister!.email}' and c.kind <> 'disclaimer'`)).toEqual([['2']]);
+    expect(await db().rows(`select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${IDENTITIES.sister!.email}'`)).toEqual([['2']]);
   });
 
   test('STORY-091 AC3 "I agree" pressed with Enter before the box is ticked does not move on and stores nothing', async ({ page }) => {

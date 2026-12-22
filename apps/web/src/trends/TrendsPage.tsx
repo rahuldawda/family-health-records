@@ -74,7 +74,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const back = () => { if (stack.current.length > 1) history.back(); else setNav({ k: 'tab' }); };
   const [query, setQuery] = useState('');
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
-  const [counts, setCounts] = useState<{ personId: string; reports: number } | 'failed' | null>(null);
+  const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
 
   const readyFor = st.status === 'ready' ? st.personId : null;
   useEffect(() => {
@@ -82,9 +82,9 @@ export function TrendsPage(p: TrendsPageProps) {
     let live = true;
     void (async () => {
       const tk = await getToken();
-      const r = tk ? await documentApi.counts(tk) : null;
+      const [r, w] = tk ? await Promise.all([documentApi.counts(tk), documentApi.waitingCount(tk, readyFor)]) : [null, null];
       if (!live) return;
-      setCounts(r && r.ok ? { personId: readyFor, reports: r.reports[readyFor] ?? 0 } : 'failed');
+      setCounts(r && r.ok ? { personId: readyFor, reports: r.reports[readyFor] ?? 0, waiting: w && w.ok ? w.waiting : 0 } : 'failed');
     })();
     return () => { live = false; };
   }, [readyFor, getToken]);
@@ -134,7 +134,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: true } : undefined)} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
       />
     );

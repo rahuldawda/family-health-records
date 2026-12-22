@@ -1,2 +1,0 @@
-# amendment script amend-b7-storage-dump-address.mjs
-docs/testing/s5-protected-amendments/amend-b7-storage-dump-address.mjs

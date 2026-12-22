@@ -7,5 +7,4 @@ export const CONSENT_VERSIONS = {
   family_visibility: 'family-2f7d3c75',
   managed_adult: 'managed-985a8bdb',
   parental: 'parental-2ce4c48d',
-  disclaimer: 'disclaimer-ca2e694a',
 } as const;

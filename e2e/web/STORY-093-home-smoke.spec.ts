@@ -51,7 +51,6 @@ for (const locale of ['en-US', 'en-IN']) {
       await page.goto('/');
       const main = page.getByRole('main');
       await expect(main).toBeVisible();
-      await expect(page.getByTestId('home-title')).toBeVisible();   // Home is ready (S5-B5: the disclaimer checking screen is a `main` too)
       const text = (await main.innerText()).replace(/\s+/g, ' ').trim();
       expect(text).toContain('Family Health Records');
       expect(text.replace('Family Health Records', '').replace('2 pages', '').trim().length, 'a tagline sits between the title and the sample line').toBeGreaterThan(5);

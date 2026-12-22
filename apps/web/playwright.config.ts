@@ -4,7 +4,6 @@ const PORT = 4173;
 // FHR_PREVIEW_PORT: scripts/ci/test-local.sh gives each worktree its own preview port; CI leaves it unset.
 const PREVIEW_PORT = Number(process.env.FHR_PREVIEW_PORT ?? PORT);
 const isCI = Boolean(process.env.CI);
-process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have read the current disclaimer (resetSql in e2e/support/seed.ts); the functions int tests do not set this
 
 export default defineConfig({
   testDir: '../../e2e/web',

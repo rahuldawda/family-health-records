@@ -54,7 +54,7 @@ Same glossary as NAVIGATION section 2. Where mobile says "this phone" the web sa
 | Width | Shell |
 |---|---|
 | 360 | Top bar: app name, "Showing: Asha (you)" (hidden when the family has one person), "Account". Bottom bar: Home, Reports, Trends, More (icons `home`, `description`, `show_chart`, `more_horiz`, each with its word, 56 px high; the "More" tab opens a page listing Family, Activity, Trash, Settings, Help and about, 56 px rows, per NAVIGATION). "Add a report" is an extended button fixed bottom right above the bar on Home and Reports, for roles who may add; at 200% zoom it stays reachable and never covers the last content line (content has bottom padding equal to the button height + `space.4`) |
-| 768 | Left rail (labels beside icons): Home, Reports, Trends, More (More expands in place to Family, Activity, Trash, Settings; "About and disclaimer" is a row inside Settings, not in the rail, as a disclosure button with `aria-expanded`). Top bar holds the person button and "Account". "Add a report" is a filled button at the right of the page heading row, not floating |
+| 768 | Left rail (labels beside icons): Home, Reports, Trends, More (More expands in place to Family, Activity, Trash, Settings, Help and about, as a disclosure button with `aria-expanded`). Top bar holds the person button and "Account". "Add a report" is a filled button at the right of the page heading row, not floating |
 | 1280 | As 768; the page container is 80rem and Home uses two columns (below) |
 
 ### Calm Mode (three tabs only, REQ-027)

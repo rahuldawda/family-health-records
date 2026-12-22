@@ -35,8 +35,7 @@
     "db_selfcheck_random_accepted",
     "db_selfcheck_timeout",
     "db_selfcheck_done",
-    "upload_failed",
-    "disclaimer.ack"
+    "upload_failed"
   ],
   "errorCodes": [
     "ok",

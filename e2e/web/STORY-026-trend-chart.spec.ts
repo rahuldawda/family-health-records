@@ -215,7 +215,7 @@ test('STORY-026 AC-8 keyboard: the Tab order, one Tab stop in the chart, the arr
     await page.keyboard.press('Tab');
     const c = cat(await focusedId(page));
     if (order.at(-1) !== c) order.push(c);
-    if (c === 'footer' || (order.includes('point') && c !== 'point')) break;
+    if (c === 'footer') break;
   }
   const expected = ['legend', 'toggle', 'add', 'earlier', 'later', 'scroll', 'point'];
   const seen = expected.filter((c) => order.includes(c));
@@ -477,8 +477,7 @@ test('STORY-026 AC-8 one read path: every request for chart values is a POST to 
   }
   expect(reads.some((r) => (r.postData ?? '').includes(w.main)), 'the person travels in the body').toBe(true);
   expect(await traffic.violations(), 'no securitypolicyviolation').toEqual([]);
-  const stores = (d: string) => JSON.stringify({ ...JSON.parse(d), href: null, title: null });
-  expect(stores(await storageDump(page)), 'the four storages and the cookies hold nothing new').toBe(stores(before));
+  expect(await storageDump(page), 'the four storages and the cookies hold nothing new').toBe(before);
   const after = await storageDump(page);
   expect(after).not.toMatch(/LDL_C|CHOL_TOTAL|HDL_C|143\.08|2\.71|Sample Path/);
   expect(traffic.requests.filter((r) => r.method === 'GET' && /lab_values/.test(r.url)), 'no direct table read of lab_values').toEqual([]);

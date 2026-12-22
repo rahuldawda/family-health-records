@@ -18,7 +18,6 @@ import { pathToFileURL } from 'node:url';
 import { joinThroughFlow, requireEnv } from './flow.ts';
 import { IDENTITIES } from './standin-oidc.ts';
 import { IDS, psqlDb, randomToken, resetSql, seedFamilySql, type Db } from './seed.ts';
-process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have read the current disclaimer (resetSql in e2e/support/seed.ts); the functions int tests do not set this
 
 /** Fixed ids, in the style of the pgTAP fixture (rls_fixture.psql), so nothing here depends on generated values. */
 export const S3 = {

@@ -1,10 +1,5 @@
 {
   "disclaimer": {
-    "footer": "This app is not a medical device. It does not diagnose or give medical advice. Numbers can be wrong, so check them against your report. Always consult a doctor before any health decision.",
-    "saving": "Saving...",
-    "saveFailed": "We could not save your answer. Try again.",
-    "agreedOn": "Agreed on {{date}}",
-    "version": "Version {{version}}",
-    "licences": "Licences"
+    "footer": "This app is not a medical device. It does not diagnose or give medical advice. Numbers can be wrong, so check them against your report. Always consult a doctor before any health decision."
   }
 }

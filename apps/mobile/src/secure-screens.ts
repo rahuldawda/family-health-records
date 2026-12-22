@@ -7,7 +7,7 @@ export type ScreenName =
   // before an account exists, and the public policy: the only screens that are not secure (a closed list, and a new screen is secure unless the qa-lead and security say otherwise)
   | 'boot' | 'signin' | 'inviteOnly' | 'useInvite' | 'policy' | 'invite' | 'problem' | 'consent' | 'joining'
   // slices 2 to 4
-  | 'home' | 'settings' | 'settingsPrivacy' | 'settingsAbout' | 'disclaimer' | 'lock' | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity' | 'removed'
+  | 'home' | 'settings' | 'settingsPrivacy' | 'lock' | 'gate' | 'aboutYou' | 'more' | 'family' | 'activity' | 'removed'
   // slices 5 and 6 (NAVIGATION.md section 3, sheets are part of their screen): adding a report
   | 'addReport' | 'whoIsThisFor' | 'cameraAccess' | 'yourPages' | 'gettingReady' | 'checkBeforeSaving' | 'importMany' | 'saved' | 'sharedToApp' | 'notOptimised'
   // values to check
@@ -23,7 +23,7 @@ const NOT_SECURE: ReadonlySet<ScreenName> = new Set<ScreenName>(['boot', 'signin
 /** Every name of the type, once: `satisfies Record<ScreenName, true>` fails the type check when a name is added to the type and not here (and when a name here is not in the type). */
 const EVERY_SCREEN = {
   boot: true, signin: true, inviteOnly: true, useInvite: true, policy: true, invite: true, problem: true, consent: true, joining: true,
-  home: true, settings: true, settingsPrivacy: true, settingsAbout: true, disclaimer: true, lock: true, gate: true, aboutYou: true, more: true, family: true, activity: true, removed: true,
+  home: true, settings: true, settingsPrivacy: true, lock: true, gate: true, aboutYou: true, more: true, family: true, activity: true, removed: true,
   addReport: true, whoIsThisFor: true, cameraAccess: true, yourPages: true, gettingReady: true, checkBeforeSaving: true, importMany: true, saved: true, sharedToApp: true, notOptimised: true,
   valuesToCheck: true, checkValue: true, unreadableRow: true, reportChecked: true,
   reports: true, report: true, reportPage: true, editDetails: true, trends: true, trend: true, addTest: true,

@@ -1,2 +1,0 @@
-# amendment script amend-090-harness-acknowledges-disclaimer.mjs
-docs/testing/s5-protected-amendments/amend-090-harness-acknowledges-disclaimer.mjs
