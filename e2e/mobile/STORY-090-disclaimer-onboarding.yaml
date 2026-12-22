@@ -73,6 +73,11 @@ tags:
 - assertNotVisible:
     id: disclaimer-title
 # About and disclaimer: Settings, then the row; the same text, the date it was agreed, the version, the licences
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: settings-open
 - tapOn:
@@ -100,6 +105,11 @@ tags:
 - assertNotVisible:
     id: aboutapp-screen
 # sign out at the end (the offline case is in STORY-090-disclaimer-offline.yaml)
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: settings-open
 - scrollUntilVisible:

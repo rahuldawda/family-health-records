@@ -1,4 +1,9 @@
 {
   "_comment": "S5-A8 suggestion thresholds, set from the golden run (docs/testing/s5/S5-A8.md). Kept apart from thresholds.json because STORY-013 AC-7 allows no number in that file until O1.",
-  "typeMinScore": 3
+  "typeMinScore": 3,
+  "maxItemsPerPage": 20000,
+  "maxLineChars": 20000,
+  "nameWindowChars": 256,
+  "budgetMs": 2000,
+  "_comment2": "Bounds on untrusted page text (security S5-A8 finding 1): items per page, characters per line the label searches read, the window after a label, and the time one pageTextsOf call may spend grouping (after it, pages are joined without grouping). The characters per page are MAX_PAGE_TEXT of upload-job.ts."
 }
