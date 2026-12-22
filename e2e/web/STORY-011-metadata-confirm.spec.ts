@@ -74,7 +74,7 @@ test.describe('STORY-011 AC-5 AC-6 the date, lab and doctor are suggested, edita
     await expect(saveButton(page)).toHaveAttribute('aria-disabled', 'true');
     await expect(reasonOf(page)).toHaveText(word('upload.date.reason'));
     await expect(saveButton(page)).toHaveAttribute('aria-describedby', /upload-save-reason/);
-    await saveButton(page).click(); // a press on a blocked Save changes nothing and saves nothing
+    await saveButton(page).click({ force: true }); // a press on a blocked Save changes nothing and saves nothing
     expect(await rows()).toEqual([]);
     await typeDateBoxes(page, { day: '28', month: '2', year: '2019' });
     await expect(page.getByTestId('upload-date-error')).toHaveCount(0);
@@ -148,7 +148,7 @@ test.describe('STORY-011 AC-7 the name on the report is a question, never a swit
     expect(['upload-name-keep', 'upload-name-change']).not.toContain(await focusedId(page));
     await expect(saveButton(page)).toHaveAttribute('aria-disabled', 'true');
     await expect(reasonOf(page)).toHaveText(word('upload.nameAnswer'));
-    await saveButton(page).click(); // a press on a blocked Save saves nothing
+    await saveButton(page).click({ force: true }); // a press on a blocked Save saves nothing
     expect(await rows()).toEqual([]);
     await page.getByTestId('upload-name-keep').click();
     await expect(page.getByTestId('upload-name-kept')).toHaveText(word('upload.nameKept', { chosen: 'Ravi Fixture' }));

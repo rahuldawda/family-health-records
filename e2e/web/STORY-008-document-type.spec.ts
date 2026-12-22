@@ -118,7 +118,7 @@ test.describe('STORY-008 AC-2 the type the person sees on each fixture', () => {
     await expect(page.getByTestId('upload-type-suggested')).toHaveCount(0);
     await expect(saveButton(page)).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('upload-save-reason')).toHaveText(word('upload.type.reason'));
-    await saveButton(page).click(); expect(await rows(), 'a press on the blocked Save saves nothing').toEqual([]);
+    await saveButton(page).click({ force: true }); expect(await rows(), 'a press on the blocked Save saves nothing').toEqual([]);
     await page.getByTestId('upload-type-change').click();
     for (const k of TYPE_KEYS) await expect(page.getByTestId(`upload-type-option-${k}`)).toHaveAttribute('aria-checked', 'false');
     await page.getByTestId('upload-type-option-discharge_summary').click();
