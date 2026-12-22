@@ -19,13 +19,14 @@ later are marked **v1.1**.
 - **v1.1:** S5-B10 (the report page, "See on report"); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1
   with the family; S6-A2 to S6-A6; S6-B1 and S6-B2 (Doctor Mode); S6-B3 to S6-B5 (search, filters, trash); slice 7 as already planned
   ("Not placed by this plan", TL-2).
-- **Not changed here, for the team lead:** (1) the Order table's step 12 fallback for S5-A11 ("take S6-A3 first") now points at a v1.1
-  PR; (2) this scope does not say whether slices 9 and 10 (TRACEABILITY.md: the deletion email and tombstone replay; the release,
-  STORY-089 and STORY-067 AC10) are v1 or v1.1; (3) `docs/PRD.md` still lists every affected requirement under "MVP": REQ-001 (photos
-  and camera scan; its done-when is a paper report), REQ-002, REQ-003, REQ-004 (scan compression), REQ-006 (STORY-010 AC3, 4),
-  REQ-008 ("every value links to its page", STORY-015 AC2, 3), REQ-010, REQ-011, REQ-012, REQ-013, REQ-017, REQ-018, REQ-020, REQ-021,
-  REQ-030 (the cache beyond the emergency card), REQ-031 (the Trash screen); and `docs/stories/TRACEABILITY.md` still shows slices,
-  not releases.
+- **Slices 9 and 10 stay v1** (team lead, 22 Dec 2026): slice 9 (the final deletion email for STORY-088, only if a free sender is
+  verified, OD-012; and the STORY-098 AC8-9 tombstone replay) and slice 10 (the release: signed APK, update check, STORY-089,
+  STORY-067 AC10). The family's production version needs the release, and account deletion is a compliance obligation for a
+  store-ready app.
+- **Order** (team lead, 22 Dec 2026): S5-A11's fallback "take S6-A3 first" is dropped, so slot 1 does not start v1.1 work before
+  S5-A11. The v1.1 PRs keep their order, S6-A1 first.
+- **Release per requirement:** the "Release" column in `docs/PRD.md` (MVP table) and in `docs/stories/TRACEABILITY.md` (per story,
+  naming the criteria that ship in v1.1 where a story is split). Requirement text is unchanged.
 
 - **Track A, documents in:** upload, optimisation, text-layer reading, OCR, parser, suggestions, duplicates, review of values (REQ-001 to REQ-011).
 - **Track B, seeing the data:** trends, health summary, Reports and the document screen, Doctor Mode, the emergency card, search,
@@ -124,7 +125,7 @@ feature branch is cut:
 | 9 | S5-A8 | S5-B5 |
 | 10 | S5-A9 | S5-B6 (needs S5-A1) |
 | 11 | S5-A10 (needs S4-8) | S5-B7 |
-| 12 | S5-A11 (needs S5-A10, S5-B1, S5-B6, S5-B7; if one is not merged, take S6-A3 first) | S5-B8 |
+| 12 | S5-A11 (needs S5-A10, S5-B1, S5-B6, S5-B7) | S5-B8 |
 | 13 | S6-A1 (v1.1) | S5-B9 |
 | 14 | S6-A2 (v1.1) | S5-B10 (v1.1; needs S5-A6, S5-A7, S5-A10) |
 | 15 | S6-A3 (v1.1) | S6-B1 (v1.1) |
