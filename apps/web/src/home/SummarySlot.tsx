@@ -1,4 +1,6 @@
-// S5-0b seam: the Home slot for the values summary. It draws nothing until the PR that owns it (docs/stories/SLICE5_6_PLAN.md, "Home"); that PR fills this file and nothing else on Home.
-export function SummarySlot(_props: Record<string, never> = {}): null {
-  return null;
+import { SummaryRegion } from '../summary/SummaryRegion.tsx';
+
+/** S5-B8 (STORY-028): the Home slot for the values summary, "Out of range" then "Latest results". With no provider mounted it draws nothing (the S5-0b seam). `look` is Calm Home's. */
+export function SummarySlot({ look = 'standard' }: { look?: 'standard' | 'calm' } = {}) {
+  return <SummaryRegion look={look} />;
 }
