@@ -15,9 +15,20 @@ tags:
     id: add-report
 - tapOn:
     id: upload-choose-photos
-- tapOn: "fhr-photo-1.jpg"
-- tapOn: "fhr-photo-2.jpg"
-- tapOn: "fhr-photo-3.jpg"
+# the picker shows the three photos as thumbnails with no name text: select them by position (the first by a long press, which starts the selection in any mode)
+- extendedWaitUntil:
+    visible:
+      id: "com.google.android.documentsui:id/thumbnail"
+    timeout: 15000
+- longPressOn:
+    id: "com.google.android.documentsui:id/thumbnail"
+    index: 0
+- tapOn:
+    id: "com.google.android.documentsui:id/thumbnail"
+    index: 1
+- tapOn:
+    id: "com.google.android.documentsui:id/thumbnail"
+    index: 2
 # the picker's confirm button: its label differs by mode, so a regex of the labels, retried until the app's page list is up
 - retry:
     maxRetries: 3
