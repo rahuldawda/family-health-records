@@ -22,6 +22,8 @@ export interface EngineDeps {
   writeTemp(bytes: Uint8Array): Promise<TempFile>;
   digest(bytes: Uint8Array): Promise<string>;
   timeoutMs?: number;
+  /** Most characters on one page the service may report (default MAX_PAGE_TEXT of the web path, STORY-006 AC9); more is refused as too_large, before any grouping. */
+  maxPageChars?: number;
 }
 export type PrepareResult = { ok: true; bytes: Uint8Array; sha256: string; pageCount: number; keptPages: number[] } | { ok: false; reason: StripReason };
 export interface PrepareOptions { keepPages?: number[]; limits?: Partial<Limits>; signal?: AbortSignal }
@@ -31,32 +33,61 @@ export interface AndroidEngines {
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_MAX_PAGE_CHARS = 200_000; // the web's MAX_PAGE_TEXT (packages/core/src/extraction/upload-job.ts)
+const MAX_TOTAL_CHARS_PER_PAGE_LIMIT = 200; // the strip's page limit (DEFAULT_LIMITS.maxPages): the whole file may hold this many full pages, no more
+const yieldNow = (): Promise<void> => new Promise<void>((r) => setTimeout(r, 0));
 const GAP_IN_CHARACTERS = 2; // a gap wider than this many characters starts a new run (a table column); a normal space does not
 const isControl = (c: string): boolean => c.length === 0 || c.charCodeAt(0) < 0x20 || c === '\u007f';
 
 /** PDFium characters (points, origin bottom-left) to text runs (origin top-left): one run per line segment, ordered top to bottom and then left to right. */
 export function groupPdfiumChars(chars: readonly PdfiumChar[], pageHeight: number): TextItem[] {
-  const usable = chars.filter((ch) => !isControl(ch.c) && ch.right >= ch.left && ch.top >= ch.bottom);
-  // Lines: characters whose baselines are within a third of the character height of the line's first character.
-  const byBaseline = [...usable].sort((a, b) => b.bottom - a.bottom || a.left - b.left);
-  const lines: { bottom: number; chars: PdfiumChar[] }[] = [];
-  for (const ch of byBaseline) {
-    const line = lines.find((l) => Math.abs(l.bottom - ch.bottom) <= Math.max(0.5, (ch.top - ch.bottom) / 3));
-    if (line) line.chars.push(ch); else lines.push({ bottom: ch.bottom, chars: [ch] });
+  // PDFium ends what it reads as one line with a generated CR and LF. Two text objects that touch on one baseline (two tables side by side) are told apart only by that mark, so the characters keep the number of the
+  // segment they are in, and a run never crosses from one segment to another.
+  const usable: (PdfiumChar & { seg: number })[] = []; let seg = 0;
+  for (const ch of chars) {
+    if (ch.c === '\r' || ch.c === '\n') { seg++; continue; }
+    if (!isControl(ch.c) && ch.right >= ch.left && ch.top >= ch.bottom) usable.push({ ...ch, seg });
   }
-  lines.sort((a, b) => b.bottom - a.bottom);
+  // Lines. PDFium's character boxes are the glyphs' own boxes, so a baseline is not one number (a capital, an x-height letter, a hyphen and a descender all start at different heights, and a space is a box with no height).
+  // A line is seeded by the tallest character not yet placed; a character belongs to the first line whose box holds the character's vertical centre, so the whole line is one row, spaces included.
+  const LINE_SLACK = 0.3;
+  const tallestFirst = [...usable].sort((a, b) => (b.top - b.bottom) - (a.top - a.bottom) || b.bottom - a.bottom || a.left - b.left);
+  const lines: { bottom: number; top: number; chars: (PdfiumChar & { seg: number })[] }[] = [];
+  // "the first line whose box holds the centre" in O(n log n) (M-A7-1: a scan of all lines per character was quadratic, 6.6 s for one page of 40,000 characters). A line's box is fixed when it is seeded, so every
+  // box edge and every centre is known up front: the values are ranked (equal numbers get equal ranks, the order is kept, so each comparison gives the answer it gave on the numbers), a line is a range of ranks
+  // that takes its number by "keep the smaller" in a segment tree, and a centre asks for the smallest number over its rank. The smallest number is the first line, as `find` gave.
+  const edges = new Float64Array(tallestFirst.length * 3);
+  tallestFirst.forEach((ch, i) => { edges[3 * i] = ch.bottom - LINE_SLACK; edges[3 * i + 1] = ch.top + LINE_SLACK; edges[3 * i + 2] = (ch.top + ch.bottom) / 2; });
+  const sorted = Float64Array.from(edges).sort();
+  const rankOf = (v: number): number => { let lo = 0; let hi = sorted.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid]! < v) lo = mid + 1; else hi = mid; } return lo; };
+  const size = Math.max(1, sorted.length); const tree = new Float64Array(2 * size).fill(Infinity);
+  const cover = (a: number, b: number, id: number): void => { for (let l = a + size, r = b + size + 1; l < r; l >>= 1, r >>= 1) { if (l & 1) { if (id < tree[l]!) tree[l] = id; l++; } if (r & 1) { r--; if (id < tree[r]!) tree[r] = id; } } };
+  const firstAt = (p: number): number => { let best = Infinity; for (let i = p + size; i >= 1; i >>= 1) if (tree[i]! < best) best = tree[i]!; return best; };
+  tallestFirst.forEach((ch, i) => {
+    const hit = firstAt(rankOf(edges[3 * i + 2]!));
+    if (hit !== Infinity) { lines[hit]!.chars.push(ch); return; }
+    lines.push({ bottom: ch.bottom, top: ch.top, chars: [ch] });
+    cover(rankOf(edges[3 * i]!), rankOf(edges[3 * i + 1]!), lines.length - 1);
+  });
+  lines.sort((a, b) => (b.top + b.bottom) - (a.top + a.bottom));
   const items: TextItem[] = [];
   for (const line of lines) {
+    // The baseline of the line: the middle bottom among its tall characters. A glyph that is only a mark (an asterisk, a hyphen, a dot) has a box that floats above it, and an item made of such marks is put on the baseline,
+    // so that it reads as part of its row (the parser groups items into rows by the bottom of their boxes, as PDF.js gives them).
+    let maxH = -Infinity; for (const k of line.chars) if (k.top - k.bottom > maxH) maxH = k.top - k.bottom;
+    const bottoms = line.chars.filter((k) => k.top - k.bottom >= maxH * 0.5).map((k) => k.bottom).sort((a, b) => a - b);
+    const baseline = bottoms[Math.floor(bottoms.length / 2)] ?? line.bottom;
     const row = [...line.chars].sort((a, b) => a.left - b.left || a.right - b.right);
-    let run: PdfiumChar[] = []; let widthSum = 0;
+    let run: (PdfiumChar & { seg: number })[] = []; let widthSum = 0;
     const flush = (): void => {
       let from = 0; let to = run.length;
       while (from < to && run[from]!.c.trim() === '') from++;
       while (to > from && run[to - 1]!.c.trim() === '') to--;
       if (to > from) {
         const kept = run.slice(from, to);
-        const left = Math.min(...kept.map((k) => k.left)); const right = Math.max(...kept.map((k) => k.right));
-        const bottom = Math.min(...kept.map((k) => k.bottom)); const top = Math.max(...kept.map((k) => k.top));
+        let left = Infinity; let right = -Infinity; let bottom = Infinity; let top = -Infinity;
+        for (const k of kept) { if (k.left < left) left = k.left; if (k.right > right) right = k.right; if (k.bottom < bottom) bottom = k.bottom; if (k.top > top) top = k.top; }
+        if (top - bottom < maxH * 0.5) bottom = Math.min(bottom, baseline);
         items.push({ text: kept.map((k) => k.c).join(''), x: left, y: pageHeight - top, w: right - left, h: top - bottom });
       }
       run = []; widthSum = 0;
@@ -64,7 +95,7 @@ export function groupPdfiumChars(chars: readonly PdfiumChar[], pageHeight: numbe
     for (const ch of row) {
       if (run.length > 0) {
         const prev = run[run.length - 1]!; const typical = widthSum / run.length;
-        if (ch.left - prev.right > GAP_IN_CHARACTERS * typical) flush();
+        if (ch.left - prev.right > GAP_IN_CHARACTERS * typical || ch.seg !== prev.seg) flush();
       }
       run.push(ch); widthSum += ch.right - ch.left;
     }
@@ -89,16 +120,31 @@ const pageText = (p: ServicePage): string => p.chars.map((c) => c.c).join('').re
 
 export function createAndroidEngines(deps: EngineDeps): AndroidEngines {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const maxPageChars = deps.maxPageChars ?? DEFAULT_MAX_PAGE_CHARS;
   /** The service looks at a temporary copy of `bytes`, which is removed whatever happens. */
   async function ask(bytes: Uint8Array): Promise<ServiceResult> {
     const temp = await deps.writeTemp(bytes);
-    try { return await withTimeout(deps.service.inspect(temp.path), timeoutMs, () => deps.service.stop()); }
+    try {
+      const r = await withTimeout(deps.service.inspect(temp.path), timeoutMs, () => deps.service.stop());
+      // the limits are checked before the work (STORY-006 AC9): a page with more characters than the web accepts, or a file with more in all than the page limit allows, is refused as too_large ('oom' is the engine code for it)
+      let total = 0;
+      for (const p of r.pages) { total += p.chars.length; if (p.chars.length > maxPageChars || total > maxPageChars * MAX_TOTAL_CHARS_PER_PAGE_LIMIT) throw { code: 'oom' }; }
+      return r;
+    }
     finally { await temp.remove().catch(() => undefined); }
   }
   return {
     async positioned(path) {
+      const started = Date.now();
       const r = await ask(await deps.readFile(path));
-      return r.pages.map((p) => ({ page: p.page, width: p.width, height: p.height, items: groupPdfiumChars(p.chars, p.height) }));
+      const out: PositionedText[] = [];
+      for (const p of r.pages) {
+        // one page at a time, handing the event loop back between pages so the screen stays alive, and the same time limit as the service call over the whole of it
+        if (Date.now() - started >= timeoutMs) throw { code: 'timeout' };
+        out.push({ page: p.page, width: p.width, height: p.height, items: groupPdfiumChars(p.chars, p.height) });
+        await yieldNow();
+      }
+      return out;
     },
     async prepare(path, opts = {}) {
       let source: Uint8Array;

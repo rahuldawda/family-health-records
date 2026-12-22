@@ -1,0 +1,15 @@
+# S5-A7 add a report on Android (STORY-001, 006, 007)
+packages/core/test/STORY-001.photo-document.test.ts
+apps/mobile/test/STORY-001.intake.test.ts
+apps/mobile/test/STORY-001.picker.test.ts
+apps/mobile/test/STORY-006.upload-screens.test.tsx
+apps/mobile/test/STORY-006.page-image.test.tsx
+apps/mobile/test/helpers/upload-rn.tsx
+packages/i18n/test/STORY-001.upload-android-keys.test.ts
+e2e/mobile/STORY-001-upload-file.yaml
+e2e/mobile/STORY-001-upload-photos.yaml
+e2e/mobile/STORY-001-upload-viewer.yaml
+e2e/mobile/STORY-006-optimise.yaml
+e2e/mobile/STORY-007-page-removal.yaml
+e2e/mobile/STORY-001-upload.sh
+e2e/mobile/STORY-001-upload-device-checks.sh

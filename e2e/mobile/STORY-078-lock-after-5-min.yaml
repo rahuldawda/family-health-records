@@ -12,6 +12,11 @@ tags:
 - openLink: "fhr-e2e://identity?name=sister"
 - tapOn:
     id: signin-google
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: settings-open
 - tapOn:

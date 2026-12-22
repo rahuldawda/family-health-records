@@ -832,7 +832,7 @@ jobs:
     # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots, the 5-minute lock flow (about
     # 10 min) and the six slice 3 flows (about 18 min). A PR with the label full-android runs the same flows (x86_64 only): about 50 min
     # estimated from run 50599074402, so it gets the same 75 min limit as the other runs. Unlabelled PRs keep 30.
-    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 45 || 75 }}
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 60 || 75 }}
     permissions:
       contents: read
     env:
@@ -943,11 +943,25 @@ jobs:
         timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/wait-for-auth.sh
+      # S5-A7: the S3 stand-in (same action and script as web-e2e). Adding a report PUTs to the signed URL the functions make from its endpoint, so without it the save fails. The test build
+      # may use plain HTTP to its address (E2E_STORAGE_HOST, read by plugins/with-e2e-network.ts at prebuild). UNVERIFIED: that the emulator can open a connection to the Docker gateway address.
+      - if: needs.changes.outputs.android != 'false'
+        uses: ./.github/actions/minio-image
+      - name: Start MinIO (S3 stand-in for R2 and B2)
+        timeout-minutes: 3
+        if: needs.changes.outputs.android != 'false'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
+          cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "E2E_STORAGE_HOST=${gateway}" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
         timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+          MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
         run: |
           set -euo pipefail
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
@@ -958,6 +972,7 @@ jobs:
           set -euo pipefail
           {
             echo "EXPO_PUBLIC_E2E_STANDIN=1"
+            echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
             echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
           } >> "${GITHUB_ENV}"
@@ -1113,7 +1128,8 @@ jobs:
         if: needs.changes.outputs.android != 'false'
         # 15 min covers the PR set (smoke, slice 2, the two STORY-100 flows). With RUN_NIGHTLY the six slice 3 flows and the 10.5-min lock
         # flow add about 22 min (PR #13 run 50616944869 ran out at 15 with only the lock flow left), so the nightly set gets 45.
-        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 45 || (env.DESIGN_SCREENS == '1' && 35 || 28) }}
+        # #94 (S5-A7) adds the add-a-report flows, MinIO, the androidTest step and the canary flow; an earlier run hit the 40-minute flows limit, so the PR job gets 60 and the flows 45 or 40 (not 45 and 35 or 28).
+        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 45 || (env.DESIGN_SCREENS == '1' && 45 || 40) }}
         env:
           # The emulator reaches the host as 10.0.2.2; the harness (run-maestro.sh) talks to the stand-in and the database on the host.
           INVITE_ORIGIN: http://10.0.2.2:4173
