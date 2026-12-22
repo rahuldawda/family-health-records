@@ -1,5 +1,8 @@
 # Web flow: trends (larger charts)
 
+Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
+light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
+
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/trends.md` (TR-1 to TR-4; copy and keys `m.trends.*` unchanged; the app never says whether a trend is good or bad). Chart tokens: `docs/design/tokens.md` section 4 (series colours, line patterns, band, markers) and section 3 (status). Web-wide rules: `docs/design/web/calm-mode.md`. Web-only strings: `w.trends.*`.
 Stories: STORY-026 (AC-6 web: confirmed, unverified and out-of-range points visibly distinct, legend in words), STORY-027 (AC-2 web), STORY-084, STORY-015, STORY-074, STORY-094, STORY-017, STORY-090, STORY-028.

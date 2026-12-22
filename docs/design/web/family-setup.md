@@ -1,5 +1,8 @@
 # Web flow: family setup (your details, people, roles, leaving)
 
+Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
+light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
+
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0; updated for slice 3 on 20 Dec 2026 (FS-1, FS-2, FS-4, FS-6). Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/family-setup.md` (FS-1 to FS-9; copy and keys `m.family.*` unchanged). Names: `docs/design/NAVIGATION.md`. Web-wide rules: `docs/design/web/calm-mode.md`. Web-only strings: `w.family.*`.
 Stories: STORY-056, STORY-064 (AC-4 and AC-6 have web tests; AC-5 capacity), STORY-065, STORY-062, STORY-068 (AC-10 web), STORY-069, STORY-092, STORY-100, STORY-101, STORY-058 to STORY-061.
