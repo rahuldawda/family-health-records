@@ -1,18 +1,15 @@
 // STORY-014 AC-8 and AC-2 (S5-A11): what a typed change (VR-3) or a typed row (VR-4) must satisfy before it is sent, and the exact body each answer sends. Plan: docs/testing/s5/S5-A11.md ("STORY-014 AC-4 and AC-8");
 // writes: docs/design/contracts/S5-A11.md section 8; columns the server grants: backend/supabase/migrations/20261222050000_slice5_edit_confirm.sql. Security: docs/security/S5-A11-plan.md section 3 (SEC-A11-04).
-// Module under test (proposed by the qa-lead; tell the qa-lead before renaming): packages/core/src/review/answer.ts
-//   unitsFor(markerCode: string): string[]                         the units the dictionary lists for the marker (the choices of the unit control), in the dictionary's spelling
-//   validateChange({ markerCode, value, unit }): { ok: true; value_normalised: number; unit_normalised: string; unit: string } | { ok: false; messageKey: 'review.change.number' | 'review.change.unitMismatch' }
-//     `unit` in the ok answer is the unit as the dictionary spells it (parseUnit). A refusal carries a message KEY only: no text, no value, no marker name.
-//   answerPatch(kind, input): the body of the one PATCH an answer sends (columns only; the id is in the URL)
-//     'matches'    -> { verification_status: 'confirmed' }
-//     'notResult'  -> { verification_status: 'rejected' }
-//     'change'     input { markerCode, value, unit }                   -> { value_original, unit_original, value_normalised, unit_normalised, verification_status: 'confirmed' }
-//     'unreadable' input { markerCode, value, unit } (marker chosen)   -> the same as 'change' plus marker_code
-//   It throws (a fixed message, no value in it) if the input is not valid: the screens call validateChange first.
+// Module under test: packages/core/src/review/answer.ts (exported through packages/core/src/review/index.ts)
+//   allowedUnits(markerCode): string[]                              the units the dictionary lists for the marker, in its spelling; [] for an unknown test
+//   validateChange({ markerCode, value, unit }): { ok: true; value: string; unit: string } | { ok: false; messageKey: 'review.change.number' | 'review.change.unitMismatch' | 'review.change.test' }
+//     `unit` in the ok answer is the unit as the dictionary spells it. A refusal carries a message KEY only: no text, no value, no marker name. The number is checked first, then the test, then the unit.
+//   answerPatch(kind, fields): the body of the one PATCH an answer sends (columns only; the id is in the URL); null when a change cannot be built (the screens call validateChange first)
+//     'matches' -> { verification_status: 'confirmed' }; 'notResult' -> { verification_status: 'rejected' };
+//     'change' { markerCode, value, unit } -> { value_original, unit_original, value_normalised, unit_normalised, verification_status: 'confirmed' }; 'unreadable' -> the same plus marker_code
 import { describe, expect, it } from 'vitest';
 import { getMarker, markerCodes, normaliseValue } from '../src/index.ts';
-import { answerPatch, unitsFor, validateChange } from '../src/review/answer.ts';
+import { allowedUnits, answerPatch, validateChange } from '../src/review/index.ts';
 
 const LDL = 'LDL_C';
 const KEYS = (o: object) => Object.keys(o).sort();
@@ -27,15 +24,15 @@ describe('STORY-014 AC-8 a unit that does not fit the test is refused with a mes
   });
   it('STORY-014 AC-8 a unit spelled with a different case, with spaces or with the micro sign folds as the dictionary does, and the answer carries the dictionary spelling', () => {
     const a = validateChange({ markerCode: LDL, value: '142', unit: 'MG/DL' });
-    expect(a).toMatchObject({ ok: true, unit: 'mg/dL', unit_normalised: 'mg/dL' });
-    expect(validateChange({ markerCode: LDL, value: '3.7', unit: 'mmol / l' })).toMatchObject({ ok: true, unit: 'mmol/L' });
+    expect(a).toEqual({ ok: true, value: '142', unit: 'mg/dL' });
+    expect(validateChange({ markerCode: LDL, value: '3.7', unit: 'mmol / l' })).toEqual({ ok: true, value: '3.7', unit: 'mmol/L' });
     // creatinine lists both the ASCII and the micro-sign spelling of micromoles per litre
     expect(validateChange({ markerCode: 'CREAT', value: '80', unit: '\u03bcmol/L' }).ok).toBe(true);
     expect(validateChange({ markerCode: 'CREAT', value: '80', unit: 'umol/L' }).ok).toBe(true);
   });
   it('STORY-014 AC-8 every unit the control offers for every marker is accepted for that marker, and none of those units is accepted for a marker that does not list it', () => {
     for (const code of markerCodes()) {
-      const units = unitsFor(code);
+      const units = allowedUnits(code);
       const listed = (getMarker(code) as unknown as { accepted_units: Array<{ unit: string }> }).accepted_units.map((u) => u.unit);
       expect(units, code).toEqual(listed);
       expect(units.length, code).toBeGreaterThan(0);
@@ -56,24 +53,27 @@ describe('STORY-014 AC-8 a unit that does not fit the test is refused with a mes
     expect((r as { messageKey: string }).messageKey).toMatch(/^review\.change\.[a-zA-Z]+$/);
   });
   it('STORY-014 AC-8 VR-4 (the marker is chosen by the person): the allowed units follow the chosen marker; changing the marker after a unit was chosen re-validates', () => {
-    expect(unitsFor('HBA1C')).toContain('%');
-    expect(unitsFor(LDL)).not.toContain('%');
+    expect(allowedUnits('HBA1C')).toContain('%');
+    expect(allowedUnits(LDL)).not.toContain('%');
     expect(validateChange({ markerCode: 'HBA1C', value: '6.1', unit: '%' }).ok).toBe(true);
     // the person picked % for HbA1c, then changed the test to LDL: the same unit now fails
     expect(validateChange({ markerCode: LDL, value: '6.1', unit: '%' })).toEqual({ ok: false, messageKey: 'review.change.unitMismatch' });
-    expect(unitsFor('NOT_A_MARKER')).toEqual([]);
+    expect(allowedUnits('NOT_A_MARKER')).toEqual([]);
     expect(validateChange({ markerCode: 'NOT_A_MARKER', value: '5', unit: 'mg/dL' }).ok).toBe(false);
+    expect(validateChange({ markerCode: null, value: '5', unit: 'mg/dL' })).toEqual({ ok: false, messageKey: 'review.change.test' });
   });
 });
 
 describe('STORY-014 AC-2 the typed value is a plain number, normalised from the dictionary', () => {
-  it("STORY-014 AC-2 '182' is accepted and normalised exactly as the extraction would (value_normalised and unit_normalised from normaliseValue, nothing typed here)", () => {
-    const want = normaliseValue({ markerCode: LDL, value: '182', unit: 'mg/dL' });
-    expect(validateChange({ markerCode: LDL, value: '182', unit: 'mg/dL' })).toEqual({ ok: true, value_normalised: want.value_normalised, unit_normalised: want.unit_normalised, unit: 'mg/dL' });
-    const mmol = normaliseValue({ markerCode: LDL, value: '4.7', unit: 'mmol/L' });
-    const r = validateChange({ markerCode: LDL, value: '4.7', unit: 'mmol/L' });
-    expect(r).toMatchObject({ ok: true, value_normalised: mmol.value_normalised, unit_normalised: mmol.unit_normalised });
-    expect(mmol.unit_normalised).toBe('mg/dL');
+  it("STORY-014 AC-2 '182' is accepted as typed, and the body normalises it exactly as the extraction would (value_normalised and unit_normalised from normaliseValue, nothing typed here)", () => {
+    expect(validateChange({ markerCode: LDL, value: '182', unit: 'mg/dL' })).toEqual({ ok: true, value: '182', unit: 'mg/dL' });
+    for (const [value, unit] of [['182', 'mg/dL'], ['4.7', 'mmol/L']] as const) {
+      const want = normaliseValue({ markerCode: LDL, value, unit });
+      const body = answerPatch('change', { markerCode: LDL, value, unit })!;
+      expect(body.unit_normalised).toBe(want.unit_normalised);
+      expect(body.value_normalised).toBeCloseTo(want.value_normalised as number, 9);
+    }
+    expect(answerPatch('change', { markerCode: LDL, value: '4.7', unit: 'mmol/L' })!.unit_normalised).toBe('mg/dL');
   });
   it("STORY-014 AC-2 '1,82', '182 ', ' 182', 'abc', '', '1e999', '1e3', '--1', '1.2.3' are refused with review.change.number", () => {
     for (const value of ['1,82', '182 ', ' 182', 'abc', '', '   ', '1e999', '1e3', '--1', '1.2.3', 'NaN', 'Infinity', '12a', '\u0661\u0662']) {
@@ -99,7 +99,7 @@ describe('STORY-014 AC-2 the typed value is a plain number, normalised from the 
 describe('STORY-014 AC-2 and SEC-A11-04 each answer sends exactly its columns', () => {
   const change = { markerCode: LDL, value: '182', unit: 'mg/dL' };
   it("STORY-014 AC-2 answerPatch('change') has exactly value_original, unit_original, value_normalised, unit_normalised and verification_status 'confirmed'", () => {
-    const p = answerPatch('change', change);
+    const p = answerPatch('change', change)!;
     const n = normaliseValue({ markerCode: LDL, value: '182', unit: 'mg/dL' });
     expect(p).toEqual({ value_original: '182', unit_original: 'mg/dL', value_normalised: n.value_normalised, unit_normalised: n.unit_normalised, verification_status: 'confirmed' });
     expect(KEYS(p)).toEqual(['unit_normalised', 'unit_original', 'value_normalised', 'value_original', 'verification_status']);
@@ -112,25 +112,24 @@ describe('STORY-014 AC-2 and SEC-A11-04 each answer sends exactly its columns', 
   });
   it("STORY-014 AC-2 never raw_text, origin, confidence, bbox, page_no, verified_by, verified_at, ref_*, document_id, profile_id, source_deleted or flag in any body", () => {
     const banned = ['raw_text', 'origin', 'confidence', 'bbox', 'page_no', 'verified_by', 'verified_at', 'ref_low', 'ref_high', 'ref_range_text', 'document_id', 'profile_id', 'source_deleted', 'flag', 'taken_on', 'source_summary', 'id'];
-    const bodies = [answerPatch('matches'), answerPatch('notResult'), answerPatch('change', change), answerPatch('unreadable', { markerCode: LDL, value: '142', unit: 'mg/dL' })];
+    const bodies = [answerPatch('matches'), answerPatch('notResult'), answerPatch('change', change)!, answerPatch('unreadable', { markerCode: LDL, value: '142', unit: 'mg/dL' })!];
     for (const b of bodies) for (const k of banned) expect(Object.keys(b), k).not.toContain(k);
   });
   it("STORY-014 AC-2 answerPatch('unreadable') is the change body plus marker_code; STORY-014 AC-2 'matches' has verification_status only; STORY-014 AC-3 'notResult' has 'rejected' only and no value columns", () => {
-    const u = answerPatch('unreadable', { markerCode: 'HBA1C', value: '6.1', unit: '%' });
+    const u = answerPatch('unreadable', { markerCode: 'HBA1C', value: '6.1', unit: '%' })!;
     expect(KEYS(u)).toEqual(['marker_code', 'unit_normalised', 'unit_original', 'value_normalised', 'value_original', 'verification_status']);
     expect(u).toMatchObject({ marker_code: 'HBA1C', verification_status: 'confirmed', value_original: '6.1', unit_original: '%' });
     expect(answerPatch('matches')).toEqual({ verification_status: 'confirmed' });
     expect(answerPatch('notResult')).toEqual({ verification_status: 'rejected' });
   });
   it("STORY-014 AC-2 no answer ever sends 'pending' or 'auto_accepted' (the server refuses a move back, so no client may try)", () => {
-    const all = [answerPatch('matches'), answerPatch('notResult'), answerPatch('change', change), answerPatch('unreadable', change)];
+    const all = [answerPatch('matches'), answerPatch('notResult'), answerPatch('change', change)!, answerPatch('unreadable', change)!];
     for (const b of all) expect(['confirmed', 'rejected']).toContain((b as { verification_status: string }).verification_status);
   });
-  it('STORY-014 AC-8 answerPatch refuses an invalid change with a fixed message that holds no value, and sends nothing to build', () => {
-    let msg = '';
-    try { answerPatch('change', { markerCode: LDL, value: '987.65', unit: 'kg' }); } catch (e) { msg = (e as Error).message; }
-    expect(msg).not.toBe('');
-    expect(msg).not.toMatch(/987|kg|LDL/i);
-    expect(() => answerPatch('unreadable', { markerCode: '', value: '5', unit: 'mg/dL' })).toThrow();
+  it('STORY-014 AC-8 answerPatch builds nothing for an invalid change or a missing test (null, not a body with a half value)', () => {
+    expect(answerPatch('change', { markerCode: LDL, value: '987.65', unit: 'kg' })).toBeNull();
+    expect(answerPatch('change', { markerCode: LDL, value: 'abc', unit: 'mg/dL' })).toBeNull();
+    expect(answerPatch('unreadable', { markerCode: '', value: '5', unit: 'mg/dL' })).toBeNull();
+    expect(answerPatch('unreadable', { markerCode: 'NOT_A_MARKER', value: '5', unit: 'mg/dL' })).toBeNull();
   });
 });

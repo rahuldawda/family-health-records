@@ -1,14 +1,16 @@
 // STORY-014 AC-4 (S5-A11): the picture of "Values to check" is the row of the paper plus a margin, kept inside the page. Plan: docs/testing/s5/S5-A11.md ("STORY-014 AC-4 and AC-8"). Security: docs/security/S5-A11-plan.md SEC-A11-01.
 // Module under test (proposed by the qa-lead; tell the qa-lead before renaming): packages/core/src/extraction/crop.ts
-//   cropBox(row: Box, page: { width: number; height: number }, margin?: number): Box | null
-//   CROP_MARGIN: number      the one configured margin, in the same units as the box (points); `cropBox(row, page)` uses it
+//   cropBox(row: Box, page: { width: number; height: number }, margin?: number): Box | null      `margin` is in the page's units; with none given the configured CROP_MARGIN (a fraction of the page's shorter side) is used
+//   CROP_MARGIN: number      the one configured margin, a fraction of the shorter side of the page (packages/core/src/review/review-config.json `cropMargin`)
+//   boxFromStored(bbox): Box | null     the stored `lab_values.bbox` (x, y, width, height as fractions of the page) as a corner box [x0, y0, x1, y1]; null if it is not four fractions that fit the page
+//   cropView(bbox): { crop: {x,y,w,h}, row: {x,y,w,h} } | null    the crop in page fractions and the row inside the crop in crop fractions (the highlight); null when no crop can be cut
 //   Box is [x0, y0, x1, y1] in page points, origin top-left, as `parse.ts` writes it. `null` means "no crop can be cut" (a box that is not four finite numbers, zero size, reversed, outside the page, or a page with no size):
 //   the screen then shows `review-crop-failed` and answers stay allowed. Pure: numbers in, numbers out.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Box } from '../src/extraction/parse.ts';
-import { CROP_MARGIN, cropBox } from '../src/extraction/crop.ts';
+import { CROP_MARGIN, boxFromStored, cropBox, cropView } from '../src/extraction/crop.ts';
 
 const PAGE = { width: 595, height: 842 };
 const inside = (c: Box, p = PAGE) => c[0] >= 0 && c[1] >= 0 && c[2] <= p.width && c[3] <= p.height && c[2] > c[0] && c[3] > c[1];
@@ -23,12 +25,49 @@ describe('STORY-014 AC-4 the crop is the row plus the margin', () => {
     expect(cropBox(row, PAGE, 25)).toEqual([75, 275, 425, 345]);
     expect(cropBox(row, PAGE, 0)).toEqual(row);
   });
-  it('STORY-014 AC-4 with no margin given the configured constant is used, and the constant is a positive finite number', () => {
-    expect(Number.isFinite(CROP_MARGIN) && CROP_MARGIN > 0).toBe(true);
+  it('STORY-014 AC-4 with no margin given the configured fraction of the shorter page side is used, and the constant is a positive fraction', () => {
+    expect(Number.isFinite(CROP_MARGIN) && CROP_MARGIN > 0 && CROP_MARGIN < 0.25).toBe(true);
     const row: Box = [100, 300, 400, 320];
-    expect(cropBox(row, PAGE)).toEqual(cropBox(row, PAGE, CROP_MARGIN));
-    const c = cropBox(row, PAGE)!;
-    expect(c).toEqual([100 - CROP_MARGIN, 300 - CROP_MARGIN, 400 + CROP_MARGIN, 320 + CROP_MARGIN]);
+    expect(cropBox(row, PAGE)).toEqual(cropBox(row, PAGE, CROP_MARGIN * Math.min(PAGE.width, PAGE.height)));
+    const m = CROP_MARGIN * Math.min(PAGE.width, PAGE.height);
+    expect(cropBox(row, PAGE)).toEqual([100 - m, 300 - m, 400 + m, 320 + m]);
+    // a wider page does not change the margin (the shorter side rules)
+    expect(cropBox(row, { width: 595, height: 5000 })).toEqual(cropBox(row, PAGE, m));
+  });
+});
+
+describe('STORY-014 AC-4 the stored box and the picture the screens draw', () => {
+  it('STORY-014 AC-4 the stored box is x, y, width, height as fractions: boxFromStored gives the corners', () => {
+    expect(boxFromStored([0.1, 0.5, 0.8, 0.03])).toEqual([0.1, 0.5, expect.closeTo(0.9, 9), expect.closeTo(0.53, 9)]);
+    expect(boxFromStored([0, 0, 1, 1])).toEqual([0, 0, 1, 1]);
+  });
+  it('STORY-014 AC-4 a stored box that is not four fractions inside the page is no box: no crop is cut, review-crop-failed shows and answers stay allowed', () => {
+    for (const bad of [null, undefined, [], [0.1, 0.5, 0.8], [0.1, 0.5, 0.8, 0.03, 0.1], [-0.1, 0.5, 0.8, 0.03], [0.1, 0.5, 0, 0.03], [0.1, 0.5, 0.8, -0.03], [0.5, 0.5, 0.8, 0.03], [0.1, 0.99, 0.8, 0.05], [Number.NaN, 0.5, 0.8, 0.03], ['a', 'b', 'c', 'd'] as unknown as number[]]) {
+      expect(boxFromStored(bad as number[] | null | undefined), JSON.stringify(bad)).toBeNull();
+      expect(cropView(bad as number[] | null | undefined), JSON.stringify(bad)).toBeNull();
+    }
+  });
+  it('STORY-014 AC-4 cropView: the crop holds the whole row plus the margin inside the page, and the highlight is the row measured inside the crop', () => {
+    const v = cropView([0.1, 0.5, 0.8, 0.03])!;
+    expect(v).not.toBeNull();
+    const m = CROP_MARGIN;
+    expect(v.crop.x).toBeCloseTo(0.1 - m, 9); expect(v.crop.y).toBeCloseTo(0.5 - m, 9);
+    expect(v.crop.w).toBeCloseTo(0.8 + 2 * m, 9); expect(v.crop.h).toBeCloseTo(0.03 + 2 * m, 9);
+    expect(v.crop.x + v.crop.w).toBeLessThanOrEqual(1 + 1e-9); expect(v.crop.y + v.crop.h).toBeLessThanOrEqual(1 + 1e-9);
+    // the row inside the crop, rebuilt in page fractions, is the stored row
+    expect(v.crop.x + v.row.x * v.crop.w).toBeCloseTo(0.1, 9); expect(v.crop.y + v.row.y * v.crop.h).toBeCloseTo(0.5, 9);
+    expect(v.row.w * v.crop.w).toBeCloseTo(0.8, 9); expect(v.row.h * v.crop.h).toBeCloseTo(0.03, 9);
+    for (const f of [v.row.x, v.row.y, v.row.w, v.row.h, v.crop.w, v.crop.h]) expect(f).toBeGreaterThan(0);
+  });
+  it('STORY-014 AC-4 cropView at the page edges: the crop is clamped and the row is still inside it', () => {
+    for (const bbox of [[0, 0, 0.5, 0.02], [0.5, 0.98, 0.5, 0.02], [0, 0.99, 1, 0.01], [0.99, 0, 0.01, 1]]) {
+      const v = cropView(bbox)!;
+      expect(v, JSON.stringify(bbox)).not.toBeNull();
+      expect(v.crop.x).toBeGreaterThanOrEqual(0); expect(v.crop.y).toBeGreaterThanOrEqual(0);
+      expect(v.crop.x + v.crop.w).toBeLessThanOrEqual(1 + 1e-9); expect(v.crop.y + v.crop.h).toBeLessThanOrEqual(1 + 1e-9);
+      for (const k of ['x', 'y'] as const) expect(v.row[k]).toBeGreaterThanOrEqual(-1e-9);
+      expect(v.row.x + v.row.w).toBeLessThanOrEqual(1 + 1e-9); expect(v.row.y + v.row.h).toBeLessThanOrEqual(1 + 1e-9);
+    }
   });
 });
 
@@ -134,10 +173,10 @@ describe('SEC-A11-01 crop.ts is pure: numbers in, a rectangle out', () => {
     expect(touched).not.toHaveBeenCalled();
     expect((fetch as unknown as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
   });
-  it('SEC-A11-01 the source imports no network, storage, timer, canvas or logger module (type imports from parse.ts only)', () => {
+  it('SEC-A11-01 the source imports no network, storage, timer, canvas or logger module (the Box type and the review configuration only)', () => {
     const src = readFileSync(resolve(import.meta.dirname, '../src/extraction/crop.ts'), 'utf8');
     const imports = [...src.matchAll(/^\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]);
-    for (const i of imports) expect(i, `import ${i}`).toMatch(/^\.\/(parse|crop-config)\.(ts|json)$/);
+    for (const i of imports) expect(i, `import ${i}`).toMatch(/^(\.\/parse\.ts|\.\.\/review\/review-config\.json)$/);
     expect(src).not.toMatch(/\b(fetch|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|setTimeout|setInterval|document\.|OffscreenCanvas|console\.|logger)\b/);
   });
 });
@@ -156,9 +195,10 @@ describe('STORY-014 AC-4 the margin is written once, in the configuration', () =
       expect([...src.matchAll(/\bmargin\w*\s*[:=]\s*\d/gi)], `${f} types a margin`).toHaveLength(0);
     }
   });
-  it('STORY-014 AC-4 crop.ts writes the margin once: CROP_MARGIN is exported and is the only place a margin number is typed', () => {
+  it('STORY-014 AC-4 crop.ts writes the margin once: CROP_MARGIN is exported and read from the review configuration, never typed in the function', () => {
     const src = readFileSync(resolve(root, 'packages/core/src/extraction/crop.ts'), 'utf8');
     expect(src).toMatch(/export\s+const\s+CROP_MARGIN\b/);
+    expect(src).toMatch(/review-config\.json/);
     expect([...src.matchAll(/\bmargin\w*\s*[:=]\s*\d/gi)].length, 'a default parameter value or a second constant').toBe(0);
   });
 });
