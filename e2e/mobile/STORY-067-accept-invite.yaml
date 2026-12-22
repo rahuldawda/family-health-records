@@ -10,6 +10,11 @@ tags:
 ---
 - launchApp:
     clearState: true
+# the app has booted when the sign-in screen is drawn; a link that arrives during boot is lost
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
 # a used link: one generic screen, nothing created
 - openLink: ${USED_INVITE_LINK}
 # body text may be below the fold on the CI emulator (320x640, Calm sizes): scroll to it first
