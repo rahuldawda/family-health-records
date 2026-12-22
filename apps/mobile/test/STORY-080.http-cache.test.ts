@@ -1,7 +1,8 @@
 // STORY-080 (sign-out wipes what the phone keeps) for React Native's OkHttp disk cache (security finding, 22 Dec 2026): RN 0.88.2's networking keeps a 10 MB cache in <cacheDir>/http-cache
 // (OkHttpClientProvider.kt:61-77) and OkHttp 4.9.2 stores any 200 GET without `no-store`, so PostgREST reads and signed-download bodies sat there as plain files, and nothing wiped them.
 // The native pieces run on a device and in the module's JVM test (HttpCachePurgeTest.kt); here: the JS call, where the app makes it, and what the native source does and does not do.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { purgeHttpCache } from '../modules/fhr-http-cache/index.ts';
 
@@ -50,5 +51,26 @@ describe('STORY-080 the OkHttp disk cache', () => {
     const sh = read('../../../scripts/ci/run-maestro.sh');
     expect(sh).toContain('assert_no_http_cache');
     expect(sh).toMatch(/assert_no_http_cache "after the STORY-080 sign-out wipe"/);
+  });
+
+  it('STORY-080 the harness check has a positive control (a probe file must be listed) and covers Fresco\'s image caches', () => {
+    const fn = /assert_no_http_cache\(\) \{[\s\S]*?\n\}/.exec(read('../../../scripts/ci/run-maestro.sh'))?.[0] ?? '';
+    expect(fn).toContain('.fhr-probe-');
+    expect(fn).toMatch(/grep -qF "\$\{probe\}"/);
+    expect(fn).toContain('rm -f "${probe}"');
+    expect(fn).toContain('image_cache'); expect(fn).toContain('image_manager_disk_cache'); expect(fn).toContain('http-cache');
+  });
+
+  it('STORY-080 no source in apps/mobile/src or app/ shows a remote image or downloads a file with expo-file-system (so Fresco\'s image caches stay empty and nothing is saved to cache/)', () => {
+    const files: string[] = [];
+    const walk = (dir: string) => { for (const n of readdirSync(dir)) { const f = join(dir, n); if (statSync(f).isDirectory()) walk(f); else if (/\.(ts|tsx)$/.test(n) && !n.endsWith('.generated.ts')) files.push(f); } };
+    walk(new URL('../src', import.meta.url).pathname); walk(new URL('../app', import.meta.url).pathname);
+    expect(files.length).toBeGreaterThan(20);
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/<(Image|ImageBackground)\b|from 'expo-image'|require\('expo-image'\)/);
+      expect(src, f).not.toMatch(/uri\s*:\s*['"`]https?:/);
+      expect(src, f).not.toMatch(/\bdownloadAsync\b|\bdownloadFileAsync\b|\bcreateDownloadResumable\b/);
+    }
   });
 });
