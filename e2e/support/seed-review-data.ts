@@ -132,10 +132,12 @@ export async function seedReviewData(db: Db, o: { identity: string; verifier: st
 export interface Fx22Value { marker_code: string; value_text: string; value: number; unit: string; ref_range_text: string | null; ref_low: number | null; ref_high: number | null; flag: string | null }
 export const fx22Values = (): Fx22Value[] => (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../fixtures/reports/fx22-digital-pdf-text-layer/expected.json'), 'utf8')) as { values: Fx22Value[] }).values.slice(0, 12);
 export const CONFIDENT = 10;
-/** Routes each value as the upload would, with the SHIPPED floors (O1): the first ten are confident (confidence 1), the last two doubtful (confidence 0). Throws if the digital floor is not set (nothing could be auto-accepted: AC-8 cannot be proved). */
+/** Which of the twelve are doubtful (confidence 0): NEUT_PCT and LYMPH_PCT, by position in the fixture's own list. LDL_C stays confident, so its trend has the point. */
+const DOUBTFUL = new Set([6, 7]);
+/** Routes each value as the upload would, with the SHIPPED floors (O1): ten are confident (confidence 1), two doubtful (confidence 0: positions 6 and 7, NEUT_PCT and LYMPH_PCT). Throws if the digital floor is not set (nothing could be auto-accepted: AC-8 cannot be proved). */
 export function routedFx22(): Array<{ v: Fx22Value; status: 'auto_accepted' | 'pending' }> {
   if (shippedThresholds.autoAccept.digital === null) throw new Error('STORY-013 AC-8 needs the O1 floor for digital reports in packages/core/src/extraction/thresholds.json (it is still unset)');
-  return fx22Values().map((v, i) => ({ v, status: routeValue({ origin: 'parser', source: 'digital', confidence: i < CONFIDENT ? 1 : 0, marker_code: v.marker_code, unit_recognised: true, plausible: true }, shippedThresholds).verification_status }));
+  return fx22Values().map((v, i) => ({ v, status: routeValue({ origin: 'parser', source: 'digital', confidence: DOUBTFUL.has(i) ? 0 : 1, marker_code: v.marker_code, unit_recognised: true, plausible: true }, shippedThresholds).verification_status }));
 }
 export async function seedRouting(db: Db, o: { identity: string; profile: string }): Promise<{ docId: string; ids: Record<string, string>; waiting: number; accepted: number }> {
   const routed = routedFx22();
