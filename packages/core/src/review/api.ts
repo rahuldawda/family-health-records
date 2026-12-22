@@ -77,7 +77,7 @@ export function createReviewApi(o: BackendOptions) {
     /** The Home card's two numbers: values waiting and values checked, of live reports only. Ids and statuses only; the request names the person and the statuses, nothing else. */
     async counts(token: string, profileId: string): Promise<CountsResult> {
       if (!UUID.test(profileId)) return { ok: false, code: 'failed' };
-      const rows = await get(token, `lab_values?select=id,document_id,verification_status&profile_id=eq.${profileId}&verification_status=in.(pending,confirmed,rejected)&document_id=not.is.null&order=id`);
+      const rows = await get(token, `lab_values?select=id,document_id,verification_status&profile_id=eq.${profileId}&verification_status=in.(pending,confirmed,rejected,auto_accepted)&document_id=not.is.null&order=id`);
       if (typeof rows === 'string') return { ok: false, code: rows };
       const ids = [...new Set(rows.map((r) => r.document_id).filter((d): d is string => typeof d === 'string' && UUID.test(d)))].slice(0, MAX_DOCS);
       if (ids.length === 0) return { ok: true, waiting: 0, checked: 0 };
