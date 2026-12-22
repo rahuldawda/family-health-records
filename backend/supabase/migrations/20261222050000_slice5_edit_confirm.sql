@@ -81,7 +81,7 @@ begin
      or not app.can_write_profile(old.profile_id) then
     raise exception 'not_allowed' using errcode = '42501';
   end if;
-  if new.doc_type not in ('lab_report', 'prescription', 'imaging_report', 'discharge_summary', 'consultation_note', 'vaccination', 'bill', 'insurance_policy', 'other') then
+  if new.doc_type is null or new.doc_type not in ('lab_report', 'prescription', 'imaging_report', 'discharge_summary', 'consultation_note', 'vaccination', 'bill', 'insurance_policy', 'other') then
     raise exception 'invalid_doc_type' using errcode = 'P0001';
   end if;
   if new.doc_date is not null and (new.doc_date < date '1900-01-01' or new.doc_date > current_date + 1) then
@@ -156,6 +156,7 @@ declare
   v_vals    boolean;
   v_status  boolean;
   v_doc_ok  boolean;
+  c_bad constant text := '[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]';
 begin
   if v_uid is null then
     return new;
@@ -164,6 +165,9 @@ begin
          or new.value_normalised is distinct from old.value_normalised or new.unit_normalised is distinct from old.unit_normalised
          or new.marker_code is distinct from old.marker_code;
   v_status := new.verification_status is distinct from old.verification_status;
+  if new.verification_status is null then
+    raise exception 'invalid_transition' using errcode = '42501';
+  end if;
   if not v_vals and not v_status then
     if new is not distinct from old then
       -- a client that sent the row as it is
@@ -188,6 +192,9 @@ begin
   end if;
   if char_length(new.value_original) > 100 or char_length(new.unit_original) > 50 or char_length(new.unit_normalised) > 50 or char_length(new.marker_code) > 100
      or new.value_normalised in ('NaN'::numeric, 'Infinity'::numeric, '-Infinity'::numeric)
+     -- a data-sanity bound, not a clinical range (security review F1): below 1e15 and at most six decimals
+     or abs(new.value_normalised) >= 1e15 or scale(new.value_normalised) > 6
+     or new.value_original ~ c_bad or new.unit_original ~ c_bad or new.unit_normalised ~ c_bad or new.marker_code ~ c_bad
      or (new.taken_on is not null and (new.taken_on < date '1900-01-01' or new.taken_on > current_date + 1)) then
     raise exception 'invalid_value' using errcode = 'P0001';
   end if;
