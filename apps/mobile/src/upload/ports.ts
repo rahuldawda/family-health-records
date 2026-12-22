@@ -149,8 +149,6 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
     },
     hash: (bytes) => deps.digest(bytes),
     api: {
-      // S5-A9: the hashes go in the POST body to our own backend and nowhere else; a failure is "could not check", never "no match"
-      findDuplicateDocuments: (hashes) => withToken((t) => deps.api.findDuplicateDocuments(t, hashes)).catch(() => ({ ok: false as const })),
       async createUpload(body) {
         try { const r = await withToken((t) => deps.api.createUpload(t, body)); if (!r.ok) logSaveStep('create_failed'); return r; } catch (e) { logSaveStep(networkOrNot(e, 'create_network', 'create_failed')); throw e; }
       },

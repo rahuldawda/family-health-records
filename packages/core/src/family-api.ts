@@ -8,7 +8,6 @@ import type { DeletionStatus } from './account-deletion.ts';
 import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-card.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
-import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -133,11 +132,6 @@ export function createFamilyApi(o: BackendOptions) {
       const err = str(r.json.error);
       const code = r.status === 0 ? 'offline' : err === 'too_large' || err === 'unsupported_type' ? err : r.status === 403 ? 'forbidden' : r.status === 404 ? 'not_found' : r.status === 429 ? 'rate_limited' : r.status === 503 ? 'try_again_later' : 'failed';
       return { ok: false, code };
-    },
-    /** `find_duplicate_documents` (S5-A9, STORY-009): which saved reports, across the people the reader can see, carry one of these hashes. POST only, no cache option, the hashes in the body and never in a URL; the answer holds ids and dates, never a hash. A failure or a surprise is `{ ok: false }`, never "no match". */
-    async findDuplicateDocuments(accessToken: string, hashes: string[]): Promise<DuplicateCheck> {
-      const r = await post('rest/v1/rpc/find_duplicate_documents', accessToken, { p_hashes: hashes });
-      return r.ok ? matchesOf(r.json) : { ok: false };
     },
     /** The text of the kept pages, written while the document is `uploading` (the policies allow it only then). True when stored. */
     async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean> {
