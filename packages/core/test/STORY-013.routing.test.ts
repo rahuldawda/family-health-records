@@ -11,7 +11,7 @@ import shipped from '../src/extraction/thresholds.json' with { type: 'json' };
 import { cells, pageOf } from './helpers/page.ts';
 
 const T = (digital: number | null, ocr: number | null = null): Thresholds => ({ version: 'test', autoAccept: { digital, 'embedded-ocr': ocr, ocr } });
-const base: RoutingInput = { origin: 'parser', source: 'digital', confidence: 0.9, marker_code: 'TG', unit_recognised: true };
+const base: RoutingInput = { origin: 'parser', source: 'digital', confidence: 0.9, marker_code: 'TG', unit_recognised: true, hold: null };
 
 describe('STORY-013 AC-1 and AC-2 the threshold decides', () => {
   it('STORY-013 AC-1 a digital parser value at or above the digital threshold is auto_accepted, origin parser, and chart eligible with no person\'s action', () => {
@@ -115,7 +115,7 @@ describe('STORY-013 AC-7 the threshold file is the only source', () => {
 
 describe('STORY-013 carry-over from the clinical review of S5-A1: WBC in thousands with /cumm goes to review', () => {
   // dictionary rule wbc-unit-magnitude: "Value 4-11 with 10^3/uL or 10^9/L unit is x1000; value in thousands with /cumm unit is invalid and goes to review."
-  const run = (value: string, unit: string, cfg = T(0.01)) => extractValues([pageOf([cells('WBC', value, unit)])], { thresholds: cfg });
+  const run = (value: string, unit: string, cfg = T(0.01)) => extractValues([pageOf([cells('WBC', value, unit)])], { thresholds: cfg, source: 'digital' });
 
   it.each(['4', '7.5', '11'])('STORY-013 WBC %s /cumm (a value in thousands with the unit of whole cells) is pending, with the confidence still high enough that only the rule keeps it from the charts', (value) => {
     const [v] = run(value, '/cumm');
