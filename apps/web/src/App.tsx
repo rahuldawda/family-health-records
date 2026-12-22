@@ -23,6 +23,7 @@ import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
+import { TrendsPage } from './trends/TrendsPage.tsx';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
@@ -425,6 +426,7 @@ export function App({ s }: { s: Services }) {
   if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry) => withSummary(<CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
   // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.
   if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
+  if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><TrendsPage look="standard" choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
   if (route === 'family' || route === 'familyAdd' || route === 'familyRoles' || route === 'familyTransfer' || route === 'familyInvite' || route === 'familyInvites' || route === 'familyLeave' || route === 'familyRequests' || route === 'activity' || route === 'familyPerson') {
     return <AppNav route={route} online={online}><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></AppNav>;

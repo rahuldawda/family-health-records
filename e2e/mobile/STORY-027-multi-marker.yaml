@@ -1,0 +1,89 @@
+# STORY-027 AC-1 on Android (S5-B7): total cholesterol, HDL and LDL from 2014 to 2026: open the cholesterol trend, add HDL and LDL, and one chart shows three series with a legend naming each.
+# UNRUN (no emulator in the QA container, 22 Dec 2026). Runs in CI only. Ids and words: docs/design/contracts/S5-B7.md. Plan: docs/testing/s5/S5-B7.md (TC-4, TC-5). Seed: `seed-trends` (owner, WHO=owner).
+# ASSUMED, not in the contract: `<seriesKey>` of `trend-legend-<n>-<seriesKey>` and `<testKey>` of `trends-row-<testKey>` and `trend-add-row-<testKey>` are the dictionary's marker code.
+# The year labels are SVG text, which Maestro cannot read: "every year labelled" is proved in packages/core (chart-geometry test) and on the web (STORY-027-multi-marker.spec.ts). Here the first and the last
+# report are checked through the list view, which prints every value's date.
+appId: dev.fhr.app
+name: STORY-027 multi-marker chart
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- tapOn:
+    id: trends-row-CHOL_TOTAL
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- assertVisible:
+    id: trend-legend-1-CHOL_TOTAL
+# add HDL, then LDL
+- tapOn:
+    id: trend-add
+- extendedWaitUntil:
+    visible:
+      id: trend-add-sheet
+    timeout: 15000
+- tapOn:
+    id: trend-add-row-HDL_C
+- tapOn:
+    id: trend-add-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: trend-add-sheet
+    timeout: 15000
+- tapOn:
+    id: trend-add
+- extendedWaitUntil:
+    visible:
+      id: trend-add-sheet
+    timeout: 15000
+# a test in another unit is refused and offers its own chart (STORY-027 AC-6)
+- tapOn:
+    id: trend-add-row-HBA1C
+- assertVisible:
+    id: trend-unit-refused
+- assertVisible:
+    id: trend-open-own
+- tapOn:
+    id: trend-add-row-LDL_C
+- tapOn:
+    id: trend-add-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: trend-add-sheet
+    timeout: 15000
+# AC-1: one chart, three series, a legend naming each
+- assertVisible:
+    id: trend-chart-1
+- assertVisible:
+    id: trend-legend-1-CHOL_TOTAL
+    text: ".*otal cholesterol.*"
+- assertVisible:
+    id: trend-legend-1-HDL_C
+    text: ".*HDL cholesterol.*"
+- assertVisible:
+    id: trend-legend-1-LDL_C
+    text: ".*LDL cholesterol.*"
+- assertNotVisible:
+    id: trend-chart-2
+# the span: the first and the last report are in the list view
+- tapOn:
+    id: trend-list-toggle-1
+- extendedWaitUntil:
+    visible:
+      id: trend-table-1
+    timeout: 15000
+- assertVisible:
+    text: ".*Jun 2014.*"
+- scrollUntilVisible:
+    element:
+      text: ".*14 Mar 2026.*"
+    direction: DOWN
+    timeout: 60000

@@ -258,8 +258,10 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   }
 }
 @media (forced-colors: active) {
-  .calm-tab-link { border: 1px solid ButtonText; }
-  .calm-tab-link[aria-current='page'] { background: Highlight; color: HighlightText; }
+  /* System colours only, and a pair every checker can resolve: text and background are CanvasText on Canvas (LinkText for the other tabs). The current tab is told apart by a thick Highlight border, bold and its tick, never by colour alone. */
+  .calm-tab-link { border: 1px solid ButtonText; background: Canvas; color: LinkText; }
+  .calm-tab-link span { color: inherit; }
+  .calm-tab-link[aria-current='page'] { background: Canvas; color: CanvasText; border: 3px solid Highlight; }
 }
 .row-text { display: flex; flex-direction: column; }
 html[data-ui-mode='calm'] .look-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
