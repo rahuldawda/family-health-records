@@ -70,7 +70,7 @@ select is(pg_temp.as_text('a1') ~ 'CANARY', false, 'STORY-026 counts only: no va
 -- ---------- shape and POST
 select is((select prosecdef from pg_proc where oid = 'public.trends_counts(uuid)'::regprocedure), false, 'STORY-026 shape: SECURITY INVOKER');
 select ok((select proconfig::text[] @> array['search_path=""'] from pg_proc where oid = 'public.trends_counts(uuid)'::regprocedure), 'STORY-026 shape: empty search_path');
-select is((select provolatile from pg_proc where oid = 'public.trends_counts(uuid)'::regprocedure), 'v', 'STORY-026 POST only: the function is volatile, so PostgREST serves it by POST and the ids never sit in a URL');
+select is((select provolatile from pg_proc where oid = 'public.trends_counts(uuid)'::regprocedure), 's', 'STORY-026 shape: stable, an RPC like chart_values (the client calls it by POST; PostgREST cannot enforce POST for a stable function)');
 select is(has_function_privilege('anon', 'public.trends_counts(uuid)', 'execute'), false, 'STORY-026 privileges: anon has no EXECUTE');
 select is(has_function_privilege('authenticated', 'public.trends_counts(uuid)', 'execute'), true, 'STORY-026 privileges: authenticated has EXECUTE');
 create function pg_temp.as_anon(q text) returns text language plpgsql as $f$

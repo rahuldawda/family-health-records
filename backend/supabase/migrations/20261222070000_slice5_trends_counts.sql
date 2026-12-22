@@ -1,8 +1,7 @@
 -- Slice 5 fixes, S5-B7 (STORY-026 states of the Trends tab; docs/design/contracts/S5-B7.md "waiting"). Forward-only.
 -- Counts only, so the Trends tab can show "n values are waiting to be checked" without reading a single value: no value, name, id, page or date leaves this function.
 -- One row per marker code (null for values the dictionary did not match). SECURITY INVOKER with an empty search_path: the RLS on lab_values and documents applies, and a profile without
--- live consent gives nothing (the same helper as chart_values, decision D1), for every caller. VOLATILE on purpose: PostgREST serves a volatile function by POST only, so the profile id
--- and marker codes never sit in a URL. Rows are the profile's:
+-- live consent gives nothing (the same helper as chart_values, decision D1), for every caller. Called with POST (an RPC body), like chart_values, so the profile id never sits in a URL (the client's rule: PostgREST 16.8 also answers a GET, checked 22 Dec 2026). Rows are the profile's:
 --   confirmed_count   confirmed values eligible for the chart (the rule of chart_values: the document is ready or purging, or gone),
 --   unverified_count  auto_accepted values eligible for the chart (drawn hollow),
 --   pending_count     pending values of a ready document that is not in the trash (waiting to be checked). Rejected values and those of unfinished or trashed uploads are never counted.
@@ -15,7 +14,7 @@ returns table (
   pending_count    integer
 )
 language plpgsql
-volatile
+stable
 security invoker
 set search_path = ''
 as $$
