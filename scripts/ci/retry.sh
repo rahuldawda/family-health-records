@@ -50,6 +50,13 @@ ledger="${FHR_LEDGER_FILE:-${RUNNER_TEMP:-/tmp}/fhr-flake.jsonl}"
 printf '{"label":"%s","class":"%s","matched":"%s","exit":%s}\n' "${label}" "${class}" "${hit}" "${rc}" >> "${ledger}" 2> /dev/null || true
 # An apt 403 / "no longer signed" comes from a preinstalled third-party source (the Microsoft one): disable it, then the retry can pass.
 case "${hit}" in *403*|*"no longer signed"*) bash "$(dirname "${BASH_SOURCE[0]}")/disable-ms-apt.sh" || true ;; esac
+# A killed try can leave a root-owned apt-get running (timeout cannot signal a process sudo started): on a CI runner stop it and finish any half-done dpkg run
+# before the second try (job 157537057807: the first try was still crawling after 10 min).
+if [ "${hit}" = "attempt timeout" ] && [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  sudo -n pkill -TERM -x apt-get 2> /dev/null || true
+  sleep 3
+  sudo -n dpkg --configure -a > /dev/null 2>&1 || true
+fi
 sleep "${delay}"
 "${cmd[@]}"
 exit "$?"
