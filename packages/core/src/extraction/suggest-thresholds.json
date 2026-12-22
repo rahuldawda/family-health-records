@@ -1,0 +1,4 @@
+{
+  "_comment": "S5-A8 suggestion thresholds, set from the golden run (docs/testing/s5/S5-A8.md). Kept apart from thresholds.json because STORY-013 AC-7 allows no number in that file until O1.",
+  "typeMinScore": 3
+}
