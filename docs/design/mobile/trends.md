@@ -22,13 +22,14 @@ Calm: only the presets as 72 dp cards ("Cholesterol", "Sugar", "Thyroid", "Kidne
 Keys `m.trends.list.*`.
 
 ### TR-2 Trend (level 2)
-Regions, top to bottom:
+Regions, top to bottom (Decision 13 of S5-B7, 22 Dec 2026: the chart comes right after the summary line, then the legend and the buttons; the same order on web and Android, Standard and Calm; ids in `docs/design/contracts/S5-B7.md` section 2):
 1. Heading: test name; line of text summary (also the accessibility summary): "LDL cholesterol: 6 results, latest 142 mg/dL, High" (tokens 4.2).
 2. The chart (see below), 280 dp high minimum (Calm 320 dp).
-3. Legend in words, one row per series, built from the real series: swatch + pattern + name + direct label; plus a fixed key row: "Circle: in range", "Triangle up: High", "Triangle down: Low", "Diamond: No range on report", "Hollow: Unverified", "Link-off badge: Source deleted" (each with its icon drawn; the words are text). Legend entry is a button that selects the series (its band is shown; STORY-027 Q13). Default: the first series is selected and the band label names its test ("LDL cholesterol: report range under 100 mg/dL"). When values were converted, the band is drawn in the same normalised unit and the tooltip also shows the range as printed ("Printed: 3.9 to 5.6 mmol/L").
-4. Row of buttons (48 dp): "Show as list" (toggle; the table of date, value, unit, status word, source) and "Add a test" (standard; opens TR-4); "Earlier" and "Later" scroll the time axis (tap alternative to swiping).
-5. Selected test's band label: "Report range 150 to 199 mg/dL" with its date when ranges differ: "Range on report changed on 14 Jun 2022".
-6. Disclaimer footer.
+3. Selected test's band label: "Report range 150 to 199 mg/dL" with its date when ranges differ: "Range on report changed on 14 Jun 2022".
+4. Legend in words, one row per series, built from the real series: swatch + pattern + name + direct label. Legend entry is a button that selects the series (its band is shown; STORY-027 Q13). Default: the first series is selected and the band label names its test ("LDL cholesterol: report range under 100 mg/dL"). When values were converted, the band is drawn in the same normalised unit and the tooltip also shows the range as printed ("Printed: 3.9 to 5.6 mmol/L").
+5. Row of buttons (48 dp): "Show as list" (toggle; the table of date, value, unit, status word, source) and "Add a test" (standard; opens TR-4); "Earlier" and "Later" scroll the time axis (tap alternative to swiping).
+6. Fixed key row: "Circle: in range", "Triangle up: High", "Triangle down: Low", "Diamond: No range on report", "Hollow: Unverified", "Broken link: Source deleted" (Decision 6 of S5-B7; each with its icon drawn; the words are text).
+7. Disclaimer footer.
 Chart rules (all from tokens section 4):
 - Background `color.surface`; series colours `chart.series1`..`chart.series4` by default (at most four on one chart; a fifth is refused: "You can show up to 4 tests on one chart" (Decision 12 of S5-B7, 21 Dec 2026: the maximum is 4)).
 - 3 dp lines with pattern per series (solid, dashed, dotted, dash-dot) and a direct label at the line end in `color.onSurface` with a swatch.
