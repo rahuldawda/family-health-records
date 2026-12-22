@@ -4,7 +4,8 @@ import type { ScreenName } from '../secure-screens.ts';
 
 const NOT_BEHIND_THE_STEP: ReadonlySet<ScreenName> = new Set<ScreenName>([
   // before an account is signed in, or part of getting in
-  'boot', 'signin', 'inviteOnly', 'useInvite', 'policy', 'invite', 'problem', 'consent', 'joining', 'removed', 'lock', 'gate', 'aboutYou',
+  'boot', 'signin', 'inviteOnly', 'policy', 'useInvite', 'consent', 'joining', 'removed', 'lock', 'gate', 'aboutYou',
+  // 'invite' and 'problem' are not listed: signed in, they come from a link ("you are already a member") and wait behind the step, as a share does
   // the card: reachable from the step and from the check
   'emergencyWho',
 ]);

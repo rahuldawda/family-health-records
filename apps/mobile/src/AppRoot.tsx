@@ -50,6 +50,7 @@ import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
+import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
 
@@ -202,17 +203,15 @@ export function AppRoot() {
 
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
   // first screen is set; handling it earlier let boot overwrite the invite screen with sign-in.
-  const bootedRef = useRef(false);
-  const pendingUrl = useRef<{ url: string; kind: 'initial' | 'event' } | null>(null);
 
-  const handleUrl = useCallback((url: string, kind: 'initial' | 'event') => {
+  const actOnLink = useCallback((url: string, kind: 'initial' | 'event') => {
     // The literal flag lets Metro drop these branches, and the stand-in code with them, from every build that is not the E2E build.
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1') {
       // The logger keeps a code only: the reason the link was or was not accepted. No origin, path or token reaches the log (STORY-096).
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       (require('./link-diagnostic.ts') as typeof import('./link-diagnostic.ts')).logLink(url, inviteOrigins);
     }
-    if (!bootedRef.current) { pendingUrl.current = { url, kind }; return; }
+    void kind;
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://engines-selftest')) { setEngineSelfTest(true); return; }
     if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url.startsWith('fhr-e2e://crash')) {
       // STORY-096 AC4 (E2E build only): a one-shot crash for the error boundary proof, acted on whenever it arrives (after sign-in too: before any invite or signed-in check).
@@ -238,6 +237,10 @@ export function AppRoot() {
     if (signedInRef.current) { setProblem('member'); setScreen('problem'); return; }
     setInvite((cur) => openInvite(cur, parsed.token)); setJoinError(null); setScreen('invite');
   }, []);
+  // A link that arrives while the app is booting is kept and acted on once boot is done (an invite tapped in WhatsApp cold-starts the app with it).
+  // eslint-disable-next-line react-hooks/refs -- the callback reads a ref only when a link is acted on (after render), never while rendering
+  const [inbox] = useState(() => createLinkInbox(actOnLink));
+  const handleUrl = useCallback((url: string, kind: 'initial' | 'event') => inbox.receive(url, kind), [inbox]);
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed lands on "About you" before anything else. If the check fails the person stays
   // on the waiting screen with a retry; nothing of the family is drawn.
@@ -342,14 +345,11 @@ export function AppRoot() {
       setIn(hasSession);
       setScreen(hasSession ? 'gate' : 'signin');
       if (hasSession) void enterApp();
-      bootedRef.current = true;
       try {
         const url = await Linking.getInitialURL();
-        if (url && live) handleUrl(url, 'initial');
+        if (url && live) inbox.receiveInitial(url);
       } catch { /* no initial link */ }
-      const early = pendingUrl.current;
-      pendingUrl.current = null;
-      if (early && live) handleUrl(early.url, early.kind);
+      if (live) inbox.bootDone();
     })();
     const sub = Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'));
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
@@ -358,7 +358,7 @@ export function AppRoot() {
       if (event === 'SIGNED_OUT') { sweepEngineTemps(); void endOffline('unauthorized', () => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }
     });
     return () => { live = false; sub.remove(); auth.subscription.unsubscribe(); };
-  }, [handleUrl, setIn, enterApp, endOffline]);
+  }, [inbox, handleUrl, setIn, enterApp, endOffline]);
 
   // A look that was not saved (offline or a failed save) is sent again when the app comes back and every 15 seconds while it waits.
   useEffect(() => {
