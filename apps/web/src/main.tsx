@@ -35,7 +35,8 @@ if (returnedHash) history.replaceState(null, '', location.pathname);
 const googleReturn = returnedHash ? takeGoogleReturn(returnedHash, sessionStorage) : null;
 
 const backend = createBackend({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' });
-const family = createFamilyApi({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' });
+// Reads of the family are never kept in the browser's HTTP cache (so offline never answers from it, and nothing of a person stays there). Set here, not in core: React Native's fetch turns `no-store` into a `_=` query parameter, which PostgREST rejects.
+const family = createFamilyApi({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '', fetchFn: (input, init) => fetch(input, { ...init, cache: 'no-store' }) });
 const store = createSessionStore(localStorage);
 const manager = createSessionManager({
   store,

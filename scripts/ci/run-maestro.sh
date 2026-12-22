@@ -230,6 +230,7 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
 # the handover). Order per flow: seed, then set_identity (only where the flow does not sign in itself), then run_flow. The owner-family flows
 # and the activity flow sign in themselves (subflows/sign-in-as.yaml), so no set_identity for them.
 seed_s3() { node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
+seed_person_choice() { node e2e/support/seed-person-choice.ts "$1"; } # S5-B4: seed-family-people = seed-owner-family plus the managed adult "Xavier Xtra" (prints nothing)
 seed_handover() { # exports HANDOVER_LINK; the seed prints nothing else on stdout
   local k v
   while IFS='=' read -r k v; do
@@ -573,6 +574,15 @@ if [ "${MODE}" = "english" ]; then
   # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
   ds16_share_while_step_due || exit 1
   s5b3_checks
+  # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
+  # offline in the middle, so flight mode is switched off again afterwards whatever the result.
+  if [ -f e2e/mobile/STORY-058-whose-reports.yaml ] && [ -f e2e/support/seed-person-choice.ts ]; then
+    seed_person_choice seed-family-people
+    rc058=0
+    run_flow "STORY-058-whose-reports" || rc058=$?
+    adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+    [ "${rc058}" -eq 0 ] || exit "${rc058}"
+  fi
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family
     run_flow "STORY-062-transfer-ownership"
