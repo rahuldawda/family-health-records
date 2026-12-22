@@ -1,0 +1,33 @@
+# STORY-009 step (S5-A9, Android): save the first copy of a file for Fixture Parent through the app, so that the second upload of the same file has a match whose stored hashes are the app's own.
+# Run by STORY-009-duplicate-file.sh. No warning is expected the first time. UNRUN until an emulator job runs it. Env: WHO, PARENT, FILE.
+appId: dev.fhr.app
+name: STORY-009 first copy saved (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+# a first upload has no match: no warning, Save is on
+- assertNotVisible:
+    id: upload-repeat
+- assertVisible:
+    id: upload-save
+    enabled: true
+- assertNotVisible:
+    id: upload-save-reason
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000
+- tapOn:
+    id: upload-done
