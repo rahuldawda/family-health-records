@@ -21,10 +21,11 @@ function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => v
   const line = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight } as const;
   const dim = { ...line, color: c.onSurfaceVariant } as const;
   const name = markerName(e.code);
+  const word = e.status === 'high' ? t('status.high') : e.status === 'low' ? t('status.low') : e.status === 'in_range' ? t('status.inRange') : t('status.noRange');
   return (
     <Pressable
       testID={`trends-row-${e.code}`} accessibilityRole="button" onPress={onOpen}
-      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), t('trends.row.latest', { value: e.latest.value, unit: e.unit }), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
+      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), t('trends.row.latest', { value: e.latest.value, unit: e.unit }), word, ...(e.verified ? [] : [t('status.unverified')]), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
       style={{ minHeight: 72, paddingVertical: space[2], paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}
     >
       <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
