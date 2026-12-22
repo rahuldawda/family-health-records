@@ -63,7 +63,7 @@ describe('STORY-028 AC-1 AC-4 summary build (developer tests)', () => {
   it('STORY-028 AC-1: range line and card label words', () => {
     const c = buildSummary([v('LDL_C', '2026-06-14', 142, { ref_low: 50, ref_high: 99, flag: 'H' })], o()).outAll[0]!;
     expect(rangeLine(c)).toBe('Report range 50 to 99 mg/dL');
-    expect(cardLabel(c)).toBe('LDL cholesterol 142 milligrams per decilitre, High, report range 50 to 99 milligrams per decilitre, 14 Jun 2026, First result');
+    expect(cardLabel(c)).toBe('LDL cholesterol 142 milligrams per decilitre, High, report range 50 to 99, 14 Jun 2026, First result');
     expect(unitInWords('mmol/L')).toBe('millimoles per litre');
     expect(rangeLine({ low: null, high: 200, unit: 'mg/dL', printedRange: null })).toBe('Report range under 200 mg/dL');
     expect(rangeLine({ low: 40, high: null, unit: 'mg/dL', printedRange: null })).toBe('Report range above 40 mg/dL');

@@ -1,18 +1,15 @@
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { canEditCard, createSummaryController, type FamilyApi, type PersonChoiceController, type SummaryController, type SummaryRead, type SummaryView } from '@fhr/core';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { accountIdFromToken, createSummaryController, waitingActors, type FamilyApi, type PersonChoiceController, type SummaryController, type SummaryRead, type SummaryView } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
-import { useFamilyRole } from '../useFamilyRole.ts';
 
 /** What the Home summary slot needs (STORY-028). It is mounted by the app around Home; with no provider the slot draws nothing (the S5-0b seam). */
 export interface SummaryContextValue {
   /** Null until the Home person is known: nothing about a person is drawn before that. */
   personId: string | null;
-  personName: string;
   view: SummaryView;
-  online: boolean;
   retry: () => void;
-  /** True when this person may check waiting values (the PRD matrix); false or unknown: the "waiting for ..." line. Null while the role is unknown. */
-  mayConfirm: boolean | null;
+  /** Who may check waiting values and whom to wait for; empty until it is known. */
+  waiting: { by: string | null; canConfirm: boolean };
   /** Where a card opens its trend (S5-B7, TR-2). Absent until that screen exists: the card is then plain text, never a dead link. */
   trendHref?: (personId: string, code: string) => string;
 }
@@ -28,16 +25,28 @@ export function SummaryProvider({ choice, read, family, getToken, online, trendH
   useEffect(() => { controller.show(personId); }, [controller, personId]);
   // the connection returns: one retry of a summary that was not loaded
   const kind = st.view.kind;
-  useEffect(() => { if (online && (kind === 'offline')) controller.retry(); }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
-  const role = useFamilyRole(family, getToken, personId !== null && kind === 'waiting');
-  // (in the value below) a card of another person is never left on screen: until the controller has answered for this person the view is loading
-  const mayConfirm = role === 'loading' || role === null || personId === null ? null : canEditCard(role, personId, pc?.ownId ?? null);
-  const personName = pc?.people.find((p) => p.id === personId)?.name ?? '';
-  const value = useMemo<SummaryContextValue>(() => ({ personId, personName, view: personId !== null && st.personId === personId ? st.view : { kind: 'loading' }, online, retry: controller.retry, mayConfirm, trendHref }), [personId, personName, st, online, controller, mayConfirm, trendHref]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-}
-
-/** A provider with ready values, for a host that already holds them (tests, previews). */
-export function SummaryValue({ value, children }: { value: SummaryContextValue; children: ReactNode }) {
+  useEffect(() => { if (online && kind === 'offline') controller.retry(); }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
+  // who may check the waiting values: read once when the waiting panel is due; unknown means no "Check them" and no "Waiting for ..." line
+  const [actors, setActors] = useState<{ personId: string; canConfirm: boolean; by: string | null } | null>(null);
+  const needActors = personId !== null && kind === 'waiting' && st.personId === personId;
+  useEffect(() => {
+    if (!needActors || personId === null) return;
+    let live = true;
+    void (async () => {
+      const token = await getToken();
+      const me = token ? accountIdFromToken(token) : null;
+      const rows = token && me ? await family.loadFamilyRows(token) : null;
+      if (live && rows && rows.ok && me) setActors({ personId, ...waitingActors(rows, me, personId) });
+    })().catch(() => { /* unknown: nothing extra is drawn */ });
+    return () => { live = false; };
+  }, [needActors, personId, family, getToken]);
+  const value = useMemo<SummaryContextValue>(() => ({
+    personId,
+    // until the controller has answered for this person the view is loading: a card of another person is never left on screen
+    view: personId !== null && st.personId === personId ? st.view : { kind: 'loading' },
+    retry: controller.retry,
+    waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm } : { by: null, canConfirm: false },
+    trendHref,
+  }), [personId, st, controller, actors, trendHref]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

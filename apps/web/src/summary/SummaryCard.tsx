@@ -18,7 +18,7 @@ export function useTextEnv(): TextEnv {
  * One test on Home (STORY-028 AC-1 to AC-4, AC-7): name, value and unit, "Reported as", status (icon, colour, word), chips, range, date, change. The whole card is one target
  * when the trend screen exists (`href`), else plain text; the card is read once, by its label, so the inner texts are hidden from screen readers.
  */
-export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'standard' | 'calm'; href?: string }>(function SummaryCardView({ card, look, href }, ref) {
+export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'standard' | 'calm'; href?: string; onOpen?: () => void }>(function SummaryCardView({ card, look, href, onOpen }, ref) {
   const env = useTextEnv();
   const { t } = useTranslation();
   const k = card.code;
@@ -50,7 +50,9 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
     </span>
   );
   const className = `summary-card summary-card--${look}`;
-  return href !== undefined
-    ? <a ref={ref as React.Ref<HTMLAnchorElement>} className={className} href={href} data-testid={`summary-card-${k}`} aria-label={label}>{inner}</a>
-    : <div ref={ref as React.Ref<HTMLDivElement>} className={className} data-testid={`summary-card-${k}`} role="group" aria-label={label} tabIndex={-1}>{inner}</div>;
+  const id = `summary-card-${k}`;
+  // one target: a link when the card has an address, else a button; with no way to open it, plain text (never a dead link)
+  if (href !== undefined) return <a ref={ref as React.Ref<HTMLAnchorElement>} className={className} href={href} data-testid={id} aria-label={label} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(); } : undefined}>{inner}</a>;
+  if (onOpen) return <button ref={ref as React.Ref<HTMLButtonElement>} type="button" className={`${className} summary-card--button`} data-testid={id} aria-label={label} onClick={onOpen}>{inner}</button>;
+  return <div ref={ref as React.Ref<HTMLDivElement>} className={className} data-testid={id} role="group" aria-label={label} tabIndex={-1}>{inner}</div>;
 });
