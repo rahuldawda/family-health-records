@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
-import { TrendsPage } from './trends/TrendsPage.tsx';
+// loaded only when the Trends tab opens: the chart's drawing library (react-native-svg) is not read for the other tabs
+const TrendsPage = lazy(async () => ({ default: (await import('./trends/TrendsPage.tsx')).TrendsPage }));
 
 type HostState = { k: 'loading' } | { k: 'error' } | { k: 'ok'; role: RoleWord };
 
@@ -50,7 +51,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
         tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
         loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
       >
-        <TrendsPage look="calm" choice={p.choice} token={getToken} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} />
+        <Suspense fallback={null}><TrendsPage look="calm" choice={p.choice} token={getToken} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
       </CalmShell>
     );
   }
