@@ -16,6 +16,7 @@ export function cropBox(row: Box | readonly number[], page: PageSize, margin?: n
   if (!page || !finite(page.width) || !finite(page.height) || page.width <= 0 || page.height <= 0) return null;
   const [x0, y0, x1, y1] = row as [number, number, number, number];
   if (!(x1 > x0) || !(y1 > y0)) return null;
+  if (x1 <= 0 || y1 <= 0 || x0 >= page.width || y0 >= page.height) return null; // wholly outside the page: nothing to show
   const m = margin !== undefined ? margin : CROP_MARGIN * Math.min(page.width, page.height);
   if (!finite(m) || m < 0) return null;
   const out: Box = [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(page.width, x1 + m), Math.min(page.height, y1 + m)];
