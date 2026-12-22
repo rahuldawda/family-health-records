@@ -1,7 +1,7 @@
 // S5-A7: the phone's ports for the upload job (packages/core/src/extraction/upload-job.ts), over the S5-A5 engines. The strip and the page removal run on the app's own temporary copy of the bytes (`engine-*`, removed at once);
 // the clean of a photo is the web's `cleanImageBytes`; the one PUT goes from the app to the storage origin with no SDK. Plain TypeScript: everything native is given in `deps`. Nothing here holds a name or a URI, and a
 // failure is one registered line with a code.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, pageTextsOf, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
 import { graphicsAreaFractions } from '@fhr/core/pdf/graphics';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
@@ -83,11 +83,14 @@ async function withTemp<T>(deps: PhoneDeps, bytes: Uint8Array, run: (path: strin
 
 export interface PhoneUpload {
   ports: UploadPorts;
+  /** Hands over, once, the text of the kept pages for the on-device suggestions of UP-7 (S5-A8) and forgets it: never stored, logged or sent from here. */
+  takeTexts(): string[];
   /** The ports of `assemblePhotos`: the same clean as a single photo, and the PDF builder that keeps each photo's turn. */
   photoPorts(maxPages: number): PhotoPorts;
 }
 
 export function phoneUpload(deps: PhoneDeps): PhoneUpload {
+  let held: string[] = [];
   // the EXIF turn of a photo is taken off by the clean; it is remembered per cleaned buffer and goes into the PDF as the page turn (the pixels are never redrawn)
   const turns = new WeakMap<Uint8Array, number>();
   const cleanImage: UploadPorts['engines']['cleanImage'] = async (bytes, mime) => {
@@ -128,7 +131,11 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
       },
       cleanImage,
       async pageTexts(finalBytes) {
-        return withTemp(deps, finalBytes, async (path) => (await deps.engines.positioned(path)).map((p) => p.items.map((i) => i.text).join(' ').replace(/\s+/g, ' ').trim()));
+        return withTemp(deps, finalBytes, async (path) => {
+          const pages = await deps.engines.positioned(path);
+          held = pageTextsOf(pages); // lines of each kept page, for the suggestions; the stored text below is unchanged
+          return pages.map((p) => p.items.map((i) => i.text).join(' ').replace(/\s+/g, ' ').trim());
+        });
       },
     },
     hash: (bytes) => deps.digest(bytes),
@@ -148,6 +155,7 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
   };
   return {
     ports,
+    takeTexts: () => { const x = held; held = []; return x; },
     photoPorts: (maxPages) => ({
       limits: { maxUploadBytes: PHONE_CAP, maxPages },
       cleanImage: async (bytes, mime) => { const r = await cleanImage(bytes, mime); return r.ok ? { ok: true, bytes: r.bytes } : { ok: false }; },

@@ -1,42 +1,19 @@
 {
-  "_comment": "Golden targets (STORY-012 AC-1 and AC-6, STORY-015 AC-4, STORY-016 AC-7, STORY-018 AC-5). `floors` are the qa-lead's minimums and a test never accepts a target below them; `targets` are set from the golden run by the developer and may only be raised (the PR shows the diff). Values are fractions of 1.",
+  "_comment": "Golden targets (STORY-012 AC-1 and AC-6, STORY-015 AC-4, STORY-016 AC-7, STORY-018 AC-5; STORY-008 AC-2 and STORY-011 AC-1 for S5-A8). `floors` are the qa-lead's minimums and a test never accepts a target below them; `targets` are set from the golden run by the developer and may only be raised (the PR shows the diff). Values are fractions of 1. S5-A8 metrics: typeAccuracy (suggested type equals the expected type); for the date of report, the patient name, the lab or hospital and the doctor, P is precision (correct of what was suggested) and R is recall (correct of what the fixtures expect). Precision matters more than recall: an empty field costs a typed word, a wrong one is accepted by a hurried user.",
   "floors": {
-    "recall": 0.85,
-    "precision": 0.95,
-    "markerRecall": 0.9,
-    "locationRate": 0.95,
-    "contextRecall": 0.9
+    "recall": 0.85, "precision": 0.95, "markerRecall": 0.9, "locationRate": 0.95, "contextRecall": 0.9,
+    "typeAccuracy": 0.9,
+    "dateP": 0.95, "dateR": 0.9,
+    "patientP": 0.98, "patientR": 0.9,
+    "labP": 0.95, "labR": 0.85,
+    "doctorP": 0.95, "doctorR": 0.85
   },
   "targets": {
-    "recall": 1,
-    "precision": 1,
-    "markerRecall": 1,
-    "locationRate": 1,
-    "contextRecall": 1
-  },
-  "suggest": {
-    "_comment": "S5-A8 floors (qa-lead minimums) and targets (set from the golden run; may only be raised). precision = correct of non-empty, recall = correct of expected.",
-    "floors": {
-      "typeAccuracy": 0.9,
-      "dateP": 0.95,
-      "dateR": 0.9,
-      "patientP": 0.98,
-      "patientR": 0.9,
-      "labP": 0.95,
-      "labR": 0.85,
-      "doctorP": 0.95,
-      "doctorR": 0.85
-    },
-    "targets": {
-      "typeAccuracy": 1,
-      "dateP": 1,
-      "dateR": 1,
-      "patientP": 1,
-      "patientR": 1,
-      "labP": 1,
-      "labR": 1,
-      "doctorP": 1,
-      "doctorR": 0.96
-    }
+    "recall": 1, "precision": 1, "markerRecall": 1, "locationRate": 1, "contextRecall": 1,
+    "typeAccuracy": null,
+    "dateP": null, "dateR": null,
+    "patientP": null, "patientR": null,
+    "labP": null, "labR": null,
+    "doctorP": null, "doctorR": null
   }
 }

@@ -320,3 +320,23 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .page-image { max-width: 100%; }
 .page-image img { display: block; max-width: none; }
 .page-highlight { box-sizing: border-box; background: transparent; }
+
+/* S5-A8 suggestions on UP-7: the person row, the type chip, the "Suggested" words, the name banner and the sheets (targets: 48 px, banner buttons 56, Calm 64) */
+.upload-person-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.upload-person-row p { margin: 0; }
+.upload-person-row .btn, .upload-type .btn { width: auto; margin: 0; min-height: var(--size-target); }
+.upload-type { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-4) 0; }
+.upload-type .field-label { flex-basis: 100%; margin: 0; }
+.upload-type-chip { display: inline-flex; align-items: center; min-height: var(--size-target); padding: 0 var(--space-4); border-radius: var(--radius-full); background: var(--color-surface-container); font-weight: 500; }
+.upload-type .note { flex-basis: 100%; margin: 0; }
+.upload-suggested { margin: 0 var(--space-2); }
+.upload-suggest .field-label { display: inline-block; margin-right: var(--space-2); }
+.upload-name-banner { margin: var(--space-4) 0; }
+.upload-name-banner .btn { width: 100%; }
+.upload-name-banner p { margin: 0 0 var(--space-2); overflow-wrap: break-word; }
+.upload-row--on { border-color: var(--color-primary); background: var(--color-primary-container); }
+.upload-sheet { max-width: 28rem; }
+.upload-type-rows { margin: var(--space-3) 0; }
+.upload-type-question .upload-row { min-height: var(--size-target-calm); }
+.upload-date-calm .btn { width: auto; margin: 0; }
+.upload-page [data-testid='upload-name-kept']:focus { outline: 2px solid var(--color-primary); }
