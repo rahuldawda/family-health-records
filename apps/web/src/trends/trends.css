@@ -5,6 +5,8 @@
 .trends { box-sizing: border-box; max-width: 64rem; margin: 0 auto; padding: var(--space-4); }
 .trends > *, .trend-block > * { min-width: 0; }
 
+@media (min-width: 80rem) { .trends { max-width: 80rem; } }
+
 /* TR-1 */
 .trends-presets { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0; }
 .trends-preset { min-height: 72px; width: auto; }

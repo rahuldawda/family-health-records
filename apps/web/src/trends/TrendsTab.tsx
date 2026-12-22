@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { dayMonthYear, markerName, presetsWithResults, testGroups, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { RangeStatus } from '../RangeStatus.tsx';
@@ -23,6 +23,13 @@ function Row({ e, calm }: { e: TestEntry; calm: boolean }) {
       <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</span>
     </>
   );
+}
+
+/** The host's "Add a report" entry. The button inside it is the one the tests and people reach as `trends-empty-add` (its drop hint is not part of it). */
+function EmptyAdd({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { ref.current?.querySelector('[data-testid="add-report"]')?.setAttribute('data-testid', 'trends-empty-add'); });
+  return <div ref={ref}>{children}</div>;
 }
 
 /** The grouped list of tests with results. */
@@ -68,7 +75,7 @@ export function TrendsTab(p: TrendsTabProps) {
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>
             <p data-testid="trends-empty">{t('calm.tab.noReports')}</p>
-            {p.addReport ? <div data-testid="trends-empty-add">{p.addReport}</div> : null}
+            {p.addReport ? <EmptyAdd>{p.addReport}</EmptyAdd> : null}
           </>
         ) : null}
       </>

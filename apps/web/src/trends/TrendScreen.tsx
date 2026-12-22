@@ -124,7 +124,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
             {current.length > 1 ? <h2 data-testid={`trend-heading-${n}`}>{chart.series.map((s) => names[s.markerCode]).join(', ')}</h2> : null}
             <TrendChart
               n={n} personName={p.person?.name ?? null} series={chart.series} names={names} valueTexts={valueTexts} unitWords={uw} selected={chart.selectedBandOf ?? chart.series[0]?.markerCode ?? ''}
-              view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={Math.max(240, boxWidth - (wideDetails ? 232 : 0))} online={p.online} printed={printed} returnFocusId={returnFocus}
+              view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={Math.max(240, boxWidth - (wideDetails ? 240 : 0))} online={p.online} printed={printed} returnFocusId={returnFocus}
               onSelect={(code) => setCharts((cs) => cs.map((c, ci) => (ci === idx ? selectBand(c, code) : c)))}
               onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); wantDocs(ids); }}
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
