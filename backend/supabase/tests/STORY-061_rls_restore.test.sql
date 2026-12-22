@@ -65,6 +65,7 @@ select is(pg_temp.try_restore('a2', 'f1'), 'denied', 'STORY-061 a caregiver cann
 select is(pg_temp.try_restore('a1', 'f1'), 'allowed', 'STORY-061 the owner can (anything)');
 
 -- ---------- cell 14: after the purge there is nothing to restore. The row is gone (the purge itself is STORY-082); the restore finds no row and recreates nothing
+update public.lab_values set source_deleted = true, page_no = null where document_id = pg_temp.id('d5');
 delete from public.documents where id = pg_temp.id('d5');
 select is(pg_temp.as_upd('a1', $$update public.documents set deleted_at = null where id = '00000000-0000-0000-0000-0000000000d5'$$), 'rows:0', 'STORY-061 cell 14 the owner''s restore of a purged document changes no row');
 select is((select count(*)::int from public.documents where id = pg_temp.id('d5')), 0, 'STORY-061 cell 14 and recreates nothing');

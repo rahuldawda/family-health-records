@@ -18,8 +18,8 @@ insert into public.lab_values (id, document_id, profile_id, page_no, raw_text, m
   ('00000000-0000-0000-0000-00000000c0a5', pg_temp.id('d1'), pg_temp.id('c3'), 1, 'LDL 190', '13457-7', '190', 'mg/dL', 190, 'mg/dL', '< 100', null, 100, 'H', 0.97, 'parser', 'confirmed', pg_temp.id('a1'), '2026-12-02 10:00:00+00', '2026-11-20', null),
   ('00000000-0000-0000-0000-00000000c0a6', pg_temp.id('d1'), pg_temp.id('c3'), 1, 'Hb 13.1', '718-7', '13.1', 'g/dL', 13.1, 'g/dL', '12 - 16', 12, 16, null, 0.98, 'parser', 'confirmed', pg_temp.id('a1'), '2026-12-02 10:00:00+00', '2026-11-20', null);
 -- one confirmed value on every other profile, on a ready document of that profile (P_O has d? none: use the profile only, document_id null, as a purged one)
-insert into public.lab_values (id, document_id, profile_id, raw_text, marker_code, value_normalised, unit_normalised, verification_status, verified_by, verified_at, taken_on)
-  select ('00000000-0000-0000-0000-00000000c1' || substr(p.id::text, 35, 2))::uuid, null, p.id, 'Synthetic', '13457-7', 100, 'mg/dL', 'confirmed', pg_temp.id('a1'), '2026-12-02 10:00:00+00', '2026-11-01'
+insert into public.lab_values (id, document_id, profile_id, raw_text, marker_code, value_normalised, unit_normalised, verification_status, verified_by, verified_at, taken_on, source_deleted)
+  select ('00000000-0000-0000-0000-00000000c1' || substr(p.id::text, 35, 2))::uuid, null, p.id, 'Synthetic', '13457-7', 100, 'mg/dL', 'confirmed', pg_temp.id('a1'), '2026-12-02 10:00:00+00', '2026-11-01', true
     from public.profiles p;
 delete from public.activity_log;
 

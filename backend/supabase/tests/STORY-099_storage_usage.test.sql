@@ -32,6 +32,7 @@ select is(pg_temp.bytes('b2'), '1004', 'STORY-099 AC5 and counts for b2');
 update public.documents set deleted_at = now(), deleted_by = '00000000-0000-0000-0000-0000000000a1' where id = '00000000-0000-0000-0000-0000000000d4';
 select is(pg_temp.bytes('b2'), '1004', 'STORY-099 AC5 a trashed b2 document counts for b2 too');
 -- a purged document (its row is gone) does not count
+update public.lab_values set source_deleted = true, page_no = null; -- what the purge does before the row goes (S5-A10, TL-4)
 delete from public.documents where id = '00000000-0000-0000-0000-0000000000d1';
 select is(pg_temp.bytes('r2'), '7040', 'STORY-099 AC5 a purged document (1001 bytes, the row deleted) is no longer counted');
 -- sizes beyond 32 bits
