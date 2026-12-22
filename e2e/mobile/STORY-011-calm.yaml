@@ -1,0 +1,62 @@
+# STORY-011 AC-5 and AC-7 in Calm on Android (S5-A8; the owner's look is Calm, seed-suggest-people-calm): fx01 for Ravi Fixture. Calm shows the person line with its Change button, the banner, the date line with the word
+# Suggested, and Save: no type chip row, no lab, no doctor, no type question (the type was found). The banner is answered with "Yes, keep", then Save; the lab and doctor are still saved (the driver reads the row).
+# The system date picker is not driven here. UNRUN until an emulator job runs it. Env: WHO, RAVI, FILE, LINE_RAVI, BANNER_RE, CALM_DATE_RE, SUGGESTED, KEPT.
+appId: dev.fhr.app
+name: STORY-011 Calm review step (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${RAVI}
+- assertVisible:
+    id: upload-person-line
+    text: ${LINE_RAVI}
+- assertVisible:
+    id: upload-person-change
+- assertVisible:
+    id: upload-name-text
+    text: ${BANNER_RE}
+- assertVisible:
+    id: upload-date-line
+    text: ${CALM_DATE_RE}
+- assertVisible:
+    id: upload-date-suggested
+    text: ${SUGGESTED}
+- assertVisible:
+    id: upload-date-change
+- assertNotVisible:
+    id: upload-type-chip
+- assertNotVisible:
+    id: upload-type-change
+- assertNotVisible:
+    id: upload-lab
+- assertNotVisible:
+    id: upload-doctor
+- assertNotVisible:
+    id: upload-type-question
+- assertVisible:
+    id: upload-save
+    enabled: false
+- tapOn:
+    id: upload-name-keep
+- extendedWaitUntil:
+    visible:
+      id: upload-name-kept
+    timeout: 10000
+- assertVisible:
+    id: upload-save
+    enabled: true
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

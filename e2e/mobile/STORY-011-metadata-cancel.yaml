@@ -1,0 +1,40 @@
+# STORY-011 AC-5 on Android (S5-A8), the "nothing is saved before Save" half: the owner adds fx01 for Test Patient A, sees the suggested date, lab and doctor, edits the lab, and CANCELS. The driver then reads the
+# database: no document row. UNRUN until an emulator job runs it. Env: WHO, PATIENT_A, FILE, DATE_TEXT, EXP_LAB, EXP_DOCTOR, SUGGESTED, EDITED_LAB, LINE_A.
+appId: dev.fhr.app
+name: STORY-011 suggestions are not saved without Save (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PATIENT_A}
+- assertVisible:
+    id: upload-person-line
+    text: ${LINE_A}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-lab
+- assertVisible:
+    id: upload-lab
+    text: ${EXP_LAB}
+- tapOn:
+    id: upload-lab
+- eraseText: 100
+- inputText: ${EDITED_LAB}
+- hideKeyboard
+- assertNotVisible:
+    id: upload-lab-suggested
+- tapOn:
+    id: upload-cancel
+- extendedWaitUntil:
+    visible:
+      id: add-report
+    timeout: 20000
