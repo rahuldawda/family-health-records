@@ -24,8 +24,7 @@ const MIN_YEAR = 1900;
 // ---------- text of a page
 /** The text of each page as lines: items grouped by their vertical centre, left to right, whitespace collapsed. The one function the web (PDF.js) and Android (PDFium) items go through. */
 export function pageTextsOf(pages: PositionedText[]): string[] {
-  try {
-    return pages.map((p) => {
+  return pages.map((p) => {
       const items = p.items.filter((i) => typeof i.text === 'string' && i.text.trim() !== '').map((i) => ({ t: i.text, x: i.x, c: i.y + i.h / 2, h: i.h })).sort((a, b) => a.c - b.c || a.x - b.x);
       const lines: { c: number; h: number; items: { t: string; x: number }[] }[] = [];
       for (const it of items) {
@@ -33,8 +32,7 @@ export function pageTextsOf(pages: PositionedText[]): string[] {
         if (line) { line.items.push({ t: it.t, x: it.x }); } else { lines.push({ c: it.c, h: it.h, items: [{ t: it.t, x: it.x }] }); }
       }
       return lines.sort((a, b) => a.c - b.c).map((l) => l.items.sort((a, b) => a.x - b.x).map((i) => i.t).join(' ').replace(/\s+/g, ' ').trim()).join('\n');
-    });
-  } catch { return []; }
+  });
 }
 
 // ---------- dates
@@ -108,8 +106,9 @@ export function suggestReportDate(pageTexts: string[], today: string = localToda
 }
 
 // ---------- names, lab, doctor
+const HIDDEN = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
 const clean = (s: string): string => {
-  let t = s.normalize('NFC').replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim();
+  let t = s.normalize('NFC').replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim();
   if (t.length > MAX_FIELD) t = t.slice(0, MAX_FIELD).trim();
   return t;
 };
@@ -136,7 +135,7 @@ function nameAfter(line: string, start: number, max: number, keepTitle: boolean)
   }
   return kept.join(' ');
 }
-const lineIter = function* (pageTexts: string[]): Generator<string> { for (const p of pageTexts) for (const l of String(p).split('\n')) { const t = l.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim(); if (t !== '') yield t; } };
+const lineIter = function* (pageTexts: string[]): Generator<string> { for (const p of pageTexts) for (const l of String(p).replace(/\n[ \t]+(?=\S)/g, ' ').replace(/[\u2028\u2029]/g, '\n').split('\n')) { const t = l.replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim(); if (t !== '') yield t; } };
 
 function findPatient(pageTexts: string[]): string {
   for (const line of lineIter(pageTexts)) {
@@ -176,7 +175,11 @@ function findLab(pageTexts: string[]): string {
     if (line.length > 80 || line.includes(':') || /\d/.test(line) || w.length > 7) continue;
     if (w.some((x) => ORG.has(x)) && !w.some((x) => NOT_ORG.has(x)) && !/^dr\b/i.test(line)) return clean(line);
   }
-  return '';
+  // page text that came as one long line (items joined by a space): the words before the first digit or colon
+  const head = String(first).replace(/\n[ \t]+(?=\S)/g, ' ').split('\n').map((l) => l.replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim()).find((l) => l !== '') ?? '';
+  const lead = head.split(/[\d:]/)[0]!.trim();
+  const lw = words(lead);
+  return lw.length > 0 && lw.length <= 7 && lw.some((x) => ORG.has(x)) && !lw.some((x) => NOT_ORG.has(x)) ? clean(lead) : '';
 }
 
 // ---------- person

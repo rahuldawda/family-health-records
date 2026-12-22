@@ -2,53 +2,381 @@
   "_comment": "S5-A8 keyword data for the suggesters (STORY-008, STORY-011). Words and phrases only: no person name, no threshold. Types are tried in the order given; a tie goes to the earlier one. strong = a heading or a phrase that names the type (3 points), weak = a supporting word (1 point). Matching is case-insensitive on whole words.",
   "types": {
     "lab_report": {
-      "strong": ["reference range", "ref. range", "biological reference", "test result unit", "lipid profile", "complete blood count", "thyroid profile", "liver function test", "kidney function test", "renal function test", "diabetes profile", "vitamin profile", "urine routine", "biochemistry", "haematology", "hematology", "pathology report", "laboratory report", "investigation report", "panel report", "sample collected", "specimen", "hba1c", "serum"],
-      "weak": ["result", "unit", "profile", "flag", "sample", "test"]
+      "strong": [
+        "reference range",
+        "ref. range",
+        "biological reference",
+        "test result unit",
+        "lipid profile",
+        "complete blood count",
+        "thyroid profile",
+        "liver function test",
+        "kidney function test",
+        "renal function test",
+        "diabetes profile",
+        "vitamin profile",
+        "urine routine",
+        "biochemistry",
+        "haematology",
+        "hematology",
+        "pathology report",
+        "laboratory report",
+        "investigation report",
+        "panel report",
+        "sample collected",
+        "specimen",
+        "hba1c",
+        "serum"
+      ],
+      "weak": [
+        "result",
+        "unit",
+        "profile",
+        "flag",
+        "sample",
+        "test"
+      ]
     },
     "prescription": {
-      "strong": ["prescription", "rx", "tab.", "cap.", "syrup", "dosage", "sig:", "dispense", "refill"],
-      "weak": ["medicine", "twice daily", "once daily", "after food", "before food", "bd", "tds", "od", "sos"]
+      "strong": [
+        "prescription",
+        "rx",
+        "tab.",
+        "cap.",
+        "syrup",
+        "dosage",
+        "sig:",
+        "dispense",
+        "refill"
+      ],
+      "weak": [
+        "medicine",
+        "twice daily",
+        "once daily",
+        "after food",
+        "before food",
+        "bd",
+        "tds",
+        "od",
+        "sos"
+      ]
     },
     "imaging_report": {
-      "strong": ["radiology report", "radiology", "x-ray", "xray", "ultrasound", "sonography", "mri", "ct scan", "mammography", "echocardiography", "impression:", "findings:"],
-      "weak": ["scan", "imaging", "radiologist", "view", "lung fields"]
+      "strong": [
+        "radiology report",
+        "radiology",
+        "x-ray",
+        "xray",
+        "ultrasound",
+        "sonography",
+        "mri",
+        "ct scan",
+        "mammography",
+        "echocardiography",
+        "impression:",
+        "findings:"
+      ],
+      "weak": [
+        "scan",
+        "imaging",
+        "radiologist",
+        "view",
+        "lung fields"
+      ]
     },
     "discharge_summary": {
-      "strong": ["discharge summary", "discharge medicines", "date of discharge", "discharged:", "admitted:", "date of admission", "hospital course"],
-      "weak": ["diagnosis", "course", "follow-up", "admission", "discharge", "inpatient"]
+      "strong": [
+        "discharge summary",
+        "discharge medicines",
+        "date of discharge",
+        "discharged:",
+        "admitted:",
+        "date of admission",
+        "hospital course"
+      ],
+      "weak": [
+        "diagnosis",
+        "course",
+        "follow-up",
+        "admission",
+        "discharge",
+        "inpatient"
+      ]
     },
     "consultation_note": {
-      "strong": ["consultation note", "consultation notes", "clinical note", "progress note", "opd note", "opd slip", "complaints:", "observations:", "chief complaint"],
-      "weak": ["advice", "review in", "history", "examination", "consultation"]
+      "strong": [
+        "consultation note",
+        "consultation notes",
+        "clinical note",
+        "progress note",
+        "opd note",
+        "opd slip",
+        "complaints:",
+        "observations:",
+        "chief complaint"
+      ],
+      "weak": [
+        "advice",
+        "review in",
+        "history",
+        "examination",
+        "consultation"
+      ]
     },
     "vaccination": {
-      "strong": ["immunisation record", "immunization record", "vaccination record", "vaccination certificate", "immunisation", "immunization", "vaccine", "vaccination"],
-      "weak": ["dose", "booster", "next due", "date given", "batch"]
+      "strong": [
+        "immunisation record",
+        "immunization record",
+        "vaccination record",
+        "vaccination certificate",
+        "immunisation",
+        "immunization",
+        "vaccine",
+        "vaccination"
+      ],
+      "weak": [
+        "dose",
+        "booster",
+        "next due",
+        "date given",
+        "batch"
+      ]
     },
     "bill": {
-      "strong": ["tax invoice", "invoice", "bill no", "receipt", "amount (inr)", "amount payable", "total amount", "paid by", "balance due", "gst"],
-      "weak": ["bill", "qty", "amount", "total", "payment", "inr"]
+      "strong": [
+        "tax invoice",
+        "invoice",
+        "bill no",
+        "receipt",
+        "amount (inr)",
+        "amount payable",
+        "total amount",
+        "paid by",
+        "balance due",
+        "gst"
+      ],
+      "weak": [
+        "bill",
+        "qty",
+        "amount",
+        "total",
+        "payment",
+        "inr"
+      ]
     },
     "insurance_policy": {
-      "strong": ["insurance policy", "policy schedule", "policy no", "policy number", "sum insured", "policyholder", "premium", "insured members", "claim"],
-      "weak": ["insurance", "policy", "cover", "tpa", "cashless"]
+      "strong": [
+        "insurance policy",
+        "policy schedule",
+        "policy no",
+        "policy number",
+        "sum insured",
+        "policyholder",
+        "premium",
+        "insured members",
+        "claim"
+      ],
+      "weak": [
+        "insurance",
+        "policy",
+        "cover",
+        "tpa",
+        "cashless"
+      ]
     }
   },
   "dateLabels": {
-    "collection": ["sample collected", "sample collection", "sample collection date", "sample date", "collected on", "collected", "collection date", "date of collection", "specimen collected", "specimen date", "sample drawn", "drawn on", "date collected"],
-    "reporting": ["report date", "reported on", "reported", "date of report", "report generated on", "date reported", "date", "dated", "date of issue", "issued on", "visit date", "date of visit", "consultation date", "invoice date", "bill date", "date of discharge", "discharge date", "discharged", "date given"],
-    "printing": ["printed", "printed on", "print date", "date of print", "printing date", "downloaded on", "generated on", "date printed"]
+    "collection": [
+      "sample collected",
+      "sample collection",
+      "sample collection date",
+      "sample date",
+      "collected on",
+      "collected",
+      "collection date",
+      "date of collection",
+      "specimen collected",
+      "specimen date",
+      "sample drawn",
+      "drawn on",
+      "date collected"
+    ],
+    "reporting": [
+      "report date",
+      "reported on",
+      "reported",
+      "date of report",
+      "report generated on",
+      "date reported",
+      "date",
+      "dated",
+      "date of issue",
+      "issued on",
+      "visit date",
+      "date of visit",
+      "consultation date",
+      "invoice date",
+      "bill date",
+      "date of discharge",
+      "discharge date",
+      "discharged",
+      "date given"
+    ],
+    "printing": [
+      "printed",
+      "printed on",
+      "print date",
+      "date of print",
+      "printing date",
+      "downloaded on",
+      "generated on",
+      "date printed"
+    ]
   },
-  "patientLabels": ["patient name", "name of patient", "name of the patient", "patient", "prepared for", "child", "policyholder"],
-  "doctorLabels": [
-    ["referred by", "referring doctor", "referring physician", "ref. doctor", "ref doctor", "ref. by", "consultant"],
-    ["consulting doctor", "consulting physician", "doctor", "physician"],
-    ["reported by", "verified by"]
+  "patientLabels": [
+    "patient name",
+    "name of patient",
+    "name of the patient",
+    "patient",
+    "prepared for",
+    "child",
+    "policyholder"
   ],
-  "stopWords": ["age", "sex", "gender", "sample", "report", "reported", "date", "referred", "ref", "id", "uhid", "reg", "registered", "registration", "collected", "printed", "dob", "phone", "mobile", "barcode", "lab", "no", "doctor", "specimen", "received", "visit", "bill", "invoice", "policy", "page"],
-  "titles": ["mr", "mrs", "ms", "miss", "dr", "shri", "smt", "sri", "shrimati", "kumari", "master", "baby", "mx", "late", "prof"],
-  "orgWords": ["lab", "labs", "laboratory", "laboratories", "diagnostic", "diagnostics", "pathology", "path", "hospital", "clinic", "centre", "center", "healthcare", "health", "imaging", "insurance", "medical", "nursing", "polyclinic", "scan", "scans", "radiology", "dispensary"],
-  "notOrgWords": ["report", "summary", "invoice", "bill", "note", "record", "profile", "certificate", "schedule", "policy", "check", "test", "prepared", "confidential", "synthetic", "snapshot", "trend", "results"],
-  "noDoctor": ["n/a", "na", "nil", "none", "self", "-", "--", "not available", "not applicable", "unknown", "walk-in", "walkin", "direct"],
+  "doctorLabels": [
+    [
+      "referred by",
+      "referring doctor",
+      "referring physician",
+      "ref. doctor",
+      "ref doctor",
+      "ref. by",
+      "consultant"
+    ],
+    [
+      "consulting doctor",
+      "consulting physician",
+      "doctor",
+      "physician"
+    ],
+    [
+      "reported by",
+      "verified by"
+    ]
+  ],
+  "stopWords": [
+    "age",
+    "sex",
+    "gender",
+    "sample",
+    "report",
+    "reported",
+    "date",
+    "referred",
+    "ref",
+    "id",
+    "uhid",
+    "reg",
+    "registered",
+    "registration",
+    "collected",
+    "printed",
+    "dob",
+    "phone",
+    "mobile",
+    "barcode",
+    "lab",
+    "no",
+    "doctor",
+    "specimen",
+    "received",
+    "visit",
+    "bill",
+    "invoice",
+    "policy",
+    "page"
+  ],
+  "titles": [
+    "mr",
+    "mrs",
+    "ms",
+    "miss",
+    "dr",
+    "shri",
+    "smt",
+    "sri",
+    "shrimati",
+    "kumari",
+    "master",
+    "baby",
+    "mx",
+    "late",
+    "prof"
+  ],
+  "orgWords": [
+    "lab",
+    "labs",
+    "laboratory",
+    "laboratories",
+    "diagnostic",
+    "diagnostics",
+    "pathology",
+    "path",
+    "hospital",
+    "clinic",
+    "centre",
+    "center",
+    "healthcare",
+    "health",
+    "imaging",
+    "insurance",
+    "medical",
+    "nursing",
+    "polyclinic",
+    "scan",
+    "scans",
+    "radiology",
+    "dispensary"
+  ],
+  "notOrgWords": [
+    "report",
+    "summary",
+    "invoice",
+    "bill",
+    "note",
+    "record",
+    "profile",
+    "certificate",
+    "schedule",
+    "policy",
+    "check",
+    "test",
+    "prepared",
+    "confidential",
+    "synthetic",
+    "snapshot",
+    "trend",
+    "results",
+    "patient",
+    "name",
+    "age",
+    "sex",
+    "referred",
+    "phone"
+  ],
+  "noDoctor": [
+    "n/a",
+    "na",
+    "nil",
+    "none",
+    "self",
+    "-",
+    "--",
+    "not available",
+    "not applicable",
+    "unknown",
+    "walk-in",
+    "walkin",
+    "direct"
+  ],
   "_comment2": "doctorLabels: groups in priority order (referrer, consultant, reporter)."
 }

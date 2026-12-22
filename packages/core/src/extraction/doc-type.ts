@@ -5,15 +5,15 @@ import raw from './suggest-thresholds.json' with { type: 'json' };
 import data from './suggest-data.json' with { type: 'json' };
 
 export const DOCUMENT_TYPES = [
-  { key: 'lab_report', i18nKey: 'documentType.lab_report' },
-  { key: 'prescription', i18nKey: 'documentType.prescription' },
-  { key: 'imaging_report', i18nKey: 'documentType.imaging_report' },
-  { key: 'discharge_summary', i18nKey: 'documentType.discharge_summary' },
-  { key: 'consultation_note', i18nKey: 'documentType.consultation_note' },
-  { key: 'vaccination', i18nKey: 'documentType.vaccination' },
-  { key: 'bill', i18nKey: 'documentType.bill' },
-  { key: 'insurance_policy', i18nKey: 'documentType.insurance_policy' },
-  { key: 'other', i18nKey: 'documentType.other' },
+  { key: 'lab_report', i18nKey: 'upload.type.lab_report' },
+  { key: 'prescription', i18nKey: 'upload.type.prescription' },
+  { key: 'imaging_report', i18nKey: 'upload.type.imaging_report' },
+  { key: 'discharge_summary', i18nKey: 'upload.type.discharge_summary' },
+  { key: 'consultation_note', i18nKey: 'upload.type.consultation_note' },
+  { key: 'vaccination', i18nKey: 'upload.type.vaccination' },
+  { key: 'bill', i18nKey: 'upload.type.bill' },
+  { key: 'insurance_policy', i18nKey: 'upload.type.insurance_policy' },
+  { key: 'other', i18nKey: 'upload.type.other' },
 ] as const;
 export type DocumentTypeKey = (typeof DOCUMENT_TYPES)[number]['key'];
 /** `type` is null only when the suggester failed (the UI preselects nothing); `suggested` is false when nothing scored at the threshold (type is then 'other'). */
