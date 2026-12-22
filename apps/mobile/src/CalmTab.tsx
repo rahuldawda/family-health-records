@@ -22,7 +22,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   const content = (
     <>
       {p.notices}
-      <Text accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
+      <Text accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : p.tab === 'reports' ? 'reports-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
       {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.personState}
       {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={body}>{t('common.loading')}</Text> : null}

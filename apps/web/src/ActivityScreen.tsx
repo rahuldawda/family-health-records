@@ -26,6 +26,8 @@ export interface ActivityScreenProps {
   hasMore?: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
+  /** Opens the report an entry names (S5-B9). Without it the link goes to the report's address itself. */
+  onOpenReport?: (documentId: string, entryId: string) => void;
 }
 
 /** SC-4 Activity (STORY-071): newest first, who did what, with the date. The caller looks the names up; this shows what it is given. A row about a report that still exists is a link to it; one whose report is in Trash or purged says "Deleted" (S5-B9). */
@@ -59,7 +61,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
     if (r.link === 'report') {
       return (
         <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
-          <a className="activity-link" href={path} data-testid={`activity-link-${e.id}`} onClick={(ev) => { rememberFocus(`activity-link-${e.id}`); onLinkClick(path)(ev); }}>{r.text}</a> <span className="note">{date}</span>
+          <a className="activity-link" href={path} data-testid={`activity-link-${e.id}`} onClick={(ev) => { rememberFocus(`activity-link-${e.id}`); if (p.onOpenReport) { ev.preventDefault(); p.onOpenReport(doc.id, e.id); } else onLinkClick(path)(ev); }}>{r.text}</a> <span className="note">{date}</span>
         </li>
       );
     }

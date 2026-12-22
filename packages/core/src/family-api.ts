@@ -290,6 +290,8 @@ export function createFamilyApi(o: BackendOptions) {
     /** One report by id, including one in Trash (`deletedAt` set). `report` is null when there is no readable row (purged, or not visible to the caller). */
     async loadReport(accessToken: string, documentId: string): Promise<FamilyResult<{ report: ReportDoc | null }>> {
       const r = await get(`documents?select=${REPORT_COLUMNS}&id=eq.${encodeURIComponent(documentId)}&limit=1`, accessToken);
+      // "No row" is an empty list; a server that answers "no row for a single object" (406) means the same: the report is not readable.
+      if (r.status === 406) return { ok: true, report: null };
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
       return { ok: true, report: parseReportDoc(r.json[0]) };
     },

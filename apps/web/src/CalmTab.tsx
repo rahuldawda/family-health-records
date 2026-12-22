@@ -15,7 +15,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9); set with the si
     <section className="calm-content">
       {p.notices}
       {/* Keyed by the tab: a tab change remounts the h1, so the tab title is set and focus moves to it (W-2) while the family data stays loaded. */}
-      <PageTitle key={p.tab} testId={p.tab === 'home' ? 'home-title' : undefined}>{title}</PageTitle>
+      <PageTitle key={p.tab} testId={p.tab === 'home' ? 'home-title' : p.tab === 'reports' ? 'reports-title' : undefined}>{title}</PageTitle>
       {p.personState}
       {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {p.status === 'error' ? (
