@@ -40,7 +40,8 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 .trend-chart { position: relative; margin: var(--space-2) 0; }
 .trend-plot { display: flex; align-items: flex-start; }
 .trend-axis { flex: none; }
-.trend-scroll-wrap { flex: 1 1 auto; min-width: 0; }
+.trend-scroll-wrap { flex: 1 1 0; width: 0; min-width: 0; }
+.trend-plot, .trend-chart, .trend-main, .trend-side { min-width: 0; max-width: 100%; }
 .trend-scroll { position: relative; overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 .trend-svg { display: block; }
 .trend-text { fill: var(--color-on-surface); }
