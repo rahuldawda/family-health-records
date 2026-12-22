@@ -20,3 +20,14 @@ describe('STORY-025 AC-5 the Android Reports list is reloaded unless the person 
     expect((s.match(/setReturning\(false\); setReport/g) ?? []).length).toBe(3);
   });
 });
+
+describe('STORY-025 AC-4 the Android list marks itself once the first page has loaded', () => {
+  it('STORY-025 AC-4 `reports-list` is drawn only in the loaded branch, above the first year group, and not in the loading, empty, error or offline branches', () => {
+    const s = src('reports/ReportsTab.tsx');
+    expect((s.match(/testID="reports-list"/g) ?? []).length).toBe(1);
+    const at = s.indexOf('testID="reports-list"');
+    expect(at).toBeGreaterThan(s.indexOf('const cl = st.count'));
+    expect(at).toBeLessThan(s.indexOf('for (const g of st.groups)'));
+    expect(s).toContain('collapsable={false}');
+  });
+});

@@ -131,6 +131,8 @@ export function ReportsContent(p: ReportsContentProps) {
     const countText = !cl ? '' : cl.kind === 'all' ? t('reports.countAll', { count: cl.total }) : cl.kind === 'one' ? t('reports.countOne', { year: yearWord(cl.from ?? '', undated), count: cl.older }) : t('reports.countRange', { from: yearWord(cl.from ?? '', undated), to: yearWord(cl.to ?? '', undated), count: cl.older });
     if (st.years.length >= 2) push(<Button key="goyear" kind="outlined" testID="reports-go-year" label={t('reports.goToYear')} onPress={() => setSheet(true)} />);
     push(<Text key="count" testID="reports-count" accessibilityLiveRegion="polite" style={[body, { color: c.onSurfaceVariant, marginVertical: space[3] }]}>{countText}</Text>);
+    // `reports-list` is drawn only once the first page has loaded. The year headings must stay direct children of the scroll view to stick, so the list's mark is a one-dp strip right above the first group.
+    push(<View key="list" testID="reports-list" collapsable={false} accessible={false} importantForAccessibility="no" style={{ height: 1, alignSelf: 'stretch' }} />);
     for (const g of st.groups) {
       sticky.push(nodes.length);
       push(
