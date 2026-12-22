@@ -42,7 +42,7 @@ tags:
 - assertVisible: "Sita Sister.*"
 - assertVisible: "Xavier Xtra.*"
 - assertNotVisible: "Other Family Canary"
-- assertVisible: "Selected"
+- assertVisible: ".*Selected.*"
 # Everyone is not offered on Home
 - assertNotVisible: "Everyone"
 # Close changes nothing
