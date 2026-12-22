@@ -130,6 +130,8 @@ export function createDisclaimerAck(p: DisclaimerAckPorts) {
       const token = await safe(() => p.token(), null);
       const rows = token ? await safe(() => p.read(token, accountId, p.version), null) : null;
       const needed = needsDisclaimerStep({ currentVersion: p.version, acknowledged: rows ? rows.versions : null, localAck });
+      // the server confirmed the acknowledgement (made on this phone or on another device): remember it here, so an offline start does not show the step again (Decision 8)
+      if (rows && rows.versions.includes(p.version) && !localAck) await safe(async () => p.localFlag?.set(accountId, p.version), undefined);
       const queued = parseQueued(await safe(() => p.readQueue(), null), { accountId, currentVersion: p.version }).item;
       return { needed, agreedAt: needed ? null : agreedOnDate({ granted: rows && rows.versions.includes(p.version) ? rows.agreedAt : null, queued }) };
     },
