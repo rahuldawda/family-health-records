@@ -1,5 +1,5 @@
 // UP-7 repeat warning on the phone (S5-A9, STORY-009 AC3 and AC4): the same ids and words as the web. Neutral style (surfaceContainerHigh, a 1 dp outline, an info mark), never an alert.
-// "Skip" is the default: first, filled. "Save anyway" saves at once. Both go inert while a save runs; "Save anyway" also waits for what Save report waits for besides the warning.
+// "Skip" is the default: first, filled. the second button saves at once. Both go inert while a save runs; the second button also waits for what Save report waits for besides the warning.
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';

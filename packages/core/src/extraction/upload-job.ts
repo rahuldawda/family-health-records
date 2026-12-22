@@ -100,7 +100,7 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts): Pro
     const check = async (): Promise<DuplicateCheck> => {
       const find = ports.api.findDuplicateDocuments;
       if (!find) return { ok: false };
-      try { return await find.call(ports.api, hashes); } catch { return { ok: false }; }
+      try { const r: unknown = await find.call(ports.api, hashes); return typeof r === 'object' && r !== null && (r as { ok?: unknown }).ok === true && Array.isArray((r as { matches?: unknown }).matches) ? (r as DuplicateCheck) : { ok: false }; } catch { return { ok: false }; }
     };
     const duplicates = await check();
     const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== '') };

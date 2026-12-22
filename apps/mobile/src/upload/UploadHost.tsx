@@ -100,7 +100,7 @@ export function UploadHost(p: UploadHostProps) {
     void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setUndo(null); setPhase({ k: 'closed' }); setFocusKey((n) => n + 1); } });
   }, [cleanup, native]);
 
-  /** "Skip" on the repeat warning (S5-A9): nothing was created; every copy goes as Cancel removes them, then "Skipped. Nothing was added." is shown. */
+  /** "Skip" on the repeat warning (S5-A9): nothing was created; every copy goes as Cancel removes them, then the skipped note is shown. */
   const skip = useCallback(() => { setSkipped(true); close(); }, [close]);
 
   // the connection came back on UP-7 after the check could not run: it runs once more (contract question 3); nothing is saved unchecked

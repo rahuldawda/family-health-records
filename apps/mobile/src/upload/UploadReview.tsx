@@ -82,7 +82,7 @@ export function UploadReview(p: UploadReviewProps) {
   const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : view !== null && !checking ? t('upload.repeat.reason') : checking ? t('upload.repeat.checking') : null;
   const values = () => (form ? valuesOf(form, today, !calm) : undefined);
   const press = () => { if (off) return; if (blocked) { setTouched(true); return; } setPressed('report'); p.onSave(values()); };
-  // "Save anyway" saves at once; it waits only for what Save report waits for besides the warning
+  // the second button saves at once; it waits only for what Save report waits for besides the warning
   const pressAnyway = () => { if (off) return; if (reason !== null || checking) { setTouched(true); return; } setPressed('anyway'); p.onSave(values()); };
   const anywayHint = [!p.online ? t('upload.offlineSavePhone') : null, reason !== null || checking ? reasonText : null].filter(Boolean).join('. ') || undefined;
   const issueOf = (text: string) => dateIssue(parseTypedDate(text), today);
