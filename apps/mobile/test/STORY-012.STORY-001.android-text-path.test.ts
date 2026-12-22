@@ -11,7 +11,8 @@ import { digitalFixtures, matchValues, textLayer } from '../../../packages/core/
 import { pagesOf } from '../../../packages/core/test/golden/removal-harness.ts';
 
 type Dump = Record<string, { page: number; width: number; height: number; chars: [string, number, number, number, number][] }[]>;
-const dump = JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, 'data/pdfium-chars-reports.json.gz'))).toString('utf8')) as Dump;
+const readDump = (name: string) => JSON.parse(gunzipSync(readFileSync(join(import.meta.dirname, 'data', name))).toString('utf8')) as Dump;
+const dump: Dump = { ...readDump('pdfium-chars-reports.json.gz'), ...readDump('pdfium-chars-fx37-fx38.json.gz') }; // S5-A8: fx37 and fx38 are in their own file
 const E2E = parseRemovalThresholds({ removal: { blankInkMax: 0.2, blankTextItemsMax: 20, graphAreaMin: 0.01, graphTextItemsMax: 100, minSignals: 2, maxRemovedFraction: 0.75, removalRateTarget: 0 } });
 const androidPages = (id: string) => dump[id]!.map((p) => { const height = Math.round(p.height); return { page: p.page, width: Math.round(p.width), height, items: groupPdfiumChars(p.chars.map(([c, left, right, bottom, top]) => ({ c, left, right, bottom, top })), height) }; });
 
