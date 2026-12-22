@@ -32,6 +32,14 @@ if [ "$1" = push ]; then
   "$real" "$@"; rc=$?
   # a file pushed under /sdcard is not always in the media index when the system picker lists it: ask for a scan
   for a in "$@"; do case "$a" in /sdcard/*) "$real" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$a" > /dev/null 2>&1 ;; esac; done
+  # the system picker (DocumentsUI) is the one the app uses for photos too (getDocumentAsync with image types), and it opens in the folder of the last pick: Downloads. The flows pick the photos by name
+  # there (run on 32001e5: "Images in Downloads", "No items"; the photos were only in /sdcard/Pictures). So every photo pushed to /sdcard/Pictures is mirrored to /sdcard/Download, and scanned.
+  case "$*" in
+    *" /sdcard/Pictures/fhr-photo-"*)
+      for a in "$@"; do case "$a" in /sdcard/Pictures/fhr-photo-*)
+        "$real" shell cp "$a" "/sdcard/Download/$(basename "$a")" > /dev/null 2>&1
+        "$real" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$(basename "$a")" > /dev/null 2>&1 ;; esac; done ;;
+  esac
   "$real" shell content call --uri content://media/external_primary/file --method scan_volume --arg external_primary > /dev/null 2>&1
   exit "$rc"
 fi
