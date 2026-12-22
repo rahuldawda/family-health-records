@@ -78,7 +78,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   const [boxRef, boxWidth] = useWidth<HTMLDivElement>();
   const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
   // the charts follow the data when it is read again (Try again)
-  const current = useMemo(() => charts.map((c) => ({ ...c, series: c.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series]);
+  const current = useMemo(() => charts.map((c) => ({ ...c, series: c.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series, p.fresh]);
   const title = p.title;
   const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const c of current) for (const s of c.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
   const pointOf = (id: string) => current.flatMap((c) => c.series).flatMap((s) => s.points).find((x) => x.id === id);

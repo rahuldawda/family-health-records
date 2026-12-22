@@ -77,7 +77,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   const [moreOpen, setMoreOpen] = useState(false);
   const [docs, setDocs] = useState<Record<string, DocumentInfo>>({});
   const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
-  const current = useMemo(() => charts.map((ch) => ({ ...ch, series: ch.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series]);
+  const current = useMemo(() => charts.map((ch) => ({ ...ch, series: ch.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series, p.fresh]);
   const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const ch of current) for (const s of ch.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
   const chartWidth = Math.max(240, winWidth - 2 * space[4]);
   const cardOf = (id: string): DetailCard | null => {
