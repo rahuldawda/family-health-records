@@ -33,9 +33,9 @@ test.describe('STORY-009 AC-4 the same file, again, for the same person', () => 
     const saved = (await documentsOf(parent))[0]!; expect(saved.docDate, 'the first save kept the report date').not.toBe('');
     await expect(id(page, 'upload-repeat-same')).toContainText(T.same(PARENT, dMonY(saved.docDate)));
     await expect(id(page, 'upload-repeat-skip')).toHaveText('Skip'); await expect(id(page, 'upload-repeat-save')).toHaveText('Save anyway');
-    await saveOff(page); await expect(id(page, 'upload-save')).toBeEnabled(); // aria-disabled, never `disabled`: it stays focusable
+    await saveOff(page); await expect(id(page, 'upload-save'), 'aria-disabled, never `disabled`: it stays focusable').toHaveJSProperty('disabled', false);
     await expect(id(page, 'upload-save-reason')).toHaveText(T.reason); await expect(id(page, 'upload-save')).toHaveAttribute('aria-describedby', /upload-save-reason/);
-    const before = await documentCount(); await id(page, 'upload-save').click(); await expect(id(page, 'upload-repeat-same')).toBeVisible();
+    const before = await documentCount(); await id(page, 'upload-save').click({ force: true }); await expect(id(page, 'upload-repeat-same')).toBeVisible();
     expect(await documentCount(), 'pressing the disabled Save report saves nothing').toBe(before);
   });
   test('STORY-009 AC-4 the warning is in the page when UP-7 first appears, never later under the finger (a MutationObserver recorded it), and it is not an alert', async ({ page }) => {
@@ -70,7 +70,7 @@ test.describe('STORY-009 AC-4 Skip leaves nothing', () => {
     await again(page, fx01(), parent); await expect(id(page, 'upload-repeat-same')).toBeVisible(); expect(rec.creates(mark), 'the check runs before create-upload: nothing was created yet').toHaveLength(0);
     await id(page, 'upload-repeat-skip').click();
     await expect(id(page, 'upload-review-title')).toHaveCount(0); await expect(id(page, 'upload-skipped')).toHaveText(T.skipped); await expect(id(page, 'add-report')).toBeVisible();
-    expect(await page.evaluate(() => document.activeElement?.tagName), 'the focus is on the page\'s h1').toBe('H1');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName), 'the focus is on the page\'s h1').toBe('H1');
     expect(rec.creates(mark)).toHaveLength(0); expect(rec.puts(mark)).toHaveLength(0); expect(rec.completes(mark)).toHaveLength(0);
     await expect.poll(documentCount, 'no new row').toBe(docs); await expect.poll(activityCount, 'no activity entry').toBe(acts);
     expect(await db().rows(`select count(*) from public.documents where status = 'uploading'`), 'no unfinished row either').toEqual([['0']]);
@@ -122,7 +122,7 @@ test.describe('STORY-009 AC-4 Save anyway never bypasses an S5-A8 blocker', () =
   test('STORY-009 AC-4 the type was not suggested (the suggester failed): Save anyway is aria-disabled, pressing it sends nothing, and the one reason names the type', async ({ page, browser, baseURL }) => {
     await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent);
     const p2 = await newSessionAs(browser, baseURL, 'owner'); await failTheSuggester(p2); await p2.reload(); await expect(id(p2, 'home-title')).toBeVisible(); const rec = record(p2);
-    await again(p2, fx01(), parent); const anyway = id(p2, 'upload-repeat-save'); await expect(anyway).toHaveAttribute('aria-disabled', 'true'); const mark = rec.mark(); await anyway.click();
+    await again(p2, fx01(), parent); const anyway = id(p2, 'upload-repeat-save'); await expect(anyway).toHaveAttribute('aria-disabled', 'true'); const mark = rec.mark(); await anyway.click({ force: true });
     await expect(id(p2, 'upload-save-reason')).toHaveText(word('upload.type.reason')); expect(rec.since(mark).filter((r) => r.method !== 'GET'), 'nothing is sent').toHaveLength(0); expect(await documentCount()).toBe(1);
     await id(p2, 'upload-type-change').click(); await p2.getByRole('radio').first().click(); await expect(anyway).not.toHaveAttribute('aria-disabled', 'true');
   });
@@ -263,6 +263,6 @@ test.describe('STORY-009 SEC-A9-12 the hashes go to our own backend in two reque
   test('STORY-009 SEC-A9-12 the canary: a hash in no URL, log, storage or request other than the check\'s body (and create-upload\'s), across the whole flow: first save, warning, Skip, again, Save anyway', async ({ page }) => {
     const rec = record(page); await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await again(page, fx01(), parent); const hs = hashesSent(rec);
     await id(page, 'upload-repeat-skip').click(); await again(page, fx01(), parent); await id(page, 'upload-repeat-save').click(); await expect(id(page, 'upload-saved')).toBeVisible({ timeout: 40_000 });
-    await expectNoLeak(page, rec, hs, 'whole flow'); const reqs = rec.all(); expect(reqs.filter((r) => HEX_IN_URL.test(r.url))).toHaveLength(0);
+    await expectNoLeak(page, rec, hs, 'whole flow'); for (const r of rec.all()) if (!/x-amz-signature=/i.test(r.url)) expect(HEX_IN_URL.test(r.url), 'a 64-hex string is in a URL (a presigned storage URL carries a signature of that length, and is excluded)').toBe(false);
   });
 });

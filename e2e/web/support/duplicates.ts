@@ -44,7 +44,10 @@ export async function expectNoLeak(page: Page, rec: Recorder, hashes: string[], 
   for (const [place, text] of Object.entries(places)) for (const h of hashes) expect(text.includes(h), `${label}: a hash is in ${place}`).toBe(false);
   for (const r of rec.all()) {
     const where = isRpc(r.url) ? 'the duplicate check' : isCreate(r.url) ? 'create-upload' : `a ${r.method} request`;
-    expect(HEX64.test(r.url), `${label}: a 64-hex string is in the URL of ${where}`).toBe(false);
+    // a presigned storage URL carries a SigV4 signature, which is 64 hex characters and is not a file hash: for that URL only the known hashes are looked for
+    const presigned = /x-amz-signature=/i.test(r.url);
+    if (!presigned) expect(HEX64.test(r.url), `${label}: a 64-hex string is in the URL of ${where}`).toBe(false);
+    for (const h of hashes) expect(r.url.includes(h), `${label}: a hash is in the URL of ${where}`).toBe(false);
     expect(HEX64.test(JSON.stringify(r.headers)), `${label}: a 64-hex string is in a header of ${where}`).toBe(false);
     if (!isRpc(r.url) && !isCreate(r.url)) for (const h of hashes) expect(r.body.includes(h), `${label}: a hash is in the body of ${where}`).toBe(false);
   }
