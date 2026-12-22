@@ -105,20 +105,20 @@ function prepare(row: ChartRow): Prepared | null {
   return { row, date: row.taken_on.slice(0, 10), shown, number: shown.value ?? n };
 }
 
-function statusAndBand(row: ChartRow): { status: Status; low: number | null; high: number | null; unit: string | null } {
-  const p = buildSeries([row])[0]?.points[0];
+function statusAndBand(row: ChartRow, onCode?: (code: string) => void): { status: Status; low: number | null; high: number | null; unit: string | null } {
+  const p = buildSeries([row], onCode)[0]?.points[0];
   if (p) return { status: p.status, low: p.band?.low ?? null, high: p.band?.high ?? null, unit: p.unit };
   // no stored normalised value: the report's own flag and range decide, in the printed unit
   const printed = row.value_original !== null && isPlainNumber(row.value_original.trim()) ? Number(row.value_original) : null;
   const low = finite(row.ref_low) ? row.ref_low : null; const high = finite(row.ref_high) ? row.ref_high : null;
-  return { status: statusOf({ flag: row.flag, value: printed, refLow: low, refHigh: high, refText: row.ref_range_text }), low: null, high: null, unit: null };
+  return { status: statusOf({ flag: row.flag, value: printed, refLow: low, refHigh: high, refText: row.ref_range_text }, onCode), low: null, high: null, unit: null };
 }
 
-function cardOf(code: string, list: Prepared[]): SummaryCard {
+function cardOf(code: string, list: Prepared[], onCode?: (code: string) => void): SummaryCard {
   const latest = list[list.length - 1]!;
   const previous = list.length > 1 ? list[list.length - 2]! : null;
   const { row, shown } = latest;
-  const sb = statusAndBand(row);
+  const sb = statusAndBand(row, onCode);
   const display = displayUnitOf(code);
   // the band is given only in the unit it is in (series.ts); against another display unit no range line is drawn
   const sameUnit = sb.unit !== null && display !== null && foldUnit(sb.unit) === foldUnit(display);
@@ -143,9 +143,9 @@ function cardOf(code: string, list: Prepared[]): SummaryCard {
 /**
  * The summary of one person's chart rows. Only `confirmed` and `auto_accepted` rows make cards; `pending` rows are counted in `waiting`, `rejected` ones are ignored.
  * The latest value is the newest by date of report (one day: the later id); its status is its own report's, never the history's. A test is in exactly one section.
- * A configured code that is not a numeric core dictionary entry is ignored. Never throws.
+ * A configured code that is not a numeric core dictionary entry is ignored. Never throws. `onCode` receives registered log codes (an unknown printed flag), never a value.
  */
-export function buildSummary(values: readonly ChartRow[], o: SummaryOptions): Summary {
+export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onCode?: (code: string) => void): Summary {
   const byMarker = new Map<string, Prepared[]>();
   let waiting = 0;
   for (const row of values) {
@@ -158,7 +158,7 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions): Su
   const cards = new Map<string, SummaryCard>();
   for (const [code, list] of byMarker) {
     list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0));
-    cards.set(code, cardOf(code, list));
+    cards.set(code, cardOf(code, list, onCode));
   }
   const all = [...cards.values()];
   const outAll = all.filter((c) => c.status === 'high' || c.status === 'low')

@@ -4,6 +4,8 @@
 import { buildSummary, summaryConfig, type Summary, type SummaryOptions } from './summary.ts';
 import type { SummaryRead } from './summary-api.ts';
 
+export type { SummaryRead, SummaryReadResult } from './summary-api.ts';
+
 export type SummaryView =
   | { kind: 'loading' }
   | { kind: 'error' }
