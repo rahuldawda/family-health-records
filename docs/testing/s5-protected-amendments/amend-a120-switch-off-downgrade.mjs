@@ -11,14 +11,18 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../../..');
 const check = process.argv.includes('--check');
 const file = "backend/supabase/tests/STORY-059_edit_hardening.test.sql";
-const edits = [
-  { old: "select is(pg_temp.as_upd('a1', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), '42501', 'STORY-059 P-M1: with the switch off, Owner cannot insert an auto_accepted value (42501)');",
-    neu: "select is(pg_temp.as_upd('a1', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), 'rows:1', 'STORY-059 P-M1 (after 20261222080000: a downgrade, not a refusal): with the switch off, Owner an auto_accepted insert is stored as pending (rows:1)');" },
-  { old: "select is(pg_temp.as_upd('a2', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), '42501', 'STORY-059 P-M1: with the switch off, Caregiver cannot insert an auto_accepted value (42501)');",
-    neu: "select is(pg_temp.as_upd('a2', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), 'rows:1', 'STORY-059 P-M1 (after 20261222080000: a downgrade, not a refusal): with the switch off, Caregiver an auto_accepted insert is stored as pending (rows:1)');" },
-  { old: "select is(pg_temp.as_upd('a3', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c3', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), '42501', 'STORY-059 P-M1: with the switch off, Member (own profile) cannot insert an auto_accepted value (42501)');",
-    neu: "select is(pg_temp.as_upd('a3', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c3', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), 'rows:1', 'STORY-059 P-M1 (after 20261222080000: a downgrade, not a refusal): with the switch off, Member (own profile) an auto_accepted insert is stored as pending (rows:1)');" }
+const FN = "create function pg_temp.ins_status(p_actor text, q text, p_id uuid) returns text language plpgsql as $f$ declare r text; begin r := pg_temp.as_upd(p_actor, q); return r || '|' || coalesce((select verification_status from public.lab_values where id = p_id), 'none'); end $f$;\n";
+// each case now names the new row's id, runs the insert, and reads the stored status back in a separate statement (a scalar subquery in the same SELECT would not see the row): the expectation is 'rows:1|pending'
+const cases = [
+  { who: 'a1', doc: 'd3', prof: 'c7', id: '00000000-0000-0000-0000-00000000a1a1', label: 'Owner', lbl: 'Owner' },
+  { who: 'a2', doc: 'd3', prof: 'c7', id: '00000000-0000-0000-0000-00000000a1a2', label: 'Caregiver', lbl: 'Caregiver' },
+  { who: 'a3', doc: 'd1', prof: 'c3', id: '00000000-0000-0000-0000-00000000a1a3', label: 'Member (own profile)', lbl: 'Member (own profile)' },
 ];
+const edits = cases.map((c, i) => ({
+  old: `select is(pg_temp.as_upd('${c.who}', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000${c.doc}', '00000000-0000-0000-0000-0000000000${c.prof}', 1, 'Synthetic value', 'parser', 'auto_accepted')$$), '42501', 'STORY-059 P-M1: with the switch off, ${c.lbl} cannot insert an auto_accepted value (42501)');`,
+  neu: (i === 0 ? FN : '') + `select is(pg_temp.ins_status('${c.who}', $$insert into public.lab_values (id, document_id, profile_id, page_no, raw_text, origin, verification_status) values ('${c.id}', '00000000-0000-0000-0000-0000000000${c.doc}', '00000000-0000-0000-0000-0000000000${c.prof}', 1, 'Synthetic value', 'parser', 'auto_accepted')$$, '${c.id}'), 'rows:1|pending', 'STORY-059 P-M1 (after 20261222080000: a downgrade, not a refusal): with the switch off, ${c.lbl} auto_accepted insert is stored as pending, never as auto_accepted');`,
+}));
+
 let text = readFileSync(resolve(root, file), 'utf8');
 for (const e of edits) {
   const n = text.split(e.old).length - 1;
