@@ -28,7 +28,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const done = s.status === 'ready' && q.counts.waiting === 0;
   const skipped = s.skipped.length;
   const start = p.canAnswer ? <button type="button" className="btn btn-primary review-start" data-testid="review-start" onClick={() => p.store.start()}>{checkedAny ? t('review.carryOn') : t('review.start')}</button>
-    : <p className="note review-readonly" data-testid="review-readonly"><span aria-hidden="true">{t('common.iconInfo')} </span>{t('review.onlyThese', { name: p.forName })}</p>;
+    : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
   return (
     <div className="page review review-list" ref={ref}>
       <button type="button" className="btn btn-text btn-back" data-testid="review-back" onClick={p.onBack}>{t('common.back')}</button>

@@ -122,7 +122,7 @@ export function createReview(deps: ReviewDeps) {
     await hold.flush('leave'); // the server's counts below include what was just answered
     me = null;
     values = []; docs = [];
-    state = { ...initial(), status: 'loading', personId, lastFailed: state.lastFailed && state.personId === personId };
+    state = { ...initial(), status: 'loading', personId, lastFailed: state.lastFailed && state.personId === personId, answered: state.personId === personId ? state.answered : 0 };
     emit();
     const token = await deps.token();
     if (mine !== ticket) return;
@@ -232,7 +232,7 @@ export function createReview(deps: ReviewDeps) {
         if (afterRecheck(waiting, kind) === 'refused') { set({ saving: false, problem: 'refused' }); return false; }
         set({ saving: false, problem: 'gone' });
         const doc = v.documentId;
-        startTimer(() => { values = values.filter((x) => x.id !== v.id); apply({}); advance(doc); }, 0);
+        startTimer(() => { values = values.filter((x) => x.id !== v.id); apply({}); advance(doc); if (state.view === 'check' || state.view === 'unreadable') set({ problem: 'gone' }); }, 0);
         return false;
       }
       code(REVIEW_SAVE_FAILED_CODE);

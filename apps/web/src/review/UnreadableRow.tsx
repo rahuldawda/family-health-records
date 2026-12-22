@@ -79,7 +79,7 @@ export function UnreadableRow(p: {
               <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
             </div>
           </>
-        ) : <p className="note review-readonly" data-testid="review-readonly"><span aria-hidden="true">{t('common.iconInfo')} </span>{t('review.onlyThese', { name: p.forName })}</p>}
+        ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
         <SaveNotices state={p.state} store={p.store} online={p.online || !may} />
       </ValueFrame>
       <Snack state={p.state} store={p.store} />

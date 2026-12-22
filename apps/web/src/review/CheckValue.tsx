@@ -36,8 +36,8 @@ export function CheckValue(p: CheckProps) {
             <MoreMenu disabled={blocked} onNotResult={() => p.store.answer('notResult')} onSkip={() => p.store.skip()} />
             {loading ? <p className="note" data-testid="review-loading-reason">{t('review.crop.loadingReason')}</p> : null}
           </>
-        ) : <p className="note review-readonly" data-testid="review-readonly"><span aria-hidden="true">{t('common.iconInfo')} </span>{t('review.onlyThese', { name: p.forName })}</p>}
-        {may ? <SaveNotices state={p.state} store={p.store} online={p.online} /> : <SaveNotices state={p.state} store={p.store} online />}
+        ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
+        {changing ? null : <SaveNotices state={p.state} store={p.store} online={p.online || !may} />}
       </ValueFrame>
       {changing ? <ChangeValue state={p.state} store={p.store} value={p.value} online={p.online} onClose={() => setChanging(false)} /> : null}
       <Snack state={p.state} store={p.store} />

@@ -14,6 +14,12 @@ import { reviewApi } from './api.ts';
 
 const LIST = '/values-to-check';
 
+function useWindowHeight(): number {
+  const [h, setH] = useState(window.innerHeight);
+  useEffect(() => { const on = () => setH(window.innerHeight); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  return h;
+}
+
 function usePath(): string {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
@@ -42,6 +48,7 @@ function ReviewBody(p: ReviewHostProps) {
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token);
   const [, , win] = useWidth<HTMLDivElement>();
+  const winHeight = useWindowHeight();
   const pictures = useMemo(() => createPictures(reviewApi, p.token), [p.token]);
   useEffect(() => () => pictures.dispose(), [pictures]);
   const path = usePath();
@@ -53,7 +60,8 @@ function ReviewBody(p: ReviewHostProps) {
   const person = people.find((x) => x.id === personId);
   const personName = person ? person.name : null;
   const forName = person?.name ?? '';
-  const wide = p.look === 'standard' && win >= 1280;
+  // the side-by-side page needs a window 1280 wide and 800 high; shorter windows keep the strip, which is the same screen in one column
+  const wide = p.look === 'standard' && win >= 1280 && winHeight >= 800;
   const calm = p.look === 'calm';
 
   // read the queue when the person is known, and again when the connection returns after a failed read
