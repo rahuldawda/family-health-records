@@ -19,6 +19,12 @@ MODE="${1:?usage: run-maestro.sh english|pseudo}"
 APP_ID="dev.fhr.app" # placeholder package name until OD-022
 FLOW_DIR="e2e/mobile"
 
+# Every adb call of this harness and of the driver scripts it starts has a time limit, and a device that stops answering fails the later calls at once, so a failed
+# flow ends the step with its diagnostics in seconds, not at the 40-minute action limit (PR #94, job 157556336901; docs/CI.md, "A failed flow must fail fast").
+# shellcheck source=scripts/ci/adb-bounded.sh
+. scripts/ci/adb-bounded.sh
+install_bounded_adb
+
 bash scripts/ci/timing.sh mark "emulator booted, ${MODE} (since the previous mark)"
 
 mkdir -p "${MAESTRO_OUT}/screens"

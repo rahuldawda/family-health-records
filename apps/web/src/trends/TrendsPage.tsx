@@ -86,9 +86,9 @@ export function TrendsPage(p: TrendsPageProps) {
     let live = true;
     void (async () => {
       const tk = await getToken();
-      const [r, w] = tk ? await Promise.all([documentApi.counts(tk), documentApi.waitingCount(tk, readyFor)]) : [null, null];
+      const w = tk ? await documentApi.waitingCount(tk, readyFor) : null;
       if (!live) return;
-      setCounts(r && r.ok ? { personId: readyFor, reports: r.reports[readyFor] ?? 0, waiting: w && w.ok ? w.waiting : 0 } : 'failed');
+      setCounts(w && w.ok ? { personId: readyFor, reports: w.reports, waiting: w.waiting } : 'failed');
     })();
     return () => { live = false; };
   }, [readyFor, getToken]);

@@ -5,28 +5,35 @@
 --   confirmed_count   confirmed values eligible for the chart (the rule of chart_values: the document is ready or purging, or gone),
 --   unverified_count  auto_accepted values eligible for the chart (drawn hollow),
 --   pending_count     pending values of a ready document that is not in the trash (waiting to be checked). Rejected values and those of unfinished or trashed uploads are never counted.
--- A marker with no count in any column has no row. No error words are raised.
+--   report_count     the same number on every row: the person's ready, non-trashed documents. When there are reports but no counted values, one row (marker_code null, zero counts) carries it.
+-- No rows at all means: no live consent, or no reports and no values (the client reads report_count as 0). No error words are raised.
 create function public.trends_counts(p_profile uuid)
 returns table (
   marker_code      text,
   confirmed_count  integer,
   unverified_count integer,
-  pending_count    integer
+  pending_count    integer,
+  report_count     integer
 )
 language plpgsql
 stable
 security invoker
 set search_path = ''
 as $$
+declare
+  v_reports integer;
 begin
   if p_profile is null or not (select app.profile_records_live(p_profile)) then
     return;
   end if;
+  -- the person's reports: ready documents that are not in the trash, under the caller's RLS (a count, nothing else of them)
+  select count(*)::integer into v_reports from public.documents d where d.profile_id = p_profile and d.status = 'ready' and d.deleted_at is null;
   return query
     select v.marker_code,
            (count(*) filter (where v.verification_status = 'confirmed'))::integer,
            (count(*) filter (where v.verification_status = 'auto_accepted'))::integer,
-           (count(*) filter (where v.verification_status = 'pending'))::integer
+           (count(*) filter (where v.verification_status = 'pending'))::integer,
+           v_reports
       from public.lab_values v
      where v.profile_id = p_profile
        and (
@@ -39,6 +46,10 @@ begin
        )
      group by v.marker_code
      order by v.marker_code nulls last;
+  -- no value rows but reports: one row with no marker and zero counts, so the report count still reaches the client
+  if not found and v_reports > 0 then
+    return query select null::text, 0, 0, 0, v_reports;
+  end if;
 end
 $$;
 revoke all on function public.trends_counts(uuid) from public, anon;
