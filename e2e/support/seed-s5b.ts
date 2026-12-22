@@ -17,7 +17,7 @@ process.env.E2E_ACK_DISCLAIMER = '1'; // STORY-090 harness: new accounts have re
 import { IDENTITIES } from './standin-oidc.ts';
 import { mainTrendData, otherTrendData, trendDataSql, NS } from './seed-trends-data.ts';
 import { ownerFamily, ownerIdentitySql, publishManagedTextsSql, managedAdultSql, S3 } from './seed-slice3.ts';
-import { DATA, NAMES, NS, dataSql, expectedSummary } from '../web/support/summary-data.ts';
+import { DATA, NAMES, NS as SUMMARY_NS, dataSql, expectedSummary } from '../web/support/summary-data.ts';
 
 interface Card { blood: string; allergy: string; contact?: { name: string; relationship: string; phone: string } }
 
@@ -119,11 +119,11 @@ async function runSummary(cmd: string, db: Db): Promise<void> {
     insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
     values ('${f.owner}', '${many}', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral', now());
     update public.accounts set ui_mode = '${cmd === 'seed-summary-calm' ? 'calm' : 'standard'}', ui_mode_chosen_at = now() where id = '${f.owner}';`);
-  await db.exec(dataSql(DATA.main(), { profile: IDS.ownerProfile, uploader: f.owner, ns: NS.main }));
-  await db.exec(dataSql(DATA.many(), { profile: many, uploader: f.owner, ns: NS.many }));
-  const main = expectedSummary(DATA.main(), NS.main);
+  await db.exec(dataSql(DATA.main(), { profile: IDS.ownerProfile, uploader: f.owner, ns: SUMMARY_NS.main }));
+  await db.exec(dataSql(DATA.many(), { profile: many, uploader: f.owner, ns: SUMMARY_NS.many }));
+  const main = expectedSummary(DATA.main(), SUMMARY_NS.main);
   const big = [...main.outAll, ...main.latestAll].reduce((a, c) => (c.valueText.length > a.valueText.length ? c : a));
-  const m = expectedSummary(DATA.many(), NS.many);
+  const m = expectedSummary(DATA.many(), SUMMARY_NS.many);
   const lines = {
     OUT_CODE: main.out[0]!.code, OUT_VALUE: main.out[0]!.valueText, LATEST_CODE: main.latest[0]!.code, LATEST_VALUE: main.latest[0]!.valueText, BIG_CODE: big.code, BIG_VALUE: big.valueText,
     MANY_NAME: NAMES.many, MANY_OUT_TOTAL: String(m.outAll.length), MANY_LATEST_TOTAL: String(m.latestAll.length), MANY_OUT_HIDDEN_CODE: m.outAll[m.out.length]!.code, MANY_LATEST_HIDDEN_CODE: m.latestAll[m.latest.length]!.code,
