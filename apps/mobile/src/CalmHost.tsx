@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type RoleWord } from '@fhr/core';
+import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
+import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
+import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 
 type HostState = { k: 'loading' } | { k: 'error' } | { k: 'ok'; role: RoleWord };
 
@@ -17,7 +19,7 @@ export function tabStatus(online: boolean | undefined, state: HostState): 'empty
 }
 
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
-export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void }) {
+export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController }) {
   const { api, token: getToken } = p;
   const [state, setState] = useState<HostState>({ k: 'loading' });
   const load = useCallback(async () => {
@@ -35,12 +37,18 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
     if (shouldReloadOnReconnect(wasOnline.current, p.online, state)) { setState({ k: 'loading' }); void load(); }
     wasOnline.current = p.online !== false;
   }, [p.online, state, load]);
+  const pc = useOptionalPersonChoice(p.choice);
+  // No person content until the people and the stored choice have loaded (never the own person first and then a switch).
+  const status = tabStatus(p.online, state) === 'empty' && pc?.status === 'loading' ? 'loading' : tabStatus(p.online, state);
   // Nothing is saved on the phone until STORY-080 builds the offline cache, so offline with nothing loaded says so (no load error, no Try again)
   // and the banner says the page needs a connection. When STORY-080 lands: drop `offlineWords="page"` (the banner returns to "Showing what is saved
   // on this phone.") and show the cached rows here instead of 'offline'.
   return (
-    <CalmShell tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page">
-      <CalmTab tab={p.tab} status={tabStatus(p.online, state)} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onOpenEmergency={p.onOpenEmergency} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
+    <CalmShell
+      tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
+      loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
+    >
+      <CalmTab tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
     </CalmShell>
   );
 }

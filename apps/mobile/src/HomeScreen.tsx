@@ -1,4 +1,7 @@
 import { ScrollView, StyleSheet, Text, useColorScheme, View, type TextStyle } from 'react-native';
+import type { PersonChoiceController } from '@fhr/core';
+import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
+import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { color, radius, space, type } from '@fhr/ui';
@@ -11,8 +14,9 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency }: { onSignOut?: () => void; onOpenSettings?: () => void; onOpenEmergency?: () => void } = {}) {
+export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void } = {}) {
   const { t } = useTranslation();
+  const pc = useOptionalPersonChoice(choice);
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
@@ -23,10 +27,12 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency }: { onS
         { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
+      {choice ? <><WhoseLoaded choice={choice} /><PersonBar choice={choice} tab="home" online={online} /></> : null}
       <Text accessibilityRole="header" testID="home-title" style={[styles.title, { color: c.onSurface }]}>
         {t('home.title')}
       </Text>
       <Text style={[styles.body, styles.tagline, { color: c.onSurfaceVariant }]}>{t('home.tagline')}</Text>
+      {choice && pc?.status === 'error' ? <PersonLoadState choice={choice} online={online} /> : null}
       <ShowDoctorSlot />
       <SummarySlot />
       <ValuesToCheckSlot />
