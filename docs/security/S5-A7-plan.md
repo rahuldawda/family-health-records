@@ -82,6 +82,7 @@ Every item is a MUST the qa-lead can test, and each blocks the merge. Android fa
    `source_sha256` is the hash of the inbox copy.
 2. No Android image API (Bitmap, `ExifInterface` writes) touches the bytes. Decoding for display or for OCR later must not feed back into what is
    stored.
+   *Amendment, 22 Dec 2026 (WebP to PNG, accepted by security):* a WebP photo picked on the phone is converted to PNG by the Android decoder (`webpToPng`, for the photo PDF) before it is stored, so what is stored is a PNG that went through the PNG allow-list; no WebP metadata chunk can reach storage. The conversion is a lossless re-encode of pixels the person chose, and it is the only image re-encode on this path.
 3. Tests:
    - the S5-A6 GPS fixtures (a JPEG with an APP1 GPS block and an appended second image; a PNG with `eXIf` and `caBX`; a WebP with `EXIF`)
      picked through the Android flow come back from storage with no `Exif`, `GPS` or `caBX` bytes;
