@@ -61,7 +61,7 @@ export interface ContentKey { date: string | null; lab: string | null; values: R
 
 const sameSet = (a: ContentKey['values'], b: ContentKey['values']): boolean => {
   const keyOf = (v: { markerCode: string; normalised: number }) => `${v.markerCode}\u0000${v.normalised}`;
-  const x = a.map(keyOf).sort(); const y = b.map(keyOf).sort();
+  const x = [...new Set(a.map(keyOf))].sort(); const y = [...new Set(b.map(keyOf))].sort();
   return x.length === y.length && x.every((k, i) => k === y[i]);
 };
 

@@ -67,7 +67,7 @@ export function UploadReview(p: UploadReviewProps) {
   const update = (f: ReviewForm) => setForm(f);
   const values = () => (form ? valuesOf(form, today, !calm) : undefined);
   const click = () => { if (off) return; if (blocked) { setTouched(true); return; } setPressed('report'); p.onSave(values()); };
-  // "Save anyway" saves at once; it waits only for what Save report waits for besides the warning
+  // the second button saves at once; it waits only for what Save report waits for besides the warning
   const clickAnyway = () => { if (off) return; if (reason !== null || checking) { setTouched(true); return; } setPressed('anyway'); p.onSave(values()); };
   const reasonText = reason === 'type' ? t('upload.type.reason') : reason === 'date' ? t('upload.date.reason') : reason === 'name' ? t('upload.nameAnswer') : view !== null && !checking ? t('upload.repeat.reason') : null;
   const describedBy = [!p.online ? 'upload-offline-reason' : null, reasonText ? 'upload-save-reason' : null, checking ? 'upload-repeat-checking' : null].filter(Boolean).join(' ') || undefined;
