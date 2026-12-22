@@ -725,6 +725,8 @@ test('STORY-014 AC-1 Bigger and Smaller step the picture 100, 150, 200 and 300 p
   expect(ratio(first), 'the opening step').toBe(steps[open]);
   expect(open, 'at 768 the picture does not open at 100 percent').toBeGreaterThan(0);
   const ratioNow = async () => ratio((await img.boundingBox())!.width);
+  // measuring the 100 percent width left the picture at 100 percent: press Bigger back up to the opening step first (`open` presses), then walk up
+  for (let i = 0; i < open; i++) await T(page, 'review-crop-bigger').click();
   const widths: number[] = [];
   for (let i = open; i < steps.length; i++) {
     if (i > open) await T(page, 'review-crop-bigger').click();
