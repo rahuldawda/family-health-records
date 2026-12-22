@@ -87,9 +87,7 @@ jobs:
           for n in KS KSP KA KP; do
             if [ -z "${!n}" ]; then echo "::error title=Signing secret missing::one of ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD is empty in the production environment"; exit 1; fi
           done
-          for n in EXPO_PUBLIC_E2E_STANDIN VITE_E2E_STANDIN; do
-            if [ -n "${!n:-}" ]; then echo "::error::${n} is set; a release is never built with a test switch"; exit 1; fi
-          done
+          if env | grep -E '^(EXPO_PUBLIC|VITE)_E2E' | cut -d= -f1 | grep .; then echo "::error::a test build flag is set (names above); a release is never built with one"; exit 1; fi
 
       - uses: ./.github/actions/setup
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -201,7 +199,14 @@ jobs:
           # (usesCleartextTraffic, any networkSecurityConfig, cleartextTrafficPermitted).
           pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md"
       - name: Dist scan, no test switch anywhere in the APK (security review M5)
-        run: node scripts/ci/check-release-artefacts.mjs --apk "${APK_PATH}"
+        run: |
+          set -euo pipefail
+          node scripts/ci/check-release-artefacts.mjs --apk "${APK_PATH}"
+          # the same scan, called directly on the unpacked APK
+          d="$(mktemp -d)"
+          unzip -q "${APK_PATH}" -d "${d}"
+          node scripts/ci/check-no-standin-in-artefacts.ts "${d}"
+          rm -rf "${d}"
       - name: Pinned PDFium on every shipped ABI (ADR-009 addendum)
         run: node scripts/ci/check-apk-pdfium.mjs --apk "${APK_PATH}" --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json
       - name: 16 KB page-size alignment
