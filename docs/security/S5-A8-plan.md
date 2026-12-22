@@ -74,3 +74,5 @@ confirmed fields cross); the device and the logger, crash reports and the test r
 - The interpolation of `upload.nameMismatch`, and that the pool is filtered before matching, not after.
 - The prefill sanitiser against S5-A6 R2, and that the golden files read only `fixtures/reports`.
 - The e2e request and storage capture, and that it fails when I plant the canary in a log line.
+
+**TL note, 22 Dec 2026:** security 2.2 covers what the suggesters and the confirm form read and send. The storage upload and the `document_pages` request carry the file and its page text by design (S5-A6), so the web canary test (`e2e/web/STORY-011-metadata-confirm.spec.ts`) checks every URL, console line, browser store, address, history state, title and request body except those two.
