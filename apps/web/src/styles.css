@@ -211,12 +211,7 @@ html[data-ui-mode='calm'] .page-title, html[data-ui-mode='calm'] .home-title { f
 html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; font-size: var(--type-label-size); }
 .calm { container: calm / inline-size; display: flex; flex-direction: column; min-height: 100vh; }
 .calm-bar { display: flex; justify-content: flex-end; min-height: 64px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-outline-variant); }
-/* "Settings" beside the person button while both fit on one line at their full width; when they do not, Settings goes to its own line under it, at the end (a flex line breaks on the items' full widths, so Settings moves down before it would shrink).
-   The word is never split: the body's `overflow-wrap: anywhere` is undone here, so a label of several words wraps only between words. 64 px tall: the Calm target (tokens.md, size.target.calm).
-   Above 200% text, where the word alone is wider than the bar, it stays on one line and its end is clipped (as the tabs, calm-mode.md "Supported range"); the page never scrolls sideways. */
-.calm-settings { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; min-height: 64px; margin-inline-start: auto; padding: 0 var(--space-3); font: inherit; font-size: var(--type-calm-label-size); text-align: start; color: var(--color-primary); background: transparent; border: 0; border-radius: var(--radius-full); cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
-.calm-settings svg { flex: none; }
-.calm-settings span { min-width: 0; overflow-x: clip; }
+.calm-settings { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 56px; padding: 0 var(--space-3); font: inherit; font-size: var(--type-calm-label-size); color: var(--color-primary); background: transparent; border: 0; border-radius: var(--radius-full); cursor: pointer; }
 /* The bar is 72 px or the icon, the gap and one line of the word, whichever is taller; main clears it by that height and 16 px. */
 .calm { --calm-bar-h: max(72px, 2 * 8px + 32px + 4px + 1.75rem); }
 .calm-main { flex: 1; box-sizing: border-box; max-width: var(--max-line-length); width: 100%; margin: 0 auto; padding: var(--space-5) var(--space-4) calc(var(--calm-bar-h) + 16px); }
@@ -347,7 +342,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 
 /* "Whose reports?" (S5-B4, CM-4). The person button, its messages and the sheet. Classes only: the page's CSP allows no inline style. */
 .whose-bar, .calm-person { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
-.calm-bar { align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.calm-bar { align-items: center; justify-content: space-between; gap: var(--space-3); }
 .calm-person { margin-inline-end: auto; }
 .home-bar { box-sizing: border-box; max-width: var(--max-line-length); margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
 .whose-button { width: auto; max-width: 100%; min-height: var(--size-target); }

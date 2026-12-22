@@ -1,8 +1,5 @@
 # Web flow: consent, disclaimer, privacy, data download and account deletion
 
-Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
-light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
-
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/consent.md` (CN-1 to CN-7; copy and keys `m.consent.*` unchanged). Copy source: `docs/compliance/CONSENT.md` C2 to C9 (compliance guidance, not legal advice; compliance-reviewer owns the words). Web-wide rules: `docs/design/web/calm-mode.md`. Public pages (no sign-in): `docs/design/web/public-pages.md`. Web-only strings: `w.consent.*`.
 Stories: STORY-091 (AC-1 web policy page without sign-in; AC-2 and AC-3 have web tests), STORY-090, STORY-087 (AC-4 archive downloads in the browser), STORY-088 (AC-2 web deletion), STORY-080, STORY-092.

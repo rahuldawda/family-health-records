@@ -1,7 +1,0 @@
-{
-  "name": "fhr-wrangler-pin",
-  "private": true,
-  "version": "0.0.0",
-  "description": "Pins the wrangler used by .github/workflows/deploy-web.yml. Not a workspace package.",
-  "dependencies": { "wrangler": "4.176.2" }
-}

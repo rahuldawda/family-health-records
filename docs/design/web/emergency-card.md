@@ -1,8 +1,5 @@
 # Web flow: emergency card
 
-Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
-light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
-
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/emergency-card.md` (EC-1 to EC-4; copy and keys `m.emergency.*` unchanged). Consent copy: `docs/compliance/CONSENT.md` C7. Names: `docs/design/NAVIGATION.md`. Web-wide rules: `docs/design/web/calm-mode.md`. Web-only strings: `w.emergency.*`.
 Stories: STORY-050 (AC-6 and AC-7 have web form tests), STORY-051 (AC-5: two clicks on web; "web has no offline mode in the MVP"), STORY-030, STORY-090, STORY-059.

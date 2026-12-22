@@ -1,8 +1,5 @@
 # Web: public pages (privacy policy, account deletion request, data download)
 
-Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
-light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
-
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Copy and content sources: `docs/compliance/CONSENT.md` (C2 to C4, C8, C9, section 5), `docs/compliance/DATA_INVENTORY.md` (retention, section 3), `docs/compliance/STORE_CHECKLIST.md` (B2 privacy policy link: public, non-editable, not a PDF; B4 data safety; B5 account deletion: an in-app path and a web link where users can request deletion without reinstalling; D4: hosted on Cloudflare Pages, public, HTML, stable URL). In-app counterparts: `docs/design/web/consent.md` CN-5 to CN-7 and `docs/design/mobile/consent.md`. Web-wide rules: `docs/design/web/calm-mode.md`. Key prefix `w.public.*`; shared words from the mobile consent file keep the same keys.
 Stories: STORY-091 (AC-1: privacy policy page reachable without signing in at a stable URL, the app links to it), STORY-088 (AC-2: the deletion request can be made from a page reachable without installing the app, signed in with Google), STORY-087 (AC-4 archive downloads in the browser), STORY-090.
@@ -21,9 +18,9 @@ Footer of all three (and of SI-1): "Privacy policy", "Delete your account", "Dow
 
 ## Rules that apply to all public pages
 1. Plain static HTML that works with JavaScript off for reading. The request and download controls need script and say so when it is off: "This part needs JavaScript." (`w.public.noScript`).
-2. No cookies, no analytics, no third-party requests, no web fonts (the system font, tokens 5.1), no Google script until the person presses "Continue with Google" (reason: opening the privacy page must not tell any third party). Only the sign-in click loads Google. A strict `Content-Security-Policy` and `Referrer-Policy: no-referrer` apply (security-engineer owns the exact headers).
+2. No cookies, no analytics, no third-party requests, no web fonts fetched at run time (Noto Sans bundled, tokens 5.1), no Google script until the person presses "Continue with Google" (reason: opening the privacy page must not tell any third party). Only the sign-in click loads Google. A strict `Content-Security-Policy` and `Referrer-Policy: no-referrer` apply (security-engineer owns the exact headers).
 3. Stable, readable URLs; no identifiers in them; no query string carries personal data.
-4. Same tokens, type scale (18 px body, 38rem line length), colours and light or dark from the saved value (`appearance.md`; signed-out default: Cool, device setting), WCAG 2.2 AA. No app shell: a simple header with the app name (links to the sign-in page) and the footer links.
+4. Same tokens, type scale (18 px body, 38rem line length), light or dark by system setting, WCAG 2.2 AA. No app shell: a simple header with the app name (links to the sign-in page) and the footer links.
 5. Printable: the print stylesheet from `visit-summary.md` applies (black on white, chrome hidden); headings and tables break between rows, not inside.
 6. i18n: all strings through the catalogue; Hindi arrives in v1.1; the policy text is the one thing a lawyer must approve before friends' families are invited (CONSENT.md, STORE_CHECKLIST owner action 4).
 7. Dates `D MMM YYYY`. "Last updated <date>" and "Policy version <v>" are at the top of the policy and are the values recorded at consent (STORY-091 AC-6).
@@ -99,7 +96,7 @@ Public part: h1 "Download my data"; body (CN-6 text, web variant): "You will get
 | No permission | Everyone may read | Every signed-in role may ask to delete own account; Owner with members refused as above | Every role may download own data. Signed out: sign-in first |
 
 ## Accessibility and zoom
-- Real headings, lists and landmarks; the footer is a `nav` named "About this app". Links are underlined text and 4.5:1 (at least 6.83:1 in all four sets, tokens appendix A); link text is meaningful out of context ("Read the privacy policy", not "here").
+- Real headings, lists and landmarks; the footer is a `nav` named "About this app". Links are underlined text and 4.5:1 (primary on surface 6.76 light, 10.63 dark); link text is meaningful out of context ("Read the privacy policy", not "here").
 - 200% zoom: single column; the 1280 contents list becomes the 360 `details` list; no horizontal scroll; tables (if any in the policy: retention table) become stacked rows below 768 px viewport (see the table note in `family-setup.md`).
 - Reduced motion: `details` and page changes instant.
 - Reading level about age 12 (consent spec); the legal sections are plain sentences, no legal Latin; defined terms are the glossary's.

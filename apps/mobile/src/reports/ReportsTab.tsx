@@ -9,6 +9,7 @@ import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { Body, Button, Title, useColors, useScale } from '../kit.tsx';
 import { IconLine } from './IconLine.tsx';
 import { BigButton } from './BigButton.tsx';
+import { jumpTarget } from './jump.ts';
 import { useReportsList } from './hooks.ts';
 import { ReportRow } from './ReportRow.tsx';
 import { YearSheet } from './YearSheet.tsx';
@@ -49,7 +50,8 @@ export function ReportsContent(p: ReportsContentProps) {
   const [sheet, setSheet] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const rows = useRef(new Map<string, ComponentRef<typeof Pressable> | null>());
-  const heads = useRef(new Map<string, { node: ComponentRef<typeof Text> | null; y: number }>());
+  const heads = useRef(new Map<string, { node: ComponentRef<typeof Text> | null }>());
+  const groupY = useRef(new Map<string, { y: number }>());
 
   const resolved = pc.status === 'ready' ? p.choice.resolve('reports') : null;
   const personId = resolved?.personId ?? null;
@@ -87,7 +89,7 @@ export function ReportsContent(p: ReportsContentProps) {
     const f = st.focus.target;
     if (!f) return;
     if (f.kind === 'row') focusNode(rows.current.get(f.id));
-    else { const h = heads.current.get(f.year); if (h) { scroll.current?.scrollTo({ y: h.y, animated: false }); focusNode(h.node); } }
+    else { const y = jumpTarget(groupY.current, f.year); if (y !== null) scroll.current?.scrollTo({ y, animated: false }); focusNode(heads.current.get(f.year)?.node); }
   }, [st.focus]);
   // Back from a report: the list is still loaded (it is kept for the session); when the row has been laid out, scroll to it and put TalkBack on it.
   const back = useRef(p.returnTo ?? null);
@@ -134,10 +136,9 @@ export function ReportsContent(p: ReportsContentProps) {
     for (const g of st.groups) {
       sticky.push(nodes.length);
       push(
-        <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} style={{ backgroundColor: c.surface }}>
+        <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} onLayout={(e) => { groupY.current.set(g.year, { y: e.nativeEvent.layout.y }); }} style={{ backgroundColor: c.surface }}>
           <Text
-            ref={(n) => { const prev = heads.current.get(g.year); heads.current.set(g.year, { node: n, y: prev?.y ?? 0 }); }}
-            onLayout={(e) => { const prev = heads.current.get(g.year); heads.current.set(g.year, { node: prev?.node ?? null, y: e.nativeEvent.layout.y }); }}
+            ref={(n) => { heads.current.set(g.year, { node: n }); }}
             accessibilityRole="header" testID={`reports-year-${g.year}`} style={[sc.calm ? sc.title : sc.heading, { color: c.onSurface, fontWeight: '700', marginTop: space[3], marginBottom: space[1] }]}
           >{yearWord(g.year, undated)}</Text>
         </View>,

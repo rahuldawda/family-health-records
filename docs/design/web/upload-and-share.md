@@ -1,8 +1,5 @@
 # Web flow: add a report (choose files, drag and drop, import many)
 
-Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
-light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
-
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/upload-and-share.md` (UP-1 to UP-10; copy and keys `m.upload.*` unchanged). Names: `docs/design/NAVIGATION.md`. Web-wide rules: `docs/design/web/calm-mode.md`. Web-only strings: `w.upload.*`. Pipeline facts: `docs/architecture/DOCUMENT_PIPELINE.md` (the same steps run in the browser; no thresholds or scores are shown).
 Stories: STORY-001 (AC-2 web picker, AC-9 and AC-10 PDF.js hardening), STORY-004 (AC-2: 200 files in one picker action), STORY-005 (AC-5 pending Q5), STORY-006 (AC-5), STORY-007, STORY-008, STORY-009, STORY-010, STORY-011 (AC-6), STORY-020 (AC-4), STORY-059, STORY-092.

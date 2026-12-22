@@ -1,8 +1,5 @@
 # Web flow: Doctor Mode (hand the screen to the doctor)
 
-Layout C (OD-034, OD-035, 22 Dec 2026): the look of every screen here is `docs/design/web/layout-c.md` (and `appearance.md` for colours and
-light or dark). Where this file describes cards, borders, chips, fonts or colours differently, those files win.
-
 Owner: web-designer. Status: DRAFT for design-manager review, slice 0. Date: 19 Dec 2026.
 Starting point: `docs/design/mobile/doctor-mode.md` (DM-1 to DM-3; copy and keys `m.doctor.*` unchanged). Names: `docs/design/NAVIGATION.md` section 6. Tokens: `docs/design/tokens.md` (`type.doctor.*` in px on web, section 8). Web-wide rules: `docs/design/web/calm-mode.md`. Web-only strings: `w.doctor.*`.
 Stories: STORY-029 (AC-2 web: one click on "Show Doctor" opens it for that person; wording change pending), STORY-030 (AC-3 same as AC-2 on web; AC-8 axe clean), STORY-028, STORY-026, STORY-027, STORY-015, STORY-084, STORY-090, STORY-074.

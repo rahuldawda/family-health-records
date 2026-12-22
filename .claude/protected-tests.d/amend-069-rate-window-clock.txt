@@ -1,2 +1,0 @@
-# amendment script amend-069-rate-window-clock.mjs
-docs/testing/s5-protected-amendments/amend-069-rate-window-clock.mjs
