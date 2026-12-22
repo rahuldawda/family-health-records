@@ -52,7 +52,7 @@ if (cmd === 'seed') {
     (select count(*) from public.accounts a join auth.users u on u.id = a.id where u.email = '${arg}'),
     (select count(*) from public.profiles p join auth.users u on u.id = p.account_id where u.email = '${arg}'),
     (select count(*) from public.memberships m join auth.users u on u.id = m.account_id where u.email = '${arg}'),
-    (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}'),
+    (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}' and c.kind <> 'disclaimer'),
     (select count(*) from public.consent_records c join auth.users u on u.id = c.account_id where u.email = '${arg}'
        and ((c.kind = 'privacy_notice' and c.text_version = '${CONSENT_VERSIONS.privacy_notice}') or (c.kind = 'family_visibility' and c.text_version = '${CONSENT_VERSIONS.family_visibility}')));`);
   const names = ['auth users', 'accounts', 'profiles', 'memberships', 'consent records', 'consent records of the right kind and text version'];
