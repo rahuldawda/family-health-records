@@ -27,7 +27,7 @@ create function pg_temp.seed_val(p_doc text, p_status text default 'pending') re
 begin
   perform pg_temp.own();
   update public.lab_values set
-    verification_status = p_status, page_no = coalesce(page_no, 1), source_deleted = false, taken_on = null,
+    verification_status = p_status, document_id = coalesce(document_id, pg_temp.id(p_doc)), page_no = coalesce(page_no, 1), source_deleted = false, taken_on = null,
     marker_code      = case when p_status = 'pending' then null else 'CHOL' end,
     value_original   = case when p_status = 'pending' then null else '180' end,
     unit_original    = case when p_status = 'pending' then null else 'mg/dL' end,

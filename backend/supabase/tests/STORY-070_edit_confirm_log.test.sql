@@ -21,13 +21,13 @@ create function pg_temp.fresh() returns void language plpgsql as $f$ begin perfo
 select pg_temp.fresh();
 select pg_temp.seed_doc('d3');
 select is(pg_temp.as_upd('a1', $$update public.documents set doc_type = 'prescription' where id = '00000000-0000-0000-0000-0000000000d3'$$), 'rows:1', 'STORY-070 AC4 setup: the owner changes the type of D_X_C');
-select is(pg_temp.entry_line('edit', 'd3'), 'edit|' || pg_temp.id('a1') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d3') || '|true|true', 'STORY-070 AC4 an edit of the type writes exactly one `edit` entry: actor the owner, family G1, profile P_X, document D_X_C, time of the statement, no other id set');
+select is(pg_temp.entry_line('edit', 'd3'), 'edit|' || pg_temp.id('a1') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d3') || '|t|t', 'STORY-070 AC4 an edit of the type writes exactly one `edit` entry: actor the owner, family G1, profile P_X, document D_X_C, time of the statement, no other id set');
 select is(pg_temp.total(), 1, 'STORY-070 AC4 and nothing else was written (no confirm, no second entry)');
 
 -- ---------- one statement changing type, date, lab and doctor: one entry, not four
 select pg_temp.fresh(); select pg_temp.seed_doc('d4');
 select is(pg_temp.as_upd('a2', $$update public.documents set doc_type = 'bill', doc_date = '2026-02-03', lab_or_hospital = 'Canary Lab Name', doctor = 'Dr Canary Edit' where id = '00000000-0000-0000-0000-0000000000d4'$$), 'rows:1', 'STORY-070 AC4 setup: the caregiver changes four fields of D_X_O in one statement');
-select is(pg_temp.entry_line('edit', 'd4'), 'edit|' || pg_temp.id('a2') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d4') || '|true|true', 'STORY-070 AC4 one entry for the statement, by the caregiver');
+select is(pg_temp.entry_line('edit', 'd4'), 'edit|' || pg_temp.id('a2') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d4') || '|t|t', 'STORY-070 AC4 one entry for the statement, by the caregiver');
 select is(pg_temp.total(), 1, 'STORY-070 AC4 not one entry per column');
 
 -- ---------- one statement over two documents is one entry per document
@@ -44,18 +44,18 @@ select is(pg_temp.total(), 0, 'STORY-070 AC4 an update of a document that sets t
 -- ---------- the value: edit, confirm, reject, and a save that does both
 select pg_temp.fresh(); select pg_temp.seed_val('d3', 'confirmed');
 select is(pg_temp.as_upd('a1', $$update public.lab_values set value_original = 'CANARY-VAL', unit_original = 'CANARY-UNIT', value_normalised = 1234.5678, unit_normalised = 'CANARY-NORM', marker_code = 'CANARY-MARKER' where id = '00000000-0000-0000-0000-0000000000e3'$$), 'rows:1', 'STORY-070 AC4 setup: the owner edits the value fields of a confirmed value');
-select is(pg_temp.entry_line('edit', 'd3'), 'edit|' || pg_temp.id('a1') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d3') || '|true|true', 'STORY-070 AC4 an edit of a value writes one `edit` entry naming the document and the profile (the value has no id column in the log)');
+select is(pg_temp.entry_line('edit', 'd3'), 'edit|' || pg_temp.id('a1') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d3') || '|t|t', 'STORY-070 AC4 an edit of a value writes one `edit` entry naming the document and the profile (the value has no id column in the log)');
 select is(pg_temp.entries('confirm', 'd3'), 0, 'STORY-070 AC4 an edit that leaves the status `confirmed` writes no `confirm`');
 select is(pg_temp.total(), 1, 'STORY-070 AC4 and nothing else');
 
 select pg_temp.fresh(); select pg_temp.seed_val('d4', 'pending');
 select is(pg_temp.as_upd('a2', $$update public.lab_values set verification_status = 'confirmed' where id = '00000000-0000-0000-0000-0000000000e4'$$), 'rows:1', 'STORY-070 AC4 setup: the caregiver confirms a pending value');
-select is(pg_temp.entry_line('confirm', 'd4'), 'confirm|' || pg_temp.id('a2') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d4') || '|true|true', 'STORY-070 AC4 a confirm writes one `confirm` entry: actor, family, profile, document, time');
+select is(pg_temp.entry_line('confirm', 'd4'), 'confirm|' || pg_temp.id('a2') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d4') || '|t|t', 'STORY-070 AC4 a confirm writes one `confirm` entry: actor, family, profile, document, time');
 select is(pg_temp.total(), 1, 'STORY-070 AC4 and no `edit` entry (no value column changed)');
 
 select pg_temp.fresh(); select pg_temp.seed_val('d1', 'pending');
 select is(pg_temp.as_upd('a3', $$update public.lab_values set verification_status = 'rejected' where id = '00000000-0000-0000-0000-0000000000e1'$$), 'rows:1', 'STORY-070 AC4 setup: the member rejects a pending value on the own profile');
-select is(pg_temp.entry_line('confirm', 'd1'), 'confirm|' || pg_temp.id('a3') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c3') || '|' || pg_temp.id('d1') || '|true|true', 'STORY-070 AC4 a rejection is logged as `confirm` (STORY-070 AC4: "confirmed or rejected"), by the member');
+select is(pg_temp.entry_line('confirm', 'd1'), 'confirm|' || pg_temp.id('a3') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c3') || '|' || pg_temp.id('d1') || '|t|t', 'STORY-070 AC4 a rejection is logged as `confirm` (STORY-070 AC4: "confirmed or rejected"), by the member');
 select is(pg_temp.total(), 1, 'STORY-070 AC4 and nothing else');
 
 select pg_temp.fresh(); select pg_temp.seed_val('d3', 'pending');

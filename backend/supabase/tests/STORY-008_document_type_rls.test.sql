@@ -3,7 +3,7 @@
 -- (docs/security/S5-A10-plan.md 2.4) and the table check stays behind it. Each cell helper starts from a known state with owner SQL, runs ONE signed-in UPDATE of doc_type, checks the
 -- stored type and that no other column changed, and puts the row back.
 begin;
-select plan(32);
+select plan(31);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 \ir fixtures/trash_docs.psql
