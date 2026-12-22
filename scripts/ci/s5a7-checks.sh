@@ -140,6 +140,14 @@ a7_cache_leftovers() { # $1: label, $2: baseline file written by a7_cache_baseli
 }
 a7_cache_baseline() { a7_sizes_in cache | sort > "${1}"; }
 # a7_stage <label> <STAGE> <END> <FILE> [secure]: run STORY-001-upload-stages, then (screen up) the FLAG_SECURE step, then the leftovers check.
+# What the window dump says about FLAG_SECURE for the app's window, when the device check failed: the flags line(s) only (no screen content). API 36 prints names (SECURE) or hex (bit 0x2000), not always the word
+# the check greps for; this line tells which, so the check can be judged on facts.
+a7_secure_probe() { # $1: label
+  local out
+  a7_step "secure probe (${1})"
+  out="$(adb shell dumpsys window windows < /dev/null 2> /dev/null | tr -d '\r' | grep -A40 "${APP_ID}" | grep -o -E ' (fl|pfl|sf)=[^ ]*( [A-Z_]+)*' | head -n 12)"
+  printf '%s\n' "${out:-no fl= or sf= text found for ${APP_ID}}" | sed 's/^/  window flags: /'
+}
 a7_stage() {
   local label="$1" stage="$2" end="$3" file="$4" secure="${5:-}" base="${RUNNER_TEMP:-/tmp}/a7-cache-base.txt"
   a7_step "stage ${label}"
@@ -147,7 +155,13 @@ a7_stage() {
   a7_cache_baseline "${base}"
   run_flow "STORY-001-upload-stages" -e "WHO=${WHO}" -e "PERSON_ID=${PERSON_ID}" -e "STAGE=${stage}" -e "END=${end}" -e "FILE=${file}" || { failed="${failed} stage-${label}-flow"; return 0; }
   if [ "${secure}" = "secure" ] && [ "${end}" = "stay" ]; then
-    PATH="${ashim}:${PATH}" a7_run 120 "device check secure (${label})" sh e2e/mobile/STORY-001-upload-device-checks.sh secure || failed="${failed} stage-${label}-secure"
+    PATH="${ashim}:${PATH}" a7_run 120 "device check secure (${label})" sh e2e/mobile/STORY-001-upload-device-checks.sh secure || { failed="${failed} stage-${label}-secure"; a7_secure_probe "${label}"; }
+  fi
+  # While the person or the pages screen is up, the app HOLDS the copies it was given (that is the job under way: they are removed when the person leaves the flow or the check screen is reached), so
+  # "no copy left" is judged where none may be held: after a cancel, a refusal or a sign-out, and on the sheet, the review and the refusal screens (run 157821979222: person and pages "failed" with 1 and 3 copies, by design).
+  if [ "${end}" = "stay" ] && { [ "${stage}" = "person" ] || [ "${stage}" = "pages" ]; }; then
+    echo "--- ${label}: the copies held while the ${stage} screen is up are expected; judged after the cancel stages"
+    return 0
   fi
   a7_cache_leftovers "${label}" "${base}" || failed="${failed} stage-${label}-leftovers"
 }
