@@ -110,24 +110,10 @@ The first pixel drawn by our code must already use the saved choice.
    It reads `localStorage['fhr.appearance']` (`{"palette":"warm","mode":"dark"}`) inside `try`, and sets
    `data-palette` on `<html>`, sets `data-mode` only for `light` or `dark`, and updates the
    `color-scheme` meta. No network, no other keys.
-2. Colours for all four sets come from a **static stylesheet** generated from `@fhr/ui` at build time, with
-   exactly these rules in this order. `data-palette` is `warm` or absent/`cool`; `data-mode` is `light`, `dark`
-   or absent (system). Each rule sets every colour property and `color-scheme`.
-
-   | # | Selector | Inside `@media (prefers-color-scheme: dark)` | Set |
-   |---|---|---|---|
-   | 1 | `:root` | no | Cool light |
-   | 2 | `:root` | yes | Cool dark |
-   | 3 | `:root[data-palette="warm"]` | no | Warm light |
-   | 4 | `:root[data-palette="warm"]` | yes | Warm dark |
-   | 5 | `:root[data-mode="light"]:not([data-palette="warm"])` | no | Cool light |
-   | 6 | `:root[data-mode="dark"]:not([data-palette="warm"])` | no | Cool dark |
-   | 7 | `:root[data-palette="warm"][data-mode="light"]` | no | Warm light |
-   | 8 | `:root[data-palette="warm"][data-mode="dark"]` | no | Warm dark |
-
-   Rules 5 to 8 are more specific than 1 and 2 and at least as specific as 3 and 4 while coming later, so a
-   forced mode always wins. **Calm is not part of colour**: `data-ui-mode="calm"` (and `.range-status--calm` and
-   the other Calm classes) set sizes only and never a colour property, so there is no palette x Calm rule.
+2. Colours for all four sets come from a **static stylesheet** generated from `@fhr/ui` at build time. The exact
+   selectors, their order and the previews are in **one place only: `web/appearance.md` section 9**. In short:
+   palette and forced mode are attributes on `<html>`, a forced mode always beats the system setting, and **Calm
+   is not part of colour** (`data-ui-mode` and the Calm classes set type and size only, never a colour property).
    Today `main.tsx` sets the colours from a deferred module, which is too late. `applyTokens` keeps type and space.
 3. In the built page the stylesheet must be a `<link>` in `<head>` (render-blocking). The dev server injects
    CSS by script, so judge flashing on a build.
