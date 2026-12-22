@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { reportScreenData, type FamilyApi } from '@fhr/core';
 import { hasInAppHistory, navigate } from '../router.ts';
-import { markReturning } from './focus.ts';
+import { clearReturning, markReturning } from './focus.ts';
 import { useReportScreen } from './hooks.ts';
 import { ReportScreen } from './ReportScreen.tsx';
 
@@ -14,6 +14,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   const ctl = useReportScreen(p.api, p.token);
   const st = useSyncExternalStore(ctl.subscribe, ctl.state, ctl.state);
   const { load } = ctl;
+  useEffect(() => { clearReturning(); }, []);
   useEffect(() => { void load(p.documentId); }, [load, p.documentId]);
   const wasOnline = useRef(p.online);
   useEffect(() => {

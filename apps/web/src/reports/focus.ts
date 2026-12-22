@@ -5,6 +5,8 @@ let returning = false;
 export const rememberFocus = (testId: string): void => { pending = testId; returning = false; };
 /** The person pressed Back (or the browser's Back or Forward) from the report. */
 export const markReturning = (): void => { if (pending !== null) returning = true; };
+/** A report screen opened: only a Back taken from it may set the flag again. */
+export const clearReturning = (): void => { returning = false; };
 if (typeof window !== 'undefined') window.addEventListener('popstate', markReturning);
 /** Focuses the remembered element if the person came Back and it is on the page; true when it did. Call after the list has rendered; the memory is cleared either way. */
 export function restoreFocus(): boolean {
