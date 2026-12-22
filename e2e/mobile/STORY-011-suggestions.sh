@@ -88,7 +88,7 @@ adb shell settings put system font_scale 1.0
 
 # Calm: the owner's look is Calm
 seed seed-suggest-people-calm; flow STORY-011-calm fhr-a8-fx01.pdf
-expect_row "$EXP_TYPE|$DATE_ISO|$EXP_LAB_RAW|$EXP_DOCTOR_RAW|$RAVI"
+expect_row "$EXP_TYPE|$DATE_ISO|||$RAVI" # Calm never shows the lab and doctor, so they are not saved (TL decision D5)
 seed seed-suggest-people-calm; flow STORY-011-calm-empty fhr-a8-fx21.pdf
 expect_row "bill||||$PATIENT_A"
 
