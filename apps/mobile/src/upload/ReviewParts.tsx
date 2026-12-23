@@ -54,8 +54,8 @@ export function FText({ children, testID, focusRef, muted, bold }: { children: R
 }
 
 /** A labelled field with its "Suggested" word beside the label, tied for the screen reader: "Lab or hospital, Suggested". */
-export function ReviewField({ label, value, onChangeText, testID, suggestedId, suggestedWord, invalid, keyboardType, maxLength, onBlur, describedBy, hintText, error }: {
-  label: string; value: string; onChangeText: (v: string) => void; testID: string; suggestedId: string; suggestedWord: string | null; invalid?: boolean; keyboardType?: 'default' | 'numeric'; maxLength?: number; onBlur?: () => void; describedBy?: string; /** The format hint, shown above the field and read with it. */ hintText?: string; /** The error, read with the field. */ error?: string;
+export function ReviewField({ label, value, onChangeText, testID, suggestedId, suggestedWord, invalid, keyboardType, maxLength, onBlur, describedBy, hintText, error, locked }: {
+  label: string; value: string; onChangeText: (v: string) => void; testID: string; suggestedId: string; suggestedWord: string | null; invalid?: boolean; keyboardType?: 'default' | 'numeric'; maxLength?: number; onBlur?: () => void; describedBy?: string; /** The format hint, shown above the field and read with it. */ hintText?: string; /** The error, read with the field. */ error?: string; /** Shown and focusable, but cannot be changed. */ locked?: boolean;
 }) {
   const c = useColors();
   const sc = useScale();
@@ -67,7 +67,7 @@ export function ReviewField({ label, value, onChangeText, testID, suggestedId, s
       </View>
       {hintText ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{hintText}</Text> : null}
       <TextInput
-        testID={testID} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[hintText, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
+        testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[hintText, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
         style={{ minHeight: 56, fontSize: sc.body.fontSize, color: c.onSurface, borderRadius: radius.sm, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }}
       />
     </View>
@@ -93,14 +93,14 @@ export function useTypeIcon() {
 }
 
 /** One type row: a radio mark (filled when chosen), in Calm a picture, and the word. */
-function TypeRow({ k, chosen, icons, onPick }: { k: string; chosen: boolean; icons?: boolean; onPick: () => void }) {
+function TypeRow({ k, chosen, icons, off, onPick }: { k: string; chosen: boolean; icons?: boolean; off?: boolean; onPick: () => void }) {
   const word = useTypeWord();
   const icon = useTypeIcon();
   const c = useColors();
   const sc = useScale();
   return (
     <Pressable
-      accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityState={{ checked: chosen }} testID={`upload-type-option-${k}`} onPress={onPick}
+      accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityState={{ checked: chosen, disabled: off ?? false }} testID={`upload-type-option-${k}`} onPress={off ? undefined : onPick}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }}
     >
       <View importantForAccessibility="no" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.primary, backgroundColor: chosen ? c.primary : 'transparent', marginRight: space[3] }} />
@@ -110,8 +110,8 @@ function TypeRow({ k, chosen, icons, onPick }: { k: string; chosen: boolean; ico
   );
 }
 
-export function TypeRows({ types, chosen, onPick, icons }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; icons?: boolean }) {
-  return <>{types.map((k) => <TypeRow key={k} k={k} chosen={chosen === k} icons={icons} onPick={() => onPick(k)} />)}</>;
+export function TypeRows({ types, chosen, onPick, icons, off }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; icons?: boolean; off?: boolean }) {
+  return <>{types.map((k) => <TypeRow key={k} k={k} chosen={chosen === k} icons={icons} off={off} onPick={() => onPick(k)} />)}</>;
 }
 
 export function TypeSheet({ types, chosen, onPick, onClose }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; onClose: () => void }) {

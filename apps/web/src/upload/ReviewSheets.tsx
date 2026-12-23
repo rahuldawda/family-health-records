@@ -46,7 +46,7 @@ export function useTypeIcon() {
   };
 }
 
-export function TypeRows({ types, chosen, onPick, icons }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; /** Calm: each row shows its picture beside the word. */ icons?: boolean }) {
+export function TypeRows({ types, chosen, onPick, icons, off }: { types: readonly string[]; chosen: string | null; onPick: (k: string) => void; /** Calm: each row shows its picture beside the word. */ icons?: boolean; /** Shown and focusable, but the choice cannot be changed. */ off?: boolean }) {
   const word = useTypeWord();
   const icon = useTypeIcon();
   const { t } = useTranslation();
@@ -59,7 +59,7 @@ export function TypeRows({ types, chosen, onPick, icons }: { types: readonly str
     <div role="radiogroup" aria-label={t('upload.type.label')} className="upload-type-rows">
       {types.map((k) => (
         <button
-          key={k} type="button" role="radio" aria-checked={chosen === k} tabIndex={chosen === k || (chosen === null && k === types[0]) ? 0 : -1} data-testid={`upload-type-option-${k}`} className={chosen === k ? 'upload-row upload-row--on' : 'upload-row'} onClick={() => onPick(k)}
+          key={k} type="button" role="radio" aria-checked={chosen === k} tabIndex={chosen === k || (chosen === null && k === types[0]) ? 0 : -1} data-testid={`upload-type-option-${k}`} className={chosen === k ? 'upload-row upload-row--on' : 'upload-row'} aria-disabled={off || undefined} onClick={() => { if (!off) onPick(k); }}
           onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); move(e, 1); } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); move(e, -1); } }}
         >
           <span className={chosen === k ? 'upload-radio upload-radio--on' : 'upload-radio'} aria-hidden="true" />
