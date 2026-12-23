@@ -1,0 +1,41 @@
+import { useTranslation } from 'react-i18next';
+import type { ReviewState, ReviewStore } from '@fhr/core';
+import { snackWords } from './words.ts';
+
+/** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only. */
+export function SaveNotices({ state, store, online, inDialog = false }: { state: ReviewState; store: ReviewStore; online: boolean; inDialog?: boolean }) {
+  const { t } = useTranslation();
+  const pr = state.problem;
+  return (
+    <div className="review-notices">
+      {state.saving ? <p role="status" data-testid="review-saving">{t('review.saving')}</p> : null}
+      {!online ? <p className="note" data-testid="review-offline-reason">{t('review.offline')}</p> : null}
+      {pr === 'saveError' ? <div role="alert" className="banner banner-error"><p data-testid="review-save-error">{t('review.saveFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-save-retry" onClick={() => void store.retrySave()}>{t('common.tryAgain')}</button></div> : null}
+      {pr === 'gone' ? <p role="status" data-testid="review-gone">{t('review.gone')}</p> : null}
+      {pr === 'refused' ? <p role="alert" className="banner banner-error" data-testid="review-refused">{t('review.refused')}</p> : null}
+      {pr === 'limit' ? <p role="alert" className="banner banner-error" data-testid="review-limit">{t('review.limit')}</p> : null}
+      {!inDialog && state.lastFailed ? <p role="status" className="banner banner-error" data-testid="review-last-failed">{t('review.lastFailed')}</p> : null}
+    </div>
+  );
+}
+
+/** "Marked as matching. Undo" and its kind: Undo only for the two held answers; "Value changed." has none. The held answer waits while the pointer or focus is on it. */
+export function Snack({ state, store, reserve = false }: { state: ReviewState; store: ReviewStore; /** Keep the snackbar's height free while it is not shown, so the buttons below never move. */ reserve?: boolean }) {
+  const { t } = useTranslation();
+  const s = state.snackbar;
+  if (!s) return reserve ? <div className="review-snack-slot" aria-hidden="true" /> : null;
+  const bar = (
+    <div className="snackbar review-snackbar" role="status" data-testid="review-snackbar" onMouseEnter={() => store.pauseSnackbar()} onMouseLeave={() => store.resumeSnackbar()} onFocus={() => store.pauseSnackbar()} onBlur={() => store.resumeSnackbar()}>
+      <span>{snackWords(t, s.kind)}</span>
+      {s.undo ? <button type="button" className="btn btn-text snackbar-undo" data-testid="review-undo" onClick={() => store.undo()}>{t('common.undo')}</button> : null}
+    </div>
+  );
+  return reserve ? <div className="review-snack-slot">{bar}</div> : bar;
+}
+
+/** One lasting status region whose text changes (a region inserted together with its text is not spoken): "Marked as matching. Undo". Lives above the screens, so a new value does not replace it. */
+export function LiveStatus({ state }: { state: ReviewState }) {
+  const { t } = useTranslation();
+  const s = state.snackbar;
+  return <p className="review-sr" role="status" aria-live="polite" aria-atomic="true" data-testid="review-live">{s ? [snackWords(t, s.kind), s.undo ? t('common.undo') : ''].filter(Boolean).join(' ') : ''}</p>;
+}

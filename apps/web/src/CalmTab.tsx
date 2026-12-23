@@ -10,7 +10,7 @@ import { SummarySlot } from './home/SummarySlot.tsx';
 import { useSummary } from './summary/SummaryProvider.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading or load-failure state. Calm type and 64 px buttons come from the page's look. */
-export function CalmTab(p: { /** The Reports tab's list (S5-B9); set with the signed-in services. Without it Reports keeps its empty state. */ reports?: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; choice: PersonChoiceController }; tab: CalmTabName; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; onRetry?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A6); drawn on Home and Reports for a person who may add one, last before the footer spacer. */ addReport?: ReactNode }) {
+export function CalmTab(p: { /** The Reports tab's list (S5-B9); set with the signed-in services. Without it Reports keeps its empty state. */ reports?: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; choice: PersonChoiceController }; tab: CalmTabName; /** The Values to check card (S5-A11), Home only. */ review?: ReactNode; /** False unless the counts say the Home person has no value at all: "No results yet" is shown only then (NAVIGATION 11.4). Default true. */ homeEmpty?: boolean; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; onRetry?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A6); drawn on Home and Reports for a person who may add one, last before the footer spacer. */ addReport?: ReactNode }) {
   const { t } = useTranslation();
   // S5-B8: with the summary mounted, Calm Home's results are its two sections and states, not the interim "no results" line.
   const summaryHere = useSummary() !== null && p.tab === 'home';
@@ -34,10 +34,11 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9); set with the si
       {p.tab === 'reports' && p.reports && p.status === 'empty' && !p.personState ? <ReportsContent {...p.reports} look="calm" role={p.role} addReport={p.addReport} /> : null}
       {p.status === 'empty' && !p.personState && !summaryHere && !(p.tab === 'reports' && p.reports) ? (
         <>
-          <p>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</p>
+          {p.tab === 'home' && p.homeEmpty === false ? null : <p>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</p>}
           {p.tab === 'reports' && p.role === 'viewer' ? <p className="note">{t('calm.tab.askFamily')}</p> : null}
         </>
       ) : null}
+      {p.tab === 'home' ? p.review : null}
       {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.tab === 'home' ? p.addReport : null}
       {p.tab === 'reports' && !p.reports ? p.addReport : null}

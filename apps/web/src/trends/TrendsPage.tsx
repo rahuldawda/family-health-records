@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type PersonChoiceController, type PointInfo, type PresetKey } from '@fhr/core';
+import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { chartApi, documentApi } from '../chart-api.ts';
+import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { useWidth } from './useSize.ts';
@@ -21,6 +22,8 @@ export interface TrendsPageProps {
   addReport?: ReactNode;
   /** Values waiting to be checked, per person, when the host knows (S5-A11); until then nothing is claimed about them. */
   waiting?: WaitingInfo;
+  /** The family reads, for the role that decides who may check values (S5-A11). */
+  family?: FamilyApi;
   emptyKind?: 'none' | 'read';
   /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
   notices?: ReactNode;
@@ -37,6 +40,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const [sizeRef, , win] = useWidth<HTMLDivElement>();
   const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
   const personId = resolved?.personId ?? null;
+  const role = useReviewAccess(p.family, p.token, !!p.family);
   const getToken = p.token;
   const store = useMemo(() => createTrends({
     read: async (pid) => {
@@ -139,7 +143,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: true } : undefined)} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
       />
     );

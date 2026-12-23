@@ -1,6 +1,7 @@
 // STORY-026 and STORY-108: ratios and pH have no unit. They are stored under one word per marker, drawn on one line however the report printed the unit, and always wait for a person.
 // Synthetic numbers only. See docs/clinical/unitless-markers.md.
 import { describe, expect, it } from 'vitest';
+import { holdReason } from '../src/extraction/auto-accept-gate.ts';
 import { extractValues } from '../src/extraction/extract.ts';
 import { routeValue } from '../src/extraction/route.ts';
 import { normaliseValue, parseUnit } from '../src/extraction/units.ts';
@@ -74,6 +75,11 @@ describe('STORY-108 a ratio or pH waits for a person', () => {
 
   it.each(MARKERS)('STORY-108 $code is never auto-accepted, whatever the threshold and confidence', ({ code }) => {
     expect(routeValue({ ...sure, marker_code: code }, open).verification_status).toBe('pending');
+  });
+
+  it('STORY-108 the hold names the reason: a urine pH is held as unitless, with or without "pH" printed; the ratios are held as well', () => {
+    for (const unit_text of [null, 'pH', '-']) expect(holdReason({ marker_code: 'URINE_PH', unit_recognised: true, value_text: '6.0', label: 'pH', unit_text }), JSON.stringify(unit_text)).toBe('unitless');
+    for (const { code } of MARKERS) expect(holdReason({ marker_code: code, unit_recognised: true, value_text: '6.0', label: 'x', unit_text: null }), code).not.toBeNull();
   });
 
   it('STORY-108 a marker with a unit is routed as before', () => {

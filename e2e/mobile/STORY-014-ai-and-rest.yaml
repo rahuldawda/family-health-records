@@ -1,0 +1,95 @@
+# STORY-014 AC-5 on Android (S5-A11): a value suggested by the on-device AI carries "Suggested by on-device AI - please check" above what was read, a parser value does not; and VR-5 "Report checked" between two reports.
+# UNRUN (no emulator in the QA container, 22 Dec 2026). Runs in CI only. Seed: `node e2e/support/seed-review.ts seed-review-ai` (owner "Olive Owner": one waiting LDL in the newest report, one waiting value with the stored origin gemini_nano in the older one).
+# Gemini Nano itself is S6-A6: the value is inserted with that origin, as the insert policy allows. Ids and words: docs/design/contracts/S5-A11.md sections 3 and 5.
+appId: dev.fhr.app
+name: STORY-014 AI chip and report checked
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+# none of the two values is checked yet, so Home has no "Values to check" card: the way in is Trends
+- runFlow:
+    file: subflows/open-trends.yaml
+- extendedWaitUntil:
+    visible:
+      id: trends-waiting
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: trends-waiting-check
+    timeout: 20000
+- tapOn:
+    id: trends-waiting-check
+- extendedWaitUntil:
+    visible:
+      id: review-start
+    timeout: 30000
+- tapOn:
+    id: review-start
+- extendedWaitUntil:
+    visible:
+      id: review-check-title
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+# the parser value: no chip
+- assertVisible:
+    id: review-read-name
+    text: "LDL cholesterol"
+- assertNotVisible:
+    id: review-ai
+# the last value of the newest report: VR-5, with the count and the next report; the answer is still held
+- tapOn:
+    id: review-yes
+- extendedWaitUntil:
+    visible:
+      id: review-rest-title
+    timeout: 20000
+- assertVisible:
+    id: review-rest-title
+    text: ".*: done"
+- assertVisible:
+    id: review-rest-count
+    text: "1 of 2 values checked."
+- assertVisible:
+    id: review-rest-next
+    text: "Next: .*1 values?\\."
+- assertVisible:
+    id: review-rest-stop
+    text: "Stop for now"
+- tapOn:
+    id: review-rest-carry-on
+- extendedWaitUntil:
+    visible:
+      id: review-check-title
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+# the AI value: the chip says so in words (and the icon), above the block, and the value is still to be checked like any other
+- assertVisible:
+    id: review-ai
+    text: ".*Suggested by on-device AI - please check"
+- assertVisible:
+    id: review-read-unverified
+- assertVisible:
+    id: review-read-name
+- assertVisible:
+    id: review-yes
+# "Stop for now" from VR-5 returns to VR-1, which says "Carry on checking" (the first report's answer was sent by leaving)
+- tapOn:
+    id: review-check-back
+- extendedWaitUntil:
+    visible:
+      id: review-start
+    timeout: 15000
+- assertVisible:
+    id: review-start
+    text: "Carry on checking"
