@@ -1,0 +1,221 @@
+# STORY-088 AC1, AC9, AC11 and AC12 on Android: the explain screen (what goes, what stays, "Download my data first"), one confirm, the request screen with the server's two dates,
+# signed out; the next sign-in shows only the pending screen with the same dates; "Keep my account" and agreeing again leave the account usable, as it was.
+# Nothing here is a fixed date: subflows/deletion-dates.js compares the dates on screen with each other and with today.
+# Harness: `seed-account-rights` (e2e/support/seed-slice3.ts). The account is the throwaway member "stranger", which no other flow signs in to.
+# Standard look: the second Calm check is covered by the component test, not here. UNRUN when written (no emulator on the authoring machine); CI is the test.
+appId: dev.fhr.app
+name: STORY-088 delete my account, dates shown, keep it again
+tags:
+  - slice4
+  - pr
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: stranger
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: settings-privacy
+- scrollUntilVisible:
+    element:
+      id: consent-delete-account
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-delete-account
+# AC1: what will be deleted and what stays, in words
+- assertVisible: "Delete your account"
+- scrollUntilVisible:
+    element:
+      text: "This will remove your name, your records and your files from this app."
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Reports you added for other people stay with them."
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Your own reports are removed."
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Your data is removed within 23 days.*"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "You can change your mind for 7 days."
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Your family will see that you have left."
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Consent you recorded for someone else stays with that person.*"
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "We keep a note that a deletion was asked for, with no name or email.*"
+    direction: DOWN
+    timeout: 20000
+# "Download my data first" opens the export screen, and Back comes back without asking for anything
+- scrollUntilVisible:
+    element:
+      id: delete-download-first
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: delete-download-first
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 30000
+- tapOn:
+    id: export-back
+- scrollUntilVisible:
+    element:
+      id: consent-delete-account
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-delete-account
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: delete-start
+# one explicit confirm, with a way back
+- assertVisible: "Delete your account\\? This cannot be undone\\."
+- assertVisible:
+    id: delete-cancel
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: delete-cancel
+    direction: UP
+    timeout: 20000
+- tapOn:
+    id: delete-cancel
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: delete-start
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: delete-confirm
+# AC9, AC11: the request screen with both dates, supplied by the server
+- extendedWaitUntil:
+    visible: "Request received."
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: delete-done-dates
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: delete-done-dates
+    text: "You can change your mind until [0-9]{1,2} [A-Za-z]{3,4} 20[0-9]{2}, [0-9]{1,2}:[0-9]{2}.{0,2}(am|pm)\\."
+- copyTextFrom:
+    id: delete-done-dates
+- evalScript: ${output.untilLine = maestro.copiedText}
+- scrollUntilVisible:
+    element:
+      text: "Your account will be fully deleted by [0-9]{1,2} [A-Za-z]{3,4} 20[0-9]{2}\\."
+    direction: DOWN
+    timeout: 20000
+- copyTextFrom:
+    text: "Your account will be fully deleted by .*"
+- evalScript: ${output.fullyLine = maestro.copiedText}
+- runScript:
+    file: subflows/deletion-dates.js
+    env:
+      UNTIL: ${output.untilLine}
+      FULLY: ${output.fullyLine}
+- tapOn:
+    id: delete-done-ok
+# signed out
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+# AC12: signing in again shows one screen only, with the day-23 date and the same keep date as before. This is also the proof that the server holds the request.
+- openLink: "fhr-e2e://identity?name=stranger"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: pending-by
+    timeout: 30000
+- assertVisible:
+    id: pending-by
+    text: ${output.purgeText}
+- assertNotVisible:
+    id: home-title
+- assertNotVisible:
+    id: tab-more
+- scrollUntilVisible:
+    element:
+      id: pending-until
+    direction: DOWN
+    timeout: 20000
+- copyTextFrom:
+    id: pending-until
+- assertTrue: ${maestro.copiedText.replace('You can keep it until ', '') === output.untilLine.replace('You can change your mind until ', '')}
+- tapOn:
+    id: pending-keep
+# keeping the account: the consent screens again, then the family. The account ends the flow as it began.
+- extendedWaitUntil:
+    visible:
+      id: consent-note
+    timeout: 30000
+- assertVisible: "Your account is kept. Please read and agree again to use it."
+- tapOn:
+    id: consent-next
+- scrollUntilVisible:
+    element:
+      id: consent-understood
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: consent-understood
+- tapOn:
+    id: consent-agree
+- tapOn:
+    id: consent-next
+- tapOn:
+    id: consent-acknowledge
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000

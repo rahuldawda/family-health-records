@@ -22,12 +22,14 @@ body {
   padding: var(--space-6) var(--space-4);
 }
 
+/* The large title of a screen follows the person's text size but is never more than 16% of the window width, so a word such as "Emergency" is not split; where the limit bites the line is 1.25 times
+   the size (STORY-103, design ruling 23 Dec 2026). */
 .home-title {
   margin: 0 0 var(--space-4);
-  font-size: var(--type-headline-size);
-  line-height: var(--type-headline-line);
+  font-size: min(var(--type-headline-size), 16vw);
+  line-height: min(var(--type-headline-line), 20vw);
   font-weight: var(--type-headline-weight);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .home-tagline {
@@ -58,10 +60,10 @@ body {
 }
 .page-title {
   margin: 0 0 var(--space-4);
-  font-size: var(--type-headline-size);
-  line-height: var(--type-headline-line);
+  font-size: min(var(--type-headline-size), 16vw);
+  line-height: min(var(--type-headline-line), 20vw);
   font-weight: var(--type-headline-weight);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .page-title:focus { outline: none; }
 .page-title-error { color: var(--color-error); }
@@ -83,7 +85,6 @@ body {
 .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
 .btn-outlined { background: transparent; color: var(--color-primary); border-color: var(--color-primary); }
 .btn-text { background: transparent; color: var(--color-primary); text-decoration: underline; }
-.btn[aria-disabled='true'] { opacity: 0.7; cursor: default; }
 @media (min-width: 48rem) { .btn { width: 24rem; max-width: 100%; } }
 
 .field-label { display: block; margin: var(--space-3) 0 var(--space-1); font-weight: 500; }
@@ -113,11 +114,15 @@ dd { margin-inline-start: 0; }
 
 .btn-back { width: auto; margin-top: 0; }
 .btn-back::before { content: '\2190\00a0' / ''; }
-.row-info::before { content: '\2139\00a0\00a0' / ''; }
-.row-download::before { content: '\2193\00a0\00a0' / ''; }
+.row-info::before { content: '\2139\0020' / ''; }
+.row-download::before { content: '\2193\0020' / ''; }
+/* The arrow is part of the line, not a column beside it, so a long word gets the whole row. */
+.row.row-download, .row.row-info { display: block; align-content: center; padding-block: var(--space-2); }
 
-/* Long words (and the en-XA padding) wrap instead of widening the page (WCAG 1.4.10 reflow). */
-body { overflow-wrap: anywhere; }
+/* A word is broken only when it cannot fit a line of its own (WCAG 1.4.10 reflow; also the en-XA padding). `break-word`, not `anywhere`: `anywhere` lets a flex or grid
+   item shrink below its longest word, which split words that had room on the next line. Buttons and tabs never break a word; their rows wrap. */
+body { overflow-wrap: break-word; }
+.btn, .appnav-item { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .page > *, .home > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
 .btn { white-space: normal; }
 .field { box-sizing: border-box; }
@@ -151,9 +156,9 @@ body { overflow-wrap: anywhere; }
 .row-link { display: block; width: 100%; box-sizing: border-box; min-height: var(--size-target); text-align: start; font: inherit; background: transparent; border: 0; color: var(--color-primary); text-decoration: underline; padding: var(--space-3) 0; cursor: pointer; }
 
 /* App navigation (NAVIGATION section 4): a bottom bar below 768 px, a left rail from 768 px. Only the destinations that exist in this build. */
-/* No tab word is split or cut: one row of four; narrower than 20 text units (20rem, so the text size counts) two rows of two. `(20rem - 100vw) * 999` is far below zero or far above the upper bound, so clamp() picks one side. */
+/* No tab word is split or cut: one row of four; narrower than 20 text units (20rem, so the text size counts) two rows of two. The side padding keeps 8 px between the words. `(20rem - 100vw) * 999` is far below zero or far above the upper bound, so clamp() picks one side. */
 .appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(5rem, (20rem - 100vw) * 999, 40%), 1fr)); background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
-.appnav-item { min-width: 0; min-height: 56px; padding: var(--space-1) 0; font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.appnav-item { min-width: 0; min-height: 56px; padding: var(--space-1); font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .appnav-item[aria-current='page'] { color: var(--color-primary); font-weight: 700; }
 /* The page clears the bar, and a snackbar sits above it, at one row or two. */
 .has-nav { --nav-two-rows: calc(2 * max(56px, 1.75rem + 8px) + 1px); padding-bottom: clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px); }
@@ -211,7 +216,7 @@ body { overflow-wrap: anywhere; }
 /* The Calm shell (STORY-073): Calm type, 64 px buttons, tabs 72 px tall; a bottom bar at 360 and a left rail from 768. Applies when the page's look is Calm, in place, with no reload. */
 html[data-ui-mode='calm'] body { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 html[data-ui-mode='calm'] .btn { min-height: 64px; font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); }
-html[data-ui-mode='calm'] .page-title, html[data-ui-mode='calm'] .home-title { font-size: var(--type-calm-headline-size); line-height: var(--type-calm-headline-line); }
+html[data-ui-mode='calm'] .page-title, html[data-ui-mode='calm'] .home-title { font-size: min(var(--type-calm-headline-size), 16vw); line-height: min(var(--type-calm-headline-line), 20vw); }
 html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; font-size: var(--type-label-size); }
 .calm { container: calm / inline-size; display: flex; flex-direction: column; min-height: 100vh; }
 .calm-bar { display: flex; justify-content: flex-end; min-height: 64px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-outline-variant); }
@@ -245,7 +250,7 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-tab-link::after { display: block; }
   .calm-tab-link[aria-current='page'] { border-color: transparent; font-weight: 700; }
   .calm-bar, .calm-main, .calm-offline { margin-inline-start: 14rem; }
-  .calm-main { width: auto; padding-bottom: var(--space-6); }
+  .calm-main { width: calc(100% - 14rem); padding-bottom: var(--space-6); }
 }
 /* Rows (below 48 rem, when the page is narrower than 20 text units or shorter than 30): not pinned, three full-width rows at the top of the page. */
 @container calm (inline-size < 20rem) {
@@ -295,17 +300,17 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 
 /* S5-B3: the Home entry "Emergency card" and the "Call <name>" link, 56 high in Standard and 64 in Calm (OD-023), from the tokens; they grow with the text, never a fixed height */
 .licences { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
-.ec-home, .ec-call { gap: var(--space-2); display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; }
+.ec-home, .ec-call { gap: var(--space-2); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; }
 .ec-home--calm, .ec-call--calm { min-height: var(--size-target-calm); }
 .ec-person { display: block; min-height: 72px; box-sizing: border-box; padding: var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); color: inherit; text-decoration: none; overflow-wrap: break-word; }
 .ec-person-name { display: block; font-size: var(--type-title-size, 1.375rem); font-weight: 500; }
 .ec-value { font-size: 2.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
 .ec-card--calm .ec-value { font-size: 2.75rem; }
 
-.ec-whose--calm .ec-person { display: flex; align-items: center; gap: var(--space-4); font-size: var(--text-calm-title-size, 1.5rem); min-height: var(--size-target-calm); }
+.ec-whose--calm .ec-person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); font-size: var(--text-calm-title-size, 1.5rem); min-height: var(--size-target-calm); }
 .ec-whose--calm .ec-person-name { font-size: var(--text-calm-title-size, 1.5rem); }
 .ec-initial { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: var(--color-primary-container, #e0e0ff); color: var(--color-on-primary-container, inherit); font-weight: 700; }
-.ec-person-text { display: flex; flex-direction: column; }
+.ec-person-text { display: flex; flex: 1 1 6em; flex-direction: column; min-width: 0; }
 /* S5-A6 "Add a report": level-2 pages with no app navigation; Standard buttons are the main size 56 and text buttons 48, Calm 64 (OD-023) */
 .upload-save { min-height: var(--size-target-main); }
 .upload-choose-another { min-height: var(--size-target-main); }
@@ -319,6 +324,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .upload-open { margin-top: var(--space-4); }
 .upload-rows { list-style: none; margin: 0; padding: 0; }
 .upload-row { display: flex; flex-direction: column; align-items: flex-start; width: 100%; box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-4); margin: 0 0 var(--space-2); font: inherit; text-align: start; color: var(--color-on-surface); background: transparent; border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); cursor: pointer; }
+.upload-row[aria-disabled='true'] { cursor: default; }
 .upload-row-main { border-color: var(--color-primary); background: var(--color-primary-container); }
 .upload-row .note { margin: 0; }
 .upload-dialog { box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); max-width: 32rem; max-height: calc(100% - 2 * var(--space-4)); overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-on-surface); }
@@ -361,7 +367,9 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .range-status__icon { flex: none; width: 1.333em; height: 1.333em; }
 .range-status--calm .range-status__icon { width: 2rem; height: 2rem; }
 .range-status--doctor .range-status__icon { width: 2.5rem; height: 2.5rem; }
-.range-status__word { min-width: 0; overflow-wrap: anywhere; }
+/* A status word is never split while it fits a line of its own: it drops under its icon first; only a word wider than the whole line may break. */
+.range-status, .range-chip { flex-wrap: wrap; }
+.range-status__word { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
 .range-status--high { color: var(--color-status-high); }
 .range-status--low { color: var(--color-status-low); }
 .range-status--in_range { color: var(--color-status-in-range); }
@@ -383,27 +391,34 @@ html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
 .whose-sheet { box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
 .whose-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
-.whose-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.whose-head h2 { margin: 0; }
-.whose-close { width: auto; margin: 0; min-height: var(--size-target); }
+.whose-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+/* STORY-058: the title wraps, "Close" never does; the basis keeps "Close" beside the title at 320 px. */
+.whose-head h2 { margin: 0; flex: 1 1 5em; min-width: 0; }
+.whose-close { flex: none; width: auto; margin: 0; min-height: var(--size-target); white-space: nowrap; }
+/* STORY-058: title and "Close" stay in view while the list scrolls, where the window is high enough to spare the room (PersonSheet.tsx keeps a focused row out from under them). */
+@media (min-height: 480px) {
+  .whose-head { position: sticky; top: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); padding-top: var(--space-4); background: var(--color-surface); }
+  .whose-sheet[data-scrolled] .whose-head { box-shadow: 0 1px 0 var(--color-outline-variant); }
+}
 .whose-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
-.whose-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box; min-height: 56px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
+.whose-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box; min-height: 56px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
 html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-row[aria-current='true'] { background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .whose-row[aria-disabled='true'] { cursor: default; }
 .whose-row[aria-disabled='true'] .note, .whose-row .note { color: var(--color-on-surface-variant); }
 .whose-row[aria-current='true'] .note { color: inherit; }
 .whose-everyone-li { border-bottom: 2px solid var(--color-outline); }
-.whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
+.whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
 .whose-groups::before { content: '\2605'; content: '\2605' / ''; }
-.whose-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.whose-text { flex: 1 1 6em; min-width: 0; overflow-wrap: break-word; }
 .whose-text > .note, .whose-text > .whose-selected { display: block; }
 .whose-selected { font-weight: 700; }
-.whose-selected::before { content: '\2713\00a0'; content: '\2713\00a0' / ''; }
+/* An ordinary space, so the tick and the word are two words: glued together they were wider than the row at 320 px and 200% text, and "Selected" was split (WebKit). */
+.whose-selected::before { content: '\2713\0020'; content: '\2713\0020' / ''; }
 .whose-load { margin: var(--space-4) 0; }
 .whose-cloud::before { content: '\2601'; content: '\2601' / ''; }
 @media (min-width: 48rem) {
-  .whose-sheet { width: 22rem; max-width: calc(100% - 2 * var(--space-4)); position: fixed; inset: 72px auto auto var(--space-4); border-radius: var(--radius-lg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
+  .whose-sheet { width: 22rem; max-width: calc(100% - 2 * var(--space-4)); position: fixed; inset: var(--whose-top, 72px) auto auto var(--space-4); max-height: calc(100dvh - var(--whose-top, 72px) - var(--space-4)); border-radius: var(--radius-lg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
   .calm .whose-sheet { inset-inline-start: calc(14rem + var(--space-4)); }
 }
 .whose-notices:empty { display: none; }
@@ -424,6 +439,17 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .upload-repeat { margin: var(--space-4) 0; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
 .upload-repeat p { margin: 0 0 var(--space-2); overflow-wrap: break-word; }
 .upload-repeat .btn { width: 100%; }
-/* A disabled main button looks disabled (Material 3 disabled colours: onSurface at 12% for the container, 38% for the label), so Skip is the one main action while a warning is open */
-.btn-primary[aria-disabled='true'] { background: color-mix(in srgb, var(--color-on-surface) 12%, transparent); color: color-mix(in srgb, var(--color-on-surface) 38%, transparent); opacity: 1; }
 .upload-save--calm .upload-repeat-icon, .upload-repeat--calm .upload-repeat-icon { font-size: 2rem; }
+
+/* STORY-103 AC11 (tokens.md 2.2): a disabled button keeps opacity 1 and uses the disabled colours, also a red one; a filled one has the grey fill, filled and outlined the pale border, a text button neither.
+   The reason line stays under it. Last in this file, so it wins over the red and filled rules above. */
+.btn[aria-disabled='true'] { color: var(--color-on-surface-variant); opacity: 1; cursor: default; }
+.btn-primary[aria-disabled='true'] { background: var(--color-surface-container-high); border-color: var(--color-outline-variant); border-width: 1.5px; }
+.btn-outlined[aria-disabled='true'] { background: transparent; border-color: var(--color-outline-variant); border-width: 1.5px; }
+.btn-text[aria-disabled='true'] { background: transparent; border-color: transparent; }
+/* The same look for a field or a type row that is off (the check screen while a save runs or got no answer). */
+.upload-page .field[readonly] { color: var(--color-on-surface-variant); border-color: var(--color-outline-variant); border-width: 1.5px; }
+.upload-row[aria-disabled='true'] { color: var(--color-on-surface-variant); background: transparent; border-color: var(--color-outline-variant); border-width: 1.5px; }
+.upload-row--on[aria-disabled='true'] { background: var(--color-surface-container-high); }
+.upload-row[aria-disabled='true'] .upload-radio { border-color: var(--color-on-surface-variant); }
+.upload-row[aria-disabled='true'] .upload-radio--on { background: var(--color-on-surface-variant); }

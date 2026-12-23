@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
 import { focusNode } from './upload/focus.ts';
 import { useLargeText } from './large-text.ts';
+import { disabledBox } from './disabled-look.ts';
+import { useTitleCap } from './title-cap.ts';
 
 // tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
 const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
@@ -72,11 +74,12 @@ export function Title({ children, testID, error, focus, focusKey }: { children: 
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
+  const cap = useTitleCap(sc.title.fontSize, sc.title.lineHeight);
   useEffect(() => { if (focus || focusKey) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus, focusKey]);
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.title, styles.flex, sc.title, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.title, styles.flex, cap.style, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }
@@ -87,19 +90,22 @@ export function Body({ children, testID, muted, live }: { children: ReactNode; t
   return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, sc.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
 }
 
-export function Heading({ children, testID }: { children: ReactNode; testID?: string }) {
+export function Heading({ children, testID, focus }: { children: ReactNode; testID?: string; /** Put TalkBack focus on this heading when it appears. */ focus?: boolean }) {
   const c = useColors();
   const sc = useScale();
-  return <Text accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
+  const ref = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
+  return <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
-export function Banner({ children, testID, error, icon }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode }) {
+export function Banner({ children, testID, error, icon, title }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
   const c = useColors();
+  const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : icon ?? null}
-      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
+      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
   );
 }
@@ -108,8 +114,9 @@ export function Banner({ children, testID, error, icon }: { children: ReactNode;
 function ErrorIcon() {
   const { t } = useTranslation();
   const c = useColors();
+  const cap = useTitleCap(type.headline.size, type.headline.lineHeight);
   // A separate element beside the words (never nested in them), hidden from TalkBack: the words say it is an error.
-  return <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.icon, { color: c.error }]}>{t('common.iconError')}</Text>;
+  return <Text importantForAccessibility="no" accessibilityElementsHidden maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.icon, cap.style, { color: c.error }]}>{t('common.iconError')}</Text>;
 }
 
 /** Labelled Back: arrow icon plus the word, 56 dp (design-manager B3). */
@@ -198,12 +205,14 @@ export function Button({ kind, label, onPress, testID, disabled, icon, danger, h
   const sc = useScale();
   const accent = danger ? c.error : c.primary;
   const bg = kind === 'primary' ? accent : 'transparent';
-  const fg = kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
+  const fg = disabled ? c.onSurfaceVariant : kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
+  // disabled: no primary or error colour; a text button has neither fill nor border
+  const off = disabled && kind !== 'text' ? disabledBox(c, kind === 'primary') : null;
   return (
     <Pressable
       ref={focusRef} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       onPress={disabled && !pressWhenDisabled ? undefined : onPress}
-      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent, opacity: disabled ? 0.7 : 1 }]}
+      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent }, off]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>

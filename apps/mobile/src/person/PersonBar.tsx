@@ -26,9 +26,9 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
   if (st.status !== 'ready') return null;
   const r = choice.resolve(tab);
   const name = st.people.find((x) => x.id === r.personId);
-  const notices = st.notSaved || st.goneNotice ? (
+  const notices = st.notSaved || st.unsure || st.goneNotice ? (
     <View style={{ marginBottom: space[3] }}>
-      {st.notSaved ? <WhoseNotSaved /> : null}
+      {st.notSaved || st.unsure ? <WhoseNotSaved unsure={st.unsure} /> : null}
       {st.goneNotice ? <WhoseGone calm={calm} onDismiss={() => choice.dismissGone()} /> : null}
     </View>
   ) : null;

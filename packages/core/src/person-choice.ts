@@ -56,8 +56,8 @@ export function applyPick(stored: Stored, pick: Pick): Stored {
 /** How long the "person gone" message stays: 8 seconds, 15 with a screen reader on. */
 export const goneDismissMs = (screenReaderOn: boolean): number => (screenReaderOn ? 15_000 : 8_000);
 
-/** `not_found`: the server says that person cannot be chosen (any cause); `failed`: offline or a server error. */
-export type SaveResult = 'saved' | 'not_found' | 'failed';
+/** `not_found`: the server says that person cannot be chosen (any cause); `failed`: offline or a server error; `unread`: no answer and the stored choice could not be read, so nothing is said. */
+export type SaveResult = 'saved' | 'not_found' | 'failed' | 'unread';
 
 export interface PersonChoicePort {
   /** The people the server lists for the caller (own first is not assumed). Null when they could not be read. */
@@ -81,6 +81,8 @@ export interface PersonChoiceState {
   goneNotice: boolean;
   /** The last pick could not be saved: it holds for this session only. */
   notSaved: boolean;
+  /** The last pick got no answer and could not be read back: it may not be remembered. */
+  unsure: boolean;
   /** A refresh of the people (the sheet opened) is running or failed. */
   refresh: 'idle' | 'loading' | 'failed';
 }
@@ -94,7 +96,7 @@ const waitsForList = (people: readonly ChoicePerson[], stored: Stored): boolean 
 const someoneGone = (people: readonly ChoicePerson[], stored: Stored, ownId: string | null): boolean => (['home', 'reports'] as const).some((tab) => resolveChoice({ people, stored, tab, ownId }).gone);
 
 export function createPersonChoice(port: PersonChoicePort) {
-  let state: PersonChoiceState = { status: 'loading', people: [], ownId: null, stored: NO_CHOICE, goneNotice: false, notSaved: false, refresh: 'idle' };
+  let state: PersonChoiceState = { status: 'loading', people: [], ownId: null, stored: NO_CHOICE, goneNotice: false, notSaved: false, unsure: false, refresh: 'idle' };
   const listeners = new Set<() => void>();
   let seq = 0;
   const set = (next: Partial<PersonChoiceState>) => { state = { ...state, ...next }; for (const l of [...listeners]) l(); };
@@ -119,7 +121,7 @@ export function createPersonChoice(port: PersonChoicePort) {
     const people = ownFirst(list);
     const ownId = people.find((p) => p.isYou)?.id ?? null;
     const gone = someoneGone(people, stored, ownId);
-    set({ status: 'ready', people, ownId, stored, goneNotice: gone, notSaved: false });
+    set({ status: 'ready', people, ownId, stored, goneNotice: gone, notSaved: false, unsure: false });
     // nobody on screen depends on the list: it is asked again behind the screen, for the sheet
     if (!askedTwice && people.some((p) => p.unconfirmed)) void askAgain(mine);
   }
@@ -157,21 +159,23 @@ export function createPersonChoice(port: PersonChoicePort) {
     async pick(id: string): Promise<void> {
       if (state.status !== 'ready') return;
       const before = state.stored;
-      set({ stored: applyPick(before, { kind: 'person', id }), notSaved: false, goneNotice: false });
+      set({ stored: applyPick(before, { kind: 'person', id }), notSaved: false, unsure: false, goneNotice: false });
       const r = await safe<SaveResult>(() => port.setPerson(id), 'failed');
       if (r === 'not_found') {
         set({ stored: before, goneNotice: true });
         void refreshPeople();
       } else if (r === 'failed') set({ notSaved: true });
+      else if (r === 'unread') set({ unsure: true });
     },
     /** "Everyone", Reports only: the other stored choice stays as it was. */
     async pickEveryone(): Promise<void> {
       if (state.status !== 'ready') return;
       const before = state.stored;
-      set({ stored: applyPick(before, { kind: 'everyone' }), notSaved: false, goneNotice: false });
+      set({ stored: applyPick(before, { kind: 'everyone' }), notSaved: false, unsure: false, goneNotice: false });
       const r = await safe<SaveResult>(() => port.setEveryone(true), 'failed');
       if (r === 'not_found') set({ stored: before });
-      if (r !== 'saved') set({ notSaved: true });
+      if (r === 'unread') set({ unsure: true });
+      else if (r !== 'saved') set({ notSaved: true });
     },
     /** The "gone" message was dismissed or timed out: the stale ids are dropped from the account (Everyone untouched) and the fallback is the own person, so it is shown once. */
     dismissGone(): void {
@@ -187,6 +191,16 @@ export type PersonChoiceController = ReturnType<typeof createPersonChoice>;
 
 /** The port over the app's API and the signed-in person's token. `withdrawn` profiles come from the server's own list. */
 export function personChoicePort(api: FamilyApi, getToken: () => Promise<string | null>): PersonChoicePort {
+  /** With no answer the stored choice is read again, and what it shows is the result (STORY-051). */
+  async function write(send: (token: string) => Promise<SaveResult | 'offline'>, isThere: (now: Stored) => boolean): Promise<SaveResult> {
+    const token = await getToken();
+    if (!token) return 'failed';
+    const r = await send(token);
+    if (r !== 'offline') return r;
+    const me = accountIdFromToken(token);
+    const now = me ? await api.readPersonChoice(token, me).catch(() => null) : null;
+    return !now ? 'unread' : isThere(now) ? 'saved' : 'failed';
+  }
   return {
     async readPeople() {
       const token = await getToken();
@@ -204,8 +218,8 @@ export function personChoicePort(api: FamilyApi, getToken: () => Promise<string 
       const me = token ? accountIdFromToken(token) : null;
       return token && me ? api.readPersonChoice(token, me) : null;
     },
-    async setPerson(id) { const token = await getToken(); return token ? api.setPersonChoice(token, id) : 'failed'; },
-    async setEveryone(on) { const token = await getToken(); return token ? api.setReportsEveryone(token, on) : 'failed'; },
+    async setPerson(id) { return write((token) => api.setPersonChoice(token, id), (now) => now.person === id && now.reports === id && !now.reportsEveryone); },
+    async setEveryone(on) { return write((token) => api.setReportsEveryone(token, on), (now) => now.reportsEveryone === on); },
     async clearUnavailable() { const token = await getToken(); return token ? api.clearUnavailableChoices(token) : false; },
   };
 }

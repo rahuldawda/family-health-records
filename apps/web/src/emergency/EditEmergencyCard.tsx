@@ -14,7 +14,8 @@ export interface EditEmergencyCardProps {
   /** What is typed so far; falls back to the saved card. */
   draft?: EmergencyCardInput;
   online: boolean;
-  status: 'idle' | 'saving' | 'failed';
+  /** `unsure`: the save got no answer and the card could not be read back. */
+  status: 'idle' | 'saving' | 'failed' | 'unsure';
   errors?: EmergencyCardErrors;
   onAdd: () => void;
   onEdit: () => void;
@@ -127,6 +128,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             <p className="note">{t('emergency.c7Removal')}</p>
           </fieldset>
           {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="ec-save-failed">{t('emergency.saveFailed')}</p> : null}
+          {p.status === 'unsure' ? <p className="banner" role="status" data-testid="ec-save-unsure">{t('emergency.saveUnsure')}</p> : null}
           {!p.online ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
           <button type="submit" className="btn btn-primary ec-button" data-testid="ec-save" aria-disabled={saveOff ? true : undefined} aria-describedby={!p.online ? 'ec-offline-reason' : undefined}>{saving ? t('emergency.saving') : t('emergency.save')}</button>
           <button type="button" className="btn btn-outlined ec-button" data-testid="ec-cancel" onClick={p.onCancel}>{t('common.cancel')}</button>

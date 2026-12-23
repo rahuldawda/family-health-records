@@ -7,7 +7,7 @@ import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-nat
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
@@ -21,6 +21,7 @@ import { DeleteFlow } from './DeleteFlow.tsx';
 import { DeletionPendingScreen } from './DeletionPendingScreen.tsx';
 import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
+import { ExportLeftoverNotice } from './ExportLeftoverNotice.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { UploadHost } from './upload/UploadHost.tsx';
@@ -45,13 +46,13 @@ import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
-import { screenAfterSignedOut } from './auth-route.ts';
+import { markOwnSignOuts, screenAfterSignedOut } from './auth-route.ts';
 import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
-import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
@@ -81,6 +82,8 @@ const newUiMode = () => createUiMode({
 const newChoice = () => createPersonChoice(personChoicePort(familyApi, async () => (await accessToken()) || null));
 
 const accessToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? '';
+/** Tells an end of the session made by the server from a sign-out of the app's own (auth-route.ts). */
+const ends = markOwnSignOuts(supabase.auth);
 // STORY-051 L-B3-3 (ADR-006): the offline copy is refreshed when the app comes to the front (debounced), so a card this phone may no longer keep goes soon; offline or failing, it does nothing.
 const foregroundSync = createForegroundSync({
   now: () => Date.now(),
@@ -104,12 +107,13 @@ export function AppRoot() {
   const [screen, setScreen] = useState<ScreenName>('boot');
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
-  const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
+  const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
   const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const refusedRef = useRef(false);
+  const removedRef = useRef(false); // SI-6 is up (STORY-069 AC2): the removal's own sign-out does not carry the person away from it
   const [ui, setUi] = useState(newUiMode);
   const look = useSyncExternalStore(ui.subscribe, ui.state);
   const [choice, setChoice] = useState(newChoice);
@@ -164,6 +168,8 @@ export function AppRoot() {
   const [lockProblem, setLockProblem] = useState<'no_screen_lock' | 'failed' | null>(null);
   const [dropped, setDropped] = useState(false); // the lock ended a report being added: Home says so once
   const flowActive = useRef(false);
+  const flowMaybeSaved = useRef(false);
+  const [droppedUnsure, setDroppedUnsure] = useState(false);
   const [explain, setExplain] = useState<LockExplain>(null);
   const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
   // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
@@ -194,7 +200,7 @@ export function AppRoot() {
   const snap = lock?.snapshot();
   const locked = signedIn && (snap?.locked ?? true);
   // The lock ends a report that was being added (the host goes, every copy goes with it): after unlock Home says it was not saved, once.
-  useEffect(() => { if (locked && flowActive.current) { flowActive.current = false; setDropped(true); } }, [locked]);
+  useEffect(() => { if (locked && flowActive.current) { flowActive.current = false; setDroppedUnsure(flowMaybeSaved.current); setDropped(true); } }, [locked]);
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
@@ -222,7 +228,7 @@ export function AppRoot() {
     void (async () => { const tk = await accessToken(); const me = tk ? accountIdFromToken(tk) : null; if (live && me) await offlineLocal.save(me, { look: look.mode }); })();
     return () => { live = false; };
   }, [signedIn, look.status, look.chosen, look.mode]);
-  const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
+  const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); if (v) setStatus('idle'); }, []);
   // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
   // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
   const syncGroup = useCallback(async () => {
@@ -230,11 +236,13 @@ export function AppRoot() {
       load: groupStore.load, save: groupStore.save, clear: groupStore.clear,
       accountId: async () => { const tk = await accessToken(); return tk ? accountIdFromToken(tk) : null; },
       readState: async () => {
-        const r = await familyApi.loadGroupState(await accessToken());
+        const token = await accessToken();
+        if (!token) throw new Error('no session'); // no token is "offline", never signed out: a request without one is refused, which reads as removed
+        const r = await familyApi.loadGroupState(token);
         if (!r.ok) throw Object.assign(new Error('not read'), { status: r.status }); // the status lets a 401 or 403 reach the guard
         return r.state;
       },
-      signOut: async () => { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setOfflineOnly(null); setIn(false); setScreen('removed'); },
+      signOut: async () => { removedRef.current = true; await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setStatus('idle'); setOfflineOnly(null); setIn(false); setScreen('removed'); },
       now: () => new Date().toISOString(),
     });
   }, [setIn, endOffline]);
@@ -340,7 +348,7 @@ export function AppRoot() {
       } catch { verdict = 'unknown'; }
       if (!live) return;
       if (verdict === 'pass') { setOfflineOnly(null); await enterApp(); return; }
-      if (verdict === 'negative') { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setOfflineOnly(null); setIn(false); setScreen('signin'); return; }
+      if (verdict === 'negative') { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setStatus('signed_out'); setOfflineOnly(null); setIn(false); setScreen('signin'); return; }
       // no answer: stay on the saved copy and ask again, slower each time (2 s, 4 s ... at most 60 s)
       timer = setTimeout(() => { void attempt(n + 1); }, Math.min(60_000, 2000 * 2 ** n));
     };
@@ -350,7 +358,9 @@ export function AppRoot() {
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
-    const r = await familyApi.saveAboutYou(await accessToken(), v);
+    // '' when the token expired and could not be refreshed: nothing is sent (the server's 401 would read as "the account is gone")
+    const token = await accessToken();
+    const r = token ? await saveAboutReadBack(familyApi, token, v) : { ok: false as const, status: 0, code: 'offline' as const };
     if (r.ok && r.status === 'saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     if (r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
@@ -361,8 +371,10 @@ export function AppRoot() {
       setAbout({ name: '', handover: false, status: 'under_18' });
       return;
     }
+    // the account no longer exists (a lost answer): signed out, with no claim why
+    if (r.code === 'gone') { await supabase.auth.signOut({ scope: 'local' }); setStatus('signed_out'); setIn(false); setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); return; }
     if (r.code === 'already_saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
-    setAbout((a) => ({ ...a, status: 'failed' }));
+    setAbout((a) => ({ ...a, status: r.code === 'unread' ? 'unsure' : 'failed' }));
   }
 
   // Boot: the lock preference, the stored session, then the link that opened the app.
@@ -399,7 +411,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
     });
     return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
@@ -580,7 +592,7 @@ export function AppRoot() {
     setDeletion((d) => (d ? { ...d, keep: 'busy' } : d));
     try {
       const token = await accessToken();
-      const r = token ? await familyApi.cancelDeletion(token) : 'failed';
+      const r = token ? await keepDeletedAccount({ cancel: () => familyApi.cancelDeletion(token), status: () => familyApi.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
       const fam = await familyApi.loadFamilyRows(token).catch(() => null);
       setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
@@ -590,7 +602,9 @@ export function AppRoot() {
   async function recordAgain(c: ConsentResult) {
     setReconsent((g) => (g ? { ...g, busy: true, error: null } : g));
     const token = await accessToken();
-    const r = token ? await familyApi.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    const r = token
+      ? await agreeAgain({ record: () => familyApi.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }), consent: () => backend.myPrivacyConsent(token) }, c.privacy_notice.text_version)
+      : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setReconsent(null); void enterApp(); return; }
     setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
@@ -668,7 +682,7 @@ export function AppRoot() {
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'removed') {
-    body = <RemovedScreen onOk={() => setScreen('signin')} />;
+    body = <RemovedScreen onOk={() => { removedRef.current = false; setStatus('idle'); setScreen('signin'); }} />;
   } else if (screen === 'inviteOnly') {
     body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
   } else if (screen === 'useInvite') {
@@ -697,7 +711,7 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'gate' && reconsent) {
-    body = <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={t('del.keptAgree')} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
+    body = <ConsentFlowScreen key={reconsent.seq} again online={online} textVersions={TEXT_VERSIONS} note={t('del.keptAgree')} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
@@ -712,7 +726,7 @@ export function AppRoot() {
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
-    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a) => { flowActive.current = a; }}>{(entry) => <WithTabs current="reports" go={setScreen}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
@@ -744,7 +758,7 @@ export function AppRoot() {
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (
-      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
+      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
     ) : consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
         agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} role={role} onDownloadMine={() => setExportScope('mine')} onExportFamily={() => setExportScope('family')} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
@@ -754,7 +768,7 @@ export function AppRoot() {
   } else {
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
-      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a) => { flowActive.current = a; }}>
+      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>
         {(entry) => look.mode === 'calm'
           ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
           : screen === 'trends'
@@ -773,7 +787,8 @@ export function AppRoot() {
         <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || (screen === 'family' && leaveFromSettings)) ? 'calm' : 'standard'}>{body}</ScaleProvider>
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
-      {dropped && !locked && screen === 'home' ? <DroppedNote onDismiss={() => setDropped(false)} /> : null}
+      {dropped && !locked && screen === 'home' ? <DroppedNote unsure={droppedUnsure} onDismiss={() => setDropped(false)} /> : null}
+      <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked} />
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );

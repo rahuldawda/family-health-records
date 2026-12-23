@@ -128,6 +128,12 @@ dump_diagnostics() { # $1: flow name
     # Invite-link diagnostics (STORY-091 flake, run 50606328952). Every line goes through redact_link_line first.
     echo "--- link lines the E2E build logged (no token)"
     adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"(link_received|link_source_(event|native|initial)|link_boot_done|invite_preview)"' | redact_link_line | tail -n 20
+    # The app's own log lines are a registered event, an error CODE and counts, nothing else (packages/core/src/logger.ts). They say WHY a screen shows a failure.
+    echo "--- app log codes (event, errorCode and counts), last 30"
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"[a-z0-9_.]+"' | grep -v -E 'eyJ|Bearer' | redact_link_line | tail -n 30
+    # STORY-087: after a failed export no file may be left in the picked folder (the screen says nothing was saved). Size and name only.
+    echo "--- files in the export folders (bytes, name)"
+    adb shell 'find /sdcard/Download/fhr-export-* -type f -exec stat -c "%s %n" {} + 2> /dev/null; true' | tr -d '\r'
     echo "--- how long the app took to start"
     adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'Displayed dev\.fhr\.app' | redact_link_line | tail -n 5
     echo "--- activity starts for the invite link"
@@ -746,6 +752,14 @@ group_error_boundary() {
   logcat_proof
   # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
   ds16_share_while_step_due || exit 1
+}
+group_account_rights() { # STORY-087 download my data, then STORY-088 delete my account: 088 removes the account, so it runs last
+  export FLOW_TIMEOUT=240
+  seed_s3 seed-account-rights
+  bash scripts/ci/check-saved-export.sh clean
+  run_flow "STORY-087-export"
+  bash scripts/ci/check-saved-export.sh
+  run_flow "STORY-088-delete-account"
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }

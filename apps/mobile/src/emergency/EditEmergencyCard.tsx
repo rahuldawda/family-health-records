@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, useColorScheme, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, type EmergencyCardErrors, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
+import { disabledBox } from '../disabled-look.ts';
 import { color, radius, size, space, type } from '@fhr/ui';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
@@ -16,7 +17,8 @@ export interface EditEmergencyCardProps {
   /** What is typed so far; falls back to the saved card. */
   draft?: EmergencyCardInput;
   online: boolean;
-  status: 'idle' | 'saving' | 'failed';
+  /** `unsure`: the save got no answer and the card could not be read back. */
+  status: 'idle' | 'saving' | 'failed' | 'unsure';
   errors?: EmergencyCardErrors;
   onAdd: () => void;
   onEdit: () => void;
@@ -108,8 +110,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               ) : null}
               <TextInput testID={`ec-input-${k.kind}`} maxLength={EC_LIMITS.item} accessibilityLabel={k.heading} returnKeyType="done" blurOnSubmit={false} value={typing[k.key]} onChangeText={(v) => setTyping({ ...typing, [k.key]: v })} onSubmitEditing={() => add(k.key)} style={input} />
               {fullKey === k.key || full ? <Text testID={`ec-full-${k.kind}`} accessibilityLiveRegion="polite" style={note}>{t('emergency.listFull', { count: EC_LIMITS.items })}</Text> : null}
-              <Pressable testID={`ec-add-${k.kind}`} accessibilityRole="button" accessibilityLabel={k.add} accessibilityState={{ disabled: full }} disabled={full} style={[button(false), full ? { opacity: 0.7 } : null]} onPress={() => add(k.key)}>
-                <Text style={buttonText(false)}>{k.add}</Text>
+              <Pressable testID={`ec-add-${k.kind}`} accessibilityRole="button" accessibilityLabel={k.add} accessibilityState={{ disabled: full }} disabled={full} style={[button(false), full ? disabledBox(c, false) : null]} onPress={() => add(k.key)}>
+                <Text style={[buttonText(false), full ? { color: c.onSurfaceVariant } : null]}>{k.add}</Text>
               </Pressable>
             </View>
           );
@@ -134,10 +136,14 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
         {p.errors?.contact ? <Text testID="ec-error-contact" accessibilityRole="alert" style={err}>{t('emergency.errorContact')}</Text> : null}
         <Text style={note}>{t('emergency.c7Visible')}</Text>
         <Text style={note}>{t('emergency.c7Removal')}</Text>
+        {p.status === 'unsure' ? (
+          // the plain notice: no error look (the kit's Banner colours, without bringing the kit into the card's own module graph)
+          <View style={{ backgroundColor: c.primaryContainer, borderRadius: radius.md, padding: space[3], marginBottom: space[2] }}><Text testID="ec-save-unsure" accessibilityLiveRegion="polite" style={[body, { color: c.onPrimaryContainer, marginBottom: 0 }]}>{t('emergency.saveUnsure')}</Text></View>
+        ) : null}
         {!p.online ? <Text testID="ec-offline" accessibilityLiveRegion="polite" style={note}>{t('emergency.offline')}</Text> : null}
         {p.status === 'failed' ? <Text testID="ec-save-failed" accessibilityRole="alert" style={err}>{t('emergency.saveFailed')}</Text> : null}
-        <Pressable testID="ec-save" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.save')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save} style={[button(true), saveOff ? { opacity: 0.7 } : null]}>
-          <Text style={buttonText(true)}>{saving ? t('emergency.saving') : t('emergency.save')}</Text>
+        <Pressable testID="ec-save" accessibilityRole="button" accessibilityLabel={saving ? t('emergency.saving') : t('emergency.save')} accessibilityState={{ disabled: saveOff, busy: saving }} disabled={saveOff} onPress={save} style={[button(true), saveOff ? disabledBox(c, true) : null]}>
+          <Text style={[buttonText(true), saveOff ? { color: c.onSurfaceVariant } : null]}>{saving ? t('emergency.saving') : t('emergency.save')}</Text>
         </Pressable>
         <Pressable testID="ec-cancel" accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={p.onCancel} style={button(false)}>
           <Text style={buttonText(false)}>{t('common.cancel')}</Text>

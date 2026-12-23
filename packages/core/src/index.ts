@@ -17,6 +17,9 @@ export { createBackend } from './backend-api.ts';
 export type { Backend, BackendOptions, ConsentRecord, PreviewResult } from './backend-api.ts';
 export { CONSENT_VERSIONS } from './consent-versions.ts';
 export { createFamilyApi } from './family-api.ts';
+export { noteUndone, noteWithdrawn, withdrawnAfterRead } from './withdrawn-known.ts';
+export { limitRefresh } from './api-fetch.ts';
+export { saveAboutReadBack, saveCardReadBack, writeOutcome, type WriteOutcome } from './write-outcome.ts';
 export type { OfflineCardRow, AboutYou, AgreementMethod, NewProfile, CreatedInvite, FamilyApi, InviteRoleWord, OpenInviteRow, FamilyFailure, FamilyResult, SaveAboutYouResult } from './family-api.ts';
 export { joinWithInvite } from './join-invite.ts';
 export type { BackendResult, JoinPorts, JoinStatus } from './join-invite.ts';
@@ -55,7 +58,7 @@ export type { TrashAction, TrashRole } from './trash.ts';
 export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log, logRenderFailure } from './logger.ts';
 export * from './extraction/index.ts';
 export * from './insights/index.ts';
-export { LAST_CHECK_HOLD_MS, afterKeep, afterSignIn, pressAllowed, requestAccountDeletion } from './account-deletion.ts';
+export { LAST_CHECK_HOLD_MS, afterKeep, afterSignIn, agreeAgain, keepDeletedAccount, pressAllowed, requestAccountDeletion } from './account-deletion.ts';
 export type { DeleteChannel, DeletionPorts, DeletionStatus, RequestOutcome } from './account-deletion.ts';
 
 export { createZipArchive, ExportError, ownerExportOffered, runExport, ZipError } from './export/index.ts';
