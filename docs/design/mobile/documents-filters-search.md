@@ -41,7 +41,7 @@ Regions:
 3. "Values in this report": the read-only list defined in `value-review.md`. If values wait: banner "3 values to check" with the button "Check them" (editors) or text without button (others). Out-of-range values come first, each with the status triple and "Report range 150 to 199 mg/dL".
 4. "Open file" outlined button (issues a 5-minute link; opening is the logged "viewed" event; the footnote under it: "Opening a report is saved in Activity", STORY-070).
 5. "Move to Trash" outlined button (error style text and icon delete) for those allowed. Behaviour (DISCOVERY_SUMMARY D11): the report disappears at once with snackbar "Moved to Trash. Undo" when the person doing it can restore it (they uploaded it, or they are the owner). When they cannot restore it (a Member trashing another person's upload on their own person), a plain dialog first says "Move to Trash? Only <uploader> or the owner can bring it back." with "Move to Trash" and "Cancel".
-   **Changed on 23 Dec 2026 (OD-037):** the button reads "Move report to Trash" and opens the reason step instead of the plain dialog; see `../contracts/CORRECTIONS.md` sections 1, 4 and 5.
+   **v1.1 (OD-039): not drawn in v1.** **Changed on 23 Dec 2026 (OD-037):** the button reads "Move report to Trash" and opens the reason step instead of the plain dialog; see `../contracts/CORRECTIONS.md` sections 1, 4 and 5.
 6. Disclaimer footer.
 Main action: for people who may confirm and a report with values to check: "Check values" is filled; otherwise the screen is read-only with the "Open file" button as the filled one. (One filled button only.)
 Source deleted: when a report is in Trash the page shows "In Trash. Deleted permanently in 22 days." and its confirmed values elsewhere are labelled "Source deleted".
