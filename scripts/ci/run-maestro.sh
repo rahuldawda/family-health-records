@@ -462,6 +462,43 @@ seed_b() {
     case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B | OUT_CODE | OUT_VALUE | LATEST_CODE | LATEST_VALUE | BIG_CODE | BIG_VALUE | MANY_NAME | MANY_OUT_TOTAL | MANY_LATEST_TOTAL | MANY_OUT_HIDDEN_CODE | MANY_LATEST_HIDDEN_CODE) export "$k=$v" ;; esac
   done <<< "${out}"
 }
+# S5-B10 (STORY-015, STORY-084): "See on report", and values whose report is gone. The Standard owner's two flows also run at font scale 2.0.
+s015_seed() {
+  local out
+  out="$("$@")" || { echo "::error title=Seed failed::$* exited non-zero"; exit 1; }
+  HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
+  [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::$* printed no HDL_ID"; exit 1; }
+}
+s015_checks() {
+  local failed="" HDL_ID="" scale
+  if [ ! -f apps/mobile/src/reports/SeeOnReport.tsx ] || [ ! -f e2e/mobile/STORY-015-source-link.yaml ]; then
+    echo "::notice title=S5-B10 flows skipped::apps/mobile/src/reports/SeeOnReport.tsx or the STORY-015 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  for scale in 1.0 2.0; do
+    s015_seed node e2e/support/seed-review.ts seed-review
+    adb shell settings put system font_scale "${scale}"
+    run_flow "STORY-015-source-link" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-font${scale}"
+    seed_b seed-trends
+    run_flow "STORY-084-source-deleted" || failed="${failed} STORY-084-font${scale}"
+  done
+  adb shell settings put system font_scale 1.0
+  # security: with a report page open, over a report (activity and page: 2 windows) and over a chart (activity, details and page: 3), every window of the app is FLAG_SECURE
+  s015_seed node e2e/support/seed-review.ts seed-review
+  run_flow "STORY-015-secure-report" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 2 || failed="${failed} STORY-015-secure-report"
+  run_flow "STORY-015-secure-chart" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 3 || failed="${failed} STORY-015-secure-chart"
+  s015_seed node e2e/support/seed-review.ts seed-review-calm
+  run_flow "STORY-015-source-link-calm" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-calm"
+  s015_seed node e2e/support/seed-review-viewer.ts
+  run_flow "STORY-015-source-link-viewer" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-viewer"
+  seed_b seed-trends-calm
+  run_flow "STORY-084-source-deleted-calm" || failed="${failed} STORY-084-calm"
+  bash scripts/ci/timing.sh mark "S5-B10 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-B10 checks failed::${failed}"
+    return 1
+  fi
+}
 # S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
 s5b7_checks() {
   local failed=""
@@ -909,6 +946,7 @@ group_reports() {
     run_flow "STORY-071-activity-reports"
   fi
 }
+group_source_links() { local -x FLOW_TIMEOUT=480; s015_checks; }
 group_whose_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
