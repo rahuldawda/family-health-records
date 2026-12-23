@@ -12,7 +12,9 @@ export const IDS = {
 } as const;
 export const FAMILY = { name: 'Test family', inviterFirstName: 'Olive', ownerDisplayName: 'Olive Owner' } as const;
 // Text versions are <label>-<8 hex> and must be published in consent_text_versions (STORY-091); the seed publishes them.
-export const TEXT_VERSIONS = { privacy_notice: 'privacy-0a1b2c3d', family_visibility: 'family-4e5f6a7b' } as const;
+export const TEXT_VERSIONS: { privacy_notice: string; family_visibility: string } = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
+/** An earlier, still published, pair (backend/supabase/seed.sql): only for a test that needs a person who agreed to an older text (STORY-110). */
+export const OLDER_TEXT_VERSIONS = { privacy_notice: 'privacy-0a1b2c3d', family_visibility: 'family-4e5f6a7b' } as const;
 
 /** 32 random bytes, base64url, 43 characters: the shape the real invite token has (THREAT_MODEL 6.2). */
 export const randomToken = (): string => randomBytes(32).toString('base64url');
@@ -64,8 +66,8 @@ export const resetSql = () => `
     end if;
   end $$;`;
 
-/** An owner (consented) with a family and their own profile. */
-export const seedFamilySql = () => `
+/** An owner (consented) with a family and their own profile. `agreedTo` is the current texts unless a test passes OLDER_TEXT_VERSIONS. */
+export const seedFamilySql = (agreedTo: { privacy_notice: string; family_visibility: string } = TEXT_VERSIONS) => `
   insert into public.consent_text_versions (kind, text_version) values ('privacy_notice', '${TEXT_VERSIONS.privacy_notice}'), ('family_visibility', '${TEXT_VERSIONS.family_visibility}') on conflict do nothing;
   insert into auth.users (id, email) values ('${IDS.owner}', 'owner-seed@example.test');
   insert into public.accounts (id, display_name, age_confirmed_at) values ('${IDS.owner}', '${FAMILY.ownerDisplayName}', now());
@@ -73,8 +75,8 @@ export const seedFamilySql = () => `
   insert into public.profiles (id, group_id, account_id, full_name, date_of_birth) values ('${IDS.ownerProfile}', '${IDS.group}', '${IDS.owner}', '${FAMILY.ownerDisplayName}', '1975-04-01');
   insert into public.memberships (account_id, group_id, role, own_profile_id) values ('${IDS.owner}', '${IDS.group}', 'owner', '${IDS.ownerProfile}');
   insert into public.consent_records (account_id, kind, capacity, text_version, method, granted_at) values
-    ('${IDS.owner}', 'privacy_notice', 'self', '${TEXT_VERSIONS.privacy_notice}', 'button', now()),
-    ('${IDS.owner}', 'family_visibility', 'self', '${TEXT_VERSIONS.family_visibility}', 'button', now());`;
+    ('${IDS.owner}', 'privacy_notice', 'self', '${agreedTo.privacy_notice}', 'button', now()),
+    ('${IDS.owner}', 'family_visibility', 'self', '${agreedTo.family_visibility}', 'button', now());`;
 
 export interface InviteSeed {
   token: string;

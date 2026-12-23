@@ -437,6 +437,29 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 /* Empty: out of the flow (no gap under the button) but still in the page, so a message put into it is announced. */
 .whose-notices:empty { position: absolute; margin: 0; }
 .whose-notices { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+/* Family pages of a Calm person, reached from "Delete my account" (design contract STORY-110 3c). */
+.family-calm .person-row, .family-calm .radio-row, .family-calm .check-row, .family-calm .row, .family-calm .row-link { min-height: 80px; }
+.family-calm .person-row { padding: var(--space-3) var(--space-4); }
+.family-calm .person-row strong, .family-calm .block-title { display: block; font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.family-calm .person-row .note { display: block; }
+.family-calm .person-row .note, .family-calm .person-row .chip, .family-calm .radio-meaning { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
+.family-calm .field, .family-calm .btn-back { min-height: 64px; }
+.family-calm .field { font-size: var(--type-calm-body-size); }
+.family-calm .radio-dot, .family-calm .check-row input { width: 28px; height: 28px; }
+/* "Your data" on the consent screens (design contract STORY-110, 1 and 3c). Deleting is not in the error colour there. */
+.consent-data { margin-top: var(--space-6); }
+.consent-data .row { min-height: 72px; }
+html[data-ui-mode='calm'] .consent-data .row { min-height: 80px; }
+.consent-data .row-delete { color: var(--color-primary); }
+/* The list of people who hold up a deletion (design contract STORY-110, 3b). */
+.held-text { display: flex; flex-direction: column; flex: 1; text-align: start; }
+.held-gone { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-outline-variant); }
+.held-gone .btn { width: 100%; margin-top: var(--space-4); }
+.held-name { font-size: var(--type-title-size); line-height: var(--type-title-line); }
+.held-gap { margin-top: var(--space-6); }
+html[data-ui-mode='calm'] .row.person-row { min-height: 80px; }
+html[data-ui-mode='calm'] .person-row strong, html[data-ui-mode='calm'] .held-name { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.held-chevron::after { content: '\203A'; content: '\203A' / ''; }
 
 /* S5-A11: Values to check (VR-1 to VR-5) and the Home card. Classes only (no style element or attribute); every size is a token or a target size. */
 .review-main { display: block; }

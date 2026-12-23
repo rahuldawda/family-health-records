@@ -15,7 +15,8 @@ export interface InviteReadyScreenProps {
   renderQr: (value: string) => ReactNode;
   /** Opens the system share sheet with `inviteShareText(link, t)`. */
   onShare: () => void;
-  onSeeOpen: () => void;
+  /** Absent where the list of open invites cannot be reached (STORY-110 AC16). */
+  onSeeOpen?: () => void;
 }
 
 /** SI-8 Invite ready (Android): the QR, the link, when it expires, "Works once", "Share". */
@@ -28,7 +29,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
       footer={(
         <>
           <Button kind="primary" testID="invite-share" label={t('signin.ready.share')} onPress={p.onShare} />
-          <Button kind="text" testID="invite-see-open" label={t('signin.ready.seeOpen')} onPress={p.onSeeOpen} />
+          {p.onSeeOpen ? <Button kind="text" testID="invite-see-open" label={t('signin.ready.seeOpen')} onPress={p.onSeeOpen} /> : null}
         </>
       )}
     >

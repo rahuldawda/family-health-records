@@ -104,7 +104,44 @@
       "reason": "Tick both boxes to continue",
       "notParent": "Ask {{name}}'s parent or guardian to add them."
     },
-    "saveUnsure": "Your answer may not be saved. Check your internet, then try again."
+    "update": {
+      "title": "This app needs an update",
+      "titleWeb": "This page needs an update",
+      "reload": "Load the page again",
+      "body": "We changed our privacy policy. This version of the app does not have the new text. Install the new version, then we ask you to read it and agree.",
+      "bodyWeb": "We changed our privacy policy. This page does not have the new text. Load the page again, then we ask you to read it and agree.",
+      "help": "If this does not help, ask the person who invited you.",
+      "addBody": "We changed the consent text for adding a person. This version of the app does not have the new text. Install the new version, then add {{name}} again.",
+      "addBodyWeb": "We changed the consent text for adding a person. This page does not have the new text. Load the page again, then add {{name}} again.",
+      "notJoined": "You have not joined yet. Your invite was not used.",
+      "joinBody": "We changed our privacy policy. This version of the app does not have the new text. Install the new version, then tap your invite link again.",
+      "joinBodyWeb": "We changed our privacy policy. This page does not have the new text. Load the page again, then open your invite link again.",
+      "joinLink": "The link is in the message your family sent you.",
+      "askNew": "Ask the person who invited you for the new version.",
+      "get": "Download the new version"
+    },
+    "saveUnsure": "Your answer may not be saved. Check your internet, then try again.",
+    "held": {
+      "body": "You look after these people. Choose each one, then hand them over or withdraw consent.",
+      "invited": "Waiting for {{name}} to join",
+      "undoFirst": "If you made a mistake, undo it before you leave this page. After that, you can undo only when you have agreed.",
+      "undoFor": "Undo withdrawal, {{name}}",
+      "undoUpdate": "To undo it, install the new version of the app first.",
+      "undoUpdateWeb": "To undo it, load the page again first.",
+      "invite": "Invite {{name}} to join",
+      "inviteHelp": "{{name}} joins with their own Google account. After that, you make {{name}} the owner."
+    },
+    "again": {
+      "step": "Step {{n}} of 3",
+      "data": "Your data",
+      "transferred": "{{name}} is now the owner. You can delete your account now.",
+      "canDelete": "You can delete your account now.",
+      "title": "We changed our privacy policy",
+      "family": "Your family can still see your reports and details, as you agreed before.",
+      "why": "To keep using the app, please read these three pages and agree.",
+      "notNow": "You are signed out, and we ask again when you sign in.",
+      "notNowPhone": "You are signed out, and anything saved on this phone is removed. We ask again when you sign in."
+    }
   },
   "privacy": {
     "title": "Your privacy",

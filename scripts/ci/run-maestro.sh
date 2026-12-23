@@ -461,6 +461,26 @@ s5b7_checks() {
     return 1
   fi
 }
+# STORY-110 (agree again): three flows, each with its own seed (e2e/support/seed-s110.ts); every printed value is passed to the flow with -e.
+s110_checks() {
+  local spec name seed k v failed="" extra
+  [ -f e2e/mobile/STORY-110-agree-again.yaml ] || return 0
+  for spec in STORY-110-agree-again:seed-agree-again STORY-110-agree-again-owner:seed-agree-again-owner STORY-110-agree-again-held:seed-agree-again-held; do
+    name="${spec%:*}"
+    seed="${spec#*:}"
+    extra=()
+    while IFS='=' read -r k v; do
+      case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac
+    done < <(node e2e/support/seed-s110.ts "${seed}")
+    if [ "${#extra[@]}" -eq 0 ]; then failed="${failed} ${name}(seed)"; continue; fi
+    run_flow "${name}" "${extra[@]}" || failed="${failed} ${name}"
+  done
+  bash scripts/ci/timing.sh mark "STORY-110 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-110 flows failed::${failed}"
+    return 1
+  fi
+}
 # STORY-089 (update check): the E2E build asks e2e/support/update-mock.ts (port 54992) instead of GitHub. Newer: Standard and Calm, at the default size and at 320x640 dp with
 # 200% font. Same version: nothing shown, and the mock's log proves the app asked, with no query, cookie or authorization (AC7 on the device).
 s089_screen() { # $1: small | default
@@ -745,7 +765,7 @@ split_flow_env() { # one pair per line; ";" separates when present (values may t
 
 # Fast loop (android-flows.yml, docs/CI.md "Fast Android loop"): only the flows named in FLOWS_ONLY, after one seed group, then exit. Nothing else of the english boot runs.
 #   FLOWS_ONLY  space-separated flow names (files in e2e/mobile, without .yaml); each is checked against ^[A-Za-z0-9._-]+$ and for existence
-#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> | dup:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts, seed-duplicates.ts)
+#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> | dup:<cmd> | s110:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts, seed-duplicates.ts, seed-s110.ts)
 #   IDENTITY    stand-in identity to set after the seed (sister, owner, ...); `joined` and `invites` set sister themselves
 #   FLOW_ENV    KEY=VALUE pairs passed to every flow with -e: separated by ";" when a value holds spaces (end with ";" for a single such pair), else by spaces. What a seed printed is passed automatically.
 # The seed runs once, before the first flow (the state is not reset between flows, as in a real run order); list one flow per run when a flow changes its own data.
@@ -758,6 +778,7 @@ if [ -n "${FLOWS_ONLY:-}" ]; then
     invites) seed_invites; set_identity sister; extra+=(-e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}") ;;
     s3:*) seed_s3 "${SEED_GROUP#s3:}" ;;
     person:*) seed_person_choice "${SEED_GROUP#person:}" ;;
+    s110:*) while IFS='=' read -r k v; do case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac; done < <(node e2e/support/seed-s110.ts "${SEED_GROUP#s110:}") ;;
     b:*) seed_b "${SEED_GROUP#b:}"; for v in MANAGED_ID OTHER_ID OTHER_NAME PERSON_ID WHO_A NAME_A WHO_B; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE PATIENT_A PATIENT_B RAVI; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     dup:*) dup_seed "${SEED_GROUP#dup:}"; for v in WHO PARENT OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
@@ -846,7 +867,7 @@ group_account_rights() { # STORY-087 download my data, then STORY-088 delete my 
   run_flow "STORY-088-delete-account"
 }
 group_emergency() { s5b3_checks; }
-group_trends() { s5b7_checks; }
+group_trends() { s5b7_checks; s110_checks; }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_reports() {

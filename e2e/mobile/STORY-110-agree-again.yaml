@@ -1,0 +1,139 @@
+# STORY-110 AC1, AC4, AC12, AC13 on Android: a member who agreed to an older text is asked before Home; download and delete are there and come back; "Not now" signs out; agreeing opens Home.
+# Harness: `seed-agree-again` (e2e/support/seed-s110.ts); -e WHO. The download itself (the system picker) is STORY-087-export.yaml.
+# Every step below the title uses scrollUntilVisible, for 320x640, 200% font and Calm. UNRUN when written (no emulator in a cloud session); CI is the test.
+appId: dev.fhr.app
+name: STORY-110 agree again, download, delete and Not now
+tags:
+  - slice10
+  - pr
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=${WHO}"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: consent-again-title
+    timeout: 30000
+# design contract: Android Back on the first screen leaves the app and does not sign out
+- pressKey: back
+- assertNotVisible:
+    id: consent-again-title
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: consent-again-title
+    timeout: 30000
+- assertVisible:
+    id: consent-again-family
+- assertNotVisible:
+    id: home-title
+- scrollUntilVisible:
+    element:
+      id: consent-again-download
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: consent-again-delete
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: consent-again-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-again-delete
+- scrollUntilVisible:
+    element:
+      id: delete-keep
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-keep
+- scrollUntilVisible:
+    element:
+      id: consent-again-title
+    direction: UP
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: consent-again-download
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-again-download
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: export-back
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: export-back
+- scrollUntilVisible:
+    element:
+      id: consent-again-title
+    direction: UP
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: consent-not-now
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-not-now
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+# nothing was recorded, so the next sign-in asks again
+- openLink: "fhr-e2e://identity?name=${WHO}"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: consent-again-title
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: consent-next
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-next
+- scrollUntilVisible:
+    element:
+      id: consent-understood
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-understood
+- scrollUntilVisible:
+    element:
+      id: consent-agree
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-agree
+- scrollUntilVisible:
+    element:
+      id: consent-next
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-next
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000

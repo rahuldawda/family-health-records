@@ -11,6 +11,8 @@ export type { RefreshResult, Session, SessionManager, SessionManagerOptions, Ses
 export { signInWithGoogle } from './signin.ts';
 export type { AuthPort, AuthResult, GooglePort, GoogleResult, SignInStatus } from './signin.ts';
 export { createConsentFlow } from './consent-flow.ts';
+export { createAgreeAgainCheck, agreeAgainDecision, parseConsentState, CONSENT_CHECK_TIMEOUT_MS, CONSENT_RECHECK_GAP_MS } from './agree-again.ts';
+export type { AgreeAgain, AgreeAgainCheck, AgreeAgainResult, ConsentState, ConsentTextState } from './agree-again.ts';
 export type { ConsentFlow, ConsentResult, ConsentStep, ConsentTextVersions } from './consent-flow.ts';
 export { parseInviteLink, parsePastedInvite } from './invite-link.ts';
 export { base64url, getGoogleIdToken, newNonce } from './google-nonce.ts';
@@ -80,6 +82,7 @@ export { offlineLog } from './offline-log.ts';
 
 export { DISCLAIMER_QUEUE_KEY, agreedOnDate, createDisclaimerAck, flushQueued, needsDisclaimerStep, parseQueued, queueAck } from './disclaimer-ack.ts';
 export type { AckRows, AckSendResult, DisclaimerAck, DisclaimerAckPorts, QueuedAck, StepCheck } from './disclaimer-ack.ts';
+export * from './held-people.ts';
 export * from './privacy-contact.ts';
 export * from './review/index.ts';
 // insights (the report screens, S5-B9) has other types with these two names: the plain names stay the review's (both `export *` would hide them).
