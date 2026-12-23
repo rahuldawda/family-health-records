@@ -10,7 +10,8 @@ export interface AboutYouScreenProps {
   /** The profile was handed over: the saved name and date are shown to be checked. */
   handover?: boolean;
   online?: boolean;
-  status?: 'idle' | 'saving' | 'failed' | 'under_18';
+  /** `unsure`: the save got no answer and could not be read back. */
+  status?: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18';
   /** Show the typed-date error now (the person has tried). The screen also shows it after its own Continue press. */
   showErrors?: boolean;
   /** 'YYYY-MM-DD' in India. */
@@ -65,6 +66,7 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
       <DateFields prefix="about" value={date} onChange={setDate} invalid={invalid} errorId="about-error-text" />
       {showError ? <p id="about-error-text" className="error-text" role="alert" data-testid="about-error">{errorText}</p> : null}
       {reason ? <p id="about-reason-text" className="note" data-testid="about-reason">{reason}</p> : null}
+      {status === 'unsure' ? <p className="banner" role="status" data-testid="about-unsure">{t('family.about.unsure')}</p> : null}
       {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="about-banner">{t('family.about.failed')}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="about-continue" aria-disabled={disabled} aria-describedby={reason ? 'about-reason-text' : undefined} onClick={press}>
         {busy ? t('family.saving') : t('common.continue')}

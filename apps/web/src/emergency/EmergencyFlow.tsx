@@ -11,7 +11,7 @@ interface Shown { card: EmergencyCardInput | null; updatedAt: string | null; sta
 /** EC-1 and EC-2 on the web (STORY-051 AC1, AC5). The card is read from the server every time and held in memory only: nothing is written to the browser (security R8). All decisions are core's: `planEmergencyEntry`. */
 export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm'; personId: string | null }) {
   const [people, setPeople] = useState<{ list: EntryPerson[]; own: string | null; editable: Set<string>; asks: Map<string, string | null> } | null>(null);
-  const [edit, setEdit] = useState<{ on: boolean; draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed'; errors?: EmergencyCardErrors }>({ on: false, status: 'idle' });
+  const [edit, setEdit] = useState<{ on: boolean; draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed' | 'unsure'; errors?: EmergencyCardErrors }>({ on: false, status: 'idle' });
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState<{ id: string; v: Shown } | null>(null);
   const [tick, setTick] = useState(0);
@@ -74,7 +74,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       const token = await p.token();
       const r = token ? await saveCardReadBack(p.api.emergencyCardPort(token), pid, card) : ({ ok: false, code: 'failed' } as const);
       if (r.ok) { setEdit({ on: false, status: 'idle' }); setShown(null); setTick((n) => n + 1); return; }
-      setEdit((e) => ({ ...e, status: r.code === 'validation' || r.code === 'unread' ? 'idle' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
+      setEdit((e) => ({ ...e, status: r.code === 'validation' ? 'idle' : r.code === 'unread' ? 'unsure' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
     };
     return (
       <EditEmergencyCard card={v.card} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft}

@@ -82,7 +82,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   const keeping = useRef(false);
@@ -153,7 +153,7 @@ export function App({ s }: { s: Services }) {
     // the account no longer exists (a lost answer): signed out, with no claim why
     if (r && !r.ok && r.code === 'gone') { await signOut(); setStatus('signed_out'); setGate({ k: 'checking' }); return; }
     if (r && !r.ok && r.code === 'already_saved') { setGate({ k: 'ok' }); return; }
-    setGate((g) => (g.k === 'form' ? { ...g, status: r && !r.ok && r.code === 'unread' ? 'idle' : 'failed' } : g));
+    setGate((g) => (g.k === 'form' ? { ...g, status: r && !r.ok && r.code === 'unread' ? 'unsure' : 'failed' } : g));
   }
 
   // The look of the app (STORY-072): one controller per sign-in; the layout is applied in place, with no reload, by setting data-ui-mode on <html>.

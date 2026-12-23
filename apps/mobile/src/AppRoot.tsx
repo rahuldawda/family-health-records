@@ -102,7 +102,7 @@ export function AppRoot() {
   const [screen, setScreen] = useState<ScreenName>('boot');
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
-  const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
+  const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
   const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
   const [signedIn, setSignedIn] = useState(false);
@@ -357,7 +357,7 @@ export function AppRoot() {
     // the account no longer exists (a lost answer): signed out, with no claim why
     if (r.code === 'gone') { setStatus('signed_out'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); return; }
     if (r.code === 'already_saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
-    setAbout((a) => ({ ...a, status: r.code === 'unread' ? 'idle' : 'failed' }));
+    setAbout((a) => ({ ...a, status: r.code === 'unread' ? 'unsure' : 'failed' }));
   }
 
   // Boot: the lock preference, the stored session, then the link that opened the app.
