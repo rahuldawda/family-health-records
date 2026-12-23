@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dayMonthYear, isSigned, markerName, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type PresetKey, type Series, type TestEntry } from '@fhr/core';
-import { RangeStatus } from '../RangeStatus.tsx';
+import { cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { RangeLine } from '../RangeLine.tsx';
+import { useTextEnv } from '../summary/SummaryCard.tsx';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Spoken } from '../Spoken.tsx';
 import { usePointWords } from './words.ts';
 import { wholeUnits } from '../Units.tsx';
@@ -10,21 +12,35 @@ import { groupLabel, presetLabel } from './labels.ts';
 export interface WaitingInfo { count: number; /** The person who may check them, for people who may not. */ by: string | null; canConfirm: boolean; onCheck?: () => void }
 
 export interface TrendsTabProps {
-  calm: boolean; series: Series[]; query: string; onQuery: (q: string) => void;
+  calm: boolean; series: Series[];
+  /** The chart rows behind the series: each test's range words and line come from its newest one. */
+  rows?: ChartRow[];
+  query: string; onQuery: (q: string) => void;
   onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
   waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: ReactNode;
 }
 
-function Row({ e, calm }: { e: TestEntry; calm: boolean }) {
+function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | undefined }) {
   const { t } = useTranslation();
   const words = usePointWords();
+  const env = useTextEnv();
+  const card = row ? cardForRow(row) : null;
+  const line = card ? lineRowOf(card) : null;
+  const range = card && card.status !== 'no_range' ? rangeLine(card, env) : null;
+  const size = calm ? 'calm' : 'standard';
   const spoken = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null;
   return (
     <>
       <span className="trends-row-name">{wholeUnits(markerName(e.code))}</span>
       <span className="trends-row-count" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
       <span className="trends-row-latest" data-testid={`trends-row-latest-${e.code}`}><Spoken spoken={spoken}>{wholeUnits(t('trends.row.latest', { value: e.latestText, unit: e.unit }))}</Spoken></span>
-      <span className="trends-row-status"><RangeStatus state={e.status} size={calm ? 'calm' : 'standard'} testId={`trends-row-status-${e.code}`} /></span>
+      <span className="trends-row-status">
+        {e.verified
+          ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} />
+          : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
+        {line ? <RangeLine {...line} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
+        {range !== null ? <span className="trends-row-range" data-testid={`trends-row-range-${e.code}`}>{wholeUnits(range)}</span> : null}
+      </span>
       <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</span>
     </>
   );
@@ -38,8 +54,9 @@ function EmptyAdd({ children }: { children: ReactNode }) {
 }
 
 /** The grouped list of tests with results. */
-export function TestList({ series, query, calm, onOpenTest }: { series: Series[]; query: string; calm: boolean; onOpenTest: (code: string) => void }) {
+export function TestList({ series, rows = [], query, calm, onOpenTest }: { series: Series[]; rows?: ChartRow[]; query: string; calm: boolean; onOpenTest: (code: string) => void }) {
   const { t } = useTranslation();
+  const byId = rowsById(rows);
   const groups = testGroups(series, query);
   if (groups.length === 0) return <p data-testid="trends-no-match">{t('trends.noMatch')}</p>;
   return (
@@ -50,7 +67,7 @@ export function TestList({ series, query, calm, onOpenTest }: { series: Series[]
           <ul className="trends-rows">
             {g.tests.map((e) => (
               <li key={e.code}>
-                <button type="button" className="trends-row" data-testid={`trends-row-${e.code}`} onClick={() => onOpenTest(e.code)}><Row e={e} calm={calm} /></button>
+                <button type="button" className="trends-row" data-testid={`trends-row-${e.code}`} onClick={() => onOpenTest(e.code)}><Row e={e} calm={calm} row={byId.get(e.latest.id)} /></button>
               </li>
             ))}
           </ul>
@@ -109,7 +126,7 @@ export function TrendsTab(p: TrendsTabProps) {
       {presetCards}
       <label className="field-label" htmlFor="trends-search">{t('trends.search')}</label>
       <input id="trends-search" type="search" className="field trends-search" data-testid="trends-search" autoComplete="off" value={p.query} onChange={(e) => p.onQuery(e.target.value)} />
-      <TestList series={p.series} query={p.query} calm={false} onOpenTest={p.onOpenTest} />
+      <TestList series={p.series} rows={p.rows} query={p.query} calm={false} onOpenTest={p.onOpenTest} />
       {more}
     </>
   );

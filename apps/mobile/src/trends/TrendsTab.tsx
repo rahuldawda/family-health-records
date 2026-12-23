@@ -1,9 +1,11 @@
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { dayMonthYear, isSigned, markerName, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { cardForRow, dayMonthYear, isSigned, lineRowOf, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { AddReportFab } from '../home/AddReportFab.tsx';
-import { RangeStatus } from '../RangeStatus.tsx';
+import { RangeLine } from '../RangeLine.tsx';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { useTextEnv } from '../summary/SummaryCard.tsx';
 import { Body, Button, Heading, useColors, useScale } from '../kit.tsx';
 import { groupLabel, presetLabel } from './labels.ts';
 import { usePointWords } from './words.ts';
@@ -14,11 +16,14 @@ export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpe
 export interface WaitingInfo { count: number; by: string | null; canConfirm: boolean; onCheck?: () => void }
 
 export interface TrendsTabProps {
-  calm: boolean; series: Series[]; query: string; onQuery: (q: string) => void; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
+  calm: boolean; series: Series[];
+  /** The chart rows behind the series: each test's range words and line come from its newest one. */
+  rows?: ChartRow[];
+  query: string; onQuery: (q: string) => void; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
   waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: TrendsAddReport;
 }
 
-function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => void }) {
+function Row({ e, calm, row, onOpen }: { e: TestEntry; calm: boolean; row: ChartRow | undefined; onOpen: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -27,28 +32,38 @@ function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => v
   const name = markerName(e.code);
   const word = e.status === 'high' ? t('status.high') : e.status === 'low' ? t('status.low') : e.status === 'in_range' ? t('status.inRange') : e.status === 'unclear' ? t('status.unclear') : t('status.noRange');
   const words = usePointWords();
+  const env = useTextEnv();
+  const card = row ? cardForRow(row) : null;
+  const rangeRow = card ? lineRowOf(card) : null;
+  const range = card && card.status !== 'no_range' ? rangeLine(card, env) : null;
+  const size = calm ? 'calm' : 'standard';
   // a sign is said in words
   const latestSaid = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : t('trends.row.latest', { value: e.latestText, unit: e.unit });
   return (
     <Pressable
       testID={`trends-row-${e.code}`} accessibilityRole="button" onPress={onOpen}
-      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.verified ? [] : [t('status.unverified')]), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
+      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.verified ? [] : [t('status.unverified')]), ...(range !== null ? [range] : []), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
       style={{ minHeight: 72, paddingVertical: space[2], paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}
     >
       <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
       <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
       <Text testID={`trends-row-latest-${e.code}`} style={[line, { fontVariant: ['tabular-nums'] }]}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
-      <RangeStatus state={e.status} size={calm ? 'calm' : 'standard'} testId={`trends-row-status-${e.code}`} />
+      {e.verified
+        ? <RangeStatus state={e.status} size={size} testId={`trends-row-status-${e.code}`} />
+        : <View testID={`trends-row-status-${e.code}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}><RangeStatus state={e.status} size={size} testId={`trends-row-pill-${e.code}`} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></View>}
+      {rangeRow ? <RangeLine {...rangeRow} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
+      {range !== null ? <Text testID={`trends-row-range-${e.code}`} style={line}>{range}</Text> : null}
       <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>
     </Pressable>
   );
 }
 
 /** The grouped list of tests with results. */
-export function TestList({ series, query, calm, onOpenTest }: { series: Series[]; query: string; calm: boolean; onOpenTest: (code: string) => void }) {
+export function TestList({ series, rows = [], query, calm, onOpenTest }: { series: Series[]; rows?: ChartRow[]; query: string; calm: boolean; onOpenTest: (code: string) => void }) {
   const { t } = useTranslation();
   const sc = useScale();
   const c = useColors();
+  const byId = rowsById(rows);
   const groups = testGroups(series, query);
   if (groups.length === 0) return <Text testID="trends-no-match" style={{ color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight }}>{t('trends.noMatch')}</Text>;
   return (
@@ -56,7 +71,7 @@ export function TestList({ series, query, calm, onOpenTest }: { series: Series[]
       {groups.map((g) => (
         <View key={g.key}>
           <Heading testID={`trends-group-${g.key}`}>{groupLabel(t, g.key)}</Heading>
-          {g.tests.map((e) => <Row key={e.code} e={e} calm={calm} onOpen={() => onOpenTest(e.code)} />)}
+          {g.tests.map((e) => <Row key={e.code} e={e} calm={calm} row={byId.get(e.latest.id)} onOpen={() => onOpenTest(e.code)} />)}
         </View>
       ))}
     </View>
@@ -106,7 +121,7 @@ export function TrendsTab(p: TrendsTabProps) {
       {presetCards}
       <Text style={{ ...body, marginTop: space[3] }}>{t('trends.search')}</Text>
       <TextInput testID="trends-search" accessibilityLabel={t('trends.search')} value={p.query} onChangeText={p.onQuery} autoCorrect={false} style={{ ...body, minHeight: 56, borderWidth: 2, borderColor: c.outline, borderRadius: radius.md, paddingHorizontal: space[3], marginBottom: space[2] }} />
-      <TestList series={p.series} query={p.query} calm={false} onOpenTest={p.onOpenTest} />
+      <TestList series={p.series} rows={p.rows} query={p.query} calm={false} onOpenTest={p.onOpenTest} />
       {more}
     </>
   );

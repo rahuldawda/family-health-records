@@ -24,6 +24,19 @@ html[data-ui-mode='calm'] .btn.trends-preset { min-height: 96px; flex: 1 1 14rem
 .trends-row:hover { background: var(--color-surface-container); }
 .trends-row-name { font-weight: 700; overflow-wrap: anywhere; }
 .trends-row-latest { font-variant-numeric: tabular-nums; }
+/* STORY-107: pill, range line and range words, one under the other. */
+.trends-row-status { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.trends-row-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.trends-row-range { overflow-wrap: anywhere; }
+/* TR-2 (STORY-107 AC8): the latest value in the hero size, and the chart in a group. */
+.trend-latest { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: var(--space-2) 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.trend-latest__value { font-size: var(--type-hero-size); line-height: var(--type-hero-line); font-weight: var(--type-hero-weight); }
+.trend-latest__unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+.trend-latest--calm .trend-latest__value { font-size: var(--type-calm-hero-size); line-height: var(--type-calm-hero-line); }
+.trend-latest--calm .trend-latest__unit { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.trend-group { box-sizing: border-box; min-width: 0; margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-container); }
+.trend-group .trend-solid { stroke: var(--color-surface-container); }
+.trend-group .trend-hollow { fill: var(--color-surface-container); }
 .trends-row-count, .trends-row-last { color: var(--color-on-surface-variant); }
 /* Columns from a 48rem window, and only while the list itself is 32rem wide at the person's text size (a container query's rem follows it; a media query's does not). */
 .trends-list { container: trends-list / inline-size; }

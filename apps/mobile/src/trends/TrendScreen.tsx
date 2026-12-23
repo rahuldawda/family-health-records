@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Text, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, isSigned, rowsById, selectBand, seriesInfo, spokenSigned, testGroups, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { radius, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
-import { BackButton, Body, Button, Heading, Title, useColors } from '../kit.tsx';
+import { BackButton, Body, Button, Group, Heading, Title, useColors } from '../kit.tsx';
 import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
 import { presetLabel } from './labels.ts';
+import { usePointWords } from './words.ts';
 
 export type TrendPlan = { kind: 'test'; code: string } | { kind: 'preset'; key: PresetKey };
 
@@ -80,7 +81,10 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
   const current = useMemo(() => charts.map((ch) => ({ ...ch, series: ch.series.map((s) => p.fresh.find((x) => x.markerCode === s.markerCode) ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s) })), [charts, p.series, p.fresh]);
   const infoById = useMemo(() => { const m = new Map<string, PointInfo>(); for (const ch of current) for (const s of ch.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; }, [current, byId]);
-  const chartWidth = Math.max(240, winWidth - 2 * space[4]);
+  const chartWidth = Math.max(240, winWidth - 4 * space[4]);
+  const words = usePointWords();
+  const latest = p.plan.kind === 'test' ? testGroups(p.fresh, '').flatMap((g) => g.tests).find((e) => e.code === (p.plan as { code: string }).code) : undefined;
+  const big = p.calm ? typeCalm : type;
   const asPrintedWord = t('trends.words.asPrinted');
   const aboutWord = t('trends.words.about');
   const cardOf = (id: string): DetailCard | null => {
@@ -107,6 +111,12 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
 
   return (
     <>
+      {latest ? (
+        <View testID="trend-latest" accessible accessibilityLabel={isSigned(latest.latest) ? spokenSigned(latest.latestText, words, unitWords(latest.unit)) : `${latest.latestText} ${unitWords(latest.unit)}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space[2], marginBottom: space[2] }}>
+          <Text style={{ color: c.onSurface, fontSize: big.hero.size, lineHeight: big.hero.lineHeight, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{latest.latestText}</Text>
+          <Text style={{ color: c.onSurface, fontSize: big.title.size, lineHeight: big.title.lineHeight, fontWeight: '700' }}>{latest.unit}</Text>
+        </View>
+      ) : null}
       {current.length === 0 ? <Body testID="trend-empty">{t('trends.chart.empty', { test: p.title })}</Body> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
@@ -118,6 +128,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
         return (
           <View key={n}>
             {current.length > 1 ? <Heading testID={`trend-heading-${n}`}>{chart.series.map((s) => names[s.markerCode]).join(', ')}</Heading> : null}
+            <Group padded>
             <TrendChart
               n={n} personName={p.person?.name ?? null} series={chart.series} names={names} valueTexts={valueTexts} unitWords={uw} selected={chart.selectedBandOf ?? chart.series[0]?.markerCode ?? ''}
               view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={chartWidth} online={p.online} printed={printed} onSee={see}
@@ -127,6 +138,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
                 ? <Button kind="outlined" testID="trend-more" label={t('trends.chart.moreMenu')} onPress={() => setMoreOpen(true)} />
                 : <Button kind="outlined" testID="trend-add" label={p.online ? t('trends.chart.add') : t('trends.offline')} disabled={!p.online} onPress={() => setAddOpen(true)} />) : undefined}
             />
+            </Group>
             {p.waiting && p.waiting.count > 0 ? <Body testID={`trend-waiting-${n}`} live>{t('trends.chart.waitingMore', { count: p.waiting.count })}</Body> : null}
           </View>
         );

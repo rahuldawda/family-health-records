@@ -7,7 +7,7 @@ export function useWidth<T extends HTMLElement>(fallback = 360): [React.RefObjec
   const [win, setWin] = useState(typeof window === 'undefined' ? fallback : window.innerWidth);
   useEffect(() => {
     const el = ref.current;
-    const read = () => { if (el) { const next = Math.floor(el.getBoundingClientRect().width); if (next > 0) setW(next); } setWin(window.innerWidth); };
+    const read = () => { if (el) { const next = Math.floor(el.getBoundingClientRect().width); if (next > 0) setW(next); } if (typeof window !== 'undefined') setWin(window.innerWidth); };
     read();
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(read);

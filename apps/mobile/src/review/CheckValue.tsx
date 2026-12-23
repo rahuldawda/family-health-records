@@ -1,7 +1,8 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
+import { space } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
 import { focusNode } from '../upload/focus.ts';
 import { ChangeValue } from './ChangeValue.tsx';
@@ -20,6 +21,10 @@ export function CheckValue(p: CheckProps) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const { width, fontScale } = useWindowDimensions();
+  // STORY-107 (tokens.md 6.0b): from 768 wide at normal text size the two answers stand in one row
+  const row = width >= 768 && fontScale <= 1;
+  const half = row ? { flex: 1 } : null;
   const [pic, setPic] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [changing, setChanging] = useState(false);
   const noRef = useRef<ComponentRef<typeof View>>(null);
@@ -31,8 +36,10 @@ export function CheckValue(p: CheckProps) {
   const act = (fn: () => void) => () => { if (!blocked) fn(); };
   const bar = may ? (
     <View>
-      <Button kind="primary" testID="review-yes" label={t('review.check.matches')} disabled={blocked} onPress={act(() => p.store.answer('matches'))} />
-      <View ref={noRef} collapsable={false}><Button kind="outlined" testID="review-no" label={t('review.check.changeIt')} disabled={blocked} onPress={act(() => setChanging(true))} /></View>
+      <View style={row ? { flexDirection: 'row', alignItems: 'stretch', gap: space[4] } : null}>
+        <View style={half}><Button kind="primary" testID="review-yes" label={t('review.check.matches')} disabled={blocked} onPress={act(() => p.store.answer('matches'))} /></View>
+        <View ref={noRef} collapsable={false} style={half}><Button kind="outlined" strong testID="review-no" label={t('review.check.changeIt')} disabled={blocked} onPress={act(() => setChanging(true))} /></View>
+      </View>
       <MoreMenu disabled={blocked} onNotResult={() => p.store.answer('notResult')} onSkip={() => p.store.skip()} />
     </View>
   ) : null;

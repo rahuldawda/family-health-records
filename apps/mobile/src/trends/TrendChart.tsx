@@ -254,7 +254,7 @@ export function TrendChart(p: TrendChartProps) {
                       const col = q.kind === 'diamond' ? c.statusNoRange : seriesColor(c, q.seriesIndex);
                       return (
                         <G key={q.id}>
-                          <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surface : col} stroke={q.hollow ? col : c.surface} strokeWidth={2} />
+                          <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surfaceContainer : col} stroke={q.hollow ? col : c.surfaceContainer} strokeWidth={2} />
                           {q.badge ? <G transform={`translate(${q.x + half - 2} ${q.y - half - 14}) scale(${sizes.badge / 24})`}><Path d={LINK_OFF} fill={c.statusSourceDeleted} /></G> : null}
                           {q.kind === 'diamond' ? <SvgText x={q.x + half + 6} y={q.y + textPx / 3} fontSize={textPx} fill={text}>{words.noRange}</SvgText> : null}
                         </G>

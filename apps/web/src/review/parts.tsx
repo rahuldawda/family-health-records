@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, firstReadableStep, log, padHighlight, type ReviewValue } from '@fhr/core';
 import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
+import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { type Crop, type Pictures, type WholePage } from './pictures.ts';
 import { readLabel, readModel } from './words.ts';
@@ -31,11 +32,12 @@ export function ReadBlock({ value, calm }: { value: ReviewValue; calm: boolean }
       <div aria-hidden="true">
         <p className="review-read-name" data-testid="review-read-name">{m.name}</p>
         <p className="review-read-line"><span className={calm ? 'review-read-value review-read-value--calm' : 'review-read-value'} data-testid="review-read-value">{m.value}</span><span className="review-read-unit" data-testid="review-read-unit">{m.unit}</span></p>
-        {m.range ? <p className="review-read-range" data-testid="review-read-range">{m.range}</p> : null}
-        <p className="review-read-chips">
-          <RangeStatus state={m.state} testId="review-read-status" size={calm ? 'calm' : 'standard'} />
+        <p className="review-read-chips" data-testid="review-read-status">
+          <RangeStatus state={m.state} testId="review-read-pill" size={calm ? 'calm' : 'standard'} />
           <span data-testid="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={calm ? 'calm' : 'standard'} /></span>
         </p>
+        <RangeLine {...m.line} unverified look={calm ? 'calm' : 'standard'} testId="review-read-rangeline" />
+        {m.range ? <p className="review-read-range" data-testid="review-read-range">{m.range}</p> : null}
       </div>
     </div>
   );
