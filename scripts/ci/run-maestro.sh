@@ -895,13 +895,81 @@ group_account_rights() { # STORY-088 as the owner (refused, nothing is deleted),
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
-group_appearance() { # STORY-102: colours and mode, then the night-mode and cold-start matrix (the driver runs the STORY-102 flows). Nightly, as the flows are tagged.
+# STORY-102 AC6, AC17: the phone's light or dark is switched with adb between flows that never relaunch the app. The command answers "Night mode: yes|no", which is read back.
+s102_night() {
+  adb shell cmd uimode night "$1" > /dev/null
+  adb shell cmd uimode night | tr -d '\r' | grep -qx "Night mode: $1" || { echo "::error title=Night mode not set::asked for '$1'"; return 1; }
+  sleep 3 # so that a change the app wrongly follows has had time to show before "it did not change" is read
+}
+# How often the activity was created since the events log was cleared. The caller first needs one to be counted, so that a tag that is not there cannot pass for "not recreated".
+s102_creates() { adb logcat -b events -d | grep -c "wm_on_create_called.*${APP_ID}\.MainActivity" || true; }
+s102_step() { # $1: a label, the rest: a command. Failures are collected in s102_failed; the later steps still run.
+  local label="$1"; shift
+  "$@" || s102_failed="${s102_failed} ${label}"
+}
+s102_reads() { run_flow "STORY-102-open-state" -e "EXPECT=$1"; }
+s102_choose() { run_flow "STORY-102-live-look" -e "MODE=$1" -e "EXPECT=$2"; }
+s102_live() {
+  local s102_failed="" scale
+  if [ ! -f apps/mobile/src/appearance.tsx ] || [ ! -f e2e/mobile/STORY-102-live-form.yaml ]; then
+    echo "::notice title=STORY-102 live checks skipped::apps/mobile/src/appearance.tsx or the STORY-102 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  for scale in 1.0 2.0; do
+    seed_b seed-emergency-alone
+    s102_step "night-no-${scale}" s102_night no
+    adb shell settings put system font_scale "${scale}"
+    adb logcat -b events -c
+    s102_step "form-${scale}" run_flow "STORY-102-live-form"
+    [ "$(s102_creates)" -ge 1 ] || s102_failed="${s102_failed} no-create-event-seen-${scale}"
+    adb logcat -b events -c
+    # same as device: the phone turns dark while the form is open
+    s102_step "night-yes-${scale}" s102_night yes
+    s102_step "follows-dark-${scale}" s102_reads cool-system-dark
+    s102_step "form-kept-device-${scale}" run_flow "STORY-102-live-field"
+    # Light ignores the phone, which is dark now and then changes twice
+    s102_step "light-${scale}" s102_choose light cool-light-light
+    s102_step "night-no-${scale}" s102_night no
+    s102_step "light-ignores-light-${scale}" s102_reads cool-light-light
+    s102_step "night-yes-${scale}" s102_night yes
+    s102_step "light-ignores-dark-${scale}" s102_reads cool-light-light
+    s102_step "form-kept-mode-${scale}" run_flow "STORY-102-live-form-again"
+    # back to "same as device" after a forced mode: it must read the phone as it is now, and follow it again
+    s102_step "system-again-${scale}" s102_choose system cool-system-dark
+    s102_step "night-no-${scale}" s102_night no
+    s102_step "follows-light-${scale}" s102_reads cool-system-light
+    s102_step "dark-${scale}" s102_choose dark cool-dark-dark
+    s102_step "night-yes-${scale}" s102_night yes
+    s102_step "dark-ignores-dark-${scale}" s102_reads cool-dark-dark
+    s102_step "night-no-${scale}" s102_night no
+    s102_step "dark-ignores-light-${scale}" s102_reads cool-dark-dark
+    [ "$(s102_creates)" -eq 0 ] || s102_failed="${s102_failed} activity-recreated-${scale}"
+  done
+  adb shell settings put system font_scale 1.0
+  seed_s3 seed-calm-family
+  s102_step "calm-night-no" s102_night no
+  s102_step "calm" run_flow "STORY-102-live-calm" -e "MODE=system" -e "EXPECT=cool-system-light"
+  s102_step "calm-night-yes" s102_night yes
+  s102_step "calm-follows-dark" s102_reads cool-system-dark
+  s102_step "calm-night-no" s102_night no
+  s102_step "calm-follows-light" s102_reads cool-system-light
+  bash scripts/ci/timing.sh mark "STORY-102 live checks"
+  if [ -n "${s102_failed}" ]; then
+    echo "::error title=STORY-102 checks failed::${s102_failed}"
+    return 1
+  fi
+}
+group_appearance() { # STORY-102: the live checks on every run; on nightly runs also colours and mode, then the night-mode and cold-start matrix (the driver runs those flows).
+  local -x FLOW_TIMEOUT=240
+  local rc102=0
+  s102_live || rc102=1
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family # the owner, and sister as the second account
     set_identity owner
     STANDIN_URL="${STANDIN_URL:-}" sh e2e/mobile/STORY-102-appearance.sh || { echo "::error title=Flows failed::STORY-102-appearance"; exit 1; }
     adb shell cmd uimode night no > /dev/null 2>&1 || true
   fi
+  return "${rc102}"
 }
 group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the range line is in the tree.
   local -x FLOW_TIMEOUT=240

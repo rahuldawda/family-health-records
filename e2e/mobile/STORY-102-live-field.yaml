@@ -1,0 +1,10 @@
+# STORY-102 AC17: the open form still holds the typed words. No launch: the app stays as it is. UNRUN.
+appId: dev.fhr.app
+---
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: ec-input-contact-name
+- assertVisible:
+    id: ec-input-contact-name
+    text: ".*Kept words.*"
