@@ -88,8 +88,15 @@ Do this only with the team lead, after something has gone wrong with the live da
 5. **Sign everyone out.** The copy brings back sign-ins that were ended after it was made (for
    example a lost phone). The team lead ends every session and rotates the sign-in signing key in
    Supabase; everyone then signs in again.
-6. **Replay deletions.** From slice 9, accounts deleted after the copy was taken must be deleted
-   again before anyone uses the app (security requirement SR-70). The team lead runs that step.
+6. **Replay deletions.** An account deleted after the copy was taken is back in the database, and must be deleted again before anyone uses the app (security requirement SR-70).
+   The team lead runs this step. It needs Node (the version in `.nvmrc`), `psql` and `aws` on the computer, and the repository.
+   First bring the restored database up to the newest migrations. Then set `RESTORE_TARGET_URL` (the restored database; there is no default), `B2_S3_ENDPOINT`, `B2_REGION`,
+   `B2_BACKUP_BUCKET`, `B2_USAGE_KEY_ID` and `B2_USAGE_APPLICATION_KEY` (the key that lists the bucket) in the shell, not in a file, and run `node ops/restore.ts`.
+   - `PASS`: carry on. `NOTE family_without_owner` after it means a family's owner was among the deleted: tell the team lead before reopening.
+   - `FAIL` and a word: **keep the app closed**. Nothing was changed. `listing_unreadable`: the bucket could not be listed. `bucket_unexpected`: wrong bucket.
+     `marker_malformed`: an object under `tombstones/` has an unexpected name; look at it in the Backblaze console. `schema_too_old`: apply the migrations first.
+     `config_missing`: a value above is not set. `database_failed`: the database refused or could not be reached.
+   - It covers deleted accounts only. A managed profile removed after a withdrawal of consent, and an under-18 refusal, leave no marker: the team lead checks for them.
 7. **Rotate secrets:** change the database password, `JOB_SECRET`, and any key that might have
    been involved, then update them in GitHub and Supabase (docs/OWNER_SETUP.md lists where
    each lives).
