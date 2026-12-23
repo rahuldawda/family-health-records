@@ -1,0 +1,170 @@
+# STORY-087 AC3 on Android: "Download my data" writes the archive into the folder the person picks in the system file picker, and nowhere before they pick one.
+# The flow proves it on the screen: the picker opens; leaving it saves nothing; a new folder is chosen; then the system Files app must list the archive in that folder with a size over 0.
+# scripts/ci/check-saved-export.sh checks the same file from the host (name, size, a readable zip with its README); Maestro cannot read the file system or open the zip.
+# Picker: Android does not let an app take the Download folder itself, so the flow makes a new folder inside it (a fresh name each run).
+# Harness: `seed-account-rights` (e2e/support/seed-slice3.ts); signs in as brother. UNRUN when written (no emulator on the authoring machine); CI is the test.
+appId: dev.fhr.app
+name: STORY-087 download my data through the system file picker
+tags:
+  - slice4
+  - pr
+---
+- evalScript: ${output.folder = 'fhr-export-' + Date.now()}
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: brother
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: settings-privacy
+- scrollUntilVisible:
+    element:
+      id: export-mine
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: export-mine
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 30000
+# Part 1: the picker opens and the person leaves it. Nothing is made.
+- tapOn:
+    id: export-start
+- extendedWaitUntil:
+    notVisible:
+      id: export-start
+    timeout: 20000
+- pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 8000
+    optional: true
+# Back inside the picker may first close a drawer or go up one folder
+- runFlow:
+    when:
+      notVisible:
+        id: export-start
+    commands:
+      - pressKey: back
+- extendedWaitUntil:
+    visible:
+      id: export-start
+    timeout: 20000
+- assertNotVisible:
+    id: export-done
+- assertNotVisible:
+    id: export-error
+# Part 2: choose a new folder under Downloads
+- tapOn:
+    id: export-start
+- extendedWaitUntil:
+    notVisible:
+      id: export-start
+    timeout: 20000
+- tapOn:
+    text: "Show roots"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Downloads"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        text: "Downloads"
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 80%, 50%
+      - extendedWaitUntil:
+          visible:
+            text: "Downloads"
+          timeout: 8000
+- tapOn:
+    text: "Downloads"
+- extendedWaitUntil:
+    visible:
+      text: "Create new folder|New folder|More options"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible:
+        text: "Create new folder"
+    commands:
+      - tapOn:
+          text: "More options"
+      - tapOn:
+          text: "New folder"
+- runFlow:
+    when:
+      visible:
+        text: "Create new folder"
+    commands:
+      - tapOn:
+          text: "Create new folder"
+- inputText: ${output.folder}
+- tapOn:
+    text: "OK"
+- extendedWaitUntil:
+    visible:
+      text: "Use this folder"
+    timeout: 15000
+- tapOn:
+    text: "Use this folder"
+- extendedWaitUntil:
+    visible:
+      text: "Allow"
+    timeout: 15000
+- tapOn:
+    text: "Allow"
+- extendedWaitUntil:
+    visible:
+      id: export-done
+    timeout: 90000
+- assertNotVisible:
+    id: export-error
+- assertNotVisible:
+    id: export-partial
+- assertVisible:
+    id: export-finish
+# Part 3: the file is really there. The system Files app, not our app, is the witness.
+- launchApp:
+    appId: com.google.android.documentsui
+- tapOn:
+    text: "Show roots"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Downloads"
+    timeout: 10000
+- tapOn:
+    text: "Downloads"
+- scrollUntilVisible:
+    element:
+      text: ${output.folder}
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: ${output.folder}
+# the name may be shortened in the middle by the Files app
+- extendedWaitUntil:
+    visible:
+      text: "family-health-records-mine-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.zip|famil.*\\.zip"
+    timeout: 15000
+# the folder is new and holds this one file, so the size on screen is its size; "0 B" has no digit from 1 to 9 and does not match
+- assertVisible: ".*[1-9][0-9.,]*[^A-Za-z0-9]{0,2}(B|kB|MB).*"
+- assertNotVisible: "(.*[^0-9.,])?0[^A-Za-z0-9]{0,2}B([^A-Za-z].*)?"

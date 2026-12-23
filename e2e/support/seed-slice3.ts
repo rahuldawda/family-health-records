@@ -9,6 +9,8 @@
 //   node e2e/support/seed-slice3.ts seed-calm-family   as seed-owner-family (without the waiting child), and the owner and sister both chose the Calm look
 //   node e2e/support/seed-slice3.ts seed-handover      owner, plus managed adult "Raj Rao" (no phone) and a handover invite for her new
 //                                                      sign-in; prints HANDOVER_LINK=<origin>/join#t=<token> (nothing else on stdout)
+//   node e2e/support/seed-slice3.ts seed-account-rights  as seed-owner-family (without the waiting child), plus the throwaway member "Sam Stranger" (stand-in identity
+//                                                      "stranger"), whom STORY-088 deletes and then keeps again; STORY-087 signs in as brother
 //   node e2e/support/seed-slice3.ts seed-activity      owner family and 50 + 10 extra activity entries (the 10 oldest are on page 2)
 //
 // Every command wipes the synthetic data first (resetSql), exactly as `maestro-seed.ts seed` does. Needs the same environment as seed-joined:
@@ -129,11 +131,15 @@ export async function run(cmd: string, db: Db): Promise<void> {
     const token = randomToken();
     await db.exec(handoverInviteSql(token, f.owner));
     console.log(`HANDOVER_LINK=${origin}/join#t=${token}`);
+  } else if (cmd === 'seed-account-rights') {
+    // STORY-087 and 088 on Android. The account that asks to be deleted is one that no other flow signs in to; a member with no managed profile may ask (AC10 does not apply).
+    await ownerFamily(db);
+    await joinThroughFlow(db, 'stranger', 'member');
   } else if (cmd === 'seed-activity') {
     const f = await ownerFamily(db);
     await db.exec(activitySql(f.owner, f.sister));
   } else {
-    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-unchosen-look | seed-owner-family | seed-calm-family | seed-handover | seed-activity');
+    throw new Error('usage: seed-slice3.ts seed-unconfirmed | seed-unchosen-look | seed-owner-family | seed-calm-family | seed-handover | seed-account-rights | seed-activity');
   }
 }
 
