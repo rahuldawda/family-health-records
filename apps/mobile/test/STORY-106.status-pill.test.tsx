@@ -14,7 +14,7 @@ const UNCLEAR = 'statusNoRange';
 const STATES = [['high', 'statusHigh'], ['low', 'statusLow'], ['in_range', 'statusInRange'], ['no_range', 'statusNoRange'], ['unclear', UNCLEAR]] as const;
 
 const pill = (state: string, extra: object = {}) => {
-  const P = RangeStatus as unknown as (p: object) => React.ReactElement;
+  const P = RangeStatus as unknown as (p: Record<string, unknown>) => React.ReactElement;
   const html = render(<P state={state} testId="s" {...extra} />);
   return { html, box: byId(html, 's')!, word: byId(html, 's-word')! };
 };

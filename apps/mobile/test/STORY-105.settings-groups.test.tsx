@@ -10,8 +10,8 @@ const { SettingsScreen } = await import('../src/SettingsScreen.tsx');
 const { ScaleProvider } = await import('../src/kit.tsx');
 const noop = () => {};
 const settings = (role: 'owner' | 'other', calm = false) => render(
-  <ScaleProvider calm={calm}>
-    <SettingsScreen onBack={noop} onOpenPrivacy={noop} onOpenAbout={noop} onOpenLook={noop} onSignOut={noop} onLeave={role === 'owner' ? undefined : noop} {...({ lock: { available: false, on: false, timeout: 0 } } as object)} />
+  <ScaleProvider scale={calm ? 'calm' : 'standard'}>
+    <SettingsScreen onBack={noop} onOpenPrivacy={noop} onOpenAbout={noop} onOpenLook={noop} onSignOut={noop} onLeave={role === 'owner' ? undefined : noop} enabled={false} explain={null} onOpenSystemSettings={noop} onToggle={noop} />
   </ScaleProvider>);
 const rows = (html: string): string[] => all(html, (e) => e.attrs['data-testid'] === 'group').flatMap((g) => all(g, (e) => /^settings-(look|privacy|leave|about)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']!));
 
