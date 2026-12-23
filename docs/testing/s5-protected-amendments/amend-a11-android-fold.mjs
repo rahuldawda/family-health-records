@@ -2,9 +2,9 @@
 // Amendment to three PROTECTED Maestro flows (S5-A11, STORY-014), after their first run on 320x640 (PR #125 at c4035b0c, job 158558951604) and the design ruling that followed: on VR-2 and VR-4 the answer buttons are
 // never pinned (they follow the content), only the Undo message stays pinned while it shows, and every new value opens scrolled to the top. Needs that build.
 // It only inserts steps; no existing line is changed or removed. Inserted: scrolls, and two assertions (marked ADDED below, qa-lead to approve):
-//   (1) Calm: on opening VR-2 the confirm button is NOT on screen, so it is reached by scrolling (a pinned bar fails this);
+//   (1) Calm: on opening VR-2 the confirm button is NOT on screen, so it is reached by scrolling (a pinned bar fails this); the required scroll before the existing `assertVisible review-yes` proves the id exists;
 //   (2) Standard: after the first Yes the next value's name is on screen, so that the following `assertNotVisible` on the name cannot pass merely because the name is off it.
-// On purpose nothing scrolls before the first look at the value's name in Standard, nor up to a new value: that the name is there when the screen opens is the rule under test.
+// On purpose nothing scrolls before the first look at the value's name, in either look, nor up to a new value: that the name is there when the screen opens is the rule under test.
 // Undo: between Yes and Undo there is no scroll; the steps are lookups and one tap. Assumed from job 158558951604: a lookup under 0.1 s, a tap with its settle about 2 s, so well inside the 8 seconds.
 //
 //   node docs/testing/s5-protected-amendments/amend-a11-android-fold.mjs --check
@@ -70,9 +70,8 @@ const files = {
   ],
   'e2e/mobile/STORY-014-value-review-calm.yaml': [
     [see('review-size'), find('review-size')],
-    // ADDED (1); then down to the name, which the 200 dp picture of the Calm look may push to the edge
-    [see('review-read-name'), no('review-yes') + down('review-read-name')],
-    [see('review-read-unverified'), down('review-read-unverified')],
+    // ADDED (1), after the waits and after the name assert (so it cannot pass on a screen not yet drawn); nothing scrolls before the name
+    [see('review-read-unverified'), no('review-yes') + down('review-read-unverified')],
     [see('review-yes'), down('review-yes')],
     [see('review-no'), down('review-no')],
     [tap('review-more'), reach('review-more')],
