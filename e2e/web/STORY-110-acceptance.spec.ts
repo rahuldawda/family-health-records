@@ -54,6 +54,14 @@ async function confirmDeletion(page: Page, look: 'standard' | 'calm') {
 }
 const height = async (l: Locator) => (await l.boundingBox())!.height;
 const fontSize = (l: Locator) => l.evaluate((el) => getComputedStyle(el).fontSize);
+/** "Delete my account" on the screen, then asking to delete: the delete screen explains first, and the server's refusal comes after the confirmation (AC15, AC16; STORY-088 AC10). Nothing is requested. */
+async function askToDelete(page: Page, look: 'standard' | 'calm', owner: string) {
+  await page.getByTestId('consent-again-delete').click();
+  await confirmDeletion(page, look);
+  await expect(page.getByTestId('delete-start')).toHaveCount(0);
+  await expect(page.getByTestId(/^delete-(transfer|managed-open)$/)).toBeVisible();
+  expect(await deletionRequests(owner)).toBe(0);
+}
 /** Nothing of the rest of the app can be reached from this screen. */
 async function nothingElse(page: Page) {
   await expect(page.getByRole('navigation')).toHaveCount(0);
@@ -92,7 +100,7 @@ test('STORY-110 AC4 every screen says "Not now", never "No, do not join", and af
   await page.getByTestId('consent-not-now').click();
   await expect(page.getByTestId('signin-google')).toBeVisible();
   expect(await agreements(id)).toEqual(before);
-  await beginSignIn(page, 'member');
+  await page.getByTestId('signin-google').click(); // beginSignIn would install the stand-in a second time on this page, which Playwright refuses
   await expect(page.getByTestId('consent-again-title')).toBeVisible();
 });
 
@@ -190,7 +198,8 @@ for (const look of ['standard', 'calm'] as const) {
       const owner = must(fam, 'owner').userId;
       await open(page, fam, 'owner', look);
       const before = await agreements(owner);
-      await page.getByTestId('consent-again-delete').click();
+      await askToDelete(page, look, owner);
+      await expect(page.getByText('You are the owner. Transfer ownership first.')).toBeVisible();
       await page.getByTestId('delete-transfer').click();
       await expect(page.getByTestId('transfer-cta')).toBeVisible();
       await nothingElse(page);
@@ -205,7 +214,8 @@ for (const look of ['standard', 'calm'] as const) {
       await expect(page.getByTestId('consent-again-delete')).toBeFocused();
       await expect(page.getByTestId('consent-again-can-delete')).toHaveCount(0);
 
-      await page.getByTestId('consent-again-delete').click();
+      await askToDelete(page, look, owner);
+      await expect(page.getByText('You are the owner. Transfer ownership first.')).toBeVisible();
       await page.getByTestId('delete-transfer').click();
       await page.locator('[data-testid^="transfer-option-"]').first().check();
       await page.getByTestId('transfer-cta').click();
@@ -228,7 +238,8 @@ for (const look of ['standard', 'calm'] as const) {
     const kid = await addChild(db(), fam, { name: 'Kiran Kept', dob: CHILD_DOB() });
     await toAgainScreen(page, fam, 'owner', look);
     const before = await agreements(owner);
-    await page.getByTestId('consent-again-delete').click();
+    await askToDelete(page, look, owner);
+    await expect(page.getByTestId('delete-managed')).toBeVisible();
     await page.getByTestId('delete-managed-open').click();
     await expect(page.getByTestId('held-title')).toHaveText('Family');
     await expect(page.getByTestId('held-title')).toBeFocused();
@@ -275,7 +286,8 @@ test('STORY-110 AC16 a child not approved yet can only be declined; an adult can
   const nani = await addManagedAdult(db(), fam, { name: 'Nani Kept', dob: OLD_DOB, relationship: 'grandparent' });
   const waiting = await addChild(db(), fam, { name: 'Wani Waiting', dob: CHILD_DOB(), approved: false });
   await toUpdateScreen(page, fam, 'owner');
-  await page.getByTestId('consent-again-delete').click();
+  await askToDelete(page, 'standard', fam.owner.userId);
+  await expect(page.getByTestId('delete-managed')).toBeVisible();
   await page.getByTestId('delete-managed-open').click();
   await expect(page.getByTestId(`held-waiting-${waiting}`)).toHaveText('Waiting for the owner to approve');
 
