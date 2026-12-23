@@ -30,7 +30,7 @@ const fixtures = digitalFixtures().filter((f) => f.expected.values.length > 0);
 /** The ports an app gives the job, with the real client and the real database behind them. */
 function portsOf(fx: Fixture, o: { loseCompleteAnswer?: boolean } = {}): UploadPorts {
   const token = w.M.accessToken;
-  let lose = o.loseCompleteAnswer === true;
+  let lose = o.loseCompleteAnswer === true ? 2 : 0;
   return {
     limits: { maxUploadBytes: null },
     thresholds: { ...shippedThresholds, autoAcceptOn: true },
@@ -54,10 +54,9 @@ function portsOf(fx: Fixture, o: { loseCompleteAnswer?: boolean } = {}): UploadP
       async complete(id) {
         const r = await api.completeUpload(token, id);
         // the request reaches the server and its answer is lost on the way back
-        if (lose) { lose = false; throw new TypeError('offline'); }
+        if (lose > 0) { lose--; throw new TypeError('offline'); }
         return r;
       },
-      uploadState: (id) => api.uploadState(token, id),
     },
     log: () => {},
   };
@@ -128,7 +127,7 @@ describe('STORY-108 AC11 a lost answer makes nothing twice', () => {
     const fx = fixtures[1]!;
     const before = Number((await db.rows('select count(*) from public.documents'))[0]![0]);
     const p = await prepared(fx, portsOf(fx, { loseCompleteAnswer: true }));
-    expect(await p.commit()).toEqual({ ok: false, code: 'save_unknown' });
+    expect(await p.commit()).toEqual({ ok: false, code: 'unconfirmed' });
     const r = await p.commit(); expect(r.ok).toBe(true); if (!r.ok) return;
     expect(Number((await db.rows('select count(*) from public.documents'))[0]![0])).toBe(before + 1);
     expect(await storedRows(r.documentId)).toEqual(expectedRows(fx));

@@ -66,7 +66,12 @@ describe('STORY-108 UP-7 on the web', () => {
     for (const o of [{ suggestions: { type: 'lab_report', date: '2026-06-14', lab: '', doctor: '', namedId: null } }, { suggestions: { type: 'bill', date: null, lab: '', doctor: '', namedId: null } }, { result: { kind: 'made_smaller', beforeBytes: 2, afterBytes: 1, keptPages: 1, removedPages: 0 } }])
       expect(review(o)).not.toContain('upload-values-date-help');
   });
-  it.each([[undefined, 'saveFailed'], ['limit', 'saveLimit'], ['unknown', 'saveUnknown']] as const)('STORY-108 AC10 AC11 a failure of kind %s says %s', (failure, key) => {
+  it.each([[undefined, 'saveFailed'], ['limit', 'saveLimit']] as const)('STORY-108 AC10 AC11 a failure of kind %s says %s', (failure, key) => {
     expect(text(review({ failed: true, failure }), 'upload-save-failed')).toBe(cat[key]);
+  });
+  it('STORY-108 AC11 a save with no answer says it may not be saved yet, and never that nothing was added', () => {
+    const h = review({ unsure: true });
+    expect(text(h, 'upload-save-unsure')).toBe(cat.saveUnsure);
+    expect(h).not.toContain('upload-save-failed');
   });
 });

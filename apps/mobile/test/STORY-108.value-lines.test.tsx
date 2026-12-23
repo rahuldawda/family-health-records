@@ -51,7 +51,12 @@ describe('STORY-108 UP-7 on Android', () => {
     expect(by(review({ look }), 'upload-values-date-help')!.text).toBe(cat.values.dateHelp);
     expect(by(review({ look, suggestions: { type: 'insurance_policy', date: null, lab: '', doctor: '', namedId: null } }), 'upload-values-date-help')).toBeUndefined();
   });
-  it.each([[undefined, 'saveFailed'], ['limit', 'saveLimit'], ['unknown', 'saveUnknown']] as const)('STORY-108 AC10 AC11 a failure of kind %s says %s', (failure, key) => {
+  it.each([[undefined, 'saveFailed'], ['limit', 'saveLimit']] as const)('STORY-108 AC10 AC11 a failure of kind %s says %s', (failure, key) => {
     expect(by(review({ failed: true, failure }), 'upload-save-failed')!.text).toBe(cat[key]);
+  });
+  it('STORY-108 AC11 a save with no answer says it may not be saved yet, and never that nothing was added', () => {
+    const h = review({ unsure: true });
+    expect(by(h, 'upload-save-unsure')!.text).toBe(cat.saveUnsure);
+    expect(by(h, 'upload-save-failed')).toBeUndefined();
   });
 });

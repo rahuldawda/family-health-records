@@ -31,7 +31,7 @@ const WANT: Record<string, string> = {
   'upload.values.ownCopy': 'Look at your own copy for the rest.',
   'upload.values.dateHelp': 'Without a date, the values cannot show in Trends.',
   'upload.saveLimit': 'You have made many changes in the last hour. Nothing was added. Try again later.',
-  'upload.saveUnknown': 'We are not sure the report was saved. Try again, or look for it in Reports.',
+  'upload.saveUnsure': 'This report may not be saved yet. Stay on this screen, check your internet, then press Save report again.',
 };
 
 describe('STORY-108 AC-14 the saved-values sentences', () => {

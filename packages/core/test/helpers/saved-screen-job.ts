@@ -36,7 +36,7 @@ export async function savedResult(c: Case) {
   if (!p.ok) throw new Error('not prepared');
   const o = await p.commit();
   if (!o.ok) throw new Error(`not saved: ${o.code}`);
-  return { ...p.preview, removedPages: o.removedPages, keptPages: o.pageCount, values: o.values, savedEarlier: o.savedEarlier !== undefined };
+  return { ...p.preview, removedPages: o.removedPages, keptPages: o.pageCount, values: o.values };
 }
 
 /** One row the app is sure of and one that waits and that no chart can draw: an unknown test, a bound ("<0.5") or no unit (design contract S5-A12 rule 8). */

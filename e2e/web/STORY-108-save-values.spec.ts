@@ -113,11 +113,12 @@ test('STORY-108 AC-10 AC-11 web: a values write that fails says nothing was adde
 test('STORY-108 AC-11 web: the answer of complete is lost: Save again adds no second report and no second value', async ({ page }) => {
   await signInAs(page, 'owner');
   const sent = await watchUpload(page);
-  let lose = true;
-  await page.route('**/functions/v1/complete-upload', async (route) => { if (route.request().method() === 'POST' && lose) { lose = false; await route.fetch(); await route.abort(); } else await route.continue(); });
+  let lose = 2;
+  await page.route('**/functions/v1/complete-upload', async (route) => { if (route.request().method() === 'POST' && lose > 0) { lose -= 1; await route.fetch(); await route.abort(); } else await route.continue(); });
   await pick(page, report());
   await T(page, 'upload-save').click();
-  await expect(T(page, 'upload-save-failed')).toContainText('We are not sure the report was saved. Try again, or look for it in Reports.');
+  await expect(T(page, 'upload-save-unsure')).toContainText('This report may not be saved yet. Stay on this screen, check your internet, then press Save report again.');
+  await expect(T(page, 'upload-save-failed')).toHaveCount(0);
   const before = (await stored()).length;
   await save(page);
   expect((await stored()).length).toBe(before);

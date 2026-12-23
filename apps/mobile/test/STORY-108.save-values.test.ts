@@ -187,9 +187,9 @@ describe('STORY-108 Android: a digital PDF upload stores the values it reads', (
   });
 
   it('STORY-108 AC-11 the answer of complete is lost: Save again does not store a second report or a second set of values', async () => {
-    const s = server({ loseComplete: 1 });
+    const s = server({ loseComplete: 2 });
     const up = await add(s, fixtureId('fx22'));
-    expect((await up.commit()).ok).toBe(false);
+    expect(await up.commit()).toEqual({ ok: false, code: 'unconfirmed' });
     expect((await up.commit()).ok).toBe(true);
     expect(s.of('create')).toHaveLength(1);
     expect(s.of('values')).toHaveLength(1);
