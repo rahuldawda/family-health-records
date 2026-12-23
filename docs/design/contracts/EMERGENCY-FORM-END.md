@@ -29,33 +29,35 @@ The normal form is unchanged (Save, then Cancel). With the notice, one button is
 
 Replacing someone else's words is never offered away from the parts it replaces. Offline: `ec-save-end` is off like the other Save buttons, with "Needs a connection to save" directly under it (`ec-offline-end`).
 
-## 3. Cancel asks, only when something would be lost
-"Something typed" = the draft differs from the card it started from, or any list box holds text. Nothing typed: Cancel closes at once, as today.
-Otherwise the Cancel button is replaced, in place, by this block (no dialog), on web and Android:
+## 3. Cancel and "Delete what I typed" can be undone
+No question is asked (NAVIGATION rule 3, and both emergency-card specs). Both controls act at once, as today; **if something was typed**, the usual snackbar offers to bring it back. "Something typed" = the draft differs from the card it started from, or any list box holds text.
 
-| Order | Element | Id | Words |
+| Element | Id | Words |
+|---|---|---|
+| snackbar text | `ec-typed-undo` | "What you typed was deleted." (`emergency.typedDeleted`) |
+| its button | `ec-typed-undo-button` | "Undo" (`common.undo`), at least 48 dp |
+
+| After | Where the snackbar shows | "Undo" does | Focus after Undo |
 |---|---|---|---|
-| 1 | question, plain body text | `ec-cancel-ask` | "Delete what you typed? It is not saved." (`emergency.cancelAsk`) |
-| 2 | outlined button | `ec-cancel-keep` | "Keep editing" (`emergency.keepEditing`) |
-| 3 | outlined button, error style with the `!` sign | `ec-cancel-confirm` | "Delete what I typed" (`emergency.changedDiscard`) |
+| `ec-cancel` | on the screen the person returns to | opens the form again with everything typed, list boxes included, and the notice if it showed | web: the form's title; Android: accessibility focus on it |
+| `ec-discard` | on the form, which now shows the new card | puts the typed draft and the notice back | the notice title |
 
-- Focus: web on "Keep editing", which is `aria-describedby` the question; Android accessibility focus on the question, then the two buttons. "Keep editing", or Escape on web, puts Cancel back with focus on it. Typing in any field also puts Cancel back.
-- "Delete what I typed" does what Cancel does today (focus as today).
-- Back (browser, system) is unchanged: it leaves the form and **keeps** what was typed, so it does not ask.
-- `ec-discard` in the notice is unchanged: its words already say what it does.
+- Times as tokens section 10 (the same as other Undo snackbars); on the web it pauses while it has hover or focus. It is announced politely; it does not take focus when it appears (focus goes where it goes today).
+- Until it goes, the dropped draft is held in memory only. It is forgotten when the snackbar ends, and at once on sign-out, lock, a change of person, or when the person types in the form again or saves (so Undo never overwrites newer typing).
+- Nothing typed: no snackbar.
+- Back (browser, system) is unchanged: it leaves the form and **keeps** what was typed.
 
 ## 4. 320x640 at 200% text
-One column, full-width buttons of at least 56 (48 dp floor), words wrap, nothing cut, nothing pinned or scrolled sideways. When the question opens, scroll so the question and "Keep editing" are in view. The added end button follows the warning line above it with `space.4`; the two buttons of section 3 are `space.4` apart.
+One column, full-width buttons of at least 56 (48 dp floor), words wrap, nothing cut, nothing pinned or scrolled sideways. The added end button follows the warning line above it with `space.4`. The snackbar's text wraps above "Undo" and covers no control for good: the page can scroll past it.
 
 ## 5. New words (`emergency.json`)
 | Key | English |
 |---|---|
 | `emergency.toChoices` | Go to the save choices |
-| `emergency.cancelAsk` | Delete what you typed? It is not saved. |
-| `emergency.keepEditing` | Keep editing |
+| `emergency.typedDeleted` | What you typed was deleted. |
 
 ## 6. Acceptance (tests first)
 1. Notice case B, wrong phone, press `ec-save-over`: focus is on the phone field, nothing is sent. The same for a full list box with text, in the normal form too.
 2. A failed save from `ec-save-end`: focus is on `ec-save-failed`.
 3. Notice shows: `ec-save-end` or `ec-to-choices` stands above `ec-cancel`; `ec-to-choices` sends nothing.
-4. Typed, press Cancel: the draft is still there and `ec-cancel-ask` shows; "Keep editing" returns; "Delete what I typed" drops it. Nothing typed: Cancel closes at once.
+4. Typed, press Cancel: the form closes at once and `ec-typed-undo` shows; "Undo" brings the form back with everything typed. The same after `ec-discard`. Nothing typed: no snackbar.
