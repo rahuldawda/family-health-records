@@ -323,6 +323,8 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .home > .ec-home, .calm-content > .ec-home { margin-bottom: var(--space-4); }
 .ec-person { display: block; min-height: 72px; box-sizing: border-box; padding: var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); color: inherit; text-decoration: none; overflow-wrap: break-word; }
 .ec-person-name { display: block; font-size: var(--type-title-size, 1.375rem); font-weight: 500; }
+/* A phone number split over two lines is easily misread. It follows the text size, but never more than 9% of the window width, so 13 characters stay on one line at 320 px in every font (with DejaVu Sans, the widest, 244 of 265 px beside a scroll bar). */
+.ec-number { font-size: min(1em, 9vw); }
 .ec-value { font-size: 2.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
 .ec-card--calm .ec-value { font-size: 2.75rem; }
 
