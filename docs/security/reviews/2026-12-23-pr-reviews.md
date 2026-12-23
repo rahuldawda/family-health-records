@@ -32,6 +32,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
 | Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
+| STORY-113 and STORY-114 v1, corrections with a reason (server) | `10cc3983` | Approved with two conditions, CH1 and CH2 below, before the family release and best in the same change. Not ready to merge: 14 of 111 database test files are red together with #158 |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
@@ -113,7 +114,7 @@ The repository is public, so open findings are described only as far as the fix 
 
 ### Removal on request
 - **RM1 (Medium), RM2 to RM4 (Low), fixed in `2345e3c7`.** Each block names the report or value and the person's profile, and stops without a change unless they match (B also the number of values). A report already in the Trash is refused, C also empties the date of the test, and the guide says never to edit a block or copy an error message.
-- Emptying a value is enough for v1. A server-only `erase_reading` can come with STORY-113.
+- Emptying a value is enough for v1. With STORY-113 the server-only `erase_reading` is no longer optional: see CH1.
 
 ### Overflow store, before the first family report
 - **OV1, Medium, fixed in the guides of `b53bd037`; the owner still has to set the rule.** The purge jobs delete a file by name, and Backblaze then only hides it (read as search summaries, the pages could not be opened). The guides ask for "Keep only the last version of the file" on `documents-overflow`.
@@ -137,6 +138,30 @@ The repository is public, so open findings are described only as far as the fix 
 
 Read again at `b3298526`: the five conditions stand. Single and bulk PATCH, upsert and GraphQL changes all pass the BEFORE UPDATE row trigger, and signed-in users have no DELETE on these tables and no way to set the reason themselves, so the
 guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, and in one transaction, after the function, a direct change of the same row and of a second row. All are refused.
+
+**State at `10cc3983`** (`20261222108000_change_history.sql`, read in full and run together with #158 on a local database):
+
+| Condition | State |
+| --- | --- |
+| 1 grants of the service role | Met |
+| 2 no rejecting of a chart value without a reason | Met. A direct change is refused, also of the same or another value in one transaction after the function. The author's tests also cover a bulk change and an upsert |
+| 3 `details_checked_at` | Met |
+| 4 no message quotes a value | Met for the function and its guards, also with a no-break space and a number too large. Left: a normalised value that is not a number is refused by the database's own conversion, which quotes it. The apps must send a JSON number |
+| 5 hosted checks | **Open**, see CH3 |
+
+### STORY-113 and STORY-114 v1
+- **CH1, Medium, before the family release, best in the same change.** The removal guide (`docs/ops/REMOVAL.md` in #157) works with the server's rights, and this migration takes away the rights its blocks B and C need. Both were run: permission denied. Block A still works. In v1 this guide is
+  the only way to remove a wrong value. Fix: `erase_reading(value id, person id, code)` and `erase_report_readings(report id, person id, code)`, service role only, which check that the ids belong together, empty or reject the value and erase its history, all in one
+  transaction. B and C then call them; rehearse again. Do not give the grants back, and do not work as the database owner.
+- **CH2, Medium, together with CH1.** After a report and its rejected values are purged, the old value and the typed reason stay in `change_history`. That is right for an ordinary purge and wrong for a removal on request. `erase_change_entry` takes one entry at a time, and ADR-012
+  asks for a report id too. Every entry of the value must go, because the "after" of one is the "before" of the next. The guard compares `app.erasing` with one entry id, so set it for each entry. Test: afterwards no entry of that value or report holds content.
+- **CH3, Low, before the family release.** `docs/OWNER_SETUP.md` has no step for the hosted project: only `public` is an exposed schema, pg_graphql is off, and statements and bound values are not written to the log. `config.toml` changes local stacks only. `docs/compliance/DATA_INVENTORY.md` needs
+  the history as built, on main.
+- **Tests, before the merge.** 12 older files change a confirmed value or a checked report directly, set a value back to `pending` in their setup, or list the old columns and grants, and expect what is now refused. They need amendments and the qa-lead; the new rule is right. `STORY-098_deletion_claims` needs the text version (known).
+  `STORY-113_change_history` tests 66 and 70 correct value 2 a second time with version 0. `STORY-014_flag_cleared_on_correction` must keep proving that a corrected number clears the flag, now through the function.
+- **Merge order.** #158 first. The one conflict is `OWN_CODES` in `backend/supabase/functions/_shared/errors.ts`: keep the words of both sides.
+- **Accepted for v1.** A direct API call can still move a report to the Trash without a reason. Only people who may write for that person can do it, and it can be undone for 30 days. A reason made only of letters that show nothing (for example U+3164) is accepted: the entry still says who and when.
+- Run: a deleted account leaves its entries about others without its name; entries about a deleted person go with the person; the table owner can't change or delete an entry; a viewer, and anyone asking about a person whose consent is withdrawn, gets the same answer as for a value that does not exist.
 
 ### Before ADR-012 is built
 - **H1, High for this design.** The reason is a setting for the whole transaction, so it also counts for any other change in the same request. Shown on a local database with a made-up table: one request that calls the function for value 1 and
