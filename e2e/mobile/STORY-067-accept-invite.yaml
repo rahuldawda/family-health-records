@@ -63,6 +63,7 @@ tags:
     id: home-title
     text: "Family Health Records"
 # the same link cannot be used again
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: signout-button

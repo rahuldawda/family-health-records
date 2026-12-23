@@ -12,17 +12,14 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: ${WHO}
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - tapOn:
     id: lock-toggle
 - tapOn:
     id: settings-back
+# Back from Settings is More
+- tapOn:
+    id: tab-home
 - assertVisible:
     id: home-title
 # away from the app for longer than the E2E lock time (5 s) with a margin
