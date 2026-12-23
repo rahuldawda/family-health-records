@@ -19,7 +19,7 @@ const edits = [
   [UI, 'STORY-074 AC1 four states, each with', 'STORY-074 AC1 five states, each with', 1],
   [UI, "it('STORY-074 AC1 the states are high, low, in range and no range, in that order', () => expect([...RANGE_STATES]).toEqual(['high', 'low', 'in_range', 'no_range']));",
     "it('STORY-074 AC1 the states are high, low, in range, no range and unclear, in that order', () => expect([...RANGE_STATES]).toEqual(['high', 'low', 'in_range', 'no_range', 'unclear']));", 1],
-  [UI, 'the words are exactly High, Low, In range and No range on report, from', "the words are exactly High, Low, In range, No range on report and Can't tell if High or Low, from", 1],
+  [UI, 'the words are exactly High, Low, In range and No range on report, from', "the words are exactly High, Low, In range, No range on report and Can\\'t tell if High or Low, from", 1],
   [UI, "the four icons are four different names and the four word keys are four different keys', () => {", "the five icons are five different names and the five word keys are five different keys', () => {", 1],
   [UI, '.icon)).size).toBe(4);', '.icon)).size).toBe(5);', 1],
   [UI, '.wordKey)).size).toBe(4);', '.wordKey)).size).toBe(5);', 1],
