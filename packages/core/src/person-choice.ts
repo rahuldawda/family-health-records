@@ -7,7 +7,7 @@ import { buildFamily } from './family-view.ts';
 import { todayInIndia } from './age.ts';
 import type { FamilyApi } from './family-api.ts';
 
-export interface ChoicePerson { id: string; name: string; age: number; isYou?: boolean; waiting?: boolean; withdrawn?: boolean }
+export interface ChoicePerson { id: string; name: string; age: number; isYou?: boolean; waiting?: boolean; withdrawn?: boolean; /** No sign-in, and the list of withdrawn people could not be read: a stored choice of them is not shown. */ unconfirmed?: boolean }
 export type ChoiceTab = 'home' | 'reports' | 'trends' | 'doctor';
 /** What the account stores: the person for Home, Trends and Show Doctor; the Reports person; and whether Reports shows Everyone. */
 export interface Stored { person: string | null; reports: string | null; reportsEveryone: boolean }
@@ -36,7 +36,9 @@ export function resolveChoice(i: { people: readonly ChoicePerson[]; stored: Stor
   const ok = choosablePeople(i.people);
   const has = (id: string | null): id is string => id !== null && ok.some((p) => p.id === id);
   const own = i.ownId ?? ok[0]?.id ?? null;
-  const single = (id: string | null): { personId: string | null; gone: boolean } => (id === null ? { personId: own, gone: false } : has(id) ? { personId: id, gone: false } : { personId: own, gone: true });
+  // held back, not gone: nothing is said and the stored choice stays
+  const held = (id: string): boolean => ok.some((p) => p.id === id && p.unconfirmed === true);
+  const single = (id: string | null): { personId: string | null; gone: boolean } => (id === null ? { personId: own, gone: false } : has(id) ? { personId: held(id) ? own : id, gone: false } : { personId: own, gone: true });
   if (i.tab === 'reports') {
     if (i.stored.reportsEveryone && ok.length >= 2) return { personId: null, everyone: true, gone: false };
     // Reports follows the Reports person, else the shared person.
@@ -88,6 +90,7 @@ export function createPersonChoice(port: PersonChoicePort) {
   let state: PersonChoiceState = { status: 'loading', people: [], ownId: null, stored: NO_CHOICE, goneNotice: false, notSaved: false, refresh: 'idle' };
   const listeners = new Set<() => void>();
   let seq = 0;
+  let pickedWhileReading: string | null = null;
   const set = (next: Partial<PersonChoiceState>) => { state = { ...state, ...next }; for (const l of [...listeners]) l(); };
   const safe = async <T,>(fn: () => Promise<T>, otherwise: T): Promise<T> => { try { return await fn(); } catch { return otherwise; } };
   const resolve = (tab: ChoiceTab): ResolvedChoice => resolveChoice({ people: state.people, stored: state.stored, tab, ownId: state.ownId });
@@ -95,7 +98,7 @@ export function createPersonChoice(port: PersonChoicePort) {
   /** The people and the stored choice load together; either failing is one error with one retry. */
   async function load(): Promise<void> {
     const mine = ++seq;
-    set({ status: 'loading' });
+    set({ status: 'loading', refresh: 'idle' });
     const [list, stored] = await Promise.all([safe(() => port.readPeople(), null), safe(() => port.readChoice(), null)]);
     if (mine !== seq) return;
     if (!list || !stored) { set({ status: 'error' }); return; }
@@ -103,15 +106,32 @@ export function createPersonChoice(port: PersonChoicePort) {
     const ownId = people.find((p) => p.isYou)?.id ?? null;
     const gone = (['home', 'reports'] as const).some((tab) => resolveChoice({ people, stored, tab, ownId }).gone);
     set({ status: 'ready', people, ownId, stored, goneNotice: gone, notSaved: false });
+    if (people.some((p) => p.unconfirmed)) void askAgain(mine);
+  }
+
+  /** The withdrawn list could not be read: ask once more, in the background. Only a complete answer, to the latest read, is used. */
+  async function askAgain(mine: number): Promise<void> {
+    const list = await safe(() => port.readPeople(), null);
+    if (mine !== seq || !list || list.some((p) => p.unconfirmed)) return;
+    const people = ownFirst(list);
+    const gone = (['home', 'reports'] as const).some((tab) => resolveChoice({ people, stored: state.stored, tab, ownId: state.ownId }).gone);
+    set({ people, goneNotice: state.goneNotice || gone });
   }
 
   /** Reads the people again (the sheet opened). Known people stay on screen; a failure leaves them as they were. */
   async function refreshPeople(): Promise<void> {
     if (state.status !== 'ready') return;
+    const mine = ++seq;
+    pickedWhileReading = null;
     set({ refresh: 'loading' });
     const list = await safe(() => port.readPeople(), null);
+    if (mine !== seq) return;
     if (!list) { set({ refresh: 'failed' }); return; }
-    set({ people: ownFirst(list), refresh: 'idle' });
+    // a failed withdrawn list never un-withdraws anyone already known; a pick made after this read began is newer than it
+    const known = new Set(state.people.filter((p) => p.withdrawn).map((p) => p.id));
+    const people = ownFirst(list).map((p) => (!p.unconfirmed ? p : known.has(p.id) ? { ...p, withdrawn: true } : p.id === pickedWhileReading ? { ...p, unconfirmed: undefined } : p));
+    set({ people, refresh: 'idle' });
+    if (people.some((p) => p.unconfirmed)) void askAgain(mine);
   }
 
   return {
@@ -123,10 +143,15 @@ export function createPersonChoice(port: PersonChoicePort) {
     async pick(id: string): Promise<void> {
       if (state.status !== 'ready') return;
       const before = state.stored;
-      set({ stored: applyPick(before, { kind: 'person', id }), notSaved: false, goneNotice: false });
+      const wasHeld = state.people.some((p) => p.id === id && p.unconfirmed);
+      const holding = (on: boolean) => state.people.map((p) => (p.id === id ? { ...p, unconfirmed: on || undefined } : p));
+      pickedWhileReading = id;
+      // the person's own pick is shown at once, whatever a failed withdrawn list held back
+      set({ stored: applyPick(before, { kind: 'person', id }), notSaved: false, goneNotice: false, ...(wasHeld ? { people: holding(false) } : {}) });
       const r = await safe<SaveResult>(() => port.setPerson(id), 'failed');
       if (r === 'not_found') {
-        set({ stored: before, goneNotice: true });
+        pickedWhileReading = null;
+        set({ stored: before, goneNotice: true, ...(wasHeld ? { people: holding(true) } : {}) });
         void refreshPeople();
       } else if (r === 'failed') set({ notSaved: true });
     },
@@ -161,8 +186,9 @@ export function personChoicePort(api: FamilyApi, getToken: () => Promise<string 
       const fam = r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null;
       if (!token || !fam) return null;
       const gone = fam.people.some((p) => !p.hasSignIn) ? await api.listWithdrawn(token) : null;
+      const listFailed = gone !== null && !gone.ok;
       const withdrawn = new Set(gone && gone.ok ? gone.withdrawn.map((w) => w.profileId) : []);
-      return fam.people.map((p) => ({ id: p.id, name: p.name, age: p.age, isYou: p.isYou, waiting: p.waiting, withdrawn: p.withdrawn || withdrawn.has(p.id) || undefined }));
+      return fam.people.map((p) => ({ id: p.id, name: p.name, age: p.age, isYou: p.isYou, waiting: p.waiting, withdrawn: p.withdrawn || withdrawn.has(p.id) || undefined, ...(listFailed && !p.hasSignIn ? { unconfirmed: true } : {}) }));
     },
     async readChoice() {
       const token = await getToken();
