@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc10-rbc-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "RBC Count",
+    "value_text": "4.5",
+    "unit": "million/cumm",
+    "flag": null,
+    "ref_range_text": "4.5 - 5.5",
+    "marker_code": "RBC",
+    "ref_low": 4.5,
+    "ref_high": 5.5,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

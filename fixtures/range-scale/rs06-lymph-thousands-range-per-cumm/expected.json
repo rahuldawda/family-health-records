@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs06-lymph-thousands-range-per-cumm",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Absolute Lymphocyte Count",
+    "value_text": "2.0",
+    "unit": "10^3/uL",
+    "flag": null,
+    "ref_range_text": "1000 - 3000",
+    "marker_code": "LYMPH_ABS",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}
