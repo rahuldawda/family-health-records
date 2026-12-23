@@ -52,6 +52,8 @@ const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
 const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control|last visit|(?:last|past|prior|earlier) results?)\b/i;
 /** Old, historical or QC results said in any line, however long (security N3). "previous reports" alone is a footer's advice and is not one of them. */
 const RE_OLD_RESULTS = /\b(?:(?:previous|old|past|prior|earlier) (?:results?|values?|data)|result history|historical|results? dated|internal qc)\b/i;
+/** A short line that opens an explanation: a row below it on the same page may be an example or a limit, not a result (in v1 a wrong row cannot be removed from a chart, so it waits). */
+const RE_EXPLAINING = /^(?:interpretation|interpretive|interpretative|guidelines?)\b/i;
 /** Words that introduce a specimen in any wording (security N1): a line naming another specimen with one of them also holds what follows on later pages. */
 const RE_SPECIMEN_WORD = /\b(?:sample|specimen|material)\b/i;
 /** A sample label anywhere in a line, however long: "..., Sample Type: Urine, ...". */
@@ -305,6 +307,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
     let bloodStated = false; let namedLater: string | null = null;
     // security N1: any line that is no result row and names another specimen, whatever its length or wording, holds every row of the page
     let otherNamed = false;
+    let explained = false;
     const unstated: RawRow[] = [];
     const items = page.items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text !== '');
     const { lines: cards, used } = cardLines(items);
@@ -346,6 +349,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       for (const text of structures.every((x) => x === null) ? [whole] : loose) {
         if (otherSpecimens(text).length > 0) { otherNamed = true; if (RE_SPECIMEN_WORD.test(text) && !RE_BLOOD.test(text)) state.sample = text; }
         if (RE_OLD_RESULTS.test(text)) state.held = true;
+        if (text.length <= 60 && RE_EXPLAINING.test(text)) explained = true;
       }
       // what a line that is no row says about the rows below it: which specimen they are from, and whether they are old or control results
       if (structures.every((x) => x === null)) {
@@ -361,7 +365,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
           const panel = panels[s] ?? panels[0] ?? null;
           const section = [...new Set([state.title, panel].filter((x): x is string => !!x))].join(' ');
           const headings = [state.sample, state.title, panel].filter((x): x is string => !!x);
-          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held, virtual: line.virtual };
+          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held || explained, virtual: line.virtual };
           raws.push(raw); lastRow[s] = raw;
           if (state.sample === null && !bloodStated) unstated.push(raw);
           return;

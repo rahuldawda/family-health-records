@@ -105,3 +105,11 @@ describe('STORY-108 N4 control: a heading above the column header is no part of 
     expect(auto(r.values)).toEqual(['GLU_FASTING']);
   });
 });
+
+describe('STORY-108 a row that may not be a result waits (v1 cannot remove a row from a chart)', () => {
+  it.each(['Interpretation', 'INTERPRETATION:', 'Guidelines'])('STORY-108 rows of a table under "%s" wait, the results above do not', async (said) => {
+    const r = await read([head, chol, { at: said, gap: 40 }, { at: head, gap: 20 }, trig]);
+    expect(r.values.length).toBe(2);
+    expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+  });
+});
