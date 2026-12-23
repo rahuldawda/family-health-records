@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { T, docOf, idOf, seedReviewWorld } from './support/review.ts';
-import { openDetails, openTest, openTrends } from './support/trends.ts';
+import { expectTabState, openDetails, openTest, openTrends } from './support/trends.ts';
 
 const signs = (page: Page): string[] => {
   const seen: string[] = [];
@@ -64,6 +64,7 @@ for (const calm of [false, true]) {
     await signInAs(page, 'owner');
     await page.goto('/');
     await openTrends(page);
+    await expectTabState(page, 'content');
     await openTest(page, 'CHOL_TOTAL');
     const at = page.url();
     for (const way of ['button', 'browser'] as const) {
