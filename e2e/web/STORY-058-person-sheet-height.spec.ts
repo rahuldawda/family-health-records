@@ -72,4 +72,31 @@ for (const look of ['standard', 'calm'] as const) {
     });
     expect(m).toEqual({ lines: 1, inside: true });
   });
+
+  for (const text of [100, 200] as const) {
+    test(`STORY-058 at 320 px and ${text}% text the title and "Close" stay in view while the sheet scrolls, and no focused person is under them, ${look} (web)`, async ({ page }) => {
+      await db().exec(chooseLookSql(fam.owner.userId, look));
+      await page.setViewportSize({ width: 320, height: 568 });
+      await signInAs(page, 'owner');
+      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
+      await openSheet(page);
+      await page.getByTestId('whose-sheet').evaluate((d) => { d.scrollTop = d.scrollHeight; });
+      await expect(page.getByTestId('whose-title')).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByTestId('whose-close')).toBeInViewport({ ratio: 0.99 });
+      // nothing of the list shows above the head
+      expect(await page.locator('.whose-head').evaluate((h) => Math.round(h.getBoundingClientRect().top))).toBeLessThanOrEqual(0);
+      await lastRow(page).focus();
+      for (let i = 0; i < 14; i++) {
+        await page.keyboard.press('ArrowUp');
+        await expect.poll(() => page.evaluate(() => Math.round(document.activeElement!.getBoundingClientRect().top - document.querySelector('.whose-head')!.getBoundingClientRect().bottom)), { message: `${i + 1} up from the last person` }).toBeGreaterThanOrEqual(0);
+      }
+      if (process.env.SHOTS_DIR) {
+        await page.screenshot({ path: `${process.env.SHOTS_DIR}/${look}-320-${text}-top.png` });
+        await page.getByTestId('whose-sheet').evaluate((d) => { d.scrollTop = d.scrollHeight / 2; });
+        await page.screenshot({ path: `${process.env.SHOTS_DIR}/${look}-320-${text}-scrolled.png` });
+      }
+      await page.getByTestId('whose-close').click();
+      await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
+    });
+  }
 }

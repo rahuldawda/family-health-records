@@ -201,9 +201,14 @@ describe('STORY-026 AC-8 "Show as list": the same points as a table', () => {
     expect(t('a-del')).toContain('Source deleted');
     expect(t('a-in')).not.toMatch(/unverified|source deleted/i);
   });
-  it('STORY-084 AC1 a deleted source has no "See on report" in the list; the others do', () => {
-    expect(byId(html, 'trend-row-see-a-del')).toBeNull();
-    for (const id of ['a-high', 'a-in', 'a-unv', 'a-none', 'a-d1', 'a-d2']) expect(byId(html, `trend-row-see-${id}`), id).not.toBeNull();
+  it('STORY-084 AC1 a deleted source has no "See on report" in the list; the others do when the report can be opened (`onSee`)', () => {
+    const open = chartHtml(one, { view: 'table', onSee: noop });
+    expect(byId(open, 'trend-row-see-a-del')).toBeNull();
+    for (const id of ['a-high', 'a-in', 'a-unv', 'a-none', 'a-d1', 'a-d2']) expect(byId(open, `trend-row-see-${id}`), id).not.toBeNull();
+  });
+  it('STORY-084 v1 (OD-026) without `onSee` no row has "See on report": no button leads nowhere', () => {
+    for (const id of ['a-high', 'a-in', 'a-unv', 'a-none', 'a-del', 'a-d1', 'a-d2']) expect(byId(html, `trend-row-see-${id}`), id).toBeNull();
+    expect(pageText(html)).not.toMatch(/see on report/i);
   });
 });
 

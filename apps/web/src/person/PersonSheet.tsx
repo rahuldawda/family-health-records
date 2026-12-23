@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 
@@ -70,9 +70,21 @@ export function PersonSheet(p: PersonSheetProps) {
     next?.focus();
   };
   const disabledOffline = (selected: boolean) => !online && !selected;
+  // STORY-058: the head stays in view, so a row reached by keyboard is moved out from under it. Next frame: the browser scrolls after the focus event.
+  const onFocus = (e: FocusEvent<HTMLDialogElement>) => {
+    const d = e.currentTarget;
+    const row = e.target as Element;
+    if (!row.matches('[data-whose-row]:focus-visible')) return;
+    requestAnimationFrame(() => {
+      const head = d.querySelector('.whose-head');
+      if (!head) return;
+      const under = head.getBoundingClientRect().bottom + 8 - row.getBoundingClientRect().top; // 8: room for the focus ring
+      if (under > 0) d.scrollTop -= Math.ceil(under);
+    });
+  };
 
   return (
-    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
+    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onFocus={onFocus} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
       <div className="whose-head">
         <h2 id="whose-title" data-testid="whose-title">{t('person.sheet.title')}</h2>
         <button type="button" className="btn btn-text whose-close" data-testid="whose-close" onClick={p.onClose}>{t('person.sheet.close')}</button>
