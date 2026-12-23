@@ -61,6 +61,19 @@ tags:
       ID: trend-detail-unverified-${HDL_ID}
 - assertVisible:
     id: trend-detail-unverified-${HDL_ID}
+# Go where the button would be, both ways, before saying it is not there: an off-screen one must not pass. This also gives her role time to load.
+- scrollUntilVisible:
+    element:
+      id: trend-change-${HDL_ID}
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-change-${HDL_ID}
+    direction: UP
+    timeout: 15000
+    optional: true
 - assertNotVisible:
     id: trend-change-${HDL_ID}
 - runFlow:
@@ -95,5 +108,18 @@ tags:
       ID: disclaimer-footer
 - assertVisible:
     id: disclaimer-footer
+# Go where the button would be, both ways, before saying it is not there: an off-screen one must not pass. This also gives her role time to load.
+- scrollUntilVisible:
+    element:
+      id: trend-row-change-${HDL_ID}
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-row-change-${HDL_ID}
+    direction: UP
+    timeout: 15000
+    optional: true
 - assertNotVisible:
     id: trend-row-change-${HDL_ID}

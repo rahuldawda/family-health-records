@@ -456,13 +456,13 @@ s114_checks() {
     return 0
   fi
   s114_seed seed-review
-  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-114"
+  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114"
   s114_seed seed-review
   adb shell settings put system font_scale 2.0
-  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-114-font2"
+  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114-font2"
   adb shell settings put system font_scale 1.0
   s114_seed seed-review-calm
-  run_flow "STORY-114-correct-value-calm" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-114-calm"
+  run_flow "STORY-114-correct-value-calm" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" calm || failed="${failed} STORY-114-calm"
   s114_seed seed-review-viewer
   run_flow "STORY-114-correct-value-viewer" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-114-viewer"
   bash scripts/ci/timing.sh mark "STORY-114 flows"
