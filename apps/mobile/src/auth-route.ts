@@ -7,3 +7,12 @@ export function screenAfterSignedOut(current: ScreenName, refusalShown: boolean)
   if (refusalShown && current === 'aboutYou') return current;
   return isSecureScreen(current) ? 'signin' : current;
 }
+
+/** STORY-100: who ended the session. Every sign-out the app makes itself is a call of `auth.signOut` (each has its own screen or words); the library ends a refused session without calling it,
+ *  so a sign-out event outside such a call is the server's, and the sign-in screen says so. Counted on the client itself: a new way out needs nothing here. */
+export function markOwnSignOuts<A extends unknown[], R>(auth: { signOut: (...a: A) => Promise<R> }): { endedByServer(): boolean } {
+  let leaving = 0;
+  const own = auth.signOut.bind(auth);
+  auth.signOut = async (...a: A) => { leaving += 1; try { return await own(...a); } finally { leaving -= 1; } };
+  return { endedByServer: () => leaving === 0 };
+}

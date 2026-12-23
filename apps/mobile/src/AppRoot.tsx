@@ -45,7 +45,7 @@ import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
-import { screenAfterSignedOut } from './auth-route.ts';
+import { markOwnSignOuts, screenAfterSignedOut } from './auth-route.ts';
 import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
@@ -81,6 +81,8 @@ const newUiMode = () => createUiMode({
 const newChoice = () => createPersonChoice(personChoicePort(familyApi, async () => (await accessToken()) || null));
 
 const accessToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? '';
+/** Tells an end of the session made by the server from a sign-out of the app's own (auth-route.ts). */
+const ends = markOwnSignOuts(supabase.auth);
 // STORY-051 L-B3-3 (ADR-006): the offline copy is refreshed when the app comes to the front (debounced), so a card this phone may no longer keep goes soon; offline or failing, it does nothing.
 const foregroundSync = createForegroundSync({
   now: () => Date.now(),
@@ -223,7 +225,7 @@ export function AppRoot() {
     void (async () => { const tk = await accessToken(); const me = tk ? accountIdFromToken(tk) : null; if (live && me) await offlineLocal.save(me, { look: look.mode }); })();
     return () => { live = false; };
   }, [signedIn, look.status, look.chosen, look.mode]);
-  const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); }, []);
+  const setIn = useCallback((v: boolean) => { signedInRef.current = v; setSignedIn(v); if (v) setStatus('idle'); }, []);
   // STORY-069 AC2: asks the server which family this person is in. If it is no longer the one this phone knew (the owner removed them), the phone wipes what
   // it stores, signs out and draws SI-6. An approved leave of their own (STORY-068) only updates what the phone knows. Offline changes nothing.
   const syncGroup = useCallback(async () => {
@@ -343,7 +345,7 @@ export function AppRoot() {
       } catch { verdict = 'unknown'; }
       if (!live) return;
       if (verdict === 'pass') { setOfflineOnly(null); await enterApp(); return; }
-      if (verdict === 'negative') { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setScreen('signin'); return; }
+      if (verdict === 'negative') { await endOffline('membership_ended'); await supabase.auth.signOut({ scope: 'local' }); setStatus('signed_out'); setIn(false); setScreen('signin'); return; }
       // no answer: stay on the saved copy and ask again, slower each time (2 s, 4 s ... at most 60 s)
       timer = setTimeout(() => { void attempt(n + 1); }, Math.min(60_000, 2000 * 2 ** n));
     };
@@ -367,7 +369,7 @@ export function AppRoot() {
       return;
     }
     // the account no longer exists (a lost answer): signed out, with no claim why
-    if (r.code === 'gone') { setStatus('signed_out'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); return; }
+    if (r.code === 'gone') { await supabase.auth.signOut({ scope: 'local' }); setStatus('signed_out'); setIn(false); setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); return; }
     if (r.code === 'already_saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     setAbout((a) => ({ ...a, status: r.code === 'unread' ? 'unsure' : 'failed' }));
   }
@@ -406,7 +408,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current)); }); }); }
     });
     return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);

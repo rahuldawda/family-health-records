@@ -37,7 +37,7 @@ const onExit = () => {};
 let online = true;
 const show = (w: World) => runner.current!.settle(FamilyFlow, { api: w.api as never, token: getToken, start: 'family', onExit, online });
 const first = (tree: unknown, name: string) => all(tree, name)[0]?.props ?? null;
-const words = (tree: unknown) => all(tree, 'Body').map((b) => b.props['children']);
+const words = (tree: unknown) => [...all(tree, 'Banner'), ...all(tree, 'Body')].map((b) => b.props['children']);
 const button = (tree: unknown, id: string) => all(tree, 'Button').find((b) => b.props['testID'] === id)?.props ?? null;
 const retry = (tree: unknown) => all(tree, 'Button').find((b) => b.props['label'] === 'common.tryAgain')!.props['onPress']();
 
@@ -55,6 +55,11 @@ describe('STORY-051 a family change that cannot be read back', () => {
   it('STORY-051 says first that the last change may not be saved', async () => {
     const tree = await addPerson(world());
     expect(words(tree)).toEqual(['family.changeUnsure', 'family.needsConnection']);
+  });
+  it('STORY-051 the sentence is in the plain notice box, not in error colours', async () => {
+    const notice = first(await addPerson(world()), 'Banner')!;
+    expect(notice).toMatchObject({ testID: 'family-change-unsure', children: 'family.changeUnsure' });
+    expect(notice['error']).toBeFalsy();
   });
   it('STORY-051 adding a person: "Try again" opens the Family list, not the filled form, and the sentence goes', async () => {
     const w = world();
