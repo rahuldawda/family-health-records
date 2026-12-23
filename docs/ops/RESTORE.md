@@ -96,7 +96,11 @@ Do this only with the team lead, after something has gone wrong with the live da
    First bring the restored database up to the newest migrations. Then set these in the shell, not in a file: `RESTORE_TARGET_URL` (the restored database; there is no default; anything not on this computer must end in
    `?sslmode=verify-full&sslrootcert=<path to the certificate>` as in step 3, or it is refused as `config_missing`),
    `RESTORE_DUMP_KEY` (the name of the copy you restored, `db-YYYY-MM-DD.dump.age`), `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BACKUP_BUCKET`, `B2_USAGE_KEY_ID` and `B2_USAGE_APPLICATION_KEY`.
-   The key must be able to list **and read** the bucket (the key that downloaded the copy can; a list-only key cannot).
+   The two key values are **not** the ones kept in GitHub: that key only lists, and this step must also read the markers.
+   - **The owner makes a key for this restore, just before this step.** With the B2 command-line tool (docs/OWNER_RELEASE_SETUP.md, group 2, steps 3 and 7):
+     `.\b2.exe account authorize`, then `.\b2.exe key create --bucket db-backups fhr-restore listFiles,readFiles` (read and list, nothing else), then
+     `.\b2.exe account clear`. It prints the key id and the key once: they go in `B2_USAGE_KEY_ID` and `B2_USAGE_APPLICATION_KEY` here, and nowhere else.
+   - **Right after the restore** the owner deletes the key `fhr-restore` on Backblaze → Application Keys.
    - First run `node ops/restore.ts`. This is a **dry run**: nothing is changed. It prints `PASS dry_run` and what it would do: `NOTE would_finish_refusals`,
      `would_delete_accounts`, `would_delete_profiles`, or nothing. The owner confirms before the next step.
    - Then run `node ops/restore.ts --apply`. `PASS`: carry on.
