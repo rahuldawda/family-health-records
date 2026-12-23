@@ -42,7 +42,12 @@ The repository is public, so open findings are described only as far as the fix 
 | CI: own package id for the test build | `63ccaca1` | Approved |
 | CI: text gates on the web deploy | `c8febdc8` | Approved |
 | CI: sign-off gates for the consent texts | `2b5dff8d`, then `41b72723` | Approved, no open point |
-| Consent records go with the person, on #119 | `7185e8f5` | Approved, with a new version number before the second merge (V1). CR1 is older and separate |
+| #119, merges of main | `64332c3f` | Approved. All gates are still there; the release runs the text, sign-off and install guide tests |
+| Consent records go with the person, on #119 | `7185e8f5` | Approved |
+| The same branch, fix for CR1 | `ec7af463` | Approved, no open point |
+| STORY-110 agree again, server part | `475c5cee` | Code approved. **Do not merge before T1 and T2** (two red database tests) |
+| CI: fewer queued jobs | `bdcac1f4`, `0574128f` | Approved, one Low point below. No live run was seen |
+| First real backup and restore test | `800287ff` | Approved, one Low point below. Its amendment needs the qa-lead |
 
 ## To do
 
@@ -63,8 +68,12 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-087 contains "writes whose answer is lost"** since `f689e732`; the one conflict between them is solved right (both notes over Home are kept).
 - **Web "Download file": #121 merges first.** Since `599e0606` this branch contains #121 with its migration `20261222075000`, S5-A8 and design changes for the charts, so merging it earlier would release those too. The migration is the
   approved one, byte for byte.
-- **V1 (consent records go with the person, S5-A12).** Both branches have a migration with the version `20261222095000`. Together they fail (run: duplicate version). Whichever merges second gets a new number, later than
-  everything on main at that moment, because the deploy refuses an older one. The repository check in CI finds both cases, but only after the branch has taken main in. Order: #119, then this one, then S5-A12 and STORY-110.
+- **V1, solved.** S5-A12 used the same migration version as the consent records; `feat/s5-a12-save-values` now has `20261222098000`. Merge in the order of the numbers: #119, consent records with CR1, S5-A12, STORY-110.
+  Another order needs new numbers, because the deploy refuses a migration older than the newest one on main.
+- **T1 (STORY-110), test fault.** `STORY-110_join_current_text.test.sql` stops before its first check: `pg_temp.join_with` is created before `pg_temp.err`, which it uses. Swap the two. Run with that change: 9 of 9 pass.
+- **T2 (STORY-110), test fault.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
+  before the join that uses it. This is a change to a protected test, so it needs the qa-lead.
+- **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### Before a release to the family
@@ -78,10 +87,9 @@ The repository is public, so open findings are described only as far as the fix 
 - **E1, Medium (STORY-087, Android), fixed in `a16483b0`.** When the unfinished file can't be deleted, the screen must say that part of it may still be in the chosen folder and ask the person to delete it (`export-sink.ts`, `ExportFlow.tsx`). The same after "Stop".
 - **E2, Medium (STORY-087, Android), fixed in `a16483b0`.** "Stop" must also end an export that has not opened the folder picker yet: check it before and after the picker (`ExportFlow.tsx`).
 
-- **CR1, Medium (already on main, found with the consent records).** `save_about_you` decides by `managed_by` whether a refused under-18 person's profile goes back to the family or is deleted. When the caregiver has left before the
-  handover, that field is empty. Then the refusal deletes the managed person's profile and leaves the consent record about them behind; if the profile has reports, the refusal fails with an error and the account stays (it still
-  sees nothing, because the age step is not done). Fix, in a new migration: also give the profile back when a `managed_adult` or `parental` record about it exists. Tested in a throwaway database: both cases are right and the tests of
-  STORY-065 and STORY-100 stay green. Add a test for each case, and run `app.delete_orphaned_consent_rows()` once more in that migration.
+- **CR1, Medium (found with the consent records), fixed in `ec7af463`.** When a caregiver had left before a handover, a refused under-18 sign-in deleted the managed person's profile and left the consent record behind, or failed if the
+  profile had reports. The profile now goes back to the family in both cases.
+- **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
 - #149: give the test build its own package id (`63ccaca1`).
@@ -95,6 +103,11 @@ The repository is public, so open findings are described only as far as the fix 
 - #113: draw the list only when it belongs to the person now chosen. After a change that arrives by itself, the old rows can stay for one frame (read in the code, not seen).
 - Join: accept only our own error codes as a refusal; offer sign-out when a join was interrupted; the "already used" text should tell a person who has joined to sign in.
 - Auth outage: a slightly shorter limit for the Auth check, and a test that no new function reads the token by itself.
+- Release check (`release-green.mjs`): judge the newest full run of the commit. Today an older green one counts even if a newer one is red, for example after a new dependency warning.
+- Restore test: also compare the row counts of `auth.users` and `auth.identities`.
+- Publishing consent texts: when a text goes back to an earlier version, the script says "already published", but the later version stays the current one, and since STORY-110 nobody could join. It must refuse and say so.
+- STORY-110: the comment at the top of `20261222100200` still says that joining accepts every published text; `20261222100300` changed that. `list-withdrawn-profiles` should answer 400 for a text version that is not text.
+- `check-build-values.test.mjs` should also hold the release to the install guide test.
 
 ## Decision note: automatic acceptance is off
 
@@ -134,8 +147,21 @@ Reviewed at `7185e8f5` against OD-031, `docs/compliance/CONSENT.md` section 5.1 
 - Undo: nothing is deleted before day 7, and an undone request is never carried out, also not 30 days later.
 - The one-time clean-up matches only managed records without a person. The app never writes one like that, so proof for people who stay is not touched.
 - The new test fails without the fix (5 of 14 fail with the old deletion function).
-- `DATA_INVENTORY.md` still calls this record "OPEN, a gap" on `docs/data-inventory-consent`. Change it when this merges. Backups keep a deleted record for up to 7 more days.
+- Backups keep a deleted record for up to 7 more days.
 - Not run: integration tests and the hosted project.
+
+## Decision note: full stop after a pasted invite link
+
+Question: may "Use an invite" ignore closing punctuation, as in "Please open <link>."? Yes. A token is exactly 43 characters from `A-Z a-z 0-9 _ -`, so none of `. , ; : ! ? )` can belong to one, and no other token can come out.
+
+- Rule, in `parsePastedInvite` only: `parseInviteLink(word.replace(/[.,;:!?)]{1,3}$/, ''), o)`. The limit of 3 keeps it fast for any text. Links opened from outside the app and the check of the whole text stay as they are.
+- Tests, accepted: each of the seven characters, `).`, `!!!`, the same link twice with different punctuation.
+- Tests, refused: 42 or 44 characters and a full stop, `.This`, `-.`, `%2E`, four full stops, another origin, http, a user-info address, the token in the query, two different links of which one ends in a full stop.
+
+## Decision note: the stored backup is checked from the listing
+
+Question: does the monthly check need a key that can read a stored dump? No. That key also covers the documents bucket, so read access would open every report, and the first bytes of a file prove little. Name, date and size catch a missing or
+cut-off dump. `backup.sh` checks the age header before the upload. Only the owner's quarterly restore proves that a stored file opens.
 
 ## Decision note: a limit on the token refresh
 
