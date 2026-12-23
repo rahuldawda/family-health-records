@@ -11,6 +11,8 @@ export interface SummaryRegionProps {
   look?: Look;
   /** Replaces the dictionary's plain name of a test (a name is drawn as text, never as markup). */
   names?: Readonly<Record<string, string>>;
+  /** True while the Values to check card below shows this person's count: the line under the last section is then not drawn. The one under "No High or Low results" always is. */
+  cardShowsCount?: boolean;
   /** Who may check waiting values: "Check them" needs `canConfirm` and `onCheck` (S5-A11); "Waiting for <by> to check them." shows when `by` is set and the person may not. */
   waiting?: { by?: string | null; canConfirm?: boolean; onCheck?: () => void };
   /** Opens a card's trend. With it a card is one link (with `hrefOf`) or one button; without it a card is plain text, never a dead link. */
@@ -61,7 +63,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
         </div>
       ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
-      {summary.outAll.length > 0 ? waitingLine : null}
+      {summary.outAll.length > 0 && !props.cardShowsCount ? waitingLine : null}
     </>
   );
 }
