@@ -1,0 +1,63 @@
+{
+  "fixture_id": "ad23-marketing",
+  "synthetic": true,
+  "description": "Marketing in a bordered box",
+  "layout_tags": [
+    "adversarial",
+    "marketing",
+    "may-go"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "1.1",
+        "31"
+      ]
+    },
+    {
+      "page": 4,
+      "kind": "other",
+      "must_keep": false,
+      "results": []
+    }
+  ],
+  "expected_removed_pages": [
+    4
+  ],
+  "values": [],
+  "lookalike": {
+    "shape": "marketing",
+    "set": "adversarial"
+  }
+}

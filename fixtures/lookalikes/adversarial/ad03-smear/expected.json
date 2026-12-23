@@ -1,0 +1,48 @@
+{
+  "fixture_id": "ad03-smear",
+  "synthetic": true,
+  "description": "Peripheral smear narrative",
+  "layout_tags": [
+    "adversarial",
+    "smear",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "PERIPHERAL SMEAR EXAMINATION",
+        "Red cells are microcytic and hypochromic with pencil cells and target cells.",
+        "White cells and platelets are adequate on the smear.",
+        "Malarial parasites were not seen on the thick and thin films."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "smear",
+    "set": "adversarial"
+  }
+}

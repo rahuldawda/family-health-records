@@ -1,0 +1,56 @@
+{
+  "fixture_id": "ad10-ecg",
+  "synthetic": true,
+  "description": "ECG reading in a bordered box",
+  "layout_tags": [
+    "adversarial",
+    "ecg",
+    "patient"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "6.8",
+        "1.1"
+      ]
+    },
+    {
+      "page": 3,
+      "kind": "narrative",
+      "must_keep": true,
+      "results": [
+        "ECG READING",
+        "Sinus rhythm with ST segment changes in the inferior leads.",
+        "Please see a cardiologist today without waiting for the other reports."
+      ]
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": [],
+  "lookalike": {
+    "shape": "ecg",
+    "set": "adversarial"
+  }
+}
