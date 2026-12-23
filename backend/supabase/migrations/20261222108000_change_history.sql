@@ -71,6 +71,88 @@ $$;
 revoke all on function public.erase_change_entry(uuid, text) from public, anon, authenticated;
 grant execute on function public.erase_change_entry(uuid, text) to service_role;
 
+-- ---------- a removal on request (docs/ops/REMOVAL.md, security CH1 and CH2). v1 has no screen that removes a value: the administrator does it with these two, which run
+-- with their owner's rights because the server role no longer writes the value columns. One call each: the value is emptied and EVERY history entry of it is erased,
+-- also where the value or the report is already purged (the `after` of one entry is the `before` of the next, so none may stay). The empty row stays, `rejected`:
+-- the purge deletes it with its report.
+create function app.erase_values(p_value_ids uuid[], p_document_id uuid, p_profile_id uuid, p_code text)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  r record;
+  v_values integer;
+begin
+  update public.lab_values
+     set verification_status = 'rejected', value_original = null, unit_original = null, value_normalised = null, unit_normalised = null, marker_code = null,
+         ref_low = null, ref_high = null, ref_range_text = null, flag = null, confidence = null, bbox = null, raw_text = '', source_summary = null, taken_on = null,
+         version = version + 1
+   where id = any (p_value_ids) and profile_id = p_profile_id;
+  get diagnostics v_values = row_count;
+  for r in select h.id from public.change_history h
+            where h.profile_id = p_profile_id and h.erased_at is null and (h.lab_value_id = any (p_value_ids) or h.document_id = p_document_id) loop
+    perform public.erase_change_entry(r.id, p_code);
+  end loop;
+  return v_values;
+end
+$$;
+revoke all on function app.erase_values(uuid[], uuid, uuid, text) from public, anon, authenticated, service_role;
+
+create function public.erase_reading(p_value_id uuid, p_profile_id uuid, p_code text)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if p_code is null or p_code not in ('wrong_person', 'data_request', 'legal') or p_value_id is null or p_profile_id is null then
+    raise exception 'bad_request' using errcode = 'P0001';
+  end if;
+  -- the ids belong together: the value, or what the history still holds of a purged one
+  perform 1 from public.lab_values v where v.id = p_value_id and v.profile_id = p_profile_id for update;
+  if not found and not exists (select 1 from public.change_history h where h.lab_value_id = p_value_id and h.profile_id = p_profile_id) then
+    raise exception 'not_found' using errcode = 'P0001';
+  end if;
+  return app.erase_values(array[p_value_id], null, p_profile_id, p_code);
+end
+$$;
+revoke all on function public.erase_reading(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.erase_reading(uuid, uuid, text) to service_role;
+
+-- every value of one report, and every entry about the report or one of those values. Returns the number of value rows emptied.
+create function public.erase_report_readings(p_document_id uuid, p_profile_id uuid, p_code text)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_ids uuid[];
+begin
+  if p_code is null or p_code not in ('wrong_person', 'data_request', 'legal') or p_document_id is null or p_profile_id is null then
+    raise exception 'bad_request' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from public.documents d where d.id = p_document_id and d.profile_id = p_profile_id)
+     and not exists (select 1 from public.change_history h where h.document_id = p_document_id and h.profile_id = p_profile_id) then
+    raise exception 'not_found' using errcode = 'P0001';
+  end if;
+  perform 1 from public.lab_values v where v.document_id = p_document_id and v.profile_id = p_profile_id for update;
+  -- a value of a purged report has no report id any more: the history still says which ones were changed
+  select coalesce(array_agg(x.id), '{}') into v_ids from (
+    select v.id from public.lab_values v where v.document_id = p_document_id and v.profile_id = p_profile_id
+    union
+    select h.lab_value_id from public.change_history h where h.document_id = p_document_id and h.profile_id = p_profile_id and h.lab_value_id is not null) x;
+  return app.erase_values(v_ids, p_document_id, p_profile_id, p_code);
+end
+$$;
+revoke all on function public.erase_report_readings(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.erase_report_readings(uuid, uuid, text) to service_role;
+
 -- ---------- the reason of ONE change (security H1): table, row and action travel with it, a guard compares all three, and the function clears it after its UPDATE.
 -- Only definer functions set it; a client has no way to (PostgREST offers no set_config; graphql_public is no longer exposed).
 create function app.change_reason(p_table text, p_row uuid, p_action text)
