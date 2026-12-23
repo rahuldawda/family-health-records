@@ -449,7 +449,7 @@ the seeded owner is the stand-in's `owner` (email `owner@example.test`, confirme
 are swapped and no trigger is bypassed. It assumes the slice 2 amendment (`docs/testing/s3-protected-amendments/amend.mjs`: every joined member confirms their
 age), which lands with PR 3, so the slice 3 flows are green only once it is in.
 
-**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waits 4 min and then 5 min 5 s, so it needs about 10.5 min.
+**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waited 4 min and then 5 min 5 s, so it needed about 10.5 min. Since 23 Dec 2026 it waits 8 s, because the E2E build locks after 5 s; the 5-minute rule is proved by the core lock-timer unit test. The times below are from before that change.
 Run 50599074402 (PR #13, `full-android`) killed it at its old 420 s limit (exit 124) and the slice 3 flows after it never ran. It now runs **last**,
 with `FLOW_TIMEOUT=720`, after its own seed and PIN, so it cannot starve the slice 3 flows. Labelled-PR worst case, estimated from that run (job start to
 emulator ready 9.6 min, the slice 2 flows 4.5 min, slice 3 always-on flows 2.5 min, six nightly slice 3 flows about 18 min, lock flow 10.5 min, the pseudo boot and
