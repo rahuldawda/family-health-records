@@ -81,6 +81,31 @@ Until these three are set, the job cannot write a marker and so deletes no accou
 - **R2:** the token made above is **Object Read & Write** on the documents bucket, which Cloudflare lists as covering delete as well (**UNVERIFIED**: the R2 token-permission page could not be opened on 21 Dec 2026; if the first purge answers 500 `purge_incomplete` with failures, check this first).
 - A separate delete-only key for the purge job is not set up: the job would need its own secret names and a code change, and the same storage secrets already carry the delete right. The purge runs as an Edge Function, with the Supabase secrets only; no storage key goes into GitHub.
 
+### Backblaze: keep only the last version (`documents-overflow`)
+
+**Do this before the first family report is uploaded.** Backblaze keeps old versions of files. When the app deletes a report's
+file, Backblaze only hides it; without this setting the file stays there for good.
+
+1. Sign in at backblaze.com, open **Buckets** (under B2 Cloud Storage).
+2. On the bucket `documents-overflow` (your `B2_DOCS_BUCKET`), click **Lifecycle Settings**.
+3. Choose **Keep only the last version of the file**.
+4. Click **Update Bucket**.
+
+The same with the command-line tool (paste as one line):
+`.\b2.exe bucket update --lifecycle-rule '{"daysFromUploadingToHiding":null,"daysFromHidingToDeleting":1,"fileNamePrefix":""}' documents-overflow`
+
+**Warning: `daysFromUploadingToHiding` must stay empty (`null`) on this bucket.** A number there hides live reports that many
+days after upload and then deletes them for good. Do not copy the `db-backups` rules to this bucket. The empty `fileNamePrefix`
+(every file) is right here and wrong on `db-backups`. The command replaces any rules already on the bucket.
+
+A deleted file is then gone about 2 days later. The daily `usage` job checks this: it goes red with `warning:hidden_versions` when a
+hidden version is older than 3 days.
+
+Not verified on a live bucket: the menu labels (from search summaries of Backblaze's pages, which could not be opened, 23 Dec
+2026: https://www.backblaze.com/docs/cloud-storage-lifecycle-rules), the command (form checked in Backblaze's command-line tool
+source, not run), and that the list-only usage key (`listFiles`) may list file versions. Check once after setting it: upload a
+made-up file in the console, delete it by name, and look 2 days later with all versions shown; it must be gone.
+
 ### 1a. Bucket CORS rule (both document buckets; slice 4)
 
 Without this, uploads from the **web app** fail in the browser (the Android app is not subject to CORS). Do it once on each of the R2 bucket (`R2_BUCKET`) and the B2 bucket (`B2_DOCS_BUCKET`).
