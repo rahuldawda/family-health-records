@@ -286,7 +286,6 @@ emergency card, the upload review (v1) or the TR-2 chart (the chart already show
 | TR-1 test row | yes | yes | yes | no |
 | VR-2 "Read as" | yes | yes | yes | no |
 | DF-3 report values | yes | yes | yes | no |
-emergency card, the upload review (v1) or the TR-2 chart (the chart already shows the range).
 
 | Part | Standard | Calm | Colour |
 |---|---|---|---|
