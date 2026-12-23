@@ -12,6 +12,9 @@ Times our texts promise: reply within 7 days, fix or explain within 30. Backups 
 - Run SQL in Supabase → SQL Editor, each block exactly as written. `set local role service_role` makes the statements run with the
   server's own rights and no more. Don't remove that line: without it you are the database owner and nothing limits a slip.
   Don't save the query with a name.
+- **Never edit a block** beyond the values in `< >`, and **never copy, screenshot or send an error message.** Some database errors
+  print the whole row ("Failing row contains ..."), which is health data. Note only that the step failed, close the tab and tell
+  the team lead.
 - No key or password is needed on your computer.
 - Nothing from this goes into GitHub (issues, pull requests, commits). The repository is public.
 
@@ -53,11 +56,15 @@ select d.id, d.created_at, d.storage_provider, d.object_key
    and d.profile_id = x.profile_id and d.source_sha256 = x.source_sha256 and d.id <> x.id;
 ```
 
+**Profile id** (whose records they are). Ask for the address of that person's page in the web app: it ends in
+`/family/person/<profile id>`. It must be the same as `profile_id` in the query above; if not, stop and ask again. If they cannot
+send it, take `profile_id` from the query and confirm the report's upload date with the person who decides.
+
 **Value id** (one value, or the list you note before erasing all of a report's values). The person says where it is on the report:
 "page 2, third result from the top". `from_top` runs from 0 (top) to 1 (bottom).
 
 ```sql
-select id, page_no, round(bbox[2]::numeric, 3) as from_top, round(bbox[1]::numeric, 3) as from_left, verification_status, source_deleted
+select id, profile_id, page_no, round(bbox[2]::numeric, 3) as from_top, round(bbox[1]::numeric, 3) as from_left, verification_status, source_deleted
   from public.lab_values where document_id = '<REPORT ID>' order by page_no, bbox[2], bbox[1];
 ```
 
@@ -68,6 +75,9 @@ value by position: see "What today's functions cannot do".
 Choose by what was asked. If the request does not say whether the values should go too, ask. The default for a removed report is
 that values already in the charts **stay**, labelled "source deleted" (OD-038).
 
+Each block stops with `nothing changed: ...` and changes nothing unless the ids match. If it does, check what you pasted; don't
+alter the block.
+
 **Before A or B**, run the value query of step 2 and put every value id with its `page_no` and `from_top` in the note (step 6):
 after the purge they cannot be told apart.
 
@@ -75,36 +85,67 @@ after the purge they cannot be told apart.
 ```sql
 begin;
 set local role service_role;
-update public.documents set deleted_at = now() - interval '30 days 1 hour'
- where id = '<REPORT ID>' and status = 'ready';
+do $$
+declare
+  v_report  uuid := '<REPORT ID>';
+  v_profile uuid := '<PROFILE ID>';
+  n integer;
+begin
+  update public.documents set deleted_at = now() - interval '30 days 1 hour'
+   where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
+end $$;
 commit;
 ```
-It must say 1 row. The back-dated time puts it past the 30-day Trash, so nobody can restore it and the next purge takes it.
+It must end without an error. A report already in the Trash is refused (tell the team lead). The back-dated time puts it past the
+30-day Trash, so nobody can restore it and the next purge takes it.
 Then run the purge (step 4).
 
 ### B. Remove a report and erase its values
 ```sql
 begin;
 set local role service_role;
-update public.lab_values set verification_status = 'rejected' where document_id = '<REPORT ID>';
-update public.documents set deleted_at = now() - interval '30 days 1 hour'
- where id = '<REPORT ID>' and status = 'ready';
+do $$
+declare
+  v_report  uuid := '<REPORT ID>';
+  v_profile uuid := '<PROFILE ID>';
+  v_values  integer := <NUMBER OF VALUES IN STEP 2>;
+  n integer;
+begin
+  update public.documents set deleted_at = now() - interval '30 days 1 hour'
+   where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
+  update public.lab_values set verification_status = 'rejected' where document_id = v_report and profile_id = v_profile;
+  get diagnostics n = row_count;
+  if n <> v_values then raise exception 'nothing changed: another number of values'; end if;
+end $$;
 commit;
 ```
-The purge deletes `rejected` values, so the rows go, not only the file. Then run the purge (step 4).
+`<NUMBER OF VALUES IN STEP 2>` is the number of rows the value query returned. The purge deletes `rejected` values, so the rows go, not only the file. Then run the purge (step 4).
 
 ### C. Erase one value (the report stays)
 ```sql
 begin;
 set local role service_role;
-update public.lab_values
-   set verification_status = 'rejected', value_original = null, unit_original = null, value_normalised = null,
-       unit_normalised = null, marker_code = null, ref_low = null, ref_high = null, ref_range_text = null, flag = null,
-       confidence = null, bbox = null, raw_text = '', source_summary = null
- where id = '<VALUE ID>';
+do $$
+declare
+  v_value   uuid := '<VALUE ID>';
+  v_profile uuid := '<PROFILE ID>';
+  n integer;
+begin
+  update public.lab_values
+     set verification_status = 'rejected', value_original = null, unit_original = null, value_normalised = null,
+         unit_normalised = null, marker_code = null, ref_low = null, ref_high = null, ref_range_text = null, flag = null,
+         confidence = null, bbox = null, raw_text = '', source_summary = null, taken_on = null
+   where id = v_value and profile_id = v_profile;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
+end $$;
 commit;
 ```
-It must say 1 row. The value leaves charts and counts at once and its content is gone. The empty row stays (ids, page, date), and
+It must end without an error. The value leaves charts and counts at once and its content is gone. The empty row stays (ids and page number), and
 the value is still printed in the report file and its stored page text: to remove that too, remove the report (A or B).
 
 ## 4. Run the purge (A and B only)
@@ -122,12 +163,12 @@ select id, verification_status, source_deleted, (document_id is null) as report_
 - B: `report` 0, `pages` 0; the second query returns no rows.
 - C: one row, `rejected`.
 - **The file** (A and B): in Cloudflare R2 (`r2`) or Backblaze (`b2`), search the documents bucket for the `object_key`. It must not
-  be there. In Backblaze also switch on the display of **all file versions**: see the warning below.
+  be there. In Backblaze also switch on the display of **all file versions**: the file may be listed as hidden for up to 2 days.
+  For a removal on request, delete all its versions by hand, or look again after 2 days.
 
 **Backblaze warning (not verified against the live account).** Backblaze buckets keep old versions by default, and the app's delete
 then only hides the file. The documents bucket `documents-overflow` therefore needs the lifecycle setting "Keep only the last version
-of the file"; docs/OWNER_SETUP.md does not yet ask for it. If the file is still listed as hidden, delete all its versions by hand and
-set the lifecycle. Source: search summaries of https://www.backblaze.com/docs/cloud-storage-file-versions and
+of the file". If the file is still listed after 2 days, delete all its versions by hand and set the lifecycle. Source: search summaries of https://www.backblaze.com/docs/cloud-storage-file-versions and
 https://www.backblaze.com/docs/cloud-storage-lifecycle-rules, 23 Dec 2026 (the pages themselves could not be opened).
 docs/OWNER_SETUP.md must ask for this setting before the first family report is uploaded.
 
@@ -150,6 +191,7 @@ Received:       <date>        Done: <date>
 Asked by:       <account id>
 Confirmed by:   <account id of the person who decides>   on <date>   how: call | in person
 Action:         A | B | C
+Profile id:     <id>
 Report id:      <id>          Storage: r2|b2   Object key: <id>
 Value ids:      <each id with page_no and from_top, or none>
 Checks:         passed | what failed
@@ -157,14 +199,15 @@ Backups clear:  <done date + 8 days>
 Redone after restore: <date, or not needed>
 ```
 
-30 days after "Done", delete "Asked by", "Confirmed by" and "Object key". For B and C also delete "Report id" and "Value ids".
+30 days after "Done", delete "Asked by", "Confirmed by" and "Object key". For B and C also delete "Profile id", "Report id" and "Value ids".
 For A keep them while those values are still in the app, and delete them when the values are erased or the person's account or
 profile is deleted. Keep "Ref", the dates and "Action", and delete those 12 months after "Done".
 
 ## After a database restore
 A restore brings back rows that existed when the copy was taken. The restore script replays **account deletions only**
 (STORY-098 AC8), not these removals. Before the app is reopened, take every note whose "Done" date is on or after the date of the
-restored copy and do steps 3 to 5 again. After A or B the file is already gone from storage; the purge treats a missing file as done.
+restored copy and do steps 3 to 5 again. If A or B then says `nothing changed` and the report already shows a `deleted_at`, the
+copy was taken between the removal and the purge: run the purge (step 4) and check. After A or B the file is already gone from storage; the purge treats a missing file as done.
 
 ## What today's functions cannot do
 Don't work around these as the database owner; ask the team lead.
@@ -183,7 +226,8 @@ content; not verified), and rehearse again. This must be done before the family 
 ## Rehearsal record
 
 23 Dec 2026, local stack, made-up data from the pgTAP fixtures plus a few extra values, MinIO standing in for R2 and B2. The SQL
-blocks above were run as written through `psql -U postgres` (what the SQL Editor connects as), with made-up ids put in.
+blocks above were run as written through `psql -U postgres` (what the SQL Editor connects as), with made-up ids put in: first six
+runs that must change nothing (wrong person, wrong count, a placeholder left in), then the real ones, then A a second time.
 
 ```
 supabase start --workdir <local workdir> -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,mailpit,supavisor
@@ -191,57 +235,73 @@ bash scripts/ci/minio.sh start --functions-env <file> --test-env <file>
 bash scripts/ci/serve-functions.sh
 ```
 
-Ids are shortened to `..xxx`. `chart c3` is what `chart_values` returns to the owner for one made-up person.
+Ids are shortened to `..xxx`.
 
 ```
-chart c3: 0e1 0e2 f11 f12 f21
 $ step find_report R=..0d1
 id                  | status | storage_provider |              object_key              |              profile_id              |             uploaded_by              |          created_at           | page_count | deleted_at
 --------------------------------------+--------+------------------+--------------------------------------+--------------------------------------+--------------------------------------+-------------------------------+------------+------------
- ..0d1 | ready  | r2               | 69c5884f-2d9b-4a82-b255-7c20f32acbaa | ..0c3 | ..0a3 | 2026-12-23 16:52:25.285178+00 |            |
+ ..0d1 | ready  | r2               | 4ace5da0-f927-4928-9e40-1f1b83a6e657 | ..0c3 | ..0a3 | 2026-12-23 17:04:54.854575+00 |            |
 (1 row)
-$ step find_copies R=..0d1
-id | created_at | storage_provider | object_key
-----+------------+------------------+------------
-(0 rows)
 $ step find_values R=..0d1
-id                  | page_no | from_top | from_left | verification_status | source_deleted
---------------------------------------+---------+----------+-----------+---------------------+----------------
- ..0e1 |       1 |    0.200 |     0.100 | confirmed           | f
- ..f12 |       1 |    0.400 |     0.100 | confirmed           | f
- ..f11 |       1 |    0.400 |     0.100 | confirmed           | f
- ..f13 |       1 |          |           | pending             | f
+id                  |              profile_id              | page_no | from_top | from_left | verification_status | source_deleted
+--------------------------------------+--------------------------------------+---------+----------+-----------+---------------------+----------------
+ ..0e1 | ..0c3 |       1 |    0.200 |     0.100 | confirmed           | f
+ ..f12 | ..0c3 |       1 |    0.400 |     0.100 | confirmed           | f
+ ..f11 | ..0c3 |       1 |    0.400 |     0.100 | confirmed           | f
+ ..f13 | ..0c3 |       1 |          |           | pending             | f
 (4 rows)
-$ delete one value as the server (expected to fail)
+state start: d1 live, d2 live, d5 live | rejected values: 0
+$ step C V=..f11 P=..0c4
 BEGIN
 SET
-ERROR:  permission denied for table lab_values
-HINT:  Grant the required privileges to the current role with: GRANT DELETE ON public.lab_values TO service_role;
-ROLLBACK
-$ step C V=..f11
+ERROR:  nothing changed: check the ids
+$ step C V=<VALUE ID> P=..0c3
 BEGIN
 SET
-UPDATE 1
+ERROR:  invalid input syntax for type uuid: "<VALUE ID>"
+$ step B R=..0d2 P=..0c4 N=2
+BEGIN
+SET
+ERROR:  nothing changed: check the ids
+$ step B R=..0d2 P=..0c3 N=1
+BEGIN
+SET
+ERROR:  nothing changed: another number of values
+$ step A R=..0d1 P=..0c4
+BEGIN
+SET
+ERROR:  nothing changed: check the ids
+$ step A R=<REPORT ID> P=..0c3
+BEGIN
+SET
+ERROR:  invalid input syntax for type uuid: "<REPORT ID>"
+state after six wrong runs: d1 live, d2 live, d5 live | rejected values: 0
+$ step C V=..f11 P=..0c3
+BEGIN
+SET
+DO
 COMMIT
-chart c3: 0e1 0e2 f12 f21
-$ step B R=..0d2
+$ step B R=..0d2 P=..0c3 N=2
 BEGIN
 SET
-UPDATE 2
-UPDATE 1
+DO
 COMMIT
-$ step A R=..0d1
+$ step A R=..0d1 P=..0c3
 BEGIN
 SET
-UPDATE 1
+DO
 COMMIT
-$ step A R=..0d5
+$ step A R=..0d5 P=..0c4
 BEGIN
 SET
-UPDATE 1
+DO
 COMMIT
-chart c3: 0e1(source deleted) f12(source deleted)
-$ node ops/purge.ts (the purge workflow runs this)
+$ step A R=..0d1 P=..0c3
+BEGIN
+SET
+ERROR:  nothing changed: check the ids
+$ node ops/purge.ts
 ok
 $ step check R=..0d1 V=..0e1,..f11,..f12,..f13
 report | pages
@@ -276,23 +336,15 @@ report | pages
 file d1 r2: HEAD 404
 file d2 r2: HEAD 404
 file d5 b2: HEAD 404
-chart c3: 0e1(source deleted) f12(source deleted)
-$ run A again on a purged report
-$ step A R=..0d1
-BEGIN
-SET
-UPDATE 0
-COMMIT
 $ step C on a value whose report is already purged, then what is left in the row
-$ step C V=..0e5
+$ step C V=..0e5 P=..0c4
 BEGIN
 SET
-UPDATE 1
+DO
 COMMIT
 rejected|t|t
-activity: delete=3 purge=3
 ```
 
-**Not rehearsed:** the hosted SQL Editor and whether it allows `set local role service_role`; the Run workflow button (the same
-script, `node ops/purge.ts`, was run); real R2 and Backblaze (MinIO here keeps no old versions); doing a removal again after a
-restore. The row left by C was checked to hold no value, unit, marker, position or text.
+**Not rehearsed:** the hosted SQL Editor and whether it allows `set local role service_role` and `do` blocks; the Run workflow
+button (the same script, `node ops/purge.ts`, was run); real R2 and Backblaze (MinIO here keeps no old versions); doing a removal
+again after a restore. The last line shows that the row left by C holds no value, unit, marker, position, date or text.
