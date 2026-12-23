@@ -1,0 +1,283 @@
+import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
+import {
+  CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, yearSlot,
+  type Layout, type PlacedPoint, type Point, type Series,
+} from '@fhr/core';
+import { radius, space } from '@fhr/ui';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { Button, useColors, useScale } from '../kit.tsx';
+import { usePointWords } from './words.ts';
+
+const SERIES_ROLES = ['chartSeries1', 'chartSeries2', 'chartSeries3', 'chartSeries4', 'chartSeries5', 'chartSeries6', 'chartSeries7', 'chartSeries8'] as const;
+export const seriesColor = (c: ReturnType<typeof useColors>, i: number): string => c[SERIES_ROLES[i % 8]!];
+
+export const shapeText = (p: Pick<PlacedPoint, 'kind' | 'hollow' | 'badge'>): string => [p.kind, p.hollow ? 'hollow' : 'solid', ...(p.badge ? ['badge'] : [])].join(' ');
+
+/** The path of one marker shape centred on (x, y), `s` wide (the same shapes as the web). */
+export function markerPath(kind: PlacedPoint['kind'], x: number, y: number, s: number): string {
+  const h = s / 2;
+  if (kind === 'triangle-up') return `M${x} ${y - h}L${x + h} ${y + h}L${x - h} ${y + h}Z`;
+  if (kind === 'triangle-down') return `M${x} ${y + h}L${x + h} ${y - h}L${x - h} ${y - h}Z`;
+  if (kind === 'diamond') return `M${x} ${y - h - 1}L${x + h + 1} ${y}L${x} ${y + h + 1}L${x - h - 1} ${y}Z`;
+  return `M${x - h} ${y}a${h} ${h} 0 1 0 ${s} 0a${h} ${h} 0 1 0 ${-s} 0Z`;
+}
+const LINK_OFF = 'M17 7h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1 0 1.43-.98 2.63-2.31 2.98l1.46 1.46C20.88 15.61 22 13.95 22 12c0-2.76-2.24-5-5-5zm-1 4h-2.19l2 2H16v-2zM2 4.27l3.11 3.11C3.29 8.12 2 9.91 2 12c0 2.76 2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1 0-1.52 1.1-2.79 2.55-3.05L8.73 11H8v2h2.73L13 15.27V17h1.73l4.01 4L20 19.74 3.27 3 2 4.27z';
+const dashOf = (i: number): string | undefined => dashArrayOf(i) ?? undefined;
+
+export interface TrendChartProps {
+  n: number; personName: string | null; series: Series[];
+  names: Record<string, string>; valueTexts: Record<string, string>; unitWords: Record<string, string>;
+  selected: string; view: string; scale: string; width: number;
+  onSelect: (code: string) => void; onOpen: (ids: string[]) => void; onToggleView: () => void;
+  /** After the toggle button (the host's "Add a test"). */
+  actions?: ReactNode;
+  online?: boolean; onSee?: (pointId: string) => void;
+  printed?: Record<string, { text: string; unit: string; approx?: string | null }>;
+}
+
+function Swatch({ index }: { index: number }) {
+  const c = useColors();
+  return (
+    <Svg width={28} height={12} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path d="M1 6H27" stroke={seriesColor(c, index)} strokeWidth={3} strokeDasharray={dashOf(index)} />
+    </Svg>
+  );
+}
+
+function KeyRow({ n }: { n: number }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const word = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight, flex: 1, marginLeft: space[2] } as const;
+  const icon = (d: string, hollow = false) => (
+    <Svg width={16} height={16} viewBox="0 0 16 16" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path d={d} fill={hollow ? 'none' : c.onSurface} stroke={c.onSurface} strokeWidth={hollow ? 1.5 : 0} />
+    </Svg>
+  );
+  const rows: Array<[string, string, boolean]> = [
+    [t('trends.key.circle'), 'M8 2a6 6 0 1 0 0.01 0Z', false], [t('trends.key.triangleUp'), 'M8 2L14 14L2 14Z', false], [t('trends.key.triangleDown'), 'M8 14L14 2L2 2Z', false],
+    [t('trends.key.diamond'), 'M8 1L15 8L8 15L1 8Z', false], [t('trends.key.hollow'), 'M8 2a6 6 0 1 0 0.01 0Z', true],
+  ];
+  return (
+    <View testID={`trend-key-${n}`} accessibilityRole="list" accessibilityLabel={t('trends.key.label')} style={{ marginVertical: space[2] }}>
+      {rows.map(([label, d, hollow]) => <View key={label} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 28 }}>{icon(d, hollow)}<Text style={word}>{label}</Text></View>)}
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 28 }}>
+        <Svg width={16} height={16} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Path d={LINK_OFF} fill={c.statusSourceDeleted} /></Svg>
+        <Text style={word}>{t('trends.key.deleted')}</Text>
+      </View>
+    </View>
+  );
+}
+
+function bandText(pt: Point, w: ReturnType<typeof usePointWords>): string {
+  const b = pt.band;
+  if (!b) return '';
+  if (b.low !== null && b.high !== null) return `${b.low} ${w.to} ${b.high}`;
+  if (b.high !== null) return `${w.under} ${b.high}`;
+  return b.low !== null ? `${w.over} ${b.low}` : '';
+}
+
+/** One chart of a trend on Android: react-native-svg draws the shapes; every point is a Pressable over it, so TalkBack reads each point's sentence and the touch target is 48 dp (Calm 56). Geometry is core's. */
+export function TrendChart(p: TrendChartProps) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const words = usePointWords();
+  const calm = p.scale === 'calm';
+  const scaleName: 'standard' | 'calm' = calm ? 'calm' : 'standard';
+  const sizes = CHART_SIZES[scaleName];
+  const height = calm ? 320 : 280;
+  const axisW = Math.ceil(6 * sizes.text * 0.6) + 8;
+  const pad = Math.ceil(sizes.hit / 2);
+  const available = Math.max(120, p.width - axisW);
+  const base = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: 56, scale: scaleName, selected: p.selected }), [p.series, available, height, scaleName, p.selected]);
+  const slot = yearSlot(available - 2 * pad, base.years.length);
+  const layout: Layout = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: slot, scale: scaleName, selected: p.selected }), [p.series, available, height, slot, scaleName, p.selected]);
+  const fullWidth = layout.scrollWidth + 2 * pad;
+  const scrolls = layout.years.length > 0 && fullWidth > available + 0.5;
+  const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pos = useRef(0);
+  // opens at the latest results
+  useEffect(() => { if (scrolls) ref.current?.scrollToEnd({ animated: false }); }, [scrolls, fullWidth, p.view]);
+  const move = (dir: -1 | 1) => { const next = Math.max(0, pos.current + dir * Math.max(120, available - 56)); pos.current = next; ref.current?.scrollTo({ x: next, animated: false }); };
+  const stackOf = (q: PlacedPoint) => layout.stacks.find((s) => s.markerCode === q.markerCode && s.ids.includes(q.id));
+  const half = sizes.marker / 2;
+  const text = c.onSurface;
+  const many = p.series.length > 1;
+  const pointById = useMemo(() => new Map(p.series.flatMap((s) => s.points.map((pt) => [pt.id, { pt, s }] as const))), [p.series]);
+  const valueOf = (pt: Point): string => p.valueTexts[pt.id] ?? String(pt.value);
+  const unitW = (u: string): string => p.unitWords[u] ?? unitWordsOf(u);
+  const sentenceOf = (id: string): string => {
+    const e = pointById.get(id);
+    if (!e) return '';
+    const pr = p.printed?.[e.pt.id];
+    const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words, ...(pr ? { converted: { printed: { text: pr.text, unit: pr.unit }, approx: pr.approx ?? null } } : {}) };
+    return many ? pointLabel(e.pt, { ...o, markerName: p.names[e.s.markerCode] ?? e.s.markerCode }) : pointSentence(e.pt, o);
+  };
+  const summary = p.series.map((s, si) => {
+    const latest = s.points[s.points.length - 1];
+    return latest ? summaryLine({ personName: si === 0 ? p.personName : null, markerName: p.names[s.markerCode] ?? s.markerCode, count: s.points.length, latest: valueOf(latest), unit: s.unit, statusWord: statusWord(latest.status, words), words }) : '';
+  }).join('; ');
+  const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
+  const lastPt = sel?.points[sel.points.length - 1];
+  const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words })) : '';
+  const steps = bandSteps(sel);
+  const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
+  const showTable = p.view === 'table';
+  const body = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight, marginBottom: space[2] } as const;
+  const kind = calm ? 'calm' : 'standard';
+  const headers = [t('trends.table.date'), t('trends.table.value'), t('trends.table.unit'), t('trends.table.status'), t('trends.table.range'), t('trends.table.source')];
+
+  return (
+    <View>
+      <Text testID={`trend-summary-${p.n}`} style={body}>{summary}</Text>
+      <Text testID={`trend-axis-unit-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{p.series[0]?.unit ?? ''}</Text>
+      {showTable ? (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+        <Pressable
+          testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityState={{ selected: showTable }} accessibilityLabel={calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')} onPress={p.onToggleView}
+          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4], backgroundColor: showTable ? c.primaryContainer : 'transparent' }}
+        >
+          <Text style={{ color: c.primary, fontSize: sc.label.fontSize, lineHeight: sc.label.lineHeight, fontWeight: '500', textAlign: 'center' }}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</Text>
+        </Pressable>
+        {p.actions ? <View style={{ flex: 1, minWidth: 140 }}>{p.actions}</View> : null}
+      </View>
+      ) : null}
+      {showTable ? (
+        <View testID={`trend-table-${p.n}`} accessibilityRole="list" style={{ marginTop: space[3] }}>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {headers.map((h) => <Text key={h} style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{h}</Text>)}
+          </View>
+          {p.series.flatMap((s) => s.points.map((pt) => ({ pt, s }))).map(({ pt, s }) => (
+            <View key={pt.id} testID={`trend-row-${pt.id}`} accessible accessibilityLabel={sentenceOf(pt.id)} style={{ paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}>
+              <Text style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{dayMonthYear(pt.date)}</Text>
+              <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, valueOf(pt)].join(' ') : valueOf(pt)}</Text>
+              <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
+              <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} />
+              {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{(p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</Text> : null}
+              {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
+              {pt.sourceDeleted
+                ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />
+                : <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} onPress={() => p.onSee?.(pt.id)} />}
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View testID={`trend-chart-${p.n}`} accessible={false} accessibilityLabel={summary}>
+          <View style={{ flexDirection: 'row' }}>
+            <Svg width={axisW} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              {layout.axis.ticks.map((tk) => <SvgText key={tk.value} x={axisW - 4} y={tk.y + sizes.text / 3} textAnchor="end" fontSize={sizes.text} fill={text}>{String(tk.value)}</SvgText>)}
+            </Svg>
+            <ScrollView
+              ref={ref} horizontal testID={`trend-scroll-${p.n}`} accessibilityLabel={scrolls ? t('trends.chart.scroll') : undefined} showsHorizontalScrollIndicator={scrolls}
+              scrollEnabled={scrolls} onScroll={(e) => { pos.current = e.nativeEvent.contentOffset.x; }} scrollEventThrottle={64} style={{ flex: 1 }}
+            >
+              <View style={{ width: fullWidth, height }}>
+                <Svg width={fullWidth} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <G transform={`translate(${pad} 0)`}>
+                    {layout.axis.ticks.map((tk) => <Rect key={tk.value} x={-pad} y={tk.y} width={fullWidth} height={1} fill={c.outlineVariant} />)}
+                    {layout.bands.filter((b) => b.low !== null || b.high !== null).map((b, i) => (
+                      <G key={b.fromDate}>
+                        <Rect x={b.x} y={Math.min(b.top, b.bottom)} width={b.width} height={Math.abs(b.bottom - b.top)} fill={c.statusInRangeContainer} opacity={0.7} testID={`trend-band-step-${p.n}-${i}`} />
+                        {b.yHigh !== null ? <Path d={`M${b.x} ${b.yHigh}H${b.x + b.width}`} stroke={c.outline} strokeWidth={1} strokeDasharray="4 3" /> : null}
+                        {b.yLow !== null ? <Path d={`M${b.x} ${b.yLow}H${b.x + b.width}`} stroke={c.outline} strokeWidth={1} strokeDasharray="4 3" /> : null}
+                      </G>
+                    ))}
+                    {layout.yearTicks.map((y) => (
+                      <G key={y.year}>
+                        <Rect x={y.x} y={layout.plot.top} width={1} height={layout.plot.bottom - layout.plot.top} fill={c.outlineVariant} />
+                        <SvgText x={y.center} y={layout.plot.bottom + sizes.text + 6} textAnchor="middle" fontSize={sizes.text} fill={text}>{String(y.year)}</SvgText>
+                      </G>
+                    ))}
+                    {p.series.map((s, si) => {
+                      const segs = layout.segments.filter((g) => g.seriesIndex === si);
+                      const solid = segs.filter((g) => !g.dashed).map((g) => `M${g.x1} ${g.y1}L${g.x2} ${g.y2}`).join('');
+                      const hollow = segs.filter((g) => g.dashed).map((g) => `M${g.x1} ${g.y1}L${g.x2} ${g.y2}`).join('');
+                      return (
+                        <G key={s.markerCode}>
+                          <Path d={solid} stroke={seriesColor(c, si)} strokeWidth={sizes.line} strokeDasharray={dashOf(si)} fill="none" strokeLinecap="round" />
+                          <Path d={hollow} stroke={seriesColor(c, si)} strokeWidth={sizes.line} strokeDasharray="3 3" fill="none" strokeLinecap="round" />
+                        </G>
+                      );
+                    })}
+                    {layout.points.map((q) => {
+                      const col = q.kind === 'diamond' ? c.statusNoRange : seriesColor(c, q.seriesIndex);
+                      return (
+                        <G key={q.id}>
+                          <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surface : col} stroke={q.hollow ? col : c.surface} strokeWidth={2} />
+                          {q.badge ? <G transform={`translate(${q.x + half - 2} ${q.y - half - 14}) scale(${sizes.badge / 24})`}><Path d={LINK_OFF} fill={c.statusSourceDeleted} /></G> : null}
+                          {q.kind === 'diamond' ? <SvgText x={q.x + half + 6} y={q.y + sizes.text / 3} fontSize={sizes.text} fill={text}>{words.noRange}</SvgText> : null}
+                        </G>
+                      );
+                    })}
+                    {layout.endLabels.map((l) => (
+                      <G key={l.markerCode}>
+                        <Rect x={l.x + 8} y={l.y - 5} width={10} height={10} fill={seriesColor(c, l.seriesIndex)} />
+                        <SvgText x={l.x + 4} y={l.y + sizes.text / 3} textAnchor="end" fontSize={sizes.text} fill={text}>{p.names[l.markerCode] ?? l.markerCode}</SvgText>
+                      </G>
+                    ))}
+                  </G>
+                </Svg>
+                {layout.points.map((q) => (
+                  <Pressable
+                    key={q.id} testID={`trend-point-${q.id}`} accessibilityRole="button" accessibilityLabel={sentenceOf(q.id)}
+                    onPress={() => { const st = stackOf(q); p.onOpen(st ? st.ids : [q.id]); }}
+                    style={{ position: 'absolute', left: q.hit.x + pad, top: q.hit.y, width: q.hit.w, height: q.hit.h }}
+                  >
+                    <Text testID={`trend-shape-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{shapeText(q)}</Text>
+                    {q.kind === 'diamond' ? <Text testID={`trend-norange-${q.id}`} importantForAccessibility="no" accessibilityElementsHidden style={{ position: 'absolute', width: 1, height: 1, opacity: 0, fontSize: 1 }}>{words.noRange}</Text> : null}
+                  </Pressable>
+                ))}
+                {layout.stacks.map((st) => (
+                  <Pressable
+                    key={`${st.markerCode}-${st.date}`} testID={`trend-stack-${p.n}-${st.date}`} accessibilityRole="button" accessibilityLabel={st.ids.map((id) => sentenceOf(id)).join('. ')}
+                    onPress={() => p.onOpen(st.ids)} style={{ position: 'absolute', left: st.hit.x + pad, top: st.hit.y, width: st.hit.w, height: st.hit.h }}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+          {scrolls ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginVertical: space[2] }}>
+              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.earlier')} onPress={() => move(-1)} testID={`trend-earlier-${p.n}`} /></View>
+              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.later')} onPress={() => move(1)} testID={`trend-later-${p.n}`} /></View>
+            </View>
+          ) : null}
+          {selLabel ? <Text testID={`trend-band-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{selLabel}</Text> : null}
+          {changed ? <Text testID={`trend-band-changed-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</Text> : null}
+        </View>
+      )}
+      <View testID={`trend-legend-${p.n}`} accessibilityRole="list" accessibilityLabel={t('trends.chart.legend')} style={{ marginVertical: space[2] }}>
+        {p.series.map((s, si) => {
+          const on = s.markerCode === (sel?.markerCode ?? '');
+          const name = p.names[s.markerCode] ?? s.markerCode;
+          return (
+            <Pressable
+              key={s.markerCode} testID={`trend-legend-${p.n}-${s.markerCode}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={name} onPress={() => p.onSelect(s.markerCode)}
+              style={{ minHeight: calm ? 56 : 48, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], marginBottom: space[1], borderWidth: 1, borderColor: on ? c.primary : c.outline, borderRadius: radius.md, backgroundColor: on ? c.primaryContainer : 'transparent' }}
+            >
+              <Swatch index={si} />
+              <Text style={{ ...body, marginBottom: 0, flex: 1, fontWeight: on ? '700' : '400' }}>{on ? [t('common.iconTick'), name].join(' ') : name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {showTable ? null : (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+        <Pressable
+          testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityState={{ selected: showTable }} accessibilityLabel={calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')} onPress={p.onToggleView}
+          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4], backgroundColor: showTable ? c.primaryContainer : 'transparent' }}
+        >
+          <Text style={{ color: c.primary, fontSize: sc.label.fontSize, lineHeight: sc.label.lineHeight, fontWeight: '500', textAlign: 'center' }}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</Text>
+        </Pressable>
+        {p.actions ? <View style={{ flex: 1, minWidth: 140 }}>{p.actions}</View> : null}
+      </View>
+      )}
+      <KeyRow n={p.n} />
+    </View>
+  );
+}
