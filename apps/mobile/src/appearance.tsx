@@ -69,12 +69,12 @@ export function AppearanceStatusBar() {
   return <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />;
 }
 
-/** For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "warm dark". */
+/** For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "warm-system-dark" (AC6). */
 export function AppearanceState({ id }: { id: string }) {
-  const { palette, resolved } = useAppearance();
+  const { palette, mode, resolved } = useAppearance();
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
-      <Text testID={id} style={{ fontSize: 8 }}>{`${palette} ${resolved}`}</Text>
+      <Text testID={id} style={{ fontSize: 8 }}>{`${palette}-${mode}-${resolved}`}</Text>
     </View>
   );
 }
