@@ -241,7 +241,7 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
   .calm-tab-link::after { display: block; }
   .calm-tab-link[aria-current='page'] { border-color: transparent; font-weight: 700; }
   .calm-bar, .calm-main, .calm-offline { margin-inline-start: 14rem; }
-  .calm-main { width: auto; padding-bottom: var(--space-6); }
+  .calm-main { width: calc(100% - 14rem); padding-bottom: var(--space-6); }
 }
 /* Rows (below 48 rem, when the page is narrower than 20 text units or shorter than 30): not pinned, three full-width rows at the top of the page. */
 @container calm (inline-size < 20rem) {
@@ -337,7 +337,9 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .range-status__icon { flex: none; width: 1.333em; height: 1.333em; }
 .range-status--calm .range-status__icon { width: 2rem; height: 2rem; }
 .range-status--doctor .range-status__icon { width: 2.5rem; height: 2.5rem; }
-.range-status__word { min-width: 0; overflow-wrap: anywhere; }
+/* A status word is never split while it fits a line of its own: it drops under its icon first; only a word wider than the whole line may break. */
+.range-status, .range-chip { flex-wrap: wrap; }
+.range-status__word { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
 .range-status--high { color: var(--color-status-high); }
 .range-status--low { color: var(--color-status-low); }
 .range-status--in_range { color: var(--color-status-in-range); }

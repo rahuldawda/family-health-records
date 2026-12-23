@@ -6,6 +6,7 @@ import {
 } from '@fhr/core';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { useWidth } from './useSize.ts';
+import { useTableFit } from './useTableFit.ts';
 import { usePointWords } from './words.ts';
 
 // The link_off icon (Material Symbols, as in RangeStatus), drawn at 16 px beside a point whose source was deleted.
@@ -184,6 +185,8 @@ export function TrendChart(p: TrendChartProps) {
   const showTable = p.view === 'table';
   // "Source" says where a value came from: it has something to say only with a way to the report (onSee, v1.1) or a deleted source
   const sourceColumn = !!p.onSee || p.series.some((s) => s.points.some((pt) => pt.sourceDeleted));
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  useTableFit(wrapRef, showTable);
 
   return (
     <section className="trend-block">
@@ -198,7 +201,7 @@ export function TrendChart(p: TrendChartProps) {
           </div>
           ) : null}
           {showTable ? (
-            <div className="trend-table-wrap">
+            <div className="trend-table-wrap" ref={wrapRef}>
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
                 <caption>{t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') })}</caption>
                 <thead>
