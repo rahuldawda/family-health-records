@@ -2,7 +2,30 @@
 
 Compliance guidance, not legal advice. A privacy lawyer should review the texts before anyone outside your family joins. Nothing here is published or signed off.
 
-Read part 1 first: it includes your two new decisions (OD-036, OD-037) and replaces some rows of part 2.
+Read part 0, then part 1: it includes your two new decisions (OD-036, OD-037) and replaces some rows of part 2.
+
+## Part 0: deleting a report or one result moves to v1.1 (your decision, 24 Dec 2026)
+
+This replaces parts of Part 1. In v1 nobody can delete one report or one result in the app. You remove it by hand when somebody asks. Decision 1 is therefore **1A** again. Do not approve the delete-screen words below for v1.
+
+| # | Where | New words for v1 |
+| --- | --- | --- |
+| 30 | `consent.what.b4` | "A record of who added, opened, changed or deleted what. When a test result is corrected or turned down, we also keep what it was before, who did it, when and any reason typed." |
+| 31 | `policy.what.p7` | "A record of who added, opened, changed, deleted or removed what, and when, and of who joined, left or was given a new role. It holds no test results and no file names. When a test result is corrected or turned down, we also keep a separate history: what it was before, who changed it, when, and any reason they typed." |
+| 32 | Who can see it (add) | "They can also see the history of corrections." |
+| 33 | `policy.keep.p5` (add) | "The history of corrections is kept as long as that person's details are kept. It goes when their account or profile is deleted, or earlier for a result that we remove because you asked. If you corrected another person's results, that entry stays with them, without your name." |
+| 34 | `policy.keep.p2` (replaces the old sentence) | "You cannot delete one report or one test result in the app yet. Write to the app administrator, who removes it for you. We reply in 7 days and remove it, or explain why not, within 30 days." |
+| 35 | `policy.choices.c2` | "Correct anything wrong: you can correct a test result or your emergency card in the app. For anything else, or to have a report or a result removed, write to the app administrator." |
+| 36 | `policy.choices.c1` | As below, with "history of corrections" in place of "history of corrections and deletions". |
+| 15b | `consent.where.backup.body` | Remove "Deleted files stay in the Trash for 30 days." |
+
+Row 37 is unchanged. Backup copies of something you removed are gone 7 days later.
+
+### Before you promise rows 34 and 35
+
+1. A written step-by-step for removing one report or one result, tried once on a test database: the results, the file, the history entries that hold them.
+2. A private note of each request: date asked, date done, which record. No health values. Use it again if a backup from before the removal is ever restored.
+3. Only the person themselves may ask (for a child, the parent; for a managed adult, that adult or whoever recorded their consent).
 
 ## Part 1: what OD-036 and OD-037 change
 
