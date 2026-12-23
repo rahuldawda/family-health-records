@@ -9,6 +9,10 @@ html[data-ui-mode='calm'] .value-sheet h2 { font-size: var(--type-calm-title-siz
 .value-sheet .btn.btn-back { display: inline-block; width: auto; min-height: 48px; margin: 0; }
 .value-sheet .field { width: 100%; max-width: 100%; min-height: 56px; font: inherit; }
 html[data-ui-mode='calm'] .value-sheet .btn { min-height: 64px; }
+/* 320 px at 200% text: the reasons keep their words whole (less padding, and the words go under the dot when they do not fit beside it) */
+.value-sheet { padding-inline: min(var(--space-4), 5vw); }
+.value-sheet .radio-row { flex-wrap: wrap; gap: var(--space-2); padding-inline: min(var(--space-3), 3vw); }
+.value-sheet .radio-text { flex: 1 1 9ch; overflow-wrap: break-word; }
 html[data-ui-mode='calm'] .value-sheet .field { min-height: 64px; }
 .value-sheet .review-zoom { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .value-sheet .review-zoom .btn { width: auto; margin: 0; }

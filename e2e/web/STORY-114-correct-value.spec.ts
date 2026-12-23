@@ -1,5 +1,6 @@
 // STORY-114: correct a value from the Trends screens, against the real stack. Made-up people and values only.
 import { expect, test, type Page } from '@playwright/test';
+import { crc32, deflateSync } from 'node:zlib';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
@@ -196,3 +197,60 @@ for (const look of ['standard', 'calm'] as const) for (const [width, height] of 
     await saveShows('reason-refused');
   });
 }
+
+/** A tall grey PNG, standing in for a report page. */
+function pagePng(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => { const body = Buffer.concat([Buffer.from(type), data]); const out = Buffer.alloc(data.length + 12); out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), data.length + 8); return out; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head[8] = 8;
+  const rows = Buffer.alloc((width + 1) * height, 200);
+  for (let y = 0; y < height; y++) rows[y * (width + 1)] = 0; // each row starts with its filter, none
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+test('STORY-114 AC9 the report picture arrives after the message: the message is still on screen (web)', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const p = latest();
+  await db().exec(`update public.lab_values set bbox = '{0.1,0.1,0.4,0.9}', page_no = 1 where id = '${p.id}'`);
+  let release!: () => void;
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/functions/v1/sign-download', async (route) => { await held; await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: `${baseURL}/stub-page.png` }) }); });
+  await page.route('**/stub-page.png', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: pagePng(600, 800) }));
+  await openChart(page);
+  await openDetails(page, p.id);
+  await T(page, `trend-change-${p.id}`).click();
+  await toReason(page, '87');
+  await T(page, 'reason-option-read_wrong').click();
+  await page.route('**/rest/v1/rpc/correct_reading', (route) => route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"not_allowed"}' }));
+  await T(page, 'reason-save').click();
+  await expect(T(page, 'reason-refused')).toBeInViewport({ ratio: 1 });
+  release();
+  await expect(T(page, 'value-crop').locator('img')).toBeVisible();
+  await page.waitForTimeout(500); // the picture opens at its reading size a frame after it is drawn
+  await expect(T(page, 'reason-refused'), 'still inside the window').toBeInViewport({ ratio: 1, timeout: 1000 });
+});
+
+test('STORY-114 AC4 after a conflict, "Next" with an empty value shows what is wrong now, also at 200% text; the reasons keep their words whole at 320 px in Calm (web)', async ({ page }) => {
+  await db().exec(chooseLookSql(w.mainUserId, 'calm'));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openChart(page);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const p = latest();
+  await T(page, 'trend-list-toggle-1').click();
+  await T(page, `trend-row-change-${p.id}`).click();
+  await toReason(page, '87');
+  // "Something" is on one line
+  const lines = await T(page, 'reason-option-other').evaluate((el) => {
+    const node = document.createTreeWalker(el.querySelector('.radio-text')!, NodeFilter.SHOW_TEXT).nextNode() as Text;
+    const range = document.createRange(); range.setStart(node, 0); range.setEnd(node, node.data.indexOf(' '));
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+  expect(lines, '"Something" is not split').toBe(1);
+  await T(page, 'reason-option-read_wrong').click();
+  await db().exec(`update public.lab_values set value_original = '91', value_normalised = 91, version = version + 1 where id = '${p.id}'`);
+  await T(page, 'reason-save').click();
+  await expect(T(page, 'reason-conflict')).toBeInViewport({ ratio: 0.9 });
+  await T(page, 'correct-field').fill('');
+  await T(page, 'correct-next').click();
+  await expect(T(page, 'correct-field-error')).toBeVisible();
+  await expect(T(page, 'correct-field-error'), 'the new error is inside the window').toBeInViewport({ ratio: 1, timeout: 1000 });
+});

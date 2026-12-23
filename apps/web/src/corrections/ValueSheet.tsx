@@ -208,17 +208,40 @@ export function ValueSheet(p: ValueSheetProps) {
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => { if (d?.open) d.close(); }; }, []);
   // a new step starts at its title, or at what is wrong; after "Save" what happened is on the screen, and the title is not jumped to
   const wasSaving = useRef(false);
+  // the words that were brought on screen: the report picture may arrive afterwards and push them down, so they are placed again until the person does something
+  const placed = useRef<HTMLElement | null>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const place = useCallback((m: HTMLElement | null) => {
+    const d = ref.current;
+    placed.current = m;
+    if (d && m) m.scrollIntoView({ block: m.offsetHeight < d.clientHeight ? 'center' : 'start' });
+  }, []);
+  const release = () => { placed.current = null; };
+  useEffect(() => {
+    if (!content.current || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => { if (placed.current?.isConnected) place(placed.current); });
+    watch.observe(content.current);
+    return () => watch.disconnect();
+  }, [place]);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (state.saving) { wasSaving.current = true; return; }
     const afterSave = wasSaving.current;
     wasSaving.current = false;
-    const show = () => { const m = d.querySelector<HTMLElement>('[data-sheet-message]'); m?.scrollIntoView({ block: m.offsetHeight < d.clientHeight ? 'center' : 'start' }); return m; };
+    placed.current = null;
+    const first = () => d.querySelector<HTMLElement>('[data-sheet-message]');
     const bad = d.querySelector<HTMLElement>('[aria-invalid="true"]') ?? (state.reasonIssue ? d.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') : null);
-    if (bad) { bad.focus(); show(); return; }
+    if (bad) {
+      bad.focus();
+      // what is wrong with this field, not the words of an earlier save that are still shown above it
+      const own = bad.getAttribute('aria-describedby')?.split(' ').map((id) => document.getElementById(id)).find((e) => e?.hasAttribute('data-sheet-message'));
+      place(own ?? d.querySelector<HTMLElement>('[data-testid="reason-error"]') ?? first());
+      return;
+    }
     if (afterSave && (state.problem || state.done)) {
-      const m = show();
+      const m = first();
+      place(m);
       if (state.step !== 'why' || !d.contains(document.activeElement)) m?.focus({ preventScroll: true });
       return;
     }
@@ -240,7 +263,9 @@ export function ValueSheet(p: ValueSheetProps) {
   const props = v ? { state, store, value: v, online: p.online, calm: p.calm, personName: p.personName } : null;
   const picture = v && pictures ? <Picture pictures={pictures} value={v} calm={p.calm} whole={whole} onWhole={showWhole} takeReturn={takeReturn} /> : null;
   return (
-    <dialog ref={ref} className="value-sheet" data-testid="value-sheet" aria-labelledby="value-sheet-title" onCancel={(e) => { e.preventDefault(); goBack(); }}>
+    <dialog ref={ref} className="value-sheet" data-testid="value-sheet" aria-labelledby="value-sheet-title" onCancel={(e) => { e.preventDefault(); goBack(); }}
+      onPointerDownCapture={release} onWheelCapture={release} onTouchStartCapture={release} onKeyDownCapture={release}>
+      <div ref={content}>
       {whole ? <><h2 id="value-sheet-title" className="visually-hidden">{v ? testOf(v) : ''}</h2>{picture}</> : (
         <>
           <button type="button" className="btn btn-text btn-back" data-testid="value-back" aria-disabled={state.saving || undefined} onClick={() => { if (!state.saving) goBack(); }}>{t('common.back')}</button>
@@ -261,6 +286,7 @@ export function ValueSheet(p: ValueSheetProps) {
           <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
         </>
       )}
+      </div>
     </dialog>
   );
 }
