@@ -74,11 +74,20 @@ PATCH stays refused. A `pending` value is still tied to its report and goes with
 - **One reading: hidden, not removed.** The row becomes `rejected` (allowed from `pending`, `auto_accepted` and `confirmed`, through `delete_reading` only; a reason for the last two). Charts, counts and old apps already leave
   `rejected` out, so no read changes. The history entry tells a deletion apart from "wrong reading" at review. 
 - **Restoring a reading:** `restore_reading` puts the value back within 30 days. Status, value, unit and marker come from the latest `delete_reading` entry, never from the client; `source_deleted` follows the report's
-  present state. After 30 days, or with no usable entry (erased, or rejected before this migration): `restore_expired`. Same permissions as deleting (team lead). The design (section 0.4) instead lets a Caregiver or
-  Member restore only values of reports they added: to be settled before the build. It shares `reason_needed_on_restore` with reports.
+  present state. After 30 days, or with no usable entry (erased, or rejected before this migration): `restore_expired`.
+  **Who** (PRD matrix, the same rule as restoring a report): the Owner anything; a Caregiver or Member only a value whose report they added, and a Member only on their own profile; a Viewer nothing. Deleting
+  does not give restoring, and Undo is only a restore, so someone who may delete but not restore is answered `not_allowed` and the app draws no Undo. It shares `reason_needed_on_restore` with reports.
+- **Who added the report, after it is purged.** While the report exists: `documents.uploaded_by`. `purge_document` copies it to a new column `lab_values.report_added_by` (an account id and nothing else, FK to
+  `accounts` on delete set null) on every row it keeps. Only that function writes it: a trigger forces it null on a client's insert, and clients get no update grant. Unknown (account deleted, or a report purged
+  before this migration): only the Owner may restore.
+- pgTAP, allowed and refused, per role, with the report present and purged: restore by the Owner; a Caregiver and a Member on a value from their own report and from someone else's (a Caregiver deletes such a
+  value and is then refused the restore); a Member on another person's profile; a Viewer; an unknown adder.
 - **A report: the existing trash, plus a reason**, through `delete_report`. Restore writes an entry. By default restoring needs no reason (setting above).
 - **Readings of a deleted report stay in the charts**, labelled "source deleted" (OD-038, REQ-032 unchanged).
-- **One change to `purge_document`:** it deletes `rejected` rows today. It must keep a value that was in a chart and was deleted less than 30 days ago (as `source_deleted`), or the restore promised for it fails.
+- **A change to `purge_document`:** it deletes `rejected` rows today. It must keep a value that was in a chart and was deleted less than 30 days ago (as `source_deleted`), or the restore promised for it fails.
+- **That value then has its own purge.** The daily purge job also calls a service-role function that removes `rejected` rows whose report is gone once 30 days have passed since their `delete_reading` entry
+  (the history entries stay). Deleted values of a report that still exists are left as today until the report's purge. pgTAP for both orders: value deleted first and the report purged inside the value's 30
+  days (kept, restorable, then removed by the value purge); report purged first and the value deleted afterwards (same end). A value whose 30 days ended before the report's purge goes with the report.
 - **Purge after 30 days:** the history stays while the profile exists, including entries about values the purge removes (compliance confirmed; the privacy text will say so).
 - **Accepted values of a report that is trashed and then purged get no entry of their own.** The triggers set `source_deleted` and clear the page: that is the system, not a person's change. The person's act is
   the one `delete_report` entry with its reason (and `restore_report` if undone); the purge writes its `activity_log` line as today.
@@ -120,4 +129,3 @@ Size: well under 1 KB a row; no concern for the 0.5 GB limit.
 
 ## Open
 - Owner: does restoring a deleted report or value need a reason? Built as no; one setting changes it. If it becomes yes, the design's "Undo never asks" needs its own server path.
-- Team lead: who may restore a value (see 4).
