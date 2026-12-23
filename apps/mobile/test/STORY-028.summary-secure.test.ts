@@ -29,7 +29,7 @@ describe('STORY-028 S5-B8 the summary on Android is secure and keeps nothing', (
     expect(offenders(/\bconsole\s*\.|\bdebugger\b|from\s+['"](@sentry[^'"]*|posthog[^'"]*|mixpanel[^'"]*|amplitude[^'"]*|expo-firebase[^'"]*|@react-native-firebase[^'"]*)['"]/)).toEqual([]);
   });
   it('STORY-028 no hard-coded English of the contract in a screen (every sentence comes from the catalogue)', () => {
-    expect(offenders(/['"`>](Out of range|Latest results|First result|None out of range|No High or Low results to show\.|Loading results\.\.\.|Needs a connection|No reports yet)['"`<]/)).toEqual([]);
+    expect(offenders(/['"`>](Out of range|Latest results|First result|None out of range|No High or Low in the latest results\.|Loading results\.\.\.|Needs a connection|No reports yet)['"`<]/)).toEqual([]);
   });
   it('STORY-028 HomeScreen.tsx draws the slot bare, once, and imports nothing from the summary folder', () => {
     const home = readFileSync(fileURLToPath(new URL('../src/HomeScreen.tsx', import.meta.url)), 'utf8');
