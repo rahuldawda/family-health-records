@@ -67,6 +67,7 @@ export function ReportValues(p: ReportValuesProps) {
   };
   if (wide) {
     return (
+      <div className="report-value-wrap">
       <table className="report-value-table" data-testid="report-values" aria-labelledby="report-values-title">
         <thead>
           <tr><th scope="col">{t('reports.values.test')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th><td /></tr>
@@ -77,6 +78,7 @@ export function ReportValues(p: ReportValuesProps) {
           ); })}
         </tbody>
       </table>
+      </div>
     );
   }
   return (
