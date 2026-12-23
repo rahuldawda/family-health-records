@@ -10,6 +10,7 @@ import { withErrorBoundary } from '../_shared/errors.ts';
 const STATUS: Record<string, number> = {
   invite_unusable: 400,
   consent_missing: 400,
+  consent_outdated: 409,   // the app shows an older privacy or family text: update it (STORY-110 AC7)
   invite_used: 409,
   already_member: 409,
   owner_exists: 409,

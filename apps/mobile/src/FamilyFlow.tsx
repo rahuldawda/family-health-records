@@ -30,11 +30,13 @@ import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
 import { QrCode } from './QrCode.tsx';
 import { roleNameKey } from '@fhr/ui';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
+import { PersonNotAddedScreen } from './PersonNotAddedScreen.tsx';
+import { NewVersionButton, NoticeBack } from './update/GetNewVersion.tsx';
 
 type Draft = { full_name: string; date_of_birth: string; relationship: Relationship };
 type Step =
   | { k: 'list' } | { k: 'roles'; sheet?: string } | { k: 'transfer' } | { k: 'invite' } | { k: 'inviteReady'; link: string; expiresOn: string } | { k: 'invites' } | { k: 'leave' } | { k: 'requests' }
-  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'activity' } | { k: 'person'; id: string };
+  | { k: 'add'; draft?: Draft } | { k: 'agree'; draft: Draft } | { k: 'child'; draft: Draft } | { k: 'undo'; kind: 'adult' | 'child'; id: string; name: string } | { k: 'activity' } | { k: 'person'; id: string } | { k: 'outdated'; name: string };
 
 export interface FamilyFlowProps {
   api: FamilyApi;
@@ -83,7 +85,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [recorded, setRecorded] = useState<ReadonlySet<string>>(new Set());
   const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
   const [wd, setWd] = useState<{ of: string; preview: WithdrawalPreview | null; status: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' } | null>(null);
-  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already'; id: string } | null>(null);
+  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already' | 'old_text'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [changeUnsure, setChangeUnsure] = useState(false); // a change got no answer and could not be read back: it may not be saved
   const [linkLost, setLinkLost] = useState(false); // the invite was asked for and the answer, with its link, never came
@@ -159,6 +161,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const back = useCallback(() => {
     if (appr.id || appr.declined) { dispatch({ t: 'cancel' }); return; }
     if (undoNotice) { void load(); go({ k: 'person', id: undoNotice.id }); return; }
+    if (step.k === 'outdated') { toList(); return; }
     if (step.k === 'list' || step.k === 'activity' || (step.k === 'leave' && p.start === 'leave')) { p.onExit(); return; }
     if ((step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) && reading) { setReading(false); return; }
     if (step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
@@ -212,6 +215,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const stillHere = page.ask();
     setBusy('working');
     const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
+    if (!r.ok && r.code === 'consent_outdated') { if (stillHere()) go({ k: 'outdated', name: d.full_name }); return; }
     const o = await outcome(r, added(f, d.full_name));
     if (!stillHere()) { if (r.ok) void load(); return; }
     if (o === 'done') toList(); else setBusy(o === 'failed' ? 'failed' : 'idle');
@@ -223,10 +227,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
     // A late answer fills only the screen that asked for it: same person, still open and still waiting for the dates.
     void withToken((tk) => api.previewWithdrawal(tk, id)).then((r) => setWd((s) => (s?.of !== id || s.preview !== null ? s : r.ok ? { of: id, preview: r.preview, status: 'ready' } : { of: id, preview: null, status: isDenied(r) ? 'not_allowed' : 'error' })));
   };
-  const undo = async (id: string, undoMethod: 'oral' | 'signed_form' | 'button') => {
+  const undo = async (id: string, kind: 'adult' | 'child', undoMethod: 'oral' | 'signed_form' | 'button') => {
     const stillHere = page.ask();
     setBusy('working');
-    const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true }));
+    const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true, textVersion: kind === 'child' ? CONSENT_VERSIONS.parental : CONSENT_VERSIONS.managed_adult }));
     if (u.ok) { noteUndone(api, f.accountId, id); if (stillHere()) toPerson(id); else void load(); return; }
     if (u.code === 'offline') {
       const o = await outcome(u, (now) => (now.fresh ? !now.withdrawn.some((w) => w.profileId === id) : null));
@@ -240,6 +244,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
   };
 
+  if (step.k === 'outdated') return <PersonNotAddedScreen name={step.name} isOwner={isOwner} online={online} onBack={toList} />;
   if (step.k === 'add') {
     return (
       <AddPersonScreen
@@ -247,6 +252,16 @@ export function FamilyFlow(p: FamilyFlowProps) {
         onBack={toList}
         onContinue={(d) => go(consentKindForNewProfile(d.date_of_birth, todayInIndia(new Date())) === 'parental' ? { k: 'child', draft: d } : { k: 'agree', draft: d })}
       />
+    );
+  }
+  // The server takes only the current text: this app is older, so it says so (design contract STORY-110, 4). "Download the new version" needs STORY-089, so it is not drawn yet.
+  if (undoNotice?.reason === 'old_text' && step.k === 'undo') {
+    return (
+      <Screen footer={<NoticeBack testID="undo-notice-back" label={t('common.back')} onPress={() => toPerson(undoNotice.id)} />}>
+        <Title testID="update-needed-title">{t('consent.update.title')}</Title>
+        <Body live testID="undo-notice">{t('family.withdraw.undoLeft')}</Body>
+        <NewVersionButton online={online} />
+      </Screen>
     );
   }
   if (undoNotice && step.k === 'undo') {
@@ -264,7 +279,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         name={step.k === 'undo' ? step.name : step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} capacityTicked={ticks.capacity} agreedTicked={ticks.agreed} method={method} notSaved={leftWithout}
         showText={reading} onRead={() => setReading(true)} onCloseText={() => setReading(false)} onCapacity={(on) => setTicks({ ...ticks, capacity: on })} onAgreed={(on) => setTicks({ ...ticks, agreed: on })}
         onMethod={setMethod} undo={undoId !== null}
-        onSave={() => { if (!method) return; if (step.k === 'undo') void undo(step.id, method); else void create(step.draft, { textVersion: CONSENT_VERSIONS.managed_adult, method }); }}
+        onSave={() => { if (!method) return; if (step.k === 'undo') void undo(step.id, 'adult', method); else void create(step.draft, { textVersion: CONSENT_VERSIONS.managed_adult, method }); }}
         onBack={back} onOk={undoId !== null ? () => toPerson(undoId) : toList}
       />
     );
@@ -276,7 +291,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         childName={step.k === 'undo' ? step.name : step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
         onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
         undo={undoId !== null}
-        onAgree={() => { if (step.k === 'undo') void undo(step.id, 'button'); else void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' }); }}
+        onAgree={() => { if (step.k === 'undo') void undo(step.id, 'child', 'button'); else void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' }); }}
         onCancel={() => { if (undoId !== null) setNotParent(true); else if (ticks.parent) toList(); else setNotParent(true); }} onOk={undoId !== null ? () => toPerson(undoId) : toList}
       />
     );

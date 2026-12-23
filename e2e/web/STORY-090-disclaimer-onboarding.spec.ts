@@ -155,7 +155,8 @@ test('STORY-090 signing out removes the queued item, and nothing is recorded for
   await expect(page.getByTestId('home-title')).toBeVisible();
   expect(await queued(page)).not.toBeNull();
   await context.setOffline(false);
-  await page.getByTestId('signout-button').click().catch(async () => { await openSettings(page); await page.getByTestId('signout-button').click(); });
+  await openSettings(page);
+  await page.getByTestId('signout-button').click();
   await expect(page.getByTestId('signin-google')).toBeVisible();
   expect(await queued(page)).toBeNull();
 });

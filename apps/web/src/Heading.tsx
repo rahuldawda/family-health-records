@@ -1,6 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+/** A screen that opens in place (the address stays, so the router scrolls nothing) starts at its top. `stay`: a row or a name is about to take the focus, and has to be in view. */
+export function useTopOfPage(screen: unknown, stay = false): void {
+  useEffect(() => { if (!stay) globalThis.scrollTo?.(0, 0); }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /** The page h1. It takes focus when the screen appears, so a screen reader announces the title first, and it sets the tab title (title + app name). */
 export function PageTitle({ children, testId, className, data, docTitle }: { children: ReactNode; /** The tab title instead of the heading's own words (a screen whose heading names health data: the title stays generic, browser history keeps it). */ docTitle?: string; testId?: string; className?: string; /** Extra data attributes of the h1 (data-<name>), for a screen whose tests read one. */ data?: Record<string, string> }) {
   const { t } = useTranslation();

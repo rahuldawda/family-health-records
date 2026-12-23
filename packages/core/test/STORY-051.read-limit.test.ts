@@ -11,8 +11,8 @@ import { createSessionManager } from '../src/session.ts';
 import { createChartApi } from '../src/insights/chart-api.ts';
 import { createDocumentInfoApi } from '../src/insights/document-info.ts';
 
-/** Endpoints called by POST that change nothing (sign-download and sign-export also write an activity entry: asking again adds one more). */
-const POST_READS = ['get-about-you', 'list-invites', 'list-withdrawn-profiles', 'withdraw-consent-preview', 'invite-preview', 'sign-download', 'sign-export', 'chart_values', 'trends_counts', 'my_deletion_status', 'my_offline_emergency_cards', 'find_duplicate_documents'];
+/** Endpoints called by POST that change nothing (sign-download and sign-export also write an activity entry: asking again adds one more). STORY-110 added my_consent_state, a read. */
+const POST_READS = ['get-about-you', 'my_consent_state', 'list-invites', 'list-withdrawn-profiles', 'withdraw-consent-preview', 'invite-preview', 'sign-download', 'sign-export', 'chart_values', 'trends_counts', 'my_deletion_status', 'my_offline_emergency_cards', 'find_duplicate_documents'];
 
 const SRC = new URL('../src/', import.meta.url);
 const sources = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => ({ name: f, text: readFileSync(new URL(f, SRC), 'utf8') }));

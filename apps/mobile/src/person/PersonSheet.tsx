@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 import { radius, space, size } from '@fhr/ui';
 import { Group, useColors } from '../kit.tsx';
+import { usePersonButtonHeight } from './button-height.ts';
 
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
@@ -130,11 +131,12 @@ export function PersonSheet(p: PersonSheetProps) {
 export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anchor }: { name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void; calm?: boolean; anchor?: Ref<ComponentRef<typeof Pressable>> }) {
   const { t } = useTranslation();
   const c = useColors();
+  const minHeight = usePersonButtonHeight(calm);
   const label = everyone ? t('person.showingEveryone') : isYou ? t('person.showingYou', { name: name }) : t('person.showing', { name: name });
   return (
     <Pressable
       ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen}
-      style={{ minHeight: size.targetMain, justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderWidth: 1, borderColor: c.primary }}
+      style={{ minHeight, justifyContent: 'center', paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: 24, borderWidth: 1, borderColor: c.primary }}
     >
       <Text style={{ color: c.primary, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, fontWeight: '500' }}>{label}</Text>
     </Pressable>

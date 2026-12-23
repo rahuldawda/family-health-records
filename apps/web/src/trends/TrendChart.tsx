@@ -252,7 +252,7 @@ export function TrendChart(p: TrendChartProps) {
                   {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s }))).map(({ pt, s }) => (
                     <tr key={pt.id} data-testid={`trend-row-${pt.id}`} aria-label={sentenceOf(pt.id)}>
                       <td data-label={t('trends.table.date')}>{dayMonthYear(pt.date)}</td>
-                      <td data-label={t('trends.table.value')}>
+                      <td className="trend-valuecell" data-label={t('trends.table.value')}>
                         {many ? <span className="note">{wholeUnits(p.names[s.markerCode] ?? s.markerCode)} </span> : null}
                         {isSigned(pt) ? (
                           <span className="trend-signed">
@@ -269,7 +269,7 @@ export function TrendChart(p: TrendChartProps) {
                       <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
                         <td className="trend-source" data-label={t('trends.table.source')}>
-                          {pt.sourceDeleted ? null : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                          {pt.sourceDeleted ? null : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
                         </td>
                       ) : null}
                     </tr>

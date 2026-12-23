@@ -9,6 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { fn, idToken, signIn } from '../support/flow.ts';
 import { randomToken } from '../support/seed.ts';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
+import { openSettingsByMore, tabToSettingsByMore } from './support/settings.ts';
 import { WHO, addManagedAdult, beginSignIn, expectNoHorizontalOverflow, seedFamily, signInAs, tabTo, VIEWPORTS, must, type Family, type Role } from './support/family.ts';
 
 let fam: Family;
@@ -39,7 +40,7 @@ async function requestDeletionApi(role: Role) {
   if (r.status !== 200) throw new Error(`request-account-deletion answered ${r.status}`);
 }
 async function openPrivacy(page: Page) {
-  await page.getByTestId('settings-open').click();
+  await openSettingsByMore(page);
   await page.getByTestId('settings-your-privacy').click();
   await expect(page.getByTestId('consent-agreed')).toBeVisible();
 }
@@ -152,6 +153,7 @@ test.describe('STORY-088 signing in again with a request under way (AC12, Q6)', 
     await expect(page.getByTestId('pending-signout')).toHaveText('Sign out');
     await expect(page.getByTestId('home-title')).toHaveCount(0);
     await expect(page.getByTestId('settings-open')).toHaveCount(0);
+    await expect(page.getByTestId('nav-more')).toHaveCount(0);
     expect(await page.locator('main').innerText()).not.toContain(WHO.owner.name);
     // Sign out returns to the sign-in screen and the request stays
     await page.getByTestId('pending-signout').click();
@@ -300,8 +302,7 @@ test.describe('STORY-088 axe, reflow and keyboard', () => {
     test.skip(browserName !== 'chromium', 'keyboard-only run is chromium only (Safari and Firefox tab differently by platform setting)');
     fam = await seedFamily(db(), ['caregiver']);
     await signInAs(page, 'caregiver');
-    await tabTo(page, 'settings-open');
-    await page.keyboard.press('Enter');
+    await tabToSettingsByMore(page);
     await tabTo(page, 'settings-your-privacy');
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('consent-agreed')).toBeVisible();

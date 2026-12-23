@@ -260,6 +260,8 @@ export const size = {
   /** Minimum touch target. */
   target: 48,
   targetCalm: 64,
+  /** A row in a list on the Calm Family pages (design contract STORY-110 3c). */
+  rowCalm: 80,
   /** Main button and input height in Standard mode, which includes every screen shown before a look is chosen (OD-023, tokens.md 6). */
   targetMain: 56,
   /** Minimum supported screen width. */

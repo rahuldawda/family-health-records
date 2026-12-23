@@ -26,12 +26,12 @@ describe('STORY-080 STORY-001 the room kept for the pinned button', () => {
   it('STORY-080 a nonsense scale or inset is read as 1 and 0', () => {
     expect(fabReserve(Number.NaN)).toBe(fabReserve(1));
   });
-  it('STORY-080 Home draws Sign out in the scroll area and the button after it when the person may add, and no button otherwise (the margin itself is `fabReserve`, pinned above)', async () => {
+  it('STORY-080 STORY-120 AC2 the pinned button is drawn after the scroll content when the person may add, and no button otherwise (the margin itself is `fabReserve`, pinned above)', async () => {
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
-    const html = (canAdd: boolean) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><HomeScreen onSignOut={() => {}} addReport={canAdd ? { canAdd, onOpen: () => {} } : undefined} /></I18nextProvider>);
+    const html = (canAdd: boolean) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><HomeScreen addReport={canAdd ? { canAdd, onOpen: () => {} } : undefined} /></I18nextProvider>);
     const withButton = html(true); const without = html(false);
-    expect(withButton).toContain('signout-button'); expect(withButton).toContain('add-report');
-    expect(withButton.indexOf('signout-button')).toBeLessThan(withButton.indexOf('add-report')); // the button is drawn after the scroll content
+    expect(withButton).toContain('home-pages'); expect(withButton).toContain('add-report');
+    expect(withButton.indexOf('home-pages')).toBeLessThan(withButton.indexOf('add-report'));
     expect(without).not.toContain('add-report');
   });
 });

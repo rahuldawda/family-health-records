@@ -16,6 +16,7 @@ export function RoleSheet({ name, current, onPick, onClose, onRemove, online = t
       <div className="dialog-card" role="dialog" aria-modal="true" aria-labelledby="role-sheet-title" ref={first}>
         <h2 id="role-sheet-title" data-testid="role-sheet-title">{t('family.roles.sheetTitle', { name })}</h2>
         <RadioRows
+          arrowsOnlyFocus // a role applies at once: an arrow key must never change anyone's rights
           label={t('family.roles.sheetTitle', { name })}
           rows={ROLES.map((r) => ({ id: r, testId: `role-option-${r}`, checked: r === current, children: <><strong>{t(roleNameKey[r])}</strong><span className="radio-meaning">{t(roleMeaningKey[r])}</span></> }))}
           onPick={(id) => onPick(id as ChangeableRole)}

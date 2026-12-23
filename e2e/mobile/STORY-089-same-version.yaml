@@ -19,6 +19,11 @@ tags:
     visible:
       id: "home-title|calm-tab-home"
     timeout: 30000
+# STORY-120: the one line of Home is there until its results are drawn
+- extendedWaitUntil:
+    notVisible:
+      id: home-results-loading
+    timeout: 30000
 - extendedWaitUntil:
     notVisible:
       id: summary-loading

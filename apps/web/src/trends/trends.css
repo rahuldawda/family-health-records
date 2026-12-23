@@ -171,4 +171,6 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-note > span { min-width: 0; overflow-wrap: anywhere; }
 /* in the wide table the value stays on the line of the test's name, with "Not on the chart" under both; stacked, the two are one piece of the row */
 .trend-table-wrap--cards .trend-signed { display: inline-block; }
+/* as a table, the test's name and its value are one line: a box too narrow for that makes card rows (useTableFit) */
+.trend-table-wrap:not(.trend-table-wrap--cards) .trend-valuecell { white-space: nowrap; }
 .trend-nochart-note { display: block; }

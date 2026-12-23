@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { SummaryRegion } from '../summary/SummaryRegion.tsx';
+import { summaryMayWait } from '@fhr/core';
 import { useSummary } from '../summary/SummaryProvider.tsx';
+import { useSteady } from './steady.ts';
 import { setWaitingPanel, useCardShowsCount } from '../review/card-shown.ts';
 
 /** S5-B8 (STORY-028): the Home slot for the values summary, "Out of range" then "Latest results". With no provider mounted, or no person yet, it draws nothing (the S5-0b seam). `look` is Calm Home's. */
@@ -9,7 +11,7 @@ export function SummarySlot({ look = 'standard' }: { look?: 'standard' | 'calm' 
 }
 
 function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
-  const s = useSummary();
+  const s = useSteady(useSummary(), summaryMayWait);
   // Calm keeps the provider across its tabs: each time Home comes back the values are read again (a no-op before the first read)
   const refresh = s?.refresh;
   useEffect(() => { refresh?.(); }, [refresh]);

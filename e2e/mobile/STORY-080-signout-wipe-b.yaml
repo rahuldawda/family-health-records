@@ -31,6 +31,7 @@ tags:
     visible:
       id: home-title
     timeout: 20000
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: signout-button

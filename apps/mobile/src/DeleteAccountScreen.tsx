@@ -91,7 +91,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
   }
   return (
     <Screen>
-      <Title>{t('del.title')}</Title>
+      <Title focus>{t('del.title')}</Title>
       <Body>{t('del.body')}</Body>
       <Body>{t('del.b1')}</Body>
       <Body>{t('del.b2')}</Body>

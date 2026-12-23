@@ -7,6 +7,7 @@ import { fn, idToken, signIn } from '../../support/flow.ts';
 import { randomToken, type Db } from '../../support/seed.ts';
 import { sendSetup } from '../../support/setup-retry.ts';
 import { WHO, addManagedAdult, must, seedFamily, type Family, type Role } from './family.ts';
+import { openSettingsByMore } from './settings.ts';
 
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 
@@ -81,7 +82,7 @@ export async function seedExportWorld(db: Db): Promise<ExportWorld> {
 
 /** Settings, then "Your privacy" (CN-5): the screen that holds the export rows. Standard layout (the seeded family has chosen it). */
 export async function openPrivacy(page: Page): Promise<void> {
-  await page.getByTestId('settings-open').click();
+  await openSettingsByMore(page);
   await page.getByTestId('settings-your-privacy').click();
   await expect(page.getByTestId('consent-agreed')).toBeVisible();
 }

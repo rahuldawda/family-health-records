@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Banner, Body, Button, Chip, Group, NavRow, Screen, Title, useColors, BackButton } from './kit.tsx';
+import { Banner, Body, Button, Chip, Group, NavRow, Screen, Title, useColors, useScale, BackButton } from './kit.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
@@ -28,6 +28,7 @@ export interface FamilyScreenProps {
 export function FamilyScreen(p: FamilyScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
+  const sc = useScale();
   const online = p.online ?? true;
   const people = [...p.people.filter((x) => x.isYou), ...p.people.filter((x) => !x.isYou)];
   const owner = p.role === 'owner';
@@ -50,8 +51,8 @@ export function FamilyScreen(p: FamilyScreenProps) {
           const approve = owner && x.waiting === true;
           return (
             <NavRow key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}>
-              <Text style={{ color: c.onSurface, fontSize: 18, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
-              <Text style={{ color: c.onSurfaceVariant, fontSize: 16 }}>{t('family.list.age', { age: x.age })}</Text>
+              <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : 18, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
+              <Text style={{ color: c.onSurfaceVariant, fontSize: sc.calm ? sc.small.fontSize : 16 }}>{t('family.list.age', { age: x.age })}</Text>
               <Chip>{x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>
               {x.withdrawn ? <Chip testID={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip> : null}
               {x.waiting ? <Chip testID={`family-waiting-${x.id}`}>{t('family.list.waiting')}</Chip> : null}
