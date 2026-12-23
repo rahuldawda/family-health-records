@@ -12,3 +12,4 @@ export type { ReviewDeps, ReviewState, ReviewStore, ReviewView, SnackKind } from
 export { mayAnswerFor } from './types.ts';
 export type { AnswerKind, ReviewDoc, ReviewValue, Role, ValueStatus } from './types.ts';
 export { default as REVIEW_CONFIG } from './review-config.json' with { type: 'json' };
+export * from './done.ts';

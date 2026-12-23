@@ -30,7 +30,8 @@
     },
     "done": {
       "title": "All done.",
-      "line": "Your checked values are on your charts.",
+      "lineSome": "Checked values show in Trends if they have a date and the app can put them on a chart.",
+      "none": "No values to check.",
       "trends": "See Trends",
       "close": "Done",
       "matches": "Marked as matching.",

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { ReviewState, ReviewStore } from '@fhr/core';
+import { doneKind, type ReviewState, type ReviewStore } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { Snack } from './Notices.tsx';
@@ -33,6 +33,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const checkedAny = q.counts.checked > 0 || s.answered > 0;
   const done = s.status === 'ready' && q.counts.waiting === 0;
   const skipped = s.skipped.length;
+  const kind = done ? doneKind(s) : null;
   const body = (
     <>
       <Title testID="review-title" focus>{t('review.title')}</Title>
@@ -40,10 +41,11 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
       {s.status === 'error' ? <><Banner error testID="review-error">{t('common.loadFailed')}</Banner><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></> : null}
       {s.status === 'offline' ? <View testID="review-offline"><Body>{t('review.offline')}</Body><Body muted>{t('review.offlineLine')}</Body><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></View> : null}
       {s.status === 'ready' && s.lastFailed ? <Banner error testID="review-last-failed">{t('review.lastFailed')}</Banner> : null}
+      {done && p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
       {done ? (
         <View testID="review-done" accessibilityLiveRegion="polite">
-          <Text style={[sc.heading, { color: c.onSurface }]}><Text importantForAccessibility="no" accessibilityElementsHidden>{CHECK} </Text>{t('review.done.title')}</Text>
-          <Body>{t('review.done.line')}</Body>
+          <Text style={[sc.heading, { color: c.onSurface }]}>{kind === 'none' ? t('review.done.none') : <><Text importantForAccessibility="no" accessibilityElementsHidden>{CHECK} </Text>{t('review.done.title')}</>}</Text>
+          {kind === 'some' ? <Body>{t('review.done.lineSome')}</Body> : null}
           <Button kind="primary" testID="review-see-trends" label={t('review.done.trends')} onPress={p.onSeeTrends} />
           <Button kind="outlined" testID="review-done-close" label={t('review.done.close')} onPress={p.onDone} />
         </View>

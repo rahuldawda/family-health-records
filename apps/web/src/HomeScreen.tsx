@@ -1,9 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FamilyApi, PersonChoiceController } from '@fhr/core';
 import { PersonBar, PersonLoadState } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { AddReportFab } from './home/AddReportFab.tsx';
+import { takeHomeTitleFocus } from './home/title-focus.ts';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { ShowDoctorSlot } from './home/ShowDoctorSlot.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
@@ -15,6 +16,8 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, upload,
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   const title = t('home.title');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (takeHomeTitleFocus()) heading.current?.focus(); }, []);
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -23,7 +26,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, upload,
       {/* The person button is outside <main>, as in Calm: a name is the person's own data, not a catalogue string (STORY-093 en-XA reads <main>). */}
       {choice ? <header className="home-bar" data-loaded-people={pc?.status === 'ready' ? 'true' : undefined}><PersonBar choice={choice} tab="home" online={online} /></header> : null}
     <main className="home">
-      <h1 className="home-title" data-testid="home-title" tabIndex={-1}>{title}</h1>
+      <h1 ref={heading} className="home-title" data-testid="home-title" tabIndex={-1}>{title}</h1>
       <p className="home-tagline">{t('home.tagline')}</p>
       {choice && pc?.status === 'error' ? <PersonLoadState choice={choice} online={online} /> : null}
       <ShowDoctorSlot />

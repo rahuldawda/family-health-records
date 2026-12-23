@@ -4,6 +4,7 @@
 import { accountIdFromToken } from '../account-id.ts';
 import config from './review-config.json' with { type: 'json' };
 import { afterRecheck, answerPatch, outcomeOf, validateChange, type AnswerBody, type ServerAnswer } from './answer.ts';
+import type { CheckedCounts } from './done.ts';
 import { createAnswerHold, type FlushReason } from './held-answer.ts';
 import { buildQueue, isUnreadable, progressOf, skip as skipId, withSkipped, type Progress, type Queue } from './queue.ts';
 import type { ReviewApi } from './api.ts';
@@ -18,6 +19,8 @@ export interface ReviewState {
   status: 'idle' | 'loading' | 'ready' | 'error' | 'offline';
   personId: string | null;
   queue: Queue;
+  /** This person's loaded values of live reports that are confirmed or rejected (`queue.counts.checked` covers only reports with values still waiting). */
+  checked: CheckedCounts;
   /** This visit's order: the skipped values last. */
   visit: ReviewValue[];
   skipped: string[];
@@ -55,7 +58,7 @@ export interface ReviewDeps {
 }
 
 const EMPTY_QUEUE: Queue = { reports: [], items: [], counts: { waiting: 0, checked: 0, reports: 0, unreadable: 0 } };
-const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, focus: 'title', answered: 0, docDates: {} });
+const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMPTY_QUEUE, checked: { confirmed: 0, rejected: 0 }, visit: [], skipped: [], view: 'list', currentId: null, progress: null, rest: null, snackbar: null, saving: false, problem: null, lastFailed: false, focusSeq: 0, focus: 'title', answered: 0, docDates: {} });
 
 interface Held { accountId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
 
@@ -64,6 +67,9 @@ export function createReview(deps: ReviewDeps) {
   let values: ReviewValue[] = [];
   let docs: ReviewDoc[] = [];
   let me: string | null = null;
+  /** Every value id read for the person in this visit, whatever its status now. */
+  let seen = new Set<string>();
+  let seenFor: string | null = null;
   let ticket = 0;
   let lastAttempt: (() => Promise<boolean>) | null = null;
   const listeners = new Set<() => void>();
@@ -79,7 +85,9 @@ export function createReview(deps: ReviewDeps) {
     const skipped = (p.skipped ?? state.skipped).filter((id) => queue.items.some((v) => v.id === id));
     const visit = withSkipped(queue.items, skipped);
     const currentId = p.currentId !== undefined ? p.currentId : state.currentId;
-    return { ...p, queue, skipped, visit, progress: currentId ? progressOf(queue, currentId) : null };
+    const live = new Set(docs.map((d) => d.id));
+    const count = (status: ReviewValue['status']): number => values.filter((v) => v.status === status && (v.documentId === null || live.has(v.documentId))).length;
+    return { ...p, queue, checked: { confirmed: count('confirmed'), rejected: count('rejected') }, skipped, visit, progress: currentId ? progressOf(queue, currentId) : null };
   }
   const apply = (p: Partial<ReviewState>): void => set(derive(p));
   const setStatus = (id: string, status: ReviewValue['status']): void => { values = values.map((v) => (v.id === id ? { ...v, status } : v)); };
@@ -134,6 +142,8 @@ export function createReview(deps: ReviewDeps) {
     if (mine !== ticket) return;
     if (!r.ok) { code(REVIEW_LOAD_FAILED_CODE); set({ status: r.code === 'offline' ? 'offline' : 'error' }); return; }
     values = r.values; docs = r.docs;
+    if (seenFor !== personId) { seen = new Set(); seenFor = personId; }
+    for (const v of values) seen.add(v.id);
     apply({ status: 'ready', view: 'list', currentId: null, docDates: Object.fromEntries(r.docs.map((d) => [d.id, d.docDate])) });
   }
   const retry = (): Promise<void> => (state.personId ? load(state.personId) : Promise.resolve());
@@ -152,6 +162,9 @@ export function createReview(deps: ReviewDeps) {
   const openUnreadable = (): void => openValue(state.visit.find((v) => isUnreadable(v)));
   /** Opens one value by id (the web address), if it waits. */
   const openById = (id: string): boolean => { const v = state.visit.find((x) => x.id === id); if (v) openValue(v); return !!v; };
+
+  /** Whether a value id is this person's: read for them now or earlier in this visit, waiting or not. */
+  const knows = (id: string): boolean => seenFor === state.personId && seen.has(id);
 
   function advance(doneDoc: string | null): void {
     const fresh = state.visit.filter((v) => !state.skipped.includes(v.id));
@@ -264,13 +277,13 @@ export function createReview(deps: ReviewDeps) {
     hold.drop();
   }
   /** The session ended (401, idle sign-out, another account): nothing held is sent. */
-  function endSession(): void { hold.drop(); ticket++; values = []; docs = []; me = null; state = initial(); emit(); }
-  const clear = (): void => { void hold.flush('leave'); ticket++; values = []; docs = []; state = initial(); emit(); };
+  function endSession(): void { hold.drop(); ticket++; values = []; docs = []; me = null; seen = new Set(); seenFor = null; state = initial(); emit(); }
+  const clear = (): void => { void hold.flush('leave'); ticket++; values = []; docs = []; seen = new Set(); seenFor = null; state = initial(); emit(); };
 
   return {
     state: (): ReviewState => state,
     subscribe(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; },
-    load, retry, start, openSkipped, openUnreadable, openById, carryOn, back, answer, undo, skip: skipCurrent, change, retrySave, gone,
+    load, retry, start, openSkipped, openUnreadable, openById, knows, carryOn, back, answer, undo, skip: skipCurrent, change, retrySave, gone,
     leave, background, signOut, endSession, clear, pauseSnackbar: () => hold.pause(), resumeSnackbar: () => hold.resume(),
     held: (): boolean => hold.pending() !== null,
     dismissLastFailed: (): void => set({ lastFailed: false }),

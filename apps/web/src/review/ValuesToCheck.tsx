@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ReviewState, ReviewStore } from '@fhr/core';
+import { doneKind, type ReviewState, type ReviewStore } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
 import { useWidth } from '../trends/useSize.ts';
 import { CheckCircle } from './parts.tsx';
@@ -27,6 +27,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const checkedAny = q.counts.checked > 0 || s.answered > 0;
   const done = s.status === 'ready' && q.counts.waiting === 0;
   const skipped = s.skipped.length;
+  const kind = done ? doneKind(s) : null;
   const start = p.canAnswer ? <button type="button" className="btn btn-primary review-start" data-testid="review-start" onClick={() => p.store.start()}>{checkedAny ? t('review.carryOn') : t('review.start')}</button>
     : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
   return (
@@ -37,10 +38,11 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
       {s.status === 'error' ? <div role="alert" data-testid="review-error"><p>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}
       {s.status === 'offline' ? <div role="status" data-testid="review-offline"><p>{t('review.offline')}</p><p>{t('review.offlineLine')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}
       {s.status === 'ready' && s.lastFailed ? <p role="status" className="banner banner-error" data-testid="review-last-failed">{t('review.lastFailed')}</p> : null}
+      {done && p.personName ? <p className="note" data-testid="review-person">{t('review.person', { name: p.personName })}</p> : null}
       {done ? (
         <div role="status" className="review-done" data-testid="review-done">
-          <p className="review-done-title"><CheckCircle /> <strong>{t('review.done.title')}</strong></p>
-          <p>{t('review.done.line')}</p>
+          <p className="review-done-title">{kind === 'none' ? <strong>{t('review.done.none')}</strong> : <><CheckCircle /> <strong>{t('review.done.title')}</strong></>}</p>
+          {kind === 'some' ? <p>{t('review.done.lineSome')}</p> : null}
           <button type="button" className="btn btn-primary" data-testid="review-see-trends" onClick={p.onSeeTrends}>{t('review.done.trends')}</button>
           <button type="button" className="btn btn-outlined" data-testid="review-done-close" onClick={p.onDone}>{t('review.done.close')}</button>
         </div>

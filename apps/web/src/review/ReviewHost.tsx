@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { choosablePeople, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
 import { navigate, reviewValueIdOf } from '../router.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { askHomeTitleFocus } from '../home/title-focus.ts';
 import { mayAnswer, reviewTarget, useReviewAccess } from './access.ts';
 import { CheckValue } from './CheckValue.tsx';
 import { createPictures } from './pictures.ts';
@@ -80,17 +81,21 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
     if (returned && personId && (state.status === 'error' || state.status === 'offline')) void store.retry();
   }, [p.online, personId, state.status, store]);
 
+  // An address naming a value that is not this person's (another's, unknown or not readable: all the same) goes to Home, without a word and without asking whose it is.
+  const foreign = !!addressId && state.status === 'ready' && state.personId === personId && !store.knows(addressId);
+  useEffect(() => { if (!foreign) return; if (p.look === 'standard') askHomeTitleFocus(); navigate('/', true); }, [foreign, p.look]);
+
   // an address with a value id opens that value once the queue is read (a Viewer's direct route too)
   const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (state.status !== 'ready') return;
+    if (state.status !== 'ready' || foreign) return;
     if (addressId && opened.current !== addressId) { opened.current = addressId; if (state.currentId !== addressId) store.openById(addressId); return; } // the address follows the screen: a value already open is not opened again (that would clear what it says)
     if (!addressId && target.documentId && opened.current !== `doc:${target.documentId}`) { opened.current = `doc:${target.documentId}`; store.start(target.documentId); }
-  }, [state.status, addressId, store, target.documentId, state.currentId]);
+  }, [state.status, addressId, store, target.documentId, state.currentId, foreign]);
 
   // keep the address in step with the screen: ids only; stepping into a value is a new history entry, moving between values replaces it
   useEffect(() => {
-    if (state.status !== 'ready') return;
+    if (state.status !== 'ready' || foreign) return;
     const onValue = (state.view === 'check' || state.view === 'unreadable') && state.currentId;
     const want = onValue ? `${LIST}/${state.currentId}` : LIST;
     if (location.pathname === want) return;
@@ -108,7 +113,7 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const canAnswer = person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);
   const back = useCallback(() => { if (history.length > 1 && addressId) history.back(); else void store.back(); }, [addressId, store]);
 
-  if (!personId || state.status === 'idle') return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
+  if (!personId || state.status === 'idle' || foreign) return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
   if (state.view === 'rest' && state.rest) return <ReportChecked state={state} store={store} footer={p.footer} />;
   if ((state.view === 'check' || state.view === 'unreadable') && current) {
     const common = { state, store, pictures, value: current, docDate: current.documentId ? state.docDates[current.documentId] ?? null : null, personName, forName, canAnswer, online: p.online, wide, calm, footer: p.footer, onBack: back };
