@@ -83,7 +83,7 @@ describe('STORY-114 what a Save or Next says is on screen (design review, sectio
   });
   it('STORY-114 "Choose a reason." and the field error after Next are scrolled to as well', async () => {
     await draw(); await press('value-correct'); server.scrolls = []; await press('correct-next'); await wait();
-    expect(server.scrolls.at(-1)).toBe(400 - 96); // the field above its error stays in view
+    expect(server.scrolls.at(-1)).toBe(400); // the field with its label, above its error
     await type('correct-field', '124'); await press('correct-next'); server.scrolls = []; await press('reason-save'); await wait();
     expect(server.scrolls.at(-1)).toBe(400);
   });

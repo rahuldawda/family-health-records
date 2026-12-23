@@ -58,6 +58,8 @@ export async function renderSettled(root: ReactElement): Promise<(Node | string)
   return tree;
 }
 export const resetRender = (): void => { cells.clear(); ctx.clear(); effects.length = 0; };
+/** Forgets every component under `name`, as React does when it takes them off the screen: their effects run again when they are next drawn. */
+export const unmount = (name: string): void => { for (const k of [...cells.keys()]) if (k.includes(`/${name}`)) cells.delete(k); };
 export function byTestId(nodes: (Node | string)[], id: string): Node | null {
   for (const n of nodes) { if (typeof n === 'string') continue; if (n.props['data-testid'] === id || n.props.testID === id) return n; const f = byTestId(n.children, id); if (f) return f; }
   return null;
