@@ -10,6 +10,10 @@ describe('STORY-074 a unit with spaces does not soften a strict limit', () => {
     expect(judge('11000', range, 'cells/cu mm')).toBe('high');
     expect(judge('10999', range, 'cells/cu mm')).toBe('in_range');
   });
+  // the dictionary's "/cumm" and "million/cumm" as reports print them, spaced
+  it.each([['/ cu mm', 'less than 11000 / cu mm'], ['/ cu mm', 'Less than 11000/cu mm'], ['million/cu mm', 'below 11000 million/cu mm'], ['/cu mm', 'up to 11000 /cu mm'], ['mm in 1st hour', 'below 11000 mm in 1st hour']])('STORY-074 unit "%s", range "%s": 11000 is judged by the words', (unit, range) => {
+    expect(judge('11000', range, unit, 'high')).toBe(range.startsWith('up to') ? 'in_range' : 'high');
+  });
   it('STORY-074 a lower limit, and the unit matched whatever its spacing and case', () => {
     expect(judge('11000', 'Above 11000 Cells/Cu MM', 'cells/cu mm', 'low')).toBe('low');
     expect(judge('11000', 'More than 11000 cells/cumm', 'cells/cu mm', 'low')).toBe('low');

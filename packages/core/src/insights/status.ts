@@ -62,7 +62,8 @@ function limitText(refText: string | null | undefined, unit: string | null | und
   const text = oneLine(refText);
   const own = typeof unit === 'string' ? squash(unit) : '';
   if (own === '' || text.length > 80) return text;
-  for (let at = text.indexOf(' '); at >= 0; at = text.indexOf(' ', at + 1)) if (squash(text.slice(at + 1)) === own) return text.slice(0, at);
+  // the unit follows a space, or stands against the number ("11000/cu mm")
+  for (let at = 1; at < text.length; at++) if (/[\d ]/.test(text[at - 1]!) && squash(text.slice(at)) === own) return text.slice(0, at).trimEnd();
   return text;
 }
 // the whole text is one limit: "< 100", "<= 5 mg/dL", "Up to 40", "below 40 mg/dL". Anything else (a two-sided range, other words) does not say there is no other limit
