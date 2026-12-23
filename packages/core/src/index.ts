@@ -1,3 +1,4 @@
+export * from './update.ts'; // STORY-089
 export { markerDictionary, getMarker, markerCodes } from './markers/index.ts';
 export type { MarkerEntry, MarkerDictionary } from './markers/index.ts';
 export { BACKGROUND_LOCK_MS, DOCTOR_IDLE_MS, createAppLock } from './app-lock.ts';
@@ -73,4 +74,3 @@ export { offlineLog } from './offline-log.ts';
 
 export { DISCLAIMER_QUEUE_KEY, agreedOnDate, createDisclaimerAck, flushQueued, needsDisclaimerStep, parseQueued, queueAck } from './disclaimer-ack.ts';
 export type { AckRows, AckSendResult, DisclaimerAck, DisclaimerAckPorts, QueuedAck, StepCheck } from './disclaimer-ack.ts';
-export * from './update.ts';
