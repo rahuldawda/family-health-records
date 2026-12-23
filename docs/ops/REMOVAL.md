@@ -225,126 +225,170 @@ Don't work around these as the database owner; ask the team lead.
 
 ## Rehearsal record
 
-23 Dec 2026, local stack, made-up data from the pgTAP fixtures plus a few extra values, MinIO standing in for R2 and B2. The SQL
-blocks above were run as written through `psql -U postgres` (what the SQL Editor connects as), with made-up ids put in: first six
-runs that must change nothing (wrong person, wrong count, a placeholder left in), then the real ones, then A a second time.
+23 Dec 2026, local stack (database, Auth, REST, Edge Functions, MinIO standing in for R2), made-up data: one owner, one managed
+adult `..c2` (`..c1` is the wrong person), reports `..d1` to `..d3`, values `..e1` to `..e6`, each changed once by the owner so
+that it has a history entry. The SQL blocks of A, B, C, the history count and step 5 were run as written through
+`psql -U postgres` (what the SQL Editor connects as), with made-up ids put in: first the history counts and four runs that must
+change nothing, then the real ones, the purge and the checks. Ids are shortened to `..xx`.
 
 ```
-supabase start --workdir <local workdir> -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,mailpit,supavisor
-bash scripts/ci/minio.sh start --functions-env <file> --test-env <file>
-bash scripts/ci/serve-functions.sh
-```
-
-Ids are shortened to `..xxx`.
-
-```
-$ step find_report R=..0d1
-id                  | status | storage_provider |              object_key              |              profile_id              |             uploaded_by              |          created_at           | page_count | deleted_at
---------------------------------------+--------+------------------+--------------------------------------+--------------------------------------+--------------------------------------+-------------------------------+------------+------------
- ..0d1 | ready  | r2               | 4ace5da0-f927-4928-9e40-1f1b83a6e657 | ..0c3 | ..0a3 | 2026-12-23 17:04:54.854575+00 |            |
+seed exit 0
+file stored
+file stored
+file stored
+$ step history_count V=..e1,..e2 R=..d1
+ count 
+-------
+     2
 (1 row)
-$ step find_values R=..0d1
-id                  |              profile_id              | page_no | from_top | from_left | verification_status | source_deleted
---------------------------------------+--------------------------------------+---------+----------+-----------+---------------------+----------------
- ..0e1 | ..0c3 |       1 |    0.200 |     0.100 | confirmed           | f
- ..f12 | ..0c3 |       1 |    0.400 |     0.100 | confirmed           | f
- ..f11 | ..0c3 |       1 |    0.400 |     0.100 | confirmed           | f
- ..f13 | ..0c3 |       1 |          |           | pending             | f
-(4 rows)
-state start: d1 live, d2 live, d5 live | rejected values: 0
-$ step C V=..f11 P=..0c4
+
+$ step history_count V=..e3 R=(left out)
+ count 
+-------
+     1
+(1 row)
+
+$ step B R=..d1 P=..c1 N=2 data_request
 BEGIN
 SET
 ERROR:  nothing changed: check the ids
-$ step C V=<VALUE ID> P=..0c3
-BEGIN
-SET
-ERROR:  invalid input syntax for type uuid: "<VALUE ID>"
-$ step B R=..0d2 P=..0c4 N=2
-BEGIN
-SET
-ERROR:  nothing changed: check the ids
-$ step B R=..0d2 P=..0c3 N=1
+$ step B R=..d1 P=..c2 N=1 data_request
 BEGIN
 SET
 ERROR:  nothing changed: another number of values
-$ step A R=..0d1 P=..0c4
+$ step C V=..e3 P=..c1 wrong_person
 BEGIN
 SET
-ERROR:  nothing changed: check the ids
-$ step A R=<REPORT ID> P=..0c3
+ERROR:  not_found
+$ step C V=..e3 P=..c2 no_such_code
 BEGIN
 SET
-ERROR:  invalid input syntax for type uuid: "<REPORT ID>"
-state after six wrong runs: d1 live, d2 live, d5 live | rejected values: 0
-$ step C V=..f11 P=..0c3
-BEGIN
-SET
-DO
-COMMIT
-$ step B R=..0d2 P=..0c3 N=2
-BEGIN
-SET
-DO
-COMMIT
-$ step A R=..0d1 P=..0c3
+ERROR:  bad_request
+$ step history_count V=..e1,..e2 R=..d1
+ count 
+-------
+     2
+(1 row)
+
+$ step B R=..d1 P=..c2 N=2 data_request
 BEGIN
 SET
 DO
 COMMIT
-$ step A R=..0d5 P=..0c4
+$ step C V=..e3 P=..c2 wrong_person
+BEGIN
+SET
+ emptied 
+---------
+       1
+(1 row)
+
+COMMIT
+$ step A R=..d3 P=..c2 data_request
 BEGIN
 SET
 DO
 COMMIT
-$ step A R=..0d1 P=..0c3
-BEGIN
-SET
-ERROR:  nothing changed: check the ids
+$ step history_count V=..e1,..e2 R=..d1
+ count 
+-------
+     0
+(1 row)
+
+$ step history_count V=..e3 R=(left out)
+ count 
+-------
+     0
+(1 row)
+
+$ step history_count V=..e4 R=(left out)
+ count 
+-------
+     1
+(1 row)
+
+$ step history_count V=..e6 R=(left out)
+ count 
+-------
+     0
+(1 row)
+
+$ step history_count V=..e5 R=(left out)
+ count 
+-------
+     1
+(1 row)
+
 $ node ops/purge.ts
 ok
-$ step check R=..0d1 V=..0e1,..f11,..f12,..f13
-report | pages
+exit 0
+$ step check R=..d1 V=..e1,..e2
+ report | pages 
 --------+-------
       0 |     0
 (1 row)
 
-                  id                  | verification_status | source_deleted | report_gone
---------------------------------------+---------------------+----------------+-------------
- ..0e1 | confirmed           | t              | t
- ..f12 | confirmed           | t              | t
-(2 rows)
-$ step check R=..0d2 V=..0e2,..f21
-report | pages
---------+-------
-      0 |     0
-(1 row)
-
- id | verification_status | source_deleted | report_gone
+ id | verification_status | source_deleted | report_gone 
 ----+---------------------+----------------+-------------
 (0 rows)
-$ step check R=..0d5 V=..0e5
-report | pages
+
+$ step check R=..d3 V=..e5,..e6
+ report | pages 
 --------+-------
       0 |     0
 (1 row)
 
-                  id                  | verification_status | source_deleted | report_gone
+                  id                  | verification_status | source_deleted | report_gone 
 --------------------------------------+---------------------+----------------+-------------
- ..0e5 | confirmed           | t              | t
+ ..e5 | confirmed           | t              | t
 (1 row)
-file d1 r2: HEAD 404
-file d2 r2: HEAD 404
-file d5 b2: HEAD 404
-$ step C on a value whose report is already purged, then what is left in the row
-$ step C V=..0e5 P=..0c4
+
+$ step check R=..d2 V=..e3,..e4
+ report | pages 
+--------+-------
+      1 |     1
+(1 row)
+
+                  id                  | verification_status | source_deleted | report_gone 
+--------------------------------------+---------------------+----------------+-------------
+ ..e3 | rejected            | f              | f
+ ..e4 | confirmed           | f              | f
+(2 rows)
+
+$ step C V=..e5 P=..c2 wrong_person
 BEGIN
 SET
-DO
+ emptied 
+---------
+       1
+(1 row)
+
 COMMIT
-rejected|t|t
+$ step C V=..e6 P=..c2 wrong_person
+BEGIN
+SET
+ emptied 
+---------
+       0
+(1 row)
+
+COMMIT
+$ step history_count V=..e5,..e6 R=(left out)
+ count 
+-------
+     0
+(1 row)
+
+file d1 gone
+file d2 still present
+file d3 gone
 ```
 
+Read it as follows: B emptied and removed both values of `..d1`; C emptied `..e3` and left the report `..d2` and its file (the
+count for `..e4`, another value of that report, was not touched); A removed `..d3`, erased the history of the set-aside value
+`..e6` and kept `..e5`; C on `..e5` after its report was purged erased what was left (`emptied 1`), and on `..e6`, whose row the
+purge had deleted, `emptied 0`.
+
 **Not rehearsed:** the hosted SQL Editor and whether it allows `set local role service_role` and `do` blocks; the Run workflow
-button (the same script, `node ops/purge.ts`, was run); real R2 and Backblaze (MinIO here keeps no old versions); doing a removal
-again after a restore. The last line shows that the row left by C holds no value, unit, marker, position, date or text.
+button (the same script, `node ops/purge.ts`, was run); real R2 and Backblaze; a report stored in Backblaze; doing a removal
+again after a restore.
