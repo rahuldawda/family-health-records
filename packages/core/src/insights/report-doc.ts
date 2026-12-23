@@ -48,6 +48,6 @@ export function parseReportDoc(x: unknown): ReportDoc | null {
 export function parseValueRow(x: unknown): ValueRow | null {
   if (!isRecord(x) || typeof x.document_id !== 'string' || typeof x.verification_status !== 'string') return null;
   const value = num(x.value_normalised);
-  const drawable = canDraw({ marker_code: text(x.marker_code), value_normalised: value, unit_normalised: text(x.unit_normalised), taken_on: text(x.taken_on) });
+  const drawable = canDraw({ marker_code: text(x.marker_code), value_normalised: value, unit_normalised: text(x.unit_normalised) });
   return { documentId: x.document_id, status: x.verification_status, flag: typeof x.flag === 'string' ? x.flag : null, value, refLow: num(x.ref_low), refHigh: num(x.ref_high), drawable };
 }

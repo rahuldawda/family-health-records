@@ -84,9 +84,12 @@ function bandOf(r: ChartRow, low: number | null, high: number | null): Point['ba
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
-/** Whether a value has what a chart needs: the test (marker), its number, its unit and a date. The one check the chart and the words about it share (design contract S5-A12 rule 8). */
-export function canDraw(r: Pick<ChartRow, 'marker_code' | 'value_normalised' | 'unit_normalised' | 'taken_on'>): boolean {
-  return !!r.marker_code && finite(r.value_normalised) && !!r.unit_normalised && !!r.taken_on && DATE.test(r.taken_on);
+/**
+ * Whether the app knows what a chart needs of a value itself: the test (marker), its number and its unit. The one check the chart and the words about it share (design contract S5-A12
+ * rule 8). The chart also needs a date; the words take that from the report's date, which `taken_on` follows.
+ */
+export function canDraw(r: Pick<ChartRow, 'marker_code' | 'value_normalised' | 'unit_normalised'>): boolean {
+  return !!r.marker_code && finite(r.value_normalised) && !!r.unit_normalised;
 }
 
 /**
@@ -98,7 +101,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
   const byMarker = new Map<string, Point[]>();
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
-    if (!canDraw(r)) continue;
+    if (!canDraw(r) || !r.taken_on || !DATE.test(r.taken_on)) continue;
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
     const printed = r.value_original !== null && isPlainNumber(r.value_original.trim()) ? Number(r.value_original) : null;
