@@ -3,13 +3,15 @@
 // the only change words are "Up", "Down", "Same as on" and "First result".
 import status from '../../../i18n/locales/en/status.json' with { type: 'json' };
 import summary from '../../../i18n/locales/en/summary.json' with { type: 'json' };
+import trends from '../../../i18n/locales/en/trends.json' with { type: 'json' };
+import { spokenSigned, type PointWords } from './point-text.ts';
 import words from './summary-unit-words.json' with { type: 'json' };
 import type { SummaryCard } from './summary.ts';
 
 export type Translate = (key: string, vars?: Record<string, string | number>) => string;
 export interface TextEnv { t: Translate; formatDate: (isoDate: string) => string }
 
-const catalogue = { ...summary, ...status } as unknown as Record<string, unknown>;
+const catalogue = { ...summary, ...status, ...trends } as unknown as Record<string, unknown>;
 const lookup = (key: string): string | undefined => {
   let cur: unknown = catalogue;
   for (const part of key.split('.')) cur = typeof cur === 'object' && cur !== null ? (cur as Record<string, unknown>)[part] : undefined;
@@ -50,8 +52,10 @@ export function changeSentence(card: Pick<SummaryCard, 'change'>, env: TextEnv =
 }
 
 /** "Report range 150 to 199 mg/dL", "Report range under 200 mg/dL", "Report range above 40 mg/dL", with ", converted from the printed ..." when the value was converted. Null when no range is printed. */
-export function rangeLine(card: Pick<SummaryCard, 'low' | 'high' | 'unit' | 'printedRange'>, env: TextEnv = englishEnv): string | null {
+export function rangeLine(card: Pick<SummaryCard, 'low' | 'high' | 'unit' | 'printedRange' | 'rangeText'>, env: TextEnv = englishEnv): string | null {
   const { t } = env;
+  // range words with no stored bound (a signed result only): as printed
+  if (card.rangeText) return t('trends.details.range', { range: card.rangeText });
   const line = (low: number | null, high: number | null, unit: string, printed: boolean): string | null => {
     if (low !== null && high !== null) return printed ? t('summary.printedRange', { low: num(low), high: num(high), unit }) : t('summary.reportRange', { low: num(low), high: num(high), unit });
     if (high !== null) return printed ? t('summary.printedUnder', { high: num(high), unit }) : t('summary.reportRangeUnder', { high: num(high), unit });
@@ -64,19 +68,45 @@ export function rangeLine(card: Pick<SummaryCard, 'low' | 'high' | 'unit' | 'pri
   return shown;
 }
 
-const statusWord = (s: SummaryCard['status'], t: Translate): string => (s === 'high' ? t('status.high') : s === 'low' ? t('status.low') : s === 'in_range' ? t('status.inRange') : t('status.noRange'));
+const statusWord = (s: SummaryCard['status'], t: Translate): string =>
+  (s === 'high' ? t('status.high') : s === 'low' ? t('status.low') : s === 'in_range' ? t('status.inRange') : s === 'unclear' ? t('status.unclear') : t('status.noRange'));
+
+type SignWords = Pick<PointWords, 'under' | 'over' | 'orUnder' | 'orOver'>;
+const signWords = (t: Translate): SignWords => ({
+  under: t('trends.words.under'), over: t('trends.words.over'),
+  orUnder: (value) => t('trends.words.orUnder', { value }), orOver: (value) => t('trends.words.orOver', { value }),
+});
+/** A card's value for a screen reader: a sign is said in words. */
+const spokenValue = (v: { valueText: string; unit: string; signed?: true }, t: Translate): string =>
+  (v.signed ? spokenSigned(v.valueText, signWords(t), unitInWords(v.unit)) : `${v.valueText} ${unitInWords(v.unit)}`);
 
 /** The one accessible name of a card: "<test> <value> <unit in words>, <status word>, report range <low> to <high>, <date>, <change sentence>", plus ", unverified" and ", source deleted". */
+export function newerSentence(card: Pick<SummaryCard, 'newer'>, env: TextEnv = englishEnv): string | null {
+  const n = card.newer;
+  if (!n) return null;
+  return env.t('summary.newerResult', { result: [n.valueText, n.unit].filter((x) => x !== '').join(' '), date: env.formatDate(n.date), status: statusWord(n.status, env.t) });
+}
+
+/** The newer-result sentence for a screen reader, when its value holds a sign. */
+export function newerSpoken(card: Pick<SummaryCard, 'newer'>, env: TextEnv = englishEnv): string | null {
+  const n = card.newer;
+  if (!n?.signed) return null;
+  return env.t('summary.newerResult', { result: spokenValue(n, env.t), date: env.formatDate(n.date), status: statusWord(n.status, env.t) });
+}
+
 export function cardLabel(card: SummaryCard, env: TextEnv = englishEnv): string {
   const { t } = env;
-  const parts: string[] = [`${card.name} ${card.valueText} ${unitInWords(card.unit)}`, statusWord(card.status, t)];
+  const parts: string[] = [`${card.name} ${spokenValue(card, t)}`, statusWord(card.status, t)];
   if (card.low !== null && card.high !== null) parts.push(t('summary.labelRange', { low: num(card.low), high: num(card.high) }));
   else if (card.high !== null) parts.push(t('summary.labelUnder', { high: num(card.high) }));
   else if (card.low !== null) parts.push(t('summary.labelAbove', { low: num(card.low) }));
+  else if (card.rangeText) parts.push(`${t('trends.words.reportRange')} ${card.rangeText}`);
   parts.push(env.formatDate(card.date));
   const change = changeSentence(card, env);
   if (change) parts.push(change);
   if (card.unverified) parts.push(t('summary.labelUnverified'));
   if (card.sourceDeleted) parts.push(t('summary.labelSourceDeleted'));
+  // the newer result comes last: "unverified" and "source deleted" are about the value shown
+  if (card.newer) parts.push(t('summary.labelNewer', { result: spokenValue(card.newer, t), date: env.formatDate(card.newer.date), status: statusWord(card.newer.status, t) }));
   return parts.join(', ');
 }

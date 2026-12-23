@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { cardLabel, changeSentence, newerSentence, rangeLine, unitInWords, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { summaryWords } from '@fhr/ui';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -29,12 +29,14 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
   const range = rangeLine(card, env);
   const change = changeSentence(card, env);
   const label = cardLabel(card, env);
+  const newer = newerSentence(card, env);
   // a link or button is named by its visible text first (WCAG 2.5.3 Label in Name), then the context a listener needs: units in words, "unverified", "source deleted"
-  const statusWord = card.status === 'high' ? t('status.high') : card.status === 'low' ? t('status.low') : card.status === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const statusWord = card.status === 'high' ? t('status.high') : card.status === 'low' ? t('status.low') : card.status === 'in_range' ? t('status.inRange') : card.status === 'unclear' ? t('status.unclear') : t('status.noRange');
   const visible = [card.name, card.valueText, card.unit, card.reportedText !== null ? t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' }) : '', statusWord, card.unverified ? t('status.unverified') : '', card.sourceDeleted ? t('status.sourceDeleted') : '',
     card.status !== 'no_range' && range !== null ? range : '', env.formatDate(card.date), change ?? ''].filter((x) => x !== '').join(' ');
   // the name is the visible text plus only what is not visible: the unit in words, then "unverified" and "source deleted" (the card is read once, not twice)
-  const nameOfControl = [visible, unitInWords(card.unit), card.unverified ? env.t('summary.labelUnverified') : '', card.sourceDeleted ? env.t('summary.labelSourceDeleted') : ''].filter((x) => x !== '').join(', ');
+  // with a sign in it, or a newer result beside it, the name is core's card sentence: it says the sign in words
+  const nameOfControl = card.signed || card.newer ? label : [visible, unitInWords(card.unit), card.unverified ? env.t('summary.labelUnverified') : '', card.sourceDeleted ? env.t('summary.labelSourceDeleted') : ''].filter((x) => x !== '').join(', ');
   const inner = (
     <span className="summary-card__inner" aria-hidden="true">
       <span className="summary-name" data-testid={`summary-name-${k}`}>{wholeUnits(card.name)}</span>{SP}
@@ -56,6 +58,7 @@ export const SummaryCardView = forwardRef<HTMLElement, { card: Card; look: 'stan
           <span>{wholeUnits(change)}</span>
         </span>
       ) : null}
+      {newer !== null ? <>{SP}<span className="summary-body" data-testid={`summary-newer-${k}`}>{wholeUnits(newer)}</span></> : null}
     </span>
   );
   const className = `summary-card summary-card--${look}`;

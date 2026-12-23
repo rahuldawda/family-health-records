@@ -16,7 +16,7 @@ function Glyph({ name, color, size, testID }: { name: string; color: string; siz
     parts = (<><View style={abs(11, 3, 2.5, 13, { backgroundColor: color })} /><View style={abs(6, 9, 12, 12, { borderBottomWidth: bw, borderRightWidth: bw, borderColor: color, transform: [{ rotate: '45deg' }] })} /></>);
   } else if (name === 'check_circle') {
     parts = (<><View style={abs(2, 2, 20, 20, { borderWidth: bw, borderColor: color, borderRadius: n(10) })} /><View style={abs(8, 6.5, 6, 10, { borderBottomWidth: bw, borderRightWidth: bw, borderColor: color, transform: [{ rotate: '45deg' }] })} /></>);
-  } else if (name === 'help') {
+  } else if (name === 'help' || name === 'help_outline') {
     parts = (<><View style={abs(2, 2, 20, 20, { borderWidth: bw, borderColor: color, borderRadius: n(10) })} /><View style={abs(9, 6, 6, 6, { borderWidth: bw, borderColor: color, borderRadius: n(3) })} /><View style={abs(11, 14, 2.5, 3, { backgroundColor: color })} /><View style={abs(11, 18, 2.5, 2.5, { backgroundColor: color, borderRadius: n(1.5) })} /></>);
   } else if (name === 'link_off') {
     parts = (<><View style={abs(2, 8, 9, 8, { borderWidth: bw, borderColor: color, borderRadius: n(4) })} /><View style={abs(13, 8, 9, 8, { borderWidth: bw, borderColor: color, borderRadius: n(4) })} /><View style={abs(1, 11, 22, 2.5, { backgroundColor: color, transform: [{ rotate: '-45deg' }] })} /></>);
@@ -31,7 +31,7 @@ const TEXT = { standard: type.body, calm: typeCalm.body, doctor: typeDoctor.labe
 const weight = (w: number) => String(w) as '400';
 
 export interface RangeStatusProps {
-  /** 'high' | 'low' | 'in_range' | 'no_range'. Any other value draws "No range on report" (never in range). */
+  /** 'high' | 'low' | 'in_range' | 'no_range' | 'unclear'. Any other value draws "No range on report" (never in range). */
   state: string;
   marker?: string; value?: string; unit?: string; low?: string | null; high?: string | null;
   label?: string;
@@ -47,7 +47,7 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
   // one literal t() call per sentence, so the key checker sees each key
   const sentence = (key: string, vars: Record<string, string>): string =>
     key === 'status.label.range' ? t('status.label.range', vars) : key === 'status.label.under' ? t('status.label.under', vars) : t('status.label.over', vars);
-  const word = spec.state === 'high' ? t('status.high') : spec.state === 'low' ? t('status.low') : spec.state === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const word = spec.state === 'high' ? t('status.high') : spec.state === 'low' ? t('status.low') : spec.state === 'in_range' ? t('status.inRange') : spec.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }, sentence) : undefined);
   const ts = TEXT[size];
   const fg = c[spec.colorRole];
