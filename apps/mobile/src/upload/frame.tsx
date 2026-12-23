@@ -17,11 +17,11 @@ function Inner({ footer, testID, scrollRef, children }: { footer?: ReactNode; te
   const side = { paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] };
   return (
     <View testID={testID} style={{ flex: 1, backgroundColor: c.surface }}>
-      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: Math.max(sc.buttonMin, size.targetMain) + space[4], ...side }}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: Math.max(sc.buttonMin, size.targetMain) + space[4], ...side }}>
         {children}
       </ScrollView>
       {footer ? (
-        <ScrollView style={[styles.footer, { backgroundColor: c.surface, borderTopColor: c.outlineVariant }]} contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={[styles.footer, { backgroundColor: c.surface, borderTopColor: c.outlineVariant }]} contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}>
           {footer}
         </ScrollView>
       ) : null}
