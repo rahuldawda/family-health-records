@@ -169,3 +169,31 @@ describe('STORY-108 unknown is never removed either', () => {
     expect(planRemoval(classifyPages(evidence, loose), loose).remove).toEqual([]);
   });
 });
+
+describe('STORY-108 L-a a picture is never missed in an annotation, a graphics state or an inline image', () => {
+  /** A page with one stamp annotation whose appearance is `appearance(m)`. */
+  const stamped = (appearance: (m: Made) => unknown) => report((m) => {
+    const ap = m.doc.context.register(appearance(m) as never);
+    const annot = m.doc.context.register(m.doc.context.obj({ Type: 'Annot', Subtype: 'Stamp', Rect: [0, 0, W, H], AP: { N: ap } }));
+    m.page.node.set(PDFName.of('Annots'), m.doc.context.obj([annot]));
+  });
+  const form = (m: Made, ops: string | Uint8Array, extra: Record<string, unknown> = {}) => m.doc.context.stream(typeof ops === 'string' ? latin(ops) : ops, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, W, H], ...extra } as never);
+  it('STORY-108 a compressed appearance that holds an inline image', async () => {
+    await held(await stamped((m) => form(m, deflateSync(Buffer.from(`q ${W} 0 0 ${H} 0 0 cm BI /W 1 /H 1 /CS /G /BPC 8 ID x EI Q`, 'latin1')), { Filter: 'FlateDecode' })));
+  });
+  it('STORY-108 an appearance painted with a picture pattern', async () => {
+    await held(await stamped((m) => {
+      const pattern = m.doc.context.register(m.doc.context.stream(latin(`q ${W} 0 0 ${H} 0 0 cm /X Do Q`), { PatternType: 1, PaintType: 1, TilingType: 1, BBox: [0, 0, W, H], XStep: W, YStep: H, Resources: { XObject: { X: m.imageRef } } } as never));
+      return form(m, `/Pattern cs /P0 scn 0 0 ${W} ${H} re f`, { Resources: { Pattern: { P0: pattern } } });
+    }));
+  });
+  it('STORY-108 a Type3 font set through a graphics state', async () => {
+    await held(await report((m) => {
+      const font = m.doc.context.register(m.doc.context.obj({ Type: 'Font', Subtype: 'Type3', FontBBox: [0, 0, 1, 1], FontMatrix: [1, 0, 0, 1, 0, 0], CharProcs: {}, Encoding: { Differences: [] }, FirstChar: 0, LastChar: 0, Widths: [1] }));
+      m.page.node.newExtGState('GSF', m.doc.context.register(m.doc.context.obj({ Type: 'ExtGState', Font: [font, 12] })));
+    }));
+  });
+  it('STORY-108 an inline image, whose bytes may hide what is painted next', async () => {
+    await held(await report((m) => content(m, `q 1 0 0 1 0 0 cm BI /W 4 /H 1 /CS /G /BPC 8 ID ${BINARY} EI Q`)));
+  });
+});
