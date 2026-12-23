@@ -1,4 +1,20 @@
-// S5-0b seam: the Home slot for the values summary. It draws nothing until the PR that owns it (docs/stories/SLICE5_6_PLAN.md, "Home"); that PR fills this file and nothing else on Home.
-export function SummarySlot(_props: Record<string, never> = {}): null {
-  return null;
+import { useEffect } from 'react';
+import { SummaryRegion } from '../summary/SummaryRegion.tsx';
+import { useSummary } from '../summary/SummaryProvider.tsx';
+import { useCardShowsCount } from '../review/card-shown.ts';
+
+/** S5-B8 (STORY-028): the Home slot for the values summary, "Out of range" then "Latest results". With no provider mounted, or no person yet, it draws nothing (the S5-0b seam). `look` is Calm Home's. */
+export function SummarySlot({ look = 'standard' }: { look?: 'standard' | 'calm' } = {}) {
+  return <SummaryHost look={look} />;
+}
+
+function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
+  const s = useSummary();
+  // Calm keeps the provider across its tabs: each time Home comes back the values are read again (a no-op before the first read)
+  const refresh = s?.refresh;
+  useEffect(() => { refresh?.(); }, [refresh]);
+  const cardShowsCount = useCardShowsCount(s?.personId ?? null);
+  if (!s || s.personId === null) return null;
+  const { personId, onOpenTrend } = s;
+  return <SummaryRegion key={personId} view={s.view} look={look} onRetry={s.retry} online={s.online} waiting={s.waiting} cardShowsCount={cardShowsCount} onOpenCard={onOpenTrend ? (code) => onOpenTrend(personId, code) : undefined} />;
 }

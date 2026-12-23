@@ -112,7 +112,7 @@ test('STORY-026 AC-8 "Show as list": the table has the same sentences, the colum
   await expect(chart(page)).toHaveCount(0);
   expect(await hasFocus(page, 'trend-table-1'), 'focus moves to the table').toBe(true);
   const head = (await table.locator('th').allInnerTexts()).map(words);
-  expect(head).toEqual(['Date', 'Value', 'Unit', 'Status', 'Report range', 'Source']);
+  expect(head, 'no deleted source in this list and no report page in v1: no empty "Source" column').toEqual(['Date', 'Value', 'Unit', 'Status', 'Report range']);
   const want = LDL();
   const rowIds = await table.locator('[data-testid^="trend-row-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!).filter((id) => !id.startsWith('trend-row-see-')));
   expect(rowIds, 'one row per point').toHaveLength(want.length);
@@ -123,8 +123,10 @@ test('STORY-026 AC-8 "Show as list": the table has the same sentences, the colum
     expect(t).toContain(dmy(p.date));
     if (p.unverified) expect(t.toLowerCase()).toContain('unverified');
     if (p.deleted) expect(t).toContain('Source deleted');
-    if (p.deleted) await expect(T(page, `trend-row-see-${p.id}`)).toHaveCount(0); else await expect(T(page, `trend-row-see-${p.id}`)).toBeVisible();
+    await expect(T(page, `trend-row-see-${p.id}`), 'no "See on report" in v1').toHaveCount(0);
   }
+  await expect(table.getByRole('button'), 'no button in the list leads nowhere').toHaveCount(0);
+  await expect(table.getByRole('link')).toHaveCount(0);
   const lastName = await T(page, `trend-row-${want.at(-1)!.id}`).innerText();
   expect(words(lastName)).toMatch(/High/);
   await toggle.click();
@@ -157,7 +159,9 @@ test('STORY-026 AC-4 two values on one day: the day is a stack, tapping it lists
   // each value shows where it came from: the two reports are told apart by their lab
   await expect(T(page, `trend-detail-lab-${same[0]!.id}`)).toContainText('Sample Path Labs');
   await expect(T(page, `trend-detail-lab-${same[1]!.id}`)).toContainText('Second Lab');
-  await expect(T(page, `trend-see-${same[0]!.id}`)).toBeVisible(); await expect(T(page, `trend-see-${same[1]!.id}`)).toBeVisible();
+  await expect(T(page, `trend-see-${same[0]!.id}`)).toHaveCount(0); await expect(T(page, `trend-see-${same[1]!.id}`)).toHaveCount(0);
+  await expect(T(page, 'trend-details').getByRole('button'), '"Close" is the only button of the details').toHaveText(['Close']);
+  await expect(T(page, 'trend-details').getByRole('link')).toHaveCount(0);
   await closeDetails(page);
 });
 
@@ -185,7 +189,7 @@ test('STORY-094 AC2 a value reported in mmol/L shows in mg/dL with "Reported as 
   await expect(T(page, 'trend-band-1')).toBeVisible();
 });
 
-test('STORY-026 AC-6 the details: unverified and no-range points carry their words and chips; "See on report" is the main action for a live source (web)', async ({ page }) => {
+test('STORY-026 AC-6 the details: unverified and no-range points carry their words and chips; v1 has no "See on report" and no button that leads nowhere (web)', async ({ page }) => {
   await signInAs(page, 'owner');
   await openTrends(page); await expectTabState(page, 'content');
   await openTest(page, 'HDL_C');
@@ -194,7 +198,8 @@ test('STORY-026 AC-6 the details: unverified and no-range points carry their wor
   await openDetails(page, unv.id);
   await expect(T(page, `trend-detail-unverified-${unv.id}`)).toHaveText(/Unverified/);
   await expect(T(page, `trend-detail-deleted-${unv.id}`)).toHaveCount(0);
-  await expect(T(page, `trend-see-${unv.id}`)).toBeVisible();
+  await expect(T(page, `trend-see-${unv.id}`)).toHaveCount(0);
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close']);
   await closeDetails(page);
   await openDetails(page, norange.id);
   await expect(T(page, `trend-detail-status-${norange.id}-word`)).toHaveText('No range on report');
@@ -420,7 +425,7 @@ test('STORY-026 AC-8 offline, a test that was not loaded shows "Needs a connecti
   await chartReady(page, 1);
 });
 
-test('STORY-026 AC-8 a Viewer sees the same tab and the same chart, with no "Check them" and no "Add a report", and "See on report" works for them (web)', async ({ page }) => {
+test('STORY-026 AC-8 a Viewer sees the same tab and the same chart, with no "Check them" and no "Add a report", and opens the point details like anyone (web)', async ({ page }) => {
   await signInAs(page, 'viewer');
   await openTrends(page);
   await expectTabState(page, 'empty'); // their own person has nothing: they see the same words as anyone
@@ -431,7 +436,9 @@ test('STORY-026 AC-8 a Viewer sees the same tab and the same chart, with no "Che
   await openTest(page, 'LDL_C');
   const p = LDL().find((x) => x.date.startsWith('2019'))!;
   await openDetails(page, p.id);
-  await expect(T(page, `trend-see-${p.id}`)).toBeVisible();
+  await expect(T(page, `trend-detail-value-${p.id}`)).toContainText(p.text);
+  await expect(T(page, `trend-see-${p.id}`)).toHaveCount(0);
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close']);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- TC-11 Calm

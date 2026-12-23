@@ -1,0 +1,307 @@
+# STORY-014 AC-1, 2, 3, 8 and the team lead's decisions of 22 Dec 2026 on Android (S5-A11, "Values to check"): the Home card, VR-1, the picture beside what was read, the held answer (Undo sends nothing, leaving and a kill), VR-3 with no range fields,
+# "Value changed." with no Undo, VR-4, and the O1 rule that only the doubtful values are listed. UNRUN (no emulator in the QA container, 22 Dec 2026). Runs in CI only (emulator and KVM).
+# Plan: docs/testing/s5/S5-A11.md. Ids and words: docs/design/contracts/S5-A11.md. Seed: `node e2e/support/seed-review.ts seed-review` (owner "Olive Owner": three reports with real stored files; pending, confirmed and, since O1, auto_accepted rows).
+# Env from the seed (nothing typed here): DOC_A_ID, LDL_ID, PENDING_COUNT, PENDING_LEFT_AFTER_ONE, SIZE_LINE, A_CHECKED_LINE, PROGRESS_LINE, PROGRESS_LINE_AFTER_ONE, START_WORDS. Stand-in identity: owner.
+# Lessons kept: waits are on state (extendedWaitUntil), never on time; on Home the card is scrolled to before it is tapped (the add button reserves the bottom of the screen); the hold is released by leaving (Back), by killing the app (the answer is lost, safely) or
+# by the next answer, never by waiting out the 8 seconds of the snackbar.
+appId: dev.fhr.app
+name: STORY-014 values to check
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+# Home: with 3 values accepted or confirmed beside the waiting ones (O1) the card shows the doubtful ones only
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-title
+- assertVisible:
+    id: review-card-title
+    text: "Values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
+- assertVisible:
+    id: review-card-count
+    text: "${PENDING_COUNT} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
+- tapOn:
+    id: review-card-check
+# VR-1: the sentence and each report's own count, from the seed; the accepted values are in none of them
+- extendedWaitUntil:
+    visible:
+      id: review-title
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: review-loading
+    timeout: 30000
+- assertVisible:
+    id: review-size
+    text: "${SIZE_LINE}"
+- assertVisible:
+    id: review-report-${DOC_A_ID}
+    text: ".*${A_CHECKED_LINE}.*"
+# the seed has one value a person already confirmed in report A, so VR-1 already says how many are checked and offers "Carry on checking"
+- assertVisible:
+    id: review-progress
+    text: "${PROGRESS_LINE}"
+- assertVisible:
+    id: review-start
+    text: "${START_WORDS}"
+- assertVisible:
+    id: review-unreadable
+- assertVisible:
+    id: disclaimer-footer
+# VR-2: what was read beside the picture of the row (STORY-014 AC-1)
+- tapOn:
+    id: review-start
+- extendedWaitUntil:
+    visible:
+      id: review-check-title
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+- assertVisible:
+    id: review-crop
+- assertVisible:
+    id: review-read-name
+    text: "LDL cholesterol"
+- assertVisible:
+    id: review-read-value
+    text: "142"
+- assertVisible:
+    id: review-read-unit
+    text: "mg/dL"
+- assertVisible:
+    id: review-read-range
+    text: "Report range 150 to 199 mg/dL"
+- assertVisible:
+    id: review-read-unverified
+- assertNotVisible:
+    id: review-ai
+- assertNotVisible:
+    id: review-open-page
+- assertVisible:
+    id: review-yes
+    text: "Yes, it matches"
+- assertVisible:
+    id: review-no
+    text: "No, change it"
+- assertVisible:
+    id: review-more
+    text: "More"
+# the hold: Yes shows the snackbar with Undo and sends nothing; Undo brings the same value back with its earlier progress
+- copyTextFrom:
+    id: review-check-progress
+- tapOn:
+    id: review-yes
+- extendedWaitUntil:
+    visible:
+      id: review-snackbar
+    timeout: 15000
+- assertVisible:
+    id: review-snackbar
+    text: ".*Marked as matching.*"
+- assertVisible:
+    id: review-undo
+- assertNotVisible:
+    id: review-read-name
+    text: "LDL cholesterol"
+- tapOn:
+    id: review-undo
+- extendedWaitUntil:
+    visible:
+      id: review-read-name
+      text: "LDL cholesterol"
+    timeout: 15000
+- assertVisible:
+    id: review-check-progress
+    text: "${maestro.copiedText}"
+- assertNotVisible:
+    id: review-snackbar
+# leaving sends the held answer once: Yes, Back, then the app is killed and reopened: the value is checked (the server has it)
+- tapOn:
+    id: review-yes
+- extendedWaitUntil:
+    visible:
+      id: review-snackbar
+    timeout: 15000
+- tapOn:
+    id: review-check-back
+- extendedWaitUntil:
+    visible:
+      id: review-progress
+    timeout: 15000
+- assertVisible:
+    id: review-progress
+    text: "${PROGRESS_LINE_AFTER_ONE}"
+- assertVisible:
+    id: review-start
+    text: "Carry on checking"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
+- assertVisible:
+    id: review-card-count
+    text: "${PENDING_LEFT_AFTER_ONE} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
+# SEC-A11-06: an answer held when the app is killed is lost, safely: the value is still waiting after the restart
+- tapOn:
+    id: review-card-check
+- extendedWaitUntil:
+    visible:
+      id: review-start
+    timeout: 30000
+- tapOn:
+    id: review-start
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+- copyTextFrom:
+    id: review-read-name
+- tapOn:
+    id: review-yes
+- extendedWaitUntil:
+    visible:
+      id: review-snackbar
+    timeout: 15000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
+- assertVisible:
+    id: review-card-count
+    text: "${PENDING_LEFT_AFTER_ONE} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
+- tapOn:
+    id: review-card-check
+- extendedWaitUntil:
+    visible:
+      id: review-start
+    timeout: 30000
+- tapOn:
+    id: review-start
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+- assertVisible:
+    id: review-read-name
+    text: "${maestro.copiedText}"
+# VR-3: "No, change it": no range fields, the units of the dictionary, a typed value saved at once, "Value changed." with no Undo
+- tapOn:
+    id: review-no
+- extendedWaitUntil:
+    visible:
+      id: review-change
+    timeout: 15000
+- assertVisible:
+    id: review-change-title
+    text: "Change this value"
+- assertVisible:
+    id: review-change-test
+- assertVisible:
+    id: review-change-hint
+    text: "Type what is printed on your paper."
+- assertNotVisible:
+    id: review-change-low
+- assertNotVisible:
+    id: review-change-high
+- assertVisible:
+    id: review-change-unit-mg/dL
+- assertVisible:
+    id: review-change-unit-mmol/L
+- tapOn:
+    id: review-change-value
+- eraseText: 20
+- inputText: "abc"
+- tapOn:
+    id: review-change-save
+- assertVisible:
+    id: review-change-value-error
+    text: "Enter a number"
+- tapOn:
+    id: review-change-value
+- eraseText: 20
+- inputText: "182"
+- tapOn:
+    id: review-change-unit-mg/dL
+- tapOn:
+    id: review-change-save
+- extendedWaitUntil:
+    visible:
+      id: review-snackbar
+    timeout: 20000
+- assertVisible:
+    id: review-snackbar
+    text: ".*Value changed.*"
+- assertNotVisible:
+    id: review-undo
+# VR-4: the row whose test could not be read is typed in (the test is chosen from a list, the unit follows it)
+- tapOn:
+    id: review-check-back
+- extendedWaitUntil:
+    visible:
+      id: review-unreadable
+    timeout: 15000
+- tapOn:
+    id: review-unreadable
+- extendedWaitUntil:
+    visible:
+      id: unreadable-title
+    timeout: 30000
+- assertVisible:
+    id: unreadable-line
+    text: "We could not read this row. You can type it in."
+- assertNotVisible:
+    id: unreadable-low
+- assertNotVisible:
+    id: unreadable-high
+- tapOn:
+    id: unreadable-test
+- inputText: "HbA1c"
+- tapOn:
+    id: unreadable-test-option-HBA1C
+- tapOn:
+    id: unreadable-value
+- inputText: "6.2"
+- tapOn:
+    id: unreadable-save
+- extendedWaitUntil:
+    visible:
+      id: review-snackbar
+    timeout: 20000
+- assertVisible:
+    id: review-snackbar
+    text: ".*Value changed.*"

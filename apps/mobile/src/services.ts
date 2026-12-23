@@ -4,7 +4,7 @@ import { Directory } from 'expo-file-system';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
-import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, log, offlineLog, type KnownGroup } from '@fhr/core';
+import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, createSummaryApi, log, offlineLog, type KnownGroup } from '@fhr/core';
 import { createDeviceAuth } from './device-auth.ts';
 import { withoutCacheOption } from './plain-get-fetch.ts';
 import type { SafApi } from './export-sink.ts';
@@ -33,6 +33,11 @@ export const familyApi = createFamilyApi({
   url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
   startupTimeoutMs: 10_000, // STORY-051: a start never waits for ever on a half-up network (the same 10 s as the invite preview)
+});
+/** S5-B8 (STORY-028): the Home summary's read (chart_values by POST, and two counts-only reads); nothing is kept on the phone. */
+export const summaryApi = createSummaryApi({
+  url: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+  publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
 });
 /** STORY-087: reads, signed links and file downloads of the data export, as the signed-in account. */
 export const exportSource = (scope: 'mine' | 'family') => createExportSource({

@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, findNodeHandle, Pressable, Text, View, type TextStyle } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { Summary, SummaryCard as Card, SummaryView } from '@fhr/core';
+import { radius, size as targets, space, type, typeCalm } from '@fhr/ui';
+import { useColors } from '../kit.tsx';
+import { SummaryGlyph } from './Glyph.tsx';
+import { SummaryCardView, type CardNode } from './SummaryCard.tsx';
+import { scrollHomeTo } from '../home/home-scroll.ts';
+import { takeReturnFocus } from './trend-entry.ts';
+
+type Look = 'standard' | 'calm';
+export interface SummaryRegionProps {
+  view: SummaryView;
+  look?: Look;
+  /** Replaces the dictionary's plain name of a test. */
+  names?: Readonly<Record<string, string>>;
+  /** True while the Values to check card below shows this person's count: the line under the last section is then not drawn. The one under "No High or Low results" always is. */
+  cardShowsCount?: boolean;
+  /** Who may check waiting values: "Check them" needs `canConfirm` and `onCheck` (S5-A11); "Waiting for <by> to check them." shows when `by` is set and the person may not. */
+  waiting?: { by?: string | null; canConfirm?: boolean; onCheck?: () => void };
+  /** Opens a card's trend. With it a card is one button; without it a card is plain text. */
+  onOpenCard?: (code: string) => void;
+  onRetry?: () => void;
+  /** True when the phone says it is online. Calm then offers "Try again" after a failed read (a weak signal: nothing else would start a new one). */
+  online?: boolean;
+  /** For the markup of the state after "Show all". */
+  initiallyExpanded?: { out?: boolean; latest?: boolean };
+}
+const weight = (w: number) => String(w) as TextStyle['fontWeight'];
+
+/** A 56 dp (Calm 64 dp) button with its words as its name. */
+function ActionButton({ label, onPress, testID, look, primary = false }: { label: string; onPress?: () => void; testID: string; look: Look; primary?: boolean }) {
+  const c = useColors();
+  const ts = look === 'calm' ? typeCalm : type;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={{ minHeight: look === 'calm' ? targets.targetCalm : targets.targetMain, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, backgroundColor: primary ? c.primary : 'transparent', paddingHorizontal: space[5], marginTop: space[2], alignSelf: 'flex-start' }}>
+      <Text style={{ color: primary ? c.onPrimary : c.primary, fontSize: ts.label.size, lineHeight: ts.label.lineHeight, fontWeight: weight(ts.label.weight), textAlign: 'center' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Section({ focusCode, id, title, shown, all, hidden, more, look, props, startOpen }: { focusCode: string | null; id: 'out' | 'latest'; title: string; shown: Card[]; all: Card[]; hidden: number; more: string; look: Look; props: SummaryRegionProps; startOpen: boolean }) {
+  const c = useColors();
+  const ts = look === 'calm' ? typeCalm : type;
+  // coming back from a card that "Show all" had added: the section opens again first, so that card exists to be focused
+  const hiddenFocus = focusCode !== null && !shown.some((c) => c.code === focusCode) && all.some((c) => c.code === focusCode);
+  const [open, setOpen] = useState(startOpen || hiddenFocus);
+  const pressed = useRef(false);
+  const firstAdded = useRef<CardNode | null>(null);
+  const cards = open ? all : shown;
+  const back = useRef<CardNode | null>(null);
+  // back from a trend opened with a card: once that card has its layout, it is scrolled into view and then gets accessibility focus, once
+  const returned = useRef(false);
+  const onReturnLayout = () => {
+    if (returned.current) return;
+    returned.current = true;
+    scrollHomeTo(back.current, space[4], () => {
+      // after the scroll has been applied, as Reports does (S5-B9)
+      setTimeout(() => {
+        const node = back.current ? findNodeHandle(back.current) : null;
+        if (node !== null && node !== undefined) AccessibilityInfo.setAccessibilityFocus(node);
+      }, 100);
+    });
+  };
+  // After "Show all" accessibility focus moves to the first card added.
+  useEffect(() => {
+    if (!open || !pressed.current) return;
+    const node = firstAdded.current ? findNodeHandle(firstAdded.current) : null;
+    if (node !== null && node !== undefined) AccessibilityInfo.setAccessibilityFocus(node);
+  }, [open]);
+  return (
+    <View testID={`summary-${id}`} style={{ marginBottom: space[3] }}>
+      <Text accessibilityRole="header" testID={`summary-${id}-title`} style={{ color: c.onSurface, fontSize: ts.title.size, lineHeight: ts.title.lineHeight, fontWeight: weight(ts.title.weight), marginBottom: space[2] }}>{title}</Text>
+      {cards.map((card, i) => {
+        const named = props.names?.[card.code] !== undefined ? { ...card, name: props.names[card.code]! } : card;
+        return <SummaryCardView key={card.code} card={named} look={look} onOpen={props.onOpenCard && !card.noTrend ? () => props.onOpenCard?.(card.code) : undefined} cardRef={card.code === focusCode ? back : i === shown.length ? firstAdded : undefined} onLayout={card.code === focusCode ? onReturnLayout : undefined} />;
+      })}
+      {!open && hidden > 0 ? <ActionButton label={more} testID={`summary-${id}-more`} look={look} onPress={() => { pressed.current = true; setOpen(true); }} /> : null}
+    </View>
+  );
+}
+
+function Body({ children, testID, look, live }: { children: React.ReactNode; testID?: string; look: Look; live?: 'polite' }) {
+  const c = useColors();
+  const ts = look === 'calm' ? typeCalm : type;
+  return <Text testID={testID} accessibilityLiveRegion={live} style={{ color: c.onSurface, fontSize: ts.body.size, lineHeight: ts.body.lineHeight, fontWeight: weight(ts.body.weight), marginBottom: space[2] }}>{children}</Text>;
+}
+
+function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const waitingLine = summary.waiting > 0 ? <Body testID="summary-waiting-more" look={look}>{t('summary.waitingMore', { count: summary.waiting })}</Body> : null;
+  return (
+    <>
+      {summary.outAll.length === 0 ? (
+        <View testID="summary-out" style={{ marginBottom: space[3] }}>
+          <Text accessibilityRole="header" testID="summary-out-title" style={{ color: c.onSurface, fontSize: (look === 'calm' ? typeCalm : type).title.size, lineHeight: (look === 'calm' ? typeCalm : type).title.lineHeight, fontWeight: weight((look === 'calm' ? typeCalm : type).title.weight), marginBottom: space[2] }}>{t('summary.outTitle')}</Text>
+          {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
+          <Body testID="summary-out-none" look={look}>{t('summary.outNone')}</Body>
+          {waitingLine}
+        </View>
+      ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}
+      {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
+      {summary.outAll.length > 0 && !props.cardShowsCount ? waitingLine : null}
+    </>
+  );
+}
+
+/** Home regions 3 and 4 (STORY-028), Android: the summary of the person Home shows, from a `view` that @fhr/core built. Draws what it is given and nothing else. */
+export function SummaryRegion(props: SummaryRegionProps) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const { view: v, look = 'standard', waiting } = props;
+  const [focusCode] = useState(() => takeReturnFocus());
+  const panel = { padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3] } as const;
+  return (
+    <View testID="summary" style={{ marginBottom: space[4] }}>
+      {v.kind === 'loading' ? <Body testID="summary-loading" look={look} live="polite">{t('summary.loading')}</Body> : null}
+      {v.kind === 'error' ? (
+        <View testID="summary-error" accessibilityRole="alert" style={panel}>
+          <Body look={look}>{t('common.loadFailed')}</Body>
+          <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />
+        </View>
+      ) : null}
+      {v.kind === 'offline' ? (
+        <View testID="summary-offline" style={panel}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <View style={{ marginRight: space[2] }}><SummaryGlyph name="cloud_off" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-offline-icon-cloud_off" /></View>
+            <Body look={look}>{t('family.needsConnection')}</Body>
+          </View>
+          {/* Calm with the phone offline says only "Needs a connection": the summary reads again by itself when the connection returns. When the phone says it is online (the read failed
+              on a weak signal) that return never comes, so Calm offers "Try again" */}
+          {look === 'calm' ? null : <Body look={look}>{t('person.offlineHelp')}</Body>}
+          {look === 'calm' && !props.online ? null : <ActionButton label={t('common.tryAgain')} testID="summary-retry" look={look} onPress={props.onRetry} />}
+        </View>
+      ) : null}
+      {v.kind === 'empty' ? <Body testID="summary-empty" look={look}>{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</Body> : null}
+      {v.kind === 'empty_read' ? <Body testID="summary-empty-read" look={look}>{t('summary.emptyRead')}</Body> : null}
+      {v.kind === 'waiting' ? (
+        <View testID="summary-waiting" style={panel}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <View style={{ marginRight: space[2] }}><SummaryGlyph name="pending_actions" color={c.onSurface} size={look === 'calm' ? 32 : 24} testID="summary-waiting-icon-pending_actions" /></View>
+            <Body look={look}>{t('summary.waiting', { count: v.count })}</Body>
+          </View>
+          {waiting?.canConfirm && waiting.onCheck ? <ActionButton label={t('summary.waitingCheck')} testID="summary-waiting-check" look={look} primary onPress={waiting.onCheck} /> : null}
+          {!waiting?.canConfirm && waiting?.by ? <Body testID="summary-waiting-by" look={look}>{t('summary.waitingBy', { name: waiting.by })}</Body> : null}
+        </View>
+      ) : null}
+      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={props} focusCode={focusCode} /> : null}
+    </View>
+  );
+}

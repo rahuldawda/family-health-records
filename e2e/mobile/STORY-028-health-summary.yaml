@@ -1,0 +1,255 @@
+# STORY-028 on Android (S5-B8, qa-lead): the Home health summary, Standard look. AC-5 is the criterion this file is named for: at 360 dp every value is visible in full, with the unit and words wrapping, never cut or shrunk.
+# The same flow runs at font scale 1.0 and at 2.0 (run-maestro.sh sets `adb shell settings put system font_scale 2.0`, runs it, and resets to 1.0): at 2.0 the largest value must still be visible in full, the pinned
+# bottom bar must cover nothing that is tapped (each tap below is followed by what it must cause), and "Show all" must still work.
+# UNRUN when written (no emulator on the authoring machine); CI is the test. Ids and words: docs/design/contracts/S5-B8.md. Plan: docs/testing/s5/S5-B8.md (SC-5, SC-11, SC-12, SC-17).
+# Env (run-maestro.sh): the NAME=value lines printed by `node e2e/support/seed-s5b.ts seed-summary` (OUT_CODE, OUT_VALUE, LATEST_CODE, LATEST_VALUE, BIG_CODE, BIG_VALUE, MANY_NAME, MANY_OUT_TOTAL, MANY_LATEST_TOTAL,
+# MANY_OUT_HIDDEN_CODE, MANY_LATEST_HIDDEN_CODE) exported to the flow with -e. WHO is owner. Every number here comes from those lines: nothing is typed in this file.
+# Reads the accessibility tree only (every screen here is FLAG_SECURE, so a screenshot is blank). Waits are on state: `summary` visible, then `summary-loading` gone.
+appId: dev.fhr.app
+name: STORY-028 health summary
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+# readiness: the person is known (the person button is there with two or more people), the summary is drawn, and it has finished loading
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: summary-out-title
+- assertVisible:
+    id: summary
+- assertVisible:
+    id: summary-out
+- extendedWaitUntil:
+    notVisible:
+      id: summary-loading
+    timeout: 30000
+# AC-4: Out of range is the first section, with its heading; each card has the icon and the word High or Low
+- assertVisible:
+    id: summary-out-title
+    text: "Out of range"
+# AC-5: the first out-of-range value is visible in full and equals the seeded number (assertVisible with text matches the whole text, so a cut value fails)
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: summary-value-${OUT_CODE}
+    text: ${OUT_VALUE}
+- scrollUntilVisible:
+    element:
+      id: summary-unit-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- assertVisible:
+    id: summary-unit-${OUT_CODE}
+# AC-4 (word High or Low): read last, because the word is the lowest line of the card and may need a scroll
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: summary-status-${OUT_CODE}-word
+    text: "High|Low"
+# AC-1 and AC-5: the first Latest results card, and the card with the longest number, each visible in full after scrolling to it
+- scrollUntilVisible:
+    element:
+      id: summary-latest-title
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-latest-title
+    text: "Latest results"
+- scrollUntilVisible:
+    element:
+      id: summary-value-${LATEST_CODE}
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-value-${LATEST_CODE}
+    text: ${LATEST_VALUE}
+- scrollUntilVisible:
+    element:
+      id: summary-value-${BIG_CODE}
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-value-${BIG_CODE}
+    text: ${BIG_VALUE}
+# nothing on the summary ends in an ellipsis (a truncated text would)
+- assertNotVisible: ".*(…|\\.\\.\\.)"
+# no interpretation words anywhere on the page
+- assertNotVisible: ".*(better|worse|improving|normal for you).*"
+# the values still waiting are said on the Values to check card (S5-A11), not shown; the summary does not say it a second time
+- scrollUntilVisible:
+    element:
+      id: review-card-count
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: review-card-count
+    text: "1 value to check"
+- assertNotVisible:
+    id: summary-waiting-more
+- scrollUntilVisible:
+    element:
+      id: review-card-check
+    direction: DOWN
+    timeout: 30000
+# SC-11: pick the person with seven out-of-range and eight latest cards (the caps are crossed)
+- scrollUntilVisible:
+    element:
+      id: whose-button
+    direction: UP
+    timeout: 30000
+- tapOn:
+    id: whose-button
+- extendedWaitUntil:
+    visible:
+      id: whose-list
+    timeout: 15000
+- tapOn: "${MANY_NAME}.*"
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+      text: "Showing: ${MANY_NAME}"
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: summary-out-title
+- assertVisible:
+    id: summary-out
+- extendedWaitUntil:
+    notVisible:
+      id: summary-loading
+    timeout: 30000
+# "Show all <n> out of range" is reachable and tappable (a pinned bar must not cover it): the tap removes the button and adds the rest, in place
+- scrollUntilVisible:
+    element:
+      id: summary-out-more
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-out-more
+    text: "Show all ${MANY_OUT_TOTAL} out of range"
+- tapOn:
+    id: summary-out-more
+- assertNotVisible:
+    id: summary-out-more
+- scrollUntilVisible:
+    element:
+      id: summary-card-${MANY_OUT_HIDDEN_CODE}
+    visibilityPercentage: 50
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-card-${MANY_OUT_HIDDEN_CODE}
+- scrollUntilVisible:
+    element:
+      id: summary-latest-more
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-latest-more
+    text: "Show all ${MANY_LATEST_TOTAL}"
+- tapOn:
+    id: summary-latest-more
+- assertNotVisible:
+    id: summary-latest-more
+- scrollUntilVisible:
+    element:
+      id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    visibilityPercentage: 50
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+# SC-12 offline after the summary is drawn: the cards stay, the banner shows, and no text claims a saved copy
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: offline-banner
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    visibilityPercentage: 50
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    visibilityPercentage: 50
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+- assertNotVisible: ".*saved copy.*"
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: offline-banner
+    timeout: 60000
+# SC-13 one person: back to the owner's own person, and not one card of the other person is left
+# the page is about 15 cards long here: a faster swipe and a longer limit, the top is reached after 13 tries or more
+- scrollUntilVisible:
+    element:
+      id: whose-button
+    direction: UP
+    speed: 90
+    timeout: 120000
+- tapOn:
+    id: whose-button
+- extendedWaitUntil:
+    visible:
+      id: whose-list
+    timeout: 15000
+- tapOn: "Olive Owner.*"
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+      text: "Showing: Olive Owner.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: UP
+    timeout: 6000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: summary-value-${OUT_CODE}
+    timeout: 30000
+- assertNotVisible:
+    id: summary-card-${MANY_OUT_HIDDEN_CODE}

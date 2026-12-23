@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { dayMonthYear, type Point } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { wholeUnits } from '../Units.tsx';
 
 /** One result: what the card shows (the host builds it from the series and the report row). */
 export interface DetailCard {
@@ -22,7 +23,7 @@ export interface PointDetailsProps {
   /** At 1280 in Standard the details are a panel under the legend, not a dialog (the chart stays visible). */
   panel?: boolean;
   onClose: () => void;
-  /** Opens the report page (S5-B10 supplies it); the id of a value is all it needs. */
+  /** Opens the report page (S5-B10 supplies it, v1.1); the id of a value is all it needs. Without it there is no "See on report": no button leads nowhere (NAVIGATION 11.1). */
   onSee?: (pointId: string) => void;
 }
 
@@ -32,16 +33,16 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
   const p = c.point;
   return (
     <section className="trend-card" data-testid={`trend-detail-${p.id}`} aria-label={c.markerName}>
-      <p className="trend-card-name"><strong>{c.markerName}</strong></p>
+      <p className="trend-card-name"><strong>{wholeUnits(c.markerName)}</strong></p>
       <p className="note" data-testid={`trend-detail-date-${p.id}`}>{dayMonthYear(p.date)}</p>
-      <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {c.unit}</p>
+      <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {wholeUnits(c.unit)}</p>
       <p><RangeStatus state={p.status} size={size} testId={`trend-detail-status-${p.id}`} /></p>
-      {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{c.rangeText}</p> : null}
+      {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{wholeUnits(c.rangeText)}</p> : null}
       {c.lab ? <p data-testid={`trend-detail-lab-${p.id}`}>{c.lab}</p> : null}
       {c.reported ? (
         <p data-testid={`trend-detail-reported-${p.id}`}>
-          {t('trends.details.reported', { value: c.reported.text, unit: c.reported.unit })}
-          {c.reported.printedRange ? <><br />{t('trends.details.printed', { range: c.reported.printedRange })}</> : null}
+          {wholeUnits(t('trends.details.reported', { value: c.reported.text, unit: c.reported.unit }))}
+          {c.reported.printedRange ? <><br />{wholeUnits(t('trends.details.printed', { range: c.reported.printedRange }))}</> : null}
         </p>
       ) : null}
       {!p.verified || p.sourceDeleted ? (
@@ -52,9 +53,9 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
       ) : null}
       {p.sourceDeleted ? (
         <p data-testid={`trend-deleted-note-${p.id}`}>{t('trends.details.deletedNote')}</p>
-      ) : (
-        <button type="button" className="btn btn-primary" data-testid={`trend-see-${p.id}`} aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) onSee?.(p.id); }}>{online ? t('trends.details.see') : t('trends.offline')}</button>
-      )}
+      ) : onSee ? (
+        <button type="button" className="btn btn-primary" data-testid={`trend-see-${p.id}`} aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) onSee(p.id); }}>{online ? t('trends.details.see') : t('trends.offline')}</button>
+      ) : null}
     </section>
   );
 }
@@ -71,6 +72,10 @@ export function PointDetails(p: PointDetailsProps) {
     titleRef.current?.focus({ preventScroll: true });
     return () => { if (d?.open) d.close(); };
   }, []);
+  // The panel (1280) is in the page, under the legend: bring it to where the person is looking, also when another point replaces its content. As little scrolling as will do; no animation.
+  const shownIds = p.cards.map((c) => c.point.id).join(' ');
+  // The first card, then the title (not the whole panel: its footer would scroll the chart away).
+  useEffect(() => { for (const sel of ['.trend-card', '.trend-details-head']) panelRef.current?.querySelector(sel)?.scrollIntoView?.({ block: 'nearest' }); }, [shownIds]);
   const body = (
     <>
       <div className="trend-details-head">

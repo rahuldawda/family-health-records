@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { Modal, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { allowedUnits, cleanTyped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
+import { radius, space } from '@fhr/ui';
+import { Button, Heading, useColors, useScale } from '../kit.tsx';
+import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
+import { SaveNotices } from './Notices.tsx';
+import { testName } from './words.ts';
+
+/** VR-3 Change this value: a sheet with the value (numeric keyboard) and the units the dictionary allows for the test. Saved at once as `confirmed`, never held; no range fields. The typed text is kept while offline or after a failed save. */
+export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: ReviewValue; online: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const units = allowedUnits(p.value.markerCode);
+  const [value, setValue] = useState(p.value.valueOriginal ?? '');
+  const [unit, setUnit] = useState((p.value.unitOriginal ? parseUnit(p.value.unitOriginal, p.value.markerCode ?? '') : null) ?? units[0] ?? '');
+  const [error, setError] = useState<'number' | 'unit' | null>(null);
+  const name = testName(p.value);
+  const save = async () => {
+    const check = validateChange({ markerCode: p.value.markerCode, value, unit });
+    if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : 'unit'); return; }
+    setError(null);
+    const ok = await p.store.change({ value: check.value, unit: check.unit });
+    if (ok) p.onClose();
+  };
+  const fieldError = error === 'number' || p.state.problem === 'field';
+  const blocked = !p.online || p.state.saving;
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+        <View testID="review-change" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '100%' }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
+            <Heading testID="review-change-title">{t('review.change.title')}</Heading>
+            <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
+            <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} autoFocus
+              hint={t('review.change.hint')} hintTestID="review-change-hint" error={fieldError ? <ErrorLine testID="review-change-value-error">{t('review.change.number')}</ErrorLine> : null} />
+            <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], fontWeight: '600' }]}>{t('review.change.unit')}</Text>
+            <View testID="review-change-unit" accessibilityRole="radiogroup">
+              {units.map((u) => <ChoiceRow key={u} label={u} selected={u === unit} testID={`review-change-unit-${u}`} onPress={() => { setUnit(u); setError(null); }} />)}
+            </View>
+            {error === 'unit' ? <ErrorLine testID="review-change-unit-error">{t('review.change.unitMismatch', { test: name })}</ErrorLine> : null}
+            <SaveNotices state={p.state} store={p.store} online={p.online} inDialog />
+          </ScrollView>
+          {/* pinned in the sheet: with the keyboard open and many units listed, Save is never off screen */}
+          <View>
+            <Button kind="primary" testID="review-change-save" label={t('review.change.save')} disabled={blocked} onPress={() => void save()} />
+            <Button kind="text" testID="review-change-cancel" label={t('common.cancel')} onPress={p.onClose} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}

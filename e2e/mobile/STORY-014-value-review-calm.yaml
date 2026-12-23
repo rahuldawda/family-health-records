@@ -1,0 +1,88 @@
+# STORY-014 AC-1, 2, 3 and STORY-013 AC-8 in Calm on Android (S5-A11): the Home card for a person who may answer, one value per screen with Yes and No the same size, "Not a test result" and "Skip for now" under More, the words that stay ("Unverified").
+# UNRUN (no emulator in the QA container, 22 Dec 2026). Runs in CI only. Seed: `node e2e/support/seed-review.ts seed-review-calm` (the owner chose the Calm look). Sizes (64 dp, the picture at 200 dp or more, the value at 44) are asserted by the unit tests of the screens
+# (apps/mobile/test/STORY-014.value-review.test.tsx) and the font-scale flows; Maestro reads ids, words and order. Ids: docs/design/contracts/S5-A11.md section 11.
+appId: dev.fhr.app
+name: STORY-014 values to check in Calm
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
+- assertVisible:
+    id: review-card-count
+    text: "${PENDING_COUNT} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
+- tapOn:
+    id: review-card-check
+- extendedWaitUntil:
+    visible:
+      id: review-start
+    timeout: 30000
+- assertVisible:
+    id: review-size
+    text: "${SIZE_LINE}"
+- tapOn:
+    id: review-start
+- extendedWaitUntil:
+    visible:
+      id: review-check-title
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+- assertVisible:
+    id: review-read-name
+    text: "LDL cholesterol"
+- assertVisible:
+    id: review-read-unverified
+- assertVisible:
+    id: review-yes
+    text: "Yes, it matches"
+- assertVisible:
+    id: review-no
+    text: "No, change it"
+# in Calm the second choices are under More, in words
+- assertNotVisible:
+    id: review-not-result
+- tapOn:
+    id: review-more
+- extendedWaitUntil:
+    visible:
+      id: review-not-result
+    timeout: 10000
+- assertVisible:
+    id: review-not-result
+    text: "Not a test result"
+- assertVisible:
+    id: review-skip
+    text: "Skip for now"
+# Skip writes nothing: VR-2 shows another value and VR-1 will say "1 skipped"
+- tapOn:
+    id: review-skip
+- extendedWaitUntil:
+    visible:
+      id: review-check-title
+    timeout: 30000
+- tapOn:
+    id: review-check-back
+- extendedWaitUntil:
+    visible:
+      id: review-skipped
+    timeout: 15000
+- assertVisible:
+    id: review-skipped
+    text: ".*1 skipped.*"
+- assertVisible:
+    id: review-size
+    text: "${SIZE_LINE}"
