@@ -110,7 +110,20 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     p.catch(() => { if (pages.get(key) === p) pages.delete(key); });
     return p;
   }
+  /** A page picture must sit directly in the app's own cache folder, which comes from the file system, never from the picture's own path. */
+  function shown(path: string): { uri: string; privateDir: string } {
+    const dir = cacheDir();
+    if (!dir.startsWith('/') || !path.startsWith(`${dir}/`) || path.slice(dir.length + 1).includes('/')) throw new PictureError('failed');
+    return { uri: `file://${path}`, privateDir: dir };
+  }
   return {
+    /** One whole page of the report (DF-4, S5-B10). The same copy and pages as the crops, so one visit is one `sign-download`. */
+    async wholePage(documentId: string, pageNo: number): Promise<{ uri: string; privateDir: string }> {
+      await dropOthers(documentId);
+      const pg = await page(documentId, pageNo);
+      if (disposed) throw new PictureError('failed');
+      return shown(pg.path);
+    },
     /** The page picture with the crop rectangle and the row inside it. A value with no usable box has no crop. */
     async crop(documentId: string, pageNo: number, bbox: readonly number[] | null): Promise<PagePicture> {
       const view = cropView(bbox);
@@ -119,10 +132,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       await dropOthers(documentId);
       const pg = await page(documentId, pageNo);
       if (disposed) throw new PictureError('failed');
-      const dir = cacheDir();
-      // the picture must sit directly in the app's own cache folder, which comes from the file system, never from the picture's own path
-      if (!dir.startsWith('/') || !pg.path.startsWith(`${dir}/`) || pg.path.slice(dir.length + 1).includes('/')) throw new PictureError('failed');
-      return { uri: `file://${pg.path}`, privateDir: dir, width: pg.width, height: pg.height, view, row: { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } };
+      return { ...shown(pg.path), width: pg.width, height: pg.height, view, row: { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } };
     },
     /** Removes the copy and every page picture of this visit. */
     async dispose(): Promise<void> {
