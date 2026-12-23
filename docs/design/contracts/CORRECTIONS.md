@@ -1,12 +1,12 @@
 # UI contract: correct a value, move a value or a report to Trash, and see what was changed (OD-037)
 
-Owner: design-manager. Status: DRAFT 2, 23 Dec 2026, after the independent review (adf21463: 2 High, 7 Medium, 11 Low). Reviewer: someone other than the design-manager, who wrote it.
-Source: `docs/OWNER_DECISIONS.md` OD-036 to OD-038. Stories (`docs/stories-corrections` f2b82942): STORY-113 (reason and record, backend), 114 (correct), 115 (delete one value), 116 (look it up), 081 (report to Trash). Database: ADR-012 (9fe04253).
+Owner: design-manager. Status: DRAFT 3, 23 Dec 2026, with the clinical ruling on the status after a correction, after the independent review (adf21463: 2 High, 7 Medium, 11 Low). Reviewer: someone other than the design-manager, who wrote it.
+Source: `docs/OWNER_DECISIONS.md` OD-036 to OD-038. Stories (`docs/stories-corrections` f2b82942): STORY-113 (reason and record, backend), 114 (correct), 115 (delete one value), 116 (look it up), 081 (report to Trash). Database: ADR-012 (e78f0fec).
 Same ids, words and order on web and Android, in Standard and Calm, unless a row says otherwise. Ids are `data-testid` (web) and `testID` (Android). Copy keys go in `changes.json` (new) and `trash.json`.
 Reused, not redrawn: TR-3 (`S5-B7.md`), the values list of DF-3 (section 2), the picture of VR-2 (`CropPicture`, `ValueFrame`), VR-3's checks, `Sheet` and the web dialog, `RadioRow` / `RadioRows`, `Banner`, `Snackbar`, `StatusChip`, SC-1.
 Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash", "Changes" (never "history"), "Restore" (never "put back" on a button). No medical wording and no advice anywhere. This text says "history" for the stored record only.
 
-**Not to be built from this contract yet:** the paragraph "Status after a correction" in section 3 (clinical ruling), and sections 15 and 16 (owner).
+**Not to be built from this contract yet:** sections 15 and 16 (owner).
 
 ## 0. Rules
 1. **A reason, not "are you sure?".** Each change has one short step, "Why?". It says what will happen and asks for a reason; its button does it. No second question follows.
@@ -26,6 +26,7 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 | TR-3, same place | `trend-changes-<pointId>` | may not change, and the value was changed before | See changes |
 | TR-2 "Show as list", each row | `trend-row-change-<pointId>`, `trend-row-changes-<pointId>` | as above | as above |
 | DF-3, each row of "Values in this report" | `report-value-change-<valueId>`, `report-value-changes-<valueId>` | as above | as above |
+| TR-3, each card; TR-2 "Show as list", each row; DF-3, each value row | `trend-see-<pointId>`, `trend-row-see-<pointId>`, `report-value-see-<valueId>` | everyone who can see the person, while the report exists and is not in Trash | See on report |
 | DF-3, above `report-trash` | `report-changes` | everyone, when this report or a value of it was changed | Changes to this report |
 | DF-3, last control before the footer | `report-trash` | may change | Move report to Trash |
 
@@ -33,10 +34,11 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 - "Correct or delete" and "See changes" open VC-1. They are two labels of one way in; a row never has both.
 - **Spoken name, both platforms:** "Correct or delete LDL cholesterol, 142 mg/dL, 14 Jun 2026" and "See changes to LDL cholesterol, 142 mg/dL, 14 Jun 2026". In a chart with several persons the person is added.
 - **"Show as list"** is the way for anyone who can't hit a small point. Below 768 and at 200% text each row stacks: date, value and status, chips, then the button at full width. From 768 the button is in the last column.
+- **"See on report"** is in v1 for every role (team lead, 23 Dec 2026, CD-Q10): people can only notice a wrong value when they can compare it with the paper. Its look, words, spoken name and ways in are those of `S5-B7.md` and `S5-B10.md` section 4; it is the main button of TR-3 and stands above "Correct or delete". It opens DF-4. With the report in Trash or gone it is not drawn, and "Source deleted" says why.
 - A value still waiting ("To check") keeps its own way in, "Values to check". It has no "Correct or delete".
 - `report-trash` is the outlined error style (icon `delete` and words), at least 24 dp below the control before it.
 
-**`S5-B10.md` (branch `feat/s5-b10-report-page`, planned for v1.1).** OD-037 needs these parts in v1: `report-values-title`, `report-values` with its rows, loading and error, and the page view DF-4 (STORY-114 AC2). DF-5 is not needed. Where the two differ this contract wins: values can be corrected and deleted in Calm too; in the table the last column holds "Correct or delete" and, under it when it ships, "See on report"; the "Corrected" chip stands where "Unverified" does. On a card the order is chips, "See on report", "Correct or delete".
+**`S5-B10.md` (branch `feat/s5-b10-report-page`, planned for v1.1).** OD-037 needs these parts in v1: `report-values-title`, `report-values` with its rows, loading and error, the page view DF-4 and "See on report" (STORY-114 AC2, CD-Q10). DF-5 is not needed. Where the two differ this contract wins: values can be corrected and deleted in Calm too; in the table the last column holds "Correct or delete" under "See on report"; the "Corrected" chip stands where "Unverified" does. On a card the order is chips, "See on report", "Correct or delete".
 
 ## 2. VC-1 One value (a full-height sheet)
 One question: is this value right?
@@ -96,7 +98,21 @@ One question: is this value right?
 
 **After Save** the sheet shows VC-1 with the new value and the new line under "Changes to this value". Message `changes-done`: "Value corrected." It has no button. "Unverified" goes, "Corrected" comes (section 7).
 
-> **Status after a correction: WAITS FOR THE CLINICAL RULING. Do not build this part.** The app uses the mark printed on the report first and the range second, so a value corrected from 412 to 142 would keep its old "High". The ruling says which status and range are shown after a change of the number, of the unit and of the test. Its text replaces this paragraph, `correct-now`'s range line if needed, and gives the test cases (at least: marked High, corrected into the range).
+**Status after a correction** (clinical ruling, 23 Dec 2026). The same rule holds for a number changed inside "Values to check" (VR-3).
+
+| What the person did | Old High or Low mark | Range | Status shown |
+|---|---|---|---|
+| Changed the number (also together with unit or test) | dropped | stays | worked out from the number as printed against the range as printed, in the printed unit; no range: "No range on report" |
+| Changed only the unit or only the test | stays | stays | the same as before |
+| "Yes, it matches" | stays | stays | the same as before |
+| Nothing; mark and range disagree | stays | stays | the printed letter wins, as today |
+
+- The status and the range never use a converted number, also when the chart shows another unit. "Report range" always has the unit printed on the report (the corrected one, when the unit was corrected).
+- Writing the same number in another way (142 and 142.0) is not a change of the number.
+- The dropped mark is under Changes (section 6). Correcting back to the old number does not bring it back.
+- **With the owner:** a printed letter without a range, after the number was corrected. Built now: no High or Low, "No range on report".
+
+Test cases (made-up values): 412 marked High, range up to 200, corrected to 142: "In range"; the same corrected to 242: "High", from the range. 412 marked High, no range, corrected to 142: "No range on report". 3.7 mg/dL, range up to 4.1, only the unit corrected to mmol/L: "In range" before and after. 142 marked High, range up to 200, "Yes, it matches": still "High".
 
 ## 4. The reason step (`reason`, one component for all three changes)
 From VC-1 it is the next step of the same sheet. From a report it is a sheet of its own (Android: full height at large text; web: a dialog).
@@ -169,6 +185,7 @@ Undo shows for 8 s (15 s with TalkBack), on the web 15 s and paused on hover and
 3. From what to what, one line for each part that changed:
    - number, or number and unit: "From 412 mg/dL to 142 mg/dL"; "From 7.9 mg/dL to 7.9 mmol/L". Both sides always have their unit.
    - test: "Test: from HDL cholesterol to LDL cholesterol".
+   - a mark that was dropped (section 3): "It was marked High" / "It was marked Low". Not "on the report": the app can't always tell a printed letter from a star.
    - moved to Trash: "It was 142 mg/dL".
 4. Why. "Reason: The app read it wrong". For "Something else": "Reason: " and the typed words. When none was asked (values to check, restore, Undo): "No reason was asked."
 
@@ -254,7 +271,7 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 - Closing without a change: focus returns to the button that opened it.
 - `changes-done`, errors, and `reason-effect` or the warning when they change, are announced once.
 - Error style never stands alone: icon and words always. Existing tokens only; no new colour.
-- An entry is one stop in TalkBack, then its button: "Ravi corrected this value, 23 December 2026, 4:15 pm, test: from HDL cholesterol to LDL cholesterol, from 412 milligrams per decilitre to 142 milligrams per decilitre, reason: the app read it wrong". Units are spoken in full on both sides.
+- An entry is one stop in TalkBack, then its button: "Ravi corrected this value, 23 December 2026, 4:15 pm, test: from HDL cholesterol to LDL cholesterol, from 412 milligrams per decilitre to 142 milligrams per decilitre, it was marked High, reason: the app read it wrong". Units are spoken in full on both sides.
 
 ## 13. Walk-through (first try, alone)
 **Asha, 70, Calm, sees 412 where her paper says 142:** Trends, the test, taps the point. The details show "Correct or delete". She presses it and sees her paper's row above "412". "Correct this value" is the filled button. She types 142, "Next", picks "The app read it wrong", "Save". She reads "Value corrected." The chart shows 142. Every step has one question and one filled button; Back always goes one step.
@@ -263,11 +280,11 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 **Ravi, a year later:** the value says "Corrected". "Correct or delete" shows who, when, from what to what, and why.
 
 ## 14. Open points (working answer in bold; the build follows it)
-1. **Clinical: status after a correction** (section 3). **Not built until ruled.**
+1. **Owner: a printed High or Low without a range, after the number was corrected.** **No High or Low is shown (section 3).** Nothing else is designed.
 2. **Owner: does restoring need a reason?** **No.** If yes, "Restore" opens the reason step with "It was deleted by mistake", "It is needed again" and "Something else". Undo right after the change never asks.
 3. **Owner: sections 15 and 16.** **Not built.**
 4. **Requirements-analyst: STORY-116** says the list for a whole person is in Standard only and is opened from Activity. Section 6 adds the row "Changes" in More and in Calm Settings, and "Restore" on an entry. **Built as section 6.**
-5. **Team lead: "See on report" for everyone in v1 (CD-Q10).** This contract needs only the page view behind "Open full page". **Not assumed.**
+5. **Backend:** ADR-012 (e78f0fec) keeps the old mark in `before`, but still calls the rule for dropping it open. **Section 3 is the rule.**
 6. **Compliance's draft sentences** for the delete screens say "Delete this result?" and "history". The screens say "value", "Trash" and "Changes"; every fact in those sentences is kept in section 5. **Compliance confirms the words.**
 
 ---
