@@ -60,17 +60,23 @@ describe('STORY-013 hold c: an inequality sign', () => {
 
 describe('STORY-013 hold d (narrowed, docs/clinical/auto-accept-hold-d.md): only the row that used an unverified fact is held', () => {
   const h = (marker_code: string, label: string, unit_text: string | null, value_text = '5') => holdReason({ marker_code, unit_recognised: true, value_text, label, unit_text });
-  it.each([['TG', 'TGL'], ['HDL_C', 'Good Cholesterol'], ['LDL_C', 'Bad Cholesterol'], ['WBC', 'TLC'], ['WBC', 't.l.c.'], ['NEUT_PCT', 'Polymorphs'], ['NEUT_PCT', 'DLC-N']])('STORY-013 an unverified label (%s printed as "%s") is held', (code, label) => {
+  it.each([['HDL_C', 'Good Cholesterol'], ['LDL_C', 'Bad Cholesterol'], ['WBC', 'TLC'], ['WBC', 't.l.c.'], ['NEUT_PCT', 'Polymorphs'], ['NEUT_PCT', 'DLC-N']])('STORY-013 an unverified label (%s printed as "%s") is held', (code, label) => {
     expect(h(code, label, null)).toBe('unverified_label');
   });
   it.each([['TG', 'Triglycerides', 'mg/dL'], ['HDL_C', 'HDL Cholesterol', 'mg/dL'], ['LDL_C', 'LDL Cholesterol', 'mg/dL'], ['WBC', 'Total WBC Count', '/cumm'], ['NEUT_PCT', 'Neutrophils', '%'], ['HGB', 'Hemoglobin', 'g%'], ['PLT', 'Platelet Count', 'lakhs/cumm'], ['AST', 'S.G.O.T.', 'U/L'], ['CREAT', 'Creatinine', 'mg/dL'], ['HBA1C', 'HbA1c', '%']])('STORY-013 %s printed as "%s" in %s is not held: a frequency or usage claim does not hold', (code, label, unit) => {
     expect(h(code, label, unit)).toBeNull();
   });
-  it('STORY-013 with no printed label given, the markers with an unverified label are held as a whole (TG, HDL_C, LDL_C, WBC, NEUT_PCT), and others are not', () => {
-    for (const marker_code of ['TG', 'HDL_C', 'LDL_C', 'WBC', 'NEUT_PCT']) expect(holdReason({ ...clean, marker_code }), marker_code).toBe('unverified_label');
+  it('STORY-013 with no printed label given, the markers with an unverified label are held as a whole (HDL_C, LDL_C, WBC, NEUT_PCT), and others are not', () => {
+    for (const marker_code of ['HDL_C', 'LDL_C', 'WBC', 'NEUT_PCT']) expect(holdReason({ ...clean, marker_code }), marker_code).toBe('unverified_label');
     expect(holdReason({ ...clean, marker_code: 'HGB' })).toBeNull();
+    expect(holdReason({ ...clean, marker_code: 'TG' })).toBeNull();
   });
-  it.each(['UREA', 'T3_TOTAL', 'URINE_PROTEIN'])('STORY-013 %s is held as a whole entry', (code) => {
+  it('STORY-108 the holds on the UREA entry and on the label TGL are lifted; BUN stays held', () => {
+    expect(h('UREA', 'Blood Urea', 'mg/dL')).toBeNull();
+    expect(h('TG', 'TGL', 'mg/dL')).toBeNull();
+    expect(h('BUN', 'BUN', 'mg/dL')).toBe('lookalike');
+  });
+  it.each(['T3_TOTAL', 'URINE_PROTEIN'])('STORY-013 %s is held as a whole entry', (code) => {
     expect(h(code, 'any label', 'mg/dL')).toBe('unverified_entry');
   });
   it('STORY-013 uric acid is held in a converted unit and not in mg/dL; FT3 in pmol/L and not in pg/mL; TSH in mIU/mL and not in uIU/mL', () => {
@@ -87,8 +93,9 @@ describe('STORY-013 hold d (narrowed, docs/clinical/auto-accept-hold-d.md): only
     for (const label of ['Glucose PP 1 hr', 'Post Prandial Glucose (90 min)', 'PPBS 1.5 hours']) expect(h('GLU_PP', label, 'mg/dL'), label).toBe('timing');
     for (const label of ['Glucose PP 2 hr', 'Post Prandial Glucose (120 min)', 'PPBS', 'Glucose Post Prandial']) expect(h('GLU_PP', label, 'mg/dL'), label).toBeNull();
   });
-  it('STORY-013 read from a page: TGL and TLC rows are pending at a floor of 0, and the same markers under their cited names are accepted', () => {
-    expect(one(cells('TGL', '150', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'pending', hold: 'unverified_label' });
+  it('STORY-013 read from a page: a TLC row is pending at a floor of 0; TGL, and the markers under their cited names, are accepted', () => {
+    expect(one(cells('TGL', '150', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'auto_accepted', hold: null });
+    expect(one(cells('TLC', '7500', '/cumm'))).toMatchObject({ marker_code: 'WBC', verification_status: 'pending', hold: 'unverified_label' });
     expect(one(cells('Triglycerides', '150', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'auto_accepted', hold: null });
     expect(one(cells('Total WBC Count', '7500', '/cumm'))).toMatchObject({ marker_code: 'WBC', verification_status: 'auto_accepted', hold: null });
   });
