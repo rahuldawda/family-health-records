@@ -92,13 +92,14 @@ export function Heading({ children, testID }: { children: ReactNode; testID?: st
   return <Text accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
-export function Banner({ children, testID, error, icon }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode }) {
+export function Banner({ children, testID, error, icon, title }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
   const c = useColors();
+  const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : icon ?? null}
-      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
+      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.title, sc.title]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
   );
 }
