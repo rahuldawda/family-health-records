@@ -20,12 +20,13 @@ The repository is public, so open findings are described only as far as the fix 
 | #120, automatic acceptance stays off | `39a82cc1` | Approved. Closes C1 for #125, with the merge order below |
 | #125 values to check (S5-A11) | `b60dcc08` | **Changes required: C1.** Closed once `39a82cc1` is on main first |
 | #125, leaving a review stops its work | `26e4892e`, then `ea401793` | Approved, no open point |
-| #125, the printed number against the printed range | `4ebe368d` | Approved, no open point |
+| #125, the printed number against the printed range | `4ebe368d`, then `d9797e19` | Approved, no open point |
 | STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799`, then `bc0b6957` | Approved. Closes P1 and W2; its browser test must be green first |
 | Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
 | The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
 | Saved emergency card stays when the server fails | `698c0936`, then `6867495b` | Approved, no open point. A refused session (401, 403) shows no card |
-| #155 combined app update | `02401df3` | Approved: every part, the merges, and the second ask of the sign-in gate read after a 500 (a read, once). CQ1 below |
+| #155 combined app update | `02401df3`, then `867e5082` (with #125) | Approved: every part and the merges. CQ1 is closed. S1 below, before it merges |
+| Emergency card: a kept draft never writes over a newer card | `bc7373fa` | Approved, no open point. A rule of the app, not of the server |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
@@ -89,6 +90,10 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
+### #155, before it merges
+- **S1, Low.** After the merge with #125, `endOffline` in `apps/mobile/src/AppRoot.tsx` first waits up to 3 s for a held answer, and only then clears what was typed on an emergency card. Call `clearEmergencyDrafts()` first, as its comment and the
+  STORY-051 test say; keep that test as it is. Two test files (STORY-069 removed member, STORY-087 notice size) do not load after the merge, because their stand-in for `react-native` lacks `StyleSheet`: they must run again.
+
 ### STORY-014, before it merges
 - **F1, Medium.** The guard's number check accepts a no-break space around the number, but the conversion after it does not. The update is then refused with an error that quotes the value. Take only the digits:
   `substring(old.value_original from '[+-]?[0-9]+(?:\.[0-9]+)?')::numeric`, the same for the new value, with a test for each. Its number is higher than the migrations of STORY-110: those go first or get higher numbers.
@@ -151,8 +156,7 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
-- **CQ1, Low (two CodeQL alerts on #155, rated High by the tool).** Neither can be reached by an outsider: the app builds the address itself, and the contact is a build value that must hold exactly one "@". Fix both, so that main has no open High alert:
-  in `packages/core/src/api-fetch.ts` line 20 split the address at "#" and "?" and compare the path and `grant_type` instead of one pattern; in `packages/core/src/privacy-contact.ts` line 7 encode the parts before and after the last "@" apart.
+- **CQ1, Low (two CodeQL alerts on #155), fixed in `ab202337`.** A slow pattern in `packages/core/src/api-fetch.ts` and the encoding of the contact address in `packages/core/src/privacy-contact.ts`.
 - Late answers that change only a dialog or a notice, never a write: child approval (its actions in `approval-state.ts` carry no id), removing a member, leave requests and handing over the family (`FamilyFlow.tsx`, both apps). The report screen
   and Trends are safe: both number their requests and drop an answer for another report or person.
 - #149: give the test build its own package id (`63ccaca1`).
