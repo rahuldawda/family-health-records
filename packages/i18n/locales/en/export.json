@@ -36,6 +36,7 @@
     "stopNo": "Keep going",
     "failedTitle": "We could not finish",
     "stopped": "Stopped",
+    "leftoverTitle": "Your download did not finish",
     "leftover": "Part of your file may still be in the folder you chose. It can hold health records, so please delete it.",
     "leftoverName": "File name: {{file}}",
     "missingItem": "{{what}}, {{date}}",

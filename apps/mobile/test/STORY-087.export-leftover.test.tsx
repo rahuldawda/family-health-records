@@ -216,6 +216,8 @@ describe('STORY-087 E5 Android ends the app during an export', () => {
     const draw = () => runner.current!.settle(ExportLeftoverNotice, props);
     const tree = await draw();
     expect(all(tree, 'Body').map((b) => b.props['testID'])).toContain('export-leftover-notice');
+    // a heading says what the lines are about, and TalkBack starts on it
+    expect(all(tree, 'Heading').map((x) => x.props)).toEqual([expect.objectContaining({ testID: 'export-leftover-title', focus: true, children: 'Your download did not finish' })]);
     all(tree, 'Button')[0]!.props['onPress']();
     expect(await draw()).toBeNull();
     expect(w.disk.note).toBeNull();
