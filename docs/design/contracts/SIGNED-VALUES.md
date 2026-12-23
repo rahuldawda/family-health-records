@@ -50,7 +50,7 @@ One table, drawn and signed results together, in the table's present date order.
 **Which result the card shows.** The existing rule, now counting signed results:
 1. The newest result of the test.
 2. Except (clinical ruling, unchanged): a High or Low stays, with its own date, until a newer result is **judged** (High, Low or In range). A judged "<50" ends it; an unclear or no-range one does not. **On one day any High or Low counts** (the protected rule): if the newest judged day has a High or Low among its results, the card shows it, whatever the row ids.
-3. When case 2 keeps an older High or Low and a **newer signed result** exists, the card says so: `summary-newer-<testKey>`, under the date and change line: "Newer result: {{result}} on {{date}}, {{status}}." (`summary.newerResult`).
+3. When case 2 keeps an older High or Low and a newer result exists, **signed or a plain number the chart draws**, the card says so: `summary-newer-<testKey>`, under the date and change line: "Newer result: {{result}} on {{date}}, {{status}}." (`summary.newerResult`; for example "Newer result: 185 mg/dL on 14 Jun 2026, No range on report.").
 4. Sections as today: High or Low in "Out of range" (a signed one too); everything else of the key tests in "Latest results", unclear included. Which tests can have a Home card does not change.
 
 **A card with a signed result:** `summary-value-` "<50", `summary-unit-` the printed unit, status, `summary-range-` in the printed unit (also for unclear), date. No `summary-reported-`. It is a link: TR-2 has its list. `noTrend` stays only for a test whose page would be empty.
