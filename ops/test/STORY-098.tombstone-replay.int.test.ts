@@ -250,6 +250,18 @@ describe('STORY-098 AC9 the restore refuses to finish', () => {
     expect(await state()).toEqual(BEFORE);
   });
 
+  it('STORY-098 AC9 the check of unconfirmed deletions fails under --apply: nothing of the replay is kept', async () => {
+    const original = (await db.query(`select pg_get_functiondef('app.profile_withdrawn_at(uuid)'::regprocedure) d`)).rows[0].d as string;
+    const args = /profile_withdrawn_at\(([^)]*)\)/.exec(original)![1];
+    await db.query(`create or replace function app.profile_withdrawn_at(${args}) returns timestamptz language plpgsql stable security definer set search_path = '' as $f$ begin raise exception 'refused'; end $f$`);
+    try {
+      expect(restore([marker(GONE)])).toEqual({ status: 1, out: 'FAIL database_failed\n', err: '' });
+      expect(await state()).toEqual(BEFORE);
+    } finally {
+      await db.query(original);
+    }
+  });
+
   it('STORY-098 AC9 the database refuses part way: all or nothing', async () => {
     await db.query(`create function public.story098_refuse() returns trigger language plpgsql as $f$ begin raise exception 'refused'; end $f$`);
     await db.query(`create trigger story098_refuse before delete on public.accounts for each row when (old.id = '${OTHER}') execute function public.story098_refuse()`);
