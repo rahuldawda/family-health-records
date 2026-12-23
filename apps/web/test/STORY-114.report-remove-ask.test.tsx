@@ -7,6 +7,7 @@ import { createReportScreen, reportScreenData, reportScreenPort, type FamilyApi 
 import { createI18n } from '@fhr/i18n';
 import { byId, text } from './helpers/html.ts';
 import { ReportScreen, type ReportScreenProps } from '../src/reports/ReportScreen.tsx';
+import { RemoveLine } from '../src/corrections/RemoveLine.tsx';
 
 const ASK = 'If this report does not belong here, ask the person who runs this app to remove it.';
 const NAMED = 'If this report does not belong here, ask Example Person, who runs this app, to remove it.';
@@ -66,5 +67,15 @@ describe('STORY-114 AC15 the words and the place (web)', () => {
   });
   it.each(['loading', 'error', 'offline', 'gone'] as const)('STORY-114 AC15 not while the report is "%s"', async (status) => {
     expect(line(render({ report: await dataFor('owner', 'mine'), status }))).toBeNull();
+  });
+});
+
+describe('STORY-114 AC1 the line for a value (web)', () => {
+  it('STORY-114 AC1 the line for a value is text with an unnamed icon: no button, no link', () => {
+    vi.stubEnv('VITE_PRIVACY_CONTACT_NAME', '');
+    const out = renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><RemoveLine about="value" /></I18nextProvider>);
+    expect(out).toContain('If this value does not belong here, ask the person who runs this app to remove it.');
+    expect(out).toContain('aria-hidden="true"');
+    expect(out).not.toMatch(/<(button|a)\b/);
   });
 });

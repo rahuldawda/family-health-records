@@ -16,6 +16,10 @@ export interface DetailCard {
   reported: { text: string; unit: string; printedRange: string | null } | null;
   /** "Report range under 100 mg/dL", or null when the report printed none. */
   rangeText: string | null;
+  /** STORY-114: corrected after it was in the chart. */
+  corrected?: boolean;
+  /** "Correct LDL cholesterol, 142 mg/dL, 14 Jun 2026". */
+  correctLabel?: string;
 }
 
 export interface PointDetailsProps {
@@ -25,9 +29,11 @@ export interface PointDetailsProps {
   onClose: () => void;
   /** Opens the report page (S5-B10 supplies it, v1.1); the id of a value is all it needs. Without it there is no "See on report": no button leads nowhere (NAVIGATION 11.1). */
   onSee?: (pointId: string) => void;
+  /** STORY-114: opens the sheet of one value. Only for a person who may correct. */
+  onCorrect?: (pointId: string) => void;
 }
 
-function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online: boolean; onSee?: (pointId: string) => void }) {
+function Card({ c, calm, online, onSee, onCorrect }: { c: DetailCard; calm: boolean; online: boolean; onSee?: (pointId: string) => void; onCorrect?: (pointId: string) => void }) {
   const { t } = useTranslation();
   const size = calm ? 'calm' : 'standard';
   const p = c.point;
@@ -45,9 +51,10 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
           {c.reported.printedRange ? <><br />{wholeUnits(t('trends.details.printed', { range: c.reported.printedRange }))}</> : null}
         </p>
       ) : null}
-      {!p.verified || p.sourceDeleted ? (
+      {!p.verified || p.sourceDeleted || c.corrected ? (
         <p className="trend-chips">
           {!p.verified ? <span data-testid={`trend-detail-unverified-${p.id}`}><StatusChip kind="unverified" size={size} testId={`trend-detail-status-${p.id}`} /></span> : null}
+          {c.corrected ? <StatusChip kind="corrected" size={size} testId={`trend-detail-status-${p.id}`} /> : null}
           {p.sourceDeleted ? <span data-testid={`trend-detail-deleted-${p.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`trend-detail-status-${p.id}`} /></span> : null}
         </p>
       ) : null}
@@ -55,6 +62,12 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
         <p data-testid={`trend-deleted-note-${p.id}`}>{t('trends.details.deletedNote')}</p>
       ) : onSee ? (
         <button type="button" className="btn btn-primary" data-testid={`trend-see-${p.id}`} aria-disabled={online ? undefined : 'true'} aria-label={online ? t('reports.values.seeName', { test: c.markerName, date: dayMonthYear(p.date) }) : undefined} onClick={() => { if (online) onSee(p.id); }}>{online ? t('trends.details.see') : t('trends.offline')}</button>
+      ) : null}
+      {onCorrect ? (
+        <>
+          <button type="button" className="btn btn-outlined trend-correct" data-testid={`trend-change-${p.id}`} aria-label={online ? c.correctLabel : undefined} aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) onCorrect(p.id); }}>{t('changes.correct')}</button>
+          {online ? null : <p className="note">{t('changes.offline')}</p>}
+        </>
       ) : null}
     </section>
   );
@@ -83,7 +96,7 @@ export function PointDetails(p: PointDetailsProps) {
         <button type="button" className="btn btn-outlined trend-close" data-testid="trend-details-close" onClick={p.onClose}>{t('trends.details.close')}</button>
       </div>
       {p.cards.length > 1 ? <p className="note">{t('trends.details.stack', { count: p.cards.length })}</p> : null}
-      {p.cards.map((c) => <Card key={c.point.id} c={c} calm={p.calm === true} online={p.online} onSee={p.onSee} />)}
+      {p.cards.map((c) => <Card key={c.point.id} c={c} calm={p.calm === true} online={p.online} onSee={p.onSee} onCorrect={p.onCorrect} />)}
       <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
     </>
   );

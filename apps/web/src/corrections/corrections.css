@@ -1,0 +1,31 @@
+/* STORY-114: the sheet of one value. Full window below 48rem, 38rem from there; one column, everything scrolls as one, nothing pinned. */
+.value-sheet { box-sizing: border-box; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; overflow: auto; overflow-wrap: anywhere; color: var(--color-on-surface); background: var(--color-surface); }
+@media (min-width: 48rem) { .value-sheet { width: 38rem; height: auto; max-height: 90vh; margin: auto; border-radius: var(--radius-lg); } }
+.value-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
+.value-sheet h2 { margin: var(--space-3) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+html[data-ui-mode='calm'] .value-sheet h2 { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.value-sheet h2:focus, .value-sheet [data-sheet-message]:focus { outline: none; }
+.value-sheet .btn { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 56px; margin: var(--space-3) 0 0; }
+.value-sheet .btn.btn-back { display: inline-block; width: auto; min-height: 48px; margin: 0; }
+.value-sheet .field { width: 100%; max-width: 100%; min-height: 56px; font: inherit; }
+html[data-ui-mode='calm'] .value-sheet .btn { min-height: 64px; }
+/* 320 px at 200% text: the reasons keep their words whole (less padding, and the words go under the dot when they do not fit beside it) */
+.value-sheet { padding-inline: min(var(--space-4), 5vw); }
+.value-sheet .radio-row { flex-wrap: wrap; gap: var(--space-2); padding-inline: min(var(--space-3), 3vw); }
+.value-sheet .radio-text { flex: 1 1 9ch; overflow-wrap: break-word; }
+html[data-ui-mode='calm'] .value-sheet .field { min-height: 64px; }
+.value-sheet .review-zoom { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.value-sheet .review-zoom .btn { width: auto; margin: 0; }
+.value-read p { margin: var(--space-1) 0; }
+.value-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.value-done:empty { display: none; }
+.value-done { font-weight: 700; }
+.value-tests { list-style: none; margin: 0; padding: 0; }
+/* a long test name wraps inside its button, also at 320 px and 200% text */
+.value-sheet .value-tests .btn { min-width: 0; height: auto; padding-inline: var(--space-3); white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+.value-page { overflow: auto; max-width: 100%; max-height: 70vh; }
+.remove-ask { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-5) 0 0; }
+.remove-ask-icon { flex: none; width: 1.5rem; height: 1.5rem; }
+.btn.trend-correct { display: block; width: 100%; margin: var(--space-3) 0 0; min-height: 48px; }
+.trend-table .btn.trend-correct { min-width: 0; margin: 0; }
+html[data-ui-mode='calm'] .btn.trend-correct { min-height: 64px; }

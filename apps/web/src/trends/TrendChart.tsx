@@ -59,6 +59,11 @@ export interface TrendChartProps {
   returnFocusId?: string | null;
   online?: boolean;
   onSee?: (pointId: string) => void;
+  /** STORY-114: the values that were corrected. */
+  corrected?: ReadonlySet<string>;
+  /** STORY-114: "Correct" on each row of the list, with its spoken name. Only for a person who may correct. */
+  onCorrect?: (pointId: string) => void;
+  correctLabel?: (pointId: string) => string;
   /** The printed range when the report's unit differed, by point id (the band label then says so). */
   printed?: Record<string, { text: string; unit: string; approx?: string | null }>;
   /** "Reported as 3.7 mmol/L" (and the printed range) by point id, for the tooltip. */
@@ -133,7 +138,8 @@ export function TrendChart(p: TrendChartProps) {
     if (isSigned(e.pt)) return signedSentence(e.pt, { unitWords: unitW(e.pt.unit), words, ...(many ? { markerName: p.names[e.s.markerCode] ?? e.s.markerCode } : {}) });
     const pr = p.printed?.[e.pt.id];
     const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words, ...(pr ? { converted: { printed: { text: pr.text, unit: pr.unit }, approx: pr.approx ?? null } } : {}) };
-    return many ? pointLabel(e.pt, { ...o, markerName: p.names[e.s.markerCode] ?? e.s.markerCode }) : pointSentence(e.pt, o);
+    const pt = { ...e.pt, corrected: p.corrected?.has(id) === true };
+    return many ? pointLabel(pt, { ...o, markerName: p.names[e.s.markerCode] ?? e.s.markerCode }) : pointSentence(pt, o);
   };
   // the summary uses the newest result of each test, drawn or signed; `spoken` is the same with a sign said in words
   const summaryText = (spoken: boolean): string => p.series.map((s, si) => {
@@ -246,7 +252,7 @@ export function TrendChart(p: TrendChartProps) {
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
                 <caption>{wholeUnits(t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') }))}</caption>
                 <thead>
-                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : null}</tr>
+                  <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : null}{p.onCorrect ? <th scope="col"><span className="visually-hidden">{t('changes.correct')}</span></th> : null}</tr>
                 </thead>
                 <tbody>
                   {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s }))).map(({ pt, s }) => (
@@ -265,6 +271,7 @@ export function TrendChart(p: TrendChartProps) {
                       <td data-label={t('trends.table.status')}>
                         <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
                         {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
+                        {p.corrected?.has(pt.id) ? <StatusChip kind="corrected" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                       </td>
                       <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(isSigned(pt) ? signedRange(pt, words) ?? '' : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
@@ -272,6 +279,12 @@ export function TrendChart(p: TrendChartProps) {
                           {pt.sourceDeleted
                             ? <StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`trend-table-source-${pt.id}`} />
                             : p.onSee ? <button type="button" className="btn btn-text trend-see" data-testid={`trend-row-see-${pt.id}`} aria-disabled={p.online === false ? 'true' : undefined} aria-label={p.online === false ? undefined : t('reports.values.seeName', { test: p.names[s.markerCode] ?? s.markerCode, date: dayMonthYear(pt.date) })} onClick={() => { if (p.online !== false) p.onSee?.(pt.id); }}>{p.online === false ? t('trends.offline') : t('trends.table.see')}</button> : null}
+                        </td>
+                      ) : null}
+                      {p.onCorrect ? (
+                        <td className="trend-change">
+                          <button type="button" className="btn btn-outlined trend-correct" data-testid={`trend-row-change-${pt.id}`} aria-label={p.correctLabel?.(pt.id)} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onCorrect?.(pt.id); }}>{t('changes.correct')}</button>
+                          {p.online === false ? <p className="note">{t('changes.offline')}</p> : null}
                         </td>
                       ) : null}
                     </tr>
