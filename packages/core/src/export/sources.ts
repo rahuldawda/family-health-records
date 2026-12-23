@@ -112,6 +112,7 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
       },
       labValues: async () => (await rows('lab_values?select=*&order=id')) as never,
       activity: async () => (await rows('activity_log?select=*&order=at.desc,id')) as never,
+      changeHistory: async () => (await rows('change_history?select=*&order=at.desc,id')) as never,
       /** A signed link for one stored file, or null when the server has none to give (not found, rate limited, storage unavailable): the file is then listed as missing. */
       async fileLink(documentId: string): Promise<string | null> {
         const at = order.indexOf(documentId);
