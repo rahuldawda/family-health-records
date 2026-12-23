@@ -242,7 +242,7 @@ jobs:
           node --test scripts/ci/changes.test.mjs
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs scripts/ci/run-maestro.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
-          node --test scripts/ci/engines-diagnostics.test.mjs scripts/ci/emulator-cold-boot.test.mjs
+          node --test scripts/ci/engines-diagnostics.test.mjs scripts/ci/engines-wait.test.mjs scripts/ci/emulator-cold-boot.test.mjs
           node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
           node --test scripts/ci/consent-signoffs.test.mjs
           node scripts/ci/consent-signoffs.mjs check
@@ -1392,13 +1392,14 @@ jobs:
       - name: Stale-revert guard
         if: github.event_name == 'pull_request' && needs.changes.outputs.security != 'false'
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           git fetch --no-tags --unshallow origin
-          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
-          node --test scripts/ci/check-stale-revert.test.mjs
-          node scripts/ci/check-stale-revert.mjs --base origin/main --head refs/remotes/pr/head
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          bash scripts/ci/fetch-pr-head.sh "${PR_HEAD_SHA}"
+          node --test scripts/ci/check-stale-revert.test.mjs scripts/ci/fetch-pr-head.test.mjs
+          node scripts/ci/check-stale-revert.mjs --base origin/main --head "${PR_HEAD_SHA}"
       - if: needs.changes.outputs.security != 'false'
         uses: ./.github/actions/setup
       - if: needs.changes.outputs.security != 'false'
