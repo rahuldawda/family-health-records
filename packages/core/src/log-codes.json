@@ -1,6 +1,8 @@
 {
   "events": [
     "chart_status_unknown",
+    "trends_foreign_row",
+    "trends_load_failed",
     "link_received",
     "invite_preview",
     "supabase_env_missing",
