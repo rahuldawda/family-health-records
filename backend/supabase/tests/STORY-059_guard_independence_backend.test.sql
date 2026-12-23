@@ -13,6 +13,9 @@ $f$ select pg_temp.run(p_account, format('update public.lab_values set %s where 
 create function pg_temp.edit(p_set text, p_doc text default 'd3', p_account text default 'a1') returns text language sql as
 $f$ select pg_temp.run(p_account, format('update public.documents set %s where id = %L', p_set, pg_temp.id(p_doc))) $f$;
 create function pg_temp.denied(r text) returns boolean language sql as $f$ select r in ('rows:0', '42501|not_allowed') $f$;
+-- ADR-012: the value in this block is charted, so an accepted change goes through correct_reading; p_set holds the one column under test
+create function pg_temp.correct(p_norm text default 'v.value_normalised', p_value text default 'v.value_original', p_unit text default 'v.unit_original', p_marker text default 'v.marker_code') returns text language sql as
+$f$ select pg_temp.run('a1', format('select public.correct_reading(v.id, v.version, %s, %s, %s, v.unit_normalised, %s, %L, null) from public.lab_values v where v.id = %L', p_value, p_unit, p_norm, p_marker, 'read_wrong', pg_temp.vid('d3'))) $f$;
 
 -- ---------- F4: wide-open policies
 create policy probe_open_lv on public.lab_values for update to authenticated using (true) with check (true);
@@ -35,19 +38,19 @@ select pg_temp.seed_val('d3', 'confirmed');
 select is(pg_temp.review($$value_normalised = 1e400$$), 'P0001|invalid_value', 'STORY-014 F1 1e400 is refused');
 select is(pg_temp.review($$value_normalised = 1e15$$), 'P0001|invalid_value', 'STORY-014 F1 1e15 is refused');
 select is(pg_temp.review($$value_normalised = -1e15$$), 'P0001|invalid_value', 'STORY-014 F1 -1e15 is refused');
-select is(pg_temp.review($$value_normalised = 999999999999999$$), 'rows:1', 'STORY-014 F1 just below 1e15 is allowed');
+select is(pg_temp.correct('999999999999999'), 'rows:1', 'STORY-014 F1 just below 1e15 is allowed');
 select is(pg_temp.review($$value_normalised = 0.1234567$$), 'P0001|invalid_value', 'STORY-014 F1 seven decimals are refused');
-select is(pg_temp.review($$value_normalised = 0.123456$$), 'rows:1', 'STORY-014 F1 six decimals are allowed');
-select is(pg_temp.review($$value_normalised = 0$$), 'rows:1', 'STORY-014 F1 zero is allowed');
+select is(pg_temp.correct('0.123456'), 'rows:1', 'STORY-014 F1 six decimals are allowed');
+select is(pg_temp.correct('0'), 'rows:1', 'STORY-014 F1 zero is allowed');
 select is(pg_temp.review($$value_normalised = 'NaN'$$), 'P0001|invalid_value', 'STORY-014 F1 NaN is refused');
-select is(pg_temp.review($$value_normalised = null$$), 'rows:1', 'STORY-014 F1 clearing the number is allowed');
+select is(pg_temp.correct('null'), 'rows:1', 'STORY-014 F1 clearing the number is allowed');
 
 -- ---------- F2: control and bidirectional characters in the value text columns
 select is(pg_temp.review(format('value_original = %L', 'CANARY-' || chr(8238))), 'P0001|invalid_value', 'STORY-014 F2 value_original with U+202E is refused with the fixed word');
 select is(pg_temp.review(format('unit_original = %L', 'mg' || chr(10))), 'P0001|invalid_value', 'STORY-014 F2 unit_original with a newline is refused');
 select is(pg_temp.review(format('unit_normalised = %L', 'mg' || chr(8296))), 'P0001|invalid_value', 'STORY-014 F2 unit_normalised with U+2068 is refused');
 select is(pg_temp.review(format('marker_code = %L', 'CHOL' || chr(133))), 'P0001|invalid_value', 'STORY-014 F2 marker_code with a C1 control is refused');
-select is(pg_temp.review($$value_original = '5.2', unit_original = 'mmol/L', marker_code = 'CHOL'$$), 'rows:1', 'STORY-014 F2 plain text is allowed');
+select is(pg_temp.correct(p_value => $$'5.2'$$, p_unit => $$'mmol/L'$$, p_marker => $$'CHOL'$$), 'rows:1', 'STORY-014 F2 plain text is allowed');
 
 -- ---------- F3: nulls get a fixed word, not the NOT NULL error
 select is(pg_temp.edit($$doc_type = null$$), 'P0001|invalid_doc_type', 'STORY-008 F3 a null document type is refused with the fixed word');
