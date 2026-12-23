@@ -26,6 +26,6 @@ export function pageOf(rows: Row[], o: PageOptions = {}): PositionedText {
     }
     y += 16;
   }
-  return { page: o.page ?? 1, width: o.width ?? 595, height: o.height ?? 842, items };
+  return { page: o.page ?? 1, width: o.width ?? 595, height: o.height ?? 842, items, images: [] };
 }
 export const cells = (name: string, value?: string, unit?: string, range?: string, flag?: string): Row => ({ cells: [name, value ?? '', unit ?? '', range ?? ''], ...(flag ? { flag } : {}) });

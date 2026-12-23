@@ -16,6 +16,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import { idToken, prepare, redeem, signIn } from '../../support/flow.ts';
 import { IDENTITIES } from '../../support/standin-oidc.ts';
 import { IDS, TEXT_VERSIONS, randomToken, resetSql, type Db } from '../../support/seed.ts';
+import { sendSetup } from '../../support/setup-retry.ts';
 import { installStandIn, setIdentity } from './app.ts';
 
 export type Role = 'owner' | 'caregiver' | 'member' | 'viewer';
@@ -97,12 +98,12 @@ export const unconfirmSql = (userId: string) => `
 async function joinApi(who: string, token: string): Promise<string> {
   const nonce = randomToken();
   const id = await idToken(who, nonce);
-  const p = await prepare(token, id, nonce);
+  const p = await sendSetup('prepare-invite', () => prepare(token, id, nonce));
   if (p.status !== 200) throw new Error(`prepare-invite answered ${p.status} for ${who}`);
   const s = await signIn(id, nonce);
   if (s.status !== 200) throw new Error(`sign-in answered ${s.status} for ${who}`);
   const session = (await s.json()) as { access_token: string; user: { id: string } };
-  const r = await redeem(session.access_token, token);
+  const r = await sendSetup('redeem-invite', () => redeem(session.access_token, token));
   if (r.status !== 200) throw new Error(`redeem-invite answered ${r.status} for ${who}`);
   return session.user.id;
 }

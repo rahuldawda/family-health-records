@@ -1,0 +1,125 @@
+# STORY-011 AC-5 on Android (S5-A8): the owner adds fx01 for Test Patient A. At "Check before saving" the person line names the chosen person with no Suggested word; the date ("14 3 2026", one field), the lab and the doctor
+# hold the fixture's values, each with the word Suggested; editing a field removes its word and no other; Save stores the edited values (the driver reads the row). Values and words come from expected.json and the
+# catalogue through the harness. UNRUN until an emulator job runs it. Env: WHO, PATIENT_A, FILE, LINE_A, DATE_TEXT, EXP_LAB, EXP_DOCTOR, SUGGESTED, EDITED_LAB, EDITED_DOCTOR, EDITED_DATE.
+appId: dev.fhr.app
+name: STORY-011 suggested date, lab and doctor (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PATIENT_A}
+- assertVisible:
+    id: upload-person-line
+    text: ${LINE_A}
+- assertNotVisible:
+    id: upload-person-suggested
+- assertNotVisible:
+    id: upload-name-banner
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-date
+- assertVisible:
+    id: upload-date
+    text: ${DATE_TEXT}
+- assertVisible:
+    id: upload-date-suggested
+    text: ${SUGGESTED}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-lab
+- assertVisible:
+    id: upload-lab
+    text: ${EXP_LAB}
+- assertVisible:
+    id: upload-lab-suggested
+    text: ${SUGGESTED}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-doctor
+- assertVisible:
+    id: upload-doctor
+    text: ${EXP_DOCTOR}
+- assertVisible:
+    id: upload-doctor-suggested
+    text: ${SUGGESTED}
+# editing a field removes its own word, and only that
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-lab
+- tapOn:
+    id: upload-lab
+    point: "95%,50%"
+- eraseText: 100
+- inputText: ${EDITED_LAB}
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+- assertVisible:
+    id: upload-lab
+    text: ${EDITED_LAB}
+- assertNotVisible:
+    id: upload-lab-suggested
+- assertVisible:
+    id: upload-doctor-suggested
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-doctor
+- tapOn:
+    id: upload-doctor
+    point: "95%,50%"
+- eraseText: 100
+- inputText: ${EDITED_DOCTOR}
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+- assertVisible:
+    id: upload-doctor
+    text: ${EDITED_DOCTOR}
+- assertNotVisible:
+    id: upload-doctor-suggested
+# from the title down, so the control does not stop under the status bar
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 15000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-date
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
+- tapOn:
+    id: upload-date
+    point: "95%,50%"
+- eraseText: 20
+- inputText: ${EDITED_DATE}
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+- assertVisible:
+    id: upload-date
+    text: ${EDITED_DATE}
+- assertNotVisible:
+    id: upload-date-suggested
+- assertVisible:
+    id: upload-save
+    enabled: true
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

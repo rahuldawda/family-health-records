@@ -137,10 +137,12 @@ Several photos become one report in the picked order (STORY-001 AC3): UP-5 "Your
 - UP-7 fields "Date of report", "Lab or hospital", "Doctor": each shows the small word "Suggested" and the helper "Suggested. You can change it." until edited.
 - **Calm shows two suggestions on UP-7**, not none: (a) the wrong-person banner, (b) the report date. A Calm user is the most likely to file a report under the wrong person, so the banner is never hidden.
   - Banner (both modes, same words): "The name on this report looks like <Asha>. Is it for <Ravi>?" Buttons stacked, full width, 56 dp (Calm 64): "Yes, keep <Ravi>" and "Change person". Save is disabled until one is tapped, with the reason line "Please answer the question above." Choosing "Change person" opens the list of people the user may add for (UP-2 list in a sheet).
-  - Date in Calm: one line "Date of report: 14 Jun 2026" with the small word "Suggested" and a text button "Change" (48 dp, opens the system date picker). Not found: "Date of report: not found" with "Choose date"; the person may save without one (the report shows under "Undated").
-  - Lab and doctor stay hidden in Calm (they are only saved if suggested; a person can edit them later in Standard).
+  - Date in Calm: one line "Date of report: 14 Jun 2026" with the small word "Suggested" and a text button "Change" (48 dp, opens a sheet with one typed date field, as date of birth: hint "For example 5.3.2019" above the field and read with it, the shared date message read with it, a space, dot, slash or dash between the parts; TL decision, 22 Dec 2026, see `docs/design/contracts/S5-A8.md`, "Android Calm date sheet"). Not found: "Date of report: not found" with "Choose date"; the person may save without one (the report shows under "Undated").
+  - Lab and doctor stay hidden in Calm and are not saved there. TL decision D5, 22 Dec 2026 (security finding 5): only what the person saw and confirmed is saved; they can be added later in S5-B10 "Edit details" (`docs/design/contracts/S5-A8.md`, section 3).
 
 ### UP-9 Saved in S5-A6 and S5-A7
+**The value lines below are replaced by `docs/design/contracts/S5-A12.md` (23 Dec 2026).**
+
 Body "Saved to <Asha>'s reports." Then exactly one line, by case (the line "<n> values added to the charts" is never shown, and a zero is never shown):
 - Values read: "<n> values were read from this report. They are not on the charts yet."
 - Values read and the person may confirm and S5-A11 is built: the same line, then "Check them" (outlined; VR-1) is the first button; "Done" stays the main button.

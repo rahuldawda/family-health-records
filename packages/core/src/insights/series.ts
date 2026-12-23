@@ -56,11 +56,11 @@ export interface Point {
   verified: boolean;
   sourceDeleted: boolean;
 }
-export interface LegendEntry { kind: 'confirmed' | 'unverified' | 'source_deleted'; shape: string; wordKey: string }
+export interface LegendEntry { kind: 'confirmed' | 'unverified' | 'source_deleted'; shape: string; /** The confirmed entry has no word: solid is the plain case (TL decision, 22 Dec 2026). */ wordKey?: string }
 export interface Series { markerCode: string; unit: string; points: Point[]; legend: LegendEntry[] }
 
 const LEGEND: Record<LegendEntry['kind'], LegendEntry> = {
-  confirmed: { kind: 'confirmed', shape: SHAPE_CONFIRMED, wordKey: 'chart.confirmed' },
+  confirmed: { kind: 'confirmed', shape: SHAPE_CONFIRMED },
   unverified: { kind: 'unverified', shape: SHAPE_UNVERIFIED, wordKey: 'status.unverified' },
   source_deleted: { kind: 'source_deleted', shape: SHAPE_SOURCE_DELETED, wordKey: 'status.sourceDeleted' },
 };
@@ -69,7 +69,8 @@ const LEGEND: Record<LegendEntry['kind'], LegendEntry> = {
 function bandOf(r: ChartRow, low: number | null, high: number | null): Point['band'] {
   if (low === null && high === null) return null;
   if (r.unit_original !== null && r.unit_normalised !== null && foldUnit(r.unit_original) === foldUnit(r.unit_normalised)) return { low, high };
-  if (!r.marker_code || r.unit_original === null) return null;
+  if (!r.marker_code) return null;
+  // no printed unit converts only where the dictionary lists the empty unit (a ratio or pH); for any other marker normaliseValue says unit_missing
   const n = normaliseValue({ markerCode: r.marker_code, value: '0', unit: r.unit_original, refLow: low, refHigh: high });
   if (n.reason !== 'ok') return null;
   // display_decimals (dictionary) wins, as for a value, when the band is in the canonical unit
