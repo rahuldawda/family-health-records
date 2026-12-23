@@ -114,6 +114,8 @@ interface Structure {
   name: string; value_text: string; value: number | null; qualifier: ParsedRow['qualifier'];
   unit_text: string | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null;
   flag: 'H' | 'L' | '*' | null; items: TextItem[]; valueRects: Rect[]; rects: Rect[]; unreadable: boolean; reversed: boolean;
+  /** where the printed range starts, when there is one */
+  rangeX: number | null;
 }
 interface Tail { flag: string | null; unit: [number, number] | null; range: { a: number; b: number; text: string; low: number | null; high: number | null; reversed?: boolean } | null }
 
@@ -154,6 +156,8 @@ function parseTail(items: TextItem[], toks: Tok[], from: number): Tail | null {
 
 const flagOf = (t: string | null): 'H' | 'L' | '*' | null => (t === null ? null : t === '*' ? '*' : /^(?:H|HH|High|HIGH|\(H\)|\u2191)$/.test(t) ? 'H' : 'L');
 
+const rangeStart = (items: TextItem[], toks: Tok[], tail: Tail): number | null => (tail.range ? spanRects(items, toks, tail.range.a, tail.range.b)[0]!.x : null);
+
 function structureOf(items: TextItem[]): Structure | null {
   const toks = tokenize(items);
   if (toks.length < 2) return null;
@@ -181,7 +185,7 @@ function structureOf(items: TextItem[]): Structure | null {
     return {
       name, value_text: valueText, value, qualifier, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
       ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null, reversed: !!tail.range?.reversed,
-      flag: flagOf(tail.flag), items, valueRects: spanRects(items, toks, i, spaced ? i + 2 : i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: false,
+      flag: flagOf(tail.flag), items, rangeX: rangeStart(items, toks, tail), valueRects: spanRects(items, toks, i, spaced ? i + 2 : i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: false,
     };
   }
   // a printed result that is not a number ("5,5", "0,200"): kept as a row of what was printed, for review, so the person can see a value is there
@@ -195,7 +199,7 @@ function structureOf(items: TextItem[]): Structure | null {
     return {
       name, value_text: t.text, value: null, qualifier: null, unit_text: tail.unit ? spanText(items, toks, tail.unit[0], tail.unit[1]) : null,
       ref_range_text: tail.range ? tail.range.text : null, ref_low: tail.range ? tail.range.low : null, ref_high: tail.range ? tail.range.high : null, reversed: !!tail.range?.reversed,
-      flag: flagOf(tail.flag), items, valueRects: spanRects(items, toks, i, i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: true,
+      flag: flagOf(tail.flag), items, rangeX: rangeStart(items, toks, tail), valueRects: spanRects(items, toks, i, i + 1), rects: items.map((it) => ({ x: it.x, y: it.y, w: it.w, h: it.h })), unreadable: true,
     };
   }
   return null;
@@ -260,7 +264,54 @@ function valid(p: unknown): p is PositionedText {
   return t.items.every((i) => typeof i === 'object' && i !== null && typeof i.text === 'string' && [i.x, i.y, i.w, i.h].every((n) => typeof n === 'number' && Number.isFinite(n)));
 }
 
-interface RawRow { s: Structure; section: string; panel: string | null; lastY: number; seg: number }
+interface RawRow { s: Structure; section: string; panel: string | null; lastY: number; seg: number; card: boolean }
+
+/** A name that wraps onto the next line: "(2 hours after meal)" under "Glucose, Post Prandial". */
+const isNameWrap = (i: TextItem, row: Structure): boolean => /^[(a-z]/.test(i.text) && Math.abs(i.x - row.items[0]!.x) <= 3;
+
+/** How far under a row the next line of its range column can be, in points (bottom to bottom). */
+const RANGE_NEXT_LINE = 20;
+
+// the plain cases of another band printed away from the range column: a word that names one, with a limit or an interval
+const RE_BAND_WORD = /\b(?:female|male|pregnan(?:t|cy)|years|yrs|borderline|high|desirable)\b/i;
+const RE_BAND_LIMIT = /(?:[<>\u2264\u2265]|\b(?:below|less than|up ?to|above|more than)\b) ?=? ?\d|\d ?(?:-|\u2013|to) ?\d|\d (?:and|or) (?:above|more|over|below|less)\b/i;
+/** A band line: it names a band and a limit, and has no result of its own (no number before the range column, no test name the dictionary knows). */
+function isBandLine(seg: TextItem[], rangeX: number): boolean {
+  const text = seg.map((i) => i.text).join(' ');
+  if (text.length > 120 || !RE_BAND_WORD.test(text) || !RE_BAND_LIMIT.test(text)) return false;
+  if (seg.some((i) => i.x < rangeX - 3 && (RE_NUM.test(i.text) || RE_QUALIFIED.test(i.text)))) return false;
+  const row = structureOf(seg);
+  return row === null || matchMarker(row.name, { section: '', unit: row.unit_text, reportNames: [] }).marker_code === null;
+}
+
+/**
+ * True when the range column goes on to the line below the row (another band, "Female: ...", "Pregnancy: ..."): the first line alone is then not the limit (clinical, 23 Dec 2026).
+ * Only the next line counts, and only when it is neither a result row of its own nor a column header; a method note under the name does not hide it. A unit or a flag alone under
+ * the range only finishes the line.
+ */
+function rangeGoesOn(row: RawRow, lines: Line[], column: (y: number) => [number, number], isHeader: (l: Line) => boolean): boolean {
+  const { s } = row;
+  if (s.rangeX === null) return false;
+  const from = Math.max(row.lastY, ...s.items.map(bottom));
+  // a card has one column: only what is under its "Ref:" range counts
+  const leftEdge = row.card ? s.rangeX - 3 : Math.max(...s.valueRects.map((r) => r.x + r.w)) - 3;
+  for (const line of lines) {
+    if (line.virtual || line.y <= from + 2.5) continue;
+    if (line.y - from > RANGE_NEXT_LINE) return false;
+    const [x0, x1] = column(line.y);
+    const seg = line.items.filter((i) => i.x >= x0 - 1 && i.x < x1 - 1);
+    if (seg.length === 0) continue;
+    if (isHeader(line)) return false;
+    if (!row.card && isBandLine(seg, s.rangeX)) return true;
+    const right = seg.filter((i) => i.x >= leftEdge);
+    if (!right.some((i) => i.x + i.w >= s.rangeX! - 3)) return false;
+    // another result has its value before the range column; "Female: above 50" reads as a row too, but its number is inside the range column
+    if (!row.card && structureOf(seg)?.valueRects.some((r) => r.x < s.rangeX! - 3)) return false;
+    const finishes = (t: string): boolean => RE_FLAG.test(t) || isUnitSpan(t.replace(/^\(|\)$/g, ''));
+    return !right.every((i) => finishes(i.text)) && !right.some((i) => RE_PAGE_FOOTER.test(i.text));
+  }
+  return false;
+}
 
 /** The rows of a page and the state the next page continues from; null when the page cannot be read (not an object, items not a list, a bad box). Never throws. */
 export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[]; state: PageState } | null {
@@ -300,15 +351,14 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         if (st) {
           const panel = panels[s] ?? panels[0] ?? null;
           const section = [...new Set([state.title, panel].filter((x): x is string => !!x))].join(' ');
-          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s };
+          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, card: line.virtual };
           raws.push(raw); lastRow[s] = raw;
           return;
         }
         if (seg.length !== 1) return;
         const text = seg[0]!.text;
         const prev = lastRow[s] ?? null;
-        // a name that wraps onto the next line: "(2 hours after meal)" under "Glucose, Post Prandial"
-        if (prev && line.y - prev.lastY <= 13 && /^[(a-z]/.test(text) && Math.abs(seg[0]!.x - prev.s.items[0]!.x) <= 3) {
+        if (prev && line.y - prev.lastY <= 13 && isNameWrap(seg[0]!, prev.s)) {
           prev.s.name = `${prev.s.name} ${text}`; prev.s.rects.push({ x: seg[0]!.x, y: seg[0]!.y, w: seg[0]!.w, h: seg[0]!.h }); prev.lastY = line.y;
           return;
         }
@@ -323,6 +373,14 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
       });
     }
     state.panel = panels[0] ?? null;
+
+    for (const r of raws) {
+      const column = (y: number): [number, number] => {
+        const starts = startsFor(y);
+        return starts.length >= 2 ? [r.seg === 0 ? -Infinity : starts[r.seg] ?? Infinity, starts[r.seg + 1] ?? Infinity] : [-Infinity, Infinity];
+      };
+      if ((r.s.ref_low !== null || r.s.ref_high !== null) && rangeGoesOn(r, lines, column, isHeader)) { r.s.ref_low = null; r.s.ref_high = null; }
+    }
 
     const names = [...state.reportNames, ...raws.map((r) => r.s.name)];
     const rows: ParsedRow[] = [];
