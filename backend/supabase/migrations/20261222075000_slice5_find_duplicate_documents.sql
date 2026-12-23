@@ -2,14 +2,17 @@
 -- SECURITY INVOKER: row-level security decides what the caller sees (documents_select_visible and the profiles policy), so this adds no visibility.
 -- Both hashes travel in a POST body (S5-A6 R6). The answer never holds a hash. No unique constraint or index on sha256/source_sha256, ever
 -- (a 23505 on a group-wide key would reveal a match on a profile the caller cannot see; "Save anyway" needs duplicates).
--- Input: at most 2 entries (sha256 and source_sha256 of one file), else `bad_request` with no value in the message. Entries that are not 64 lower-case hex are dropped.
+-- Input: a JSON array of at most 2 entries (sha256 and source_sha256 of one file), else `bad_request` with no value in the message. Entries that are not 64 lower-case hex are dropped.
+-- The argument is `text`, not `text[]` or `jsonb`: PostgREST casts an argument to its type before the function runs, and a failed cast echoes the value in the answer and
+-- the Postgres log. A JSON value or a query string is valid text, so the checks below decide, and none of them puts the value in a message.
 -- A GET or HEAD request is refused with `method_not_allowed` before any hash is read.
 -- Output: {"matches": [{document_id, profile_id, doc_date, saved_on, in_trash, deleted_at}, ...]}, at most 10, not in Trash first, newest first. Only status 'ready' rows.
-create function public.find_duplicate_documents(p_hashes text[])
+create function public.find_duplicate_documents(p_hashes text)
 returns jsonb
 language plpgsql stable security invoker set search_path = ''
 as $$
 declare
+  j jsonb;
   v_valid text[];
 begin
   -- POST only, as a server rule: a STABLE function is also served by PostgREST over GET, with the hashes in the URL, where gateways log them.
@@ -17,10 +20,15 @@ begin
   if upper(coalesce(current_setting('request.method', true), '')) in ('GET', 'HEAD') then
     raise exception 'method_not_allowed' using errcode = 'P0001';
   end if;
-  if p_hashes is not null and cardinality(p_hashes) > 2 then
+  if p_hashes is null then return jsonb_build_object('matches', '[]'::jsonb); end if;
+  if not pg_input_is_valid(p_hashes, 'jsonb') then
     raise exception 'bad_request' using errcode = 'P0001';
   end if;
-  select coalesce(array_agg(x), '{}') into v_valid from unnest(coalesce(p_hashes, '{}')) x where x ~ '^[0-9a-f]{64}$';
+  j := p_hashes::jsonb;
+  if jsonb_typeof(j) <> 'array' or jsonb_array_length(j) > 2 then
+    raise exception 'bad_request' using errcode = 'P0001';
+  end if;
+  select coalesce(array_agg(x), '{}') into v_valid from jsonb_array_elements_text(j) x where x ~ '^[0-9a-f]{64}$';
   if cardinality(v_valid) = 0 then return jsonb_build_object('matches', '[]'::jsonb); end if;
   return jsonb_build_object('matches', coalesce((
     select jsonb_agg(m.j order by m.ord_trash, m.ord_date desc, m.ord_created desc)
@@ -39,5 +47,5 @@ begin
 end
 $$;
 
-revoke all on function public.find_duplicate_documents(text[]) from public, anon;
-grant execute on function public.find_duplicate_documents(text[]) to authenticated;
+revoke all on function public.find_duplicate_documents(text) from public, anon;
+grant execute on function public.find_duplicate_documents(text) to authenticated;
