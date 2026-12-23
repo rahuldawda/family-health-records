@@ -4,6 +4,8 @@
 @media (prefers-color-scheme: dark) { .trends { --chart-band-fill: #1F3A2E; } }
 /* `width: 100%`: in the Calm column the auto side margins would otherwise size the page to its widest content and push it off the screen. */
 .trends, .page.trends { box-sizing: border-box; width: 100%; min-width: 0; max-width: 64rem; margin: 0 auto; padding: var(--space-4); }
+/* The Calm page has its own side margin; a second one here would take the width a long word needs (STORY-073). */
+.calm-content.trends { padding-inline: 0; }
 .trends > *, .trend-block > * { min-width: 0; }
 
 /* the person button's bar is as wide as the page under it, so their left edges line up */
@@ -79,7 +81,7 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 .trend-rem { display: block; width: 1rem; height: 0; }
 .trend-tooltip { pointer-events: none; position: absolute; top: 100%; z-index: 2; width: max-content; min-width: min(12rem, calc(100% - 16px)); max-width: min(20rem, calc(100% - 16px)); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .trend-legend { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-2) 0; }
-.trend-legend-entry { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-1) var(--space-3); text-align: start; font: inherit; color: var(--color-on-surface); background: transparent; border: 1px solid var(--color-outline); border-radius: var(--radius-md); cursor: pointer; }
+.trend-legend-entry { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-1) var(--space-3); text-align: start; font: inherit; color: var(--color-on-surface); background: transparent; border: 1px solid var(--color-outline); border-radius: var(--radius-md); cursor: pointer; }
 .trend-legend-entry[aria-pressed='true'] { background: var(--color-primary-container); color: var(--color-on-primary-container); border-color: var(--color-primary); font-weight: 700; }
 .trend-legend-entry[aria-pressed='true']::after { content: '\2713'; content: '\2713' / ''; margin-inline-start: auto; }
 .trend-legend-entry span { overflow-wrap: anywhere; }
