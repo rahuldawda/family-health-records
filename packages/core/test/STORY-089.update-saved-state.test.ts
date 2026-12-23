@@ -24,3 +24,19 @@ describe('STORY-089 the saved state', () => {
     expect(await c.check()).toBeNull();
   });
 });
+
+describe('STORY-089 which answers are asked again', () => {
+  const asksAfter = async (body: string, status: number) => {
+    let asks = 0;
+    const c = check(null, { fetchFn: (async () => { asks += 1; return new Response(body, { status }); }) as typeof fetch });
+    await c.check(); await c.check();
+    return asks;
+  };
+  it('STORY-089 AC6 a malformed 200 answer is not counted as an answer: the next call asks again', async () => {
+    for (const body of ['not json', 'null', '[]', '{}', '"v9.0.0"']) expect(await asksAfter(body, 200), body).toBe(2);
+  });
+  it('STORY-089 AC3 no release (404), or a release with nothing to offer, is an answer: not asked again that day', async () => {
+    expect(await asksAfter('{}', 404)).toBe(1);
+    expect(await asksAfter(JSON.stringify({ tag_name: 'latest', assets: [] }), 200)).toBe(1);
+  });
+});

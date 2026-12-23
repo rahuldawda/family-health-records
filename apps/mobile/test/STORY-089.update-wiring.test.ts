@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const native = vi.hoisted(() => ({ version: '2.3.4' as string | null, missing: false, saved: new Map<string, string>(), asked: [] as Array<{ url: string; agent: string | null }>, front: null as ((s: string) => void) | null, effects: [] as Array<() => unknown> }));
+const native = vi.hoisted(() => ({ version: '2.3.4' as string | null, missing: false, saved: new Map<string, string>(), asked: [] as Array<{ url: string; agent: string | null }>, front: null as ((s: string) => void) | null, network: null as ((online: boolean) => void) | null, effects: [] as Array<() => unknown> }));
 vi.mock('expo', () => ({ requireNativeModule: () => { if (native.missing) throw new Error('no module'); return { versionName: () => native.version }; } }));
 vi.mock('expo-secure-store', () => ({ getItemAsync: async (k: string) => native.saved.get(k) ?? null, setItemAsync: async (k: string, v: string) => { native.saved.set(k, v); } }));
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useEffect: (f: () => unknown) => { native.effects.push(f); } }));
 vi.mock('react-native', () => ({ AppState: { addEventListener: (_: string, f: (s: string) => void) => { native.front = f; return { remove: () => { native.front = null; } }; } } }));
-vi.mock('../src/online.ts', () => ({ watchOnline: () => () => {} }));
+vi.mock('../src/online.ts', () => ({ watchOnline: (f: (online: boolean) => void) => { native.network = f; return () => {}; } }));
 
 const root = resolve(import.meta.dirname, '..');
 const source = (f: string) => readFileSync(resolve(root, f), 'utf8');
@@ -67,6 +67,28 @@ describe('STORY-089 AC3 when the app asks', () => {
 describe('STORY-089 AC3 the app starts the check', () => {
   it('STORY-089 AC3 the route that draws the app mounts it', () => {
     expect(source('app/index.tsx')).toContain('useUpdateCheck();');
+  });
+});
+
+describe('STORY-089 AC6 network events', () => {
+  it('STORY-089 AC6 after a failed check only a change between offline and online asks again, not every event', async () => {
+    vi.resetModules();
+    native.saved.clear(); native.effects.length = 0;
+    let asks = 0;
+    vi.stubGlobal('fetch', async () => { asks += 1; return new Response('', { status: 429 }); });
+    const { useUpdateCheck } = await import('../src/update/useUpdateCheck.ts');
+    useUpdateCheck();
+    const stop = native.effects.at(-1)!() as () => void;
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+    await settle();
+    for (const online of [true, true, true]) { native.network!(online); await settle(); }
+    expect(asks).toBe(1);
+    native.network!(false); await settle();
+    expect(asks).toBe(1);
+    native.network!(true); await settle();
+    expect(asks).toBe(2);
+    stop();
+    vi.unstubAllGlobals();
   });
 });
 

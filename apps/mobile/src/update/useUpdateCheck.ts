@@ -27,7 +27,8 @@ updateStore.attach(createUpdateCheck({
 export function useUpdateCheck(): void {
   useEffect(() => {
     void updateStore.refresh();
-    const stopOnline = watchOnline((online) => { connected = online; void updateStore.refresh(); });
+    // only when the answer changes: the phone reports many network events, and after a failed check each call to refresh asks GitHub again
+    const stopOnline = watchOnline((online) => { if (online === connected) return; connected = online; void updateStore.refresh(); });
     const front = AppState.addEventListener('change', (s) => { if (s === 'active') void updateStore.refresh(); });
     return () => { stopOnline(); front.remove(); };
   }, []);
