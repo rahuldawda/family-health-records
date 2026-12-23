@@ -3,7 +3,7 @@
 // Synthetic people only (e2e/web/support/summary-data.ts). Key list and caps are READ from summary-config.json; expected cards are what core's build makes of the seeded rows, except the story's own numbers.
 // Readiness: `whose-button` (two or more people), then `summary`, then `summary-loading` gone, then one content id. Needs local Supabase and the stand-in. The Playwright runs three browsers; the matrices that
 // multiply by width, look and colour scheme run in Chromium only (as the slice 3 matrix does), and say so in their titles.
-// Needs from the build, beyond the contract (the builder's report lists them): the summary reads the pending count with a GET on lab_values?select=profile_id... (core's summary API), which this file allows.
+// The waiting and report counts come from `trends_counts` (POST): the page reads lab_values nowhere, and the privacy test below says so.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -297,11 +297,13 @@ test('STORY-028 within the caps there is no Show all button (the owner\'s seed h
 // ------------------------------------------------------------------------------------------------------------------------------------------------ the card opens the trend (S5-B7)
 test('STORY-028 pressing a card opens that test\'s trend (TR-2) for this person; Back returns to Home with focus on the same card; no "See on report" is drawn on a card yet', async ({ page }) => {
   test.skip(!TRENDS_BUILT, 'S5-B7 (Trends) is not in this tree: the card is plain text, not a dead link (contract question 6). Re-run after S5-B7 merges; tracked in the S5-B8 PR.');
-  w = await seedSummaryWorld(db());
-  await open(page, 'owner');
+  w = await seedSummaryWorld(db(), { with: ['change'] });
+  await open(page, 'owner', { id: w.people.change!, name: NAMES.change });
   await expect(page.getByText(/see on report/i)).toHaveCount(0);
   await T(page, 'summary-card-LDL_C').click();
   await expect(T(page, 'trend-chart-1')).toBeVisible();
+  await expect(T(page, 'trend-title')).toHaveText(nameOf('LDL_C'));
+  await expect(T(page, 'trend-person')).toHaveText(`For ${NAMES.change}`);
   await T(page, 'trend-back').click();
   await expectSummaryState(page, 'content');
   await expect(T(page, 'summary-card-LDL_C')).toBeFocused();
@@ -452,7 +454,7 @@ test('STORY-028 privacy: every request that holds values is POST rpc/chart_value
   for (const r of reqs) {
     if (ids.some((id) => r.url.includes(id!))) violations.push(`profile id in address: ${r.method} ${r.url.split('?')[0]}`);
     if (codes.some((c) => new RegExp(`(^|[^A-Za-z_])${c}([^A-Za-z_]|$)`).test(r.url))) violations.push(`marker code in address: ${r.method} ${r.url.split('?')[0]}`);
-    if (r.url.includes('/rest/v1/lab_values') && !/select=profile_id(&|$)/.test(r.url)) violations.push(`lab_values read beyond a count: ${r.url.split('?')[0]}`);
+    if (r.url.includes('/rest/v1/lab_values')) violations.push(`lab_values read: ${r.method} ${r.url.split('?')[0]}`);
   }
   expect(violations).toEqual([]);
   expect(reqs.filter((r) => r.url.includes('/rpc/chart_values')).every((r) => r.method === 'POST')).toBe(true);
