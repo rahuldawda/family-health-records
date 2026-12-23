@@ -1,6 +1,8 @@
 # STORY-087 AC3 on Android: "Download my data" writes the archive into the folder the person picks in the system file picker, and nowhere before they pick one.
-# The flow proves it on the screen: the picker opens; leaving it saves nothing; a new folder is chosen; then the system Files app must list the archive in that folder with a size over 0.
-# scripts/ci/check-saved-export.sh checks the same file from the host (name, size, a readable zip with its README); Maestro cannot read the file system or open the zip.
+# The flow proves on the screen: the picker opens; leaving it saves nothing; a new folder is chosen; the app reports the file made, with no error and nothing left out.
+# The file itself is checked from the host by scripts/ci/check-saved-export.sh, which group_account_rights (run-maestro.sh) runs right after this flow: exactly one archive in shared storage,
+# in the folder made here, size over 0, a readable zip with its README. So this flow alone (android-flows.yml flow mode) does not prove the file: run the group account_rights.
+# The Files app (Google DocumentsUI) is not used: it read the same file and added no proof (qa-lead, 23 Dec 2026).
 # Picker: Android does not let an app take the Download folder itself, so the flow makes a new folder inside it (a fresh name each run).
 # Harness: `seed-account-rights` (e2e/support/seed-slice3.ts); signs in as brother. UNRUN when written (no emulator on the authoring machine); CI is the test.
 appId: dev.fhr.app
@@ -118,43 +120,3 @@ tags:
     id: export-partial
 - assertVisible:
     id: export-finish
-# Part 3: the file is really there. The system Files app, not our app, is the witness.
-- launchApp:
-    appId: com.google.android.documentsui
-# The Files app may open on the Downloads list, on the storage root, or elsewhere with its roots drawer closed; each is handled.
-- extendedWaitUntil:
-    visible:
-      text: "Show roots|Download|Downloads"
-    timeout: 15000
-- runFlow:
-    when:
-      visible:
-        text: "Show roots"
-    commands:
-      - tapOn:
-          text: "Show roots"
-      - tapOn:
-          text: "Downloads"
-- runFlow:
-    when:
-      notVisible:
-        text: ${output.folder}
-    commands:
-      - tapOn:
-          text: "Download"
-          optional: true
-- scrollUntilVisible:
-    element:
-      text: ${output.folder}
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    text: ${output.folder}
-# the name may be shortened in the middle by the Files app
-- extendedWaitUntil:
-    visible:
-      text: "family-health-records-mine-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.zip|famil.*\\.zip"
-    timeout: 15000
-# the folder is new and holds this one file, so the size on screen is its size; "0 B" has no digit from 1 to 9 and does not match
-- assertVisible: ".*[1-9][0-9.,]*[^A-Za-z0-9]{0,2}(B|kB|MB).*"
-- assertNotVisible: "(.*[^0-9.,])?0[^A-Za-z0-9]{0,2}B([^A-Za-z].*)?"
