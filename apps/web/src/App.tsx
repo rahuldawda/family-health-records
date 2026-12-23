@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
   type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
@@ -287,7 +287,7 @@ export function App({ s }: { s: Services }) {
 
   const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
   const useInviteLink = (value: string): boolean => {
-    const p = parseInviteLink(value, { allowedOrigins: [s.origin] });
+    const p = parsePastedInvite(value, { allowedOrigins: [s.origin] });
     if (!p) return false;
     setInviteOnly(false); setInvite((cur) => openInvite(cur, p.token)); setProblem(null); setConsentOpen(false); navigate('/join');
     return true;

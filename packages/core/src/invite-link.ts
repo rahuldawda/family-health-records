@@ -14,3 +14,18 @@ export function parseInviteLink(input: string, o: { allowedOrigins: readonly str
   const token = frag.get('t');
   return token !== null && TOKEN.test(token) ? { token } : null;
 }
+
+/**
+ * What a person pastes into "Use an invite": the link alone, or a whole message around it (the Android share text has a second line). Each word goes through `parseInviteLink`,
+ * which is no looser for it; exactly one different invite is accepted. With no such word the whole text is checked as before (a link broken over two lines). Nothing is logged.
+ */
+export function parsePastedInvite(input: string, o: { allowedOrigins: readonly string[] }): { token: string } | null {
+  const tokens = new Set<string>();
+  for (const word of (input ?? '').split(/\s+/)) {
+    const found = parseInviteLink(word, o);
+    if (found) tokens.add(found.token);
+  }
+  if (tokens.size > 1) return null;
+  const [token] = tokens;
+  return token === undefined ? parseInviteLink(input, o) : { token };
+}
