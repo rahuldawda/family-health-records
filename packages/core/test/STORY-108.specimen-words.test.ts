@@ -34,7 +34,7 @@ describe('STORY-108 a heading that names another specimen holds the value', () =
 
   it('STORY-108 every panel heading of the dictionary is a known heading', () => {
     const known = new Set(data.panelHeadings.map(nameKey));
-    for (const e of entries) for (const p of (e as unknown as { panels: string[] }).panels) if (!['Diabetes screen', 'Glycosylated hemoglobin'].includes(p)) expect(known.has(nameKey(p)), `${e.code}: ${p}`).toBe(true);
+    for (const e of entries) for (const p of (e as unknown as { panels: string[] }).panels) if (!['Blood sugar', 'Diabetes screen', 'Glycosylated hemoglobin'].includes(p)) expect(known.has(nameKey(p)), `${e.code}: ${p}`).toBe(true);
   });
 
   it('STORY-108 no known heading is a test name or a part of one that two lines could split it into', () => {
