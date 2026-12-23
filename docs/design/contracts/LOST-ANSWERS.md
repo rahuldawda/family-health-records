@@ -28,7 +28,7 @@ Under the title, where `about-banner` is. Sizes of the look the screen already h
 
 **If the lost answer was "under 18", the account is already gone.** After case 2, an answer "no such account" (401 or 404) must not show "We could not save. Try again.", because it can never work:
 - the date in the form is under 18: the existing under-18 screen, "You need to be 18 to have your own sign-in. Ask a parent to add you.";
-- otherwise: sign out and show the first screen.
+- otherwise: sign out and show the first screen, with the words of section 11.
 
 Which code really comes back was not tested. The developer checks it on the local stack first.
 
@@ -141,3 +141,19 @@ The file is not opened: the browser saves a copy. The words say that.
 
 - "Build" is a word for developers. Only a test version can show the second sentence.
 - On "Delete your account" (public page) the same block (name, address, "Send an email") stands directly under the "How to ask" paragraph, above the "Privacy policy" link. That page tells the person to write to someone, so it must say to whom.
+
+## 11. The session has ended (the server refuses it): sign-in screen, SI-1 and SI-5
+The words are the same in Standard and Calm.
+
+| When | Id | Key | English |
+|---|---|---|---|
+| Android, no saved reports were removed from the phone (for example in About you) | `signin-signed-out` | `signin.status.signedOut` | You have been signed out. Please sign in again. |
+| Android, saved reports were removed from the phone | `signin-signed-out` | `signin.again.wiped` (approved with SI-5, new in the catalogue) | Please sign in again. For your safety, the reports saved on this phone were removed. They come back when you sign in. |
+| Web, always, also in About you | `signin-signed-out` | `signin.status.again` (exists) | Please sign in again. Nothing is saved in this browser. |
+
+- One of the three, never two. The web needs no `signedOut` text.
+- **Place:** directly under the title, above the first paragraph. At 200% text it would be off screen under the three paragraphs.
+- **Look:** the plain notice, not the error colour. `role="status"` on the web, a polite live region on Android. Spoken once.
+- It goes when the person presses "Continue with Google". "You need internet to sign in" or "Sign-in did not work. Try again." then takes its place.
+- **Not shown** after the person pressed "Sign out", after "You are no longer in this family", or after the account was deleted.
+- No connection is not an ended session: the person stays where they are, as SI-5 says.
