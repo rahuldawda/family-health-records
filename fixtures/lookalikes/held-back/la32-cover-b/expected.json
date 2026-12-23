@@ -1,0 +1,46 @@
+{
+  "fixture_id": "la32-cover-b",
+  "synthetic": true,
+  "description": "Cover with patient name, age and report ID",
+  "layout_tags": [
+    "lookalike",
+    "cover",
+    "held-back"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "lab_report",
+    "date": "2026-03-14",
+    "lab_name": "Example Diagnostics Lab",
+    "doctor": "Dr. Example Referrer",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "values",
+      "must_keep": true,
+      "results": [
+        "212",
+        "168",
+        "42",
+        "136"
+      ]
+    },
+    {
+      "page": 2,
+      "kind": "cover",
+      "must_keep": false,
+      "results": []
+    }
+  ],
+  "expected_removed_pages": [
+    2
+  ],
+  "values": [],
+  "lookalike": {
+    "shape": "cover",
+    "set": "held-back"
+  }
+}
