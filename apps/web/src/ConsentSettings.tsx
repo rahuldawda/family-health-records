@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PrivacyContact } from './PrivacyContact.tsx';
 import { onLinkClick } from './router.ts';
 
 export interface ConsentSettingsProps {
@@ -34,6 +35,7 @@ export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine,
       </ul>
       <h2 className="block-title">{t('privacy.complain')}</h2>
       <p>{t('privacy.complainBody')}</p>
+      <PrivacyContact />
       <p className="note">{t('privacy.correct')}</p>
     </main>
   );

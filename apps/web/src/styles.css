@@ -125,6 +125,8 @@ body { overflow-wrap: break-word; }
 .btn, .appnav-item { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .page > *, .home > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
 .btn { white-space: normal; }
+/* A link that looks like a button (STORY-109): its words stay centred when they wrap. */
+a.btn-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .field { box-sizing: border-box; }
 
 /* Slice 3 forms (FS-1, FS-3): the date is three numeric boxes in one fieldset. Standard scale: the 56 px .field and .btn above. */

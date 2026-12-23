@@ -736,6 +736,9 @@ jobs:
           VITE_E2E_STANDIN: "1"
           VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
+          # STORY-109: a made-up contact, the same words as apps/web/playwright.config.ts. check-build-values.mjs refuses it in a production build.
+          VITE_PRIVACY_CONTACT_NAME: "Example Contact Person With A Very Long Name To Wrap"
+          VITE_PRIVACY_CONTACT_EMAIL: "example-person-who-answers-privacy-questions@family-health-records.invalid"
         run: pnpm --filter @fhr/web build
       - name: Positive control, the E2E web build holds the test switch the release check looks for
         if: needs.changes.outputs.web_e2e != 'false'
@@ -1156,6 +1159,8 @@ jobs:
             echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
             echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
+            echo "EXPO_PUBLIC_PRIVACY_CONTACT_NAME=Example Contact Person With A Very Long Name To Wrap"
+            echo "EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL=example-person-who-answers-privacy-questions@family-health-records.invalid"
           } >> "${GITHUB_ENV}"
       - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

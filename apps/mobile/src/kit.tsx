@@ -296,11 +296,12 @@ export function NavRow({ label, onPress, testID }: { label: string; onPress: () 
 }
 
 /** A settings sub-screen waiting for its data, with a labelled Back. */
-export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string }) {
+export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string; children?: ReactNode }) {
   return (
     <Screen header={<BackButton testID="settings-back" onPress={p.onBack} />}>
       <Title>{p.title}</Title>
       {p.failed ? <Button kind="primary" onPress={p.onRetry} label={p.retry} /> : <Body>{p.loading}</Body>}
+      {p.children}
     </Screen>
   );
 }

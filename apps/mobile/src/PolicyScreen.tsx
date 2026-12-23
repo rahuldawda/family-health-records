@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { CONSENT_VERSIONS } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import type { ReactNode } from 'react';
+import { PrivacyContact } from './PrivacyContact.tsx';
 import { BackButton, Body, Button, Heading, Screen, Title } from './kit.tsx';
 
 function Block({ b, onDeleteAccount }: { b: PolicyBlock; onDeleteAccount: () => void }) {
@@ -28,6 +29,7 @@ export function PolicyScreen({ onBack, onDeleteAccount }: { onBack: () => void; 
       {policySections.map((s) => (
         <Section key={s.id} title={t(s.title)}>
           {s.blocks.map((b, i) => <Block key={i} b={b} onDeleteAccount={onDeleteAccount} />)}
+          {s.id === 'who' ? <PrivacyContact /> : null}
         </Section>
       ))}
     </Screen>

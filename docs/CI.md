@@ -795,7 +795,7 @@ Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissi
 
 ### Values a production build needs (23 Dec 2026)
 
-`scripts/ci/check-build-values.mjs` is the list; a missing or blank value fails the build and names it (never the value). `release.yml` no longer skips silently when a variable is unset.
+`scripts/ci/check-build-values.mjs` is the list; a missing or blank value fails the build and names it (never the value). So does the made-up privacy contact of the test builds: an address at a domain reserved for examples (RFC 2606), or a name that starts "Example" or "Test". An address without one "@" and a dot in its domain fails too. `release.yml` no longer skips silently when a variable is unset.
 
 | Set in GitHub (repository level) | Android (`release.yml`) | Web (`deploy-web.yml`) |
 | --- | --- | --- |
