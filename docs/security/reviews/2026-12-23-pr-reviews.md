@@ -30,6 +30,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-098 deletions replayed after a restore; markers for removed profiles and under-18 refusals (PR #158) | `08f10328`, `09e57fce`, then `1d9ec46d` | Approved, R1 to R7 are closed. R8 below is Low |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
 | Emergency card: way out of the form, "Undo" after Cancel or "Delete what I typed" | `8af67977` | Approved, U2 below is Low. The dropped draft is kept in memory only, one at a time, and every save still checks the version. No CI run was found for this commit |
+| Signed results ("<50") listed and counted on Trends and Home; ranges printed in words (STORY-026, 028, 074, 108) | `2a522bb6` | Approved, SV1 below is Low. Reviewed on top of `94d2346a`. No CI run was found for this commit |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
 | Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
@@ -268,6 +269,8 @@ The **server switch stays off** until all of this is done:
 2. Installed apps keep the rules they shipped with. So the first release with the device switch on already has the fixes of point 1, or the app sends the version of its rules and the server accepts only from a minimum version.
 3. A doctor has reviewed the possible ranges. They are wider now, so they no longer catch another kind of sample.
 4. Correcting a value works (OD-037), and section 6 of `docs/architecture/auto-accept-floors.md` is met.
+5. **SV1 (`2a522bb6`).** A range printed in words ("below 200") now counts as read, so the device accepts such a value by itself where it waited before (score 0.85 before, 1.0 now, limit 0.99). While the server switch is off it is still stored as waiting. Measure these
+   rows again for the floors document. A value exactly on a strict limit without a printed flag (200 against "below 200" or "< 200") is accepted too, although the app shows it as High: let it wait.
 
 ## Decision note: consent records go with the person
 
