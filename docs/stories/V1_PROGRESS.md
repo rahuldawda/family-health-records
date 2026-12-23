@@ -133,7 +133,9 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 - STORY-102 to 107 (layout C) are counted, because their stories say v1. OD-026's list of v1 does not name them; the team lead has the
   question for the owner. Without them: web 55%, Android 44%, backend 75%.
 - STORY-118 and 119 wait for the owner and are not counted.
-- **CI:** 42b78b4c (after #119) passed completely. When this was written, the runs of 5c6154dc and c67b2425 had no failure but were not finished.
+- **CI:** 42b78b4c (after #119) passed completely. When this was written, the run of 5c6154dc had no failure and waited for its last job.
+  The run of c67b2425 (after #147) had one failure: web shard 5, job 158624716304, a STORY-008 AC-2 test on WebKit, where Home did not appear within
+  5 seconds after sign-in. The cause is not known. The cell stays `M`, because the same test passed on 42b78b4c.
 
 ## Why a cell is N or T
 | Story | Cell | What is missing |
@@ -151,7 +153,7 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 | 081, 113 to 117 correct and delete, history, auto-accept on | as in the table | Written on 23 Dec 2026 (OD-036 to OD-038). Not started |
 | 084 source deleted | Android | `T`: AC2 is in v1 now and its Android flow is not written; the component test exists |
 | 087 export | Android | The export can never save its file. Fixed on `fix/story-087-android-export`, no PR yet |
-| 088 delete account | web, Android | AC13, AC14 (added 23 Dec): the buttons of the owner's screen do not end at "Transfer ownership" everywhere: Calm on the web goes to Home, Android to the family list. The Android flows are on the branch of 087 |
+| 088 delete account | web, Android | AC13, AC14 (added 23 Dec): the buttons of the owner's screen do not end at "Transfer ownership" everywhere: Calm on the web goes to Home, Android to the family list. A fix for AC13 on Android is on `feat/story-110-agree-again-ui`. The Android flows are on the branch of 087 |
 | 101 consent and withdrawal | all | AC10 (new, 23 Dec): undoing a withdrawal does not check that the text agreed to is the current one. Comes with STORY-110 |
 | 089 release and update | Android, backend | Update check (AC3 to 8), APK for `main` (AC2), all planned tests |
 | 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in |
