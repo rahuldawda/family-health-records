@@ -24,7 +24,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799`, then `bc0b6957` | Approved. Closes P1 and W2; its browser test must be green first |
 | Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
 | The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
-| Saved emergency card stays when the server fails | `698c0936` | Approved, no open point. A refused session (401, 403) shows no card |
+| Saved emergency card stays when the server fails | `698c0936`, then `6867495b` | Approved, no open point. A refused session (401, 403) shows no card |
 | #155 combined app update | `02401df3` | Approved: every part, the merges, and the second ask of the sign-in gate read after a 500 (a read, once). CQ1 below |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
