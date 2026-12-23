@@ -139,10 +139,10 @@ export function TrendChart(p: TrendChartProps) {
       {showTable ? (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
         <Pressable
-          testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityState={{ selected: showTable }} accessibilityLabel={calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')} onPress={p.onToggleView}
-          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4], backgroundColor: showTable ? c.primaryContainer : 'transparent' }}
+          testID={`trend-list-toggle-${p.n}`} accessibilityRole="button" accessibilityLabel={calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')} onPress={p.onToggleView}
+          style={{ flex: 1, minWidth: 140, minHeight: sc.buttonMin, justifyContent: 'center', alignItems: 'center', borderRadius: radius.full, borderWidth: 2, borderColor: c.primary, paddingHorizontal: space[5], marginTop: space[4] }}
         >
-          <Text style={{ color: c.primary, fontSize: sc.label.fontSize, lineHeight: sc.label.lineHeight, fontWeight: '500', textAlign: 'center' }}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</Text>
+          <Text style={{ color: c.primary, fontSize: sc.label.fontSize, lineHeight: sc.label.lineHeight, fontWeight: '500', textAlign: 'center' }}>{calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')}</Text>
         </Pressable>
         {p.actions ? <View style={{ flex: 1, minWidth: 140 }}>{p.actions}</View> : null}
       </View>

@@ -48,6 +48,8 @@
       "legend": "Tests on this chart",
       "listToggle": "Show as list",
       "listToggleCalm": "Show as a list",
+      "chartToggle": "Show chart",
+      "chartToggleCalm": "Show the chart",
       "add": "Add a test",
       "moreMenu": "More",
       "empty": "No results for {{test}} yet",
