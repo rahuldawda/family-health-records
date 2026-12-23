@@ -15,11 +15,11 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 | Entry button (section 1) | "Correct" | "Correct or delete"; "See changes" for people who may not change |
 | VC-1 row 7 | the line `value-remove-ask` | `value-trash` takes its place; the line goes |
 | VC-1 row 8 | nothing | "Changes to this value" |
-| DF-3 | no button of this contract at the foot | `report-changes`, then `report-trash`, above the footer |
+| DF-3 | no button of this contract at the foot; the line `report-remove-ask` | `report-changes`, then `report-trash` (takes the place of the line), above the footer |
 | More and Calm Settings | no new row | "Changes" above "Trash" |
 | `reason-kept` (section 5) | "The old value and your reason are kept." | the line that names Changes |
 
-**New v1 keys** (`changes.json`): `changes.correct` "Correct"; `changes.correctLabel` "Correct {{test}}, {{value}}, {{date}}"; `changes.keptNote` "The old value and your reason are kept."; `changes.removeAsk` "If this value does not belong here, ask the person who runs this app to remove it."; `changes.removeAskNamed` "If this value does not belong here, ask {{name}}, who runs this app, to remove it." The keys of v1.1 words are not added in v1.
+**New v1 keys** (`changes.json`): `changes.correct` "Correct"; `changes.correctLabel` "Correct {{test}}, {{value}}, {{date}}"; `changes.keptNote` "The old value and your reason are kept."; `changes.removeAsk` "If this value does not belong here, ask the person who runs this app to remove it."; `changes.removeAskNamed` "If this value does not belong here, ask {{name}}, who runs this app, to remove it."; `changes.reportRemoveAsk` "If this report does not belong here, ask the person who runs this app to remove it."; `changes.reportRemoveAskNamed` "If this report does not belong here, ask {{name}}, who runs this app, to remove it." The keys of v1.1 words are not added in v1.
 
 ## 0. Rules
 1. **A reason, not "are you sure?".** A correction has one short step, "Why?". It says what changes and asks for a reason; its button does it. No second question follows. (v1.1: moving to Trash works the same way.)
@@ -40,6 +40,7 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 | TR-2 "Show as list", each row | `trend-row-change-<pointId>` (v1.1: `trend-row-changes-<pointId>`) | as above | as above |
 | DF-3, each row of "Values in this report" | `report-value-change-<valueId>` (v1.1: `report-value-changes-<valueId>`) | as above | as above |
 | TR-3, each card; TR-2 "Show as list", each row; DF-3, each value row | `trend-see-<pointId>`, `trend-row-see-<pointId>`, `report-value-see-<valueId>` | everyone who can see the person, while the report exists and is not in Trash | See on report |
+| DF-3, foot of the page, above the footer | `report-remove-ask` | may change | a line, not a button (below) |
 | v1.1: DF-3, above `report-trash` | `report-changes` | everyone, when this report or a value of it was changed | Changes to this report |
 | v1.1: DF-3, last control before the footer | `report-trash` | may change | Move report to Trash |
 
@@ -49,6 +50,7 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 - **"Show as list"** is the way for anyone who can't hit a small point. Below 768 and at 200% text each row stacks: date, value and status, chips, then the button at full width. From 768 the button is in the last column.
 - **"See on report"** is in v1 for every role (team lead, 23 Dec 2026, CD-Q10): people can only notice a wrong value when they can compare it with the paper. Its look, words and ways in are those of `S5-B7.md` and `S5-B10.md` section 4; its spoken name adds the date, because in "Show as list" every row has the same test: "See on report: LDL cholesterol, 14 Jun 2026"; it is the main button of TR-3 and stands above "Correct". It opens DF-4. With the report gone (v1.1: or in Trash) it is not drawn, and "Source deleted" says why.
 - A value still waiting ("To check") keeps its own way in, "Values to check". It has no "Correct".
+- **`report-remove-ask`** (v1): "If this report does not belong here, ask {{name}}, who runs this app, to remove it." (no name in the build: "If this report does not belong here, ask the person who runs this app to remove it."). Plain body text with the `info` icon (the icon has no label); not a button, not error style. It is drawn also when no value was read from the report, and not while the report loads, failed to load or is not available. v1.1: `report-trash` takes its place.
 - v1.1: `report-trash` is the outlined error style (icon `delete` and words), at least 24 dp below the control before it.
 
 **`S5-B10.md` (branch `feat/s5-b10-report-page`, planned for v1.1).** OD-037 needs these parts in v1: `report-values-title`, `report-values` with its rows, loading and error, the page view DF-4 and "See on report" (STORY-114 AC2, CD-Q10). DF-5 is not needed. Where the two differ this contract wins: values can be corrected in Calm too (v1.1: and deleted); in the table the last column holds "Correct" under "See on report"; the "Corrected" chip stands where "Unverified" does. On a card the order is chips, "See on report", "Correct".
@@ -309,7 +311,7 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 4. v1.1: **Requirements-analyst: STORY-116** says the list for a whole person is in Standard only and is opened from Activity. Section 6 adds the row "Changes" in More and in Calm Settings, and "Restore" on an entry. **Built as section 6; the story is changed to match before its tests are written.**
 5. **Backend:** ADR-012 (e78f0fec) keeps the old mark in `before`, but still calls the rule for dropping it open. **Section 3 is the rule.**
 6. v1.1: **Compliance's draft sentences** for the delete screens say "Delete this result?" and "history". The screens say "value", "Trash" and "Changes"; every fact in those sentences is kept in section 5. **Compliance confirms the words.**
-7. **Compliance:** the two v1 lines `reason-kept` and `value-remove-ask` are new. **Used as written here.**
+7. **Compliance:** the three v1 lines `reason-kept`, `value-remove-ask` and `report-remove-ask` are new. **Used as written here.**
 
 ---
 
