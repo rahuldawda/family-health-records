@@ -7,7 +7,7 @@
 - **Slice:** 6, after STORY-114, the v1.1 part of STORY-113 and STORY-081. **Release:** v1.1, web and Android (owner, 23 Dec 2026, OD-039).
 - **Size:** one PR: a small migration on top of STORY-113, shared logic, and the action on both apps.
 
-Today a `confirmed` value cannot be removed at all, and an `auto_accepted` one only becomes `rejected`, without a reason (migration 20261222050000). "Not a test result" inside "Values to check" stays as it is (STORY-113 R5).
+Today a `confirmed` value cannot be removed at all, and an `auto_accepted` one can only become `rejected`, without a reason (migration 20261222050000), until STORY-113 refuses that too. "Not a test result" inside "Values to check" stays as it is (STORY-113 R5).
 
 On the screens this is "Move value to Trash".
 
