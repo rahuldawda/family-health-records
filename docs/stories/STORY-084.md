@@ -8,7 +8,7 @@
 
 ## Acceptance criteria
 1. **Given** a marker with five confirmed values, one of them `source_deleted`, **when** its trend is shown, **then** all five points are plotted and the deleted-source point carries a visible marker plus the words "source deleted" in its details. *(UI-web: `apps/web/test/STORY-084.source-deleted-trend.test.tsx`; UI-mobile: `apps/mobile/test/STORY-084.source-deleted-trend.test.tsx`)*
-2. **Given** that point, **when** tapped, **then** the details show "Source deleted" and no "Open page" link (instead of a broken link). *(UI-mobile: `e2e/mobile/STORY-084-source-deleted.yaml`; UI-web: `e2e/web/STORY-084-source-deleted.spec.ts`)*
+2. **Given** that point, **when** tapped, **then** the details show "Source deleted" and no "Open page" link (instead of a broken link). In v1 since 23 Dec 2026, with STORY-114, where such a value can still be corrected (STORY-114 AC11). *(UI-mobile: `e2e/mobile/STORY-084-source-deleted.yaml`; UI-web: `e2e/web/STORY-084-source-deleted.spec.ts`)*
 3. **Given** a screen reader, **then** the point's label includes "source deleted". *(UI-web, UI-mobile: component tests above)*
 4. **Given** Doctor Mode and the visit summary, **then** the same label is shown. *(UI-web, UI-mobile: component tests above)*
 5. **Given** the label is distinct from "unverified" (REQ-015), **then** a point that is both (an `auto_accepted` value whose source was deleted) is drawn as unverified and labelled "Source deleted". *(UI-web, UI-mobile: component tests above)*
