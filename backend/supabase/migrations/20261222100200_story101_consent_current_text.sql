@@ -1,5 +1,5 @@
 -- STORY-101 AC10 (decided 23 Dec 2026) and STORY-064: a new record of consent for a person without a login names the text the screen showed, and the server takes it only if that is the CURRENT published version
--- of its kind (the newest published_at that is not after now; the database's clock, not p_now). Otherwise: consent_missing, nothing written. Forward-only.
+-- of its kind (the newest published_at that is not after now; the database's clock, not p_now). Published but replaced: consent_outdated; never published: consent_missing; nothing written either way. Forward-only.
 --  * undo_managed_consent_withdrawal gets p_text_version and records it, instead of copying the withdrawn record's version. The form without it is dropped: an app that sends no version is refused.
 --    Everything else is the body of 20261221130000.
 --  * create_managed_profile accepted any version ever published. Body of 20261220130000 with that one condition changed.
@@ -50,11 +50,10 @@ begin
   if p_now >= v_last.withdrawn_at + interval '7 days' then raise exception 'undo_expired' using errcode = 'P0001'; end if;
   if p_attested is distinct from true
      or p_method is null
-     or p_method <> all (case when v_kind = 'managed_adult' then array['oral', 'signed_form'] else array['button'] end)
-     or p_text_version is null
-     or p_text_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
+     or p_method <> all (case when v_kind = 'managed_adult' then array['oral', 'signed_form'] else array['button'] end) then
     raise exception 'consent_missing' using errcode = 'P0001';
   end if;
+  perform app.require_current_consent_text(array[v_kind], array[p_text_version]);
   if not public.rate_limit_hit(sha256(convert_to('consent_undo:' || p_actor::text, 'UTF8')), 20, 3600, p_now) then
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
@@ -108,11 +107,10 @@ begin
   v_kind := case when v_adult then 'managed_adult' else 'parental' end;
   if p_attested is distinct from true
      or p_method is null
-     or p_method <> all (case when v_adult then array['oral', 'signed_form'] else array['button'] end)
-     or p_text_version is null
-     or p_text_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
+     or p_method <> all (case when v_adult then array['oral', 'signed_form'] else array['button'] end) then
     raise exception 'consent_missing' using errcode = 'P0001';
   end if;
+  perform app.require_current_consent_text(array[v_kind], array[p_text_version]);
   -- limits (security review L10, team-lead decision 20 Dec 2026): at most 50 people without a login per family, and 20 added per hour by one
   -- account; the cap first, then the counter, after every other check, so a refused call uses nothing. The group row is locked so the cap holds.
   perform 1 from public.groups g where g.id = v_group for update;

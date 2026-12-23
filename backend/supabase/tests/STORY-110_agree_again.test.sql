@@ -3,7 +3,7 @@
 --   public.record_my_consent_again(p_privacy_text_version, p_family_text_version) returns boolean: true when it wrote at least one record, one per kind that had no live record at the current version.
 --   public.my_consent_state(p_privacy_text_version, p_family_text_version) returns jsonb: per kind {"needs_agreement": boolean, "app_text": "current"|"older"|"unpublished"}; the caller's own only.
 begin;
-select plan(47);
+select plan(73);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -41,7 +41,9 @@ select is(pg_temp.state_of('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'true/c
 select is(pg_temp.state_of('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'true/older false/current', 'STORY-110 AC7 an app with the old words is told its text is older');
 select is(pg_temp.state_of('a3', 'privacy-1100aaaa', 'family-1100dddd'), 'true/current false/unpublished', 'STORY-110 AC8 a text dated in the future is unpublished');
 select is(pg_temp.state_of('a3', 'privacy-deadbeef', null), 'true/unpublished false/unpublished', 'STORY-110 AC8 so is an unknown or missing version');
-select is(pg_temp.agree('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'err:P0001:consent_missing', 'STORY-110 AC10 the older version cannot be agreed to');
+select is(pg_temp.agree('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'err:P0001:consent_outdated', 'STORY-110 AC7 AC10 the replaced version cannot be agreed to: consent_outdated');
+select is(pg_temp.agree('a3', 'privacy-deadbeef', 'family-4e5f6a7b') || ' ' || pg_temp.agree('a3', 'privacy-1100aaaa', 'family-1100dddd') || ' ' || pg_temp.agree('a3', 'privacy-0a1b2c3d', null),
+          'err:P0001:consent_missing err:P0001:consent_missing err:P0001:consent_missing', 'STORY-110 AC8 AC10 never published (unknown, dated in the future, or missing, also beside a replaced one): consent_missing');
 select is(pg_temp.agree('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'true', 'STORY-110 AC2 agreeing to the current texts writes');
 select is(pg_temp.rows_of('a3'), 3, 'STORY-110 AC2 exactly one new record: only the changed text');
 select is((select count(*)::int from public.consent_records where account_id = pg_temp.id('a3') and kind = 'privacy_notice' and text_version = 'privacy-1100aaaa' and capacity = 'self' and method = 'button' and granted_at = now() and withdrawn_at is null and subject_profile_id is null), 1,
@@ -99,6 +101,17 @@ select is(pg_temp.can_see('a2') || ' ' || pg_temp.owner_reads('c2'), 'false fals
 select is(pg_temp.can_see('a7'), 'false', 'STORY-110 AC13 no family: false');
 select is(pg_temp.can_see('a1'), 'true', 'STORY-110 AC13 agreed to the current texts: true');
 
+-- withdrew_before (design contract 5): own records exist and none is live
+create function pg_temp.before(p_who text) returns text language sql as
+  $f$ select pg_temp.as_call(p_who, $q$select public.my_consent_state('privacy-1100aaaa', 'family-1100bbbb') ->> 'withdrew_before'$q$) $f$;
+select is(pg_temp.before('a3') || ' ' || pg_temp.before('a4'), 'true true', 'STORY-110 withdrew_before: true after Keep my account and after a withdrawal');
+select is(pg_temp.before('a6') || ' ' || pg_temp.before('a1'), 'false false', 'STORY-110 withdrew_before: false with a live older agreement and with a current one');
+select is(pg_temp.before('a2') || ' ' || pg_temp.before('a7'), 'false false', 'STORY-110 withdrew_before: false for somebody who never agreed');
+insert into public.consent_records (account_id, kind, capacity, text_version, method, granted_at, withdrawn_at) values
+  (pg_temp.id('a2'), 'privacy_notice', 'self', 'privacy-0a1b2c3d', 'button', now() - interval '1 day', null),
+  (pg_temp.id('a2'), 'family_visibility', 'self', 'family-4e5f6a7b', 'button', now() - interval '1 day', now());
+select is(pg_temp.before('a2'), 'false', 'STORY-110 withdrew_before: false while any own record is live');
+
 -- ---------- AC16: an owner who has not agreed yet puts a mistaken withdrawal right (STORY-101 AC10); a5 has agreed to the older privacy and family texts only
 update public.consent_text_versions set published_at = now() - interval '2 days' where kind = 'managed_adult';
 insert into public.consent_text_versions (kind, text_version, published_at) values ('managed_adult', 'managed-1100cccc', now() - interval '1 minute');
@@ -111,11 +124,57 @@ create function pg_temp.undo_held(p_version text) returns text language sql as
 create temp table owner_before as select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null;
 select is(pg_temp.state_of('a5'), 'true/current true/current', 'STORY-110 AC16 (setup) the owner has not agreed to the newer texts');
 select is(pg_temp.err(format('select public.withdraw_managed_consent(%L, %L)', pg_temp.id('a5'), pg_temp.id('d5'))), null, 'STORY-110 AC16 the withdrawal is accepted from that owner');
-select is(pg_temp.undo_held('managed-985a8bdb'), 'consent_missing', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_missing, and nothing is written (the answer)');
-select is(pg_temp.held(), 'managed-985a8bdb withdrawn', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_missing, and nothing is written (the records)');
+select is(pg_temp.undo_held('managed-985a8bdb'), 'consent_outdated', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the answer)');
+select is(pg_temp.held(), 'managed-985a8bdb withdrawn', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the records)');
 select is(pg_temp.undo_held('managed-1100cccc'), 'ok', 'STORY-110 AC16 an owner who has not agreed to the newer texts can undo a withdrawal with the current text of that person, and nothing is recorded for the owner (the undo)');
 select is(pg_temp.held(), 'managed-985a8bdb withdrawn, managed-1100cccc live', 'STORY-110 AC16 the person holds up the deletion again, under the text that was shown');
 select results_eq($$select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null order by kind$$, $$select * from owner_before order by kind$$,
                   'STORY-110 AC16 an owner who has not agreed to the newer texts can undo a withdrawal with the current text of that person, and nothing is recorded for the owner (the owner''s records)');
+-- ---------- AC15: an owner with other members transfers first, then deletes, without agreeing (a5 and a6 of family two; the older texts only)
+select is(pg_temp.state_of('a5'), 'true/current true/current', 'STORY-110 AC15 (setup) the owner has not agreed to the newer texts');
+select is(pg_temp.as_call('a5', $$select public.request_account_deletion('app') is not null$$), 'err:P0001:owner_must_transfer', 'STORY-110 AC15 with other members the owner is told to transfer first');
+select is((select count(*)::int from public.deletion_requests where account_id = pg_temp.id('a5')) || ' ' || pg_temp.live_of('a5'), '0 2', 'STORY-110 AC15 and nothing is written');
+select is(pg_temp.err(format('select public.transfer_ownership(%L, %L)', pg_temp.id('a5'), pg_temp.id('a6'))), null, 'STORY-110 AC15 the transfer is accepted from an owner whose latest agreement is older');
+select is((select string_agg(role, ' ' order by account_id) from public.memberships where group_id = pg_temp.id('b2')), 'caregiver owner', 'STORY-110 AC15 the roles changed over');
+select is(pg_temp.rows_of('a5') || ' ' || pg_temp.state_of('a5'), '2 true/current true/current', 'STORY-110 AC15 nothing is recorded as agreed');
+select is(pg_temp.as_call('a5', $$select public.request_account_deletion('app') is not null$$), 'true', 'STORY-110 AC15 then the deletion request is accepted without agreeing first');
+select is((select count(*)::int from public.deletion_requests where account_id = pg_temp.id('a5') and completed_at is null and cancelled_at is null), 1, 'STORY-110 AC15 one open request');
+
+-- ---------- AC16: an owner who is the only member with a sign-in and still looks after people (family b7: owner a8, the older texts only)
+insert into auth.users (id, email) values (pg_temp.id('a8'), 'held-owner@example.test');
+insert into public.accounts (id, display_name, age_confirmed_at) values (pg_temp.id('a8'), 'Held Owner', now() - interval '1 day');
+insert into public.groups (id, name, created_by) values (pg_temp.id('b7'), 'Fixture family seven', pg_temp.id('a8'));
+insert into public.profiles (id, group_id, account_id, full_name, date_of_birth) values (pg_temp.id('e8'), pg_temp.id('b7'), pg_temp.id('a8'), 'Held Owner', '1972-02-02');
+insert into public.memberships (account_id, group_id, role, own_profile_id) values (pg_temp.id('a8'), pg_temp.id('b7'), 'owner', pg_temp.id('e8'));
+-- e1 an adult to withdraw, e2 an adult to hand over, e3 an approved child, e4 a child not approved yet
+insert into public.profiles (id, group_id, account_id, full_name, date_of_birth, managed_by, relationship, approved_at, approved_by) values
+  (pg_temp.id('e1'), pg_temp.id('b7'), null, 'Held One', '1948-01-01', pg_temp.id('a8'), 'parent', null, null),
+  (pg_temp.id('e2'), pg_temp.id('b7'), null, 'Held Two', '1949-01-01', pg_temp.id('a8'), 'parent', null, null),
+  (pg_temp.id('e3'), pg_temp.id('b7'), null, 'Held Three', (now() - interval '8 years')::date, pg_temp.id('a8'), 'child', now() - interval '1 day', pg_temp.id('a8')),
+  (pg_temp.id('e4'), pg_temp.id('b7'), null, 'Held Four', (now() - interval '6 years')::date, pg_temp.id('a8'), 'child', null, null);
+insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method, granted_at)
+  select pg_temp.id('a8'), pg_temp.id(d), k, c, v, 'button', now() - interval '1 day'
+    from (values ('e1', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb'), ('e2', 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb'),
+                 ('e3', 'parental', 'parent', 'parental-2ce4c48d'), ('e4', 'parental', 'parent', 'parental-2ce4c48d')) t(d, k, c, v)
+  union all select pg_temp.id('a8'), null, k, 'self', v, 'button', now() - interval '1 day'
+    from (values ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b')) s(k, v);
+create function pg_temp.ask_delete() returns text language sql as
+  $f$ select pg_temp.as_call('a8', $q$select public.request_account_deletion('app') is not null$q$) $f$;
+create function pg_temp.hand_over(p_profile text) returns text language sql as
+  $f$ select pg_temp.err(format('select public.create_handover_invite(%L, %L, %L, %L, true, %L, %L)', pg_temp.id('a8'), pg_temp.id('b7'),
+                                sha256(convert_to('token-' || p_profile, 'UTF8')), 'member', pg_temp.id(p_profile), sha256(convert_to('email-' || p_profile, 'UTF8')))) $f$;
+select is(pg_temp.state_of('a8'), 'true/current true/current', 'STORY-110 AC16 (setup) the owner has not agreed to the newer texts');
+select is(pg_temp.ask_delete(), 'err:P0001:managed_profiles_remain', 'STORY-110 AC16 the deletion request is answered as before: the owner looks after people');
+select is(pg_temp.err(format('select public.withdraw_managed_consent(%L, %L)', pg_temp.id('a8'), pg_temp.id('e1'))), null, 'STORY-110 AC16 the withdrawal for an adult is accepted from that owner');
+select is(pg_temp.err(format('select public.withdraw_managed_consent(%L, %L)', pg_temp.id('a8'), pg_temp.id('e3'))), null, 'STORY-110 AC16 the withdrawal for an approved child is accepted from that owner');
+select is(pg_temp.err(format('select public.decline_child_profile(%L, %L)', pg_temp.id('a8'), pg_temp.id('e4'))), null, 'STORY-110 AC16 the decline of a child who is not approved yet is accepted from that owner');
+select is((select count(*)::int from public.profiles where id = pg_temp.id('e4')), 0, 'STORY-110 AC16 the declined child is gone');
+select is(pg_temp.ask_delete(), 'err:P0001:managed_profiles_remain', 'STORY-110 AC16 one person still holds up the deletion');
+select is(pg_temp.hand_over('e2'), null, 'STORY-110 AC16 the hand-over invite is accepted from that owner');
+select is((select count(*)::int from public.invites where claim_profile_id = pg_temp.id('e2') and used_at is null and handover_email_hmac is not null), 1, 'STORY-110 AC16 one unused hand-over invite, bound to an email');
+select is(pg_temp.ask_delete(), 'err:P0001:managed_profiles_remain', 'STORY-110 AC16 a person whose invite is not used yet still holds up the deletion');
+select is(pg_temp.rows_of('a8') || ' ' || pg_temp.state_of('a8'), '2 true/current true/current', 'STORY-110 AC16 none of this records an agreement for the owner');
+select is(pg_temp.err(format('select public.withdraw_managed_consent(%L, %L)', pg_temp.id('a8'), pg_temp.id('e2'))), null, 'STORY-110 AC16 (setup) the invited person is withdrawn too');
+select is(pg_temp.ask_delete(), 'true', 'STORY-110 AC16 when nobody holds it up, the deletion request is accepted without agreeing first');
 select * from finish();
 rollback;
