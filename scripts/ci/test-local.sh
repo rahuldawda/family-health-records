@@ -119,8 +119,10 @@ export PATH="${STATE}/bin:${PATH}"
 # Same dummy settings as ci.yml's env block: the local Auth reads both with env().
 export GOOGLE_WEB_CLIENT_ID="fhr-standin-client" SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET="ci-dummy-not-a-secret"
 export TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 SUPABASE_TELEMETRY_DISABLED=1
-# The upload cap of the E2E stack (S5-A6; the production cap is provisional, TL-7): the functions, the web build and the specs all read this one number.
-export E2E_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES:-5000000}"
+# The upload cap of the E2E stack (S5-A6; the production cap is provisional, TL-7), for the `web` part only: its functions, web build and specs read this one number.
+# The `int` part sets none, as CI's functions job: the functions and the tests both read the S3 stand-in's own default (scripts/ci/minio.sh). Not exported here for that reason.
+E2E_CAP="${E2E_MAX_UPLOAD_BYTES:-5000000}"
+unset E2E_MAX_UPLOAD_BYTES
 # The page-removal thresholds are not calibrated yet (all null: nothing is removed). The E2E build only gets provisional ones, so the removal specs have pages to remove; the production build never reads this.
 E2E_REMOVAL_THRESHOLDS='{"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
 unset CI GITHUB_ACTIONS     # never faked: the sandbox mode of guard.sh needs them unset
@@ -279,7 +281,7 @@ ensure_stack() {
   wait_http "Auth" "${SUPABASE_URL}/auth/v1/health" 60 -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" || die "Auth is not healthy"
 }
 
-ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing
+ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing; argument: the functions' upload cap ("" = default)
   auth_has_ci_settings || die "the running Auth container was not started with GOOGLE_WEB_CLIENT_ID=fhr-standin-client; run again with --fresh-stack"
   # reuse a --keep run's set when every piece still answers
   if [ -f "${UP}" ]; then
@@ -290,7 +292,7 @@ ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing
        && curl -fsS --max-time 2 -o /dev/null "http://${GATEWAY}:${MINIO_PORT}/minio/health/live" 2> /dev/null \
        && [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X OPTIONS "${SUPABASE_URL}/functions/v1/ops-status" || true)" != "000" ]; then
       say "reusing the stand-in, shim and functions of the earlier --keep run"
-      load_up; return 0
+      load_up; ensure_functions_cap "$1"; return 0
     fi
     say "the earlier --keep set is not healthy any more; rebuilding it"
     teardown
@@ -321,15 +323,33 @@ ensure_sign_in_stack() {   # stand-in + shim + functions, all or nothing
   echo "MINIO=1" >> "${UP}"
   tail -n 1 "${STATE}/logs/minio.log"
 
+  serve_functions "$1" "${gw}"
+  load_up
+}
+
+serve_functions() {   # cap ("" = the S3 stand-in's default), gateway. Writes functions.env afresh and records FUNCTIONS_PID and FUNCTIONS_CAP in ${UP}.
+  local cap="$1" gw="$2"
   warm_functions_cache
-  say "serving the Edge Functions with the CI env file"
+  say "serving the Edge Functions with the CI env file (upload cap: ${cap:-the stand-in default})"
   local jobs watch; jobs="$(openssl rand -hex 32)"; watch="$(openssl rand -hex 32)"
   ( umask 077; printf 'JOB_SECRET=%s\nWATCHDOG_SECRET=%s\n' "${jobs}" "${watch}" > "${STATE}/functions.env" )
-  RUNNER_TEMP="${STATE}" FUNCTIONS_ENV_FILE="${STATE}/functions.env" MINIO_ENV_FILE="${STATE}/minio-functions.env" FUNCTIONS_LOG_FILE="${STATE}/logs/functions-serve.log" FUNCTIONS_PID_FILE="${STATE}/functions.pid" \
+  E2E_MAX_UPLOAD_BYTES="${cap}" RUNNER_TEMP="${STATE}" FUNCTIONS_ENV_FILE="${STATE}/functions.env" MINIO_ENV_FILE="${STATE}/minio-functions.env" FUNCTIONS_LOG_FILE="${STATE}/logs/functions-serve.log" FUNCTIONS_PID_FILE="${STATE}/functions.pid" \
     FHR_TEST_OIDC_JWKS_URL="http://${gw}:${STANDIN_PORT}/jwks.json" bash scripts/ci/serve-functions.sh > "${STATE}/logs/serve.log" 2>&1 9>&- \
     || { tail -n 30 "${STATE}/logs/serve.log"; [ -f "${STATE}/functions.pid" ] && echo "FUNCTIONS_PID=$(cat "${STATE}/functions.pid")" >> "${UP}"; die "functions did not come up (log: ${STATE}/logs/serve.log)"; }
-  echo "FUNCTIONS_PID=$(cat "${STATE}/functions.pid")" >> "${UP}"
+  { echo "FUNCTIONS_PID=$(cat "${STATE}/functions.pid")"; echo "FUNCTIONS_CAP=${cap:-default}"; } >> "${UP}"
   grep -E 'warm-up|answered' "${STATE}/logs/serve.log" | sed 's/^/  /' | head -n 4
+}
+
+# The functions read their cap when they start. If the ones now serving have another cap (a `--keep` set, or `int` before `web` in one run), serve them again.
+ensure_functions_cap() {   # cap ("" = default)
+  local FUNCTIONS_PID="" FUNCTIONS_CAP="" GATEWAY=""
+  . "${UP}"
+  [ "${FUNCTIONS_CAP}" = "${1:-default}" ] && return 0
+  say "serving the Edge Functions again: they run with upload cap ${FUNCTIONS_CAP:-unknown}, this part needs ${1:-the stand-in default}"
+  kill_tree "${FUNCTIONS_PID}"
+  docker rm -f "${EDGE}" > /dev/null 2>&1 || true
+  sed -i '/^FUNCTIONS_/d' "${UP}"
+  serve_functions "$1" "${GATEWAY}"
   load_up
 }
 
@@ -374,7 +394,7 @@ ensure_web() {   # E2E build into a folder outside the repository, then the prev
     say "building the E2E web build into ${out} (outside the repository: apps/web/dist stays untouched)"
     # The signed storage links point at the MinIO stand-in on the stack's Docker bridge (not 127.0.0.1), so that is the origin the page's CSP must allow.
     local gw; gw="$( . "${UP}" > /dev/null 2>&1; echo "${GATEWAY:-127.0.0.1}" )"
-    VITE_E2E_MAX_UPLOAD_BYTES="${E2E_MAX_UPLOAD_BYTES}" VITE_E2E_REMOVAL_THRESHOLDS="${E2E_REMOVAL_THRESHOLDS}" VITE_E2E_STANDIN=1 VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
+    VITE_E2E_MAX_UPLOAD_BYTES="${E2E_CAP}" VITE_E2E_REMOVAL_THRESHOLDS="${E2E_REMOVAL_THRESHOLDS}" VITE_E2E_STANDIN=1 VITE_PRIVACY_CONTACT_NAME="Example Contact Person With A Very Long Name To Wrap" VITE_PRIVACY_CONTACT_EMAIL="example-person-who-answers-privacy-questions@family-health-records.invalid" VITE_STORAGE_ORIGINS="http://${gw}:${MINIO_PORT}" VITE_SUPABASE_URL="${SUPABASE_URL}" VITE_SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY}" \
       pnpm --filter @fhr/web exec vite build --outDir "${out}" --emptyOutDir > "${STATE}/logs/web-build.log" 2>&1 \
       || { tail -n 25 "${STATE}/logs/web-build.log"; die "the web build failed"; }
     node scripts/ci/check-release-artefacts.mjs --expect-found --web "${out}" > /dev/null || die "positive control failed: the E2E build does not hold the test switch"
@@ -407,7 +427,8 @@ need_signin=false; { want int || want web; } && need_signin=true
 need_stack=false; { want db || want int || want web; } && need_stack=true
 
 if [ "${need_stack}" = true ]; then t0=$SECONDS; ensure_stack; record "stack" "READY" "$((SECONDS - t0))" "$([ "${started_stack}" = true ] && echo started || echo reused)"; fi
-if [ "${need_signin}" = true ]; then t0=$SECONDS; ensure_sign_in_stack; record "stand-in, shim, functions" "READY" "$((SECONDS - t0))" "STANDIN_URL=${STANDIN_URL}"; fi
+fn_cap=""; want int || fn_cap="${E2E_CAP}"   # `int` runs first; `web` changes the cap before it starts
+if [ "${need_signin}" = true ]; then t0=$SECONDS; ensure_sign_in_stack "${fn_cap}"; record "stand-in, shim, functions" "READY" "$((SECONDS - t0))" "STANDIN_URL=${STANDIN_URL}"; fi
 if want web; then t0=$SECONDS; ensure_web; record "web build and preview" "READY" "$((SECONDS - t0))" ""; fi
 
 if want unit; then
@@ -450,6 +471,8 @@ if want int; then
   fi
 fi
 if want web; then
+  ensure_functions_cap "${E2E_CAP}"
+  export E2E_MAX_UPLOAD_BYTES="${E2E_CAP}"   # the specs read it
   pw=(pnpm --filter @fhr/web exec playwright test --project=chromium)
   [ -n "${grep_text}" ] && pw+=(-g "${grep_text}")
   [ "${#pw_extra[@]}" -gt 0 ] && pw+=("${pw_extra[@]}")

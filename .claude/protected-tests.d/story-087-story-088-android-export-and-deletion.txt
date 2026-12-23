@@ -1,0 +1,4 @@
+# STORY-087 STORY-088 Android export and deletion
+e2e/mobile/STORY-087-export.yaml
+e2e/mobile/STORY-088-delete-account.yaml
+scripts/ci/check-saved-export.sh

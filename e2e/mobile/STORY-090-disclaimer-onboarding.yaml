@@ -27,18 +27,43 @@ tags:
 - assertVisible:
     id: disclaimer-body
     text: ".*not a medical device.*"
+- scrollUntilVisible:
+    element:
+      id: disclaimer-bold
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: disclaimer-bold
+- scrollUntilVisible:
+    element:
+      id: disclaimer-understand
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: disclaimer-understand
     text: "I understand"
+- scrollUntilVisible:
+    element:
+      id: disclaimer-emergency
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: disclaimer-emergency
+- scrollUntilVisible:
+    element:
+      id: disclaimer-signout
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: disclaimer-signout
 - assertNotVisible:
     id: home-title
 # the emergency card opens from the step, and Back returns to the step
+- scrollUntilVisible:
+    element:
+      id: disclaimer-emergency
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: disclaimer-emergency
 - assertNotVisible:
@@ -46,8 +71,15 @@ tags:
 - back
 - extendedWaitUntil:
     visible:
-      id: disclaimer-understand
+      id: disclaimer-title
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: disclaimer-understand
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: disclaimer-understand
 # a restart before "I understand" shows the step again
 - stopApp
 - launchApp
@@ -56,6 +88,11 @@ tags:
       id: disclaimer-title
     timeout: 30000
 # "I understand": Home, and never the step again
+- scrollUntilVisible:
+    element:
+      id: disclaimer-understand
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: disclaimer-understand
 - extendedWaitUntil:
@@ -80,6 +117,11 @@ tags:
     timeout: 20000
 - tapOn:
     id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-about
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: settings-about
 - extendedWaitUntil:
@@ -90,12 +132,27 @@ tags:
 - assertVisible:
     id: aboutapp-body
     text: ".*not a medical device.*"
+- scrollUntilVisible:
+    element:
+      id: aboutapp-agreed
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: aboutapp-agreed
     text: "Agreed on .*"
+- scrollUntilVisible:
+    element:
+      id: aboutapp-version
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: aboutapp-version
     text: "Version .*"
+- scrollUntilVisible:
+    element:
+      id: aboutapp-licences
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: aboutapp-licences
 - assertNotVisible:
@@ -104,17 +161,14 @@ tags:
     id: aboutapp-back
 - assertNotVisible:
     id: aboutapp-screen
-# sign out at the end (the offline case is in STORY-090-disclaimer-offline.yaml)
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
+# Back from About is Settings; in the Standard look "Sign out" is on Home. Sign out at the end (the offline case is in STORY-090-disclaimer-offline.yaml)
 - tapOn:
-    id: settings-open
+    id: settings-back
 - scrollUntilVisible:
     element:
       id: signout-button
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: signout-button
 - extendedWaitUntil:

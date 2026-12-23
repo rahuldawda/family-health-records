@@ -1,8 +1,9 @@
--- CI-only fixture for the restore test (STORY-098 AC6): ops/restore-test.sh fails when any table in schema public is empty, so
--- the db job gives every table one clearly synthetic row before it takes the dump. Applied only by ops/test/run-local-pipeline.sh
--- to the throwaway local stack. Idempotent. No real data: example.test addresses, fixed all-zero-prefix ids, hash-only token.
--- When a table is added, add its row here (and see docs/STATUS.md: AC6 should become a per-table list).
+-- CI-only fixture for the restore test (STORY-098 AC6): ops/restore-test.sh compares the row counts of the restored tables with the
+-- source, so the db job gives the tables one clearly synthetic row each before it takes the dump. Applied only by
+-- ops/test/run-local-pipeline.sh to the throwaway local stack. Idempotent. No real data: example.test addresses, fixed
+-- all-zero-prefix ids, hash-only token. A table without a row here is still compared (0 and 0).
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000f001', 'restore-fixture@example.test') on conflict (id) do nothing;
+insert into auth.identities (provider_id, user_id, identity_data, provider) values ('restore-fixture-sub', '00000000-0000-0000-0000-00000000f001', '{"sub":"restore-fixture-sub"}', 'google') on conflict do nothing;
 insert into public.accounts (id, display_name) values ('00000000-0000-0000-0000-00000000f001', 'Restore Fixture') on conflict (id) do nothing;
 insert into public.groups (id, name, created_by) values ('00000000-0000-0000-0000-00000000f002', 'Restore fixture family', '00000000-0000-0000-0000-00000000f001') on conflict (id) do nothing;
 insert into public.profiles (id, group_id, account_id, full_name) values ('00000000-0000-0000-0000-00000000f003', '00000000-0000-0000-0000-00000000f002', '00000000-0000-0000-0000-00000000f001', 'Restore Fixture') on conflict (id) do nothing;

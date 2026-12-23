@@ -1,0 +1,59 @@
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { accountIdFromToken, createSummaryController, waitingActors, type FamilyApi, type PersonChoiceController, type SummaryController, type SummaryRead, type SummaryView } from '@fhr/core';
+import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { openValuesToCheck } from '../review/access.ts';
+
+/** What the Home summary slot needs (STORY-028). It is mounted by the app around Home; with no provider the slot draws nothing (the S5-0b seam). */
+export interface SummaryContextValue {
+  /** Null until the Home person is known: nothing about a person is drawn before that. */
+  personId: string | null;
+  view: SummaryView;
+  retry: () => void;
+  /** The Home slot calls this each time it comes on screen: reads again behind what is drawn. */
+  refresh: () => void;
+  /** Whether the device says it is online (Calm's "Try again"). */
+  online: boolean;
+  /** Who may check waiting values and whom to wait for; empty until it is known. `onCheck` opens Values to check (S5-A11) for the Home person; "Check them" is drawn only with `canConfirm`. */
+  waiting: { by: string | null; canConfirm: boolean; onCheck?: () => void };
+  /** Where a card opens its trend (S5-B7, TR-2). Absent until that screen exists: the card is then plain text, never a dead link. */
+  trendHref?: (personId: string, code: string) => string;
+}
+const Ctx = createContext<SummaryContextValue | null>(null);
+export const useSummary = (): SummaryContextValue | null => useContext(Ctx);
+
+/** Reads the summary of the Home person (S5-B4's choice) and keeps it in step: a new person starts a new load at once, and the connection returning retries once. */
+export function SummaryProvider({ choice, read, family, getToken, online, trendHref, children }: { choice: PersonChoiceController; read: SummaryRead; family: FamilyApi; getToken: () => Promise<string | null>; online: boolean; trendHref?: SummaryContextValue['trendHref']; children: ReactNode }) {
+  const pc = useOptionalPersonChoice(choice);
+  const controller: SummaryController = useMemo(() => createSummaryController(read), [read]);
+  const st = useSyncExternalStore(controller.subscribe, controller.state, controller.state);
+  const personId = pc?.status === 'ready' ? choice.resolve('home').personId : null;
+  useEffect(() => { controller.show(personId); }, [controller, personId]);
+  // the connection returns: one retry of a summary that was not loaded
+  const kind = st.view.kind;
+  useEffect(() => { if (online && kind === 'offline') controller.retry(); }, [online]); // eslint-disable-line react-hooks/exhaustive-deps
+  // who may check the waiting values: read once when the waiting panel is due; unknown means no "Check them" and no "Waiting for ..." line
+  const [actors, setActors] = useState<{ personId: string; canConfirm: boolean; by: string | null } | null>(null);
+  const needActors = personId !== null && kind === 'waiting' && st.personId === personId;
+  useEffect(() => {
+    if (!needActors || personId === null) return;
+    let live = true;
+    void (async () => {
+      const token = await getToken();
+      const me = token ? accountIdFromToken(token) : null;
+      const rows = token && me ? await family.loadFamilyRows(token) : null;
+      if (live && rows && rows.ok && me) setActors({ personId, ...waitingActors(rows, me, personId) });
+    })().catch(() => { /* unknown: nothing extra is drawn */ });
+    return () => { live = false; };
+  }, [needActors, personId, family, getToken]);
+  const value = useMemo<SummaryContextValue>(() => ({
+    personId,
+    // until the controller has answered for this person the view is loading: a card of another person is never left on screen
+    view: personId !== null && st.personId === personId ? st.view : { kind: 'loading' },
+    retry: controller.retry,
+    refresh: controller.refresh,
+    online,
+    waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm, onCheck: () => openValuesToCheck(actors.personId) } : { by: null, canConfirm: false },
+    trendHref,
+  }), [personId, st, controller, actors, online, trendHref]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

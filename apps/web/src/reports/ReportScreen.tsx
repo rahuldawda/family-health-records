@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { valuesLine, type ReportScreenData } from '@fhr/core';
+import { contactName, valuesLine, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
 import { PageTitle } from '../Heading.tsx';
@@ -51,6 +51,8 @@ export function ReportScreen(p: ReportScreenProps) {
   }[line.key];
   const opening = status === 'opening';
   const disabled = !online || opening;
+  const askName = contactName(import.meta.env.VITE_PRIVACY_CONTACT_NAME);
+  const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
   return (
     <main className="page report-screen">
       {back}
@@ -85,6 +87,7 @@ export function ReportScreen(p: ReportScreenProps) {
           <p className="note report-open-line" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p>
         </>
       )}
+      {ask ? <p className="report-remove-ask" data-testid="report-remove-ask">{ask}</p> : null}
       <DisclaimerFooter mode={p.look ?? 'standard'} />
     </main>
   );

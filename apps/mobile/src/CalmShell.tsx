@@ -6,6 +6,7 @@ import { radius, space, typeCalm } from '@fhr/ui';
 import { CalmIcon } from './CalmIcons.tsx';
 import { useLargeText } from './large-text.ts';
 import { Banner, useColors } from './kit.tsx';
+import { setHomeScroller } from './home/home-scroll.ts';
 
 /** True inside the shell's own scroll area (large text): a tab's content then does not scroll on its own. */
 export const InShellScroll = createContext(false);
@@ -34,6 +35,8 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
   const detected = useLargeText();
   const large = p.largeText ?? detected;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // one scroll area, two readers: the Reports list (`scroll`) and Back from a trend to its card (`setHomeScroller`)
+  const shellScroller = (s: ComponentRef<typeof ScrollView> | null) => { scroll.current = s; setHomeScroller(s); };
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
@@ -51,7 +54,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {large ? (
-        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
+        <ScrollView ref={shellScroller} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
           <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
             {tabs.map(([tab, label]) => {
               const on = p.tab === tab;

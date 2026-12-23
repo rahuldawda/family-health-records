@@ -1,7 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
+import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type Role, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
+import { setReviewAccess } from './review/access.ts';
+import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 // loaded only when the Trends tab opens: the chart's drawing library (react-native-svg) is not read for the other tabs
@@ -38,6 +40,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
     const me = token ? accountIdFromToken(token) : null;
     const r = token && me ? await api.loadFamilyRows(token) : null;
     const fam = r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null;
+    if (fam) setReviewAccess({ role: fam.role as Role, ownPersonId: fam.people.find((x) => x.isYou)?.id ?? null }); // the card and Trends use this one read, none of their own
     if (fam && choice) roles.set(choice, fam.role);
     // a read that fails after a Back keeps what is shown: the list says for itself when it cannot be read
     setState((prev) => (fam ? { k: 'ok', role: fam.role } : prev.k === 'ok' ? prev : { k: 'error' }));
@@ -51,6 +54,10 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
     wasOnline.current = p.online !== false;
   }, [p.online, state, load]);
   const pc = useOptionalPersonChoice(p.choice);
+  // what the Values to check card's counts say: "No results yet" is true only when there is no value at all
+  const [emptyFor, setEmptyFor] = useState<string | null>(null);
+  // the person on screen now: what was said about another one is not used
+  const homePersonId = p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null;
   // No person content until the people and the stored choice have loaded (never the own person first and then a switch).
   const status = tabStatus(p.online, state) === 'empty' && pc?.status === 'loading' ? 'loading' : tabStatus(p.online, state);
   // Nothing is saved on the phone until STORY-080 builds the offline cache, so offline with nothing loaded says so (no load error, no Try again)
@@ -62,7 +69,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
         tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
         loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
       >
-        <Suspense fallback={null}><TrendsPage look="calm" choice={p.choice} token={getToken} addReport={p.addReport} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
+        <Suspense fallback={null}><TrendsPage look="calm" onLeave={() => p.onTab('home')} choice={p.choice} token={getToken} addReport={p.addReport} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
       </CalmShell>
     );
   }
@@ -71,7 +78,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
       tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
       loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm everyone part="button" /> : undefined}
     >
-      <CalmTab reports={p.choice && p.onOpenReport ? { api, token: getToken, online: p.online !== false, choice: p.choice, onOpenReport: p.onOpenReport, returnTo: p.returnReport ?? null, onReturned: p.onReturned } : undefined} tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
+      <CalmTab review={<ValuesToCheckSlot look="calm" choice={p.choice} token={getToken} online={p.online !== false} onEmptyFor={setEmptyFor} />} homeEmpty={!p.choice || (emptyFor !== null && emptyFor === homePersonId)} reports={p.choice && p.onOpenReport ? { api, token: getToken, online: p.online !== false, choice: p.choice, onOpenReport: p.onOpenReport, returnTo: p.returnReport ?? null, onReturned: p.onReturned } : undefined} tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
     </CalmShell>
   );
 }

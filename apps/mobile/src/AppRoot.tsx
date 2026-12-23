@@ -2,13 +2,13 @@
 // No decisions of its own: sign-in, joining, consent order, lock timing and the lock toggle are @fhr/core's. This file only connects the
 // screens to the adapters (src/services.ts). Links (https invite links, the E2E debug link) are read here through src/early-links.ts, because
 // +native-intent.ts keeps Expo Router on "/".
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { emergencyDrafts, clearEmergencyDrafts,
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
-  type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
+  type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
 import { sweepEngineTemps, sweepSettledWithin } from './engine-temps.ts';
@@ -24,6 +24,9 @@ import { ExportFlow } from './ExportFlow.tsx';
 import { ExportLeftoverNotice } from './ExportLeftoverNotice.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
+import { ReviewHost } from './review/ReviewHost.tsx';
+import { clearReviewAccess, registerReviewOpener } from './review/access.ts';
+import { dropReviewHold, flushReviewForSignOut } from './review/useReview.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
@@ -38,21 +41,25 @@ import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
 import { GateWaiting } from './GateScreens.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
+import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { openTrendFromHome, resetTrendHop } from './summary/trend-entry.ts';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
+import { PrivacyContact } from './PrivacyContact.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
 import { authResultFromError } from './auth-error.ts';
 import { markOwnSignOuts, screenAfterSignedOut } from './auth-route.ts';
 import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-screens.ts';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
-import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
+import { Heading, ScaleProvider, SettingsLoading } from './kit.tsx';
+import { WithTabs } from './WithTabs.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
-import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, summaryApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
@@ -62,6 +69,7 @@ import { createLinkInbox } from './link-inbox.ts';
 import { mobileJoinPorts } from './join-ports.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
+import { shownVersion } from './update/installed-version.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -82,6 +90,8 @@ const newUiMode = () => createUiMode({
 /** "Whose reports?" (S5-B4): one controller per sign-in, over the account's own row and the set_my_person_choice functions. Nothing about it is kept on the phone. */
 const newChoice = () => createPersonChoice(personChoicePort(familyApi, async () => (await accessToken()) || null));
 
+/** S5-B8: the summary read of the Home person; a missing token is a failed read. */
+const summaryRead: SummaryRead = async (personId) => { const token = await accessToken(); return token ? summaryApi.read(token, personId) : { ok: false, code: 'failed' }; };
 const accessToken = async () => (await supabase.auth.getSession()).data.session?.access_token ?? '';
 /** Tells an end of the session made by the server from a sign-out of the app's own (auth-route.ts). */
 const ends = markOwnSignOuts(supabase.auth);
@@ -107,6 +117,12 @@ export function AppRoot() {
   const { t } = useTranslation();
   const online = useOnline();
   const [screen, setScreen] = useState<ScreenName>('boot');
+  const reviewBack = useRef<(() => boolean) | null>(null);
+  const reviewOpen = useRef<ScreenName>('home');
+  useEffect(() => {
+    registerReviewOpener(() => { if (screen !== 'valuesToCheck' && screen !== 'checkValue' && screen !== 'unreadableRow' && screen !== 'reportChecked') reviewOpen.current = screen; setScreen('valuesToCheck'); });
+    return () => registerReviewOpener(null);
+  }, [screen]);
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
@@ -154,6 +170,8 @@ export function AppRoot() {
   const [returning, setReturning] = useState(false);
   useEffect(() => { if (returning && screen !== 'report' && screen !== 'reports' && screen !== 'home' && screen !== 'activity') setReturning(false); }, [screen, returning]); // eslint-disable-line react-hooks/set-state-in-effect
   const reportsRole = useFamilyRole(familyApi, accessToken, screen === 'reports');
+  // STORY-088 AC13: "Transfer ownership" on the delete screen opens the family flow on the transfer screen, not on the list.
+  const [transferFirst, setTransferFirst] = useState(false);
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
   const [status, setStatus] = useState<SignInStatus>('idle');
@@ -209,7 +227,11 @@ export function AppRoot() {
   // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
     // the saved-copy mode is not ended here: each caller ends it with its screen change, or the normal Home would be drawn (and ask for the people) during the wipe
-    clearEmergencyDrafts(); // what was typed on an emergency card is in memory only and goes first (EC-3)
+    clearEmergencyDrafts(); // what was typed on an emergency card is in memory only and goes first (EC-3), before anything that waits
+    resetTrendHop(); // nothing of the card-to-trend hop stays in memory after a sign-out or an ended membership
+    // S5-A11: a held answer is sent while the session is still alive on a person's own sign-out; after any other end of the session it is dropped, never sent
+    if (reason === 'sign_out') await flushReviewForSignOut(); else dropReviewHold();
+    clearReviewAccess();
     await offlineLocal.clear(); await ackLocal.clear(); // the queued acknowledgement and its local memory go with the session (S5-B5)
     const rt = await offlineRuntime;
     if (rt) await rt.session.end(reason, next); else next();
@@ -414,7 +436,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { sweepEngineTemps(); clearEmergencyDrafts(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); clearEmergencyDrafts(); clearReviewAccess(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
     });
     return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);
@@ -549,6 +571,7 @@ export function AppRoot() {
       if (screen === 'settingsAbout') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
       if (screen === 'settings') { setScreen('home'); return true; }
+      if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') { if (!reviewBack.current?.()) setScreen(reviewOpen.current); return true; }
       if (screen === 'more' || screen === 'trends') { setScreen('home'); return true; }
       if (screen === 'report') { setReturning(true); setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
       if (screen === 'reports') { setScreen('home'); return true; }
@@ -724,14 +747,21 @@ export function AppRoot() {
         today={todayInIndia(new Date())} onContinue={(v) => void saveAbout(v)} onOk={() => { refusedRef.current = false; setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); }}
       />
     );
+  } else if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') {
+    body = (
+      <ScaleProvider scale={look.mode === 'calm' ? 'calm' : 'standard'}>
+        <ReviewHost choice={choice} token={accessToken} online={online} family={familyApi} footer={<DisclaimerFooter />} backRef={reviewBack} onScreen={setScreen} resume={screen !== 'valuesToCheck'}
+          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')} />
+      </ScaleProvider>
+    );
   } else if (screen === 'more') {
-    body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+    body = <WithTabs current="more" go={setScreen} online={online}><MoreScreen onFamily={() => { setTransferFirst(false); setScreen('family'); }} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
-    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
+    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -748,7 +778,7 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'settingsAbout') {
-    body = <AboutScreen agreedOn={agreedAt} version={Constants.expoConfig?.version ?? ''} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
+    body = <AboutScreen agreedOn={agreedAt} version={shownVersion(Constants.expoConfig?.version)} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
   } else if (screen === 'emergencyWho') {
     body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
   } else if (screen === 'settingsPrivacy') {
@@ -756,7 +786,7 @@ export function AppRoot() {
       <DeleteFlow
         family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={async () => { await groupStore.clear(); await endOffline('deletion_requested'); }}
         onDeleted={(r) => { setDeleteOpen(false); setOfflineOnly(null); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
-        onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
+        onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setTransferFirst(true); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setTransferFirst(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (
       <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
@@ -767,14 +797,15 @@ export function AppRoot() {
       />
     ) : <HomeBlank onBack={() => setScreen('settings')} failed={consentRec === 'failed'} onRetry={() => { setConsentRec(null); setConsentTry((n) => n + 1); }} />;
   } else {
+    const withSummary = (node: ReactNode) => <SummaryProvider choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
       <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>
         {(entry) => look.mode === 'calm'
-          ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
+          ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />)
           : screen === 'trends'
-            ? <WithTabs current="trends" go={setScreen}><TrendsPage look="standard" choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen}><HomeScreen choice={choice} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} /></WithTabs>}
+            ? <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
+            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>}
       </UploadHost>
     );
   }
@@ -789,7 +820,10 @@ export function AppRoot() {
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
       {dropped && !locked && screen === 'home' ? <DroppedNote unsure={droppedUnsure} onDismiss={() => setDropped(false)} /> : null}
-      <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked} />
+      {/* STORY-087: the sheet after a restart is in the person's look (offline: the one saved on the phone). It waits while the waiting screen is still reading the look, so it does not change size under TalkBack; where the look is never read (a pending deletion, a failed check) it is Standard, like the screen behind it. */}
+      <ScaleProvider scale={(offlineOnly ? offlineOnly.look : look.mode) === 'calm' ? 'calm' : 'standard'}>
+        <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked && !(screen === 'gate' && look.status === 'loading' && !offlineOnly && !deletion && !gate.failed)} />
+      </ScaleProvider>
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );
@@ -797,19 +831,6 @@ export function AppRoot() {
 
 function HomeBlank({ onBack, failed, onRetry }: { onBack: () => void; failed: boolean; onRetry: () => void }) {
   const { t } = useTranslation();
-  return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('common.loading')} />;
-}
-
-/** The bottom bar of Standard mode, in the order of docs/design/NAVIGATION.md: Home, Reports, Trends, More. */
-function WithTabs({ current, go, children }: { current: 'home' | 'reports' | 'trends' | 'more'; go: (w: 'home' | 'reports' | 'trends' | 'more') => void; children: React.ReactNode }) {
-  const { t } = useTranslation();
-  return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }}>{children}</View>
-      <TabBar
-        current={current}
-        tabs={[{ id: 'home', label: t('nav.home'), testID: 'tab-home', onPress: () => go('home') }, { id: 'reports', label: t('reports.title'), testID: 'tab-reports', onPress: () => go('reports') }, { id: 'trends', label: t('trends.title'), testID: 'tab-trends', onPress: () => go('trends') }, { id: 'more', label: t('nav.more'), testID: 'tab-more', onPress: () => go('more') }]}
-      />
-    </View>
-  );
+  // STORY-109: the contact is part of the app, so it is here also when the agreement cannot be read (no connection).
+  return <SettingsLoading onBack={onBack} failed={failed} onRetry={onRetry} title={t('privacy.title')} retry={t('common.tryAgain')} loading={t('common.loading')}><Heading>{t('policy.who.title')}</Heading><PrivacyContact /></SettingsLoading>;
 }

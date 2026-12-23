@@ -7,12 +7,13 @@ ANDROID_PARTS="core records upload suggestions duplicates device"
 
 android_part_groups() { # $1: part name, or all
   case "$1" in
-    core) echo "sign_in about_you error_boundary whose_reports account_rights nightly_lock5 design" ;;
-    records) echo "emergency trends reports" ;;
+    # values_to_check (STORY-013, STORY-014): seeds its own family and passes the seeded values to each flow
+    core) echo "sign_in about_you error_boundary whose_reports values_to_check account_rights nightly_lock5 design" ;;
+    records) echo "emergency trends reports update_check" ;;
     upload) echo "a7_upload" ;;
     suggestions) echo "a8_suggestions" ;;
-    duplicates) echo "a9_duplicates nightly_slice3" ;;
-    device) echo "a7_instrumented boot_pseudo boot_engines" ;;
+    duplicates) echo "a9_duplicates nightly_slice3 family_exits" ;;
+    device) echo "calm_first_run disclaimer a7_instrumented boot_pseudo boot_engines" ;;
     all) local p; for p in ${ANDROID_PARTS}; do android_part_groups "${p}"; done | tr '\n' ' '; echo ;;
     *) echo "::error::unknown Android part '$1' (known: ${ANDROID_PARTS})" >&2; return 2 ;;
   esac

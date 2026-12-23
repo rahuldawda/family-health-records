@@ -7,7 +7,8 @@ export function PageTitle({ children, testId, className, data, docTitle }: { chi
   const ref = useRef<HTMLHeadingElement>(null);
   const app = t('home.title');
   useEffect(() => {
-    ref.current?.focus({ preventScroll: true });
+    // This runs after the screen is already drawn. Someone already in a field stays there, or what they type is lost (STORY-092 AC4).
+    if (!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) ref.current?.focus({ preventScroll: true });
     const text = docTitle ?? ref.current?.textContent?.replace(/^!\s*/, '').trim();
     document.title = text && text !== app ? [text, app].join(' - ') : app;
   }, [app, docTitle]);

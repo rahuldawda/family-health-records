@@ -17,7 +17,12 @@ export const WRITE_ENDPOINTS: ReadonlySet<string> = new Set([
 export const COMPLETE_TIMEOUT_MS = 60_000;
 /** One attempt at a token refresh. The server stops a request after 10 s by default, and giving up is safe: the same token sent again gets the same answer (security review, 23 Dec 2026). */
 export const REFRESH_TIMEOUT_MS = 15_000;
-const isRefresh = (url: string, method: string | undefined): boolean => method?.toUpperCase() === 'POST' && /\/auth\/v1\/token\?(?:[^#]*&)?grant_type=refresh_token(?:[&#]|$)/.test(url);
+const REFRESH_PATH = '/auth/v1/token?';
+/** Split, not matched with one pattern: a pattern over the whole address gets slow on a long one (CodeQL js/polynomial-redos). */
+const isRefresh = (url: string, method: string | undefined): boolean => {
+  const at = method?.toUpperCase() === 'POST' ? url.indexOf(REFRESH_PATH) : -1;
+  return at >= 0 && (url.slice(at + REFRESH_PATH.length).split('#', 1)[0] ?? '').split('&').includes('grant_type=refresh_token');
+};
 
 /** A write whose screen reads the state again afterwards (write-outcome.ts). Longer than a read: giving up on a write that is still running would show the old state. */
 export const WRITE_TIMEOUT_MS = 30_000;

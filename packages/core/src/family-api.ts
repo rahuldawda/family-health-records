@@ -139,7 +139,11 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
   return {
     /** `get-about-you`: the saved name and date of birth (after a handover) or the empty profile; `confirmed` says whether FS-1 is still due. */
     async getAboutYou(accessToken: string): Promise<FamilyResult<{ about: AboutYou }>> {
-      const r = await post('get-about-you', accessToken, {});
+      // every read has a time limit (api-fetch.ts), so each of the two asks ends
+      const ask = () => post('get-about-you', accessToken, {});
+      let r = await ask();
+      // A read behind the sign-in gate: one server error is asked once more. The person would otherwise stop at "could not load".
+      if (r.status === 500) r = await ask();
       if (!r.ok) return fail(r);
       // "not confirmed" removes what the phone saved, so it is only ever the server saying so: a body that was cut or is not the answer is "could not be read"
       if (typeof r.json.confirmed !== 'boolean') return fail({ status: 0, json: {} });
@@ -320,7 +324,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const rows: ValueRow[] = [];
       for (let k = 0; k < documentIds.length; k += 10) {
         const ids = documentIds.slice(k, k + 10).map(encodeURIComponent).join(',');
-        const r = await get(`lab_values?select=document_id,verification_status,flag,value_normalised,ref_low,ref_high&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
+        const r = await get(`lab_values?select=document_id,verification_status,flag,value_original,ref_low,ref_high,ref_range_text&document_id=in.(${ids})&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`, accessToken);
         if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
         for (const x of r.json) { const v = parseValueRow(x); if (v) rows.push(v); }
       }

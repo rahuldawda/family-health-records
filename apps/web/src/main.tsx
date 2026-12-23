@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
-import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, createSessionManager, log } from '@fhr/core';
+import { CONSENT_VERSIONS, createBackend, createDisclaimerAck, createExportSource, createFamilyApi, createSignExport, createSummaryApi, createSessionManager, log } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { App } from './App.tsx';
 import { CrashProbe } from './e2e-crash.tsx';
@@ -10,6 +10,7 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { createGoogleFactory } from './google-port.ts';
 import { takeGoogleReturn } from './google-redirect.ts';
 import { createAckQueueStore } from './disclaimer-store.ts';
+import { keepPlaceOnBack } from './router.ts';
 import { createSessionStore } from './session-store.ts';
 import { applyTokens } from './tokens-css.ts';
 import './styles.css';
@@ -19,6 +20,7 @@ const dark = window.matchMedia('(prefers-color-scheme: dark)');
 const apply = () => applyTokens(document.documentElement, dark.matches ? 'dark' : 'light');
 apply();
 dark.addEventListener('change', apply);
+keepPlaceOnBack();
 
 // The invite token and any Google return value are read from the address, then removed from it BEFORE anything else runs (before
 // the first render and before any request), so they cannot reach history, a screenshot or a Referer.
@@ -38,6 +40,8 @@ const googleReturn = returnedHash ? takeGoogleReturn(returnedHash, sessionStorag
 const backend = createBackend({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '' });
 // Reads of the family are never kept in the browser's HTTP cache (so offline never answers from it, and nothing of a person stays there). Set here, not in core: React Native's fetch turns `no-store` into a `_=` query parameter, which PostgREST rejects.
 const family = createFamilyApi({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '', fetchFn: (input, init) => fetch(input, { ...init, cache: 'no-store' }) });
+// S5-B8: the Home summary's read (chart_values by POST, and two counts-only reads); nothing is kept in the browser.
+const summary = createSummaryApi({ url: import.meta.env.VITE_SUPABASE_URL ?? '', publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '', fetchFn: (input, init) => fetch(input, { ...init, cache: 'no-store' }) });
 const store = createSessionStore(localStorage);
 const manager = createSessionManager({
   store,
@@ -82,7 +86,7 @@ flushSync(() => {
       <I18nextProvider i18n={i18n.instance}>
         <ErrorBoundary>
         {import.meta.env.VITE_E2E_STANDIN === '1' ? <CrashProbe /> : null}
-        <App s={{ backend, family, exportSource, manager, disclaimer, google, initialInviteToken, googleReturn, origin: location.origin }} />
+        <App s={{ backend, family, summary, exportSource, manager, disclaimer, google, initialInviteToken, googleReturn, origin: location.origin }} />
         </ErrorBoundary>
       </I18nextProvider>
     </StrictMode>,

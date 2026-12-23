@@ -51,13 +51,17 @@ env:
   ANDROID_COMPILE_SDK: "37"
   ANDROID_BUILD_TOOLS: "36.0.0"
   JAVA_VERSION: "17"
+  # Every boot that runs tests starts cold (-no-snapshot-load): after a snapshot load the adb link died in 22 of 55 boots, after a cold boot in 0 of 53
+  # (docs/CI.md, "Why the emulator boots cold"). -read-only: without a snapshot load the disk keeps what the last boot wrote (the en-XA locale too).
+  # scripts/ci/emulator-cold-boot.test.mjs holds every such boot to this value.
+  EMULATOR_BOOT_OPTIONS: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load -read-only"
   MAESTRO_VERSION: "2.14.0"
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
   SUPABASE_CLI_VERSION: "3.7.0"
   # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
   # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
-  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54991"
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54992"
   # The origin create-invite puts in invite links (the functions env file, scripts/ci/serve-functions.sh) and the .int tests read.
   # The same origin the e2e web app is served on (apps/web/playwright.config.ts: 127.0.0.1:4173). Not a secret.
   WEB_ORIGIN: "http://127.0.0.1:4173"
@@ -242,7 +246,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh english
       - name: Serve log on failure (counts, first terminations, last 80 lines)

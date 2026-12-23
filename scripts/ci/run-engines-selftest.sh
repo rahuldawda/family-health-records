@@ -14,17 +14,33 @@ adb install -r "${APK_PATH}"
 # Maestro's own polling fills the log buffer within minutes, so the lines that matter (the link, the app's JavaScript log, a crash) are copied out as they happen.
 LIVE_LOG="${RUNNER_TEMP:-/tmp}/engines-selftest-logcat.txt"
 adb logcat -c || true
+# What ended the driver, and the memory meanwhile (the filter below drops those lines).
+source "$(dirname "${BASH_SOURCE[0]}")/engines-diagnostics.sh"
+trap diag_stop EXIT
+diag_start
 ( adb logcat -v time 2>&1 | tr -d '\r' | grep --line-buffered -v "Maestro" | grep --line-buffered -E "fhr-e2e|engines-selftest|link_received|ReactNativeJS|FhrPdf|AndroidRuntime|FATAL|Hermes|ActivityTaskManager|ActivityRecord|ActivityManager.*dev.fhr|dev.fhr" > "${LIVE_LOG}" ) &
 LOGCAT_PID=$!
 JUNIT="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml"
 rc=0
 # The Maestro driver sometimes fails to start within seconds ("Unknown error" after 2 s, run 50746399863; scripts/ci/run-maestro.sh warms it up for the same reason). A flow that ends with that message
 # never reached the app, so it is started once more after a warm-up; any other failure is a real result and is not repeated.
-run_flow() { timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug" e2e/mobile/STORY-006-android-engines.yaml; }
+DEBUG_DIR="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug"
+attempt=0
+run_flow() {
+  local marker rc=0
+  attempt=$((attempt + 1))
+  marker="$(mktemp)"
+  diag_state "${attempt}"
+  timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${DEBUG_DIR}" e2e/mobile/STORY-006-android-engines.yaml || rc=$?
+  [ "${rc}" -eq 0 ] || diag_attempt "${attempt}" "${marker}" "${DEBUG_DIR}"
+  return "${rc}"
+}
 started=${SECONDS}
 run_flow || rc=$?
 if [ "${rc}" -ne 0 ] && grep -q "Unknown error" "${JUNIT}" 2> /dev/null; then
   echo "the flow failed with Maestro's \"Unknown error\" (the driver, not the app; the time includes the driver start, so it is not measured by the wall clock): warming up the Maestro driver and trying once more"
+  echo "::warning title=Engine self-test started twice::the first attempt ended with Maestro's Unknown error"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '\n**The engine self-test failed at its first attempt (Maestro "Unknown error") and was started again. Not a clean run.**\n' >> "${GITHUB_STEP_SUMMARY}"; fi
   sleep 5; timeout 60 maestro hierarchy > /dev/null 2>&1 || true; sleep 5
   rc=0; run_flow || rc=$?
 fi
@@ -34,6 +50,7 @@ if [ "${rc}" -ne 0 ]; then
   echo "--- which activity the self-test link resolves to"
   adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "fhr-e2e://engines-selftest" 2>&1 | tr -d '\r' || true
   echo "--- last stage the self-test reached (files/engines-report.json while it runs)"; adb root > /dev/null 2>&1 || true; adb wait-for-device; adb shell cat "/data/data/${APP_ID}/files/engines-report.json" 2>&1 | head -c 1500 || true; echo
+  diag_report
   echo "--- is the app running, and what is on the screen (ids and texts of the view hierarchy)"
   adb shell pidof "${APP_ID}" 2>&1 | tr -d '\r' || true
   adb shell uiautomator dump /sdcard/fhr-ui.xml > /dev/null 2>&1 || true

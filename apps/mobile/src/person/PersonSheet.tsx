@@ -82,7 +82,7 @@ export function PersonSheet(p: PersonSheetProps) {
             </View>
           ) : null}
           {status === 'ready' ? (
-            <ScrollView testID="whose-list" accessibilityRole="list">
+            <ScrollView keyboardShouldPersistTaps="handled" testID="whose-list" accessibilityRole="list">
               {p.showEveryone ? (
                 <View style={{ borderBottomWidth: 2, borderBottomColor: c.outline, paddingBottom: space[1], marginBottom: space[1] }}>
                   <Row

@@ -173,7 +173,7 @@ The companies that run our servers keep their own security logs, for example you
 Who helps us run it
 
 ## policy.helpers.body
-We use Supabase (database and sign-in), Cloudflare (file storage and this website), Backblaze (nightly backups, and later file storage), GitHub (our code, automatic tests and making the nightly backup; the copy is locked before it leaves GitHub's computers) and Google (sign-in only). We use each company's standard terms.
+We use Supabase (database and sign-in), Cloudflare (file storage and this website), Backblaze (nightly backups, and later file storage), GitHub (our code, automatic tests and making the nightly backup; the copy is locked before it leaves GitHub's computers) and Google (sign-in only). We use each company's standard terms. The Android app also asks GitHub, a company outside India, whether there is a newer version of this app, even before you sign in. Like any website you visit, GitHub then sees your phone's internet address. The app does not send your name or anything about your health.
 
 ## policy.choices.title
 Your choices
