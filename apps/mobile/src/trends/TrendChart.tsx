@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
-  CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, yearSlot,
+  CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
   type Layout, type PlacedPoint, type Point, type Series,
 } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
@@ -80,6 +80,9 @@ function bandText(pt: Point, w: ReturnType<typeof usePointWords>): string {
   return b.low !== null ? `${w.over} ${b.low}` : '';
 }
 
+/** A line-end name that larger text makes wider than the plot would be cut at its left; the legend under the chart names the line, so it is left out. At the default size every name is drawn. */
+const endLabelFits = (name: string, textPx: number, basePx: number, plotWidth: number): boolean => textPx <= basePx || name.length * textPx * 0.6 + 20 <= plotWidth;
+
 /** One chart of a trend on Android: react-native-svg draws the shapes; every point is a Pressable over it, so TalkBack reads each point's sentence and the touch target is 48 dp (Calm 56). Geometry is core's. */
 export function TrendChart(p: TrendChartProps) {
   const { t } = useTranslation();
@@ -89,20 +92,26 @@ export function TrendChart(p: TrendChartProps) {
   const calm = p.scale === 'calm';
   const scaleName: 'standard' | 'calm' = calm ? 'calm' : 'standard';
   const sizes = CHART_SIZES[scaleName];
-  const height = calm ? 320 : 280;
-  const axisW = Math.ceil(6 * sizes.text * 0.6) + 8;
+  // react-native-svg text does not follow the system font size (it is drawn at density, not scaled density), so it is scaled here
+  const { fontScale } = useWindowDimensions();
+  const textPx = sizes.text * fontScale;
+  const height = (calm ? 320 : 280) + Math.round((textPx - sizes.text) * 6);
   const pad = Math.ceil(sizes.hit / 2);
+  // the years and the value ticks do not depend on the width of the plot
+  const base = useMemo(() => layoutChart(p.series, { width: p.width, height, pxPerYear: 56, scale: scaleName, selected: p.selected }), [p.series, p.width, height, scaleName, p.selected]);
+  // at larger text the value axis takes only what its longest number needs, so the plot keeps its room
+  const axisChars = fontScale > 1 ? Math.max(...base.axis.ticks.map((tk) => String(tk.value).length)) + 1 : 6;
+  const axisW = Math.ceil(axisChars * textPx * 0.6) + 8;
   const available = Math.max(120, p.width - axisW);
-  const base = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: 56, scale: scaleName, selected: p.selected }), [p.series, available, height, scaleName, p.selected]);
-  const slot = yearSlot(available - 2 * pad, base.years.length);
-  const layout: Layout = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: slot, scale: scaleName, selected: p.selected }), [p.series, available, height, slot, scaleName, p.selected]);
+  const slot = fitYearSlot(available, base.years.length, pad, textPx);
+  const layout: Layout = useMemo(() => layoutChart(p.series, { width: available, height, pxPerYear: slot, scale: scaleName, textScale: fontScale, selected: p.selected }), [p.series, available, height, slot, scaleName, fontScale, p.selected]);
   const fullWidth = layout.scrollWidth + 2 * pad;
   const scrolls = layout.years.length > 0 && fullWidth > available + 0.5;
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const pos = useRef(0);
   // opens at the latest results
   useEffect(() => { if (scrolls) ref.current?.scrollToEnd({ animated: false }); }, [scrolls, fullWidth, p.view]);
-  const move = (dir: -1 | 1) => { const next = Math.max(0, pos.current + dir * Math.max(120, available - 56)); pos.current = next; ref.current?.scrollTo({ x: next, animated: false }); };
+  const move = (dir: -1 | 1) => { const next = Math.max(0, pos.current + dir * Math.max(slot, available - pad)); pos.current = next; ref.current?.scrollTo({ x: next, animated: false }); };
   const stackOf = (q: PlacedPoint) => layout.stacks.find((s) => s.markerCode === q.markerCode && s.ids.includes(q.id));
   const half = sizes.marker / 2;
   const text = c.onSurface;
@@ -172,7 +181,7 @@ export function TrendChart(p: TrendChartProps) {
         <View testID={`trend-chart-${p.n}`} accessible={false} accessibilityLabel={summary}>
           <View style={{ flexDirection: 'row' }}>
             <Svg width={axisW} height={height} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {layout.axis.ticks.map((tk) => <SvgText key={tk.value} x={axisW - 4} y={tk.y + sizes.text / 3} textAnchor="end" fontSize={sizes.text} fill={text}>{String(tk.value)}</SvgText>)}
+              {layout.axis.ticks.map((tk) => <SvgText key={tk.value} x={axisW - 4} y={tk.y + textPx / 3} textAnchor="end" fontSize={textPx} fill={text}>{String(tk.value)}</SvgText>)}
             </Svg>
             <ScrollView
               ref={ref} horizontal testID={`trend-scroll-${p.n}`} accessibilityLabel={scrolls ? t('trends.chart.scroll') : undefined} showsHorizontalScrollIndicator={scrolls}
@@ -192,7 +201,7 @@ export function TrendChart(p: TrendChartProps) {
                     {layout.yearTicks.map((y) => (
                       <G key={y.year}>
                         <Rect x={y.x} y={layout.plot.top} width={1} height={layout.plot.bottom - layout.plot.top} fill={c.outlineVariant} />
-                        <SvgText x={y.center} y={layout.plot.bottom + sizes.text + 6} textAnchor="middle" fontSize={sizes.text} fill={text}>{String(y.year)}</SvgText>
+                        <SvgText x={y.center} y={layout.plot.bottom + textPx + 6} textAnchor="middle" fontSize={textPx} fill={text}>{String(y.year)}</SvgText>
                       </G>
                     ))}
                     {p.series.map((s, si) => {
@@ -212,14 +221,14 @@ export function TrendChart(p: TrendChartProps) {
                         <G key={q.id}>
                           <Path d={markerPath(q.kind, q.x, q.y, sizes.marker)} fill={q.hollow ? c.surface : col} stroke={q.hollow ? col : c.surface} strokeWidth={2} />
                           {q.badge ? <G transform={`translate(${q.x + half - 2} ${q.y - half - 14}) scale(${sizes.badge / 24})`}><Path d={LINK_OFF} fill={c.statusSourceDeleted} /></G> : null}
-                          {q.kind === 'diamond' ? <SvgText x={q.x + half + 6} y={q.y + sizes.text / 3} fontSize={sizes.text} fill={text}>{words.noRange}</SvgText> : null}
+                          {q.kind === 'diamond' ? <SvgText x={q.x + half + 6} y={q.y + textPx / 3} fontSize={textPx} fill={text}>{words.noRange}</SvgText> : null}
                         </G>
                       );
                     })}
-                    {layout.endLabels.map((l) => (
+                    {layout.endLabels.filter((l) => endLabelFits(p.names[l.markerCode] ?? l.markerCode, textPx, sizes.text, available)).map((l) => (
                       <G key={l.markerCode}>
                         <Rect x={l.x + 8} y={l.y - 5} width={10} height={10} fill={seriesColor(c, l.seriesIndex)} />
-                        <SvgText x={l.x + 4} y={l.y + sizes.text / 3} textAnchor="end" fontSize={sizes.text} fill={text}>{p.names[l.markerCode] ?? l.markerCode}</SvgText>
+                        <SvgText x={l.x + 4} y={l.y + textPx / 3} textAnchor="end" fontSize={textPx} fill={text}>{p.names[l.markerCode] ?? l.markerCode}</SvgText>
                       </G>
                     ))}
                   </G>

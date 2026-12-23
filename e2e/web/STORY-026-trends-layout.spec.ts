@@ -64,3 +64,40 @@ for (const [width, height] of [[1280, 800], [1440, 900]] as const) {
     expect(await splitWords(page, '.trend-details-head'), 'the title and "Close" keep their words whole').toEqual([]);
   });
 }
+
+test('STORY-026 AC-8 Calm at 768 px and 200% text the Trends tab is no wider than the screen (web)', async ({ page }) => {
+  await db().exec(chooseLookSql(w.mainUserId, 'calm'));
+  await page.setViewportSize({ width: 768, height: 800 });
+  await signInAs(page, 'owner');
+  await openTrends(page); await expectTabState(page, 'content');
+  await bigText(page);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('STORY-026 AC-8 at 360 px the chart text grows with the text size, no year label is cut, and the tooltip does not cover the chart (web)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInAs(page, 'owner');
+  await openTrends(page); await expectTabState(page, 'content');
+  await openTest(page, 'LDL_C');
+  const measure = () => page.getByTestId('trend-scroll-1').evaluate((box) => {
+    const edge = box.getBoundingClientRect();
+    const years = [...box.querySelectorAll('text')].filter((t) => /^20\d\d$/.test(t.textContent ?? ''));
+    return {
+      size: Number(years[0]!.getAttribute('font-size')),
+      cut: years.filter((t) => { const r = t.getBoundingClientRect(); return (r.left < edge.left - 0.5 && r.right > edge.left + 0.5) || (r.right > edge.right + 0.5 && r.left < edge.right); }).map((t) => t.textContent),
+    };
+  });
+  for (const [big, size] of [[false, 16], [true, 32]] as const) {
+    if (big) await bigText(page);
+    await expect.poll(async () => (await measure()).size, 'chart text size').toBe(size);
+    await expect.poll(async () => (await measure()).cut, `${size} px: year labels cut at the edge`).toEqual([]);
+    await page.locator('[data-testid^="trend-point-"]').last().focus();
+    const tip = (await T(page, 'trend-tooltip').boundingBox())!;
+    const plot = (await page.locator('.trend-plot').boundingBox())!;
+    expect(tip.y, 'the tooltip is under the plot').toBeGreaterThanOrEqual(plot.y + plot.height - 0.5);
+    expect(tip.x).toBeGreaterThanOrEqual(0);
+    expect(tip.x + tip.width).toBeLessThanOrEqual(360.5);
+    await page.locator('[data-testid^="trend-point-"]').last().blur();
+    await expect(T(page, 'trend-tooltip')).toHaveCount(0);
+  }
+});
