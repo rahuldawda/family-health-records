@@ -1,0 +1,76 @@
+// Clinical rule (O1, accepted by the team lead 22 Dec 2026; hold d narrowed in docs/clinical/auto-accept-hold-d.md): a value is NEVER auto-accepted, whatever its confidence, when the
+// dictionary's own flags say it needs a person. Read from the dictionary where it has a flag, and from one small table where the clinical classification names the row:
+//   a. the entry has `tier: lookalike`, or is the target of a top-level context rule with `review` set, or has an `ambiguous_label` rule (HDL/LDL, T3/T4, D2/D3, VLDL labels);
+//      the match itself was flagged for review, or was only a fuzzy suggestion (a fuzzy match has no marker code at all, so it cannot be accepted; held here as well, as a second lock);
+//   b. the unit is missing or not in the entry's `accepted_units`;
+//   c. the printed value has an inequality sign (<, >, <=, >=);
+//   d. the row used an unverified fact: UNVERIFIED_LABELS (the printed label is one the dictionary lists without a source), UNVERIFIED_UNITS (the printed unit's conversion is unsourced or
+//      held for review), a PP glucose label that states a timing other than 2 hours, or an entry whose mapping is unverified for every row (WHOLE_ENTRY). A frequency or usage claim does not hold.
+//   e. the entry is `unitless` (a ratio, pH): no unit on the row can show that it was read from the right line (docs/clinical/unitless-markers.md).
+// A held value is pending; its confidence is unchanged. No medical threshold lives here.
+import { markerDictionary, getMarker } from '../markers/index.ts';
+import { entryOf, foldUnit } from './units.ts';
+
+export type HoldReason = 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'timing' | 'unitless';
+
+interface Rule { type?: string; id?: string }
+interface Ctx { target?: string; review?: boolean }
+const reviewTargets = new Set(((markerDictionary.context_rules as Ctx[] | undefined) ?? []).filter((r) => r.review === true && typeof r.target === 'string').map((r) => r.target!));
+
+/** The entry's mapping is unverified for every row of it (clinical classification, hold d). */
+const WHOLE_ENTRY: ReadonlySet<string> = new Set(['UREA', 'T3_TOTAL', 'URINE_PROTEIN']);
+/** Printed labels the dictionary lists without a source, per marker; compared lower-case with spaces and punctuation removed. */
+const UNVERIFIED_LABELS: Readonly<Record<string, readonly string[]>> = {
+  TG: ['TGL'], HDL_C: ['Good Cholesterol'], LDL_C: ['Bad Cholesterol'], WBC: ['TLC'], NEUT_PCT: ['Polymorphs', 'DLC-N'],
+};
+/** Units whose conversion is ours or flagged: 'converted' is every accepted unit of the entry whose factor is not 1; others are named units. */
+const UNVERIFIED_UNITS: Readonly<Record<string, 'converted' | readonly string[]>> = { URIC_ACID: 'converted', FT3: 'converted', TSH: ['mIU/mL'] };
+
+const squash = (s: string): string => s.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g, '');
+const labelHeld = (code: string, label: string): boolean => (UNVERIFIED_LABELS[code] ?? []).some((l) => squash(l) === squash(label));
+function unitHeld(code: string, unit: string | null): boolean {
+  const rule = UNVERIFIED_UNITS[code];
+  if (!rule) return false;
+  if (unit === null) return true;
+  if (rule !== 'converted') return rule.some((u) => foldUnit(u) === foldUnit(unit));
+  const e = entryOf(code);
+  const row = e?.accepted_units.find((u) => foldUnit(u.unit) === foldUnit(unit));
+  return !row || row.factor_to_canonical !== 1;
+}
+/** A glucose "PP" label that states a timing other than 2 hours ("1 hr", "90 min", "1.5 hour"): a different test than the one the entry is for. */
+function timingHeld(code: string, label: string): boolean {
+  if (code !== 'GLU_PP') return false;
+  const re = /(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/gi;
+  for (const m of label.matchAll(re)) {
+    const hours = /^h/i.test(m[2]!) ? Number(m[1]) : Number(m[1]) / 60;
+    if (hours !== 2) return true;
+  }
+  return false;
+}
+
+export interface GateInput {
+  marker_code: string | null; unit_recognised: boolean; value_text: string;
+  /** the printed label and unit of the row; when the label is not given, the whole entry is held for the markers that have an unverified label */
+  label?: string | null; unit_text?: string | null;
+  /** how the marker was matched: a fuzzy suggestion, or a match the dictionary flags for review */
+  match?: { review: boolean; suggestion: string | null };
+}
+
+/** Why a value may never be auto-accepted, or null. An unknown marker is held too (no entry, no evidence). */
+export function holdReason(i: GateInput): HoldReason | null {
+  const e = i.marker_code === null ? undefined : getMarker(i.marker_code);
+  if (!e) return i.match?.suggestion != null ? 'fuzzy' : 'lookalike';
+  if (i.match?.suggestion != null) return 'fuzzy';
+  if (e.tier === 'lookalike') return 'lookalike';
+  if (reviewTargets.has(e.code)) return 'review_context';
+  if (Array.isArray(e.context_rules) && (e.context_rules as Rule[]).some((r) => r.type === 'ambiguous_label')) return 'ambiguous_label';
+  if (i.match?.review === true) return 'match_review';
+  if (e.unitless === true) return 'unitless';
+  if (i.unit_recognised !== true) return 'unit';
+  if (/^\s*[<>\u2264\u2265]/.test(i.value_text)) return 'inequality';
+  if (WHOLE_ENTRY.has(e.code)) return 'unverified_entry';
+  if (UNVERIFIED_LABELS[e.code] && (i.label === undefined || i.label === null || labelHeld(e.code, i.label))) return 'unverified_label';
+  if (unitHeld(e.code, i.unit_text ?? null)) return 'unverified_unit';
+  if (timingHeld(e.code, i.label ?? '')) return 'timing';
+  return null;
+}

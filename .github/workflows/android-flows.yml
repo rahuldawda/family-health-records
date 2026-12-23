@@ -12,12 +12,18 @@ on:
         description: Branch (or tag or commit) to build and test
         required: true
         type: string
+      groups:
+        description: "Driver mode: groups of scripts/ci/run-maestro.sh, space separated (for example: a8_suggestions a9_duplicates). Each runs as in CI, with its fixtures, seeds and database checks. Leave flows empty"
+        required: false
+        default: ""
+        type: string
       flows:
-        description: "Flow names in e2e/mobile, space separated, without .yaml (for example: STORY-051-damaged-store STORY-051-emergency-card-offline)"
-        required: true
+        description: "Flow mode: flow names in e2e/mobile, space separated, without .yaml (for example: STORY-051-damaged-store). Leave empty when groups is set"
+        required: false
+        default: ""
         type: string
       seed:
-        description: "Seed group: none, joined, invites, s3:<command>, person:<command>, b:<command> or s5a:<command> (docs/CI.md, Fast Android loop)"
+        description: "Flow mode only. Seed group: none, joined, invites, s3:<command>, person:<command>, b:<command>, s5a:<command> or dup:<command> (docs/CI.md, Fast Android loop)"
         required: true
         default: joined
         type: string
@@ -27,7 +33,7 @@ on:
         default: ""
         type: string
       flow_env:
-        description: "Extra KEY=VALUE pairs for every flow, space separated (for example WHO=brother)"
+        description: "Flow mode only. Extra KEY=VALUE pairs: space separated, or ; separated when a value has spaces (end a single such pair with ;)"
         required: false
         default: ""
         type: string
@@ -65,14 +71,25 @@ jobs:
   android-flows:
     name: android-flows
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # A driver group can take most of half an hour (a8_suggestions), several take longer.
+    timeout-minutes: ${{ inputs.groups != '' && 110 || 35 }}
     permissions:
       contents: read
     env:
       MAESTRO_OUT: ${{ github.workspace }}/maestro-out
-      DESIGN_SCREENS: "0"
-      RUN_NIGHTLY: "0"
+      # the nightly and design groups only do something when asked for by name
+      DESIGN_SCREENS: ${{ contains(inputs.groups, 'design') && '1' || '0' }}
+      RUN_NIGHTLY: ${{ contains(inputs.groups, 'nightly') && '1' || '0' }}
     steps:
+      - name: One of groups or flows
+        env:
+          GROUPS_WANTED: ${{ inputs.groups }}
+          FLOWS_WANTED: ${{ inputs.flows }}
+        run: |
+          if { [ -n "${GROUPS_WANTED// /}" ] && [ -n "${FLOWS_WANTED// /}" ]; } || [ -z "${GROUPS_WANTED// /}${FLOWS_WANTED// /}" ]; then
+            echo "::error::give either groups (driver mode) or flows (flow mode)"
+            exit 1
+          fi
       - name: Reserve the stack's ports from the ephemeral range
         run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -210,11 +227,12 @@ jobs:
             ~/.android/adb*
           key: avd-${{ runner.os }}-api${{ env.ANDROID_API_LEVEL }}-google_apis-x86_64-v1
 
-      - name: Boot the emulator and run only the named flows
-        timeout-minutes: 20
+      - name: Boot the emulator and run only the named flows or groups
+        timeout-minutes: ${{ inputs.groups != '' && 75 || 20 }}
         env:
           INVITE_ORIGIN: http://10.0.2.2:4173
           FLOWS_ONLY: ${{ inputs.flows }}
+          ANDROID_GROUPS: ${{ inputs.groups }}
           SEED_GROUP: ${{ inputs.seed }}
           IDENTITY: ${{ inputs.identity }}
           FLOW_ENV: ${{ inputs.flow_env }}

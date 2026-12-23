@@ -69,7 +69,7 @@ export { exportIsDue, throttleProgress } from './export/view.ts';
 export type { ExportErrorCode } from './export/index.ts';
 export { exportLog } from './export/log.ts';
 export { RENDER_ERROR, appErrorCode, renderErrorLog } from './error-code.ts';
-export { applyPick, choosablePeople, createPersonChoice, goneDismissMs, NO_CHOICE, personChoicePort, resolveChoice, showPersonButton } from './person-choice.ts';
+export { applyPick, choosablePeople, createPersonChoice, everyonePeople, goneDismissMs, NO_CHOICE, personChoicePort, resolveChoice, showPersonButton } from './person-choice.ts';
 export type { SaveResult, ChoicePerson, ChoiceTab, Pick, PersonChoiceController, PersonChoicePort, PersonChoiceState, ResolvedChoice, Stored } from './person-choice.ts';
 export { offlineLog } from './offline-log.ts';
 

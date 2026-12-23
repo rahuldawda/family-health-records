@@ -19,3 +19,11 @@ export function DroppedNote({ onDismiss }: { onDismiss: () => void }) {
   // above the tab bar and the pinned button, which are drawn on Home
   return <Snackbar testID="upload-dropped" message={t('upload.droppedByLock')} onDismiss={onDismiss} durationMs={ms} lift={size.targetMain + insets.bottom + fabReserve(fontScale)} />;
 }
+/** "Skipped. Nothing was added." after "Skip" on the repeat warning (S5-A9): nothing to undo, so no button. */
+export function SkippedNote({ onDismiss }: { onDismiss: () => void }) {
+  const { t } = useTranslation();
+  const ms = useSnackbarMs();
+  const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return <Snackbar testID="upload-skipped" message={t('upload.repeat.skipped')} onDismiss={onDismiss} durationMs={ms} lift={size.targetMain + insets.bottom + fabReserve(fontScale)} />;
+}
