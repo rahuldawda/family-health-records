@@ -166,15 +166,29 @@ function nameAfter(line: string, start: number, max: number, keepTitle: boolean)
 }
 const lineIter = function* (pageTexts: string[]): Generator<string> { for (const p of pageTexts) for (const l of String(p).replace(/\n[ \t]+(?=\S)/g, ' ').replace(/[\u2028\u2029]/g, '\n').split('\n')) { const t = l.slice(0, limits.maxLineChars).replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim(); if (t !== '') yield t; } };
 
-function findPatient(pageTexts: string[]): string {
+/** The patients the report names, each once, as first printed. Case, word order and titles do not make another patient. */
+export function patientNames(pageTexts: string[]): string[] {
+  const found = new Map<string, string>();
+  // the same words and then more ("Asha Rao" and "Asha Rao Report") is one name that ran into the next column; a one-word name is never merged
+  const runOn = (a: string[], b: string[]): boolean => Math.min(a.length, b.length) >= 2 && a.slice(0, Math.min(a.length, b.length)).every((w, i) => w === b[i]);
+  const seen: string[][] = [];
   for (const line of lineIter(pageTexts)) {
     PATIENT_RE.lastIndex = 0;
     for (let m = PATIENT_RE.exec(line); m !== null; m = PATIENT_RE.exec(line)) {
       const name = nameAfter(line, m.index + m[0].length, 6, false);
-      if (name.length >= 2 && /\p{L}{2}/u.test(name.replace(/\b\p{L}\b/gu, ''))) return clean(name);
+      if (name.length < 2 || !/\p{L}{2}/u.test(name.replace(/\b\p{L}\b/gu, ''))) continue;
+      const words = name.split(' ').map(tokenOf);
+      const key = [...words].sort().join(' ');
+      if (found.has(key) || seen.some((w) => runOn(w, words))) continue;
+      seen.push(words); found.set(key, clean(name));
     }
   }
-  return '';
+  return [...found.values()];
+}
+/** The one patient named; empty when none, or when the file names two (security M-A: nobody is suggested). */
+function findPatient(pageTexts: string[]): string {
+  const names = patientNames(pageTexts);
+  return names.length === 1 ? names[0]! : '';
 }
 function findDoctor(pageTexts: string[]): string {
   for (const re of DOCTOR_GROUPS) {

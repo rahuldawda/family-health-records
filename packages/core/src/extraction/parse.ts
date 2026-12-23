@@ -1,7 +1,7 @@
 // S5-A2 (STORY-012, STORY-015, STORY-016, STORY-018): the rows of one text-layer page, as printed. Pure: no I/O, no logging, nothing read from outside the page it is given.
 // A row is kept only with a dictionary marker, or with a recognised unit and a printed range (DOCUMENT_PIPELINE 6.6). Nothing is guessed: a range that is not printed stays null,
 // "Nil" is text and never 0, and a name the dictionary does not print is kept with marker_code null. Contract: docs/testing/s5/S5-A2.md.
-import { matchMarker, nameKey } from './matching.ts';
+import { isPanelHeading, matchMarker, mayBePartOfName, nameKey, otherSpecimens } from './matching.ts';
 import { dictEntries, entryOf, foldUnit } from './units.ts';
 
 export interface TextItem { text: string; x: number; y: number; w: number; h: number }
@@ -21,10 +21,12 @@ export interface ParsedRow {
   range_reversed: boolean;
   /** how the name matched (matching.ts `reason` and whether the printed name is a listed misspelling): used by the confidence score */
   match: { reason: string; review: boolean; misspelling: boolean; suggestion: string | null };
+  /** something around the row says a person must look: a line that may be part of its name, or a "previous" or "control" heading */
+  held: boolean;
 }
 /** What one page hands to the next: the document title, the panel a table continues under, and the names of the rows seen so far (the report's other names). */
-export interface PageState { title: string | null; panel: string | null; reportNames: string[] }
-export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [] });
+export interface PageState { title: string | null; panel: string | null; reportNames: string[]; /** The last line that named a specimen, until a sample line or a known heading on a later page. */ sample: string | null; /** Under a "previous results" or "control" heading. */ held: boolean }
+export const emptyState = (): PageState => ({ title: null, panel: null, reportNames: [], sample: null, held: false });
 
 // ---------- shapes (formatting only: no medical value is written here)
 // digit grouping: Western (120,000) or Indian lakh and crore (1,20,000, 12,34,567); the first group never starts with 0 (so "0,200" is a decimal comma, not 200), and a comma anywhere
@@ -44,6 +46,8 @@ const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
 const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
 const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
 const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
+const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:\-]?(?:\s|$)/i;
+const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control)\b/i;
 
 // graded results as the dictionary lists them, plus the two the dictionary's range note names as text values
 const ORDINALS = new Set<string>();
@@ -256,13 +260,35 @@ function valid(p: unknown): p is PositionedText {
   return t.items.every((i) => typeof i === 'object' && i !== null && typeof i.text === 'string' && [i.x, i.y, i.w, i.h].every((n) => typeof n === 'number' && Number.isFinite(n)));
 }
 
-interface RawRow { s: Structure; section: string; panel: string | null; lastY: number; seg: number }
+interface RawRow { s: Structure; section: string; panel: string | null; lastY: number; seg: number; headings: string[]; held: boolean; virtual: boolean }
+/** A single line that belongs to no row and was not used as anything else yet. */
+interface Orphan { text: string; x: number; y: number }
+
+/** A line about one line above or below the row, in its name column, that may be the rest of its name (security H-B): 'split' when it shares a word with a test name, 'beside' otherwise.
+ *  A known panel heading with a clear gap is only a heading. */
+function neighbour(r: RawRow, orphans: readonly Orphan[]): 'split' | 'beside' | null {
+  if (r.virtual) return null;
+  const name = r.s.items[0]!;
+  const h = name.h > 0 ? name.h : 10;
+  let found: 'beside' | null = null;
+  for (const o of orphans) {
+    const dy = Math.min(Math.abs(o.y - bottom(name)), Math.abs(o.y - r.lastY));
+    if (Math.abs(o.x - name.x) > 25 || dy > 2 * h) continue;
+    const heading = isPanelHeading(o.text);
+    if (heading && dy >= 1.5 * h) continue;
+    if (!heading && mayBePartOfName(o.text)) return 'split';
+    found = 'beside';
+  }
+  return found;
+}
 
 /** The rows of a page and the state the next page continues from; null when the page cannot be read (not an object, items not a list, a bad box). Never throws. */
 export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[]; state: PageState } | null {
   try {
     if (!valid(page)) return null;
-    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])] };
+    const state: PageState = { title: carry?.title ?? null, panel: carry?.panel ?? null, reportNames: [...(carry?.reportNames ?? [])], sample: carry?.sample ?? null, held: carry?.held === true };
+    const orphans: Orphan[] = [];
+    let sampleIsFromThisPage = false;
     const items = page.items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text !== '');
     const { lines: cards, used } = cardLines(items);
     const lines = [...groupLines(items.filter((i) => !used.has(i))), ...cards].sort((a, b) => a.y - b.y);
@@ -290,13 +316,26 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         if (starts.length >= 2) starts.forEach((s, idx) => { if (it.x >= s - 1) k = idx; });
         segs[k]!.push(it);
       }
+      const structures = segs.map((seg) => (seg.length === 0 ? null : structureOf(seg)));
+      // what a line that is no row says about the rows below it: which specimen they are from, and whether they are old or control results
+      if (structures.every((x) => x === null)) {
+        const text = line.items.map((i) => i.text).join(' ');
+        const sampleLine = RE_SAMPLE_LINE.test(text);
+        const short = text.length <= 60 && !/[.]$/.test(text) && !RE_PAGE_FOOTER.test(text) && line.y <= page.height * 0.9;
+        const specimen = otherSpecimens(text).length > 0;
+        if ((short || sampleLine) && specimen) { state.sample = text; sampleIsFromThisPage = true; }
+        else if (sampleLine || (!sampleIsFromThisPage && isPanelHeading(text))) state.sample = null;
+        if (short && RE_PREVIOUS_OR_CONTROL.test(text)) state.held = true;
+        else if (isPanelHeading(text) || (short && line.items.length === 1 && text === text.toUpperCase() && /[A-Z]{3}/.test(text))) state.held = false;
+      }
       segs.forEach((seg, s) => {
         if (seg.length === 0) return;
-        const st = structureOf(seg);
+        const st = structures[s];
         if (st) {
           const panel = panels[s] ?? panels[0] ?? null;
           const section = [...new Set([state.title, panel].filter((x): x is string => !!x))].join(' ');
-          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s };
+          const headings = [state.sample, state.title, panel].filter((x): x is string => !!x);
+          const raw: RawRow = { s: st, section, panel, lastY: line.y, seg: s, headings, held: state.held, virtual: line.virtual };
           raws.push(raw); lastRow[s] = raw;
           return;
         }
@@ -308,6 +347,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
           prev.s.name = `${prev.s.name} ${text}`; prev.s.rects.push({ x: seg[0]!.x, y: seg[0]!.y, w: seg[0]!.w, h: seg[0]!.h }); prev.lastY = line.y;
           return;
         }
+        if (!RE_SAMPLE_LINE.test(text)) orphans.push({ text, x: seg[0]!.x, y: line.y });
         if (text.length > 60 || /[.]$/.test(text) || RE_PAGE_FOOTER.test(text) || line.y > page.height * 0.9 || /[|]/.test(text)) return;
         // a section cue only from a real section header: all capitals, a line the table's column header ("Test | Result | ...") follows, or a panel name the dictionary lists. Any other short
         // line (a stray note such as "Urine sample collected separately") is not a header: it steers nothing, and a bare name under it is left for review.
@@ -324,12 +364,14 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
     const rows: ParsedRow[] = [];
     for (const r of raws) {
       const s = r.s;
-      const m = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names });
+      const beside = neighbour(r, orphans);
+      const matched = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names, headings: r.headings });
+      const m = beside === 'split' && matched.marker_code !== null ? { marker_code: null, review: true, suggestion: null, reason: 'split_name' } : matched;
       const code = m.marker_code;
       const entry = code ? entryOf(code) : undefined;
       // the gate (DOCUMENT_PIPELINE 6.6): a marker, or a unit with a printed range; a numeric marker also needs a unit or a range. A name the dictionary knows but cannot decide (a bare
       // "Glucose" with no section cue, "Neut" with no unit) is kept with marker_code null, so it reaches review and does not vanish.
-      const undecided = code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict)$/.test(m.reason);
+      const undecided = code === null && /^(?:no_context|context_conflict|ambiguous_name|unit_conflict|split_name)$/.test(m.reason);
       if (code === null && !undecided && !(s.unit_text !== null && s.ref_range_text !== null)) continue;
       if (entry && entry.value_type === 'numeric' && s.unit_text === null && s.ref_range_text === null && !s.unreadable) continue;
       let flag: 'H' | 'L' | null = null;
@@ -342,6 +384,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: s.ref_low, ref_high: s.ref_high, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
         bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
+        held: r.held || beside !== null,
       });
     }
     rows.sort((a, b) => a.bbox[1] - b.bbox[1] || a.bbox[0] - b.bbox[0]);
