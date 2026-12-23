@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// public.find_duplicates takes p_hashes as text (a JSON array), not text[] (migration 20261222110000: a wrong shape must not put a hash into an error). Two protected pgTAP files name the text[] form.
+// public.find_duplicates takes p_hashes as text (a JSON array), not text[] (migration 20261222105100: a wrong shape must not put a hash into an error). Two protected pgTAP files name the text[] form.
 // This changes the SIGNATURE they name and the way their helpers PASS the hashes (array_to_json). No expected result changes. The helpers keep their text[] parameter, so no call of them changes.
 // NOT APPLIED by its author: the qa-lead approves it.
 //
