@@ -58,6 +58,16 @@ describe('STORY-006 the check screen is read-only until the outcome is known', (
     expect(rows().props['chosen']).toBe('bill');
     expect(t.filter((e) => e.type?.name === 'CalmDateSheet')).toEqual([]);
   });
+  it('STORY-006 while the sentence shows, TalkBack reads it with every control that is off', async () => {
+    const t = await draw({ unsure: true });
+    for (const id of ['upload-person-change', 'upload-type-change']) expect(button(t, id).props['hint']).toContain('upload.saveUnsure');
+    for (const id of ['upload-date', 'upload-lab', 'upload-doctor']) expect(by(t, id)!.props['describedBy']).toBe('upload.saveUnsure');
+    hoisted.runner!.reset(); // a new screen: the form is made once
+    const calm = await draw({ unsure: true, look: 'calm', suggestions: { ...KNOWN, type: null } });
+    expect(calm.find((e) => e.type === TypeRows)!.props['hint']).toBe('upload.saveUnsure');
+    expect(button(calm, 'upload-date-change').props['hint']).toBe('upload.saveUnsure');
+    for (const r of walk(TypeRows({ types: ['bill'], chosen: 'bill', onPick: () => {}, off: true, hint: 'why' })).filter((e) => typeof e.type === 'function')) expect((r.type(r.props) as El).props['accessibilityHint']).toBe('why');
+  });
   it('STORY-006 a read-only field and type row stay reachable, are announced as disabled and do nothing', () => {
     const field = walk(ReviewField({ label: 'Lab', value: 'Lab A', onChangeText: () => {}, testID: 'f', suggestedId: 's', suggestedWord: null, locked: true })).find((e) => e.props['testID'] === 'f')!;
     expect(field.props).toMatchObject({ editable: false, accessibilityState: { disabled: true }, value: 'Lab A' });
