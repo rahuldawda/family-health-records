@@ -1,6 +1,6 @@
 // S5-B8 (STORY-028): what the Home summary shows for the chosen person. One small controller shared by the web and the Android app; the screens only draw its view.
 // `show(personId)` starts a load for that person at once (the view is `loading` and no card of the previous person remains); an answer for a person who is no longer
-// shown is dropped. Rows live in memory only (ADR-006). Nothing is logged here.
+// shown is dropped. `refresh()` reads again behind what is drawn (the person is back on Home): no loading in between, and a failed read keeps the drawn values. Rows live in memory only (ADR-006). Nothing is logged here.
 import { buildSummary, summaryConfig, type Summary, type SummaryOptions } from './summary.ts';
 import type { SummaryRead } from './summary-api.ts';
 
@@ -27,6 +27,8 @@ export interface SummaryController {
   show(personId: string | null): void;
   /** Reads again for the person shown (the Retry button, or the connection returning). */
   retry(): void;
+  /** Reads again for the person shown without leaving the current view (return to Home). Nothing to do before a person, or while a read that shows loading is in flight. */
+  refresh(): void;
 }
 
 export function createSummaryController(read: SummaryRead, options: Pick<SummaryOptions, 'keyMarkers' | 'caps'> = summaryConfig): SummaryController {
@@ -34,21 +36,27 @@ export function createSummaryController(read: SummaryRead, options: Pick<Summary
   let seq = 0;
   const listeners = new Set<() => void>();
   const set = (s: SummaryState): void => { current = s; for (const l of [...listeners]) l(); };
-  async function load(personId: string): Promise<void> {
+  async function load(personId: string, behind = false): Promise<void> {
     const mine = ++seq;
-    set({ personId, view: { kind: 'loading' } });
+    const before = current.view;
+    if (!behind) set({ personId, view: { kind: 'loading' } });
+    let code: 'offline' | 'failed' | 'forbidden' | null = null;
     let view: SummaryView;
     try {
       const r = await read(personId);
-      if (!r.ok) view = { kind: r.code === 'offline' ? 'offline' : 'error' };
+      if (!r.ok) { code = r.code; view = { kind: r.code === 'offline' ? 'offline' : 'error' }; }
       else {
         const summary = buildSummary(r.rows, { ...options, pendingElsewhere: r.pending });
         view = summary.hasKeyValues ? { kind: 'content', summary } : summary.waiting > 0 ? { kind: 'waiting', count: summary.waiting } : r.reports > 0 ? { kind: 'empty_read' } : { kind: 'empty' };
       }
     } catch {
+      code = 'failed';
       view = { kind: 'error' };
     }
-    if (mine === seq) set({ personId, view });
+    if (mine !== seq) return;
+    // behind a drawn summary, a read that could not be made changes nothing; "forbidden" still removes the values
+    if (behind && (code === 'offline' || code === 'failed') && before.kind !== 'error' && before.kind !== 'offline') return;
+    set({ personId, view });
   }
   return {
     state: () => current,
@@ -59,5 +67,6 @@ export function createSummaryController(read: SummaryRead, options: Pick<Summary
       void load(personId);
     },
     retry() { if (current.personId !== null) void load(current.personId); },
+    refresh() { if (current.personId !== null && current.view.kind !== 'loading') void load(current.personId, true); },
   };
 }

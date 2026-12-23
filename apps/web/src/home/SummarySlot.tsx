@@ -1,4 +1,5 @@
 import { navigate } from '../router.ts';
+import { useEffect } from 'react';
 import { SummaryRegion } from '../summary/SummaryRegion.tsx';
 import { useSummary } from '../summary/SummaryProvider.tsx';
 import { openTrendFromHome } from '../summary/trend-entry.ts';
@@ -10,6 +11,9 @@ export function SummarySlot({ look = 'standard' }: { look?: 'standard' | 'calm' 
 
 function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
   const s = useSummary();
+  // Calm keeps the provider across its tabs: each time Home comes back the values are read again (a no-op before the first read)
+  const refresh = s?.refresh;
+  useEffect(() => { refresh?.(); }, [refresh]);
   if (!s || s.personId === null) return null;
   const { personId } = s;
   return (

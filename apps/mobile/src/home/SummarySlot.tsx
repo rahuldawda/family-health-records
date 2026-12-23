@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { SummaryRegion } from '../summary/SummaryRegion.tsx';
 import { useSummary } from '../summary/SummaryProvider.tsx';
 
@@ -8,6 +9,9 @@ export function SummarySlot({ look = 'standard' }: { look?: 'standard' | 'calm' 
 
 function SummaryHost({ look }: { look: 'standard' | 'calm' }) {
   const s = useSummary();
+  // Calm keeps the provider across its tabs: each time Home comes back the values are read again (a no-op before the first read)
+  const refresh = s?.refresh;
+  useEffect(() => { refresh?.(); }, [refresh]);
   if (!s || s.personId === null) return null;
   const { personId, onOpenTrend } = s;
   return <SummaryRegion key={personId} view={s.view} look={look} onRetry={s.retry} online={s.online} waiting={s.waiting} onOpenCard={onOpenTrend ? (code) => onOpenTrend(personId, code) : undefined} />;

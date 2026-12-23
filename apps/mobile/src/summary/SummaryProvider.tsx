@@ -8,6 +8,8 @@ export interface SummaryContextValue {
   personId: string | null;
   view: SummaryView;
   retry: () => void;
+  /** The Home slot calls this each time it comes on screen: reads again behind what is drawn. */
+  refresh: () => void;
   /** Whether the device says it is online (Calm's "Try again"). */
   online: boolean;
   /** Who may check waiting values and whom to wait for; empty until it is known. */
@@ -47,6 +49,7 @@ export function SummaryProvider({ choice, read, family, getToken, online, onOpen
     // until the controller has answered for this person the view is loading: a card of another person is never left on screen
     view: personId !== null && st.personId === personId ? st.view : { kind: 'loading' },
     retry: controller.retry,
+    refresh: controller.refresh,
     online,
     waiting: actors && actors.personId === personId ? { by: actors.by, canConfirm: actors.canConfirm } : { by: null, canConfirm: false },
     onOpenTrend,

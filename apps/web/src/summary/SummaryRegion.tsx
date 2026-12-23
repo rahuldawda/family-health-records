@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Summary, SummaryCard as Card, SummaryView } from '@fhr/core';
 import { SummaryIcon } from './Icons.tsx';
@@ -72,13 +72,33 @@ export function SummaryRegion(props: SummaryRegionProps) {
   const { view: v, look = 'standard', waiting } = props;
   // back from a trend opened with a card: that card is focused, once, when the cards are on screen
   const [focusCode] = useState(() => takeReturnFocus());
+  // Focus stays in the summary when what had it goes away: Retry (gone while loading), or a card that a new read moved or removed. React sends no blur for a removed node, so `held` still names it.
+  const root = useRef<HTMLDivElement>(null);
+  const held = useRef<string | null>(null);
+  const retrying = useRef(false);
+  const retry = () => { retrying.current = true; props.onRetry?.(); };
+  useLayoutEffect(() => {
+    const el = root.current;
+    const retried = retrying.current;
+    if (v.kind !== 'loading') retrying.current = false;
+    if (!el || (!retried && held.current === null)) return;
+    if (document.activeElement && document.activeElement !== document.body) return; // focus is somewhere: it stays there
+    const same = retried ? null : el.querySelector<HTMLElement>(`[data-testid="${held.current}"]`);
+    const target = same ?? el.querySelector<HTMLElement>('[data-testid="summary-retry"]') ?? el.querySelector<HTMLElement>('h2, p');
+    if (!target) return;
+    if (target.tagName !== 'BUTTON' && !target.hasAttribute('href')) target.tabIndex = -1; // a heading or a line of text takes focus from script only
+    target.focus({ preventScroll: true });
+  }, [v]);
   return (
-    <div className={`summary summary--${look}`} data-testid="summary">
+    <div
+      className={`summary summary--${look}`} data-testid="summary" ref={root}
+      onFocus={(e) => { held.current = e.target.getAttribute('data-testid'); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) held.current = null; }}
+    >
       {v.kind === 'loading' ? <p role="status" className="summary-note" data-testid="summary-loading">{t('summary.loading')}</p> : null}
       {v.kind === 'error' ? (
         <div role="alert" className="summary-state" data-testid="summary-error">
           <p>{t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={props.onRetry}>{t('common.tryAgain')}</button>
+          <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
       {v.kind === 'offline' ? (
@@ -87,7 +107,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
         <div className="summary-state" data-testid="summary-offline">
           <p className="summary-note"><SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" /><strong>{t('family.needsConnection')}</strong></p>
           {look === 'calm' ? null : <p>{t('person.offlineHelp')}</p>}
-          {look === 'calm' && !props.online ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={props.onRetry}>{t('common.tryAgain')}</button>}
+          {look === 'calm' && !props.online ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>}
         </div>
       ) : null}
       {v.kind === 'empty' ? <p className="summary-note" data-testid="summary-empty">{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</p> : null}
