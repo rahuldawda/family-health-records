@@ -737,6 +737,15 @@ if [ "${MODE}" = "english" ]; then
     adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
     [ "${rc058}" -eq 0 ] || exit "${rc058}"
   fi
+  # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
+  if [ -f e2e/mobile/STORY-025-timeline.yaml ]; then
+    seed_b seed-reports
+    run_flow "STORY-025-timeline"
+    seed_b seed-reports
+    run_flow "STORY-057-report-screen"
+    seed_b seed-reports-activity
+    run_flow "STORY-071-activity-reports"
+  fi
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family
     run_flow "STORY-062-transfer-ownership"
