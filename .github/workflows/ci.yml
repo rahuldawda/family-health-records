@@ -230,6 +230,7 @@ jobs:
           bash scripts/ci/test-adb-bounded.sh
           bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
+          node --test scripts/ci/changes.test.mjs
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
           node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
@@ -282,7 +283,7 @@ jobs:
         run: bash scripts/ci/timing.sh summary
 
   # Pulls the Supabase images once per CLI version and config.toml, and caches them as a tarball (docs/CI.md, "Supabase image cache"), so the
-  # db, functions, web-e2e (five shards) and android jobs do not each pull ten images from public.ecr.aws (run 50602616290: "Data limit exceeded").
+  # db, functions, web-e2e (seven shards) and android jobs do not each pull ten images from public.ecr.aws (run 50602616290: "Data limit exceeded").
   # Not a required check, and it never fails the run: on any problem the other jobs pull for themselves, with the retry in start-supabase.sh.
   supabase-images:
     name: supabase-images
@@ -604,10 +605,10 @@ jobs:
       - if: always() && needs.changes.outputs.golden != 'false'
         run: bash scripts/ci/timing.sh summary
 
-  # The 849 Playwright tests share one database per job (workers: 1), so they are split over five jobs, each with its own local stack
-  # (docs/CI.md, "web-e2e shards"). The required check `web-e2e` is the job below these, which needs all five.
+  # The 849 Playwright tests share one database per job (workers: 1), so they are split over seven jobs, each with its own local stack
+  # (docs/CI.md, "web-e2e shards"). The required check `web-e2e` is the job below these, which needs all seven.
   web-e2e-shard:
-    name: web-e2e (shard ${{ matrix.shard }}/5)
+    name: web-e2e (shard ${{ matrix.shard }}/7)
     needs: [changes, supabase-images]
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave a shard unreported.
     if: ${{ !cancelled() }}
@@ -618,7 +619,7 @@ jobs:
       # One shard failing must not cancel the others by itself: the fail-fast job decides that on pull requests (it matches on job names).
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7]
     permissions:
       contents: read
     steps:
@@ -810,6 +811,7 @@ jobs:
       # workers: 1 in the config: every spec shares the one local database and resets it.
       # 16 min (was 12, 22 Dec 2026): 25 green shards of five recent main runs took 5.4 to 10.0 min (docs/CI.md, "web-e2e shards"), but two shards
       # (PR #113 job 157692087311, PR #121 job 157716680617) ran 733 and 732 s and were cut off with 378 of 380 passed and no failing test.
+      # Seven shards since 23 Dec 2026: with five, #149 (job 158442742266) was cut off at 16 min with no failing test, and green shards came close to the limit.
       - name: Playwright (Chromium, Firefox, WebKit) and axe, this shard
         timeout-minutes: 16
         if: needs.changes.outputs.web_e2e != 'false'
