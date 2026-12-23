@@ -56,13 +56,28 @@ data="$(cat)"
 case "$data" in PGDMP-FAKE*) exit 0;; *) echo "not a dump" >&2; exit 1;; esac
 `,
   // Answers by marker comments in the SQL text (see docs/testing/SLICE1_ACCEPTANCE.md).
+  // With -c: the restore target. Without -c: the source session of restore-test.sh, which reads its statements from stdin and
+  // stays open while pg_dump runs.
   psql: `#!/usr/bin/env bash
 echo "psql $*" >> "$FAKE_LOG"
 all="$*"
-case "$all" in
-  *fhr:empty-tables*) printf '%s' "$FAKE_EMPTY_TABLES";;
-  *fhr:migration-version*) printf '%s\\n' "$FAKE_MIGRATION_VERSION";;
+case " $all " in
+  *" -c "*)
+    case "$all" in
+      *fhr:table-counts*) printf '%s' "$FAKE_RESTORED_COUNTS";;
+      *fhr:migration-version*) printf '%s\\n' "$FAKE_MIGRATION_VERSION";;
+    esac
+    exit 0;;
 esac
+if [ -n "$FAKE_PSQL_SOURCE_FAIL" ]; then exit 1; fi
+while IFS= read -r line; do
+  echo "source-sql $line" >> "$FAKE_LOG"
+  case "$line" in
+    *fhr:table-counts*) printf '%s' "$FAKE_SOURCE_COUNTS";;
+    *pg_export_snapshot*) echo 'snapshot:00000003-0000001B-1';;
+    'commit;'*) exit 0;;
+  esac
+done
 exit 0
 `,
 };

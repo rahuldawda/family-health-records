@@ -695,7 +695,7 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 | --- | --- | --- | --- | --- |
 | `keep-alive.yml` | `17 3 * * *` | `node ops/keepalive.ts`: POST `rpc/ping` with the publishable key, then the keep-alive heartbeat | `keep-alive` | STORY-097 |
 | `backup.yml` | `5 2 * * *` | `bash ops/backup.sh`: `pg_dump` (custom format, session pooler) piped into `age` (public recipients only), upload to B2 `db-backups` as `db-YYYY-MM-DD.dump.age` | `backup` | STORY-098 AC1-4 |
-| `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and starts with the age header, never decrypted), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
+| `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and not implausibly small, from the listing only; see "Stored dump check"), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
 | `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) and `ops/bucket-private.ts` (unsigned GET on each bucket) | `usage` | STORY-099 |
 | `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed, then `ops/purge.ts rate-limit` (`purge-rate-limit-hits`, security L9, behind `public.purge_rate_limit_hits(p_now)`) the same way; the heartbeat needs both to succeed | `purge` | STORY-082 |
 
@@ -790,9 +790,23 @@ when `pg_dump` fails, replacing that day's good dump. Plaintext still never touc
 
 `ops/restore-test.sh` ignores `pg_restore`'s exit status: restoring a Supabase dump into a plain Postgres always
 reports ignorable errors (extensions and event triggers that Supabase owns). The proof is the two checks after it:
-no table in `public` is empty (and at least one exists), and the newest applied migration in
-`supabase_migrations.schema_migrations` equals the newest file in `backend/supabase/migrations`. Consequence for
-later slices: every `public` table needs at least one row in production, or the monthly restore test reports FAIL.
+schema `public` of the restored database has the same tables, with the same row count each, as the source (an empty
+table is fine, no table at all is not), so have `auth.users` and `auth.identities` (the sign-ins), and the newest applied migration in `supabase_migrations.schema_migrations`
+equals the newest file in `backend/supabase/migrations`. It prints `PASS`, or `FAIL` and then `table: <name>` for each
+table that differs: names only, never a count or a value.
+
+**The source changes while the job runs (23 Dec 2026).** One `psql` session opens a `REPEATABLE READ, READ ONLY`
+transaction, counts the rows, exports its snapshot (`pg_export_snapshot()`) and stays open while `pg_dump --snapshot=`
+reads that snapshot, so the counts and the dump see the same rows and writes during the job cannot cause a `FAIL`.
+It sets `row_security = off`, so a role that could see only some rows fails instead of counting them. Tried against a
+throwaway Supabase Postgres with a writer running; **through the hosted session pooler it has not run yet.**
+
+### Stored dump check (23 Dec 2026)
+The job's Backblaze key can list and not read (it also covers the documents bucket). So `ops/check-stored-dump.ts`
+judges the newest `db-YYYY-MM-DD.dump.age` by what a listing gives: the name, a date under 48 h old, and a size of at
+least 20,000 bytes (`MIN_DUMP_BYTES`; the encrypted dump of the migrated schema with no family rows and the Auth schema was 446,783 bytes
+on 23 Dec 2026). That only `age` output is ever uploaded is checked in `backup.sh` before the upload. Whether the
+stored bytes open is proven only by the owner's quarterly restore by hand (docs/ops/RESTORE.md).
 
 ### End-to-end proof against real tools
 The unit tests use fake `pg_dump`, `age` and `aws`. `ops/test/run-local-pipeline.sh` runs the real ones:
@@ -800,7 +814,7 @@ The unit tests use fake `pg_dump`, `age` and `aws`. `ops/test/run-local-pipeline
 1. a MinIO container (S3 stand-in for B2) and a second throwaway Postgres start on localhost;
 2. `ops/backup.sh` dumps the local Supabase database (through the session-mode pooler when
    `SUPABASE_DB_POOLER_URL` is set), encrypts to a throwaway age key, uploads;
-3. the stored object is checked (age header, `check-stored-dump.ts`, `retention-check.ts`, decrypt with the
+3. the stored object is checked (age header, `check-stored-dump.ts` from the listing, `retention-check.ts`, decrypt with the
    throwaway key and `pg_restore --list`);
 4. `ops/restore-test.sh` restores a fresh dump into the second Postgres and must print `PASS`.
 
@@ -1112,7 +1126,7 @@ Polling loops sleep between polls of a real endpoint. The only fixed sleeps left
 
 ### Microsoft apt source (20 Dec 2026, PR #28)
 
-The `ubuntu-26.04` runner image preinstalls an apt source for `packages.microsoft.com`. It now answers `403 Forbidden` and "is no longer signed", so `apt-get update` exits 100, which also breaks `playwright install --with-deps` (web-e2e shard 5/5, job 156347270776). Nothing here uses that source. `scripts/ci/disable-ms-apt.sh` removes every file under `/etc/apt/sources.list.d/` that mentions `packages.microsoft.com` (found with `grep -rlF`; I could not read the runner-images repository to confirm the file name, so none is assumed). It is idempotent, does nothing outside GitHub Actions, and runs as the first step of `.github/actions/setup` (so every job that uses it, before any apt call) and before `apt-get update` in `backup.yml` and `restore-test.yml`, which do not use that action. `retry.sh` also treats an apt `403 Forbidden` or "no longer signed" as retryable once, and runs the script before the retry.
+The `ubuntu-26.04` runner image preinstalls an apt source for `packages.microsoft.com`. It now answers `403 Forbidden` and "is no longer signed", so `apt-get update` exits 100, which also breaks `playwright install --with-deps` (web-e2e shard 5/5, job 156347270776). Nothing here uses that source. `scripts/ci/disable-ms-apt.sh` removes every file under `/etc/apt/sources.list.d/` that mentions `packages.microsoft.com` (found with `grep -rlF`; I could not read the runner-images repository to confirm the file name, so none is assumed). It is idempotent, does nothing outside GitHub Actions, and runs as the first step of `.github/actions/setup` (so every job that uses it, before any apt call) and before `apt-get update` in `backup.yml` and `restore-test.yml`, which do not use that action (their sparse checkout lists `scripts/ci`; `ops/test/STORY-098.sparse-checkout.test.ts` fails if any workflow runs a file it does not check out). `retry.sh` also treats an apt `403 Forbidden` or "no longer signed" as retryable once, and runs the script before the retry.
 
 ### Timeouts (measured on 17 runs of PR #13 and main, 20 Dec 2026, `gh api`; limit about 3 times the slowest run)
 
