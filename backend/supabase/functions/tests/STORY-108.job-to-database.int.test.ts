@@ -18,7 +18,8 @@ import { seedStorageWorld, storageEnv, type StorageWorld } from './helpers/stora
 let db: Awaited<ReturnType<typeof openDb>>; let w: World; let s: StorageWorld;
 beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); storageEnv(); }, 180_000);
 beforeEach(async () => { await db.exec('delete from public.rate_limit_hits'); });
-afterAll(async () => { await db?.exec('update app.settings set auto_accept_enabled = false'); await db?.close(); });
+// the server's own default is on (migration 20261222080000): leave it so for the suites that follow on the same stack
+afterAll(async () => { await db?.exec('update app.settings set auto_accept_enabled = true'); await db?.close(); });
 
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 const api = createFamilyApi({ url: SUPABASE_URL, publishableKey: PUBLISHABLE_KEY });

@@ -2,22 +2,36 @@
 // (`chart_values`). Every expected value is read from the fixture's expected.json and every word from the English catalogue. Needs the local stack. Synthetic fixtures only.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { FX, fxFolder, reviewOf, save, seedWorld, word } from './support/suggestions.ts';
 
 interface Fixture { document: { date: string }; expected_removed_pages: number[]; values: { marker_code: string; value_text: string; page: number }[] }
 const fixture = (short: string): Fixture => JSON.parse(readFileSync(join(import.meta.dirname, '../../fixtures/reports', fxFolder(short), 'expected.json'), 'utf8')) as Fixture;
 const stored = () => db().rows('select marker_code, value_original, page_no, verification_status from public.lab_values order by marker_code, value_original');
-const charted = (profile: string) => db().rows(`select marker_code, value_original from public.chart_values('${profile}') order by marker_code, value_original`);
+/** The Trends read path, `rpc/chart_values` by POST with the signed-in person's own token (the function answers nothing without one). Call it before signing in. */
+function chartReader(page: Page) {
+  let session: { authorization: string; apikey: string; origin: string } | undefined;
+  page.on('request', (r) => {
+    const h = r.headers();
+    if (r.url().includes('/rest/v1/') && h.authorization && h.apikey) session = { authorization: h.authorization, apikey: h.apikey, origin: new URL(r.url()).origin };
+  });
+  return async (profile: string): Promise<string[][]> => {
+    const res = await fetch(`${session!.origin}/rest/v1/rpc/chart_values`, { method: 'POST', headers: { authorization: session!.authorization, apikey: session!.apikey, 'content-type': 'application/json' }, body: JSON.stringify({ p_profile: profile }) });
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { marker_code: string; value_original: string }[]).map((v) => [v.marker_code, v.value_original]);
+  };
+}
 const serverSwitch = (on: boolean) => db().exec(`update app.settings set auto_accept_enabled = ${on}`);
 const pairs = (rows: string[][]) => rows.map((r) => `${r[0]} ${r[1]}`).sort();
 
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
-test.afterEach(async () => { await serverSwitch(false); });
+// the server's own default is on (migration 20261222080000): leave it so for the specs that follow
+test.afterEach(async () => { await serverSwitch(true); });
 
 test('STORY-108 AC1 AC4 AC14 a digital report: its values are stored on their pages, the screen counts them, and Trends reads the accepted ones', async ({ page }) => {
   const w = await seedWorld(); await serverSwitch(true);
+  const charted = chartReader(page);
   const e = fixture('fx01');
   await reviewOf(page, FX(fxFolder('fx01')), w.patientA);
   await save(page);
@@ -38,6 +52,7 @@ test('STORY-108 AC1 AC4 AC14 a digital report: its values are stored on their pa
 
 test('STORY-108 AC4 with the server switch off every value waits, the screen says so, and Trends reads none', async ({ page }) => {
   const w = await seedWorld(); await serverSwitch(false);
+  const charted = chartReader(page);
   const e = fixture('fx01');
   await reviewOf(page, FX(fxFolder('fx01')), w.patientA);
   await save(page);
