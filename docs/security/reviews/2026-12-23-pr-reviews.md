@@ -29,7 +29,8 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-098 deletions replayed after a restore | `08f10328` | Approved with points: R1 before the first real restore, R2 with it. No High or Critical |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
-| Removal on request, `docs/ops/REMOVAL.md` | `59d88f60` | Approved with points: RM1 before its first use on the hosted project |
+| Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
+| Overflow store: lifecycle rule in the guides, daily check of hidden versions | `b53bd037` | Approved with points: HV1 before the merge, HV2 before the first family report. No CI was found for this commit |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
@@ -102,17 +103,16 @@ The repository is public, so open findings are described only as far as the fix 
   (withdrawn consents, under-18 refusals, removed members, revoked invites, items deleted from Trash) and how the app stays closed meanwhile.
 - **Accepted.** The marker key (`writeFiles`, that prefix only) and the backup key (the whole bucket) can both write under `tombstones/`, so whoever holds one could add a marker. Before a replay, look in the Backblaze console whether the number of markers is plausible.
 
-### Removal on request, before its first use
-- **RM1, Medium.** Each block commits before the operator sees how many rows changed, and only one pasted id decides. Name the person's profile id as well, and stop inside the block unless exactly one report or value matches
-  (for B also the number of values from step 2). Tried on a local database: a wrong person, a wrong count or an id not filled in changes nothing.
-- **RM2, Low.** Running A again on a report already in the Trash writes a `restore` entry and takes the "source deleted" label off until the purge. Add `and deleted_at is null`.
-- **RM3, Low.** The row left by C keeps the date of the test: also set `taken_on = null` (`page_no` must stay, a constraint needs it).
-- **RM4, Low.** A block that was changed by hand and breaks a constraint makes the database print the whole row in its error. Say: never edit a block, and never copy an error message anywhere.
+### Removal on request
+- **RM1 (Medium), RM2 to RM4 (Low), fixed in `2345e3c7`.** Each block names the report or value and the person's profile, and stops without a change unless they match (B also the number of values). A report already in the Trash is refused, C also empties the date of the test, and the guide says never to edit a block or copy an error message.
 - Emptying a value is enough for v1. A server-only `erase_reading` can come with STORY-113.
 
 ### Overflow store, before the first family report
-- **OV1, Medium.** The purge jobs delete a file by name, without a version. Backblaze's documentation (read as search summaries, the pages could not be opened) says that this only hides the file, and no lifecycle rule is asked for on `documents-overflow`.
-  Files go there only after about 9 GB on R2. Fix: the rule "Keep only the last version of the file" in the set-up guides, and a nightly check that no hidden version is older than 3 days.
+- **OV1, Medium, fixed in the guides of `b53bd037`; the owner still has to set the rule.** The purge jobs delete a file by name, and Backblaze then only hides it (read as search summaries, the pages could not be opened). The guides ask for "Keep only the last version of the file" on `documents-overflow`.
+- **HV1, Medium, before the merge.** `ops/hidden-versions.ts`, `hasStaleHidden`: a hidden version whose hiding time is not known counts as fine, so the check says `ok`. This happens when the listing has no delete marker for it, a marker without a time, or a marker of the same second as the upload.
+  How Backblaze lists hidden files has not been seen on a live bucket. Fix: `o.hidden === true && !(now - Date.parse(o.hiddenSince ?? o.lastModified) <= MAX_HIDDEN_MS)`, with a test for each case. Tried: the three cases then warn and the present tests pass.
+- **HV2, Medium.** Without `R2_ACCOUNT_ID`, which the guides say not to set, "Buckets are private" is skipped and the job is green, so nothing checks `documents-overflow` and `db-backups` for public access. Let `ops/bucket-private.ts` check these two with the list-only key it already has, and R2 only when it is set.
+  Until then, show a warning in the run that the storage sizes and the public access were not checked.
 
 ### Emergency card on the web, before the family release
 - **W2, Medium, older than this fix, fixed in `bc0b6957`.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
