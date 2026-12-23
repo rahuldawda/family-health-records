@@ -60,7 +60,7 @@ Owner with other members remaining: the request is refused (OD-010, decided 19 D
 | Locked | App lock is not yet set up during consent; after setup the lock screen precedes CN-5 to CN-7 | same |
 | No permission | Every role must consent. Consent is not role dependent | Every role may download and delete own account. Owner delete refused as above. A person under 18 has no account (children have profiles only; parental consent is FS-4) |
 
-If a new policy version needs re-consent (STORY-091 open point): the same CN-1 to CN-3 are shown before Home in the person's chosen look (Standard or Calm) with the heading "We changed our privacy policy"; pending the compliance question above.
+Agree again after a new privacy or family text (STORY-110, 23 Dec 2026): CN-1 to CN-3 are shown before Home in the person's chosen look, with the title "We changed our privacy policy". On every screen the refuse button is "Not now", never "No, do not join", and "Download my data" and "Delete my account" are offered. An app without the new text shows "This app needs an update" (web: "This page needs an update") with the same two rows. Words, ids, order and states: `docs/design/contracts/STORY-110.md`.
 
 ## Calm Mode variant
 Applies only to people who have chosen Calm (CN-5 to CN-7 in Settings, and any later re-consent). CN-1 to CN-4 at first join come before a look is chosen, so they use Standard sizes (body 18 sp, `type.*` tokens, 56 dp buttons; owner decision 20 Dec 2026, option B). Calm: same screens, `type.calm.*` sizes, 64 dp buttons, one idea per screen already. Read-aloud: the whole statement is one TalkBack container so "Read from top" reads it all. CN-7 uses two plain confirmations. CN-5 to CN-7 sit under Settings (level 2), delete confirm is level 3.
