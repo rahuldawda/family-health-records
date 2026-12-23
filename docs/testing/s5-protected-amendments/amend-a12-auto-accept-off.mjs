@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Changes the qa-lead's and the protected pgTAP, web and Android tests for S5-A12 (STORY-108). NEEDS THE QA-LEAD.
 // Why: (1) both auto-accept switches ship off; (2) only a lab report's values stay auto_accepted (security M-C), and the shared pgTAP documents have no type.
-//  pgTAP: SETUP ONLY, no assertion changes. STORY-108_values_gate turns the switch on in its transaction and types its document; STORY-013_auto_accept_floor types its document.
+//  (3) `source_summary` is no longer taken from a client (security L-b): ONE ASSERTION CHANGES in STORY-013_auto_accept_floor (the client's key is gone, the server's reason stays).
+//  pgTAP otherwise: SETUP ONLY. STORY-108_values_gate turns the switch on in its transaction and types its document; STORY-013_auto_accept_floor types its document.
 //  Unit (qa-lead's saved-screen helper and Android job test): SETUP ONLY, the device switch is passed as on, no assertion changes.
 //  Web and Android e2e: what a person sees now FOLLOWS the device switch in packages/core/src/extraction/thresholds.json (`autoAcceptOn`), so turning it on brings the old assertions back unchanged.
 // Each old text is found exactly once or nothing is written.
@@ -20,8 +21,12 @@ const SH = 'e2e/mobile/STORY-108-save-values.sh';
 const YAML = 'e2e/mobile/STORY-108-save-values.yaml';
 const HELPER = 'packages/core/test/helpers/saved-screen-job.ts';
 const MOBILE = 'apps/mobile/test/STORY-108.save-values.test.ts';
+const INT = 'backend/supabase/functions/tests/STORY-108.save-values.int.test.ts';
 const TYPE = "update public.documents set doc_type = 'lab_report' where id = '00000000-0000-0000-0000-0000000000d3';\n";
 const edits = [
+  { file: FLOOR, old: `'{"k": 1, "auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 the reason is added to the client''s summary, which keeps its keys');`, neu: `'{"auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 only the server''s reason is stored: a client''s summary is not taken (S5-A12 L-b)');` },
+  { file: INT, old: "import { prepareUpload, type UploadPorts } from '../../../../packages/core/src/extraction/upload-job.ts';\n", neu: "import { prepareUpload, type UploadPorts } from '../../../../packages/core/src/extraction/upload-job.ts';\nimport { shippedThresholds } from '../../../../packages/core/src/extraction/route.ts';\n" },
+  { file: INT, old: '    limits: { maxUploadBytes: null },\n', neu: '    limits: { maxUploadBytes: null },\n    thresholds: { ...shippedThresholds, autoAcceptOn: true },\n' },
   { file: HELPER, old: "import type { ValueRow } from '../../src/extraction/values.ts';\n", neu: "import type { ValueRow } from '../../src/extraction/values.ts';\nimport { shippedThresholds } from '../../src/extraction/route.ts';\n" },
   { file: HELPER, old: '    limits: { maxUploadBytes: null },\n', neu: '    limits: { maxUploadBytes: null },\n    thresholds: { ...shippedThresholds, autoAcceptOn: true },\n' },
   { file: MOBILE, old: "import { phoneUpload, type PhoneDeps } from '../src/upload/ports.ts';\n", neu: "import { phoneUpload, type PhoneDeps } from '../src/upload/ports.ts';\nimport { shippedThresholds } from '../../../packages/core/src/extraction/route.ts';\n" },
