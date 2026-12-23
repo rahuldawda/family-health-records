@@ -442,6 +442,26 @@ s5b7_checks() {
     return 1
   fi
 }
+# STORY-110 (agree again): three flows, each with its own seed (e2e/support/seed-s110.ts); every printed value is passed to the flow with -e.
+s110_checks() {
+  local spec name seed k v failed="" extra
+  [ -f e2e/mobile/STORY-110-agree-again.yaml ] || return 0
+  for spec in STORY-110-agree-again:seed-agree-again STORY-110-agree-again-owner:seed-agree-again-owner STORY-110-agree-again-held:seed-agree-again-held; do
+    name="${spec%:*}"
+    seed="${spec#*:}"
+    extra=()
+    while IFS='=' read -r k v; do
+      case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac
+    done < <(node e2e/support/seed-s110.ts "${seed}")
+    if [ "${#extra[@]}" -eq 0 ]; then failed="${failed} ${name}(seed)"; continue; fi
+    run_flow "${name}" "${extra[@]}" || failed="${failed} ${name}"
+  done
+  bash scripts/ci/timing.sh mark "STORY-110 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-110 flows failed::${failed}"
+    return 1
+  fi
+}
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
 # emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
 # falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
@@ -643,7 +663,7 @@ relaunch() {
 
 # Fast loop (android-flows.yml, docs/CI.md "Fast Android loop"): only the flows named in FLOWS_ONLY, after one seed group, then exit. Nothing else of the english boot runs.
 #   FLOWS_ONLY  space-separated flow names (files in e2e/mobile, without .yaml); each is checked against ^[A-Za-z0-9._-]+$ and for existence
-#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts)
+#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> | s110:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts, seed-s110.ts)
 #   IDENTITY    stand-in identity to set after the seed (sister, owner, ...); `joined` and `invites` set sister themselves
 #   FLOW_ENV    space-separated KEY=VALUE pairs passed to every flow with -e (WHO and PERSON_ID of a seed are passed automatically when the seed printed them)
 # The seed runs once, before the first flow (the state is not reset between flows, as in a real run order); list one flow per run when a flow changes its own data.
@@ -656,6 +676,7 @@ if [ -n "${FLOWS_ONLY:-}" ]; then
     invites) seed_invites; set_identity sister; extra+=(-e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}") ;;
     s3:*) seed_s3 "${SEED_GROUP#s3:}" ;;
     person:*) seed_person_choice "${SEED_GROUP#person:}" ;;
+    s110:*) while IFS='=' read -r k v; do case "$k" in WHO | NEW_OWNER | MANAGED_ID) extra+=(-e "${k}=${v}") ;; esac; done < <(node e2e/support/seed-s110.ts "${SEED_GROUP#s110:}") ;;
     b:*) seed_b "${SEED_GROUP#b:}"; for v in MANAGED_ID OTHER_ID OTHER_NAME PERSON_ID WHO_A NAME_A WHO_B; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
     *) echo "::error::unknown SEED_GROUP '${SEED_GROUP}'"; exit 2 ;;
@@ -722,6 +743,7 @@ if [ "${MODE}" = "english" ]; then
   ds16_share_while_step_due || exit 1
   s5b3_checks
   s5b7_checks
+  s110_checks
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
   # offline in the middle, so flight mode is switched off again afterwards whatever the result.
   if [ -f e2e/mobile/STORY-058-whose-reports.yaml ] && [ -f e2e/support/seed-person-choice.ts ]; then
