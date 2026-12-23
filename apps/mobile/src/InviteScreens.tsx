@@ -1,7 +1,7 @@
 import { TextInput } from 'react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parsePastedInvite } from '@fhr/core';
+import { parsePastedInvite, scanInvite, type QrScannerPort } from '@fhr/core';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
 import { radius, space, type } from '@fhr/ui';
 
@@ -56,28 +56,39 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   );
 }
 
-/** SI-10, paste path (the QR scanner is a later slice). The caller passes allowedInviteOrigins(...) from invite-origins.ts. */
-export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOrigins: string[]; onToken: (token: string) => void; onBack: () => void }) {
+/** SI-10: scan the QR code or paste the link; both end the same way. The caller passes allowedInviteOrigins(...) from invite-origins.ts, and the phone's scanner. */
+export function UseInviteScreen({ allowedOrigins, onToken, onBack, scanner }: { allowedOrigins: string[]; onToken: (token: string) => void; onBack: () => void; scanner?: QrScannerPort }) {
   const { t } = useTranslation();
   const c = useColors();
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [scanProblem, setScanProblem] = useState<'not_invite' | 'unavailable' | null>(null);
+  const scan = async (port: QrScannerPort) => {
+    setScanning(true); setScanProblem(null); setInvalid(false);
+    const r = await scanInvite(port, { allowedOrigins });
+    setScanning(false);
+    if (r.kind === 'invite') onToken(r.token);
+    else if (r.kind !== 'cancelled') setScanProblem(r.kind);
+  };
   return (
     <Screen
       header={<BackButton testID="use-invite-back" onPress={onBack} />}
       footer={(
         <Button
-          kind="primary" testID="invite-link-use" label={t('signin.paste.cta')}
+          kind={scanner ? 'outlined' : 'primary'} testID="invite-link-use" label={t('signin.paste.cta')}
           onPress={() => { const r = parsePastedInvite(value, { allowedOrigins }); if (r) onToken(r.token); else setInvalid(true); }}
         />
       )}
     >
       <Title>{t('signin.use.title')}</Title>
+      {scanner ? <Button kind="primary" testID="invite-scan-qr" label={t('signin.scan.cta')} disabled={scanning} onPress={() => { void scan(scanner); }} /> : null}
+      {scanProblem ? <Banner error testID="invite-scan-error">{scanProblem === 'not_invite' ? t('signin.scan.notInvite') : t('signin.scan.unavailable')}</Banner> : null}
       <Body>{t('signin.paste.body')}</Body>
       <Body>{t('signin.paste.label')}</Body>
       <TextInput
         testID="invite-link-input" value={value} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('signin.paste.label')}
-        onChangeText={(v) => { setValue(v); setInvalid(false); }}
+        onChangeText={(v) => { setValue(v); setInvalid(false); setScanProblem(null); }}
         style={{ minHeight: 56, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.sm, fontSize: type.body.size, color: c.onSurface, backgroundColor: c.surface }}
       />
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}

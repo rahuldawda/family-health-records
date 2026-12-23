@@ -15,6 +15,7 @@ import { createOfflineSession } from './offline/offline-session.ts';
 import { createAckLocal } from './disclaimer/ack-store.ts';
 import { createMobileGoogleAdapter } from './google.ts';
 import { allowedInviteOrigins } from './invite-origins.ts';
+import { qrScanner } from '../modules/fhr-qr-scanner/index.ts';
 import { setSecure } from '../modules/fhr-secure-window/index.ts';
 import { createSecureWindow } from './secure-window.ts';
 import { supabase } from './supabase.ts';
@@ -50,7 +51,7 @@ export const exportSource = (scope: 'mine' | 'family') => createExportSource({
 export const saf: SafApi = { pickDirectory: async () => Directory.pickDirectoryAsync() };
 export const google = createMobileGoogleAdapter();
 export const secureWindow = createSecureWindow({ preventScreenCaptureAsync: () => setSecure(true), allowScreenCaptureAsync: () => setSecure(false) });
-export { supabase };
+export { qrScanner, supabase };
 
 export const deviceAuth = (prompt: { message: string; cancelLabel: string }) => createDeviceAuth(LocalAuthentication, prompt);
 

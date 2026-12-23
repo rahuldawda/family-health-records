@@ -837,6 +837,8 @@ group_sign_in() {
   FLOW_TIMEOUT=240
   seed_invites
   set_identity sister
+  # AC10 of the invite story: "Use an invite" (scan button, paste beside it). It only previews, so the invite is still unused for the next flow.
+  run_flow "STORY-067-use-invite" -e "INVITE_LINK=${INVITE_LINK}"
   run_flow "STORY-091-consent" -e "INVITE_LINK=${INVITE_LINK}"
   # The flow ends on the positive path (the decline steps come first and the flow goes on): the final state is one account, profile and
   # membership and two consent records. "Declined leaves nothing" is proved by the web spec and the integration test.

@@ -1,0 +1,45 @@
+# STORY-067 AC10 on Android, what an emulator can show: "Use an invite" offers "Scan the QR code", and pasting the link still works beside it.
+# A real camera scan is NOT covered (no QR code can be put in front of the emulator's camera, and Play services fetches the scanner part at first use);
+# the scan button is not tapped here. The scanner's results are covered by unit tests; the scan itself is a manual check on a phone.
+# Nothing is joined or stored: the preview writes nothing (AC17), so the invite stays unused for the flows after this one.
+# Env: INVITE_LINK (a valid invite). Never `hideKeyboard` here: it sends Back, which leaves this screen.
+appId: dev.fhr.app
+name: STORY-067 AC10 use an invite, scan or paste
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- tapOn:
+    id: signin-use-invite
+- scrollUntilVisible:
+    element:
+      id: invite-scan-qr
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: invite-scan-qr
+    text: "Scan the QR code"
+- scrollUntilVisible:
+    element:
+      id: invite-link-input
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: invite-link-input
+- inputText: ${INVITE_LINK}
+# the button is in the fixed footer, which stays above the keyboard
+- tapOn:
+    id: invite-link-use
+- scrollUntilVisible:
+    element:
+      id: invite-preview
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: invite-preview
+    text: ".*Olive.*"
+- tapOn:
+    id: invite-not-now

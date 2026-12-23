@@ -20,6 +20,12 @@ tags:
 - tapOn:
     id: signin-use-invite
 - takeScreenshot: ${PREFIX}-si10-empty
+# the scan button sits above the field: at large text the field starts below the fold
+- scrollUntilVisible:
+    element:
+      id: invite-link-input
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: invite-link-input
 - inputText: "this is not a link"

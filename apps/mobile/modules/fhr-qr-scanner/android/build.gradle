@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.fhr.qrscanner'
+version = '0.0.0'
+
+android {
+  namespace "dev.fhr.qrscanner"
+  defaultConfig {
+    versionCode 1
+    versionName '0.0.0'
+  }
+}
+
+// Exact version. 16.1.0 is what Google's release notes list (https://developers.google.com/ml-kit/release-notes, seen in search results on 23 Dec 2026)
+// and what expo-camera 58.0.15 on npm declares. play-services-base (ModuleInstall) comes with it; CI's android job proves both resolve and compile.
+dependencies {
+  implementation "com.google.android.gms:play-services-code-scanner:16.1.0"
+}

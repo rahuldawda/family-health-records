@@ -59,7 +59,7 @@ import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { Heading, ScaleProvider, SettingsLoading } from './kit.tsx';
 import { WithTabs } from './WithTabs.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
-import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, summaryApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, summaryApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, qrScanner, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
@@ -710,7 +710,7 @@ export function AppRoot() {
   } else if (screen === 'inviteOnly') {
     body = <InviteOnlyScreen onBack={() => setScreen('signin')} onUseInvite={() => setScreen('useInvite')} />;
   } else if (screen === 'useInvite') {
-    body = <UseInviteScreen allowedOrigins={inviteOrigins} onBack={() => setScreen('signin')} onToken={(tok) => { setInvite((cur) => openInvite(cur, tok)); setScreen('invite'); }} />;
+    body = <UseInviteScreen allowedOrigins={inviteOrigins} scanner={qrScanner} onBack={() => setScreen('signin')} onToken={(tok) => { setInvite((cur) => openInvite(cur, tok)); setScreen('invite'); }} />;
   } else if (screen === 'problem' || unusable) {
     body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
   } else if (screen === 'invite') {

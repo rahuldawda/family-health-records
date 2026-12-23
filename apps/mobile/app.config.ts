@@ -7,6 +7,7 @@ import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
 import withPdfiumPackaging from './plugins/with-pdfium-packaging.ts';
 
 import withGradleDependencyPins from './plugins/with-gradle-dependency-pins.ts';
+import { withAppLink } from './app-link.ts';
 
 // The release APK must request only the permissions on the allowlist (INTERNET and USE_BIOMETRIC; docs/compliance/DATA_INVENTORY.md,
 // "Android permissions"). Everything the Expo template or libraries merge in is blocked here, and
@@ -99,4 +100,4 @@ const testBuild: ExpoConfig = { ...config, name: 'FHR TEST BUILD', android: { ..
 
 // Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
 // The E2E-only links: the engine self-test (S5-A5) and the database self-check (S5-B3); the pinned PDFium packaging is in `plugins` above and ships in every build.
-export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(testBuild))) : config;
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(testBuild))) : withAppLink(config, process.env); // the verified invite App Link: off until OD-022 and the release settings (app-link.ts)

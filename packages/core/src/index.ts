@@ -13,6 +13,7 @@ export type { AuthPort, AuthResult, GooglePort, GoogleResult, SignInStatus } fro
 export { createConsentFlow } from './consent-flow.ts';
 export type { ConsentFlow, ConsentResult, ConsentStep, ConsentTextVersions } from './consent-flow.ts';
 export { parseInviteLink, parsePastedInvite } from './invite-link.ts';
+export { scanInvite, type InviteScanOutcome, type QrScannerPort, type QrScanResult } from './invite-scan.ts';
 export { base64url, getGoogleIdToken, newNonce } from './google-nonce.ts';
 export type { GoogleIdTokenOptions, NonceDeps, RandomBytes, Sha256Hex } from './google-nonce.ts';
 export { createBackend } from './backend-api.ts';

@@ -24,6 +24,11 @@
       "invalid": "This is not an invite link. Check that you copied all of it.",
       "none": "Ask the person in your family who runs this app to send you one."
     },
+    "scan": {
+      "cta": "Scan the QR code",
+      "notInvite": "This is not an invite link.",
+      "unavailable": "We could not open the scanner. Check your internet and try again, or paste the link."
+    },
     "invite": {
       "title": "You are invited",
       "body": "{{inviter}} invited you to join {{family}}.",

@@ -47,6 +47,11 @@ With `EXPO_PUBLIC_E2E_STANDIN=1` the app is a test build: launcher name "FHR TES
    `adb shell cmd locale set-app-locales dev.fhr.app --locales ""` after. Run the STORY-095 flow with an English device locale.
 10. Linux smoke for iOS: `pnpm --filter @fhr/mobile check:ios-prebuild`.
 
+## Invites: QR scanner and App Link (STORY-067 AC10, ADR-013)
+`modules/fhr-qr-scanner` opens Google's code scanner in Play services (no camera permission); paste works on phones where it cannot run.
+The verified App Link for `https://<web origin>/join` is off until the build has `EXPO_PUBLIC_WEB_ORIGIN`, `ANDROID_APP_LINK_CERT_SHA256` and a final package id (`app-link.ts`);
+`node apps/mobile/scripts/write-assetlinks.ts <web folder>` writes the matching `assetlinks.json`. What is left for release is listed in ADR-013.
+
 ## PDF engines on Android (S5-A5, ADR-010 D3)
 `modules/fhr-pdf` is an Expo module: `index.ts` (the adapter, plain TypeScript, tested under Vitest), `native.ts` (the glue, loaded on first use), `android/` (Kotlin). PDFium runs in an `isolatedProcess` service
 (`PdfiumService`: no permission, not exported, no access to the app's files or keys; it gets file descriptors and writes only to the descriptor it is given). The SR-40 strip of `@fhr/core/pdf` runs in Hermes on the app's

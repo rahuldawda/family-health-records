@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Asks Play services to fetch the scanner part when the app is installed from a store. A sideloaded install may only get it at first use.
+         A second ML Kit module would have to add its value to this same entry (comma separated), not declare another. -->
+    <meta-data
+      android:name="com.google.mlkit.vision.DEPENDENCIES"
+      android:value="barcode_ui"/>
+  </application>
+</manifest>
