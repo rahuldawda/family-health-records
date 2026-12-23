@@ -141,6 +141,8 @@ Several photos become one report in the picked order (STORY-001 AC3): UP-5 "Your
   - Lab and doctor stay hidden in Calm (they are only saved if suggested; a person can edit them later in Standard).
 
 ### UP-9 Saved in S5-A6 and S5-A7
+**The value lines below are replaced by `docs/design/contracts/S5-A12.md` (23 Dec 2026).**
+
 Body "Saved to <Asha>'s reports." Then exactly one line, by case (the line "<n> values added to the charts" is never shown, and a zero is never shown):
 - Values read: "<n> values were read from this report. They are not on the charts yet."
 - Values read and the person may confirm and S5-A11 is built: the same line, then "Check them" (outlined; VR-1) is the first button; "Done" stays the main button.
