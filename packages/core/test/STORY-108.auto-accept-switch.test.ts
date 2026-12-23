@@ -10,5 +10,5 @@ describe('STORY-108 S1 the auto-accept switch fails closed', () => {
   it.each([['missing', {}], ['false', { autoAcceptOn: false }], ['the word "true"', { autoAcceptOn: 'true' }], ['1', { autoAcceptOn: 1 }], ['null', { autoAcceptOn: null }], ['misspelt', { autoacceptOn: true }]])(
     'STORY-108 S1 %s: off, the value waits', (_name, extra) => { expect(status(extra)).toBe('pending'); });
   it('STORY-108 S1 control: true is on', () => { expect(status({ autoAcceptOn: true })).toBe('auto_accepted'); });
-  it('STORY-108 S1 the shipped file is off', () => { expect(routeValue(sure, shippedThresholds).verification_status).toBe('pending'); });
+  it('STORY-108 S1 the shipped file is on (OD-036); the server switch is the one that holds values', () => { expect(routeValue(sure, shippedThresholds).verification_status).toBe('auto_accepted'); });
 });

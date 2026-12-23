@@ -163,9 +163,9 @@ describe('STORY-108 AC14 what the check screen and the saved screen are given', 
 });
 
 describe('STORY-108 AC4 the one auto-accept switch in core', () => {
-  it('STORY-108 AC4 shipped off until the owner has answered; switched on, a clear value is accepted', async () => {
+  it('STORY-108 AC4 shipped on (OD-036): a clear value is proposed as accepted and the server switch decides; a file that says off keeps every value waiting', async () => {
     const shipped = await readLayouts({ pages: [page()] });
-    expect(shipped!.values.every((v) => v.verification_status === 'pending')).toBe(true);
+    expect(shipped!.values.some((v) => v.verification_status === 'auto_accepted')).toBe(true);
     const on = await readLayouts({ pages: [page()] }, parseThresholds({ ...raw, autoAcceptOn: true }));
     expect(on!.values.some((v) => v.verification_status === 'auto_accepted')).toBe(true);
     const off = await readLayouts({ pages: [page()] }, parseThresholds({ ...raw, autoAcceptOn: false }));

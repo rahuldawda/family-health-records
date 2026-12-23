@@ -110,7 +110,7 @@ is therefore taken from the model: 0.99 sits inside the gap, away from both neig
 
 ## 6. The switch, and how to turn it off
 
-The device decides with `thresholds.json` (`routeValue`). The server has its own switch, `app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`), and **it is off**. Migration
+The device decides with `thresholds.json` (`routeValue`), and since OD-036 its switch `autoAcceptOn` is **on**: the apps propose, the server decides. **The server switch is the one real switch**, so turning auto-accept on or off needs no new APK or web deploy. The server has its own switch, `app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`), and **it is off**. Migration
 `20261222080000_slice5_auto_accept_on.sql` adds the server's gate and floor checks but no longer turns the switch on: merging a migration applies it to the hosted project, and security (review of
 PR #125, C1) found open ways for a wrong value to be accepted without a person. While it is off, a signed-in client's `auto_accepted` insert is stored as `pending` (reason `switch_off`).
 
