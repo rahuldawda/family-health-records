@@ -9,6 +9,7 @@ Options: any name; package id in reverse-domain form, e.g. `in.<yourname>.family
 Recommendation: pick it before slice 10; a neutral working id is used for development builds until then.
 Cost of waiting: none until the first release.
 Meanwhile: development builds use a placeholder id that is never published.
+Owner, 23 Dec 2026: "When you reach 90% completion for the MVP phase and are less than 24 hrs from finishing everything, remind me again for the app name and package id. Will share it then." The team lead reminds the owner at that point and does not ask before it.
 Answer:
 
 ## Decided (19 Dec 2026)
