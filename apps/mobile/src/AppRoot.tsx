@@ -29,6 +29,7 @@ import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { AddReportFab } from './home/AddReportFab.tsx';
 import { ReportHost } from './reports/ReportHost.tsx';
+import { forgetReport } from './reports/hooks.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
@@ -714,7 +715,7 @@ export function AppRoot() {
   } else if (screen === 'reports') {
     body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a) => { flowActive.current = a; }}>{(entry) => <WithTabs current="reports" go={setScreen}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
-    body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
+    body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onGone={(gone) => forgetReport(choice, gone)} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
     body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {

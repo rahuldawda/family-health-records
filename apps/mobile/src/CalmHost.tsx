@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
+import { forgetList } from './reports/hooks.ts';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 // loaded only when the Trends tab opens: the chart's drawing library (react-native-svg) is not read for the other tabs
@@ -39,8 +40,10 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
     const r = token && me ? await api.loadFamilyRows(token) : null;
     const fam = r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null;
     if (fam && choice) roles.set(choice, fam.role);
-    // a read that fails after a Back keeps what is shown: the list says for itself when it cannot be read
-    setState((prev) => (fam ? { k: 'ok', role: fam.role } : prev.k === 'ok' ? prev : { k: 'error' }));
+    // The server answered and the reader may not see the family (401, 403, no membership): what was kept goes. No connection or a server fault leaves what is drawn.
+    const refused = r !== null && (r.ok ? !fam : r.status >= 400 && r.status < 500);
+    if (refused && choice) { roles.delete(choice); forgetList(choice); }
+    setState((prev) => (fam ? { k: 'ok', role: fam.role } : prev.k === 'ok' && !refused ? prev : { k: 'error' }));
   }, [api, getToken, choice]);
   // Loads once when the shell opens; the first state is "loading".
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect

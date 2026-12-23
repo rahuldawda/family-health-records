@@ -67,6 +67,8 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
     state: (): ReportScreenState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
     load,
+    /** The browser did not let a tab open: no link is asked for, so nothing is written to Activity; the failure sentence shows. */
+    openBlocked(): void { if (state.view && state.open !== 'opening') set({ open: 'failed' }); },
     /** "Open file" (web): one request at a time; the second press is ignored. Returns the signed link for the caller to open, or null. A report in Trash is never opened. */
     async openFile(online: boolean): Promise<string | null> {
       const v = state.view;
