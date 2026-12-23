@@ -1,0 +1,44 @@
+# STORY-009 AC-3 (S5-A9, Android): the file is in the Trash. UP-7 says "This file is in the Trash for Fixture Parent. It is deleted permanently on 12 Jan 2027." (the driver moved the saved copy to the Trash at a fixed moment);
+# only Skip and Save anyway are offered: no "Open Trash", no "You can restore it there." (S6-B5). Save report is off with the same reason. Env: WHO, PARENT, FILE, TRASH_RE, SKIP, SAVE_ANYWAY, REASON.
+appId: dev.fhr.app
+name: STORY-009 a file in the Trash (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-trash
+- assertVisible:
+    id: upload-repeat-trash
+    text: ${TRASH_RE}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-save
+- assertVisible:
+    id: upload-repeat-skip
+    text: ${SKIP}
+- assertVisible:
+    id: upload-repeat-save
+    text: ${SAVE_ANYWAY}
+- assertNotVisible:
+    text: ".*Open Trash.*"
+- assertNotVisible:
+    text: ".*restore it there.*"
+- assertVisible:
+    id: upload-save
+    enabled: false
+- assertVisible:
+    id: upload-save-reason
+    text: ${REASON}

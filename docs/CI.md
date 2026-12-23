@@ -575,8 +575,8 @@ The `expo*` wildcard in `dependency-name` is from memory of Dependabot's option 
 confirm on the first Monday run that no `expo-*` major PR appears.
 
 ## Not here yet
-**Release task (security, slice 3 review I15): third-party licence notices.** Neither app ships them yet. Before the first release, generate a notices
-file from `pnpm licenses list --prod` and link it from Settings > Privacy. Not built; `check-licenses.mjs` only checks the allowed licences in CI.
+**Third-party licence notices (security, slice 3 review I15): built** in #104. `ops/gen-licences.ts` writes `licences.generated.ts` for each app, and
+Settings, "About and disclaimer" shows it. `check-licenses.mjs` checks only the allowed licences.
 `release.yml` and `deploy-web.yml` now exist ("Release and web deploy" below). A CI-only-key APK from `main` (`main.yml`, STORY-089 AC2) is not built. The hosted-pooler run of
 `backup.yml` waits for the owner's secrets ("End-to-end proof" below).
 
@@ -781,7 +781,7 @@ Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissi
   2. `sign` (environment `production`, contents: read): **no checkout, no pnpm, no Gradle, no install step**. Downloads the artifact, compares the SHA-256, uses the newest Android build-tools already on the runner image (fails below 35, which `zipalign -P 16` needs), writes the keystore with umask 077, runs `apksigner sign` (passwords through `env:`, no `set -x`), removes the key file (and again in an `always()` step), then checks one signer, not the debug certificate, the versionCode, and `zipalign -c -P 16`. Uploads `release-<version>` (APK, `SHA256SUMS`, SBOM; 30 days). The four secrets are `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
   3. `draft-release` (contents: write, no environment, no signing secret): `gh release create v<version> --draft --target <sha>`. Never publishes.
 - The SBOM comes from `pnpm sbom --sbom-format cyclonedx --lockfile-only --prod` (pnpm 12.30.1 `--help` read 22 Dec 2026). An artifact of a public repository can be downloaded by anyone signed in to GitHub who finds it: the APK holds only public values and is signed, but do not treat the artifact as private.
-- **Not yet verified on a runner:** the signing step (apksigner replacing the template's debug signature), the build-tools found on the image, the version `sed`, and `gh release create`. Each is read back or fails loudly. Not done: third-party licence notices ("Not here yet" above).
+- **Not yet verified on a runner:** the signing step (apksigner replacing the template's debug signature), the build-tools found on the image, the version `sed`, and `gh release create`. Each is read back or fails loudly.
 - The STORY-085 guard test (in `ops/test`) forces every workflow with "deploy" or "release" in its name to contain `check-no-standin-in-artefacts` and to avoid the test-switch names, which is why these files test for `^(EXPO_PUBLIC|VITE)_E2E` by pattern.
 
 ### `deploy-web.yml` (changed 22 Dec 2026 after the security review of PR #118)
@@ -1183,3 +1183,5 @@ Every story branch appended to one file, so any two branches conflicted on it. T
 plist 5 is ESM-only and `simple-plist` 1.3.1 `require`s it (it calls `plist.parse` and `plist.build`, and `xcode` calls `simple-plist.readFileSync`); Node 22.12 and later load ESM with `require`, and the repository runs Node 26. Checked on 21 Dec 2026 with the real packages: a `simple-plist` XML and binary round trip returns the same object, `xcode` loads, `pnpm --filter @fhr/mobile run check:ios-prebuild` (which runs the iOS prebuild that uses them, in `lint-types`) and the Android prebuild finish. These packages run only in `expo prebuild`, never in the app.
 
 **Follow-up, not fixed:** `react-native-svg` (PR #106) brings `css-what` 6.2.2, with three moderate advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, patched in 8.1.0). They do not fail the audit (high and above only). No override: `css-what` 8 is ESM-only and `css-select` 5 loads it with `require`, with no tested path for React Native's bundler. The affected code is the SVG-with-CSS parser (`SvgCss`, `SvgCssUri`, `SvgXml` style handling); the app's own charts do not feed it external SVG or CSS. Revisit when `react-native-svg` moves to a `css-select` that takes css-what 8.
+
+Added 23 Dec 2026. `s5a8_checks` (`scripts/ci/s5a8-checks.sh`, sourced by `run-maestro.sh`, run right after `s5a7_checks`) runs the protected driver `e2e/mobile/STORY-011-suggestions.sh` (STORY-008 document type and the STORY-011 flows: cancel, confirm, date error, name banner and change, empty, offline, font scale 1.3 and 2.0, Calm, photo) through the same `adb` and `maestro` shims as the A7 step, under `a7_run` with a limit of `A8_SCRIPT_TIMEOUT` (default 1500 s). It adds about 10 flows of 30 to 60 s to the step that has a 40-minute limit: watch the step time.

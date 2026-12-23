@@ -1,0 +1,110 @@
+# STORY-011 AC-6 on Android (S5-A8): a typed 31 2 2019 shows the shared date message and blocks Save with "Check the date of report"; an empty date is allowed; a right date unblocks. UNRUN until an emulator job runs it.
+# Env: WHO, PATIENT_A, FILE, NOT_A_DATE, DATE_REASON.
+appId: dev.fhr.app
+name: STORY-011 a wrong date blocks Save, an empty one does not (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PATIENT_A}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-date
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
+- tapOn:
+    id: upload-date
+    point: "95%,50%"
+- eraseText: 20
+- inputText: "31 2 2019"
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+- assertVisible:
+    id: upload-date
+    text: "31 2 2019"
+- scrollUntilVisible:
+    element:
+      id: upload-date-error
+    direction: DOWN
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: upload-date-error
+    timeout: 10000
+- assertVisible:
+    id: upload-date-error
+    text: ${NOT_A_DATE}
+- assertVisible:
+    id: upload-save
+    enabled: false
+- scrollUntilVisible:
+    element:
+      id: upload-save-reason
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-save-reason
+    text: ${DATE_REASON}
+- scrollUntilVisible:
+    element:
+      id: upload-date
+    direction: UP
+    timeout: 15000
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
+- tapOn:
+    id: upload-date
+    point: "95%,50%"
+- eraseText: 20
+- inputText: "28 2 2019"
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+- assertVisible:
+    id: upload-date
+    text: "28 2 2019"
+- assertNotVisible:
+    id: upload-date-error
+- assertNotVisible:
+    id: upload-save-reason
+- assertVisible:
+    id: upload-save
+    enabled: true
+# an empty date is allowed
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
+- tapOn:
+    id: upload-date
+    point: "95%,50%"
+- eraseText: 20
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+# the field really is empty: nothing read from it is a run of digits
+- assertNotVisible:
+    id: upload-date
+    text: "[0-9 ./-]*[0-9][0-9 ./-]*"
+- assertNotVisible:
+    id: upload-date-error
+- assertVisible:
+    id: upload-save
+    enabled: true
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

@@ -1,0 +1,39 @@
+# STORY-009 AC-3 (S5-A9, Android): "Save anyway" saves at once. The same file for Fixture Parent again, Save anyway pressed on the warning: no second question, upload-saved appears, and the driver finds two documents
+# with the same hash. Env: WHO, PARENT, FILE, SAME_RE, SAVE_ANYWAY.
+appId: dev.fhr.app
+name: STORY-009 Save anyway saves at once (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-save
+- assertVisible:
+    id: upload-repeat-same
+    text: ${SAME_RE}
+- assertVisible:
+    id: upload-repeat-save
+    text: ${SAVE_ANYWAY}
+    enabled: true
+- tapOn:
+    id: upload-repeat-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000
+# nothing is said about a repeat after the save
+- assertNotVisible:
+    text: ".*already saved.*"
+- tapOn:
+    id: upload-done

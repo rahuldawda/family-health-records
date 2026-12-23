@@ -78,6 +78,21 @@ export const FIXTURES2 = [
     },
   },
   {
+    id: 'fx37-plain-letter-other-digital', source: 'digital_pdf', tags: [...NOVAL, 'other-type', 'letter'],
+    desc: 'A plain letter that is none of the nine document types (a clinic note about an appointment time). Document type other; no lab values.',
+    doc: { type: 'other', date: '2026-10-12', lab_name: 'Example Family Clinic', doctor: 'Dr. Example Physician', patient_name: 'Test Patient A' },
+    build: textDoc('LETTER', ['Date: 12-10-2026', 'To: Test Patient A', 'Subject: change of appointment time', 'Your appointment has moved to the afternoon. Please call the front desk if this does not suit you.', 'Regards, Front Desk, Example Family Clinic']),
+  },
+  {
+    id: 'fx38-three-dates-lipid-digital', source: 'digital_pdf', tags: ['three-dates', 'single-column-table', 'digital-text-layer'],
+    desc: 'Lipid report whose header prints three different dates: Sample Collected 08-07-2026, Reported 09-07-2026, Printed 12-07-2026. The expected document date is the collection date.',
+    doc: { date: '2026-07-08', dates: { collection: '2026-07-08', reporting: '2026-07-09', printed: '2026-07-12' }, lab_name: 'Sample Path Labs' }, reportId: 'SP-38-0001',
+    build(f) {
+      const p = f.page(); let y = p.header(); y = p.title(y, 'LIPID PROFILE'); y = p.section(y, 'Lipid Profile');
+      p.rows(y, [R('CHOL_TOTAL', 'Total Cholesterol', '186', 'mg/dL', '< 200'), R('TG', 'Triglycerides', '142', 'mg/dL', '< 150'), R('HDL_C', 'HDL Cholesterol', '46', 'mg/dL', '> 40')]);
+    },
+  },
+  {
     ...fx01,
     id: 'fx36-duplicate-of-fx01-digital', tags: [...fx01.tags, 'duplicate-of-fx01'],
     desc: 'Same report as fx01 re-exported as a separate file (same report ID, date, values). Duplicate-detection pair.', reportId: 'EX-01-0001',

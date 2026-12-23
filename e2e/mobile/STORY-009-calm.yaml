@@ -1,0 +1,49 @@
+# STORY-009 Calm (S5-A9, Android): the same sentence in plain words, Skip as the large filled button and Save anyway as the large text button under it; Save report off with the same reason; Skip closes the flow.
+# Data: `seed-duplicates calm` (the owner's look is Calm) and the first copy saved by STORY-009-first-save.yaml. Env: WHO, PARENT, FILE, SAME_RE, SKIP, SAVE_ANYWAY, REASON, SKIPPED.
+appId: dev.fhr.app
+name: STORY-009 the warning in Calm (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-same
+- assertVisible:
+    id: upload-repeat-same
+    text: ${SAME_RE}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-save
+- assertVisible:
+    id: upload-repeat-skip
+    text: ${SKIP}
+- assertVisible:
+    id: upload-repeat-save
+    text: ${SAVE_ANYWAY}
+- assertVisible:
+    id: upload-save
+    enabled: false
+- assertVisible:
+    id: upload-save-reason
+    text: ${REASON}
+- tapOn:
+    id: upload-repeat-skip
+- extendedWaitUntil:
+    visible:
+      id: upload-skipped
+    timeout: 15000
+- assertVisible:
+    id: upload-skipped
+    text: ${SKIPPED}

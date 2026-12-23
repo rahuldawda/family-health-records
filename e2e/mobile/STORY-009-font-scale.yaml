@@ -1,0 +1,42 @@
+# STORY-009 font scale (S5-A9, Android): run by the driver at font scale 1.3 and at 2.0. The warning is fully readable (the sentence is found whole, not cut), and the pinned Save report never covers Skip: after scrolling
+# Skip into view and tapping it, the flow closes ("Skipped. Nothing was added."): a tap that landed on the pinned bar would have hit the disabled Save report and changed nothing. The accessibility tree is read (the
+# screen is FLAG_SECURE, so no screenshot). Env: WHO, PARENT, FILE, SAME_RE, SKIPPED.
+appId: dev.fhr.app
+name: STORY-009 the warning at large font scale (Android)
+tags:
+  - slice5
+  - font-scale
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-same
+- assertVisible:
+    id: upload-repeat-same
+    text: ${SAME_RE}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-save
+- assertVisible:
+    id: upload-repeat-skip
+- assertVisible:
+    id: upload-repeat-save
+- tapOn:
+    id: upload-repeat-skip
+- extendedWaitUntil:
+    visible:
+      id: upload-skipped
+    timeout: 15000
+- assertVisible:
+    id: upload-skipped
+    text: ${SKIPPED}

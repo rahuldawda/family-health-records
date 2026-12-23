@@ -60,12 +60,12 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `R2_ACCOUNT_ID` | 32 letters and digits | dash.cloudflare.com → **R2 object storage** → Overview, "Account ID" on the right (*unverified label*) | Slice 4 |
 | `R2_ACCESS_KEY_ID` | about 32 letters and digits | R2 → **Manage API tokens** → Create → permission **Object Read & Write**, applied to bucket `fhr-documents` only. Shown once, so copy it straight away | Slice 4 |
 | `R2_SECRET_ACCESS_KEY` | about 64 letters and digits | Shown once, on the same screen as `R2_ACCESS_KEY_ID` | Slice 4 |
-| `R2_BUCKET` | `fhr-documents` | The name you gave the bucket: R2 → Create bucket, location hint **Asia-Pacific**, public access off | Slice 4 |
+| `R2_BUCKET` | `fhr-documents` | The name you gave the bucket: R2 → Create bucket, location hint **Europe** (OD-030, 23 Dec 2026; not Asia-Pacific), public access off | Slice 4 |
 | `B2_DOCS_KEY_ID` | about 25 letters and digits | backblaze.com → **Application Keys** → Add a New Application Key → bucket `documents-overflow`, **Read and Write**. This key stays in Supabase only, never in GitHub | Slice 4 |
 | `B2_DOCS_APPLICATION_KEY` | about 31 letters and digits | Shown once, on the same screen as `B2_DOCS_KEY_ID` | Slice 4 |
 | `B2_DOCS_BUCKET` | `documents-overflow` (or with your prefix) | backblaze.com → **Buckets** → the bucket name. Create it as Private with default encryption on | Slice 4 |
-| `B2_S3_ENDPOINT` | `s3.us-west-004.backblazeb2.com` (yours may differ) | Buckets → the bucket → "Endpoint" | Slice 4 |
-| `B2_REGION` | `us-west-004` (yours may differ) | The middle part of the endpoint | Slice 4 |
+| `B2_S3_ENDPOINT` | `s3.<your region>.backblazeb2.com` | Buckets → the bucket → "Endpoint". **The region must be in Europe** (OD-030). Backblaze sets it when the account is created (ADR-004 decision 8), so choose the European region at sign-up. If your endpoint shows another region, stop and tell the team lead before creating the bucket | Slice 4 |
+| `B2_REGION` | the middle part of your endpoint | Read it from `B2_S3_ENDPOINT`; a name that starts with `us-` is not in Europe | Slice 4 |
 | `R2_ROUTING_THRESHOLD_BYTES` | `9000000000` | You type it exactly: new documents go to R2 until about 9 GB is used, then to the B2 bucket. It must be at most 10000000000 (the R2 free tier). **Until it and the eight R2 and B2 values above are set, every upload and download answers 503 "try again later"** (the functions refuse to run on a guess). Optional, leave unset for now: `MAX_UPLOAD_BYTES` (largest file allowed; unset means no limit) | Slice 4 |
 
 **Deleted-account markers (slice 4, `process-deletions`).** When an account is deleted for good, the nightly job writes a tiny marker, `tombstones/<account id>.json` (the account id and the time, nothing else), to the **`db-backups`** bucket, so that a restored backup can be cleaned again. Three more Supabase secrets:
