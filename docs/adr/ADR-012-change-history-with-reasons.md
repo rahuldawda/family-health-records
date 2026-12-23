@@ -27,10 +27,13 @@ The analyst's stories (`docs/stories-corrections`) decide the final criteria.
 No INSERT, UPDATE or DELETE for `anon`, `authenticated` or `service_role`; rows are written only by SECURITY DEFINER triggers. SELECT for `authenticated` with
 `profile_id in (select id from public.profiles)`: everyone who can see the person can read the history (REQ-026), and it is kept as long as the person's records are. Index: `(profile_id, at desc)` only.
 Limit: this is append-only against clients and the service key (one narrow exception below), not against the database owner. A blanket "no update" trigger is not used: deleting an account sets `actor_account_id` to null.
+Grants are not enough on their own (security H2): all privileges are revoked first, TRUNCATE included, and one trigger on `change_history` allows only the actor becoming null, the erase function, and the delete that
+cascades from the profile. The service role also loses UPDATE on the reason-protected columns of `lab_values` and `documents` (no function was found that needs it; checked again at build).
 
 **Erase route (administrator only).** An entry can hold another person's result (a report uploaded for the wrong person). `public.erase_change_entry(p_entry_id, p_code)`, service role only, sets
 `before`, `after`, `reason_code` and `reason` to null and sets `erased_at` and `erased_code`, a fixed code (proposed: `wrong_person`, `data_request`, `legal`; compliance chooses). Who, when, the action and the ids stay.
-No screen in v1: a documented ops step (`docs/PROD_SETUP.md` or an ops runbook). The report or reading itself is removed by the normal actions, not by this.
+No screen in v1: a documented ops step (`docs/PROD_SETUP.md` or an ops runbook). The report or reading itself is removed by the normal actions, not by this. It also takes a report id (all entries of one wrong report in one call) and removes a hidden deleted reading of
+those entries. The ops step says that copies stay in the nightly backups for up to 7 days.
 
 ### 2. One function per action; the triggers write the history
 - `correct_reading(p_value_id, p_expected_version, p_value_original, p_unit_original, p_value_normalised, p_unit_normalised, p_marker_code, p_reason_code, p_reason)`
@@ -66,8 +69,17 @@ A `rejected` value can become `pending` only through `restore_reading`, and only
 **A value whose report is in Trash or purged** (`source_deleted`): a value in a chart can still be corrected, deleted and restored. Today's guard refuses this, so it changes for the functions only; a direct
 PATCH stays refused. A `pending` value is still tied to its report and goes with it at the purge, as today.
 
-**The printed flag (open).** A correction today leaves `lab_values.flag` as it was, so "412, H" corrected to 142 still shows High. This is a defect of the review guard (`20261222050000`) as well as of the planned
-`correct_reading`. The clinical specialist rules per case (`reports/clinical-flag-after-correction.md`); the rule and its migration are not decided here. Whatever it is, `before` keeps the old flag.
+**The printed flag** (clinical ruling, 23 Dec 2026). When a person changes the number, `flag` is cleared; unit only, test only and a confirmation keep it; ranges are never touched. Built for today's PATCH in
+`20261223097000` (branch `fix/flag-cleared-on-correction`); `correct_reading` goes through the same trigger. `before` keeps the old flag.
+
+**Binding the reason to one change (security H1).** A plain setting lasts for the whole transaction, so one request could reuse it for a second row. So the setting holds table, row id and action together with the
+reason; the guard compares all three with the row it is changing; the function clears it right after its UPDATE; an empty string counts as no reason. `graphql_public` leaves `config.toml`, and pg_graphql is checked
+off on the hosted project (ops step). In the same release, once both apps use the functions, signed-in users lose their UPDATE grant on the reason-protected columns, so the rule rests on grants as well.
+
+**Reports too.** The reason rule covers `documents` (type, date, lab, doctor, Trash): a changed date moves the report's points. The first check of a new report's details needs none: proposed
+`documents.details_checked_at`, set by that first check, after which a change needs a reason.
+
+**Refusals.** "Does not exist" and "not yours" both answer `not_allowed`, and permission is checked before the version. `version` also rises when the system changes something the screen shows.
 
 ### 3. Two people at once
 `lab_values` and `documents` get `version integer not null default 0`, raised by trigger on every client change. The functions take the version the screen showed and answer
@@ -88,8 +100,8 @@ PATCH stays refused. A `pending` value is still tied to its report and goes with
 - **A report: the existing trash, plus a reason**, through `delete_report`. Restore writes an entry. By default restoring needs no reason (setting above).
 - **Readings of a deleted report stay in the charts**, labelled "source deleted" (OD-038, REQ-032 unchanged).
 - **A change to `purge_document`:** it deletes `rejected` rows today. It must keep a value that was in a chart and was deleted less than 30 days ago (as `source_deleted`), or the restore promised for it fails.
-- **That value then has its own purge.** The daily purge job also calls a service-role function that removes `rejected` rows whose report is gone once 30 days have passed since their `delete_reading` entry
-  (the history entries stay). Deleted values of a report that still exists are left as today until the report's purge. pgTAP for both orders: value deleted first and the report purged inside the value's 30
+- **That value then has its own purge.** The daily purge job also calls a service-role function that removes deleted (`rejected`) rows once 30 days have passed since their `delete_reading` entry
+  (the history entries stay). It does the same for a deleted reading of a report that still exists (security H3): after 30 days it can't be restored, so it is not kept hidden. pgTAP for both orders: value deleted first and the report purged inside the value's 30
   days (kept, restorable, then removed by the value purge); report purged first and the value deleted afterwards (same end). A value whose 30 days ended before the report's purge goes with the report.
 - **Purge after 30 days:** the history stays while the profile exists, including entries about values the purge removes (compliance confirmed; the privacy text will say so).
 - **Accepted values of a report that is trashed and then purged get no entry of their own.** The triggers set `source_deleted` and clear the page: that is the system, not a person's change. The person's act is
@@ -125,6 +137,9 @@ marker string after each refusal. A slow or logged statement would still record 
 - Protected tests that correct or trash by PATCH will need amendment scripts (not counted yet).
 
 Size: well under 1 KB a row; no concern for the 0.5 GB limit.
+
+## Words the apps must show (security)
+The reason field and the delete-account page say that the family reads the reasons and that they stay, without the name of a person who has left.
 
 ## Room kept for later (waiting for the owner, not built)
 - Deleting all values of one report with one reason: a function writing one `delete_reading` entry per value; no new column.
