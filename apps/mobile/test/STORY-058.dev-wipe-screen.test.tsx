@@ -83,6 +83,10 @@ vi.mock('../src/DeletionPendingScreen.tsx', () => h.stubs('DeletionPendingScreen
 vi.mock('../src/ErrorBoundary.tsx', () => ({ setErrorScale: () => {} }));
 vi.mock('../src/ExportFlow.tsx', () => h.stubs('ExportFlow'));
 vi.mock('../src/CalmHost.tsx', () => h.stubs('CalmHost'));
+// screens that come with the Reports tab (#113); a path that does not exist yet is simply never imported
+vi.mock('../src/home/AddReportFab.tsx', () => h.stubs('AddReportFab'));
+vi.mock('../src/reports/ReportHost.tsx', () => h.stubs('ReportHost'));
+vi.mock('../src/reports/ReportsTab.tsx', () => h.stubs('ReportsTab'));
 vi.mock('../src/trends/TrendsPage.tsx', () => h.stubs('TrendsPage'));
 vi.mock('../src/upload/UploadHost.tsx', () => h.stubs('UploadHost'));
 vi.mock('../src/upload/UploadNotes.tsx', () => h.stubs('DroppedNote'));
