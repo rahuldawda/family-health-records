@@ -28,6 +28,21 @@ select isnt(pg_temp.call('a2', format($$insert into public.lab_values (id, docum
 select is(pg_temp.val(1) || ' ' || pg_temp.val(2) || ' ' || pg_temp.val(3), 'confirmed|1820|1820 confirmed|1820|1820 confirmed|1820|1820', 'STORY-113 and nothing changed');
 select is(pg_temp.entries(1), '0', 'STORY-113 and nothing was recorded');
 
+-- ---------- condition 2: a value in the charts is not taken out by a direct write
+select pg_temp.mk(4, 'd3', 'auto_accepted'), pg_temp.mk(5, 'd3', 'pending');
+select is(pg_temp.patch(a, n, $$verification_status = 'rejected'$$), w, 'STORY-113 ' || a || ' cannot reject chart value ' || n)
+  from (values ('a1', 3, 'invalid_transition'), ('a2', 3, 'invalid_transition'), ('a1', 4, 'reason_required'), ('a2', 4, 'reason_required')) as c(a, n, w);
+select is(pg_temp.call('a2', format($$insert into public.lab_values (id, document_id, profile_id, page_no, raw_text)
+    select id, document_id, profile_id, page_no, raw_text from public.lab_values where id = %L
+    on conflict (id) do update set verification_status = 'rejected'$$, pg_temp.vid(4))) <> 'ok', true, 'STORY-113 nor by an upsert');
+set local role service_role;
+select throws_ok(format($$update public.lab_values set verification_status = 'rejected' where id = %L$$, pg_temp.vid(4)), '42501', null, 'STORY-113 nor as the service role');
+reset role;
+select is(pg_temp.val(3) || ' ' || pg_temp.val(4), 'confirmed|1820|1820 auto_accepted|1820|1820', 'STORY-113 both stay in the charts');
+select is(pg_temp.entries(3) || pg_temp.entries(4), '00', 'STORY-113 and nothing was recorded');
+select is(pg_temp.patch('a2', 5, $$verification_status = 'rejected'$$), 'ok', 'STORY-113 a waiting value is still set aside with no reason');
+select is(pg_temp.entries(5), '1', 'STORY-113 and that is recorded');
+
 -- ---------- the reason of one change ends with it, also inside one transaction
 select is(pg_temp.correct('a2', 1, 0, '182', 'read_wrong'), 'ok', 'STORY-113 (setup) a correction');
 select is(coalesce(current_setting('app.change_reason', true), ''), '', 'STORY-113 no reason is left behind');

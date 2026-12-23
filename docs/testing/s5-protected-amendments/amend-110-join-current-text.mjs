@@ -27,11 +27,7 @@ const jobs = {
   [`${T}STORY-067_join_activity.test.sql`]: [["('family_visibility', 'family-4e5f6a7b') on conflict do nothing;", `('family_visibility', 'family-4e5f6a7b') on conflict do nothing;${current()}`, 1]],
   // two people join with two different pairs, so each pair is made the current one before its join: the sister's is the newest as the file publishes it; before the brother's, hers is dated one second older
   [`${T}STORY-091_consent_record.test.sql`]: [["select lives_ok($$select public.redeem_invite(sha256(convert_to('tok-brother', 'UTF8'))", `reset role;${older("'privacy-5a5a5a5a', 'family-9f9f9f9f'")}${current()}\nset local role service_role;\nselect lives_ok($$select public.redeem_invite(sha256(convert_to('tok-brother', 'UTF8'))`, 1]],
-  'e2e/support/seed.ts': [[
-    "export const TEXT_VERSIONS = { privacy_notice: 'privacy-0a1b2c3d', family_visibility: 'family-4e5f6a7b' } as const;",
-    'export const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility } as const;',
-    1,
-  ]],
+  // The seed.ts entry that was here is left out: amend-110-seed-current-consent-v1, applied since the qa-lead approved this script at 994360be, made the same change.
   'backend/supabase/tests/fixtures/rls_fixture.psql': [[
     "('managed_adult', 'managed-985a8bdb'), ('parental', 'parental-2ce4c48d') on conflict do nothing;",
     "('managed_adult', 'managed-985a8bdb'), ('parental', 'parental-2ce4c48d') on conflict (kind, text_version) do update set published_at = now();",
