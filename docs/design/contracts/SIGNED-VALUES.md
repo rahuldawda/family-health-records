@@ -14,7 +14,7 @@ This is an addition to `S5-B7.md` (Trends) and `S5-B8.md` (Home). Where they dif
 
 ## 1. Status of a signed result
 - High, Low or In range where the sign makes it certain ("<50" against "up to 100", stored as a bound). A printed H or L always wins.
-- "<150" against "up to 100" could be either. "No range on report" would be untrue, because a range is printed. A signed result that is not decided and whose report printed a range (a stored bound or range text) has the fifth state **unclear**: icon `help` (outline), colour role `statusNoRange`, word `status.unclear` **"Can't tell if High or Low"**. Never the In range tick. Only signed results can have this state (clinical ruling, 23 Dec 2026).
+- "<150" against "up to 100" could be either. "No range on report" would be untrue, because a range is printed. A signed result that is not decided and whose report printed a range (a stored bound or range text) has the fifth state **unclear**: icon `help_outline` (ring; layout C sizes 18, Calm 24, Doctor 40; no range line), colour roles `statusNoRange` (tokens 3), word `status.unclear` **"Can't tell if High or Low"**. Never the In range tick. Only signed results can have this state (clinical ruling, 23 Dec 2026).
 - No range printed at all: "No range on report", as today.
 - Its range line is in the printed unit ("Report range under 100 mg/dL"); range text without stored bounds: "Report range {{text}}" (`trends.details.range`).
 - The same state is used wherever the status of a signed result is shown, the report's value list included.
