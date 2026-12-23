@@ -221,7 +221,9 @@ export function AppRoot() {
       load: groupStore.load, save: groupStore.save, clear: groupStore.clear,
       accountId: async () => { const tk = await accessToken(); return tk ? accountIdFromToken(tk) : null; },
       readState: async () => {
-        const r = await familyApi.loadGroupState(await accessToken());
+        const token = await accessToken();
+        if (!token) throw new Error('no session'); // no token is "offline", never signed out: a request without one is refused, which reads as removed
+        const r = await familyApi.loadGroupState(token);
         if (!r.ok) throw Object.assign(new Error('not read'), { status: r.status }); // the status lets a 401 or 403 reach the guard
         return r.state;
       },

@@ -15,6 +15,10 @@ export const WRITE_ENDPOINTS: ReadonlySet<string> = new Set([
 
 /** `complete-upload` hashes the whole stored file before it answers; asking again with the same id is safe. */
 export const COMPLETE_TIMEOUT_MS = 60_000;
+/** One attempt at a token refresh. The server stops a request after 10 s by default, and giving up is safe: the same token sent again gets the same answer (security review, 23 Dec 2026). */
+export const REFRESH_TIMEOUT_MS = 15_000;
+const isRefresh = (url: string, method: string | undefined): boolean => method?.toUpperCase() === 'POST' && /\/auth\/v1\/token\?(?:[^#]*&)?grant_type=refresh_token(?:[&#]|$)/.test(url);
+
 /** Page text is the one large body of a write. */
 export const PAGES_TIMEOUT_MS = 60_000;
 
@@ -35,6 +39,7 @@ const API_PATH = /\/(rest|functions|auth)\/v1\/([^?#]*)/;
 /** How long this request may go unanswered, or undefined for no limit. */
 function limitOf(url: string, method: string | undefined, readMs: number): number | undefined {
   if (isApiRead(url, method)) return readMs;
+  if (isRefresh(url, method)) return REFRESH_TIMEOUT_MS;
   const m = API_PATH.exec(url);
   const own = m && method?.toUpperCase() === 'POST' ? WRITE_LIMITS.get(`${m[1]}/${m[2]}`) : undefined;
   return own === undefined ? undefined : own ?? readMs;
@@ -62,6 +67,10 @@ export function apiFetch(o: { fetchFn?: typeof fetch; readTimeoutMs?: number }):
     const limit = limitOf(String(input), init?.method, readMs);
     if (limit === undefined) return inner(input, init);
     const stop = new AbortController();
+    // the caller's own abort still works (no AbortSignal.any on every phone)
+    const theirs = init?.signal;
+    const passOn = () => stop.abort();
+    if (theirs?.aborted) passOn(); else theirs?.addEventListener('abort', passOn);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => { timer = setTimeout(() => { stop.abort(); reject(timedOut()); }, limit); });
     const answer = (async () => {
@@ -71,6 +80,13 @@ export function apiFetch(o: { fetchFn?: typeof fetch; readTimeoutMs?: number }):
       // the caller treats an empty or non-JSON body as before: its own `json()` rejects
       return { ok: res.ok, status: res.status, headers: res.headers, json: async () => { if (!readable) throw unreadable; return body; } } as Response;
     })();
-    return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+    return Promise.race([answer, late]).finally(() => { clearTimeout(timer); theirs?.removeEventListener('abort', passOn); });
   }) as typeof fetch;
+}
+
+/** For a client that makes its own requests (the phone's auth library): the limit on the token refresh, and nothing else is touched. */
+export function limitRefresh(fetchFn?: typeof fetch): typeof fetch {
+  const inner = fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const limited = apiFetch({ fetchFn: inner });
+  return ((input: Parameters<typeof fetch>[0], init?: RequestInit) => (isRefresh(String(input), init?.method) ? limited(input, init) : inner(input, init))) as typeof fetch;
 }
