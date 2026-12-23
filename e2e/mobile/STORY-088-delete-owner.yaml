@@ -1,0 +1,68 @@
+# STORY-088 AC13 and AC14 on Android: from the refused deletion, "Transfer ownership" opens "Transfer ownership" (FS-10) with the choice of a person, not the Family list.
+# Written without an emulator; CI (group account_rights in scripts/ci/run-maestro.sh) is the test. Harness: `seed_s3 seed-owner-family` (the owner and two other members). The server refuses, so nothing is deleted.
+# AC14 ("Go to Family") already opened the Family list on Android; the web spec e2e/web/STORY-088-delete-owner-calm.spec.ts covers both.
+appId: dev.fhr.app
+name: STORY-088 delete account, the owner is led to the transfer
+tags:
+  - slice4
+  - pr
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- tapOn:
+    id: tab-home
+- scrollUntilVisible:
+    element:
+      id: settings-open
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: settings-privacy
+- scrollUntilVisible:
+    element:
+      id: consent-delete-account
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: consent-delete-account
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: delete-start
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: delete-confirm
+- extendedWaitUntil:
+    visible:
+      id: delete-transfer
+    timeout: 30000
+- tapOn:
+    id: delete-transfer
+- extendedWaitUntil:
+    visible:
+      id: transfer-cta
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: transfer-cta
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: transfer-cta
+    enabled: false

@@ -1,6 +1,6 @@
 // S5-B9: what a report row and the report screen say about the values read from one report (STORY-025 chips, DF-3 values line). Pure. A value is "checked" when a
 // person confirmed it or the app accepted it; "waiting" while it is pending; a rejected value is never counted. Nothing here holds a marker name or a number to show.
-import { statusOf } from './status.ts';
+import { statusOf, type Bound } from './status.ts';
 
 export interface ValueRow {
   documentId: string;
@@ -9,6 +9,8 @@ export interface ValueRow {
   flag: string | null;
   /** The number as printed, in the unit of refLow and refHigh (never the normalised value). */
   value: number | null;
+  /** Set when the report printed a sign before the number ("<50"). */
+  bound?: Bound;
   refLow: number | null;
   refHigh: number | null;
   /** The range as printed ("< 200"): a strict bound is exclusive. */
@@ -23,10 +25,10 @@ const HIGH_WORDS = new Set(['h', 'hh', 'high', '(h)', '\u2191']);
 const LOW_WORDS = new Set(['l', 'll', 'low', '(l)', '\u2193']);
 
 /** Out of range, as the report says, by the one rule of `statusOf`: the printed flag, else the range printed on the same report; a value with neither never counts. */
-export function outOfRange(r: Pick<ValueRow, 'flag' | 'value' | 'refLow' | 'refHigh' | 'refText'>): 'high' | 'low' | null {
+export function outOfRange(r: Pick<ValueRow, 'flag' | 'value' | 'bound' | 'refLow' | 'refHigh' | 'refText'>): 'high' | 'low' | null {
   const f = (r.flag ?? '').trim().toLowerCase();
   const flag = HIGH_WORDS.has(f) ? 'H' : LOW_WORDS.has(f) ? 'L' : null;
-  const s = statusOf({ flag, value: r.value, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null });
+  const s = statusOf({ flag, value: r.value, bound: r.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null });
   return s === 'high' || s === 'low' ? s : null;
 }
 

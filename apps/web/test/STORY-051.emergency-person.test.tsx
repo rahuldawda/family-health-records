@@ -40,7 +40,7 @@ async function open() {
   let release: () => void = () => {};
   const gate = { hold: null as Promise<void> | null, fail: false };
   const holdSaves = () => { gate.hold = new Promise<void>((r) => { release = r; }); };
-  const port = { get: async () => ({ data: null, error: null }), upsert: async (id: string) => { writes.push(id); await gate.hold; return { error: gate.fail ? { message: 'no' } : null }; } };
+  const port = { get: async () => ({ data: null, error: null }), upsert: async (id: string, _row: unknown, since?: string | null) => { if (since !== undefined && since !== ((reads.row as { updated_at?: string } | null)?.updated_at ?? null)) return { error: { code: 'changed' } }; writes.push(id); await gate.hold; return { error: gate.fail ? { message: 'no' } : null }; } };
   const reads = { hold: null as Promise<void> | null, fail: false, row: null as unknown };
   let online = true;
   const api = {
@@ -249,5 +249,27 @@ describe('STORY-051 one person\'s typing never reaches another person', () => {
     expect(view(await t.go('aaa'))!.props.saveProblem).toBe('failed');
     (form(await t.edit())!.props.onCancel as () => void)();
     expect(view(await t.settle())!.props.saveProblem).toBeUndefined();
+  });
+
+  it('STORY-051 a card changed since the draft began is not written over: the form says so, and Delete shows the newer card', async () => {
+    const t = await open();
+    t.reads.row = ROW;
+    await t.go('bbb');
+    await t.go('aaa');
+    (form(await t.edit())!.props.onChange as (d: EmergencyCardInput) => void)(card('mine'));
+    t.reads.row = { ...ROW, allergies: ['theirs'], updated_at: '2026-01-03T00:00:00Z' };
+    (form(t.render())!.props.onSave as (c: EmergencyCardInput) => void)(card('mine'));
+    const out = await t.settle();
+    expect(t.writes).toEqual([]);
+    expect(form(out)!.props).toMatchObject({ changed: { conflicts: ['allergies'] }, draft: card('mine'), status: 'idle' });
+    (form(out)!.props.onSeeNew as () => void)();
+    const seen = await t.settle();
+    expect(view(seen)!.props.saveProblem).toBe('changed');
+    const again = await t.edit();
+    expect(form(again)!.props.changed).toMatchObject({ conflicts: ['allergies'] });
+    (form(again)!.props.onDiscardTyped as () => void)();
+    const fresh = await t.settle();
+    expect(form(fresh)!.props).toMatchObject({ changed: undefined, draft: undefined });
+    expect((form(fresh)!.props.card as EmergencyCardInput).allergies).toEqual(['theirs']);
   });
 });

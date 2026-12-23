@@ -1,7 +1,7 @@
 // S5-B9: the report as the Reports list and the report screen read it (plain reads of `documents` through RLS). Pure parsers: the read selects only these columns, so no hash,
 // storage path or file name ever reaches the app. Nothing here logs.
 import { isReportType, type ReportTypeKey } from './activity-reports.ts';
-import { printedNumber } from './printed-status.ts';
+import { printedValue } from './printed-status.ts';
 import type { TimelineDoc } from './timeline.ts';
 import type { ValueRow } from './report-values.ts';
 
@@ -47,6 +47,7 @@ export function parseReportDoc(x: unknown): ReportDoc | null {
 
 export function parseValueRow(x: unknown): ValueRow | null {
   if (!isRecord(x) || typeof x.document_id !== 'string' || typeof x.verification_status !== 'string') return null;
-  return { documentId: x.document_id, status: x.verification_status, flag: typeof x.flag === 'string' ? x.flag : null, value: printedNumber(typeof x.value_original === 'string' ? x.value_original : null), refLow: num(x.ref_low), refHigh: num(x.ref_high),
+  const printed = printedValue(typeof x.value_original === 'string' ? x.value_original : null);
+  return { ...(printed?.bound ? { bound: printed.bound } : {}), documentId: x.document_id, status: x.verification_status, flag: typeof x.flag === 'string' ? x.flag : null, value: printed?.value ?? null, refLow: num(x.ref_low), refHigh: num(x.ref_high),
     refText: typeof x.ref_range_text === 'string' ? x.ref_range_text : null };
 }

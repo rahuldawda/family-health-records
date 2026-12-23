@@ -1,0 +1,3 @@
+# S5-B8 nothing High or Low while values wait (STORY-028)
+apps/web/test/STORY-028.out-none-waiting.test.tsx
+apps/mobile/test/STORY-028.out-none-waiting.test.tsx

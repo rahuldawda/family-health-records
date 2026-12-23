@@ -11,7 +11,11 @@ const WIDTHS = [320, 360, 768, 1280] as const;
 test('STORY-073 the tab words are whole and nothing hides behind the bar, at 320, 360, 768 and 1280 px and 100, 130 and 200 percent text', async ({ page }) => {
   await signInAs(page, 'owner');
   await expect(page.getByTestId('disclaimer-footer')).toBeVisible(); // Home ends with the footer: the last thing that could hide behind the bar
+  await expect(page.getByTestId('whose-button')).toBeVisible(); // The person button comes from its own read of the family and pushes the page down when it arrives
   await expect(page.getByTestId('add-report')).toBeVisible(); // Drawn only once the role is known, and it makes the page longer: measured before that, the page is no longer scrolled to its end
+  // the summary and "Add a report" arrive with later reads and make the page longer: wait for them before scrolling to its end
+  await expect(page.getByTestId('summary-loading')).toHaveCount(0);
+  await expect(page.getByTestId('add-report')).toBeVisible();
   for (const width of WIDTHS) {
     for (const size of SIZES) {
       const at = `${width} px at ${size} percent`;

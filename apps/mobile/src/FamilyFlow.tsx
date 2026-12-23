@@ -40,8 +40,8 @@ export interface FamilyFlowProps {
   api: FamilyApi;
   token: () => Promise<string>;
   online?: boolean;
-  /** Which screen to open first: the Family list or Activity. */
-  start: 'family' | 'activity' | 'leave';
+  /** Which screen to open first: the Family list, Activity, "Leave the family" (from Calm Settings) or "Transfer ownership" (from the delete screen, STORY-088 AC13). */
+  start: 'family' | 'activity' | 'leave' | 'transfer';
   /** Leaving the flow (Back from its first screen). */
   onExit: () => void;
   /** Activity: opens the report an entry names (S5-B9). */
@@ -64,7 +64,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const { api, token: getToken } = p;
   const today = todayInIndia(new Date());
   const [fam, setFam] = useState<FamilyView | null | 'loading' | 'failed'>('loading');
-  const [step, setStep] = useState<Step>(p.start === 'activity' ? { k: 'activity' } : p.start === 'leave' ? { k: 'leave' } : { k: 'list' });
+  const [step, setStep] = useState<Step>(p.start === 'activity' ? { k: 'activity' } : p.start === 'leave' ? { k: 'leave' } : p.start === 'transfer' ? { k: 'transfer' } : { k: 'list' });
   const [busy, setBusy] = useState<'idle' | 'working' | 'failed'>('idle');
   const [leftWithout, setLeftWithout] = useState<'capacity' | 'other' | null>(null);
   const [notParent, setNotParent] = useState(false);

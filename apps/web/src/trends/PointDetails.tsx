@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { dayMonthYear, type Point } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { wholeUnits } from '../Units.tsx';
 
 /** One result: what the card shows (the host builds it from the series and the report row). */
 export interface DetailCard {
@@ -32,16 +33,16 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
   const p = c.point;
   return (
     <section className="trend-card" data-testid={`trend-detail-${p.id}`} aria-label={c.markerName}>
-      <p className="trend-card-name"><strong>{c.markerName}</strong></p>
+      <p className="trend-card-name"><strong>{wholeUnits(c.markerName)}</strong></p>
       <p className="note" data-testid={`trend-detail-date-${p.id}`}>{dayMonthYear(p.date)}</p>
-      <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {c.unit}</p>
+      <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {wholeUnits(c.unit)}</p>
       <p><RangeStatus state={p.status} size={size} testId={`trend-detail-status-${p.id}`} /></p>
-      {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{c.rangeText}</p> : null}
+      {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{wholeUnits(c.rangeText)}</p> : null}
       {c.lab ? <p data-testid={`trend-detail-lab-${p.id}`}>{c.lab}</p> : null}
       {c.reported ? (
         <p data-testid={`trend-detail-reported-${p.id}`}>
-          {t('trends.details.reported', { value: c.reported.text, unit: c.reported.unit })}
-          {c.reported.printedRange ? <><br />{t('trends.details.printed', { range: c.reported.printedRange })}</> : null}
+          {wholeUnits(t('trends.details.reported', { value: c.reported.text, unit: c.reported.unit }))}
+          {c.reported.printedRange ? <><br />{wholeUnits(t('trends.details.printed', { range: c.reported.printedRange }))}</> : null}
         </p>
       ) : null}
       {!p.verified || p.sourceDeleted ? (

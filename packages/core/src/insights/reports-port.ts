@@ -32,7 +32,7 @@ export function reportScreenPort(api: FamilyApi, getToken: () => Promise<string 
       const fam = buildFamily(r, me, todayInIndia(new Date()));
       if (!fam) return noToken;
       const names = new Map(fam.people.map((p) => [p.id, p.name]));
-      return { ok: true, family: { accountId: fam.accountId, personName: (id) => names.get(id) ?? null, names: Object.fromEntries(fam.members.filter((m) => m.name !== '').map((m) => [m.id, m.name])) } };
+      return { ok: true, family: { accountId: fam.accountId, role: fam.role, ownProfileId: fam.ownProfileId, personName: (id) => names.get(id) ?? null, names: Object.fromEntries(fam.members.filter((m) => m.name !== '').map((m) => [m.id, m.name])) } };
     },
     async sign(id) {
       const t = await getToken();

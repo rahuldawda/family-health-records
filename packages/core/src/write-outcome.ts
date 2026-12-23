@@ -1,4 +1,5 @@
-import { loadEmergencyCard, saveEmergencyCard, validateEmergencyCard, type EmergencyCardPort, type SaveResult } from './insights/emergency-card.ts';
+import { loadEmergencyCard, rowToCard, saveEmergencyCard, validateEmergencyCard, type EmergencyCardErrors, type EmergencyCardInput, type EmergencyCardPort, type SaveResult } from './insights/emergency-card.ts';
+import { sameOnCard } from './emergency-drafts.ts';
 import type { FamilyApi, SaveAboutYouResult } from './family-api.ts';
 import { isEighteenOrOver, todayInIndia } from './age.ts';
 
@@ -22,13 +23,41 @@ export async function writeOutcome<S>(answer: { ok: boolean; code?: string } | n
 }
 
 /** `saveEmergencyCard`, and with no answer the card is read again. 'unread': it could not be read, so nothing is said about the save. */
-export async function saveCardReadBack(port: EmergencyCardPort, profileId: string, input: unknown): Promise<SaveResult | { ok: false; code: 'unread' }> {
-  const r = await saveEmergencyCard(port, profileId, input);
+export async function saveCardReadBack(port: EmergencyCardPort, profileId: string, input: unknown, o: { since?: string | null } = {}): Promise<SaveResult | { ok: false; code: 'unread' }> {
+  const r = await saveEmergencyCard(port, profileId, input, o);
   if (r.ok || r.code !== 'offline') return r;
   const sent = validateEmergencyCard(input);
   let now;
   try { now = await loadEmergencyCard(port, profileId); } catch { return { ok: false, code: 'unread' }; }
   return sent.ok && JSON.stringify(now) === JSON.stringify(sent.value) ? { ok: true, card: sent.value } : r;
+}
+
+/** The card as it is on the server now, and its version. */
+export interface NewerCard { card: EmergencyCardInput | null; since: string | null }
+export type DraftSaveResult =
+  | { ok: true; card: EmergencyCardInput }
+  | { ok: false; code: 'validation'; errors: EmergencyCardErrors }
+  | { ok: false; code: 'offline' | 'not_allowed' | 'failed' | 'unread' }
+  | { ok: false; code: 'changed'; newer: NewerCard };
+
+/**
+ * The save of a form (web and Android): `since` and `base` are the version and content of the card the form started from. A card changed since is not written over: `changed` comes back with the card
+ * as it is now. The same content under a new version is no change, and a card that already says what was typed is saved.
+ */
+export async function saveDraftCard(api: Pick<FamilyApi, 'emergencyCard' | 'emergencyCardPort'>, token: string, profileId: string, input: unknown, o: { since?: string | null; base?: EmergencyCardInput | null }): Promise<DraftSaveResult> {
+  const port = api.emergencyCardPort(token);
+  let since = o.since;
+  for (let attempt = 0; ; attempt++) {
+    const r = await saveCardReadBack(port, profileId, input, { since });
+    if (r.ok || r.code !== 'changed') return r as DraftSaveResult;
+    const now = await api.emergencyCard(token, profileId).catch(() => null);
+    if (!now || !now.ok) return { ok: false, code: 'unread' };
+    const card = now.row ? rowToCard(now.row) : null;
+    const sent = validateEmergencyCard(input);
+    if (card && sent.ok && sameOnCard(card, sent.value)) return { ok: true, card: sent.value };
+    since = now.row?.updated_at ?? null;
+    if (attempt > 0 || !card || !o.base || !sameOnCard(card, o.base)) return { ok: false, code: 'changed', newer: { card, since } };
+  }
 }
 
 /**

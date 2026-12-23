@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { valuesLine, type ReportScreenData } from '@fhr/core';
+import { contactName, valuesLine, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -59,6 +59,8 @@ export function ReportScreen(p: ReportScreenProps) {
     noneReadPdf: t('reports.report.valuesNonePdf'),
     notRead: t('reports.report.valuesNotRead'),
   }[line.key];
+  const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
+  const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
   const small = { fontSize: sc.body.fontSize - 2, lineHeight: sc.body.lineHeight - 2, color: c.onSurfaceVariant, marginBottom: space[2] };
   return (
     <Screen header={header}>
@@ -79,6 +81,12 @@ export function ReportScreen(p: ReportScreenProps) {
         <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
       </View>
       {r.inTrash ? <IconLine icon={CROSS} testID="report-in-trash" style={[sc.body, { color: c.onSurface }]}>{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</IconLine> : null}
+      {ask ? (
+        <View style={{ flexDirection: 'row', gap: space[2], marginBottom: space[4] }}>
+          <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
+          <Text testID="report-remove-ask" style={[sc.body, { flex: 1, color: c.onSurface }]}>{ask}</Text>
+        </View>
+      ) : null}
       <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />
     </Screen>
   );

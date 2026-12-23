@@ -24,7 +24,7 @@ const TYPING = { allergies: 'half a word', conditions: '', medicines: '' };
 
 /** The server and the phone's saved copy hold `Old`. Reads of the card can be held back or made to fail. */
 function world() {
-  const w = { server: card('Old'), copy: card('Old'), online: true, held: false, down: false, getDown: false, syncFails: false, answerWith: null as null | 'failed' | 'refused' | 'throws', noToken: false, reads: 0, look: 'standard' as 'standard' | 'calm', saved: true as boolean | 'damaged', release: [] as (() => void)[], saves: [] as ((error?: unknown) => void)[], disk: [] as unknown[] };
+  const w = { server: card('Old'), copy: card('Old'), online: true, held: false, down: false, getDown: false, syncFails: false, version: '2026-01-01T00:00:01Z', sent: [] as unknown[], rows: [] as { allergies: string[]; medicines: string[] }[], answerWith: null as null | 'failed' | 'refused' | 'throws', noToken: false, reads: 0, look: 'standard' as 'standard' | 'calm', saved: true as boolean | 'damaged', release: [] as (() => void)[], saves: [] as ((error?: unknown) => void)[], disk: [] as unknown[] };
   const api = {
     loadFamilyRows: async () => ({ ok: true, memberships: [{ account_id: ME, group_id: 'g', role: 'owner', own_profile_id: 'p-a' }], profiles: [profile('p-a', 'Asha Rao', ME), profile('p-b', 'Bina Rao', null)] }),
     emergencyCard: async () => {
@@ -32,12 +32,16 @@ function world() {
       if (w.held) await new Promise<void>((r) => w.release.push(r));
       if (w.answerWith === 'throws') throw new Error('boom');
       if (w.answerWith) return { ok: false, code: w.answerWith };
-      return w.down ? { ok: false, code: 'offline' } : { ok: true, row: cardToRow(w.server, { now: new Date() }) };
+      return w.down ? { ok: false, code: 'offline' } : { ok: true, row: { ...cardToRow(w.server, { now: new Date() }), updated_at: w.version } };
     },
     offlineEmergencyCards: async () => ({ ok: true, cards: [] }),
     // a save waits for `w.saves[n]`: no argument accepts it, `lost` drops the connection, anything else is the server's refusal
     emergencyCardPort: () => ({
-      upsert: () => new Promise((resolve, reject) => { w.saves.push((error) => (error === 'lost' ? reject(new TypeError('Network request failed')) : resolve({ error: error ?? null }))); }),
+      upsert: (_id: string, row: { allergies: string[]; medicines: string[] }, since?: string | null) => new Promise((resolve, reject) => {
+        w.sent.push(since); w.rows.push(row);
+        if (since !== undefined && since !== w.version) { resolve({ error: { code: 'changed' } }); return; }
+        w.saves.push((error) => (error === 'lost' ? reject(new TypeError('Network request failed')) : resolve({ error: error ?? null })));
+      }),
       get: async () => { if (w.getDown) throw new TypeError('Network request failed'); return { data: null, error: null }; },
     }),
   } as never;
@@ -323,5 +327,82 @@ describe('STORY-051 a server error that is not "offline" keeps the card saved on
     // no account without a token, so the list is the one on the phone: one card, opened at once
     expect(await view(w)).toMatchObject({ card: card('Old'), status: 'unchecked' });
     expect(w.reads).toBe(0);
+  });
+});
+
+describe('STORY-051 a kept draft never writes over a newer card without a choice', () => {
+  const settle = async (w: World) => { await show(w); await later(); await show(w); };
+  const theirs = (w: World) => { w.server = card('Theirs'); w.version = '2026-01-02T00:00:00Z'; };
+  async function keepDraft(w: World) {
+    await open(w, 'p-a'); await edit(w); await type(w, 'Mine');
+    (await editor(w))!['onTyping']({ allergies: '', conditions: '', medicines: '' });
+    await back(w);
+  }
+  const save = async (w: World) => { (await editor(w))!['onSave']((await editor(w))!['draft']); await settle(w); };
+
+  it('STORY-051 reopened after someone changed the card: the notice, what was typed, and nothing sent', async () => {
+    const w = world(); await keepDraft(w); theirs(w);
+    remount(); await open(w, 'p-a'); await edit(w);
+    expect(await editor(w)).toMatchObject({ changed: { conflicts: ['allergies'] }, draft: card('Mine') });
+    expect(w.sent).toEqual([]);
+  });
+  it('STORY-051 Save finds the card changed: nothing is written over it; See the new card, and Edit brings the notice back', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w); await type(w, 'Mine'); theirs(w);
+    await save(w);
+    expect(await editor(w)).toMatchObject({ changed: { conflicts: ['allergies'] }, draft: card('Mine'), status: 'idle' });
+    expect(w.saves).toHaveLength(0);
+    (await editor(w))!['onSeeNew']();
+    await settle(w);
+    expect(await view(w)).toMatchObject({ card: card('Theirs'), saveProblem: 'changed' });
+    const line = EmergencyCardView((await view(w)) as never);
+    expect(JSON.stringify(line)).toContain('emergency.saveChangedOnCard');
+    await edit(w);
+    expect(await editor(w)).toMatchObject({ changed: { conflicts: ['allergies'] }, draft: card('Mine') });
+  });
+  it('STORY-051 Delete what I typed: the form shows the newer card', async () => {
+    const w = world(); await keepDraft(w); theirs(w);
+    remount(); await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onDiscardTyped']();
+    expect(await editor(w)).toMatchObject({ changed: undefined, draft: undefined, card: card('Theirs') });
+  });
+  it('STORY-051 Save over the new card names the newer version, and ends the draft', async () => {
+    const w = world(); await keepDraft(w); theirs(w);
+    remount(); await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](card('Mine'));
+    await settle(w);
+    expect(w.sent).toEqual(['2026-01-02T00:00:00Z']);
+    w.saves[0]!(); await settle(w);
+    expect(await editor(w)).toBeNull();
+  });
+  it('STORY-051 Save over that fails keeps the notice; one that finds the card moved again shows the notice again', async () => {
+    const w = world(); await keepDraft(w); theirs(w);
+    remount(); await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](card('Mine'));
+    await settle(w);
+    w.saves[0]!({ code: '23514' }); await settle(w);
+    expect(await editor(w)).toMatchObject({ changed: { conflicts: ['allergies'] }, status: 'failed' });
+    w.server = card('Third'); w.version = '2026-01-03T00:00:00Z';
+    await save(w);
+    expect(await editor(w)).toMatchObject({ changed: { conflicts: ['allergies'] }, status: 'idle' });
+    (await editor(w))!['onDiscardTyped']();
+    expect((await editor(w))!['card']).toEqual(card('Third'));
+  });
+  it('STORY-051 the same content under a new version: saved without a notice', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w); await type(w, 'Mine'); w.version = '2026-01-02T00:00:00Z';
+    await save(w);
+    expect(w.sent).toEqual(['2026-01-01T00:00:01Z', '2026-01-02T00:00:00Z']);
+    w.saves[0]!(); await settle(w);
+    expect(await editor(w)).toBeNull();
+  });
+  it('STORY-051 only what was changed is saved: a newer allergy is not put back, and the form shows it before the save', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w);
+    const mine = { ...card('Old'), medicines: ['Mine'] };
+    (await editor(w))!['onChange'](mine);
+    theirs(w);
+    await save(w);
+    expect(await editor(w)).toMatchObject({ changed: { conflicts: [], card: card('Theirs') }, draft: { ...card('Theirs'), medicines: ['Mine'] } });
+    await save(w);
+    expect(w.sent.at(-1)).toBe('2026-01-02T00:00:00Z');
+    expect(w.rows.at(-1)).toMatchObject({ allergies: ['Theirs'], medicines: ['Mine'] });
   });
 });

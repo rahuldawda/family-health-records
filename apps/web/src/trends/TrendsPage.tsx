@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey } from '@fhr/core';
+import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
@@ -11,6 +11,7 @@ import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
 import { useWidth } from './useSize.ts';
+import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import './trends.css';
 
 export interface TrendsPageProps {
@@ -24,7 +25,7 @@ export interface TrendsPageProps {
   waiting?: WaitingInfo;
   /** The family reads, for the role that decides who may check values (S5-A11). */
   family?: FamilyApi;
-  emptyKind?: 'none' | 'read';
+  emptyKind?: 'none' | 'read' | 'not_shown';
   /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
   notices?: ReactNode;
   onSee?: (p: PointInfo) => void;
@@ -66,19 +67,23 @@ export function TrendsPage(p: TrendsPageProps) {
   useEffect(() => () => store.clear(), [store]);
 
   // the page's own steps (Back and the browser's Back go one step up); nothing about them is in the address
-  const [nav, setNav] = useState<Nav>({ k: 'tab' });
-  const stack = useRef<Nav[]>([{ k: 'tab' }]);
+  // opened from a Home card (S5-B8): the trend of that test is the first step, and Back leaves to Home
+  const [fromHome] = useState(() => peekTrendEntry());
+  useEffect(() => { const id = setTimeout(clearTrendEntry, 0); return () => clearTimeout(id); }, []);
+  const first: Nav = fromHome ? { k: 'trend', plan: { kind: 'test', code: fromHome.code } } : { k: 'tab' };
+  const [nav, setNav] = useState<Nav>(first);
+  const stack = useRef<Nav[]>([first]);
   const go = useCallback((n: Nav) => {
     stack.current = [...stack.current.slice(0, stack.current.length), n];
     history.pushState({ fhrTrends: stack.current.length - 1 }, '');
     setNav(n);
   }, []);
   useEffect(() => {
-    const on = () => { const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0; setNav(stack.current[d] ?? { k: 'tab' }); stack.current = stack.current.slice(0, d + 1); };
+    const on = () => { const d = (history.state as { fhrTrends?: number } | null)?.fhrTrends ?? 0; setNav(stack.current[d] ?? first); stack.current = stack.current.slice(0, d + 1); };
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
-  }, []);
-  const back = () => { if (stack.current.length > 1) history.back(); else setNav({ k: 'tab' }); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const back = () => { if (stack.current.length > 1 || fromHome) history.back(); else setNav({ k: 'tab' }); };
   const [query, setQuery] = useState('');
   // "See on report" (S5-B10): the page view lies over the chart; a host that brings its own way (`onSee`) keeps it.
   const reportApi = p.reportApi ?? p.family;
@@ -146,7 +151,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
       />
     );
