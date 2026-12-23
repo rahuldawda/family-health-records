@@ -1,0 +1,21 @@
+-- Helpers of the v1.1 cells (STORY-081, 113 v1.1, 115). Include AFTER fixtures/corrections.psql. Not named *.sql, as that file says.
+create function pg_temp.doc_entries(p_doc text, p_action text) returns text language sql as $f$
+  select pg_temp.q(format('select count(*) from public.change_history where document_id = %L and action = %L', pg_temp.id(p_doc), p_action)) $f$;
+create function pg_temp.del(p_account text, n int, p_version int, p_code text, p_reason text default null) returns text language sql as $f$
+  select pg_temp.call(p_account, format('select public.delete_reading(%L::uuid, %s, %L, %L)', pg_temp.vid(n), p_version, p_code, p_reason)) $f$;
+create function pg_temp.undel(p_account text, n int) returns text language plpgsql as $f$
+declare v text := pg_temp.q(format('select version from public.lab_values where id = %L', pg_temp.vid(n)));
+begin return pg_temp.call(p_account, format('select public.restore_reading(%L::uuid, %s)', pg_temp.vid(n), case when v ~ '^[0-9]+$' then v else '1' end)); end $f$;
+create function pg_temp.delrep(p_account text, p_doc text, p_code text, p_reason text default null) returns text language sql as $f$
+  select pg_temp.call(p_account, format('select public.delete_report(%L::uuid, %L, %L)', pg_temp.id(p_doc), p_code, p_reason)) $f$;
+create function pg_temp.patch_trash(p_account text, p_doc text) returns text language sql as $f$
+  select pg_temp.call(p_account, format('update public.documents set deleted_at = now() where id = %L', pg_temp.id(p_doc))) $f$;
+-- moves the entries of a value into the past. change_history is append-only, so its triggers are off for this one statement (the test is rolled back).
+create function pg_temp.age(n int, p_days int) returns text language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  execute 'alter table public.change_history disable trigger user';
+  execute format('update public.change_history set at = at - interval ''%s days'' where lab_value_id = %L', p_days, pg_temp.vid(n));
+  execute 'alter table public.change_history enable trigger user';
+  return 'ok';
+exception when others then return sqlerrm; end $f$;
