@@ -16,6 +16,9 @@ Times our texts promise: reply within 7 days, fix or explain within 30. Backups 
 - Nothing from this goes into GitHub (issues, pull requests, commits). The repository is public.
 
 ## 1. Take the request, then confirm it with the person who decides
+Reply to the asker within 7 days of the day the request arrived. Within 30 days of that day, remove it, or write why not (for
+example: the person who decides did not confirm).
+
 The app tells anyone who may change a report (a caregiver too) to ask you, so take the request from anyone. **Remove nothing yet.**
 Only the person the records are about decides:
 
@@ -24,6 +27,9 @@ Only the person the records are about decides:
 | An adult with their own sign-in | that person |
 | A child | the parent |
 | An adult someone else manages | that adult, or whoever recorded their consent |
+
+A report or value in the wrong person's chart: the person whose chart it is decides. The person it is really about may also ask;
+their confirmation is not needed. Show neither of them the other's results.
 
 Confirm with them **outside the app** (a call or in person), even if someone else asked. Ask only "remove this report (sent on
 <date>), yes or no, and should its values go too?"; don't discuss or write down results. No confirmation, no removal. Note who
@@ -61,6 +67,9 @@ value by position: see "What today's functions cannot do".
 ## 3. Remove
 Choose by what was asked. If the request does not say whether the values should go too, ask. The default for a removed report is
 that values already in the charts **stay**, labelled "source deleted" (OD-038).
+
+**Before A or B**, run the value query of step 2 and put every value id with its `page_no` and `from_top` in the note (step 6):
+after the purge they cannot be told apart.
 
 ### A. Remove a report, keep its confirmed values
 ```sql
@@ -120,10 +129,16 @@ then only hides the file. The documents bucket `documents-overflow` therefore ne
 of the file"; docs/OWNER_SETUP.md does not yet ask for it. If the file is still listed as hidden, delete all its versions by hand and
 set the lifecycle. Source: search summaries of https://www.backblaze.com/docs/cloud-storage-file-versions and
 https://www.backblaze.com/docs/cloud-storage-lifecycle-rules, 23 Dec 2026 (the pages themselves could not be opened).
+docs/OWNER_SETUP.md must ask for this setting before the first family report is uploaded.
 
 ## 6. Tell the person, and write the note
 Tell them it is done, that backups hold a copy for 7 more days, and that copies already downloaded ("Download my data", a saved or
-shared file) cannot be recalled. The family's Activity list will show that a report was deleted and purged (A and B), with no name of
+shared file) cannot be recalled.
+
+After C also say: "The result is gone from your charts. It is still printed in the report; to remove it there too, we remove the
+whole report." If your own saved copy of the family (offline drive) holds what was removed, delete that copy or make a new one.
+
+The family's Activity list will show that a report was deleted and purged (A and B), with no name of
 who did it.
 
 Keep the note with your private records (with the backup key's offline copies or in your password manager), **never in the
@@ -136,11 +151,14 @@ Asked by:       <account id>
 Confirmed by:   <account id of the person who decides>   on <date>   how: call | in person
 Action:         A | B | C
 Report id:      <id>          Storage: r2|b2   Object key: <id>
-Value ids:      <ids, or none>
+Value ids:      <each id with page_no and from_top, or none>
 Checks:         passed | what failed
 Backups clear:  <done date + 8 days>
 Redone after restore: <date, or not needed>
 ```
+
+30 days after "Done", delete "Asked by", "Confirmed by", "Report id", "Object key" and "Value ids" from the note. Keep "Ref", the
+dates and "Action", and delete those 12 months after "Done".
 
 ## After a database restore
 A restore brings back rows that existed when the copy was taken. The restore script replays **account deletions only**
@@ -153,11 +171,13 @@ Don't work around these as the database owner; ask the team lead.
    server-only `erase_reading(value id)`.
 2. **Remove a report that is still uploading** (`status` `uploading`): the nightly `expire-uploads` removes it; wait and check again.
 3. **Pick a value of an already purged report** by position, if it was erased or has no position. Missing: an operator list of a
-   profile's source-less values that shows nothing but ids and upload times.
+   profile's source-less values that shows nothing but ids and upload times. Use the ids in the note; without them, tell the
+   person and ask the team lead.
 4. **Replay after a restore by itself.** Missing: a removal marker like the account-deletion tombstones.
 
-When corrections with history ship (STORY-113), the history holds old and new values too. Before this guide is used after that:
-add `public.erase_change_entry` for the report or value (its AC14) as the first step of B and C, and rehearse again.
+When corrections with history ship (STORY-113), the history holds old and new values too. Add `public.erase_change_entry` for the
+report or value (its AC14) as the **last** step of B and C (the change made by B or C may itself write an entry with the old
+content; not verified), and rehearse again. This must be done before the family uses a build that records corrections.
 
 ## Rehearsal record
 
