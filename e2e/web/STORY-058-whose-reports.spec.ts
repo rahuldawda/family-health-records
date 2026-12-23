@@ -150,7 +150,9 @@ test('STORY-058 a chosen person who is no longer available: your own person, one
 test('STORY-058 no flash of the wrong person: with a stored choice the button never shows the own person first and then switches (web)', async ({ page }) => {
   await signInAs(page, 'member');
   await openSheet(page);
+  const saved = page.waitForResponse((r) => r.url().includes('/rest/v1/rpc/set_my_person_choice') && r.request().method() === 'POST');
   await pickPerson(page, X, NAMES.X);
+  expect((await saved).ok(), 'the choice is stored before the reload').toBe(true);
   const history = await recordButtonTexts(page);
   await page.reload();
   expect(await buttonText(page)).toBe(`Showing: ${NAMES.X}`);

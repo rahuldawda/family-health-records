@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- A provider under an authority that is NOT the test package's: copyIntake accepts it. -->
+    <provider android:name="dev.fhr.intake.TestProvider" android:authorities="fhr.test.files" android:exported="true" />
+    <!-- A provider under the package's own authority: copyIntake must refuse it (a confused deputy). -->
+    <provider android:name="dev.fhr.intake.TestOwnProvider" android:authorities="${applicationId}.own" android:exported="true" />
+  </application>
+</manifest>
