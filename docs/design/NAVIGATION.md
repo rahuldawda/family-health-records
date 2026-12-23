@@ -122,7 +122,7 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | TR-4 | Add a test (sheet) | both | sheet | trends |
 | VC-1 | One value (title = the test name) | both | sheet | contracts/CORRECTIONS |
 | VC-2 | Correct this value, and the reason step (steps of the VC-1 sheet; the reason step also opens from DF-3) | both | sheet | contracts/CORRECTIONS |
-| HC-1 | Changes | both | 2 (Calm, and from a report or Activity: 3) | contracts/CORRECTIONS |
+| HC-1 | Changes | both | 2 from More; 3 in Calm, from a report or from Activity | contracts/CORRECTIONS |
 | DM-1 | Doctor Mode: Latest results | both | D1 | doctor-mode |
 | DM-2 | Doctor Mode: trend (title = the test name) | both | D2 | doctor-mode |
 | DM-3 | Doctor Mode: Report page | both | D3 | doctor-mode |
@@ -186,9 +186,11 @@ L1  Home | Reports | Trends                     (tabs; Show Doctor on all)
 L2  Home -> Emergency card (EC-1/EC-2)           Reports -> Report (DF-3)        Trends -> Trend (TR-2)
     Home -> Values to check (VR-1)               Home -> Visit summary (VS-1)    Home/any -> Add a report flow (UP-2..UP-9)
     Home -> Settings (CM-5)
-L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4)
+L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4, over the chart as a full-screen sheet)
     Values to check -> Check this value (VR-2)   Settings -> How the app looks / Your privacy / Delete / Leave
 ```
+
+Trends -> More tests -> Trend is level 3. Everything opened from a trend is a sheet, the report page too, so it stays there (OD-037, `contracts/CORRECTIONS.md` section 2).
 
 Not in Calm Mode (by the stories): Family setup (people, roles, invites, leave requests), bulk import, add a person, edit emergency card,
 Activity. Changes (HC-1) and Trash are rows in Calm Settings (OD-037, STORY-081), not tabs. A person who needs them switches to Standard (Settings, How the app looks: two taps). "Leave the family",

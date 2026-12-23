@@ -1,6 +1,6 @@
 # UI contract: correct a value, move a value or a report to Trash, and see what was changed (OD-037)
 
-Owner: design-manager. Status: DRAFT 3, 23 Dec 2026, with the clinical ruling on the status after a correction, after the independent review (adf21463: 2 High, 7 Medium, 11 Low). Reviewer: someone other than the design-manager, who wrote it.
+Owner: design-manager. Status: FINAL for v1, 23 Dec 2026, accepted by the team lead after the independent review by adf21463 and its re-check (N1 to N7 are in). Sections 15 and 16 are not part of that.
 Source: `docs/OWNER_DECISIONS.md` OD-036 to OD-038. Stories (`docs/stories-corrections` f2b82942): STORY-113 (reason and record, backend), 114 (correct), 115 (delete one value), 116 (look it up), 081 (report to Trash). Database: ADR-012 (e78f0fec).
 Same ids, words and order on web and Android, in Standard and Calm, unless a row says otherwise. Ids are `data-testid` (web) and `testID` (Android). Copy keys go in `changes.json` (new) and `trash.json`.
 Reused, not redrawn: TR-3 (`S5-B7.md`), the values list of DF-3 (section 2), the picture of VR-2 (`CropPicture`, `ValueFrame`), VR-3's checks, `Sheet` and the web dialog, `RadioRow` / `RadioRows`, `Banner`, `Snackbar`, `StatusChip`, SC-1.
@@ -34,7 +34,7 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 - "Correct or delete" and "See changes" open VC-1. They are two labels of one way in; a row never has both.
 - **Spoken name, both platforms:** "Correct or delete LDL cholesterol, 142 mg/dL, 14 Jun 2026" and "See changes to LDL cholesterol, 142 mg/dL, 14 Jun 2026". In a chart with several persons the person is added.
 - **"Show as list"** is the way for anyone who can't hit a small point. Below 768 and at 200% text each row stacks: date, value and status, chips, then the button at full width. From 768 the button is in the last column.
-- **"See on report"** is in v1 for every role (team lead, 23 Dec 2026, CD-Q10): people can only notice a wrong value when they can compare it with the paper. Its look, words, spoken name and ways in are those of `S5-B7.md` and `S5-B10.md` section 4; it is the main button of TR-3 and stands above "Correct or delete". It opens DF-4. With the report in Trash or gone it is not drawn, and "Source deleted" says why.
+- **"See on report"** is in v1 for every role (team lead, 23 Dec 2026, CD-Q10): people can only notice a wrong value when they can compare it with the paper. Its look, words and ways in are those of `S5-B7.md` and `S5-B10.md` section 4; its spoken name adds the date, because in "Show as list" every row has the same test: "See on report: LDL cholesterol, 14 Jun 2026"; it is the main button of TR-3 and stands above "Correct or delete". It opens DF-4. With the report in Trash or gone it is not drawn, and "Source deleted" says why.
 - A value still waiting ("To check") keeps its own way in, "Values to check". It has no "Correct or delete".
 - `report-trash` is the outlined error style (icon `delete` and words), at least 24 dp below the control before it.
 
@@ -53,12 +53,13 @@ One question: is this value right?
 | An entry in Changes | Settings 2, Changes 3 (Calm) |
 
 - "Open full page" lays the page view over the sheet at full screen, with "Back" to the sheet. It is not a level either.
+- **"See on report" from a chart** (TR-3 or "Show as list") does the same: the page view lies over the chart as a full-screen sheet, and "Back" returns to the point or row. So Trends, "More tests", chart stays at three levels in Calm. From a report (DF-3) DF-4 is a screen at level 3, as before. Same content and ids both ways.
 - Android Back, Escape and `value-back` go one step back inside the sheet, then close it. The sheet is not closed by dragging: that would fight with moving the picture. The web's browser Back closes the sheet; nothing is saved.
 - Web: a dialog with focus kept inside; full window below 768. No address of its own. Android: it opens only over screens that are already secure; new secure screens are `changes` and `trash`.
 
 | Order | Element | Id | Words and notes |
 |---|---|---|---|
-| 1 | Back | `value-back` | Back. Closes; focus returns to the button that was pressed (from TR-3: to the point) |
+| 1 | Back | `value-back` | Back. Closes; focus returns to the button that was pressed (from TR-3: to the point; when the point is no longer in this chart, because the test was changed or the value deleted: to the chart title) |
 | 2 | Title | `value-title` | the test, "LDL cholesterol" |
 | 3 | Report line | `value-report` | Lab report, 14 Jun 2026. For Asha |
 | 4 | Picture of the row | `value-crop` | as VR-2, with "Bigger", "Smaller" and "Open full page". Never narrower or lower than VR-2's |
@@ -72,7 +73,7 @@ One question: is this value right?
 - For people who may not change it, 6 and 7 are not drawn.
 - **No picture because the report is in Trash or gone:** `value-no-picture`, "The report was deleted, so there is no picture to compare." Correcting and moving to Trash still work (STORY-114 AC11, STORY-115 AC12).
 - **Picture failed:** as VR-2 ("We could not show the picture", "Try again", "Check against your paper").
-- **Value in Trash:** `value-in-trash`, "This value is in Trash. You can restore it until 22 Jan 2027." with "Restore" in place of 6 and 7. For others: "Only Ravi or the owner can restore this."
+- **Value in Trash:** `value-in-trash`, "This value is in Trash. You can restore it until 22 Jan 2027." with "Restore" in place of 6 and 7. For others the line of section 9 item 1.
 
 ## 3. VC-2 Correct this value
 **Step 1, `correct-value`.** Takes the place of VC-1's content in the same sheet. Web from 1280: the right half; the whole page stays on the left, as VR-2.
@@ -120,7 +121,7 @@ From VC-1 it is the next step of the same sheet. From a report it is a sheet of 
 | Order | Id | Words and notes |
 |---|---|---|
 | 1 | `reason-title` | see below |
-| 2 | `reason-what` | value: "LDL cholesterol, 142 mg/dL. Lab report, 14 Jun 2026. For Asha". Report: "Lab report, 14 Jun 2026. For Asha", then "City Lab. 3 pages. 12 values", then "Added by Ravi on 20 Jun 2026". A part that is not known is left out |
+| 2 | `reason-what` | value: "LDL cholesterol, 142 mg/dL. Lab report, 14 Jun 2026. For Asha". Report: "Lab report, 14 Jun 2026. For Asha", then "City Lab. 3 pages. 12 values", then "Added by Ravi on 20 Jun 2026, 4:15 pm" (the time tells two copies of one day apart). A part that is not known is left out |
 | 3 | `reason-effect` | what goes, what stays, how to get it back (section 5). For a correction: from what to what |
 | 4 | `reason-error` | Choose a reason. |
 | 5 | `reason-option-<code>` | radio rows, 56 dp (Calm 72), one group named by the title |
@@ -148,7 +149,7 @@ Short lines, each on its own, in this order. The "Back" row depends on who is as
 | | Value | Report |
 |---|---|---|
 | Goes | It leaves the charts and lists now. | The report leaves the list now. |
-| Stays | The report and its other values stay. | "Its values stay on the charts, marked Source deleted." and "To take a value off the charts, delete it as well." with the text button `reason-see-values` "See its values" |
+| Stays | The report and its other values stay. When its report is in Trash or gone ("Source deleted"): "Its other values stay on the charts.", and nothing when there are none | "Its values stay on the charts, marked Source deleted." and "To take a value off the charts, delete it as well." with the text button `reason-see-values` "See its values" |
 | Not checked yet | none | only when the report has such values: "Values you have not checked yet are deleted for good after 30 days." |
 | Back, may restore | You can restore it from Trash for 30 days. | the same |
 | Back, may not | Only Ravi or the owner can restore it, for 30 days. | the same |
@@ -225,7 +226,7 @@ VR-2, VR-3 and VR-4 stay as built: no reason is asked (OD-038). A change made th
 ## 9. SC-1 Trash: does the existing design still fit?
 Yes, the screen, its place and its states stay (`mobile/secondary-screens.md` "SC-1 Trash: full spec", `web/slice5-6-addendum.md` "S6-B5"). Five changes:
 
-1. **Values are listed too**, in the same list, newest first. A value row, top to bottom: "LDL cholesterol, 142 mg/dL" (row title); "From Lab report, 14 Jun 2026"; "for Asha"; "Deleted by Ravi on 18 Dec 2026"; "Reason: The app read it wrong"; "Can be restored for 22 more days"; then "Restore" or "Only Ravi or the owner can restore this". Ids `trash-row-<kind>-<id>`, `trash-restore-<kind>-<id>` with kind `value` or `report`.
+1. **Values are listed too**, in the same list, newest first. A value row, top to bottom: "LDL cholesterol, 142 mg/dL" (row title); "From Lab report, 14 Jun 2026"; "for Asha"; "Deleted by Ravi on 18 Dec 2026"; "Reason: The app read it wrong"; "Can be restored for 22 more days"; then "Restore", or one line: "Only Ravi or the owner can restore this"; not known who added the report: "Only the owner can restore this"; for a Viewer: "Viewers cannot restore values" (on a report row "Viewers cannot restore reports"). Ids `trash-row-<kind>-<id>`, `trash-restore-<kind>-<id>` with kind `value` or `report`.
    - It does not say "Deleted permanently": the old number stays under Changes. Report rows keep "Deleted permanently in 22 days" (STORY-081 AC3), because the file is erased.
    - **Not listed:** rows marked "Not a test result" in "Values to check". They were never on a chart and can't be restored (ADR-012).
 2. **The reason is on every row**, under "Deleted by". Older rows without one have no such line.
@@ -283,7 +284,7 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 1. **Owner: a printed High or Low without a range, after the number was corrected.** **No High or Low is shown (section 3).** Nothing else is designed.
 2. **Owner: does restoring need a reason?** **No.** If yes, "Restore" opens the reason step with "It was deleted by mistake", "It is needed again" and "Something else". Undo right after the change never asks.
 3. **Owner: sections 15 and 16.** **Not built.**
-4. **Requirements-analyst: STORY-116** says the list for a whole person is in Standard only and is opened from Activity. Section 6 adds the row "Changes" in More and in Calm Settings, and "Restore" on an entry. **Built as section 6.**
+4. **Requirements-analyst: STORY-116** says the list for a whole person is in Standard only and is opened from Activity. Section 6 adds the row "Changes" in More and in Calm Settings, and "Restore" on an entry. **Built as section 6; the story is changed to match before its tests are written.**
 5. **Backend:** ADR-012 (e78f0fec) keeps the old mark in `before`, but still calls the rule for dropping it open. **Section 3 is the rule.**
 6. **Compliance's draft sentences** for the delete screens say "Delete this result?" and "history". The screens say "value", "Trash" and "Changes"; every fact in those sentences is kept in section 5. **Compliance confirms the words.**
 
@@ -292,11 +293,11 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 ## 15. WAITS FOR THE OWNER: delete all values of one report (STORY-118)
 **Not in v1 unless the owner says yes. Not to be built. Sketch only; the full design follows the answer.**
 Why: a report added for the wrong person, or twice, leaves its values on the charts (OD-038). One by one that is about four presses each, 80 for 20 values. A 70-year-old will not finish it, and until then another person's values are on Asha's charts.
-Shape, if yes: one outlined button "Delete all 12 values" under "Values in this report" and in `reason-values-warning`; the reason step of section 4 with the choices of "Value to Trash", saying how many values go and whose they are; Undo brings all of them back; in Trash one row per value. It is always the person's choice, never a part of deleting the report.
+Shape, if yes: one outlined button "Delete all 12 values" under "Values in this report" and in `reason-values-warning`; the reason step of section 4 with the choices of "Value to Trash", saying how many values go and whose they are; Undo brings all of them back, and is offered only to people who may restore them; in Trash one row per value. It is always the person's choice, never a part of deleting the report.
 If no: sections 4 and 5 stay as they are.
 
 ## 16. WAITS FOR THE OWNER: correct the date of a report (STORY-119)
 **Not in v1 unless the owner says yes. Not to be built. Sketch only; the full design follows the answer.**
 Why: a wrong report date puts every value of the report at the wrong place in the charts.
-Shape, if yes: "Correct the date" beside the date on DF-3, for people who may change; a sheet with "Open the report" and one date field, the line "The report and its 12 values move to this date.", then the reason step with the choices of "Correct a value"; the entry under Changes reads "Date: from 14 Jun 2012 to 14 Jun 2021".
+Shape, if yes: "Correct the date" beside the date on DF-3, for people who may change; a sheet with the person's name and the report line, "Open the report" and one date field, the line "The report and its 12 values move to this date.", then the reason step with the choices of "Correct a value"; the entry under Changes reads "Date: from 14 Jun 2012 to 14 Jun 2021".
 If no: the date stays in "Edit details" (v1.1).
