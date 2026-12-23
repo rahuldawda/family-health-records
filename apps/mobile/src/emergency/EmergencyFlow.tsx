@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { accountIdFromToken, callUrl, canEditCard, emergencyDrafts, emptyCard, sameOnCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveCardReadBack, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { accountIdFromToken, callUrl, canEditCard, emergencyDrafts, emptyCard, sameOnCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveDraftCard, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
 import { space, type } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
@@ -38,6 +38,7 @@ export function EmergencyFlow(p: Props) {
   // the signed-in account; kept when the connection drops, so an open card and form stay the same person's, and known to a screen opened offline after an edit
   const [account, setAccount] = useState<string | null>(emergencyDrafts.account);
   const stepNow = useRef(step);
+  const formScroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { stepNow.current = step; });
   const c = useColors();
   const titleCap = useTitleCap(type.headline.size, type.headline.lineHeight);
@@ -181,13 +182,20 @@ export function EmergencyFlow(p: Props) {
       if (!edit.draft && JSON.stringify(card) === JSON.stringify(emptyCard())) { emergencyDrafts.drop(draftKey); toCard(); return; }
       emergencyDrafts.update(draftKey, { status: 'saving', errors: undefined }, opened);
       emergencyDrafts.sent(draftKey);
+      // the card the draft began from, or, once it was seen to have changed, the newer one that the draft was carried over to and that was shown
+      const over = { since: edit.since, base: edit.base };
       try {
-        const r = await p.token().then((token) => saveCardReadBack(p.api.emergencyCardPort(token), pid, card)).catch(() => ({ ok: false as const, code: 'failed' as const }));
+        const r = await p.token().then((token) => saveDraftCard(p.api, token, pid, card, over)).catch(() => ({ ok: false as const, code: 'failed' as const }));
         if (r.ok) {
           emergencyDrafts.done(draftKey, opened, r.card);
           // still on a form of this card whose draft the save ended: back to the card
           const now = stepNow.current;
           if (now.k === 'edit' && now.key === draftKey && !emergencyDrafts.get(draftKey)) toCard();
+          return;
+        }
+        if (r.code === 'changed') {
+          emergencyDrafts.moved(draftKey, r.newer, opened);
+          formScroll.current?.scrollTo?.({ y: 0, animated: false }); // the notice is at the top of the form
           return;
         }
         emergencyDrafts.update(draftKey, { status: r.code === 'validation' ? 'idle' : r.code === 'unread' ? 'unsure' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }, opened);
@@ -196,10 +204,12 @@ export function EmergencyFlow(p: Props) {
       }
     };
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled">
         {/* whose card this is, always above its form (as EC-2's title) */}
         <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
-        <EditEmergencyCard key={draftKey} card={edit.from ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
+        <EditEmergencyCard key={`${draftKey}:${opened}`} card={edit.from ?? null} changed={edit.newer}
+          onSeeNew={() => { emergencyDrafts.update(draftKey, { on: false }); toCard(); }}
+          onDiscardTyped={() => { const n = edit.newer!; emergencyDrafts.drop(draftKey); emergencyDrafts.open(draftKey, n.card, n.since); }} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => emergencyDrafts.update(draftKey, { draft }, opened)} onTyping={(typing) => emergencyDrafts.update(draftKey, { typing }, opened)}
           onSave={(card) => { void save(card); }} onCancel={() => { emergencyDrafts.drop(draftKey); toCard(); }} />
       </ScrollView>
@@ -211,13 +221,14 @@ export function EmergencyFlow(p: Props) {
   const stale = !!shown && p.online && ((shown.saves ?? 0) !== saves || (!!key && emergencyDrafts.pending(key)));
   const s: Shown | null = stale ? { ...shown!, card: null, updatedAt: null, status: 'loading' } : shown;
   // a save that failed, or got no answer, after its form was left: the card says so, and "Edit card" still holds what was typed
-  const status = key ? emergencyDrafts.get(key)?.status : undefined;
+  const kept = key ? emergencyDrafts.get(key) : undefined;
+  const status = kept?.newer ? 'changed' : kept?.status;
   return (
     <EmergencyCardView
-      saveProblem={status === 'failed' || status === 'unsure' ? status : undefined}
+      saveProblem={status === 'changed' || status === 'failed' || status === 'unsure' ? status : undefined}
       name={s?.name ?? ''} age={s?.age ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
       canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall}
-      onEdit={() => { if (!key) return; emergencyDrafts.open(key, s?.card ?? null); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry, key }); }}
+      onEdit={() => { if (!key) return; emergencyDrafts.open(key, s?.card ?? null, s?.updatedAt ?? null); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry, key }); }}
       onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
     />
   );

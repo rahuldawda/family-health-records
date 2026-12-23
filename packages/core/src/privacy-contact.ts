@@ -12,3 +12,8 @@ export function privacyContact(name: string | undefined, email: string | undefin
   const n = name?.trim(); const e = email?.trim();
   return n && e ? { name: n, email: e, mailto: `mailto:${encodeAddress(e)}` } : null;
 }
+
+/** STORY-114 AC15: the contact's name alone, for a line that says whom to ask; null when none is set, so that the line names no one. */
+export function contactName(name: string | undefined): string | null {
+  return name?.trim() || null;
+}

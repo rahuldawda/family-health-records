@@ -6,6 +6,9 @@ import { space, typeCalm } from '@fhr/ui';
 import { InShellScroll, ShellScrollRef, type CalmTabName } from './CalmShell.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
+import { SummarySlot } from './home/SummarySlot.tsx';
+import { useSummary } from './summary/SummaryProvider.tsx';
+import { setHomeScroller } from './home/home-scroll.ts';
 import { AddReportFab } from './home/AddReportFab.tsx';
 import { useColors } from './kit.tsx';
 import { HostScrollContext } from './reports/hostScroll.ts';
@@ -19,9 +22,12 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   const c = useColors();
   const cap = useTitleCap(typeCalm.headline.size, typeCalm.headline.lineHeight);
   const inShell = useContext(InShellScroll);
+  // S5-B8: with the summary mounted, Calm Home's results are its two sections and states, not the interim "no results" line.
+  const summaryHere = useSummary() !== null && p.tab === 'home';
   // where the Reports list lives: this tab's own scroll area, or (large text) the shell's, in which this content starts below the tab rows
   const shellScroll = useContext(ShellScrollRef);
   const ownScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tabScroller = (s: ComponentRef<typeof ScrollView> | null) => { ownScroll.current = s; setHomeScroller(s); };
   const [contentTop, setContentTop] = useState<number | null>(null);
   const titleRef = useRef<ComponentRef<typeof Text>>(null);
   const focusTitle = () => { const h = titleRef.current ? findNodeHandle(titleRef.current) : null; if (h) setTimeout(() => AccessibilityInfo.setAccessibilityFocus(h), 100); };
@@ -35,9 +41,10 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
       {p.tab === 'home' ? <UpdateSlot look="calm" /> : null}
       {p.notices}
       <Text ref={titleRef} accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : p.tab === 'reports' ? 'reports-title' : undefined} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...cap.style, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
+      {p.personState}
+      {p.tab === 'home' ? <SummarySlot look="calm" /> : null}
       {p.tab === 'home' ? p.review : null}
       {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
-      {p.personState}
       {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={body}>{t('common.loading')}</Text> : null}
       {p.status === 'error' ? (
         <>
@@ -53,7 +60,7 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
       {p.status === 'offline' ? <Text accessibilityLiveRegion="polite" style={body}>{t('calm.tab.nothingSavedPhone')}</Text> : null}
       {p.tab === 'reports' && p.reports && p.status === 'empty' && !p.personState ? <HostScrollContext.Provider value={hostScroll}><ReportsContent {...p.reports} frame="inline" onMissingGone={focusTitle} role={p.role} addReport={<AddReportFab canAdd={p.addReport?.canAdd} unavailable={p.addReport?.unavailable} onOpen={p.addReport?.onOpen} focusKey={p.addReport?.focusKey} look="calm" />} /></HostScrollContext.Provider> : null}
       {p.status === 'empty' && !p.personState && otherOffline && !(p.tab === 'reports' && p.reports) ? <Text style={body}>{t('calm.tab.otherOffline')}</Text> : null}
-      {p.status === 'empty' && !p.personState && !otherOffline && !(p.tab === 'reports' && p.reports) ? (
+      {p.status === 'empty' && !p.personState && !otherOffline && !summaryHere && !(p.tab === 'reports' && p.reports) ? (
         <>
           {p.tab === 'home' && p.homeEmpty === false ? null : <Text style={body}>{p.tab === 'reports' ? t('calm.tab.noReports') : t('calm.tab.noResults')}</Text>}
           {p.tab === 'reports' && p.role === 'viewer' ? <Text style={[body, { color: c.onSurfaceVariant }]}>{t('calm.tab.askFamily')}</Text> : null}
@@ -65,5 +72,5 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   );
   return inShell
     ? <View onLayout={(e) => setContentTop(e.nativeEvent.layout.y)} style={{ padding: space[4], flexGrow: 1 }}>{content}</View>
-    : <ScrollView ref={ownScroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
+    : <ScrollView ref={tabScroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{content}</ScrollView>;
 }

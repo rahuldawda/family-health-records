@@ -93,22 +93,24 @@ export function rowToCard(row: Partial<EmergencyCardRow> | null | undefined): Em
  */
 export interface EmergencyCardPort {
   get(profileId: string): Promise<{ data: EmergencyCardRow | null; error: { code?: string } | null }>;
-  upsert(profileId: string, row: EmergencyCardRow): Promise<{ error: { code?: string } | null } | undefined>;
+  /** `since`, the `updated_at` of the card the form started from (null: there was none): nothing is written over a card changed since, and the error code is `changed`. Left out: no such check. */
+  upsert(profileId: string, row: EmergencyCardRow, since?: string | null): Promise<{ error: { code?: string } | null } | undefined>;
 }
 export type SaveResult =
   | { ok: true; card: EmergencyCardInput }
   | { ok: false; code: 'validation'; errors: EmergencyCardErrors }
-  | { ok: false; code: 'offline' | 'not_allowed' | 'failed' };
+  | { ok: false; code: 'offline' | 'not_allowed' | 'failed' | 'changed' };
 
 /** One upsert, none when the card is invalid; the input is never changed; a failure answer carries a code and nothing of the card. */
-export async function saveEmergencyCard(port: EmergencyCardPort, profileId: string, input: unknown, o: { now?: Date } = {}): Promise<SaveResult> {
+export async function saveEmergencyCard(port: EmergencyCardPort, profileId: string, input: unknown, o: { now?: Date; since?: string | null } = {}): Promise<SaveResult> {
   const v = validateEmergencyCard(input);
   if (!v.ok) return { ok: false, code: 'validation', errors: v.errors };
   let answer: { error: { code?: string } | null } | undefined;
-  try { answer = await port.upsert(profileId, cardToRow(v.value, { now: o.now ?? new Date() })); }
+  const row = cardToRow(v.value, { now: o.now ?? new Date() });
+  try { answer = await (o.since === undefined ? port.upsert(profileId, row) : port.upsert(profileId, row, o.since)); }
   catch (e) { return { ok: false, code: e instanceof TypeError ? 'offline' : 'failed' }; }
   if (!answer) return { ok: false, code: 'failed' };
-  if (answer.error) return { ok: false, code: answer.error.code === '42501' ? 'not_allowed' : 'failed' };
+  if (answer.error) return { ok: false, code: answer.error.code === '42501' ? 'not_allowed' : answer.error.code === 'changed' ? 'changed' : 'failed' };
   return { ok: true, card: v.value };
 }
 

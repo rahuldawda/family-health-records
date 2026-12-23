@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
-  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
+  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
@@ -44,6 +44,9 @@ import { ReportHost } from './reports/ReportHost.tsx';
 import { stopDownloads } from './reports/save-report.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { SettingsScreen } from './SettingsScreen.tsx';
+import { SummaryProvider } from './summary/SummaryProvider.tsx';
+import { summaryReader } from './summary/summary-read.ts';
+import { resetTrendHop } from './summary/trend-entry.ts';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import type { DataRow } from './YourData.tsx';
 import { OwnerExit } from './OwnerExit.tsx';
@@ -51,6 +54,8 @@ import { OwnerExit } from './OwnerExit.tsx';
 export interface Services {
   backend: Backend;
   family: FamilyApi;
+  /** S5-B8 (STORY-028): the Home summary's read. Without it Home draws no summary. */
+  summary?: SummaryApi;
   /** STORY-087: the reads, signed links and file download of the data export. */
   exportSource: (scope: 'mine' | 'family') => ReturnType<typeof createExportSource>;
   manager: SessionManager;
@@ -144,8 +149,10 @@ export function App({ s }: { s: Services }) {
   const [uploading, setUploading] = useState(false);
   async function showAgreeAgain(c: AgreeAgainResult) {
     if (c.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
+    const check = agreeCheck.current;
     const tk = await s.manager.getAccessToken();
     const fam = tk ? await s.family.loadFamilyRows(tk).catch(() => null) : null;
+    if (agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
     setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
   }
   // After a failed check: again when the page comes back to the front or the connection returns (at most once a minute, core).
@@ -198,7 +205,7 @@ export function App({ s }: { s: Services }) {
     if (r && r.ok && r.status === 'saved') { setGate({ k: 'ok' }); return; }
     if (r && r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in in the browser first, then draw the refusal (nothing typed is kept).
-      await s.manager.signOut(); clearKnownNames();
+      await s.manager.signOut(); clearKnownNames(); resetTrendHop();
       setGate({ k: 'under_18' }); setAuth('out'); setInvite(clearInvite);
       return;
     }
@@ -257,6 +264,10 @@ export function App({ s }: { s: Services }) {
   }, [online, gate.k, choiceState.status, choice]);
   const settingsRole = useFamilyRole(s.family, getToken, look.mode === 'calm' && route === 'settings');
 
+  // The Home summary (S5-B8): the read of the person Home shows. Without the service, Home has no summary.
+  const summaryRead = useMemo<SummaryRead | null>(() => (s.summary ? summaryReader(s.summary, s.manager, getToken) : null), [s, getToken]);
+  const withSummary = (node: ReactNode) => (summaryRead ? <SummaryProvider choice={choice} read={summaryRead} family={s.family} getToken={getToken} online={online}>{node}</SummaryProvider> : node);
+
   const authPort: AuthPort = useMemo(() => ({
     async signInWithIdToken(i) {
       const r = await s.backend.signInWithIdToken({ token: i.token, nonce: i.nonce });
@@ -280,7 +291,7 @@ export function App({ s }: { s: Services }) {
     setJoinBusy(true); setJoinError(null);
     const r = await joinWithInvite({
       token, consent, google, auth: authPort,
-      ...webJoinPorts({ backend: s.backend, manager: s.manager, forgetNames: clearKnownNames }),
+      ...webJoinPorts({ backend: s.backend, manager: s.manager, forgetNames: () => { clearKnownNames(); resetTrendHop(); } }),
     });
     setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
@@ -375,9 +386,9 @@ export function App({ s }: { s: Services }) {
     // No answer: nothing is claimed about what was saved.
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
-  const signOut = async () => { stopDownloads(); await s.manager.signOut(); clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
+  const signOut = async () => { stopDownloads(); await s.manager.signOut(); clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
-  function deletedHere(r: DeleteResult) { clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }
+  function deletedHere(r: DeleteResult) { clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }
 
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;
@@ -499,7 +510,7 @@ export function App({ s }: { s: Services }) {
     return look.mode === 'calm' ? screen : <AppNav route={route} online={online}>{screen}</AppNav>;
   }
   if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav route={route} online={online}><ReportsTab api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
-  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm" onBusy={setUploading}>{(entry) => <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />}</UploadHost>;
+  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm" onBusy={setUploading}>{(entry) => withSummary(<CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
   // Calm: the Family pages have no Standard frame. "Leave the family" is in Settings (CM-5), so its Back and Cancel return there.
   if (look.mode === 'calm' && route.startsWith('family')) return <div className="family-calm"><FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} fromDelete={route !== 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} /></div>;
   if (route === 'review') {
@@ -520,7 +531,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav route={route} online={online}><HomeScreen choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} footer={<DisclaimerFooter />} /></AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav route={route} online={online}>{withSummary(<HomeScreen choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} footer={<DisclaimerFooter />} />)}</AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

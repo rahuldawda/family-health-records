@@ -69,7 +69,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
         tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
         loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
       >
-        <Suspense fallback={null}><TrendsPage look="calm" choice={p.choice} token={getToken} addReport={p.addReport} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
+        <Suspense fallback={null}><TrendsPage look="calm" onLeave={() => p.onTab('home')} choice={p.choice} token={getToken} addReport={p.addReport} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
       </CalmShell>
     );
   }

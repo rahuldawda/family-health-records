@@ -1,0 +1,11 @@
+{
+  "note": "STORY-028 edge: the card's accessible name says units in words ('142 milligrams per decilitre'). English only, like the catalogue; a unit that is not listed is read as written. Keys are the unit parts, case as printed.",
+  "per": "per",
+  "numerator": {
+    "mg": "milligrams", "g": "grams", "ng": "nanograms", "pg": "picograms", "ug": "micrograms", "\u00b5g": "micrograms", "\u03bcg": "micrograms", "mcg": "micrograms",
+    "mmol": "millimoles", "umol": "micromoles", "\u00b5mol": "micromoles", "nmol": "nanomoles", "pmol": "picomoles", "mol": "moles",
+    "U": "units", "u": "units", "IU": "international units", "mIU": "milli international units", "uIU": "micro international units", "\u00b5IU": "micro international units", "\u03bcIU": "micro international units",
+    "mU": "milli units", "uU": "micro units", "mEq": "milliequivalents", "meq": "milliequivalents", "ukat": "microkatals", "%": "percent", "percent": "percent", "fL": "femtolitres", "fl": "femtolitres", "pg-cell": "picograms"
+  },
+  "denominator": { "dL": "decilitre", "L": "litre", "l": "litre", "mL": "millilitre", "ml": "millilitre", "uL": "microlitre", "\u00b5L": "microlitre", "h": "hour", "hr": "hour", "mol": "mole" }
+}
