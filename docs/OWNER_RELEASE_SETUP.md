@@ -1,0 +1,135 @@
+# Owner set-up for the first release
+
+For the owner, on Windows. Written 23 Dec 2026 by devops-release. Do the groups in this order; each website once.
+Background: docs/OWNER_SETUP.md, docs/PROD_SETUP.md. Where those differ from this file, follow this file.
+
+**Never send in chat, email, an issue or a screenshot:** any password, key, token, connection string, client secret,
+keystore or `.age` file, or the invite link. Safe to tell the team lead: bucket names, regions, the web address, the
+package id, names of settings, error messages (look for a key inside them first). Keep every value in your password manager.
+
+**Money.** R2 and B2 may ask for a payment card (not verified for either; you have allowed a card if billing alerts are on).
+R2 is pay-as-you-go: above the free 10 GB-month, 1 million writes or lists and 10 million reads a month, it charges
+(Cloudflare docs repository, `r2/pricing.mdx`, commit 2d434ec, read 23 Dec 2026). Set billing alerts. If a screen shows a
+price to pay now or a paid plan, stop and ask. B2's free amount and card rule could not be read: check them on screen.
+
+| Group | Where | Today? |
+| --- | --- | --- |
+| 1 Cloudflare | web address, file storage, deploy token | Yes |
+| 2 Backblaze | second storage, backup keys | Yes |
+| 3 Google Cloud | sign-in | Web client yes; Android client waits for the **package id** (OD-022) |
+| 4 Supabase | function secrets, sign-in settings | Yes |
+| 5 Your PC | backup key, Android signing key | Yes; keep both offline |
+| 6 GitHub | lock, variables, secrets | Yes, except the two privacy contact secrets (**which address?**) |
+| 7 Later | Android registration, consent texts, first sign-in | Waits (see the group) |
+
+Already working, do not redo: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`,
+`SUPABASE_DB_PASSWORD`, `JOB_SECRET` (both places), and the eight required checks on `main` (run history, 23 Dec 2026).
+
+Before you start: install PowerShell 7.3 or later (`$PSVersionTable.PSVersion` shows it), Node 26, git and `gh`, and clone
+the repository. Run the commands below in PowerShell 7, in the repository folder.
+
+## 1. Cloudflare (dash.cloudflare.com)
+1. Create the web app project (not the dashboard upload: it cannot set the production branch). Run `npx wrangler@4.176.2 login`,
+   then `npx wrangler@4.176.2 pages project create fhr-web --production-branch main`.
+   Note the address it prints (`https://fhr-web.pages.dev`, or with extra letters). That exact text, no trailing slash, is **WEB_ORIGIN** below.
+2. Note your **Account ID** (R2 object storage, Overview, Account Details).
+3. R2 object storage, **Create bucket** `fhr-documents`. Location: choose **Western Europe** (a hint, not a guarantee).
+   Do **not** choose "Specify jurisdiction": the app cannot reach such a bucket. Leave public access off.
+4. R2 Overview, API Tokens, **Manage**, create a token: **Object Read & Write**, only `fhr-documents`. Save the
+   **Access Key ID** and **Secret Access Key** (shown once): `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+5. The bucket, Settings, **CORS Policy**, Add, JSON tab, paste with your address, Save:
+   `[{"AllowedOrigins":["WEB_ORIGIN"],"AllowedMethods":["GET","PUT"],"AllowedHeaders":["content-type"],"MaxAgeSeconds":3600}]`
+6. Profile, Settings, API tokens, **Create token**, start from scratch, account policy **Cloudflare Pages: Edit**, this account
+   only. Save it for `CLOUDFLARE_API_TOKEN`.
+
+## 2. Backblaze (backblaze.com)
+1. When creating the account choose a **European** region (it cannot be changed later). Create two **Private** buckets with default
+   encryption on: `documents-overflow` and `db-backups`. Copy the endpoint shown on a bucket: `s3.<region>.backblazeb2.com`.
+   **B2_S3_ENDPOINT** is that with `https://` in front; **B2_REGION** is the middle part. A region starting `us-` is wrong: stop.
+2. Application Keys, add a key: only `documents-overflow`, Read and Write. Save as `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY`.
+3. Download the Windows B2 command-line tool from github.com/Backblaze/B2_Command_Line_Tool/releases, name it `b2.exe`, then
+   `.\b2.exe account authorize` (it asks for your master key id and key, made on the Application Keys page).
+4. Make three narrow keys. Each prints the key id then the key, once:
+   - `.\b2.exe key create --bucket db-backups fhr-backup listFiles,writeFiles` : `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY`
+   - `.\b2.exe key create --bucket documents-overflow --bucket db-backups fhr-usage listFiles` : `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY`
+   - `.\b2.exe key create --bucket db-backups --name-prefix tombstones/ fhr-tombstones writeFiles` : `B2_TOMBSTONE_KEY_ID`, `B2_TOMBSTONE_APPLICATION_KEY`
+5. Deletion rules (backups gone after 7 days, deletion markers after 31). Paste as one line:
+   `.\b2.exe bucket update --lifecycle-rule '{"daysFromUploadingToHiding":5,"daysFromHidingToDeleting":1,"fileNamePrefix":"db-"}' --lifecycle-rule '{"daysFromUploadingToHiding":30,"daysFromHidingToDeleting":1,"fileNamePrefix":"tombstones/"}' db-backups`
+   Do not use one rule with an empty prefix: it would delete the markers after 6 days.
+6. Web uploads rule, one line with your address:
+   `.\b2.exe bucket update --cors-rules '[{"corsRuleName":"web","allowedOrigins":["WEB_ORIGIN"],"allowedOperations":["s3_put","s3_get"],"allowedHeaders":["content-type"],"maxAgeSeconds":3600}]' documents-overflow`
+   (`s3_put`, `s3_get` are not verified. If refused, send the team lead the error.)
+7. `.\b2.exe account clear`. Each command in 4 to 6 must end without an error.
+
+## 3. Google Cloud (console.cloud.google.com)
+1. New project. Google Auth Platform: External, the app name, no logo, scopes `openid`, `email`, `profile`. Keep it in
+   **Testing** and add every family member's Google address under test users.
+2. Clients, Create client, **Web application**. Authorised redirect URIs, add both: `WEB_ORIGIN/` (**with** the trailing slash)
+   and `https://<project-ref>.supabase.co/auth/v1/callback`. Save the client ID (`GOOGLE_WEB_CLIENT_ID`) and client secret.
+
+## 4. Supabase (supabase.com, your project)
+1. Edge Functions, Secrets (menu names here are not verified). Add each name exactly:
+   - `WEB_ORIGIN` (no trailing slash), `GOOGLE_WEB_CLIENT_ID`
+   - `RATE_LIMIT_HMAC_KEY`: a new random password of 64 characters
+   - `R2_ACCOUNT_ID` (the Account ID), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` = `fhr-documents`
+   - `B2_DOCS_KEY_ID`, `B2_DOCS_APPLICATION_KEY`, `B2_DOCS_BUCKET` = `documents-overflow`, `B2_S3_ENDPOINT`, `B2_REGION`
+   - `R2_ROUTING_THRESHOLD_BYTES` = `9000000000`
+   - `B2_TOMBSTONE_BUCKET` = `db-backups`, `B2_TOMBSTONE_KEY_ID`, `B2_TOMBSTONE_APPLICATION_KEY`
+2. Authentication, Providers, Google: on, paste the client ID and secret. Turn **off**: Email, Phone, Anonymous, "Skip nonce
+   checks", "Allow users without an email", manual linking. Keep sign-ups **on**.
+3. Authentication, Hooks: **Before User Created** on, Postgres function `public.hook_before_user_created`.
+   Take a screenshot of 2 and 3 with no keys visible (release gate G26).
+4. Copy for group 6: Connect, **Session pooler** string, with your database password in place of `[YOUR-PASSWORD]`
+   (write `@ : / ? # %` in a password as `%40 %3A %2F %3F %23 %25`).
+
+## 5. Your PC (outside the repository folder)
+1. Backup key: install `age` (github.com/FiloSottile/age/releases, 1.4.0 or later). `age-keygen -o fhr-backup-key.txt`, then
+   `age -p -o fhr-backup-key.txt.age fhr-backup-key.txt`, delete the plain file, keep two offline copies. The `age1...` line it
+   printed is `BACKUP_AGE_RECIPIENTS`.
+2. Signing key: install a JDK 17, then
+   `keytool -genkeypair -v -keystore fhr-release.jks -alias fhr -keyalg RSA -keysize 4096 -validity 10000`.
+   Two offline copies and the password in your password manager. **Lose it and every phone must reinstall.** If it asked for only
+   one password, use it for both password secrets below.
+
+## 6. GitHub (the repository, Settings)
+1. **Do this first. Deploys currently run without your approval.** Environments, `production`: Required reviewers = you; Deployment
+   branches = Selected, `main` only; untick "Allow administrators to bypass"; Save. Also check `ops` is limited to `main`.
+2. Set `$R = "rahuldawda/family-health-records"`. Variables, one command each (`gh variable set NAME --repo $R`, then paste):
+   `WEB_ORIGIN`, `GOOGLE_WEB_CLIENT_ID`, `PAGES_PROJECT_NAME` (`fhr-web`), `CLOUDFLARE_ACCOUNT_ID`, `B2_S3_ENDPOINT` (with `https://`),
+   `B2_REGION`, `B2_BACKUP_BUCKET` (`db-backups`), `BACKUP_AGE_RECIPIENTS`, and `VITE_STORAGE_ORIGINS`, which is two addresses with one
+   space: `https://<account id>.r2.cloudflarestorage.com https://s3.<region>.backblazeb2.com`
+3. Secrets (`gh secret set NAME --env ops --repo $R`): `SUPABASE_DB_POOLER_URL`, `B2_BACKUP_KEY_ID`, `B2_BACKUP_APPLICATION_KEY`,
+   `B2_USAGE_KEY_ID`, `B2_USAGE_APPLICATION_KEY`.
+4. Secrets with `--env production`: `CLOUDFLARE_API_TOKEN`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`fhr`), `ANDROID_KEY_PASSWORD`, and
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "<folder>\fhr-release.jks"))) | gh secret set ANDROID_KEYSTORE_BASE64 --env production --repo $R`
+5. **Waits for your answer:** `gh secret set PRIVACY_CONTACT_NAME --repo $R` and the same for `PRIVACY_CONTACT_EMAIL` (no `--env`).
+   Both are visible to anyone who opens the web app or the APK.
+6. Do **not** set yet: variables `R2_ACCOUNT_ID`, `R2_BUCKET`, `B2_DOCS_BUCKET`, `R2_PUBLIC_BASE_URL`; secrets `R2_USAGE_ACCESS_KEY_ID`,
+   `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the daily usage check stays off. Release gate G19 asks
+   for its report: releasing without it needs your written waiver in docs/OWNER_DECISIONS.md. Until then, look at storage sizes on the two sites.
+7. Check: `gh variable list --repo $R`, `gh secret list --repo $R`, and the same with `--env ops` and `--env production` show the names.
+
+Optional, no release gate asks for it: the **watchdog**, which opens an issue when a nightly job stops. Add Supabase secret
+`WATCHDOG_SECRET` (random, 40 characters). Run `npx wrangler@4.176.2 deploy --config ops/watchdog/wrangler.toml --keep-vars`, then
+`npx wrangler@4.176.2 secret put NAME --config ops/watchdog/wrangler.toml` for `WATCHDOG_SECRET` and `GITHUB_WATCHDOG_TOKEN` (GitHub
+fine-grained token: this repository, Issues and Actions read and write). In the Worker's settings add variables `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY`, `GITHUB_REPO` (`rahuldawda/family-health-records`).
+
+## 7. Later, when the team lead says
+1. After you choose the package id: Google, Clients, create an **Android** client (package id, plus the certificate fingerprint from
+   `keytool -list -v -keystore fhr-release.jks -alias fhr`; use the SHA-1 if the form asks for SHA-1, not verified). Add its ID after
+   the web ID in Supabase's Google "Client IDs", with a comma.
+2. Android Developer Console (android.google.com/developerconsole/developers, optional for India today): free limited account, up to 50
+   devices; needs 2-Step Verification and a payments profile. Packages: package id and the **SHA-256** fingerprint, then the console asks
+   for a signed APK (developer.android.com/developer-verification, read 23 Dec 2026).
+3. After the consent texts are final, signed off and merged: publish them, then create the first owner (docs/PROD_SETUP.md step 13).
+
+## How we test it together
+Start each from GitHub, Actions, the workflow, **Run workflow** on `main`. A grey "skipped" means a setting is missing: it is not a pass.
+1. `keep-alive`: green, log says `ok`.
+2. `deploy-backend`: it now **waits for your approval**; approve; green, `ok`. That proves the lock.
+3. `backup`: green, `ok`, and `db-backups` holds `db-<today>.dump.age`. (The team lead must first fix this workflow.)
+4. `deploy-web`, target `preview` (needs group 6 step 5): approve; summary says "Deployed". Then `production` (needs final texts);
+   open your address: the sign-in page loads.
+5. After group 7 step 3: sign in, upload a made-up PDF, open it. "Blocked by CORS" in the browser console means a rule in 1 or 2 is wrong.
+6. `restore-test`: expected to fail until the team lead fixes it. `release` (the APK): only after groups 7 and the package id change.
