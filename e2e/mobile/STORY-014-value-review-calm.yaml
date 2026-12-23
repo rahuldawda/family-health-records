@@ -28,6 +28,10 @@ tags:
     visible:
       id: review-start
     timeout: 30000
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-size
 - assertVisible:
     id: review-size
     text: "${SIZE_LINE}"
@@ -44,17 +48,40 @@ tags:
 - assertVisible:
     id: review-read-name
     text: "LDL cholesterol"
+- assertNotVisible:
+    id: review-yes
+- scrollUntilVisible:
+    element:
+      id: review-read-unverified
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-read-unverified
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-yes
     text: "Yes, it matches"
+- scrollUntilVisible:
+    element:
+      id: review-no
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-no
     text: "No, change it"
 # in Calm the second choices are under More, in words
 - assertNotVisible:
     id: review-not-result
+- scrollUntilVisible:
+    element:
+      id: review-more
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: review-more
 - extendedWaitUntil:
@@ -76,6 +103,10 @@ tags:
     timeout: 30000
 - tapOn:
     id: review-check-back
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-skipped
 - extendedWaitUntil:
     visible:
       id: review-skipped
@@ -83,6 +114,10 @@ tags:
 - assertVisible:
     id: review-skipped
     text: ".*1 skipped.*"
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-size
 - assertVisible:
     id: review-size
     text: "${SIZE_LINE}"

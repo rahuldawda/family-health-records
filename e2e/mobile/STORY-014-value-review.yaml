@@ -44,21 +44,41 @@ tags:
     notVisible:
       id: review-loading
     timeout: 30000
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-size
 - assertVisible:
     id: review-size
     text: "${SIZE_LINE}"
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-report-${DOC_A_ID}
 - assertVisible:
     id: review-report-${DOC_A_ID}
     text: ".*${A_CHECKED_LINE}.*"
 # the seed has one value a person already confirmed in report A, so VR-1 already says how many are checked and offers "Carry on checking"
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-progress
 - assertVisible:
     id: review-progress
     text: "${PROGRESS_LINE}"
 - assertVisible:
     id: review-start
     text: "${START_WORDS}"
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-unreadable
 - assertVisible:
     id: review-unreadable
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: disclaimer-footer
 - assertVisible:
     id: disclaimer-footer
 # VR-2: what was read beside the picture of the row (STORY-014 AC-1)
@@ -77,33 +97,78 @@ tags:
 - assertVisible:
     id: review-read-name
     text: "LDL cholesterol"
+- scrollUntilVisible:
+    element:
+      id: review-read-value
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-read-value
     text: "142"
+- scrollUntilVisible:
+    element:
+      id: review-read-unit
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-read-unit
     text: "mg/dL"
+- scrollUntilVisible:
+    element:
+      id: review-read-range
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-read-range
     text: "Report range 150 to 199 mg/dL"
+- scrollUntilVisible:
+    element:
+      id: review-read-unverified
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-read-unverified
 - assertNotVisible:
     id: review-ai
 - assertNotVisible:
     id: review-open-page
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-yes
     text: "Yes, it matches"
+- scrollUntilVisible:
+    element:
+      id: review-no
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-no
     text: "No, change it"
+- scrollUntilVisible:
+    element:
+      id: review-more
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-more
     text: "More"
 # the hold: Yes shows the snackbar with Undo and sends nothing; Undo brings the same value back with its earlier progress
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-check-progress
 - copyTextFrom:
     id: review-check-progress
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: review-yes
 - extendedWaitUntil:
@@ -115,6 +180,8 @@ tags:
     text: ".*Marked as matching.*"
 - assertVisible:
     id: review-undo
+- assertVisible:
+    id: review-read-name
 - assertNotVisible:
     id: review-read-name
     text: "LDL cholesterol"
@@ -131,6 +198,12 @@ tags:
 - assertNotVisible:
     id: review-snackbar
 # leaving sends the held answer once: Yes, Back, then the app is killed and reopened: the value is checked (the server has it)
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: review-yes
 - extendedWaitUntil:
@@ -139,6 +212,10 @@ tags:
     timeout: 15000
 - tapOn:
     id: review-check-back
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-progress
 - extendedWaitUntil:
     visible:
       id: review-progress
@@ -181,6 +258,12 @@ tags:
     timeout: 60000
 - copyTextFrom:
     id: review-read-name
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: review-yes
 - extendedWaitUntil:
@@ -220,17 +303,35 @@ tags:
     id: review-read-name
     text: "${maestro.copiedText}"
 # VR-3: "No, change it": no range fields, the units of the dictionary, a typed value saved at once, "Value changed." with no Undo
+- scrollUntilVisible:
+    element:
+      id: review-no
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: review-no
 - extendedWaitUntil:
     visible:
       id: review-change
     timeout: 15000
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-title
 - assertVisible:
     id: review-change-title
     text: "Change this value"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-test
 - assertVisible:
     id: review-change-test
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-hint
 - assertVisible:
     id: review-change-hint
     text: "Type what is printed on your paper."
@@ -238,23 +339,47 @@ tags:
     id: review-change-low
 - assertNotVisible:
     id: review-change-high
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-unit-mg/dL
 - assertVisible:
     id: review-change-unit-mg/dL
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-unit-mmol/L
 - assertVisible:
     id: review-change-unit-mmol/L
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-value
 - tapOn:
     id: review-change-value
 - eraseText: 20
 - inputText: "abc"
 - tapOn:
     id: review-change-save
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-value-error
 - assertVisible:
     id: review-change-value-error
     text: "Enter a number"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-value
 - tapOn:
     id: review-change-value
 - eraseText: 20
 - inputText: "182"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: review-change-unit-mg/dL
 - tapOn:
     id: review-change-unit-mg/dL
 - tapOn:
@@ -271,6 +396,16 @@ tags:
 # VR-4: the row whose test could not be read is typed in (the test is chosen from a list, the unit follows it)
 - tapOn:
     id: review-check-back
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-unreadable
+- scrollUntilVisible:
+    element:
+      id: review-unreadable
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - extendedWaitUntil:
     visible:
       id: review-unreadable
@@ -281,6 +416,11 @@ tags:
     visible:
       id: unreadable-title
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: unreadable-line
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: unreadable-line
     text: "We could not read this row. You can type it in."
@@ -288,14 +428,32 @@ tags:
     id: unreadable-low
 - assertNotVisible:
     id: unreadable-high
+- scrollUntilVisible:
+    element:
+      id: unreadable-test
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: unreadable-test
 - inputText: "HbA1c"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: unreadable-test-option-HBA1C
 - tapOn:
     id: unreadable-test-option-HBA1C
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: unreadable-value
 - tapOn:
     id: unreadable-value
 - inputText: "6.2"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: unreadable-save
 - tapOn:
     id: unreadable-save
 - extendedWaitUntil:

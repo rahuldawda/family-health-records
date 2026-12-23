@@ -45,6 +45,12 @@ tags:
 - assertNotVisible:
     id: review-ai
 # the last value of the newest report: VR-5, with the count and the next report; the answer is still held
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: review-yes
 - extendedWaitUntil:
@@ -57,12 +63,26 @@ tags:
 - assertVisible:
     id: review-rest-count
     text: "1 of 2 values checked."
+- scrollUntilVisible:
+    element:
+      id: review-rest-next
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-rest-next
     text: "Next: .*1 values?\\."
+- scrollUntilVisible:
+    element:
+      id: review-rest-stop
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-rest-stop
     text: "Stop for now"
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-rest-carry-on
 - tapOn:
     id: review-rest-carry-on
 - extendedWaitUntil:
@@ -74,13 +94,32 @@ tags:
       id: review-crop-loading
     timeout: 60000
 # the AI value: the chip says so in words (and the icon), above the block, and the value is still to be checked like any other
+- scrollUntilVisible:
+    element:
+      id: review-ai
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-ai
     text: ".*Suggested by on-device AI - please check"
+- scrollUntilVisible:
+    element:
+      id: review-read-unverified
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-read-unverified
+- runFlow:
+    file: subflows/find-on-screen.yaml
+    env:
+      ID: review-read-name
 - assertVisible:
     id: review-read-name
+- scrollUntilVisible:
+    element:
+      id: review-yes
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: review-yes
 # "Stop for now" from VR-5 returns to VR-1, which says "Carry on checking" (the first report's answer was sent by leaving)
