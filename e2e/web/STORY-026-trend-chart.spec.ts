@@ -108,7 +108,8 @@ test('STORY-026 AC-8 "Show as list": the table has the same sentences, the colum
   await toggle.click();
   const table = T(page, 'trend-table-1');
   await expect(table).toBeVisible();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).not.toHaveAttribute('aria-pressed');
+  await expect(toggle).toHaveText('Show chart');
   await expect(chart(page)).toHaveCount(0);
   expect(await hasFocus(page, 'trend-table-1'), 'focus moves to the table').toBe(true);
   const head = (await table.locator('th').allInnerTexts()).map(words);
