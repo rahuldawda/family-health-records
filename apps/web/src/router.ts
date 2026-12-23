@@ -28,15 +28,58 @@ export const reportPageOf = (pathname: string): { documentId: string; pageNo: nu
 export const routeOf = (pathname: string): RouteName => (REVIEW_VALUE.test(pathname) ? 'review' : REPORT.test(pathname) ? 'report' : REPORT_PAGE.test(pathname) ? 'reportPage' : PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
 
 const EVENT = 'fhr:navigate';
+const PLACE = 'fhrPlace';
 let pushed = false;
 /** True once the person has moved inside the app, so a Back button on a public page has somewhere to go. */
 export const hasInAppHistory = (): boolean => pushed;
 export function navigate(path: string, replace = false): void {
   const from = globalThis.location?.pathname;
-  if (replace) history.replaceState(null, '', path); else { history.pushState(null, '', path); pushed = true; }
-  // A new screen opens at its top. Scrolling after the push leaves the old entry's place for the browser to restore on Back; Back itself does not come through here.
+  if (replace) history.replaceState(null, '', path);
+  else {
+    // the place on the screen that is left, for `keepPlaceOnBack`; the entry's own state (Trends keeps a step there) stays
+    if (typeof globalThis.window?.scrollY === 'number') history.replaceState({ ...(history.state as object | null), [PLACE]: window.scrollY }, '');
+    history.pushState(null, '', path); pushed = true;
+  }
+  // A new screen opens at its top. Back itself does not come through here.
   if (!replace && globalThis.location?.pathname !== from) window.scrollTo?.(0, 0);
   window.dispatchEvent(new Event(EVENT));
+}
+
+/** Reads end after 10 s (core's api-fetch), so a page that is still too short then stays where it is. */
+const PLACE_WAIT_MS = 12_000;
+/** A page can be drawn from memory first, shrink to "Loading..." and grow again: the place is watched this long after it was reached. */
+const PLACE_SETTLE_MS = 1_000;
+
+/**
+ * Back returns to the place the person left. The browser does this itself only when the page is tall enough at once; a screen that loads first is short, and the browser would stop near its top.
+ * So the place is set when the page has grown to it. It never works against the person: any touch, key or wheel ends it, and a page that is tall enough is moved once.
+ */
+export function keepPlaceOnBack(): () => void {
+  const TOUCHED = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  let stop = () => {};
+  const back = () => {
+    stop();
+    const { [PLACE]: y, ...rest } = (history.state ?? {}) as Record<string, unknown>;
+    if (typeof y !== 'number') return;
+    // Used once: from here the person's newer place counts, also when they leave this screen in a way that keeps none (a step inside Trends, Back, Forward).
+    history.replaceState(rest, '');
+    if (history.scrollRestoration === 'manual') return;
+    const path = location.pathname;
+    const began = Date.now();
+    let short = true; let reached = 0; let frame = 0;
+    stop = () => { cancelAnimationFrame(frame); for (const e of TOUCHED) window.removeEventListener(e, stop, true); };
+    const step = () => {
+      const now = Date.now();
+      if (location.pathname !== path || now - began > PLACE_WAIT_MS || (!short && now - reached > PLACE_SETTLE_MS)) { stop(); return; }
+      if (document.documentElement.scrollHeight - window.innerHeight < y - 1) short = true; // 1: a zoomed page has parts of a pixel
+      else if (short) { short = false; reached = now; window.scrollTo(0, y); }
+      frame = requestAnimationFrame(step);
+    };
+    for (const e of TOUCHED) window.addEventListener(e, stop, { capture: true, passive: true });
+    frame = requestAnimationFrame(step);
+  };
+  window.addEventListener('popstate', back);
+  return () => { stop(); window.removeEventListener('popstate', back); };
 }
 
 export function useRoute(): RouteName {
