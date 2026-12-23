@@ -206,7 +206,7 @@ for (const look of ['standard', 'calm'] as const) {
       if (look === 'calm') {
         expect(await fontSize(page.getByRole('heading', { level: 1 }))).toBe('36px');
         expect(await height(page.getByTestId('transfer-cta'))).toBeGreaterThanOrEqual(64);
-        expect(await height(page.locator('[data-testid^="transfer-option-"]').first().locator('xpath=ancestor-or-self::label[1]'))).toBeGreaterThanOrEqual(80);
+        expect(await height(page.locator('[data-testid^="transfer-option-"]').first())).toBeGreaterThanOrEqual(80);
       }
       // Back without a transfer: the same screen, focus on the row that was pressed, nothing changed.
       await page.getByRole('button', { name: 'Back' }).click();
@@ -296,8 +296,9 @@ test('STORY-110 AC16 a child not approved yet can only be declined; an adult can
   await expect(page.getByTestId('held-withdraw')).toHaveCount(0);
   await page.getByTestId('held-decline').click();
   await page.getByTestId('approval-confirm-yes').click();
+  await expect.poll(() => count(`select count(*) from public.profiles where id = '${waiting}'`)).toBe(0);
+  await expect(page.getByTestId(`held-row-${nani}`)).toBeVisible();
   await expect(page.getByTestId(`held-row-${waiting}`)).toHaveCount(0);
-  expect(await count(`select count(*) from public.profiles where id = '${waiting}'`)).toBe(0);
 
   await page.getByTestId(`held-row-${nani}`).click();
   await expect(page.getByTestId('held-invite')).toHaveText('Invite Nani Kept to join');
