@@ -1,11 +1,11 @@
 # STORY-088 AC13 and AC14 on Android: from the refused deletion, "Transfer ownership" opens "Transfer ownership" (FS-10) with the choice of a person, not the Family list.
-# UNRUN and NOT WIRED: no emulator in a cloud session, and scripts/ci/run-maestro.sh does not list this flow yet. Harness: `seed_s3 seed-owner-family` (the owner and two other members).
+# Written without an emulator; CI (group account_rights in scripts/ci/run-maestro.sh) is the test. Harness: `seed_s3 seed-owner-family` (the owner and two other members). The server refuses, so nothing is deleted.
 # AC14 ("Go to Family") already opened the Family list on Android; the web spec e2e/web/STORY-088-delete-owner-calm.spec.ts covers both.
 appId: dev.fhr.app
 name: STORY-088 delete account, the owner is led to the transfer
 tags:
   - slice4
-  - nightly
+  - pr
 ---
 - runFlow:
     file: subflows/sign-in-as.yaml
