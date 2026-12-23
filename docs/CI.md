@@ -832,6 +832,10 @@ Why: overnight each feature PR took 4 to 13 rounds of 40 to 60 minutes, and most
 - **Tested** on `feat/s5-b9-reports` against the current `origin/main` (23 Dec 2026): at `92a1ffb` it fails, naming commit `92a1ffb` and 44 files (its message says 45; the tool counts files whose parent held main's newest version); at `b756d23` (just before the restore) it fails the same way; at `2b8d34a` (the restore, which is `8ccd702^`) and at `8ccd702` it passes. Self-test on throwaway repositories: `scripts/ci/check-stale-revert.test.mjs` (a branch behind main passes; a file deleted only by a merge fails and is named; an intended deletion passes; five files taken back by one commit fail, and `allow-revert` lets it pass).
 - **Limits:** a revert of fewer than 5 files by a single commit that also touches them is not caught by rule 2; a stale commit on a branch that main later changes again (so the newest main commit is not yet in the branch) is not reported until the branch merges main, and is then reported if it is still wrong.
 
+## Documents that tests read (devops-release, 23 Dec 2026)
+
+A pull request that changes only documentation runs `lint-types` and `security`. Two exceptions, `DOC_INPUTS` in `scripts/ci/changes.mjs`: `docs/INSTALL_GUIDE.md` also runs `unit` (STORY-111), and `docs/compliance/consent-texts/` also runs `unit` and `web-e2e`. So that Turborepo does not replay an old pass: `@fhr/ops` tests are never cached (they read files all over the repository), and the other packages' `test` inputs name the consent texts and `fixtures/`. A new test that reads a document on every pull request adds it to `DOC_INPUTS`; `scripts/ci/changes.test.mjs` fails for an `ops/test` file that does not.
+
 ## Migration versions (devops-release, 20 Dec 2026)
 
 S4-4 and S4-7 both created `20261220210000_*.sql` on parallel branches; nothing failed until both were merged. The Supabase CLI keys a migration by the digits before the first `_`, so two files with one version break `db reset` or skip one of them.

@@ -1,8 +1,9 @@
 // Self-test for scripts/ci/changes.mjs. Run: node --test scripts/ci/changes.test.mjs
 // The `changes` CI job runs it before trusting the script.
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { decide, JOBS } from './changes.mjs';
+import { decide, DOC_INPUTS, JOBS } from './changes.mjs';
 
 const packages = [
   { name: '@fhr/backend', path: 'backend/supabase' },
@@ -83,4 +84,28 @@ test('a package missing from the job table runs everything', () => {
 
 test('an empty change list runs everything', () => {
   assert.deepEqual(ran(decide([], packages, [], protectedTests)), ALL);
+});
+
+test('a document that a test reads runs the job of that test, although the change is documentation only', () => {
+  const guide = decide(['docs/INSTALL_GUIDE.md'], packages, [], protectedTests);
+  assert.deepEqual(ran(guide), ['lint-types', 'unit', 'security']);
+  assert.match(guide.reason, /tests read docs\/INSTALL_GUIDE\.md/);
+  assert.deepEqual(ran(decide(['docs/compliance/consent-texts/x.md', 'docs/a.md'], packages, [], protectedTests)), ['lint-types', 'unit', 'web-e2e', 'security']);
+});
+
+test('every document an ops test names is in DOC_INPUTS, and Turborepo does not replay an old result for it', () => {
+  // docs/STATUS.md is read by a release-only test of STORY-091 alone, so a pull request has nothing to run for it.
+  const releaseOnly = new Set(['docs/STATUS.md']);
+  const dir = new URL('../../ops/test/', import.meta.url);
+  const named = readdirSync(dir).filter((f) => f.endsWith('.ts'))
+    .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/['"](docs\/[A-Za-z0-9_./-]+)['"]/g)].map((m) => m[1]));
+  assert.ok(named.includes('docs/compliance/consent-texts'), String(named));
+  for (const path of named) {
+    if (releaseOnly.has(path)) continue;
+    const probe = /\.[a-z]+$/.test(path) ? path : `${path}/x.md`;
+    assert.ok(DOC_INPUTS.some(([re]) => re.test(probe)), `${path} is read by an ops test and is not in DOC_INPUTS (scripts/ci/changes.mjs)`);
+  }
+  const turbo = JSON.parse(readFileSync(new URL('../../turbo.json', import.meta.url), 'utf8')).tasks;
+  assert.equal(turbo['@fhr/ops#test'].cache, false);
+  assert.ok(turbo.test.inputs.includes('$TURBO_ROOT$/docs/compliance/consent-texts/**'));
 });

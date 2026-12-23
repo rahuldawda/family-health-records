@@ -6,6 +6,11 @@
       "outputs": []
     },
     "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/compliance/consent-texts/**", "$TURBO_ROOT$/fixtures/**"],
+      "outputs": []
+    },
+    "@fhr/ops#test": {
+      "cache": false,
       "outputs": []
     },
     "test:int": {

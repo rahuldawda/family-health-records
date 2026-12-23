@@ -57,6 +57,12 @@ export const RUN_ALL = [
 // (RUN_ALL is checked first, so the protected-test list is not treated as agent configuration.)
 export const DOCS = [/^docs\//, /\.md$/i, /^\.claude\//, /^LICENSE/];
 
+// Documents that a test reads on every pull request: a change to one runs those jobs, although it is documentation. turbo.json must not replay an old result for them either.
+export const DOC_INPUTS = [
+  [/^docs\/INSTALL_GUIDE\.md$/, ['unit']],
+  [/^docs\/compliance\/consent-texts\//, ['unit', 'web-e2e']],
+];
+
 // Files that feed specific jobs without belonging to a package that says so.
 export const EXTRA_JOBS = [
   [/^fixtures\//, ['unit', 'golden']],
@@ -82,10 +88,13 @@ export function decide(files, packages, affected, protectedTests = []) {
   const inPackage = (f) => packages.some((p) => p.path !== '.' && (f === p.path || f.startsWith(`${p.path}/`)));
   const run = allRun(false);
   const other = new Set();
+  const tested = new Set();
   let code = false;
   for (const f of files) {
     if (RUN_ALL.some((re) => re.test(f))) return everything(`everything runs: ${f} is a lockfile, root config, CI or test-harness file`);
     if (protectedSet.has(f)) return everything(`everything runs: ${f} is a protected test`);
+    const read = DOC_INPUTS.find(([re]) => re.test(f));
+    if (read) { read[1].forEach((j) => { run[j] = true; }); tested.add(f); continue; }
     if (DOCS.some((re) => re.test(f))) { other.add('docs or agent configuration'); continue; }
     code = true;
     const extra = EXTRA_JOBS.find(([re]) => re.test(f));
@@ -94,7 +103,10 @@ export function decide(files, packages, affected, protectedTests = []) {
     return everything(`everything runs: ${f} is outside every workspace package and is not a known file`);
   }
   ALWAYS.forEach((j) => { run[j] = true; });
-  if (!code) return { run, reason: 'documentation and agent configuration only: lint-types and security run' };
+  if (!code) {
+    const reason = tested.size ? `documentation only, and tests read ${[...tested].join(', ')}: the jobs of those tests run too` : 'documentation and agent configuration only: lint-types and security run';
+    return { run, reason };
+  }
   for (const name of affected) {
     const jobs = PACKAGE_JOBS[name];
     if (!jobs) return everything(`everything runs: workspace package ${name} has no entry in PACKAGE_JOBS`);
