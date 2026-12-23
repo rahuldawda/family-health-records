@@ -22,7 +22,7 @@ Below 360: not supported by tokens (minimum 360); content still reflows to 320 p
 Zoom: rem units for type and widths, so 200% browser zoom of a 1280 window is a 640 px viewport and uses the 360 layout. Required result at 200%: no horizontal scroll (except the chart, see `trends.md`, and the tables that scroll inside a labelled region), no clipped text, no overlap, every function still works (WCAG 1.4.4, 1.4.10). The root font size is never set in px.
 
 ### W-2 Shell (landmarks)
-`header` (banner): app name, person button "Showing: Asha (you)" (opens CM-4), account menu button "Account" (Settings, Sign out). `nav` (aria-label "Main"): the destinations. `main`: the screen. `footer`: `disclaimer.footer` on every screen that shows lab values, the emergency card, Doctor Mode and the visit summary (NAVIGATION rule 7). A skip link "Skip to main content" is the first Tab stop (visible on focus). One `h1` per screen = the screen title from NAVIGATION section 3; `document.title` = "<screen title> - <app name>". On a route change focus moves to the `h1` (tabindex -1) so keyboard and screen-reader users start at the top of the new screen.
+`header` (banner): app name, person button "Showing: Asha (you)" (opens CM-4); Calm also has the "Settings" button. No account menu is built: Settings is in More (Standard) and "Sign out" is the last row of Settings. `nav` (aria-label "Main"): the destinations. `main`: the screen. `footer`: `disclaimer.footer` on every screen that shows lab values, the emergency card, Doctor Mode and the visit summary (NAVIGATION rule 7). A skip link "Skip to main content" is the first Tab stop (visible on focus). One `h1` per screen = the screen title from NAVIGATION section 3; `document.title` = "<screen title> - <app name>". On a route change focus moves to the `h1` (tabindex -1) so keyboard and screen-reader users start at the top of the new screen.
 
 ### W-3 Focus, keyboard, dialogs
 - Tab order follows DOM order; DOM order equals reading order equals the mobile order. Columns are made with CSS grid; `order` and `position` are never used to reorder content.
@@ -139,13 +139,13 @@ The Calm shell is exactly three entries, Home, Reports and Trends, each with ico
 Not shown on web. Setup order on web: CN-1 to CN-4, FS-1, CM-1, Home. Settings has no "Lock the app" row. The Android-only step is skipped silently, with no placeholder text.
 
 ### CM-3 Home (both modes)
-Region order as mobile (person button; Show Doctor button; "Out of range"; "Latest results"; "Values to check" card; "Emergency card" button; Standard: "Visit summary" row, "Medicines" card; "Add a report"; disclaimer footer). Calm shows sections 3 and 4 plus the buttons; no "Visit summary" row: a text link "Print visit summary" at the end.
+Region order as mobile (person button; Show Doctor button; "Emergency card" button; "Out of range"; "Latest results"; "Values to check" card; Standard: "Visit summary" row, "Medicines" card; "Add a report"; disclaimer footer). Calm shows sections 4 and 5 plus the buttons; no "Visit summary" row: a text link "Print visit summary" at the end. The person button's room is kept, and what arrives later follows NAVIGATION rule 11.
 
 | Width | Layout |
 |---|---|
 | 360 | One column of cards. Cards: test name, value (36 px, Calm 44 px), unit, status triple (icon, colour, word), "Report range 150 to 199 mg/dL", date, change line "Up 12 since 14 Jun 2026", "See on report" text button |
 | 768 | Cards in a 2-column grid (`repeat(auto-fill, minmax(20rem, 1fr))`), still in the mobile order, left to right then down. Show Doctor button inline above the grid (Standard) or in the rail (Calm) |
-| 1280 | Two columns: left (about 2/3) holds regions 1 to 4 (person, Show Doctor, "Out of range", "Latest results") with cards in a 2-column grid; right (about 1/3, sticky under the header) holds regions 5 to 7 ("Values to check", "Emergency card", "Visit summary", "Medicines"). DOM order = the mobile order, so Tab order and screen-reader order are identical; the right column is simply the second half of the same list |
+| 1280 | Two columns: left (about 2/3) holds regions 1 to 5 (person, Show Doctor, "Emergency card", "Out of range", "Latest results") with cards in a 2-column grid; right (about 1/3, sticky under the header) holds regions 6 and 7 ("Values to check", "Visit summary", "Medicines", "Add a report"). DOM order = the mobile order, so Tab order and screen-reader order are identical; the right column is simply the second half of the same list |
 
 Card = one link to the trend (TR-2), as mobile; "See on report" is a separate 48 px text button inside the card, so a card holds two Tab stops (name link, then See on report). The card has `aria-label` text built from "<test> <value> <unit>, <status word>, report range <low> to <high>, <date>" (STORY-074 AC-3).
 
@@ -153,7 +153,7 @@ Card = one link to the trend (TR-2), as mobile; "See on report" is a separate 48
 Popover at 768 and up, full-width dialog at 360. List of people (initials circle, a real text, plus full name and age), rows 72 px (Calm) or 56 px. Own person first, "(you)". The choice is stored in the account, not in browser storage (nothing else is kept in the browser). Selecting closes the popover and returns focus to the person button. Offline: other rows are disabled with "Needs a connection" (see `docs/design/contracts/S5-B4.md`, which also fixes the ids and states).
 
 ### CM-5 Settings
-Rows (72 px, icon plus words), same order as mobile except: no "Lock the app", no sub-line about removing the saved copy on "Sign out". Rows: How the app looks (the screen also holds colours and light or dark, `appearance.md`), Your privacy, Download my data, Leave the family, Delete my account, About and disclaimer, Trash (Calm Settings includes Trash, as mobile), Sign out. At 768 and up the list is one 38rem column on the left of the page; at 1280 the right side shows nothing (no preview panel: it would be a feature). "Sign out" has no confirmation (same rule as mobile); afterwards SI-1 shows "You signed out." (`w.calm.signedOut`).
+Rows (72 px, icon plus words), same order as mobile except: no "Lock the app", no sub-line about removing the saved copy on "Sign out". Rows: How the app looks (the screen also holds colours and light or dark, `appearance.md`), Your privacy, Download my data, Leave the family, Delete my account, About and disclaimer, Trash (Calm Settings includes Trash, as mobile), Sign out. Standard Settings ends with "Sign out" too. At 768 and up the list is one 38rem column on the left of the page; at 1280 the right side shows nothing (no preview panel: it would be a feature). "Sign out" has no confirmation (same rule as mobile); afterwards SI-1 shows "You signed out." (`w.calm.signedOut`).
 
 ### CM-6 Locked
 Does not exist on web (see W-5).
@@ -162,7 +162,7 @@ Does not exist on web (see W-5).
 Offline banner (W-5). Update banner: none on web. Removed or signed out: SI-5 and SI-6 web copy (see `sign-in-and-invites.md`).
 
 ## Keyboard flow and focus order (Home)
-Skip link, header (person button, Account), nav (rail or bottom bar), then main in DOM order: h1 "Home", Show Doctor button, each card (name link, See on report), "Values to check" button, "Emergency card" button, "Visit summary" link, "Add a report", footer. In Calm at 360 the pinned Show Doctor button and bottom bar come last in the DOM but are visually fixed; that is a known mismatch between order and position, accepted by mobile as well; approved by design-manager (calm-mode review 2, for both platforms): render the pinned button first in the DOM (right after the person button), because it is the one main action and a keyboard user should reach it in two Tab presses. Same on mobile web when the button is pinned. Amendment (S4-2, large text): the Calm navigation is before main in the DOM in every mode, as in "Large text" below.
+Skip link, header (person button; "Settings" in Calm), nav (rail or bottom bar), then main in DOM order: h1 "Home", Show Doctor button, "Emergency card" button, each card (name link, See on report), "Values to check" button, "Visit summary" link, "Add a report", footer. In Calm at 360 the pinned Show Doctor button and bottom bar come last in the DOM but are visually fixed; that is a known mismatch between order and position, accepted by mobile as well; approved by design-manager (calm-mode review 2, for both platforms): render the pinned button first in the DOM (right after the person button), because it is the one main action and a keyboard user should reach it in two Tab presses. Same on mobile web when the button is pinned. Amendment (S4-2, large text): the Calm navigation is before main in the DOM in every mode, as in "Large text" below.
 
 Escape closes popovers and dialogs. Arrow keys move inside the radio groups and the account menu (menu pattern: Enter or Down arrow opens, Up and Down move, Escape closes and returns focus). No other shortcuts.
 
@@ -171,7 +171,7 @@ Escape closes popovers and dialogs. Arrow keys move inside the radio groups and 
 | State | Behaviour |
 |---|---|
 | Empty | Home with no values: "No results yet" and, for those who may add, "Add a report". Reports empty: "No reports yet" (Viewers: "Ask your family to add one") |
-| Loading | Sections show "Loading..." in place; Show Doctor button, navigation and account menu are usable at once. There is no cached copy to draw first (nothing is stored), so the first load shows the words for a moment; keep regions independent |
+| Loading | Show Doctor, the Emergency card button and the navigation are usable at once. Below the Emergency card button, one line "Loading results..." and nothing to press until the summary, the count and "who may add" have each answered or failed; then all are drawn together, "Add a report" and the drop area included (NAVIGATION rule 11). There is no cached copy to draw first. |
 | Error | "Try again" in the failed section only, message `common.loadFailed`. Session failure: SI-5 |
 | Offline | W-5. Show Doctor, Emergency card, Visit summary, Add a report all show "Needs a connection" and are disabled with the reason (unlike Android, where the own person opens from the saved copy) |
 | Locked | Not applicable (W-5) |

@@ -30,7 +30,7 @@ Read-only list, newest first, grouped by day: "<Name> added a report for Asha", 
 - Lock the app: switch with On/Off words; turning off needs unlock first; "Your phone needs a screen lock first" with "Open phone settings".
 - About and disclaimer: app name, version, update status, the full disclaimer CN-4 text, open-source licences (the font licence text must ship, tokens 5.1).
 - Update: banner and "Check for updates" row; opens the release download page; no health data sent.
-- Sign out: immediate; sub-line "Removes the saved copy from this phone".
+- Sign out: the last row of Settings in both looks (NAVIGATION, Home region order); immediate; sub-line "Removes the saved copy from this phone".
 States as CM-5 (see `calm-mode.md`). No permission: all rows exist for every role; Leave the family is hidden for the Owner.
 
 ## SC-6 Export everything I can see (Owner only; OD-003, decided 19 Dec 2026)
