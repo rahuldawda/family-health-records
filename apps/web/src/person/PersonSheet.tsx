@@ -79,6 +79,7 @@ export function PersonSheet(p: PersonSheetProps) {
     requestAnimationFrame(() => {
       const head = d.querySelector('.whose-head');
       if (!head || document.activeElement !== row) return;
+      row.scrollIntoView({ block: 'nearest' }); // Firefox does not scroll to a focused row that is already partly visible
       const under = head.getBoundingClientRect().bottom + 8 - row.getBoundingClientRect().top; // 8: room for the focus ring
       if (under > 0) d.scrollTop -= Math.ceil(under);
     });
