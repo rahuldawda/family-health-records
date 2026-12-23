@@ -21,8 +21,13 @@ tags:
     id: trends-row-HDL_C
 - extendedWaitUntil:
     visible:
-      id: trend-chart-1
+      id: trend-title
     timeout: 30000
+# with large text on a small screen the chart starts below the fold (job 158992959894, font scale 2.0)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -112,6 +117,10 @@ tags:
     timeout: 15000
 - assertNotVisible:
     id: report-page-title
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-details-close
 - tapOn:
     id: trend-details-close
 - extendedWaitUntil:
@@ -124,10 +133,10 @@ tags:
       ID: trend-list-toggle-1
 - tapOn:
     id: trend-list-toggle-1
-- extendedWaitUntil:
-    visible:
-      id: trend-table-1
-    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-1
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -184,6 +193,7 @@ tags:
     element:
       text: "14 Jun 2026"
     direction: DOWN
+    centerElement: true
     timeout: 20000
 - tapOn: "14 Jun 2026"
 - extendedWaitUntil:
@@ -227,11 +237,16 @@ tags:
     text: ".*Row for HDL cholesterol.*"
 - back
 - extendedWaitUntil:
-    visible:
-      id: report-title
+    notVisible:
+      id: report-page-back
     timeout: 15000
 - assertNotVisible:
     id: report-page-title
+# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-title
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
@@ -269,8 +284,13 @@ tags:
     id: report-page-row
 - back
 - extendedWaitUntil:
-    visible:
-      id: report-title
+    notVisible:
+      id: report-page-back
     timeout: 15000
 - assertNotVisible:
     id: report-page-title
+# the report is still where it was scrolled to, so its title can be above the screen (job 158992959894)
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-title

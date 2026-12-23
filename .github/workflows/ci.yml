@@ -1023,7 +1023,7 @@ jobs:
       fail-fast: false
       matrix:
         # the parts of scripts/ci/android-parts.sh (scripts/ci/android-parts.test.mjs keeps the two lists equal)
-        part: [core, records, upload, suggestions, duplicates, device]
+        part: [core, records, source, upload, suggestions, duplicates, device]
     permissions:
       contents: read
     env:
