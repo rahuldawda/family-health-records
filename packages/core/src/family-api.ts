@@ -178,7 +178,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return r.ok ? matchesOf(r.json) : { ok: false };
     },
     /** STORY-010: the live saved reports of one person with their values, for the same-content check made on the device. Only the person's id is in the address (security S5-A9 4.5): never a date, lab or value.
-     *  Every stored value counts, whatever its status. Every page is read, and the whole read ends after `DUPLICATE_CHECK_MS`; anything that goes wrong is `{ ok: false }`, never "no match". */
+     *  Every stored value counts, whatever its status. When the correction columns of STORY-113 are merged, select the number as first read from the file instead: a second file is read the same way. Every page is read, and the whole read ends after `DUPLICATE_CHECK_MS`; anything that goes wrong is `{ ok: false }`, never "no match". */
     async findSameContentReports(accessToken: string, profileId: string): Promise<ContentRead> {
       const stop = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
