@@ -127,7 +127,7 @@ select is(pg_temp.upd_msg('a1', $$update public.lab_values set verification_stat
 select pg_temp.owner_untrash('d4');
 
 -- ---------- the edit grants are only the listed columns: the trash columns stay as S4-8 left them
-select is((select string_agg(column_name, ',' order by column_name) from information_schema.column_privileges where grantee = 'authenticated' and table_schema = 'public' and table_name = 'documents' and privilege_type = 'UPDATE'), 'deleted_at,doc_date,doc_type,doctor,lab_or_hospital', 'STORY-060 grants: clients may update exactly deleted_at, doc_date, doc_type, doctor and lab_or_hospital on documents');
+select is((select string_agg(column_name, ',' order by column_name) from information_schema.column_privileges where grantee = 'authenticated' and table_schema = 'public' and table_name = 'documents' and privilege_type = 'UPDATE') || ' ' || pg_temp.upd_msg('a1', $$update public.documents set details_checked_at = now() where id = '00000000-0000-0000-0000-0000000000d3'$$), 'deleted_at,details_checked_at,doc_date,doc_type,doctor,lab_or_hospital 42501|not_allowed', 'STORY-060 grants: clients may update exactly deleted_at, doc_date, doc_type, doctor and lab_or_hospital on documents; details_checked_at is the server''s (a write of it alone is refused)');
 select is((select string_agg(column_name, ',' order by column_name) from information_schema.column_privileges where grantee = 'authenticated' and table_schema = 'public' and table_name = 'lab_values' and privilege_type = 'UPDATE'), 'marker_code,unit_normalised,unit_original,value_normalised,value_original,verification_status', 'STORY-060 grants: and exactly the six value columns on lab_values');
 
 select * from finish();

@@ -95,6 +95,25 @@ select throws_ok(format($$update public.lab_values set verification_status = 'pe
 select is(pg_temp.val(6), 'confirmed|1820|1820', 'STORY-113 AC3 the value is still confirmed');
 select is(pg_temp.correct('a1', 6, 1, '182', null), 'reason_required', 'STORY-113 AC3 and still needs a reason');
 
+-- ---------- v1: a value in the charts is not removed by a direct write (team lead, 23 Dec 2026). Deleting a reading, with a reason, is STORY-115 (v1.1); until then `rejected` is for
+-- values still in "Values to check" only (the R5 case above). The refusal word is the builder's choice of the two this guard already uses.
+select pg_temp.mk(13, 'd1', 'auto_accepted'), pg_temp.mk(14, 'd1'), pg_temp.mk(15, 'd1', 'pending'), pg_temp.mk(16, 'd1', 'auto_accepted');
+truncate refusals;
+insert into refusals values
+  ('auto_accepted, the caregiver', pg_temp.patch('a2', 13, $$verification_status = 'rejected'$$)),
+  ('auto_accepted, the owner', pg_temp.patch('a1', 13, $$verification_status = 'rejected'$$)),
+  ('confirmed, the caregiver', pg_temp.patch('a2', 14, $$verification_status = 'rejected'$$)),
+  ('a pending and a charted value in one write', pg_temp.call('a2', format($$update public.lab_values set verification_status = 'rejected' where id in (%L, %L)$$, pg_temp.vid(15), pg_temp.vid(16))));
+select ok(got in ('invalid_transition', 'reason_required'), 'STORY-113 v1 a charted value cannot be rejected by a direct write: ' || label || ' (got ' || got || ')') from refusals;
+-- an upsert on the same id may also be stopped by the insert policy, so only "not ok" is asked of it; the values are checked below
+select isnt(pg_temp.call('a2', format($$insert into public.lab_values (id, document_id, profile_id, page_no, raw_text) select id, document_id, profile_id, 1, raw_text from public.lab_values where id = %L
+    on conflict (id) do update set verification_status = 'rejected'$$, pg_temp.vid(13))), 'ok', 'STORY-113 v1 nor by an upsert on the same id');
+select is(pg_temp.val(13) || ' ' || pg_temp.val(14), 'auto_accepted|1820|1820 confirmed|1820|1820', 'STORY-113 v1 both charted values are as before');
+select is(pg_temp.val(15) || ' ' || pg_temp.val(16), 'pending|1820|1820 auto_accepted|1820|1820', 'STORY-113 v1 the refused write of two rows changed neither');
+select is(pg_temp.entries(13) || pg_temp.entries(14) || pg_temp.entries(15) || pg_temp.entries(16), '0000', 'STORY-113 v1 and no entry is written');
+select throws_ok(format($$set local role service_role; update public.lab_values set verification_status = 'rejected' where id = %L$$, pg_temp.vid(13)), null, null, 'STORY-113 v1 the service role cannot reject a charted value either');
+reset role;
+
 -- ---------- AC4: both or neither
 create function public.zz_history_fails() returns trigger language plpgsql as $f$ begin raise exception 'history_write_failed'; end $f$;
 select is(pg_temp.run($q$create trigger zz_history_fails before insert on public.change_history for each row execute function public.zz_history_fails()$q$), 'ok', 'STORY-113 AC4 (setup) the history write is made to fail');
@@ -116,13 +135,14 @@ select ok(got in ('invalid_reason', 'invalid_value', 'changed_meanwhile', 'not_a
 
 -- ---------- AC12, AC13: the entries outlive the report (in v1 it goes when the administrator removes it: put in Trash by the owner of the database, purged 30 days later)
 update public.documents set doc_date = '2025-11-30' where id = pg_temp.id('d3'); -- a date no value of this file has
-select is(pg_temp.correct('a2', 2, 0, '182', 'read_wrong'), 'ok', 'STORY-113 AC12 (setup) a correction on the report');
+select pg_temp.mk(12, 'd3'); -- a value no case above has changed: value 2 is at version 1 since the 200-character case
+select is(pg_temp.correct('a2', 12, 0, '182', 'read_wrong'), 'ok', 'STORY-113 AC12 (setup) a correction on the report');
 select pg_temp.owner_trash('d3', now() - interval '31 days');
 create temp table n_before as select pg_temp.q('select count(*) from public.change_history') as n;
 select is(pg_temp.purge_job('d3'), 'true', 'STORY-113 AC12 (setup) purged');
 select is(pg_temp.q('select count(*) from public.change_history'), (select n from n_before), 'STORY-113 AC12, AC13 the purge removes no entry and writes none');
-select matches(pg_temp.q(format($$select to_jsonb(h)::text from public.change_history h where lab_value_id = %L$$, pg_temp.vid(2))), 'lab_report', 'STORY-113 AC12 the entry of a correction still holds the report''s type');
-select matches(pg_temp.q(format($$select to_jsonb(h)::text from public.change_history h where lab_value_id = %L$$, pg_temp.vid(2))), '2025-11-30', 'STORY-113 AC12 and the report''s date');
+select matches(pg_temp.q(format($$select to_jsonb(h)::text from public.change_history h where lab_value_id = %L$$, pg_temp.vid(12))), 'lab_report', 'STORY-113 AC12 the entry of a correction still holds the report''s type');
+select matches(pg_temp.q(format($$select to_jsonb(h)::text from public.change_history h where lab_value_id = %L$$, pg_temp.vid(12))), '2025-11-30', 'STORY-113 AC12 and the report''s date');
 
 -- ---------- AC14: the administrator erases an entry
 create temp table e1 as select pg_temp.q(format('select id from public.change_history where lab_value_id = %L limit 1', pg_temp.vid(1))) as id;

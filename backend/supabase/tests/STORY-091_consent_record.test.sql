@@ -63,6 +63,10 @@ insert into public.invite_claims (email, invite_id, expires_at, display_name) va
 -- ---------- AC4 redeem writes the two records with what the user saw
 set local role service_role;
 select lives_ok($$select public.redeem_invite(sha256(convert_to('tok-sister', 'UTF8')), '00000000-0000-0000-0000-0000000000a2', 'privacy-5a5a5a5a', 'family-9f9f9f9f', 'button', '2026-12-19 12:05:00+00')$$, 'STORY-091 AC4 redeem_invite runs for the sister');
+reset role;
+update public.consent_text_versions set published_at = now() - interval '1 second' where text_version in ('privacy-5a5a5a5a', 'family-9f9f9f9f');
+update public.consent_text_versions set published_at = now() where text_version in ('privacy-0a1b2c3d', 'family-4e5f6a7b');
+set local role service_role;
 select lives_ok($$select public.redeem_invite(sha256(convert_to('tok-brother', 'UTF8')), '00000000-0000-0000-0000-0000000000a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b', 'button', '2026-12-19 12:05:00+00')$$, 'STORY-091 AC4 redeem_invite runs for the brother');
 reset role;
 -- STORY-100 (slice 3, S3-Q8 option A): every account in this test has confirmed an adult date of birth, so the age gate is open for the checks below
