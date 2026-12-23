@@ -1,77 +1,118 @@
-// STORY-098 AC9 and the refusals of the replay step, with the listing and the database faked. The deletion itself is proven against a real database in
+// STORY-098 AC9 and the refusals of the replay step, with the listing, the markers and the database faked. The deletion itself is proven against a real database in
 // STORY-098.tombstone-replay.int.test.ts.
 import { describe, expect, it } from 'vitest';
-import { deletedAccounts, psqlEnv, replayDeletions, type ReplayDeps } from '../restore.ts';
+import { markerDay, markersIn, psqlEnv, replayDeletions, type Marker, type ReplayDeps, type ReplayOptions } from '../restore.ts';
 
 const ID = (n: number): string => `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const MARK = (n: number): string => `tombstones/${ID(n)}.json`;
+const PROFILE_MARK = (n: number): string => `tombstones/profile-${ID(n)}.json`;
+const REFUSED_MARK = (n: number): string => `tombstones/refused-${ID(n)}.json`;
 const DUMP = 'db-2027-01-02.dump.age';
+const NOW = new Date('2027-01-10T12:00:00Z');
+const OPTIONS: ReplayOptions = { dumpKey: DUMP, apply: true, now: NOW };
+const bodyOf = (key: string, at = '2027-01-05T10:00:00.000Z'): string => {
+  const m = /^tombstones\/(?:(profile|refused)-)?(.*)\.json$/.exec(key)!;
+  return JSON.stringify({ [m[1] === 'profile' ? 'profile_id' : 'account_id']: m[2], at });
+};
 
-function fake(keys: string[] | Error, answers: Partial<{ schema: string; ownerless: string; fail: boolean }> = {}) {
+function fake(keys: string[] | Error, answers: Partial<{ schema: string; said: string; fail: string; body: (key: string) => string }> = {}) {
   const scripts: string[] = [];
   const deps: ReplayDeps = {
     listKeys: async () => { if (keys instanceof Error) throw keys; return keys; },
+    readMarker: async (key) => (answers.body ?? bodyOf)(key),
     sql: async (s) => {
       scripts.push(s);
-      if (answers.fail && s.startsWith('begin;')) throw new Error(`ERROR: ${ID(1)}`);
       if (s.includes('schema_migrations')) return answers.schema ?? '1\n';
-      if (s.includes('public.groups')) return answers.ownerless ?? '0\n';
-      return '';
+      if (answers.fail) throw new Error(answers.fail);
+      return answers.said ?? '';
     },
   };
   return { deps, scripts };
 }
+const replayed = (scripts: string[]): string[] => scripts.filter((s) => s.startsWith('begin;'));
 
 describe('STORY-098 AC9 the restore does not finish when the markers cannot be read', () => {
-  it('STORY-098 AC9 an unreadable listing fails and the database is not touched', async () => {
+  it('STORY-098 AC9 an unreadable listing or marker fails and the database is not touched', async () => {
     const f = fake(new Error('s3_failed'));
-    expect(await replayDeletions(f.deps)).toEqual({ ok: false, code: 'listing_unreadable' });
-    expect(f.scripts).toEqual([]);
+    expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: false, code: 'listing_unreadable' });
+    const g = fake([DUMP, MARK(1)], { body: () => { throw new Error('s3_failed'); } });
+    expect(await replayDeletions(g.deps, OPTIONS)).toEqual({ ok: false, code: 'listing_unreadable' });
+    expect([...f.scripts, ...g.scripts]).toEqual([]);
   });
 
   it('STORY-098 AC9 a listing with neither a dump nor a marker is not the backups bucket', async () => {
     for (const keys of [[], ['a0000000-0000-4000-8000-000000000001.pdf']]) {
       const f = fake(keys);
-      expect(await replayDeletions(f.deps)).toEqual({ ok: false, code: 'bucket_unexpected' });
+      expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: false, code: 'bucket_unexpected' });
       expect(f.scripts).toEqual([]);
     }
   });
 
-  it('STORY-098 AC9 a marker that is not as the job writes it stops the whole replay; nothing is skipped', async () => {
+  it('STORY-098 AC9 a marker name that is not as written stops the whole replay; nothing is skipped', async () => {
     for (const bad of ['tombstones/', 'tombstones/x.json', `tombstones/${ID(2)}`, `tombstones/${ID(2)}.txt`, `tombstones/${ID(2).toUpperCase()}.json`,
-      `tombstones/old/${ID(2)}.json`, "tombstones/'); drop table public.accounts; --.json", 'tombstones/2027-01-02.txt']) {
+      `tombstones/old/${ID(2)}.json`, `tombstones/group-${ID(2)}.json`, "tombstones/'); drop table public.accounts; --.json", 'tombstones/2027-01-02.txt']) {
       const f = fake([DUMP, MARK(1), bad]);
-      expect(await replayDeletions(f.deps)).toEqual({ ok: false, code: 'marker_malformed' });
+      expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: false, code: 'marker_malformed' });
       expect(f.scripts).toEqual([]);
+    }
+  });
+
+  it('STORY-098 AC9 a marker body that names another id, holds more, is not JSON or lies in the future stops the replay', async () => {
+    const at = '2027-01-05T10:00:00.000Z';
+    for (const bad of ['', 'x', 'null', JSON.stringify({ account_id: ID(2), at }), JSON.stringify({ profile_id: ID(1), at }), JSON.stringify({ account_id: ID(1), at, name: 'x' }),
+      JSON.stringify({ account_id: ID(1), at: 'yesterday' }), JSON.stringify({ account_id: ID(1), at: '2027-01-11T10:00:00.000Z' })]) {
+      const f = fake([DUMP, MARK(1)], { body: () => bad });
+      expect(await replayDeletions(f.deps, OPTIONS), bad).toEqual({ ok: false, code: 'marker_malformed' });
+      expect(f.scripts).toEqual([]);
+    }
+  });
+
+  it('STORY-098 AC9 the name of the restored copy is needed', async () => {
+    for (const dumpKey of ['', 'restore.dump', 'db-2027-1-2.dump.age']) {
+      expect(await replayDeletions(fake([MARK(1)]).deps, { ...OPTIONS, dumpKey })).toEqual({ ok: false, code: 'config_missing' });
     }
   });
 });
 
 describe('STORY-098 AC8 the replay step', () => {
-  it('STORY-098 AC8 one transaction for all markers, each id once (two versions of one marker)', async () => {
-    const f = fake([DUMP, MARK(1), MARK(2), MARK(1)]);
-    expect(await replayDeletions(f.deps)).toEqual({ ok: true, familyWithoutOwner: false });
-    const replay = f.scripts.filter((s) => s.startsWith('begin;'));
-    expect(replay).toHaveLength(1);
-    expect(replay[0]!.split(ID(1))).toHaveLength(2);
-    expect(replay[0]).toContain('public.purge_account');
-    expect(deletedAccounts([MARK(1), MARK(1)])).toEqual({ ids: [ID(1)] });
+  it('STORY-098 AC8 one transaction for all markers, the three kinds, each marker once', async () => {
+    const f = fake([DUMP, MARK(1), PROFILE_MARK(2), REFUSED_MARK(3), MARK(1)]);
+    expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: true, notes: [] });
+    const [script, ...more] = replayed(f.scripts);
+    expect(more).toEqual([]);
+    expect(script!.split(ID(1))).toHaveLength(2);
+    for (const part of [`('account', '${ID(1)}'`, `('profile', '${ID(2)}'`, `('refused', '${ID(3)}'`, 'public.purge_account', 'public.complete_refusal', "'2027-01-02'::date"]) expect(script).toContain(part);
+    expect(script!.trimEnd().endsWith('commit;')).toBe(true);
+    expect(markersIn([MARK(1), MARK(1)])).toEqual({ markers: [{ kind: 'account', id: ID(1), key: MARK(1) }] });
+    expect(markerDay({ kind: 'profile', id: ID(2), key: PROFILE_MARK(2) } satisfies Marker, bodyOf(PROFILE_MARK(2)), NOW)).toBe('2027-01-05');
+  });
+
+  it('STORY-098 AC8 without --apply it is a dry run: rolled back, and it says what it would do', async () => {
+    const f = fake([DUMP, MARK(1)], { said: 'would_delete_accounts\n' });
+    expect(await replayDeletions(f.deps, { ...OPTIONS, apply: false })).toEqual({ ok: true, notes: ['would_delete_accounts'] });
+    expect(replayed(f.scripts)[0]!.trimEnd().endsWith('rollback;')).toBe(true);
+  });
+
+  it('STORY-098 AC8 an applied replay that claimed profiles says the deletion job must run', async () => {
+    const f = fake([DUMP, PROFILE_MARK(2)], { said: 'would_delete_profiles\nfamily_without_owner\n' });
+    expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: true, notes: ['run_deletion_job', 'family_without_owner'] });
   });
 
   it('STORY-098 AC8 dumps and no marker: nobody to delete, and it passes', async () => {
     const f = fake([DUMP]);
-    expect(await replayDeletions(f.deps)).toEqual({ ok: true, familyWithoutOwner: false });
-    expect(f.scripts.some((s) => s.startsWith('begin;'))).toBe(false);
+    expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: true, notes: [] });
+    expect(replayed(f.scripts)).toEqual([]);
   });
 
-  it('STORY-098 AC8 a restored schema older than the purge it needs is refused', async () => {
+  it('STORY-098 AC8 a restored schema older than the functions it needs is refused', async () => {
     const f = fake([MARK(1)], { schema: '0\n' });
-    expect(await replayDeletions(f.deps)).toEqual({ ok: false, code: 'schema_too_old' });
-    expect(f.scripts.some((s) => s.startsWith('begin;'))).toBe(false);
+    expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: false, code: 'schema_too_old' });
+    expect(replayed(f.scripts)).toEqual([]);
   });
 
   it('STORY-098 AC9 a database error answers a fixed word, never its message', async () => {
-    expect(await replayDeletions(fake([MARK(1)], { fail: true }).deps)).toEqual({ ok: false, code: 'database_failed' });
+    expect(await replayDeletions(fake([MARK(1)], { fail: `ERROR: ${ID(1)}` }).deps, OPTIONS)).toEqual({ ok: false, code: 'database_failed' });
+    expect(await replayDeletions(fake([MARK(1)], { fail: 'marker_conflict' }).deps, OPTIONS)).toEqual({ ok: false, code: 'marker_conflict' });
   });
 
   it('STORY-098 AC8 the connection goes to psql in the environment, password included; nothing but a postgres URL is taken', () => {

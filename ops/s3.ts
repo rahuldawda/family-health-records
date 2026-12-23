@@ -2,7 +2,9 @@
 // Credentials come from the environment of the child process, never from a command line. Only node: built-ins.
 // Errors are rethrown without the CLI's stderr, which could carry a request URL or key id.
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 export interface S3Config {
   endpoint: string;
@@ -63,6 +65,22 @@ export function listAllVersions(c: S3Config): S3Object[] {
   const doc = out.trim() ? (JSON.parse(out) as { Versions?: (RawObject & { IsLatest?: boolean })[] | null; DeleteMarkers?: unknown[] | null } | null) : null;
   const hiddenKeys = new Set(((doc?.DeleteMarkers ?? []) as { Key: string; IsLatest?: boolean }[]).filter((m) => m.IsLatest).map((m) => m.Key));
   return (doc?.Versions ?? []).map((v) => toObject(v, hiddenKeys.has(v.Key) || v.IsLatest === false));
+}
+
+/** The body of the newest stored version of one object, also when the object has been hidden since. */
+export function readNewestVersion(c: S3Config, key: string): string {
+  const out = aws(c, ['s3api', 'list-object-versions', '--bucket', c.bucket, '--prefix', key, '--output', 'json']);
+  const doc = out.trim() ? (JSON.parse(out) as { Versions?: { Key: string; VersionId?: string; LastModified: string }[] | null }) : null;
+  const newest = (doc?.Versions ?? []).filter((v) => v.Key === key && v.VersionId).sort((a, b) => b.LastModified.localeCompare(a.LastModified))[0];
+  if (!newest) throw new Error('s3_failed');
+  const dir = mkdtempSync(join(tmpdir(), 'fhr-marker-'));
+  try {
+    const file = join(dir, 'body');
+    aws(c, ['s3api', 'get-object', '--bucket', c.bucket, '--key', key, '--version-id', newest.VersionId!, file]);
+    return readFileSync(file, 'utf8');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 export const totalBytes = (objects: S3Object[]): number => objects.reduce((n, o) => n + o.size, 0);

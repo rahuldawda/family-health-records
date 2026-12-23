@@ -16,19 +16,44 @@ const [P_OWNER, P_GONE, P_OTHER, P_MANAGED] = [id(11), id(12), id(13), id(14)] a
 const [D_GONE, D_FOR_OTHER] = [id(21), id(22)] as const;
 let db: pg.Client;
 let dir: string;
+let started: Date;
 
 const marker = (account: string): string => `tombstones/${account}.json`;
+const profileMarker = (profile: string): string => `tombstones/profile-${profile}.json`;
+const refusedMarker = (account: string): string => `tombstones/refused-${account}.json`;
+const DUMP = 'db-2026-01-02.dump.age';
 
-function restore(listing: string[] | 'unreadable', env: Record<string, string> = {}) {
-  const versions = listing === 'unreadable' ? [] : ['db-2027-01-02.dump.age', ...listing].map((Key) => ({ Key, LastModified: '2027-01-03T00:00:00Z', Size: 80, IsLatest: true }));
-  writeFileSync(join(dir, 'listing.json'), JSON.stringify({ Versions: versions }));
-  writeFileSync(join(dir, 'aws'), `#!/usr/bin/env bash\n${listing === 'unreadable' ? 'exit 254' : `cat '${join(dir, 'listing.json')}'`}\n`);
+// a fake `aws`: it lists the bucket and hands out a marker body; anything else fails
+const FAKE_AWS = `#!/usr/bin/env node
+const fs = require('node:fs');
+const path = require('node:path');
+const a = process.argv.slice(2);
+const world = JSON.parse(fs.readFileSync(path.join(__dirname, 'world.json'), 'utf8'));
+const arg = (n) => a[a.indexOf(n) + 1];
+if (world.unreadable) process.exit(254);
+if (a.includes('list-object-versions')) {
+  const keys = Object.keys(world.objects).filter((k) => !a.includes('--prefix') || k.startsWith(arg('--prefix')));
+  process.stdout.write(JSON.stringify({ Versions: keys.map((Key) => ({ Key, VersionId: 'v1', LastModified: '2026-01-03T00:00:00Z', Size: 80, IsLatest: true })) }));
+} else if (a.includes('get-object')) {
+  fs.writeFileSync(a[a.length - 1], world.objects[arg('--key')]);
+} else process.exit(254);
+`;
+
+// the day after the copy was made, unless a test says another
+function restore(listing: string[] | 'unreadable', options: { env?: Record<string, string>; at?: string; dryRun?: boolean } = {}) {
+  const objects: Record<string, string> = { [DUMP]: '' };
+  for (const key of listing === 'unreadable' ? [] : listing) {
+    const m = /^tombstones\/(?:(profile|refused)-)?(.*)\.json$/.exec(key);
+    objects[key] = JSON.stringify({ [m?.[1] === 'profile' ? 'profile_id' : 'account_id']: m?.[2], at: options.at ?? '2026-01-03T10:00:00.000Z' });
+  }
+  writeFileSync(join(dir, 'world.json'), JSON.stringify({ unreadable: listing === 'unreadable', objects }));
+  writeFileSync(join(dir, 'aws'), FAKE_AWS);
   chmodSync(join(dir, 'aws'), 0o755);
-  const r = spawnSync(process.execPath, [resolve(import.meta.dirname, '../restore.ts')], {
+  const r = spawnSync(process.execPath, [resolve(import.meta.dirname, '../restore.ts'), ...(options.dryRun ? [] : ['--apply'])], {
     encoding: 'utf8',
     env: {
-      PATH: `${dir}${delimiter}${process.env.PATH ?? ''}`, RESTORE_TARGET_URL: dbUrl, B2_S3_ENDPOINT: 'https://s3.example.test',
-      B2_USAGE_KEY_ID: 'synthetic', B2_USAGE_APPLICATION_KEY: 'synthetic', ...env,
+      PATH: `${dir}${delimiter}${process.env.PATH ?? ''}`, RESTORE_TARGET_URL: dbUrl, RESTORE_DUMP_KEY: DUMP, B2_S3_ENDPOINT: 'https://s3.example.test',
+      B2_USAGE_KEY_ID: 'synthetic', B2_USAGE_APPLICATION_KEY: 'synthetic', ...options.env,
     },
   });
   return { status: r.status, out: r.stdout, err: r.stderr };
@@ -48,7 +73,10 @@ async function clean(): Promise<void> {
   await db.query('delete from public.documents where id = any($1)', [[D_GONE, D_FOR_OTHER]]);
   await db.query('delete from public.consent_records where subject_profile_id = any($1) or account_id = any($2)', [[P_OWNER, P_GONE, P_OTHER, P_MANAGED], [OWNER, GONE, OTHER]]);
   await db.query('delete from public.activity_log where group_id = $1', [GROUP]);
+  await db.query('delete from public.invites where group_id = $1', [GROUP]);
   await db.query('delete from public.deletion_requests where account_id = any($1)', [[OWNER, GONE, OTHER]]);
+  // the requests the replay completed keep no account: only those of this run
+  await db.query('delete from public.deletion_requests where account_id is null and completed_at >= $1', [started]);
   await db.query('delete from public.profiles where group_id = $1', [GROUP]);
   await db.query('delete from auth.users where id = any($1)', [[OWNER, GONE, OTHER, SIGNED_IN]]);
   await db.query('delete from public.groups where id = $1', [GROUP]);
@@ -86,6 +114,7 @@ beforeAll(async () => {
   db = new pg.Client({ connectionString: dbUrl });
   await db.connect();
   dir = mkdtempSync(join(tmpdir(), 'fhr-restore-'));
+  started = (await db.query('select now() t')).rows[0].t;
 });
 beforeEach(async () => { await clean(); await seed(); });
 afterAll(async () => { await clean(); await db?.end(); rmSync(dir, { recursive: true, force: true }); });
@@ -131,6 +160,58 @@ describe('STORY-098 AC8 replaying the deletions on a restored database', () => {
   });
 });
 
+describe('STORY-098 AC8 withdrawn profiles and under-18 refusals do not come back', () => {
+  const claims = (kind: string, subject: string) => count('select count(*) n from app.deletion_claims where kind = $1 and subject_id = $2', kind, subject);
+
+  it('STORY-098 AC8 a withdrawn managed profile, from a copy older than the withdrawal: hidden and claimed, then the job removes it', async () => {
+    expect(restore([profileMarker(P_MANAGED)])).toEqual({ status: 0, out: 'PASS\nNOTE run_deletion_job\n', err: '' });
+    expect(await claims('profile', P_MANAGED)).toBe(1);
+    expect(await count('select count(*) n from public.consent_records where subject_profile_id = $1 and withdrawn_at is null', P_MANAGED)).toBe(0);
+    expect(await count('select count(*) n from public.list_profile_deletions_due() where profile_id = $1', P_MANAGED)).toBe(1);
+    expect((await db.query('select public.purge_profile($1) p', [P_MANAGED])).rows).toEqual([{ p: true }]);
+    expect(await state()).toEqual({ ...BEFORE, profiles: 3, documents: 1, consents: 1 });
+    expect(await claims('profile', P_MANAGED)).toBe(0);
+  });
+
+  it('STORY-098 AC8 an under-18 refusal: the account and its own profile are gone', async () => {
+    expect(restore([refusedMarker(OTHER)])).toEqual({ status: 0, out: 'PASS\n', err: '' });
+    expect(await state()).toEqual({ ...BEFORE, accounts: 2, users: 3, profiles: 3 });
+    expect(await claims('refused', OTHER)).toBe(0);
+    expect(restore([refusedMarker(OTHER)])).toEqual({ status: 0, out: 'PASS\n', err: '' });
+  });
+
+  it('STORY-098 AC8 one person with both markers: refused at a handover, the caregiver\'s record later withdrawn and removed', async () => {
+    await db.query(
+      `insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ($1, $2, 'managed_adult', 'caregiver_on_behalf', 'managed-985a8bdb', 'oral')`,
+      [OWNER, P_OTHER],
+    );
+    await db.query(`insert into public.invites (group_id, token_hash, role, claim_profile_id, created_by, used_by, used_at) values ($1, sha256('story098'), 'member', $2, $3, $4, now())`, [GROUP, P_OTHER, OWNER, OTHER]);
+    expect(restore([refusedMarker(OTHER), profileMarker(P_OTHER)])).toEqual({ status: 0, out: 'PASS\nNOTE run_deletion_job\n', err: '' });
+    expect(await count('select count(*) n from public.accounts where id = $1', OTHER)).toBe(0);
+    expect(await count('select count(*) n from public.profiles where id = $1 and account_id is null', P_OTHER)).toBe(1);
+    expect(await claims('profile', P_OTHER)).toBe(1);
+  });
+
+  it('STORY-098 AC8 a dry run says what it would do and changes nothing', async () => {
+    expect(restore([marker(GONE), profileMarker(P_MANAGED)], { dryRun: true })).toEqual({ status: 0, out: 'PASS dry_run\nNOTE would_delete_accounts\nNOTE would_delete_profiles\n', err: '' });
+    expect(await state()).toEqual(BEFORE);
+    expect(await claims('profile', P_MANAGED)).toBe(0);
+  });
+
+  it('STORY-098 AC9 a marker older than the copy, for a person the copy still holds as if nothing was decided, stops the replay', async () => {
+    for (const key of [marker(GONE), profileMarker(P_MANAGED), refusedMarker(OTHER)]) {
+      expect(restore([key], { at: '2026-01-01T10:00:00.000Z' }), key).toEqual({ status: 1, out: 'FAIL marker_conflict\n', err: '' });
+    }
+    expect(await state()).toEqual(BEFORE);
+  });
+
+  it('STORY-098 AC9 a refusal marker for a person who passed the age step stops the replay', async () => {
+    await db.query('update public.accounts set age_confirmed_at = now() where id = $1', [OTHER]);
+    expect(restore([marker(GONE), refusedMarker(OTHER)])).toEqual({ status: 1, out: 'FAIL marker_conflict\n', err: '' });
+    expect(await state()).toEqual(BEFORE);
+  });
+});
+
 describe('STORY-098 AC9 the restore refuses to finish', () => {
   it('STORY-098 AC9 the listing cannot be read: non-zero exit and nothing changed', async () => {
     const r = restore('unreadable');
@@ -144,7 +225,7 @@ describe('STORY-098 AC9 the restore refuses to finish', () => {
   });
 
   it('STORY-098 AC9 no target named: nothing is run', async () => {
-    expect(restore([marker(GONE)], { RESTORE_TARGET_URL: '' })).toEqual({ status: 1, out: 'FAIL config_missing\n', err: '' });
+    expect(restore([marker(GONE)], { env: { RESTORE_TARGET_URL: '' } })).toEqual({ status: 1, out: 'FAIL config_missing\n', err: '' });
     expect(await state()).toEqual(BEFORE);
   });
 
