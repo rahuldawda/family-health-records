@@ -1,4 +1,5 @@
-// STORY-105 AC2, AC3 (web): Family actions become grouped rows with chevrons; each role sees exactly what it saw on main 6905dba1.
+// STORY-105 AC2, AC3 (web): the Family list and the actions that were outlined buttons become grouped rows with chevrons. "Add a person" (primary)
+// and "Leave the family" (text) are not list rows and stay buttons, as "Sign out" does (AC1). Each role sees exactly what it saw on main 6905dba1.
 import { describe, expect, it } from 'vitest';
 import { FamilyScreen, type FamilyRole } from '../src/FamilyScreen.tsx';
 import { PeopleAndRolesScreen } from '../src/PeopleAndRolesScreen.tsx';
@@ -20,6 +21,7 @@ const RECORDED: Record<FamilyRole, string[]> = {
   member: [...ME, 'family-leave'],
   viewer: [...ME, 'family-leave'],
 };
+const BUTTONS: Record<string, string> = { 'family-add': 'btn-primary', 'family-leave': 'btn-text' };
 const classes = (e: { attrs: Record<string, string> }) => (e.attrs['class'] ?? '').split(' ');
 const inGroup = (html: string, id: string) => all(html, (e) => classes(e).includes('rows')).some((g) => all(g, (e) => e.attrs['data-testid'] === id).length === 1);
 
@@ -27,11 +29,17 @@ describe('STORY-105 family screens', () => {
   it.each(Object.keys(RECORDED) as FamilyRole[])('STORY-105 AC3 %s sees the same actions as before', (role) => {
     expect(idsOf(family(role)).filter((id) => ACTIONS.test(id))).toEqual(RECORDED[role]);
   });
-  it.each(Object.keys(RECORDED) as FamilyRole[])('STORY-105 AC2 %s: every action is a row of a group, and a row that opens ends in a chevron', (role) => {
+  it.each(Object.keys(RECORDED) as FamilyRole[])('STORY-105 AC2 %s: the rows are in a group and end in a chevron; "Add a person" and "Leave the family" stay buttons', (role) => {
     const html = family(role);
     const ids = idsOf(html).filter((id) => ACTIONS.test(id));
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
+      const button = BUTTONS[id];
+      if (button) {
+        expect(inGroup(html, id), `${id} is not a row`).toBe(false);
+        expect(classes(byId(html, id)!), id).toContain(button);
+        continue;
+      }
       expect(inGroup(html, id), `${id} is in a group`).toBe(true);
       expect(classes(byId(html, id)!), id).not.toContain('btn-outlined');
       expect(all(byId(html, id)!, (e) => classes(e).includes('row-chevron')), `${id} chevron`).toHaveLength(1);
