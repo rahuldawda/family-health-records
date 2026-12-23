@@ -483,6 +483,9 @@ s114_checks() {
   adb shell settings put system font_scale 1.0
   s114_seed seed-review-calm
   run_flow "STORY-114-correct-value-calm" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" calm || failed="${failed} STORY-114-calm"
+  # security (CA2): with "Correct" open over a chart (the activity and the sheet's own window: 2), every window of the app is FLAG_SECURE
+  s114_seed seed-review
+  run_flow "STORY-114-secure-sheet" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 2 || failed="${failed} STORY-114-secure-sheet"
   out="$(node e2e/support/seed-review-viewer.ts)" || { echo "::error title=Seed failed::seed-review-viewer.ts exited non-zero"; exit 1; }
   HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
   [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::seed-review-viewer.ts printed no HDL_ID"; exit 1; }

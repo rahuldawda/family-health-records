@@ -1,0 +1,56 @@
+# STORY-114 (security, CA2): "Correct" open over a chart. The sheet is a window of its own (a React Native Modal) and holds health data, so run-maestro.sh then runs
+# scripts/ci/assert-secure-windows.sh: the activity and the sheet must both be FLAG_SECURE. The flow ends with the sheet open. Seed: `node e2e/support/seed-review.ts seed-review`. Env: HDL_ID. UNRUN when written.
+appId: dev.fhr.app
+name: STORY-114 secure window, correct sheet over a chart
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- scrollUntilVisible:
+    element:
+      id: trends-row-HDL_C
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: trends-row-HDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: trend-point-${HDL_ID}
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: trend-change-${HDL_ID}
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- tapOn:
+    id: trend-change-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: value-sheet
+    timeout: 15000
+# the value is on the sheet: this is the state the window check reads
+- extendedWaitUntil:
+    visible:
+      id: value-read-value
+      text: "48"
+    timeout: 30000
