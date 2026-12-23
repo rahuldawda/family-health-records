@@ -430,8 +430,9 @@ export function App({ s }: { s: Services }) {
     return <LookChoiceScreen variant="settings" selected={chosen} onSelect={setPick} onBack={() => navigate('/settings')} onSubmit={() => { void ui.choose(chosen); setPick(null); navigate('/'); }} />;
   }
   // Calm: the three-tab shell replaces the Standard frame (STORY-073). Reports and Trends have no Standard page yet, so Standard shows Home for them.
-  // Calm has no More, Family or Activity: an address to one of them opens Calm Home. Settings stays reachable from the top bar.
-  const calmTab = route === 'review' || route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'settingsAbout' || route === 'familyLeave' || route === 'report' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
+  // Calm has no More or Activity: an address to one of them opens Calm Home. Family has no tab either, but its pages open (without a frame) because the delete screen leads
+  // to them: "Transfer ownership" and "Go to Family" (STORY-088 AC13, AC14). Settings stays reachable from the top bar.
+  const calmTab = route === 'review' || route === 'settings' || route === 'settingsPrivacy' || route === 'exportMine' || route === 'exportFamily' || route === 'settingsDelete' || route === 'settingsAbout' || route.startsWith('family') || route === 'report' ? null : route === 'reports' ? 'reports' : route === 'trends' ? 'trends' : 'home';
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
   if (emergencyRoute) return emergencyScreen();
   const openEmergency = () => navigate('/emergency');
@@ -443,8 +444,8 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'reports' && look.mode === 'standard') return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><ReportsTab api={s.family} token={getToken} online={online} choice={choice} addReport={entry} /></AppNav>}</UploadHost>;
   if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry) => withSummary(<CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />)}</UploadHost>;
-  // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.
-  if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
+  // Calm: the Family pages have no Standard frame. "Leave the family" is in Settings (CM-5), so its Back and Cancel return there.
+  if (look.mode === 'calm' && route.startsWith('family')) return <FamilyFlow key={`${route}:${personIdOf(location.pathname) ?? ''}`} calm={route === 'familyLeave'} personId={personIdOf(location.pathname)} online={online} api={s.family} route={route} token={getToken} />;
   if (route === 'review') {
     const calm = look.mode === 'calm';
     const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={() => navigate('/')} />;

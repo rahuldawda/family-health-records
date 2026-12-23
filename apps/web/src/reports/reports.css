@@ -51,6 +51,8 @@ html[data-ui-mode='calm'] .reports-close { min-height: 64px; }
 html[data-ui-mode='calm'] .report-added-by { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 .report-values { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .report-values::before { content: '\2139' / ''; }
+.report-remove-ask { display: flex; gap: var(--space-2); overflow-wrap: anywhere; }
+.report-remove-ask::before { content: '\2139' / ''; }
 .report-open { display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
 html[data-ui-mode='calm'] .report-open { min-height: 64px; }
 /* STORY-103 AC11 (tokens.md 2.2): disabled keeps opacity 1 and uses the disabled colours. */
