@@ -1,9 +1,10 @@
 # Bring an element of Home on screen. Parts of Home arrive after Home itself does (they are read from the server), and with large text, a small screen or the health summary above them they can start below the
-# fold, so one downward search can run past the place before the element is there. Look down and then up, again, until it is there; the last step fails the flow when it never is. Env: ID.
+# fold, so one downward search can run past the place before the element is there. Look down and then up, again, until it is there; the last step fails the flow when it never is.
+# A swipe takes about 2.2 s and moves about half a screen: 8 s was four swipes, too few to pass ten results in the summary, and each new round began at the top again (job 158824931463). Env: ID.
 appId: dev.fhr.app
 ---
 - repeat:
-    times: 3
+    times: 2
     while:
       notVisible:
         id: ${ID}
@@ -12,7 +13,7 @@ appId: dev.fhr.app
           element:
             id: ${ID}
           direction: DOWN
-          timeout: 8000
+          timeout: 30000
           optional: true
       - runFlow:
           when:
@@ -23,7 +24,7 @@ appId: dev.fhr.app
                 element:
                   id: ${ID}
                 direction: UP
-                timeout: 8000
+                timeout: 30000
                 optional: true
 - assertVisible:
     id: ${ID}
