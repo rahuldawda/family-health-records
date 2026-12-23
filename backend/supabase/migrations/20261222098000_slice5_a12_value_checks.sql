@@ -1,6 +1,6 @@
 -- S5-A12 (STORY-108), final security review of the app's first writes of lab_values. Nothing of 20261222080000 is changed here; these sit beside it.
 -- 1. The switch is not touched: it is off after 20261222080000 and is turned on by a later migration, after the owner's decision (docs/architecture/auto-accept-floors.md, 6).
---    The device has its own switch (`autoAcceptOn` in packages/core/src/extraction/thresholds.json), also off.
+--    The device has its own switch (`autoAcceptOn` in packages/core/src/extraction/thresholds.json), on since OD-036; this server switch is the one that decides.
 -- 2. L-b: a signed-in client's insert passes the checks the review guard applies to an edit, plus the raw text and the printed bounds; `source_summary` is the server's alone and
 --    `taken_on` is the document's date. A row that fails is refused (`invalid_value`); the app never sends one.
 -- 3. M-C: only a lab report's values stay `auto_accepted`; any other document can quote an older result.
