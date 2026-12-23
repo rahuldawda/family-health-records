@@ -15,7 +15,9 @@ const entries = async (id: string) => db().rows(`select reason_code, coalesce(re
 
 async function openChart(page: Page, role: 'owner' | 'viewer' = 'owner'): Promise<void> {
   await signInAs(page, role);
-  await openTrends(page); await expectTabState(page, 'content');
+  await openTrends(page);
+  if (role === 'viewer') { await T(page, 'whose-button').click(); await T(page, `whose-row-${w.main}`).click(); } // a viewer's own page is empty
+  await expectTabState(page, 'content');
   await openTest(page, 'LDL_C');
 }
 async function toReason(page: Page, typed: string): Promise<void> {
