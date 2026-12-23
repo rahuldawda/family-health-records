@@ -27,7 +27,9 @@ VLDL_C,33.6,auto_accepted,1,2026-03-14'
 # the stored switch ships off: leave it off for whatever runs next on this database, pass or fail
 trap '$PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
 
-for look in standard calm; do
+DEVICE=$SURE
+for look in standard calm server-off; do
+  SURE=$DEVICE
   if [ "$look" = calm ]; then
     eval "$(node e2e/support/seed-duplicates.ts seed-duplicates calm | sed 's/^/export /')"
     adb shell settings put system font_scale 2.0
@@ -35,7 +37,12 @@ for look in standard calm; do
     eval "$(node e2e/support/seed-duplicates.ts seed-duplicates | sed 's/^/export /')"
     adb shell settings put system font_scale 1.0
   fi
-  $PSQL -q -c "update app.settings set auto_accept_enabled = true"
+  if [ "$look" = server-off ]; then
+    SURE=pending
+    $PSQL -q -c "update app.settings set auto_accept_enabled = false"
+  else
+    $PSQL -q -c "update app.settings set auto_accept_enabled = true"
+  fi
   maestro test e2e/mobile/STORY-108-save-values.yaml -e WHO="$WHO" -e PERSON_ID="$OWNER_PROFILE" -e FILE="$FILE" -e AUTO="$SURE"
   check_rows "$OWNER_PROFILE"
   echo "ok: STORY-108 $look"

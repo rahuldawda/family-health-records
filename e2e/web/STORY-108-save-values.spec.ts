@@ -16,7 +16,9 @@ const expected = JSON.parse(readFileSync(`${FIXTURE}/expected.json`, 'utf8')) as
 const report = () => tempFile('synthetic.pdf', readFileSync(`${FIXTURE}/report.pdf`));
 
 let fam: Family;
-test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); fam = await seedFamily(db(), ['member', 'viewer']); });
+// the device ships with auto-accept on; the server switch is the real one (OD-036): on for these tests, and left off for the specs that follow
+test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); fam = await seedFamily(db(), ['member', 'viewer']); await db().exec('update app.settings set auto_accept_enabled = true'); });
+test.afterEach(async () => { await db().exec('update app.settings set auto_accept_enabled = false'); });
 
 const COLS = 'id, document_id, profile_id, marker_code, value_original, unit_original, ref_range_text, flag, page_no, taken_on, verification_status, confidence, origin';
 async function stored() {
@@ -78,6 +80,7 @@ test('STORY-108 AC-4 web: a stored value shows on the report screen and in Trend
   await expect(T(page, 'review-read')).toContainText(wait.value);
   await expect(T(page, 'review-read')).toContainText(wait.unit);
   await T(page, 'review-yes').click();
+  await T(page, 'review-check-back').click();
   await expect.poll(async () => (await stored()).find((r) => r.id === wait.id)!.status).toBe('confirmed');
   await inTrends(wait);
 });
