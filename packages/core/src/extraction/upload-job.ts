@@ -3,6 +3,7 @@
 // or returned: a failure is one registered line with a code. Never throws.
 
 import { canBeDrawn } from '../insights/series.ts';
+import type { Thresholds } from './route.ts';
 import type { DuplicateCheck } from './duplicates.ts';
 import { MAX_VALUES_PER_DOCUMENT, readLayouts, valueRows, type PageLayouts, type PageTextSource, type ReadResult, type ValueRow } from './values.ts';
 
@@ -57,6 +58,8 @@ export interface UploadPorts {
     /** S5-A12: the pages of the stored PDF with their text in place and their images, and the metadata of the file as picked. Null when it cannot be read. Missing: no value is read. */
     layouts?(finalBytes: Uint8Array, pickedBytes: Uint8Array): Promise<PageLayouts | null>;
   };
+  /** The thresholds values are routed with; the shipped file when left out. Tests give their own, to prove the rules with the auto-accept switch on. */
+  thresholds?: Thresholds;
   hash(bytes: Uint8Array): Promise<string>;
   api: {
     createUpload(body: Record<string, unknown>): Promise<{ ok: true; documentId: string; url: string; headers: Record<string, string>; duplicate: boolean } | { ok: false; code: string }>;
@@ -67,6 +70,8 @@ export interface UploadPorts {
     complete(documentId: string): Promise<'ready' | 'invalid' | 'failed'>;
     /** S5-A12: a read that changes nothing: did an upload whose answer was lost finish? `gone`: no such document any more. `unknown`: the read failed. */
     uploadState?(documentId: string): Promise<'ready' | 'uploading' | 'gone' | 'unknown'>;
+    /** S5-A12 (security L-c): gives up an upload that is still `uploading`, so it can never become ready (`abandon_upload`). True when it was given up. */
+    abandonUpload?(documentId: string): Promise<boolean>;
     /** S5-A9: the group-wide same-file read, by POST (`find_duplicate_documents`), given the hashes as picked and as stored. It never throws; a failed or offline read is `{ ok: false }`. Missing: no check is made. */
     findDuplicateDocuments?(hashes: string[]): Promise<DuplicateCheck>;
   };
@@ -178,7 +183,7 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
   // the values, on the device, from the bytes that will be stored. A failure here never stops the report from being saved; the person is told
   let read: PreparedState['read'] = null;
   if (kind === 'pdf' && !input.isHandwritten && ports.engines.layouts && texts.some((t) => typeof t === 'string' && t.trim() !== '')) {
-    try { const l = await ports.engines.layouts(stored, picked); read = (l && await readLayouts(l)) || 'unreadable'; } catch { read = 'unreadable'; }
+    try { const l = await ports.engines.layouts(stored, picked); read = (l && await readLayouts(l, ports.thresholds)) || 'unreadable'; } catch { read = 'unreadable'; }
   } else if (kind === 'pdf' && !input.isHandwritten && ports.engines.layouts && texts.length === 0) read = 'unreadable'; // not even the text of the pages could be read
 
   // 3. the hashes: the stored copy, and the file as it was picked
@@ -196,7 +201,10 @@ async function saveValues(input: UploadInput, ports: UploadPorts, p: PreparedSta
   if (!readsValues(input.docType) || p.read === null) return noValues('not_read', dated);
   if (p.read === 'unreadable') return noValues('unreadable', dated);
   const { rows, leftOut } = valueRows(p.read.values, { documentId, profileId: input.profileId, takenOn: input.docDate });
-  if (rows.length === 0) return noValues('none', dated, p.read.unreadPages, leftOut);
+  // every row left out: the values could not be read, and no other line says anything about them (design, 23 Dec 2026)
+  if (rows.length === 0) return leftOut > 0 ? noValues('unreadable', dated) : noValues('none', dated, p.read.unreadPages);
+  // only a lab report's values are ever accepted on their own (security M-C): another document can quote an older result
+  if (input.docType !== 'lab_report') for (const row of rows) row.verification_status = 'pending';
   if (!ports.api.saveValues || rows.length > MAX_VALUES_PER_DOCUMENT) return noValues('not_saved', dated, p.read.unreadPages, leftOut);
   const r = await ports.api.saveValues(rows);
   // the server never keeps a value it cannot draw as accepted, so every such row is one of those waiting
@@ -232,7 +240,14 @@ async function finishedEarlier(ports: UploadPorts, last: NonNullable<Unanswered[
     if (answer === 'ready') return last.outcome;
     if (answer === 'invalid' || !ports.api.uploadState) return null;
   }
-  const state = await stateOf(ports, id);
+  let state = await stateOf(ports, id);
+  // still open: its last step may be running. It is given up before another is made, then read once more (security L-c)
+  if (state === 'uploading') {
+    let given = false;
+    try { given = await ports.api.abandonUpload?.(id) ?? false; } catch { /* not given up */ }
+    state = await stateOf(ports, id);
+    if (state !== 'ready' && !given) throw new Stop('save_unknown');
+  }
   if (state === 'unknown') throw new Stop('save_unknown');
   if (state !== 'ready') return null;
   return last.key === key ? last.outcome : { ...last.outcome, savedEarlier: { profileId: last.profileId } };

@@ -188,6 +188,11 @@ export function createFamilyApi(o: BackendOptions) {
       if (row === undefined) return 'gone';
       return isRecord(row) && (row.status === 'uploading') ? 'uploading' : isRecord(row) && typeof row.status === 'string' ? 'ready' : 'unknown';
     },
+    /** S5-A12: gives up an upload the caller started that is still `uploading`. False when it is not theirs, not open, or the call failed. */
+    async abandonUpload(accessToken: string, documentId: string): Promise<boolean> {
+      const r = await post('rest/v1/rpc/abandon_upload', accessToken, { p_document_id: documentId });
+      return r.ok && r.json.abandoned === true;
+    },
     /** `change-role` (owner only): applies at once. Codes: forbidden, not_found, invalid_role, invalid_target. */
     async changeRole(accessToken: string, i: { targetAccountId: string; role: InviteRoleWord }): Promise<FamilyResult<object>> {
       const r = await post('change-role', accessToken, { target_account_id: i.targetAccountId, role: i.role });

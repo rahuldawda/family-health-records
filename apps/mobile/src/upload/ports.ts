@@ -176,6 +176,7 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
       },
       put: (url, headers, bytes) => deps.put(url, headers, bytes), // the step and the class are logged where the status is known (nativeUpload)
       uploadState: (id) => withToken((t) => deps.api.uploadState(t, id)).catch(() => 'unknown' as const),
+      abandonUpload: (id) => withToken((t) => deps.api.abandonUpload(t, id)).catch(() => false),
       async complete(id) {
         try { const r = await withToken((t) => deps.api.completeUpload(t, id)); if (r === 'invalid') logSaveStep('complete_invalid'); else if (r !== 'ready') logSaveStep('complete_failed'); return r; } catch (e) { logSaveStep(networkOrNot(e, 'complete_network', 'complete_failed')); throw e; }
       },

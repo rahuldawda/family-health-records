@@ -7,10 +7,14 @@ import { deflateSync, crc32 } from 'node:zlib';
 import { PDFDocument, StandardFonts, TextRenderingMode, degrees, popGraphicsState, pushGraphicsState, setTextRenderingMode, type PDFImage, type PDFPage } from '@cantoo/pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { readLayouts } from '../src/extraction/values.ts';
+import raw from '../src/extraction/thresholds.json' with { type: 'json' };
+import { parseThresholds } from '../src/extraction/route.ts';
 import { hasPagePicture } from '../src/extraction/text-source.ts';
 import { pageImages } from '../src/pdf/graphics.ts';
 import { textLayer } from './golden/harness.ts';
 
+// the auto-accept switch on, so that a case passes on its rule and not because the shipped file has the switch off
+const ON = parseThresholds({ ...raw, autoAcceptOn: true });
 function png(): Uint8Array {
   const chunk = (type: string, data: Buffer): Buffer => { const body = Buffer.concat([Buffer.from(type, 'latin1'), data]); const out = Buffer.alloc(body.length + 8); out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4); return out; };
   const head = Buffer.alloc(13); head.writeUInt32BE(1, 0); head.writeUInt32BE(1, 4); head[8] = 8; head[9] = 0;
@@ -42,7 +46,7 @@ async function read(bytes: Uint8Array) {
   const pages = await textLayer({ pdf: path } as never);
   const found = await pageImages(bytes); if (!found.ok) throw new Error(found.reason);
   const layouts = pages.map((p, i) => ({ ...p, images: found.pages[i]?.images, invisibleText: found.pages[i]?.invisibleText }));
-  const r = await readLayouts({ pages: layouts });
+  const r = await readLayouts({ pages: layouts }, ON);
   if (!r) throw new Error('unreadable');
   return { sources: r.sources, auto: r.values.filter((v) => v.verification_status === 'auto_accepted').length, count: r.values.length };
 }

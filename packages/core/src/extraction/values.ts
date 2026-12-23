@@ -60,7 +60,10 @@ export interface ValueRow {
 /** The hourly limit of value inserts for one account (migration 20261220185000): more rows than this in one report can never be stored in one write. */
 export const MAX_VALUES_PER_DOCUMENT = 5000;
 const fits = (s: string | null, max: number): boolean => s === null || s.length <= max;
-const finite = (n: number | null): number | null => (n !== null && Number.isFinite(n) ? n : null);
+/** What the database takes for a number (security L-b; the same bounds as its update guard): finite, below 1e15, at most six decimals. */
+const finite = (n: number | null): number | null => (n !== null && Number.isFinite(n) && Math.abs(n) < 1e15 ? Math.round(n * 1e6) / 1e6 : null);
+/** The control and direction characters the database refuses; printed text is kept, these become a space. */
+const text = <T extends string | null>(s: T): T => (s === null ? s : (s.replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]+/g, ' ').trim() as T));
 const inUnit = (n: number): number => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
 
 export function valueRows(values: readonly ExtractedValue[], doc: { documentId: string; profileId: string; takenOn: string | null }): { rows: ValueRow[]; leftOut: number } {
@@ -68,8 +71,8 @@ export function valueRows(values: readonly ExtractedValue[], doc: { documentId: 
   for (const v of values) {
     if (!(v.page >= 1 && v.page <= 1000) || !fits(v.marker_code, 100) || !fits(v.value_original, 100) || !fits(v.unit_original, 50) || !fits(v.unit_normalised, 50) || !fits(v.ref_range_text, 200)) { leftOut++; continue; }
     rows.push({
-      document_id: doc.documentId, profile_id: doc.profileId, page_no: v.page, bbox: v.bbox.map(inUnit), raw_text: v.raw_text.slice(0, 1000), marker_code: v.marker_code, value_original: v.value_original, unit_original: v.unit_original,
-      value_normalised: finite(v.value_normalised), unit_normalised: v.unit_normalised, ref_range_text: v.ref_range_text, ref_low: finite(v.ref_low), ref_high: finite(v.ref_high), flag: v.flag,
+      document_id: doc.documentId, profile_id: doc.profileId, page_no: v.page, bbox: v.bbox.map(inUnit), raw_text: text(v.raw_text).slice(0, 1000), marker_code: v.marker_code, value_original: text(v.value_original), unit_original: text(v.unit_original),
+      value_normalised: finite(v.value_normalised), unit_normalised: text(v.unit_normalised), ref_range_text: text(v.ref_range_text), ref_low: finite(v.ref_low), ref_high: finite(v.ref_high), flag: v.flag,
       confidence: inUnit(v.confidence), origin: 'parser', verification_status: v.verification_status, taken_on: doc.takenOn,
     });
   }
