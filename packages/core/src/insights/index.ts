@@ -9,6 +9,7 @@ export * from './activity-reports.ts';
 export * from './report-doc.ts';
 export * from './reports-list.ts';
 export * from './report-screen.ts';
+export * from './home-results.ts';
 export * from './reports-port.ts';
 export * from './activity-load.ts';
 export type { ActivityDocumentView, ActivityReportContext } from '../family-view.ts';
