@@ -9,7 +9,7 @@ import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-
 const world = vi.hoisted(() => ({ person: 'p1', counts: { waiting: 0, checked: 0 }, fail: false, role: 'owner', opened: 0 }));
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks, }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en-IN' } }) }));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', StyleSheet: { create: <T,>(s: T) => s }, AccessibilityInfo: { setAccessibilityFocus: () => {} }, findNodeHandle: () => null }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', useWindowDimensions: () => ({ width: 360, height: 800, scale: 1, fontScale: 1 }), StyleSheet: { create: <T,>(s: T) => s }, AccessibilityInfo: { setAccessibilityFocus: () => {} }, findNodeHandle: () => null }));
 vi.mock('../src/CalmShell.tsx', async () => ({ CalmShell: (p: { children: unknown }) => p.children, InShellScroll: (await import('react')).createContext(false), ShellScrollRef: (await import('react')).createContext(null) }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ heading: {}, body: {} }), Banner: 'View', Button: 'Pressable' }));
 vi.mock('../src/summary/Glyph.tsx', () => ({ SummaryGlyph: 'View' }));
