@@ -27,6 +27,10 @@ describe('STORY-108 AC14 UP-9 on the web', () => {
     expect(h.indexOf('upload-saved-to')).toBeLessThan(h.indexOf('upload-values-read'));
     expect(h).not.toContain('upload-check-values');
   });
+  it('STORY-108 AC14 a waiting value that cannot be drawn gets no promise of a chart', () => {
+    expect(text(saved({ undrawable: true }), 'upload-values-waiting')).toBe(`${n(cat.values.waiting_one!, 1)} ${cat.values.waitingTrendsMaybe_one}`);
+    expect(text(saved({ toCheck: 2, undrawable: true }), 'upload-values-waiting')).toBe(`${n(cat.values.waiting_other!, 2)} ${cat.values.waitingTrendsMaybe_other}`);
+  });
   it('STORY-108 AC14 one value uses the singular', () => {
     const h = saved({ count: 1, toCheck: 0 });
     expect(text(h, 'upload-values-read')).toBe(n(cat.values.read_one!, 1));

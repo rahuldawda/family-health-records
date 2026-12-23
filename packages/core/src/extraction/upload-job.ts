@@ -2,6 +2,7 @@
 // while it is `uploading`, PUT the one stored copy, complete. No browser, no network and no file name here: the app gives the engines and the API; the job gives the order and the codes. Nothing of a file is ever logged
 // or returned: a failure is one registered line with a code. Never throws.
 
+import { canBeDrawn } from '../insights/series.ts';
 import type { DuplicateCheck } from './duplicates.ts';
 import { MAX_VALUES_PER_DOCUMENT, readLayouts, valueRows, type PageLayouts, type PageTextSource, type ReadResult, type ValueRow } from './values.ts';
 
@@ -73,7 +74,7 @@ export interface UploadPorts {
 }
 export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | /** The last step had no answer: the report may or may not be saved, so no screen may say that nothing was added. */ 'save_unknown' | StripFailure;
 /** What became of the values of the report, for UP-9. `not_read`: by design (photo, scan, bill, handwritten). `none`: read, no lab values. `unreadable`: reading failed. `not_saved`: the server would not take them. */
-export interface ValuesOutcome { state: 'not_read' | 'none' | 'saved' | 'unreadable' | 'not_saved'; count: number; toCheck: number; unreadPages: number; unreadRows: number; /** The report was saved with a date. Trends draws no value without one. */ dated: boolean }
+export interface ValuesOutcome { state: 'not_read' | 'none' | 'saved' | 'unreadable' | 'not_saved'; count: number; toCheck: number; unreadPages: number; unreadRows: number; /** The report was saved with a date. Trends draws no value without one. */ dated: boolean; /** A waiting value cannot be drawn as read (`canBeDrawn`), so no sentence may promise it a place in Trends. */ undrawable?: boolean }
 const noValues = (state: ValuesOutcome['state'], dated: boolean, unreadPages = 0, unreadRows = 0): ValuesOutcome => ({ state, count: 0, toCheck: 0, unreadPages, unreadRows, dated });
 /** Types whose values are never read in v1: neither is a report (OD-026; STORY-108 question A12-Q1). */
 const NOT_READ_TYPES = new Set(['bill', 'insurance_policy']);
@@ -198,7 +199,8 @@ async function saveValues(input: UploadInput, ports: UploadPorts, p: PreparedSta
   if (rows.length === 0) return noValues('none', dated, p.read.unreadPages, leftOut);
   if (!ports.api.saveValues || rows.length > MAX_VALUES_PER_DOCUMENT) return noValues('not_saved', dated, p.read.unreadPages, leftOut);
   const r = await ports.api.saveValues(rows);
-  if (r.ok) return { state: 'saved', count: rows.length, toCheck: r.pending, unreadPages: p.read.unreadPages, unreadRows: leftOut, dated };
+  // the server never keeps a value it cannot draw as accepted, so every such row is one of those waiting
+  if (r.ok) return { state: 'saved', count: rows.length, toCheck: r.pending, unreadPages: p.read.unreadPages, unreadRows: leftOut, dated, ...(r.pending > 0 && !rows.every(canBeDrawn) ? { undrawable: true } : {}) };
   if (r.retry) throw new Stop(r.limit ? 'rate_limited' : 'save_failed');
   return noValues('not_saved', dated, p.read.unreadPages, leftOut);
 }

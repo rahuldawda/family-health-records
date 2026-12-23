@@ -69,6 +69,8 @@
       "waiting_other": "{{count}} values are waiting to be checked.",
       "waitingTrends_one": "It shows in Trends only after it is checked.",
       "waitingTrends_other": "They show in Trends only after they are checked.",
+      "waitingTrendsMaybe_one": "After it is checked, it shows in Trends if the app can put it on a chart.",
+      "waitingTrendsMaybe_other": "After they are checked, they show in Trends if the app can put them on a chart.",
       "noDate": "This report has no date, so its values cannot show in Trends.",
       "none": "The app found no test values in this report. If it has test results, check them on your own copy.",
       "unreadable": "The report is saved, but the app could not read its values. Check them on your own copy.",

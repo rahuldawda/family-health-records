@@ -5,7 +5,7 @@ export { statusOf, UNKNOWN_STATUS_CODE } from './status.ts';
 export type { Status, StatusInput } from './status.ts';
 export { displayUnitOf, displayValue, formatDisplay, roundHalfAway, significantFigures } from './display-unit.ts';
 export type { DisplayInput, DisplayValue } from './display-unit.ts';
-export { buildSeries, CHART_COLUMNS, STATUS_MARKS } from './series.ts';
+export { buildSeries, canBeDrawn, CHART_COLUMNS, STATUS_MARKS } from './series.ts';
 export type { ChartRow, LegendEntry, Point, Series, StatusMark } from './series.ts';
 export { addSeries, bandsToDraw, chartConfig, emptyChart, seriesStyle, xAxis } from './chart.ts';
 export type { AddResult, Chart, SeriesStyle } from './chart.ts';

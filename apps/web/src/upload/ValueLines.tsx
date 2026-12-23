@@ -13,7 +13,7 @@ export function ValueLines({ result }: { result: UploadResult }) {
       case 'someInTrends': return line('upload-values-trends', t('upload.values.someInTrends', { count: l.count }));
       case 'waiting': {
         const first = t('upload.values.waiting', { count: l.count });
-        return line('upload-values-waiting', l.trends ? [first, t('upload.values.waitingTrends', { count: l.count })].join(' ') : first);
+        return line('upload-values-waiting', l.trends ? [first, l.maybe ? t('upload.values.waitingTrendsMaybe', { count: l.count }) : t('upload.values.waitingTrends', { count: l.count })].join(' ') : first);
       }
       case 'noDate': return line('upload-values-no-date', t('upload.values.noDate'));
       case 'none': return line('upload-values-none', t('upload.values.none'));

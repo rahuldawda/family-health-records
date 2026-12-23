@@ -28,6 +28,10 @@ describe('STORY-108 AC14 UP-9 on Android', () => {
     expect(by(h, 'upload-saved-to')!.at).toBeLessThan(by(h, 'upload-values-read')!.at);
     expect(by(h, 'upload-check-values')).toBeUndefined();
   });
+  it('STORY-108 AC14 a waiting value that cannot be drawn gets no promise of a chart', () => {
+    expect(by(saved({ undrawable: true }), 'upload-values-waiting')!.text).toBe(`${n(cat.values.waiting_one!, 1)} ${cat.values.waitingTrendsMaybe_one}`);
+    expect(by(saved({ toCheck: 2, undrawable: true }), 'upload-values-waiting')!.text).toBe(`${n(cat.values.waiting_other!, 2)} ${cat.values.waitingTrendsMaybe_other}`);
+  });
   it('STORY-108 AC14 without a date nothing says the values are in Trends', () => {
     const h = saved({ dated: false });
     expect(by(h, 'upload-values-no-date')!.text).toBe(cat.values.noDate);

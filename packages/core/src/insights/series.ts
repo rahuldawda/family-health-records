@@ -84,6 +84,12 @@ function bandOf(r: ChartRow, low: number | null, high: number | null): Point['ba
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** Design contract S5-A12 rule 8 (STORY-108 AC14): a value can be drawn only when its test (marker), its number and its unit are known. The one rule for the chart and for every sentence
+ *  that says a value is, or will be, in Trends. The date is a matter of the report and the status a matter of the person checking: `buildSeries` asks for both on top of this. */
+export function canBeDrawn<T extends { marker_code: string | null; value_normalised: number | null; unit_normalised: string | null }>(v: T): v is T & { marker_code: string; value_normalised: number; unit_normalised: string } {
+  return !!v.marker_code && finite(v.value_normalised) && !!v.unit_normalised;
+}
+
 /**
  * One series per marker, in order of first appearance. Only `auto_accepted` and `confirmed` rows are drawn, whatever the caller passed in; a row without a marker, value,
  * unit or date is left out. Points are ordered by date then id; values of one day all stay. Never throws; the rows are not changed.
@@ -93,7 +99,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
   const byMarker = new Map<string, Point[]>();
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
-    if (!r.marker_code || !finite(r.value_normalised) || !r.unit_normalised || !r.taken_on || !DATE.test(r.taken_on)) continue;
+    if (!canBeDrawn(r) || !r.taken_on || !DATE.test(r.taken_on)) continue;
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
     const printed = r.value_original !== null && isPlainNumber(r.value_original.trim()) ? Number(r.value_original) : null;

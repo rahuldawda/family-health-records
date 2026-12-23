@@ -64,6 +64,19 @@ describe('STORY-108 AC9 the values go in before the report is ready', () => {
   });
 });
 
+describe('STORY-108 AC14 a waiting value that cannot be drawn is told apart', () => {
+  it('STORY-108 set when a row has no number the chart can take, and left unset when every row can be drawn or nothing waits', async () => {
+    const plain = await build().run();
+    expect(plain.ok && plain.values.undrawable).toBeUndefined();
+    const below = [pageOf([cells('Total Cholesterol', '< 100', 'mg/dL', '< 200'), cells('Hemoglobin', '13.2', 'g/dL', '13.0 - 17.0')])];
+    const b = build({ pages: below });
+    expect(await b.run()).toMatchObject({ ok: true, values: { toCheck: 1, undrawable: true } });
+    const all = build({ pages: below }); all.ports.api.saveValues.mockResolvedValueOnce({ ok: true, pending: 0 });
+    const r = await all.run();
+    expect(r.ok && r.values.undrawable).toBeUndefined();
+  });
+});
+
 describe('STORY-108 AC11 a lost answer to the last step', () => {
   const lose = (b: ReturnType<typeof build>) => { b.ports.api.complete.mockImplementationOnce(async () => { b.calls.push('complete'); throw new TypeError('offline'); }); };
 

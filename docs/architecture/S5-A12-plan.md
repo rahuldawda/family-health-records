@@ -94,7 +94,7 @@ English is section 3 of `docs/design/contracts/S5-A12.md` (design-manager). One 
 | `savedEarlier` (to approve): "This report was already saved with your first answers. Your later changes were not used, and nothing was added twice." | changed answers after a lost answer | `upload-saved-earlier` |
 | `values.read` | saved | `upload-values-read` |
 | `values.allInTrends`, `values.someInTrends` | dated, all or some accepted | `upload-values-trends` |
-| `values.waiting` + `values.waitingTrends` (dated only) | any wait | `upload-values-waiting` |
+| `values.waiting` + `values.waitingTrends` (dated only); `values.waitingTrendsMaybe` in its place when a waiting value cannot be drawn (core `canBeDrawn`, contract rule 8, @53ffaec4) | any wait | `upload-values-waiting` |
 | `values.noDate` | saved without a date | `upload-values-no-date` |
 | `values.none` | no lab rows | `upload-values-none` |
 | `values.unreadable` | layout or every page failed | `upload-values-unreadable` |

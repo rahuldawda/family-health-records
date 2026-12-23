@@ -6,7 +6,7 @@ import type { ValuesOutcome } from './upload-job.ts';
 export type ValueLine =
   | { kind: 'read' | 'allInTrends' | 'someInTrends' | 'pagesUnread'; count: number }
   /** `trends`: the report has a date, so the second sentence (they show in Trends only after they are checked) belongs in the same paragraph. */
-  | { kind: 'waiting'; count: number; trends: boolean }
+  | { kind: 'waiting'; count: number; trends: boolean; /** At least one of them cannot be drawn as read: the second sentence says only "if the app can put them on a chart". */ maybe?: true }
   | { kind: 'noDate' | 'none' | 'unreadable' | 'notSaved' | 'notRead' | 'rowsUnread' | 'ownCopy' };
 
 export function valueLines(r: { kind: string; hasText?: boolean; values?: ValuesOutcome }): ValueLine[] {
@@ -25,6 +25,6 @@ export function valueLines(r: { kind: string; hasText?: boolean; values?: Values
   // "in Trends" is said only of values Trends can draw: a report without a date draws none
   if (!v.dated) lines.push({ kind: 'noDate' });
   else if (accepted > 0) lines.push({ kind: v.toCheck === 0 ? 'allInTrends' : 'someInTrends', count: accepted });
-  if (v.toCheck > 0) lines.push({ kind: 'waiting', count: v.toCheck, trends: v.dated });
+  if (v.toCheck > 0) lines.push({ kind: 'waiting', count: v.toCheck, trends: v.dated, ...(v.dated && v.undrawable ? { maybe: true as const } : {}) });
   return [...lines, ...unread, ...(unread.length > 0 ? [{ kind: 'ownCopy' as const }] : [])];
 }
