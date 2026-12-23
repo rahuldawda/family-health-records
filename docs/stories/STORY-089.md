@@ -20,7 +20,7 @@ Note (not automated): after the owner publishes a release, a manual post-publish
 
 ## Edge cases
 - Empty: no releases yet: nothing shown.
-- Error: see criterion 5.
+- Error: see criterion 6.
 - Offline: no check, no banner.
 - Permissions: every role sees the banner; installing requires the user to allow installs from the browser (system setting the user changes themself).
 - Older user (Calm Mode): banner in plain words with one large button.
