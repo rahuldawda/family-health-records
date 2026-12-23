@@ -1,0 +1,75 @@
+// STORY-058 "Whose reports?" (web): with a large family the popover must end inside the window, so that every person can be reached, and "Close" stays on one line.
+// Synthetic people only. Needs local Supabase and the stand-in. 200% browser zoom is the same as half the CSS viewport, so it is run as that.
+import { expect, test, type Page } from '@playwright/test';
+import { db, requireEnv } from './support/app.ts';
+import { OLD_DOB, addManagedAdult, seedFamily, signInAs, type Family } from './support/family.ts';
+import { chooseLookSql } from './support/look.ts';
+import { openSheet } from './support/person.ts';
+
+const SIZES = [
+  { name: '1280x720', width: 1280, height: 720 },
+  { name: '768x600', width: 768, height: 600 },
+  { name: '1920x1080 at 200% zoom', width: 960, height: 540 },
+  { name: '1280x720 at 200% zoom', width: 640, height: 360 },
+] as const;
+
+let fam: Family;
+test.beforeEach(async () => {
+  requireEnv();
+  fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']);
+  for (let i = 1; i <= 11; i++) await addManagedAdult(db(), fam, { name: `Test Person ${String(i).padStart(2, '0')}`, dob: OLD_DOB, relationship: 'grandparent' });
+});
+
+const lastRow = (page: Page) => page.locator('[data-testid^="whose-row-"]').last();
+
+/** How far things stick out below the window, and whether the last person can be hit, after the sheet is scrolled to its end. */
+async function atTheEnd(page: Page) {
+  await page.getByTestId('whose-sheet').evaluate((d) => { d.scrollTop = d.scrollHeight; });
+  return lastRow(page).evaluate((row) => {
+    const box = row.getBoundingClientRect();
+    const sheet = row.closest('dialog')!.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { sheetBelow: Math.max(0, Math.round(sheet.bottom - window.innerHeight)), rowBelow: Math.max(0, Math.round(box.bottom - window.innerHeight)), rowHit: hit !== null && row.contains(hit) };
+  });
+}
+
+for (const look of ['standard', 'calm'] as const) {
+  test(`STORY-058 with 15 people the last one can be seen, focused and picked in the sheet, ${look} (web)`, async ({ page }) => {
+    await db().exec(chooseLookSql(fam.owner.userId, look));
+    await page.setViewportSize(SIZES[0]);
+    await signInAs(page, 'owner');
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      await openSheet(page);
+      await expect(page.locator('[data-testid^="whose-row-"]')).toHaveCount(15);
+      expect.soft(await atTheEnd(page), `${size.name}, scrolled to the end`).toEqual({ sheetBelow: 0, rowBelow: 0, rowHit: true });
+      // by keyboard: the arrows walk to the last person, who is then on screen
+      await page.getByTestId('whose-sheet').evaluate((d) => { d.scrollTop = 0; });
+      await page.locator('[data-testid^="whose-row-"]').first().focus();
+      for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowDown');
+      await expect(lastRow(page)).toBeFocused();
+      await expect.soft(lastRow(page), `${size.name}, focused by keyboard`).toBeInViewport({ ratio: 0.99 });
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
+    }
+    // the window gets shorter while the sheet is open
+    await page.setViewportSize(SIZES[0]);
+    await openSheet(page);
+    await page.setViewportSize({ width: 1280, height: 500 });
+    expect.soft(await atTheEnd(page), 'window made shorter while open').toEqual({ sheetBelow: 0, rowBelow: 0, rowHit: true });
+  });
+
+  test(`STORY-058 "Close" in the sheet stays on one line at 320 px, ${look} (web)`, async ({ page }) => {
+    await db().exec(chooseLookSql(fam.owner.userId, look));
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signInAs(page, 'owner');
+    await openSheet(page);
+    const m = await page.getByTestId('whose-close').evaluate((b) => {
+      const r = document.createRange();
+      r.selectNodeContents(b);
+      const box = b.getBoundingClientRect();
+      return { lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, inside: box.left >= 0 && box.right <= window.innerWidth };
+    });
+    expect(m).toEqual({ lines: 1, inside: true });
+  });
+}

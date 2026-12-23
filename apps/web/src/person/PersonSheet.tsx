@@ -45,7 +45,8 @@ export function PersonSheet(p: PersonSheetProps) {
     const btn = document.querySelector<HTMLElement>('[data-testid="whose-button"]');
     if (btn && window.matchMedia('(min-width: 48rem)').matches) {
       const r = btn.getBoundingClientRect();
-      d.style.insetBlockStart = `${Math.round(r.bottom + 8)}px`;
+      // STORY-058: the stylesheet uses the same value for the top and for the height that is left, so a long list scrolls inside the window.
+      d.style.setProperty('--whose-top', `${Math.round(r.bottom + 8)}px`);
       d.style.insetInlineStart = `${Math.max(8, Math.round(Math.min(r.left, window.innerWidth - d.offsetWidth - 8)))}px`;
     }
     return () => {
