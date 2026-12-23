@@ -294,7 +294,12 @@ declare
   v_uid uuid := (select auth.uid());
   c_bad constant text := '[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]';
 begin
-  -- the mark is the server's: a caller's value is dropped, and once set nobody takes it away
+  -- the mark is the server's: a caller who writes only the mark is refused; beside a change of details the caller's value is dropped; once set nobody takes it away
+  if v_uid is not null and new.details_checked_at is distinct from old.details_checked_at
+     and new.doc_type is not distinct from old.doc_type and new.doc_date is not distinct from old.doc_date
+     and new.lab_or_hospital is not distinct from old.lab_or_hospital and new.doctor is not distinct from old.doctor then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
   if v_uid is not null or new.details_checked_at is null then
     new.details_checked_at := old.details_checked_at;
   end if;
