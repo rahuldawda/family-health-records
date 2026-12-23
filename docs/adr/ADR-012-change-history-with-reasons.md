@@ -1,6 +1,6 @@
 # ADR-012: Change history with reasons for readings and reports (OD-037)
 
-Status: DRAFT, 23 Dec 2026. Author: backend-engineer. To be reviewed by security before anything is built; the team lead decides.
+Status: DRAFT, 23 Dec 2026; direction accepted by the team lead, not built. Compliance's points are from `docs/compliance-corrections` @a4c75256 (as relayed; not read by the author). Author: backend-engineer. To be reviewed by security before anything is built; the team lead decides.
 Source: OD-036 and OD-037 (owner, 23 Dec 2026, branch `docs/owner-dec23-corrections` @83c03315). The stories (branch `docs/stories-corrections`) were not pushed when this was written.
 
 ## Context (read in code, 23 Dec 2026)
@@ -24,7 +24,11 @@ Source: OD-036 and OD-037 (owner, 23 Dec 2026, branch `docs/owner-dec23-correcti
 
 No INSERT, UPDATE or DELETE for `anon`, `authenticated` or `service_role`; rows are written only by SECURITY DEFINER triggers. SELECT for `authenticated` with
 `profile_id in (select id from public.profiles)`: who can see the profile can see its history (PRD matrix). Index: `(profile_id, at desc)` only.
-Limit: this is append-only against clients and the service key, not against the database owner. A blanket "no update" trigger is not used: deleting an account sets `actor_account_id` to null.
+Limit: this is append-only against clients and the service key (one narrow exception below), not against the database owner. A blanket "no update" trigger is not used: deleting an account sets `actor_account_id` to null.
+
+**Erase route (administrator only).** An entry can hold another person's result (a report uploaded for the wrong person). `public.erase_change_entry(p_entry_id, p_code)`, service role only, sets
+`before`, `after` and `reason` to null and sets `erased_at` and `erased_code`, a fixed code (proposed: `wrong_person`, `data_request`, `legal`; compliance chooses). Who, when, the action and the ids stay.
+No screen in v1: a documented ops step (`docs/PROD_SETUP.md` or an ops runbook). The report or reading itself is removed by the normal actions, not by this.
 
 ### 2. One function per action; the triggers write the history
 - `correct_reading(p_value_id, p_expected_version, p_value_original, p_unit_original, p_value_normalised, p_unit_normalised, p_marker_code, p_reason)`
@@ -37,8 +41,11 @@ So the history and the change share one transaction, a failed history write fail
 
 Rejected: a `reason` column on `lab_values` filled by the same PATCH. A stale reason already in the row would satisfy a check, and it mixes the record with its history.
 
-Needs no reason: answering a value that is not in any chart yet (`pending` to `confirmed` or `rejected`, value unchanged). A **correction** made there is open with the owner; until answered,
-ask for the reason (the stricter reading of "any change").
+Needs no reason: confirming a value in "Values to check" unchanged. Two rules are settings in `app.settings` (changed only by the service role or a migration), so the owner's answer is one line:
+- `reason_needed_in_review boolean not null default true`: a correction or a rejection inside "Values to check" needs a reason.
+- `reason_needed_on_restore boolean not null default false`: restoring a report needs one.
+
+Apps read both through one function for signed-in members, so they know when to ask; the triggers enforce them.
 
 ### 3. Two people at once
 `lab_values` and `documents` get `version integer not null default 0`, raised by trigger on every client change. The functions take the version the screen showed and answer
@@ -47,18 +54,29 @@ ask for the reason (the stricter reading of "any change").
 ### 4. Deleting
 - **One reading: hidden, not removed.** The row becomes `rejected` (allowed from `pending`, `auto_accepted` and `confirmed`, through `delete_reading` only). Charts, counts and old apps already leave
   `rejected` out, so no read changes. The history entry tells a deletion apart from "wrong reading" at review. No undo is built unless a story asks for one.
-- **A report: the existing trash, plus a reason**, through `delete_report`. Restore writes an entry. Recommended: restoring needs no reason, because it undoes a change (question for the owner).
-- **Purge after 30 days:** the history stays while the profile exists, including entries about values the purge removes. This keeps what the owner asked to look up. It also means a value from a deleted report
-  survives in its history: compliance must confirm, and the privacy text must say it (new text version).
+- **A report: the existing trash, plus a reason**, through `delete_report`. Restore writes an entry. By default restoring needs no reason (setting above).
+- **Purge after 30 days:** the history stays while the profile exists, including entries about values the purge removes (compliance confirmed; the privacy text will say so).
+- **Accepted values of a report that is trashed and then purged get no entry of their own.** The triggers set `source_deleted` and clear the page: that is the system, not a person's change. The person's act is
+  the one `delete_report` entry with its reason (and `restore_report` if undone); the purge writes its `activity_log` line as today.
 
 ### 5. The reason is health data
 3 to 500 characters after trimming, no control or bidirectional characters (the list of the edit guard); else `invalid_reason`. Never in an error message, `activity_log`, a function log or a URL (POST body only).
 Errors are fixed words: `reason_required`, `invalid_reason`, `changed_meanwhile`, `invalid_value`, `not_allowed`, `invalid_transition`, `rate_limited` (shared with edits, 600 an hour).
-UNVERIFIED: that the hosted Postgres logs no statement parameters when a call fails; check the settings before release.
+**What the database log can hold** (PostgreSQL 17 documentation, source `doc/src/sgml/config.sgml`, branch `REL_17_STABLE`, read 23 Dec 2026 at
+https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/doc/src/sgml/config.sgml; rendered page https://www.postgresql.org/docs/17/runtime-config-logging.html, not reachable from here):
+- `log_min_error_statement` (default `ERROR`) logs the SQL **statement text** of a failing call.
+- `log_parameter_max_length_on_error` (default `0`) "disables including bind parameters in error messages".
+- `log_parameter_max_length` (default `-1`) lets bind parameters be logged **in full** with non-error statement logging (`log_statement`, `log_min_duration_statement`).
+
+So with the defaults a failing call logs no reason, **provided** the reason travels as a bind parameter (that PostgREST calls a function this way is an assumption to test on the local stack) and no error
+text quotes it. The build must therefore check the reason and every value in the function before a table constraint can fail (a constraint error's detail quotes the row), and test the local log for a
+marker string after each refusal. A slow or logged statement would still record parameters: UNVERIFIED what the hosted project sets for `log_statement`, `log_min_duration_statement`,
+`log_parameter_max_length` and any audit extension. Check them on the hosted project before release (ops step).
 
 ### 6. Account deletion, withdrawal, download
+- Compliance confirmed: the history goes with the profile or account, is in "Download my data", never in the activity list or logs, and is **not** on the 12-month clock.
 - Own account deleted, or a managed person purged: the profile is deleted, the history with it (cascade). Test with pgTAP through `purge_account`, `purge_profile`, `decline_child_profile` and the under-18 refusal.
-- The person who made a change deletes their account: entries about **other** people stay, without the actor (and keep the reason, which is about the other person's record). Compliance to confirm.
+- The person who made a change deletes their account: entries about **other** people stay, without the actor (and keep the reason, which is about the other person's record). 
 - Consent withdrawn: hidden with the profile by the same SELECT rule, deleted at the purge (day 7 on). Undo brings it back.
 - "Download my data" includes `change_history` (export source and readable page); without that the story is not done.
 - OD-031 and STORY-088: `docs/compliance/DATA_INVENTORY.md` gets a row.
@@ -73,6 +91,6 @@ UNVERIFIED: that the hosted Postgres logs no statement parameters when a call fa
 Size: well under 1 KB a row; no concern for the 0.5 GB limit.
 
 ## Questions for the owner (nothing assumed)
-1. Does restoring a deleted report need a reason? Recommended: no.
-2. Does a correction in "Values to check", before the value is in any chart, need a reason (already open in OD-037)? Recommended: yes.
+1. Does restoring a deleted report need a reason? Built as no (setting).
+2. Does a correction or rejection in "Values to check" need a reason (already open in OD-037)? Built as yes (setting).
 3. Already open: do readings of a deleted report stay in charts? The history design works either way.
