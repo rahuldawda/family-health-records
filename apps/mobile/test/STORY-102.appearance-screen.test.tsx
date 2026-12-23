@@ -47,8 +47,8 @@ describe('STORY-102 the look screen (Android)', () => {
     expect(radioIds(look('settings'))).toHaveLength(7);
   });
   it('STORY-102 AC1 AC3 the Settings row gains "Cool, same as device" and says nothing called Appearance', () => {
-    const P = SettingsScreen as unknown as (p: object) => React.ReactElement;
-    const html = render(<P onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} lock={{ available: false, on: false, timeout: 0 }} />);
+    const P = SettingsScreen as unknown as (p: Record<string, unknown>) => React.ReactElement;
+    const html = render(<P onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} enabled={false} explain={null} onOpenSystemSettings={noop} onToggle={noop} />);
     expect(text(byId(html, 'settings-look-current'))).toBe('Standard');
     expect(text(byId(html, 'settings-look-appearance'))).toBe('Cool, same as device');
     expect(byId(html, 'settings-look')!.attrs['aria-label']).toContain('Cool, same as device');
