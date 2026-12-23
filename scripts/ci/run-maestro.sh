@@ -228,6 +228,26 @@ adb_recover() { # $1: why
   fi
   return 0
 }
+# S5-B8 evidence for the design review: Home is FLAG_SECURE (no E2E build skips it, docs/CI.md), so there are no screenshots. After a STORY-028 flow the view hierarchy of the screen it
+# ended on is dumped, reduced to the summary nodes (synthetic seed data only; email- or token-like text is dropped) and printed in dp with PASS/FAIL lines for the design checklist.
+# Uploaded by ci.yml as the artifact summary-hierarchy-<mode>. Never fails the job: a missing dump is a warning.
+summary_hierarchy() { # $1: mode (standard | standard-font200 | calm), $2: look (standard | calm)
+  local dir="${MAESTRO_OUT}/summary-hierarchy/$1" raw dens size
+  mkdir -p "${dir}"
+  raw="$(mktemp)"
+  if ! timeout 90 maestro hierarchy > "${raw}" 2> "${dir}/maestro-hierarchy.err"; then
+    echo "::warning title=no hierarchy dump::maestro hierarchy failed for summary mode $1"; rm -f "${raw}"; return 0
+  fi
+  dens="$(adb shell wm density 2> /dev/null | grep -oE '[0-9]+' | tail -n 1)"
+  size="$(adb shell wm size 2> /dev/null | grep -oE '[0-9]+x[0-9]+' | tail -n 1)"
+  node scripts/ci/summary-hierarchy.mjs "${raw}" --json > "${dir}/summary-nodes.json" || true
+  {
+    echo "font_scale $(adb shell settings get system font_scale 2> /dev/null | tr -d '\r')"
+    node scripts/ci/summary-hierarchy.mjs "${raw}" --density "${dens:-420}" --size "${size:-1080x2400}" --look "$2"
+  } > "${dir}/summary-report.txt" || true
+  rm -f "${raw}"
+  echo "::group::summary hierarchy, mode $1"; cat "${dir}/summary-report.txt"; echo "::endgroup::"
+}
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
 run_flow() { # $1: flow name, then any extra maestro arguments (for example -e INVITE_LINK=...)
   local name="$1"; shift
@@ -439,7 +459,7 @@ seed_b() {
   # captured first: a failed seed inside <(...) is silent, and the flow then runs against a database nobody seeded (run 51338399973)
   out="$(node e2e/support/seed-s5b.ts "$1")" || { echo "::error title=Seed failed::seed-s5b.ts $1 exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
-    case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
+    case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B | OUT_CODE | OUT_VALUE | LATEST_CODE | LATEST_VALUE | BIG_CODE | BIG_VALUE | MANY_NAME | MANY_OUT_TOTAL | MANY_LATEST_TOTAL | MANY_OUT_HIDDEN_CODE | MANY_LATEST_HIDDEN_CODE) export "$k=$v" ;; esac
   done <<< "${out}"
 }
 # S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
@@ -621,6 +641,32 @@ s5b3_checks() {
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-standard" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-standard"
   seed_b seed-emergency-calm
   run_flow "STORY-051-emergency-card-two-taps" -e "SEED=seed-emergency-calm" -e "PERSON_ID=${PERSON_ID}" -e "WHO=brother" || failed="${failed} two-taps-calm"
+  # 3b. S5-B8 health summary (STORY-028): Standard at normal and at font scale 2.0, then Calm (the seeds print the ids and values the flows read)
+  # the values the STORY-028 flows read, printed by the seed just before; rebuilt after every seed
+  summary_args() {
+    SUMMARY_ARGS=(-e "OUT_CODE=${OUT_CODE}" -e "OUT_VALUE=${OUT_VALUE}" -e "LATEST_CODE=${LATEST_CODE}" -e "LATEST_VALUE=${LATEST_VALUE}" -e "BIG_CODE=${BIG_CODE}" -e "BIG_VALUE=${BIG_VALUE}"
+      -e "MANY_NAME=${MANY_NAME}" -e "MANY_OUT_TOTAL=${MANY_OUT_TOTAL}" -e "MANY_LATEST_TOTAL=${MANY_LATEST_TOTAL}" -e "MANY_OUT_HIDDEN_CODE=${MANY_OUT_HIDDEN_CODE}" -e "MANY_LATEST_HIDDEN_CODE=${MANY_LATEST_HIDDEN_CODE}" -e "WHO=owner")
+  }
+  # STORY-028 turns airplane mode on (SC-12) and off again only if it gets that far: a failure in between left it on, and every later flow then failed at sign-in (PR #114, job 157960367698)
+  airplane_off() { adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true; }
+  seed_b seed-summary
+  summary_args
+  run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard"
+  airplane_off
+  summary_hierarchy standard standard
+  adb shell settings put system font_scale 2.0
+  seed_b seed-summary
+  summary_args
+  run_flow "STORY-028-health-summary" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-standard-font200"
+  airplane_off
+  summary_hierarchy standard-font200 standard
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  seed_b seed-summary-calm
+  summary_args
+  run_flow "STORY-028-health-summary-calm" "${SUMMARY_ARGS[@]}" || failed="${failed} summary-calm"
+  airplane_off
+  run_flow "STORY-028-calm-home-for-hierarchy" || echo "::warning title=Calm Home for the hierarchy::could not return to Calm Home; the hierarchy below may be of another tab"
+  summary_hierarchy calm calm
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"

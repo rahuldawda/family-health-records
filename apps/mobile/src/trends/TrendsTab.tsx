@@ -14,7 +14,7 @@ export interface WaitingInfo { count: number; by: string | null; canConfirm: boo
 
 export interface TrendsTabProps {
   calm: boolean; series: Series[]; query: string; onQuery: (q: string) => void; onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
-  waiting?: WaitingInfo; emptyKind: 'none' | 'read'; addReport?: TrendsAddReport;
+  waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: TrendsAddReport;
 }
 
 function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => void }) {
@@ -76,6 +76,7 @@ export function TrendsTab(p: TrendsTabProps) {
     return (
       <>
         {waitingPanel}
+        {!waitingPanel && p.emptyKind === 'not_shown' ? <Body testID="trends-empty-read">{t('summary.notShown')}</Body> : null}
         {!waitingPanel && p.emptyKind === 'read' ? <Body testID="trends-empty-read">{t('trends.emptyRead')}</Body> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>

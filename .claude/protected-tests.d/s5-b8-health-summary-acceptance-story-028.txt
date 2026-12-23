@@ -1,0 +1,19 @@
+# S5-B8 health summary acceptance (STORY-028)
+apps/mobile/test/STORY-028.summary-a11y.test.tsx
+apps/mobile/test/STORY-028.summary-secure.test.ts
+apps/mobile/test/STORY-028.summary-slot.test.tsx
+apps/mobile/test/helpers/summary-fixtures.ts
+apps/web/test/STORY-028.summary-no-leak.test.ts
+apps/web/test/STORY-028.summary-slot.test.tsx
+apps/web/test/helpers/summary-fixtures.ts
+e2e/mobile/STORY-028-health-summary-calm.yaml
+e2e/mobile/STORY-028-health-summary.yaml
+e2e/web/STORY-028-health-summary.spec.ts
+e2e/web/support/summary-data.ts
+e2e/web/support/summary.ts
+packages/core/test/STORY-028.summary-api.test.ts
+packages/core/test/STORY-028.summary-build.test.ts
+packages/core/test/STORY-028.summary-config.test.ts
+packages/core/test/STORY-028.summary-state.test.ts
+packages/core/test/STORY-028.summary-text.test.ts
+packages/core/test/helpers/summary-rows.ts

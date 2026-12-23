@@ -1,0 +1,2 @@
+# S5-B8 Calm Home reads again on return (STORY-028)
+e2e/web/STORY-028-calm-home-reread.spec.ts
