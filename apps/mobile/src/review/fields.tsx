@@ -32,8 +32,8 @@ export function ChoiceRow({ label, selected, onPress, testID, spoken }: { label:
   );
 }
 
-export function ErrorLine({ children, testID }: { children: ReactNode; testID: string }) {
+export function ErrorLine({ children, testID, quiet }: { children: ReactNode; testID: string; /** TalkBack is moved to it instead. */ quiet?: boolean }) {
   const c = useColors();
   const sc = useScale();
-  return <Text testID={testID} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[sc.body, { color: c.error, marginTop: space[1] }]}>{children}</Text>;
+  return <Text testID={testID} accessibilityRole={quiet ? undefined : 'alert'} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[sc.body, { color: c.error, marginTop: space[1] }]}>{children}</Text>;
 }

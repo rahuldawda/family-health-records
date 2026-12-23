@@ -1,6 +1,6 @@
 // STORY-114 (design contract CORRECTIONS.md, v1): one full-height sheet, "value -> correct -> why". What is drawn comes from core's store; what is typed is held in memory only and is gone with
 // the sheet. The window is a Modal's own: it takes FLAG_SECURE from the screen under it (ReactModalHostView) and it is not resized for the keyboard, hence KeyboardSafe.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,7 @@ import { reviewApi } from '../review/api.ts';
 import { ChoiceRow, ErrorLine, ReviewField } from '../review/fields.tsx';
 import { CropPicture, useCrop, type CropState } from '../review/parts.tsx';
 import { createPictures } from '../review/pictures.ts';
-import { readModel, reportTitle, testName } from '../review/words.ts';
+import { readLabel, readModel, reportTitle, testName } from '../review/words.ts';
 import { focusNode } from '../upload/focus.ts';
 import { usePointWords } from '../trends/words.ts';
 import { correctionsApi } from './api.ts';
@@ -37,6 +37,52 @@ export interface CorrectionSheetProps {
 
 const INFO = '\u2139';
 
+/** Room kept above the button that "Back" from the whole page returns to. */
+const BUTTON_ROOM = 96;
+type Target = { node: ComponentRef<typeof View>; above: number };
+/** The sheet's side of "what was just said is on screen": it is told which view that is, and scrolls to it, again whenever what is drawn above it changes size. */
+const Scroller = createContext<{ show: (t: Target) => void; drop: (node: unknown) => void; returning: boolean }>({ show: () => {}, drop: () => {}, returning: false });
+function useScroller() {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const content = useRef<ComponentRef<typeof View>>(null);
+  const target = useRef<Target | null>(null);
+  const api = useMemo(() => {
+    const place = () => {
+      const t = target.current; const within = content.current;
+      if (!t || !within) return;
+      t.node.measureLayout(within, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - t.above), animated: false }), () => {});
+    };
+    return {
+      place,
+      // after this pass, so the view has been laid out; the content's own onLayout covers what arrives later
+      show: (t: Target) => { target.current = t; setTimeout(place, 0); },
+      drop: (node: unknown) => { if (target.current?.node === node) target.current = null; },
+      /** The person has scrolled: nothing pulls them back. */
+      release: () => { target.current = null; },
+    };
+  }, []);
+  return { scroll, content, api };
+}
+
+/**
+ * Words that answer a Save or a Next: scrolled to and given TalkBack focus, once for each new `seq`. Its children are quiet (no live region), so they are spoken once.
+ * With `from`, the sheet scrolls to the top of that view instead: a field's error keeps the field and its label in view, however tall the text makes them.
+ * Not on the way back from the whole page: they were said before, and that step returns to the button that opened the page.
+ */
+function Shown({ children, seq, from }: { children: ReactNode; seq: number; from?: RefObject<ComponentRef<typeof View> | null> }) {
+  const { show, drop, returning } = useContext(Scroller);
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || returning) return;
+    const top = from?.current ?? node;
+    show({ node: top, above: 0 });
+    focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, node);
+    return () => drop(top);
+  }, [seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <View ref={ref} collapsable={false} accessible>{children}</View>;
+}
+
 export function CorrectionSheet(p: CorrectionSheetProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -49,23 +95,30 @@ export function CorrectionSheet(p: CorrectionSheetProps) {
   const [refused, setRefused] = useState(false);
   useEffect(() => { void store.open(p.valueId); }, [store, p.valueId]);
   useEffect(() => () => { store.dispose(); void pictures.dispose(); }, [store, pictures]);
+  const { scroll, content, api } = useScroller();
+  // "Back" from the whole page goes to the button that opened it
+  const [returning, setReturning] = useState(false);
   const crop = useCrop(pictures, st.value && !st.value.noReport ? st.value : null, retry);
   const told = useRef(0);
   useEffect(() => { if (st.saved > told.current) { told.current = st.saved; p.onSaved(); } }, [st.saved]); // eslint-disable-line react-hooks/exhaustive-deps
   if (st.problem === 'refused' && !refused) setRefused(true);
   useEffect(() => { if (st.problem === 'refused') p.onRefused(); }, [st.problem]); // eslint-disable-line react-hooks/exhaustive-deps
   // one step back inside the sheet, then closed (NAVIGATION: a sheet is not a level)
-  const back = () => { if (whole) { setWhole(false); return; } if (!store.back()) p.onClose(); };
+  const back = () => { if (whole) { setReturning(true); setWhole(false); return; } if (!store.back()) p.onClose(); };
   return (
     <Modal transparent animationType="slide" visible onRequestClose={back}>
       <KeyboardSafe style={{ backgroundColor: c.surface }}>
         <View testID="value-sheet" accessibilityViewIsModal style={{ flex: 1, paddingTop: insets.top + space[2], paddingLeft: insets.left, paddingRight: insets.right }}>
           <View style={{ paddingHorizontal: space[4] }}>
-            <BackButton testID={whole ? 'value-page-back' : 'value-back'} onPress={back} />
+            <BackButton testID={whole ? 'value-page-back' : 'value-back'} onPress={back} disabled={st.saving} />
           </View>
           {/* a new scroll area for each step, so each opens at its top */}
-          <ScrollView key={whole ? 'page' : st.step} testID="value-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[5] }}>
-            {whole ? <WholePage crop={crop} value={st.value} /> : <Steps {...p} refused={refused} st={st} store={store} crop={crop} onRetryCrop={() => setRetry((n) => n + 1)} onWhole={() => setWhole(true)} />}
+          <ScrollView ref={scroll} key={whole ? 'page' : st.step} testID="value-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], paddingBottom: insets.bottom + space[5] }} onLayout={api.place} onScrollBeginDrag={api.release}>
+            <View ref={content} testID="value-content" collapsable={false} onLayout={api.place}>
+              <Scroller.Provider value={{ ...api, returning }}>
+                {whole ? <WholePage crop={crop} value={st.value} /> : <Steps {...p} refused={refused} returning={returning} onReturned={() => setReturning(false)} st={st} store={store} crop={crop} onRetryCrop={() => setRetry((n) => n + 1)} onWhole={() => setWhole(true)} />}
+              </Scroller.Provider>
+            </View>
           </ScrollView>
         </View>
       </KeyboardSafe>
@@ -73,7 +126,7 @@ export function CorrectionSheet(p: CorrectionSheetProps) {
   );
 }
 
-type StepProps = CorrectionSheetProps & { st: CorrectionState; store: CorrectionStore; crop: CropState; onRetryCrop: () => void; onWhole: () => void; refused: boolean };
+type StepProps = CorrectionSheetProps & { st: CorrectionState; store: CorrectionStore; crop: CropState; onRetryCrop: () => void; onWhole: () => void; refused: boolean; returning: boolean; onReturned: () => void };
 
 function Steps(p: StepProps) {
   const { t } = useTranslation();
@@ -106,11 +159,19 @@ function Picture(p: StepProps & { v: CorrectionValue; testID: string }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const button = useRef<unknown>(null);
+  const { show } = useContext(Scroller);
+  useEffect(() => {
+    if (p.v.noReport || p.crop.k !== 'ready' || !p.returning) return;
+    p.onReturned();
+    if (button.current) show({ node: button.current as ComponentRef<typeof View>, above: BUTTON_ROOM });
+    focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, button.current);
+  }, [p.crop.k]); // eslint-disable-line react-hooks/exhaustive-deps
   if (p.v.noReport) return <Text testID="value-no-picture" style={[sc.body, { color: c.onSurface, marginBottom: space[3] }]}>{t('changes.noPicture')}</Text>;
   return (
     <View testID={p.testID}>
       <CropPicture state={p.crop} alt={t('review.crop.alt', { text: p.v.rawText })} onRetry={p.onRetryCrop} />
-      {p.crop.k === 'ready' ? <Button kind="text" testID={`${p.testID}-whole`} label={t('changes.wholePage')} onPress={p.onWhole} /> : null}
+      {p.crop.k === 'ready' ? <Button kind="text" testID={`${p.testID}-whole`} label={t('changes.wholePage')} focusRef={(node) => { button.current = node; }} onPress={p.onWhole} /> : null}
     </View>
   );
 }
@@ -121,21 +182,21 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const sc = useScale();
   const { v, st } = p;
   const m = readModel(t, v);
-  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const unverified = v.status === 'auto_accepted';
   const corrected = st.done || p.corrected;
   const chipSize = sc.calm ? 'calm' : 'standard';
   const report = useReportLine(v);
   const may = !p.refused && st.problem !== 'refused';
   const name = process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME?.trim();
-  const done = t('changes.done');
-  useEffect(() => { if (st.done) AccessibilityInfo.announceForAccessibility(done); }, [st.done, done]);
   const stored = useNow(v);
-  const spoken = [`${stored.said.value} ${stored.said.unit}`.trim(), word, m.range, unverified ? t('status.unverified') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
+  // the title takes focus when the step opens, unless something else is to be spoken
+  const [titled] = useState(() => !st.problem && !p.returning);
+  const spoken = [readLabel(t, m, word), unverified ? t('status.unverified') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
   return (
     <View>
-      <Title testID="value-title" focus>{m.name}</Title>
-      {st.done ? <View accessibilityLiveRegion="polite"><Banner testID="changes-done">{done}</Banner></View> : null}
+      <Title testID="value-title" focus={titled && !st.done}>{m.name}</Title>
+      {st.done ? <Shown seq={st.focusSeq}><Banner quiet testID="changes-done">{t('changes.done')}</Banner></Shown> : null}
       <Body testID="value-report">{t('changes.report', { report, name: p.personName })}</Body>
       <Picture {...p} testID="value-crop" />
       <View testID="value-read" accessible accessibilityLabel={spoken} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
@@ -160,7 +221,7 @@ function Value(p: StepProps & { v: CorrectionValue }) {
             <Text style={[sc.body, { flex: 1, color: c.onSurface }]}>{name ? t('changes.removeAskNamed', { name }) : t('changes.removeAsk')}</Text>
           </View>
         </>
-      ) : <Banner error testID="reason-refused">{t('changes.refused')}</Banner>}
+      ) : <Shown seq={st.focusSeq}><Banner quiet error testID="reason-refused">{t('changes.refused')}</Banner></Shown>}
       <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />
     </View>
   );
@@ -170,15 +231,18 @@ function Value(p: StepProps & { v: CorrectionValue }) {
 function Problem({ st, v }: { st: CorrectionState; v: CorrectionValue }) {
   const { t } = useTranslation();
   const n = useNow(v);
-  switch (st.problem) {
-    case 'conflict': return <Banner error testID="reason-conflict" spoken={n.signed ? tidy(t('changes.conflict', n.said)) : undefined}>{t('changes.conflict', n.shown)}</Banner>;
-    case 'earlier': return <Banner testID="reason-earlier" spoken={n.signed ? tidy(t('changes.earlier', n.said)) : undefined}>{t('changes.earlier', n.shown)}</Banner>;
-    case 'failed': return <Banner error testID="reason-failed">{t('changes.failed')}</Banner>;
-    case 'unsure': return <Banner error testID="reason-unsure">{t('changes.unsure')}</Banner>;
-    case 'limit': return <Banner error testID="reason-limit">{t('changes.limit')}</Banner>;
-    case 'refused': return <Banner error testID="reason-refused">{t('changes.refused')}</Banner>;
-    default: return null;
-  }
+  const words = () => {
+    switch (st.problem) {
+      case 'conflict': return <Banner quiet error testID="reason-conflict" spoken={n.signed ? tidy(t('changes.conflict', n.said)) : undefined}>{t('changes.conflict', n.shown)}</Banner>;
+      case 'earlier': return <Banner quiet testID="reason-earlier" spoken={n.signed ? tidy(t('changes.earlier', n.said)) : undefined}>{t('changes.earlier', n.shown)}</Banner>;
+      case 'failed': return <Banner quiet error testID="reason-failed">{t('changes.failed')}</Banner>;
+      case 'unsure': return <Banner quiet error testID="reason-unsure">{t('changes.unsure')}</Banner>;
+      case 'limit': return <Banner quiet error testID="reason-limit">{t('changes.limit')}</Banner>;
+      case 'refused': return <Banner quiet error testID="reason-refused">{t('changes.refused')}</Banner>;
+      default: return null;
+    }
+  };
+  return st.problem ? <Shown seq={st.focusSeq}>{words()}</Shown> : null;
 }
 
 function Edit(p: StepProps & { v: CorrectionValue }) {
@@ -188,6 +252,8 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   const { v, st, store } = p;
   const report = useReportLine(v);
   const m = readModel(t, v);
+  const [titled] = useState(() => !st.problem && !st.fieldIssue);
+  const field = useRef<ComponentRef<typeof View>>(null);
   const units = allowedUnits(st.fields.markerCode ?? undefined);
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
   const label = { color: c.onSurface, marginTop: space[3], fontWeight: '600' } as const;
@@ -197,14 +263,16 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   const error = st.fieldIssue === 'number' ? t('review.change.number') : st.fieldIssue === 'numberOnly' ? t('changes.numberOnly') : st.fieldIssue === 'nothing' ? t('changes.nothingChanged') : st.fieldIssue === 'test' ? t('review.change.test') : st.fieldIssue === 'unit' ? t('review.change.unitMismatch', { test }) : null;
   return (
     <View>
-      <Title testID="correct-title" focus>{t('changes.correctThis')}</Title>
+      <Title testID="correct-title" focus={titled}>{t('changes.correctThis')}</Title>
       <Problem st={st} v={v} />
       <Body testID="correct-about">{t('changes.about', { test: testName(v), report, name: p.personName })}</Body>
       {v.noReport ? null : <Picture {...p} testID="correct-crop" />}
       <Body testID="correct-now" spoken={stored.signed ? [tidy(t('changes.appHas', stored.said)), range].join('\n') : undefined}>{appHas}</Body>
       {/* no autoFocus: the keyboard would cover the picture (contract section 3) */}
-      <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly'} onChangeText={(x) => store.setValue(x)} />
-      {error ? <FocusedError testID="correct-field-error" seq={st.focusSeq}>{error}</FocusedError> : null}
+      <View ref={field} testID="correct-field-group" collapsable={false}>
+        <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly'} onChangeText={(x) => store.setValue(x)} />
+        {error ? <Shown seq={st.focusSeq} from={field}><ErrorLine quiet testID="correct-field-error">{error}</ErrorLine></Shown> : null}
+      </View>
       <Text style={[sc.body, label]}>{t('changes.sign.label')}</Text>
       <View testID="correct-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>
         {st.signs.map((s) => <ChoiceRow key={s} label={signWord(t, s)} spoken={signSpoken(t, s)} selected={s === (st.fields.sign ?? '')} testID={`correct-sign-${signId(s)}`} onPress={() => store.setSign(s)} />)}
@@ -221,13 +289,6 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
       <Button kind="text" testID="correct-cancel" label={t('common.cancel')} onPress={() => { store.back(); }} />
     </View>
   );
-}
-
-/** An error next to its field; TalkBack focus goes to it each time it is found again. */
-function FocusedError({ children, testID, seq }: { children: ReactNode; testID: string; seq: number }) {
-  const ref = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => { focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [seq]);
-  return <View ref={ref} collapsable={false}><ErrorLine testID={testID}>{children}</ErrorLine></View>;
 }
 
 function Tests({ store }: { store: CorrectionStore }) {
@@ -258,6 +319,8 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const report = useReportLine(v);
   const n = useNow(v);
   const point = usePointWords();
+  const [titled] = useState(() => !st.problem && !st.reasonIssue);
+  const reasonField = useRef<ComponentRef<typeof View>>(null);
   const words: Record<ReasonCode, string> = { read_wrong: t('changes.reason.read_wrong'), typed_wrong: t('changes.reason.typed_wrong'), lab_corrected: t('changes.reason.lab_corrected'), other: t('changes.reason.other') };
   const next = saidValue(correctedValue(v.valueOriginal ?? '', st.fields), st.fields.unit ?? '', point);
   const line = (x: { value: string; unit: string }) => `${x.value} ${x.unit}`.trim();
@@ -274,7 +337,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const blocked = !p.online || st.saving;
   return (
     <View>
-      <Title testID="reason-title" focus>{t('changes.why')}</Title>
+      <Title testID="reason-title" focus={titled}>{t('changes.why')}</Title>
       <Problem st={st} v={v} />
       <Body testID="reason-what" spoken={n.signed ? tidy(t('changes.what', { ...n.said, ...what })) : undefined}>{t('changes.what', { ...n.shown, ...what })}</Body>
       <View testID="reason-effect" accessibilityLiveRegion="polite">
@@ -282,12 +345,12 @@ function Why(p: StepProps & { v: CorrectionValue }) {
         {st.fields.markerCode && st.fields.markerCode !== v.markerCode ? <Body>{t('changes.fromToTest', { from: n.shown.test, to: markerName(st.fields.markerCode) })}</Body> : null}
         <Body testID="reason-kept">{t('changes.keptNote')}</Body>
       </View>
-      {error && issue?.kind === 'missing' ? <FocusedError testID="reason-error" seq={st.focusSeq}>{error}</FocusedError> : null}
+      {error && issue?.kind === 'missing' ? <Shown seq={st.focusSeq}><ErrorLine quiet testID="reason-error">{error}</ErrorLine></Shown> : null}
       <View accessibilityRole="radiogroup" accessibilityLabel={t('changes.why')}>
         {REASON_CODES.map((code) => <RadioRow key={code} title={words[code]} checked={st.reasonCode === code} testID={`reason-option-${code}`} onPress={() => { if (!st.saving) store.setReason(code); }} />)}
       </View>
       {st.reasonCode === 'other' ? (
-        <View>
+        <View ref={reasonField} testID="reason-text-group" collapsable={false}>
           <Text style={[sc.body, { color: c.onSurface, marginTop: space[3], marginBottom: space[1], fontWeight: '600' }]}>{t('changes.reasonText')}</Text>
           <TextInput
             testID="reason-text" accessibilityLabel={t('changes.reasonText')} value={st.reasonText} onChangeText={(x) => store.setReasonText(x)} autoFocus multiline editable={!st.saving} autoComplete="off" importantForAutofill="no"
@@ -295,7 +358,7 @@ function Why(p: StepProps & { v: CorrectionValue }) {
           />
           <Text testID="reason-text-note" style={[sc.body, { color: c.onSurfaceVariant, marginTop: space[1] }]}>{t('changes.reasonNote')}</Text>
           {counting ? <Text testID="reason-text-left" style={[sc.body, { color: c.onSurfaceVariant }]}>{leftWords}</Text> : null}
-          {error && issue?.kind !== 'missing' ? <FocusedError testID="reason-text-error" seq={st.focusSeq}>{error}</FocusedError> : null}
+          {error && issue?.kind !== 'missing' ? <Shown seq={st.focusSeq} from={reasonField}><ErrorLine quiet testID="reason-text-error">{error}</ErrorLine></Shown> : null}
         </View>
       ) : null}
       <Button kind="primary" testID="reason-save" label={st.saving ? t('changes.saving') : t('changes.save')} disabled={blocked} onPress={() => { if (!blocked) void store.save(); }} />
