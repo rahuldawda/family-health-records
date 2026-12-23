@@ -33,7 +33,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a6', 'm2@example.test');
 insert into public.consent_text_versions (kind, text_version) values
   ('privacy_notice', 'privacy-0a1b2c3d'), ('family_visibility', 'family-4e5f6a7b'),
-  ('managed_adult', 'managed-985a8bdb'), ('parental', 'parental-2ce4c48d') on conflict do nothing;
+  ('managed_adult', 'managed-985a8bdb'), ('parental', 'parental-2ce4c48d') on conflict (kind, text_version) do update set published_at = now();
 insert into public.accounts (id, display_name) values
   ('00000000-0000-0000-0000-0000000000a1', 'Olive Owner'), ('00000000-0000-0000-0000-0000000000a2', 'Carol Caregiver'),
   ('00000000-0000-0000-0000-0000000000a3', 'Mina Member'), ('00000000-0000-0000-0000-0000000000a4', 'Vik Viewer'),

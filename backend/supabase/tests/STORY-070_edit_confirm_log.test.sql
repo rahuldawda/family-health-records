@@ -43,7 +43,7 @@ select is(pg_temp.total(), 0, 'STORY-070 AC4 an update of a document that sets t
 
 -- ---------- the value: edit, confirm, reject, and a save that does both
 select pg_temp.fresh(); select pg_temp.seed_val('d3', 'confirmed');
-select is(pg_temp.as_upd('a1', $$update public.lab_values set value_original = 'CANARY-VAL', unit_original = 'CANARY-UNIT', value_normalised = 1234.5678, unit_normalised = 'CANARY-NORM', marker_code = 'CANARY-MARKER' where id = '00000000-0000-0000-0000-0000000000e3'$$), 'rows:1', 'STORY-070 AC4 setup: the owner edits the value fields of a confirmed value');
+select is(pg_temp.as_upd('a1', $$select public.correct_reading(v.id, v.version, 'CANARY-VAL', 'CANARY-UNIT', 1234.5678, 'CANARY-NORM', 'CANARY-MARKER', 'other', 'CANARY-reason') from public.lab_values v where v.id = '00000000-0000-0000-0000-0000000000e3'$$), 'rows:1', 'STORY-070 AC4 setup: the owner edits the value fields of a confirmed value');
 select is(pg_temp.entry_line('edit', 'd3'), 'edit|' || pg_temp.id('a1') || '|' || pg_temp.id('b1') || '|' || pg_temp.id('c7') || '|' || pg_temp.id('d3') || '|t|t', 'STORY-070 AC4 an edit of a value writes one `edit` entry naming the document and the profile (the value has no id column in the log)');
 select is(pg_temp.entries('confirm', 'd3'), 0, 'STORY-070 AC4 an edit that leaves the status `confirmed` writes no `confirm`');
 select is(pg_temp.total(), 1, 'STORY-070 AC4 and nothing else');

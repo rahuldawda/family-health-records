@@ -73,7 +73,9 @@ update public.lab_values set verification_status = 'rejected', verified_by = pg_
 select is(pg_temp.cvflags('a3', 'a3'), 'confirmed|false', 'STORY-013 AC-6 a pending value confirmed in the same transaction appears');
 select is(pg_temp.cvflags('a3', 'a2'), 'absent', 'STORY-013 AC-6 an auto_accepted value rejected in the same transaction disappears');
 update public.lab_values set verification_status = 'auto_accepted', verified_by = null, verified_at = null where id = '00000000-0000-0000-0000-00000000c0a2';
+alter table public.lab_values disable trigger lab_values_never_back_to_pending; -- STORY-113 AC3: a test reset
 update public.lab_values set verification_status = 'pending', verified_by = null, verified_at = null where id = '00000000-0000-0000-0000-00000000c0a3';
+alter table public.lab_values enable trigger lab_values_never_back_to_pending;
 -- two values of one marker on one day both come back
 select is(pg_temp.cv('a3', pg_temp.id('c3'), array['13457-7']), '4', 'STORY-013 AC-6 two LDL values of the same day both come back (g1 and g5, with the older g2 and the purged-document value)');
 

@@ -34,7 +34,9 @@ select is(pg_temp.type_cell('a4', 'd6'), 'denied', 'STORY-008 AC5 Viewer changes
 select is(pg_temp.type_cell('a5', 'd6'), 'allowed', 'STORY-008 AC5 Owner of G2 changes the type on D_2 (G2): allowed, stored, nothing else changed');
 select is(has_column_privilege('authenticated', 'public.documents', 'doc_type', 'UPDATE'), true, 'STORY-008 AC5 setup: clients may update documents.doc_type');
 select pg_temp.seed_doc('d1'); select pg_temp.reset_rl();
-select is((select string_agg(pg_temp.try_upd('a1', 'documents', pg_temp.id('d1'), format('doc_type = %L', t)), ',' order by o) from unnest(array['lab_report','prescription','imaging_report','discharge_summary','consultation_note','vaccination','bill','insurance_policy','other']) with ordinality as x(t, o)), 'allowed,allowed,allowed,allowed,allowed,allowed,allowed,allowed,allowed', 'STORY-008 AC5 the owner can set each of the nine types in turn; each change is stored');
+create function pg_temp.first_check(p_type text) returns text language plpgsql as $f$
+begin perform pg_temp.unmark('d1'); return pg_temp.try_upd('a1', 'documents', pg_temp.id('d1'), format('doc_type = %L', p_type)); end $f$;
+select is((select string_agg(pg_temp.first_check(t), ',' order by o) from unnest(array['lab_report','prescription','imaging_report','discharge_summary','consultation_note','vaccination','bill','insurance_policy','other']) with ordinality as x(t, o)), 'allowed,allowed,allowed,allowed,allowed,allowed,allowed,allowed,allowed', 'STORY-008 AC5 the owner can set each of the nine types in turn; each change is stored');
 select is((select doc_type from public.documents where id = pg_temp.id('d1')), 'other', 'STORY-008 AC5 and the last one stored is the last one sent');
 select pg_temp.reset_rl();
 select is(pg_temp.upd_msg('a1', $$update public.documents set doc_type = 'passport' where id = '00000000-0000-0000-0000-0000000000d1'$$), 'P0001|invalid_doc_type', 'STORY-008 AC5 a value outside the nine types is refused by the edit guard with the fixed word and no value in the message');
