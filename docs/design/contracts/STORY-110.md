@@ -48,6 +48,25 @@ Shown in place of section 1 when the app does not hold the current text. It neve
 - When the person comes back with the new version, section 1 shows by itself. If nothing changed, this screen stays; it never goes round in a loop.
 - Android: the emergency card as in section 1, before "Your data".
 
+### 2a. Adding a person is refused because the consent text is out of date
+
+When: `create-profile` answers `consent_missing`. The person is adding someone (adult or child), and the consent text this copy of the app showed for that person is not the current one, so no consent is recorded. It can happen while the app is open, or when the check at start could not run.
+
+| Part | Id | Android | Web |
+|---|---|---|---|
+| Title (h1, focus) | `update-needed-title` | This app needs an update | This page needs an update |
+| Line 1 | `update-needed-not-saved` | Nothing was saved. {{name}} was not added. | the same |
+| Line 2 (C) | `update-needed-body` | We changed the consent text for adding a person. This version of the app does not have the new text. Install the new version, then add {{name}} again. | We changed the consent text for adding a person. This page does not have the new text. Load the page again, then add {{name}} again. |
+| Main button (filled) | `update-needed-get` | Download the new version | Load the page again |
+| Help line, not for the owner | `update-needed-help` | If this does not help, ask the person who invited you. | the same |
+| Text button | `update-needed-back` | Back | Back |
+
+- The same words for an adult and a child. Not the error look. Sizes as in section 3c.
+- Never "Try again": the server would refuse it again. "Back", also Android system Back, goes to the Family list, not to the filled form.
+- Not drawn: "Sign out", "Your data", `consent-again-family`. The person has agreed to the privacy policy and can go on using the app.
+- Only for a definite `consent_missing`. When no answer came, `LOST-ANSWERS.md` section 5 holds.
+- Offline: the main button is off, with "Needs a connection"; "Back" works.
+
 ## 3. The two rows
 - "Download my data" opens CN-6, "Delete my account" opens CN-7. They are the same screens as in Settings, and work before the person agrees.
 - Back, "Keep my account" and the end of a download return to the same screen, with focus on the row that was pressed. The tick on CN-2 is empty again. Nothing is recorded.
@@ -171,7 +190,8 @@ The same consent screens run there with the note "Your account is kept. Please r
 ## 6. Open for the compliance-reviewer
 1. The sentence marked (C). It is **one** sentence, used on two screens (sections 1 and 2); no second sentence was meant. `consent-again-why` and the "Not now" lines need no compliance answer, but the Android line says that anything saved on the phone is removed: QA checks that this is true.
 2. CN-2 says "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person." A member has already joined. The compliance-reviewer's words for the next version of the text: "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. If you are already in the family, you can also ask to leave it, or delete your account." Until then the published sentence stays, because the screen must show the text that is recorded.
+3. Line 2 of section 2a: confirmed by the compliance-reviewer on 23 Dec 2026, with "the consent text for adding a person", because for an adult it is that adult who agrees, not the person adding them. "Nothing was saved" (Line 1) already says that no consent was recorded. Closed.
 
 ## 7. Keys
-New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`, `.transferred`, `.canDelete`; `consent.held.body`, `.invited`, `.undoFirst`, `.undoFor` (the accessible name), `.undoUpdate`, `.undoUpdateWeb`, `.invite`, `.inviteHelp`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.get`, `.reload`, `.help`.
-Reused: `common.notNow`, `common.back`, `common.continue`, `consent.family.agree`, `privacy.exportMine`, `privacy.delete`, `del.keptAgree`, `disclaimer.saving`, `disclaimer.saveFailed`, `home.signOut`, `family.needsConnection`, `family.list.title`, `family.list.age`, `family.list.waiting`, `family.loading`, `family.loadFailed`, `family.nothingChanged`, `family.ownerOnly`, `family.withdraw.*`, `family.child.decline*`, `export.doneButton`, and the Home button's key for the emergency card.
+New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`, `.transferred`, `.canDelete`; `consent.held.body`, `.invited`, `.undoFirst`, `.undoFor` (the accessible name), `.undoUpdate`, `.undoUpdateWeb`, `.invite`, `.inviteHelp`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.addBody`, `.addBodyWeb` (section 2a), `.get`, `.reload`, `.help`.
+Reused: `common.notNow`, `common.back`, `common.continue`, `consent.family.agree`, `privacy.exportMine`, `privacy.delete`, `del.keptAgree`, `disclaimer.saving`, `disclaimer.saveFailed`, `home.signOut`, `family.needsConnection`, `family.list.title`, `family.list.age`, `family.list.waiting`, `family.loading`, `family.loadFailed`, `family.nothingChanged`, `family.agree.notSaved`, `family.ownerOnly`, `family.withdraw.*`, `family.child.decline*`, `export.doneButton`, and the Home button's key for the emergency card.
