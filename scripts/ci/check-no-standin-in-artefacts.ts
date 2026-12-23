@@ -17,6 +17,7 @@ export const MARKERS = [
   'fhr-e2e', // the Android debug scheme (fhr-e2e://identity)
   '/__identity', // the stand-in's identity endpoint
   '10.0.2.2:54990', // the stand-in as the emulator reaches it
+  '__FHR_E2E_SUGGEST_FAIL__', // the E2E hook that makes the suggester fail (S5-A8): read only when VITE_E2E_STANDIN is 1, never in a production build
   '__fhr_canary', // the canary global of the engine e2e (S5-A3): read by the worker hook, never in a production build
 
   '__FHR_E2E_CRASH__', // the crash hook of the error boundary e2e (S5-0b)
