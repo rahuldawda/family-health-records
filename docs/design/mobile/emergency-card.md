@@ -89,7 +89,7 @@ Team-lead ruling, 20 Dec 2026: the card's offline copy is pulled forward into S5
 Mobile EC-4 keeps the C7 text unchanged. The web variant says the card is not stored on the computer (the web caches nothing; web-designer's file). The tick for editing another person's card ("<Asha> knows I added this contact") is still pending compliance (S5-B2).
 
 ### EC-1 and the Home entry in S5-B3
-- Home "Emergency card" button (outlined, 64 dp, icon emergency) shows in both looks and every role. It opens EC-1, or EC-2 directly when only one person can be reached.
+- Home "Emergency card" button (outlined, 64 dp, icon emergency) shows in both looks and every role, right after Show Doctor (NAVIGATION, Home region order). It opens EC-1, or EC-2 directly when only one person can be reached.
 - The Calm entry is the same button; level 2.
 - "Call <name>" is the main action of EC-2 and works offline (the dialler needs no data).
 
