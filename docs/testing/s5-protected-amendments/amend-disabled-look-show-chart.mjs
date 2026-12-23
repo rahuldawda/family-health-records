@@ -4,10 +4,12 @@
 // 2. Trends list view: the button says "Show chart" and is not a pressed toggle (STORY-026 AC-8): STORY-026 web and Android unit tests and the web e2e spec. The chart view is unchanged.
 //   node docs/testing/s5-protected-amendments/amend-disabled-look-show-chart.mjs --check
 //   node docs/testing/s5-protected-amendments/amend-disabled-look-show-chart.mjs
+//   node docs/testing/s5-protected-amendments/amend-disabled-look-show-chart.mjs --root <dir>   apply to another checkout (a scratch copy)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const root = resolve(import.meta.dirname, '../../..');
+const at = process.argv.indexOf('--root');
+const root = at > 0 ? resolve(process.argv[at + 1]) : resolve(import.meta.dirname, '../../..');
 const opacity = (row) => [`expect(Number(${row}.props.style.opacity)).toBe(0.7);`, `expect([Number(${row}.props.style.opacity ?? 1), Number(${row}.props.style.borderWidth)]).toEqual([1, 1.5]);`];
 const pressed = [
   "expect(WEB ? t.attrs['aria-pressed'] : t.attrs['aria-selected'] ?? t.attrs['aria-checked'] ?? 'true').toBe('true');\n    expect(text(t)).toMatch(/^Show as (a )?(list|table)$/);",
