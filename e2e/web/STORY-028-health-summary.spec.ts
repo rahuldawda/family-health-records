@@ -130,7 +130,7 @@ test('STORY-028 AC-7 a person whose values are all waiting shows the waiting pan
   await expect(T(page, 'summary-waiting-icon-pending_actions')).toBeAttached();
   expect(await cardIds(page)).toEqual([]);
   expect(await textOf(T(page, 'summary'))).not.toMatch(/no results yet/i);
-  await expect(T(page, 'summary-waiting-check')).toHaveCount(0); // not before S5-A11
+  await expect(T(page, 'summary-waiting-check')).toHaveText('Check them');
   const first = summaryId('v', NS.waiting * 1000 + 1);
   await db().exec(`update public.lab_values set verification_status = 'confirmed', verified_by = '${fam().owner.userId}', verified_at = now() where id = '${first}'`);
   await page.reload();
@@ -276,8 +276,16 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
 
 test('STORY-028 AC-7 when the Values to check card cannot be read, the summary still says that a value waits (web)', async ({ page }) => {
   w = await seedSummaryWorld(db());
-  await page.route('**/rest/v1/rpc/trends_counts', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }) : route.fallback()));
-  await open(page, 'owner');
+  // the summary and the card send the same request: fail it for both, then let the summary alone read again
+  let fail = true;
+  await page.route('**/rest/v1/rpc/trends_counts', (route) => (fail && route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }) : route.fallback()));
+  await beginSignIn(page, 'owner');
+  await expect(T(page, 'home-title')).toBeVisible();
+  await expectSummaryState(page, 'error');
+  await expect(T(page, 'review-card-error')).toBeVisible();
+  fail = false;
+  await T(page, 'summary-retry').click();
+  await expectSummaryState(page, 'content');
   await expect(T(page, 'review-card-error')).toBeVisible();
   await expect(T(page, 'summary-waiting-more')).toHaveText('1 value is still waiting to be checked.');
 });

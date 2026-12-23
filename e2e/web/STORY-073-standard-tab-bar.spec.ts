@@ -12,6 +12,9 @@ test('STORY-073 the tab words are whole and nothing hides behind the bar, at 320
   await signInAs(page, 'owner');
   await expect(page.getByTestId('disclaimer-footer')).toBeVisible(); // Home ends with the footer: the last thing that could hide behind the bar
   await expect(page.getByTestId('add-report')).toBeVisible(); // Drawn only once the role is known, and it makes the page longer: measured before that, the page is no longer scrolled to its end
+  // the summary and "Add a report" arrive with later reads and make the page longer: wait for them before scrolling to its end
+  await expect(page.getByTestId('summary-loading')).toHaveCount(0);
+  await expect(page.getByTestId('add-report')).toBeVisible();
   for (const width of WIDTHS) {
     for (const size of SIZES) {
       const at = `${width} px at ${size} percent`;
