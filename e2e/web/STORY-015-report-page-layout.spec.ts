@@ -19,13 +19,13 @@ const rowSeen = (page: Page, over: boolean): Promise<boolean> => page.evaluate((
 }, over);
 const top = (page: Page, id: string) => T(page, id).evaluate((e) => Math.round(e.getBoundingClientRect().top));
 
-for (const calm of [false, true]) {
+for (const [width, height] of [[360, 640], [320, 568]] as const) for (const calm of [false, true]) {
   const look = calm ? 'calm' : 'standard';
   for (const percent of [100, 200]) {
-    test(`STORY-015 AC3 ${look} 360x640 ${percent}%: the framed row is in view when the page opens, and Back is still there`, async ({ page }) => {
+    test(`STORY-015 AC3 ${look} ${width}x${height} ${percent}%: the framed row is in view when the page opens, and Back is still there`, async ({ page }) => {
       requireEnv();
       const w = await seedReviewWorld(db(), { calm });
-      await page.setViewportSize({ width: 360, height: 640 });
+      await page.setViewportSize({ width, height });
       await signInAs(page, 'owner');
       await page.goto(`/reports/${docOf(w, 'A')}`);
       await expect(T(page, 'report-values')).toBeVisible();
@@ -33,16 +33,16 @@ for (const calm of [false, true]) {
       await T(page, `report-value-see-${idOf(w, 'GLU')}`).click();
       await expect(T(page, 'page-highlight')).toBeVisible();
       await expect.poll(() => rowSeen(page, false), { message: 'the framed row is in view' }).toBe(true);
-      await shot(page, `${look}-360x640-${percent}`);
+      await shot(page, `${look}-${width}x${height}-${percent}`);
       await T(page, 'report-page-back').click();
       await expect(T(page, `report-value-see-${idOf(w, 'GLU')}`)).toBeFocused();
     });
 
-    test(`STORY-015 AC3 ${look} 360x640 ${percent}%: the framed row is in view over a chart`, async ({ page }) => {
+    test(`STORY-015 AC3 ${look} ${width}x${height} ${percent}%: the framed row is in view over a chart`, async ({ page }) => {
       requireEnv();
       const w = await seedReviewWorld(db(), { calm });
       const id = idOf(w, 'CHOL');
-      await page.setViewportSize({ width: 360, height: 640 });
+      await page.setViewportSize({ width, height });
       await signInAs(page, 'owner');
       await page.goto('/');
       await openTrends(page);
@@ -53,7 +53,7 @@ for (const calm of [false, true]) {
       await T(page, `trend-see-${id}`).click();
       await expect(T(page, 'page-highlight')).toBeVisible();
       await expect.poll(() => rowSeen(page, true), { message: 'the framed row is in view' }).toBe(true);
-      await shot(page, `${look}-360x640-${percent}-over-chart`);
+      await shot(page, `${look}-${width}x${height}-${percent}-over-chart`);
     });
   }
 }

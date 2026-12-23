@@ -80,7 +80,8 @@ export function App({ s }: { s: Services }) {
   const online = useOnline();
   const [auth, setAuth] = useState<Auth>('loading');
   // signed out (or the session ended): the review's worker, with any report it held, ends and the role is forgotten
-  useEffect(() => { if (auth !== 'in' && auth !== 'loading') { clearReviewAccess(); endReportVisit(); } }, [auth]);
+  useEffect(() => { if (auth !== 'in' && auth !== 'loading') clearReviewAccess(); }, [auth]);
+  useEffect(() => { if (auth !== 'in' && auth !== 'loading') endReportVisit(); }, [auth]);
   // the file of a report is held only while the person is in that report (S5-B10, security plan R3.1)
   useEffect(() => { endReportVisit(route === 'report' ? reportIdOf(location.pathname) : route === 'reportPage' ? reportPageOf(location.pathname)?.documentId ?? null : null); });
   const [status, setStatus] = useState<SignInStatus>('idle');
