@@ -3,6 +3,7 @@ import { Modal, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { allowedUnits, cleanTyped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
+import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { Button, Heading, useColors, useScale } from '../kit.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
 import { SaveNotices } from './Notices.tsx';
@@ -29,7 +30,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
   const blocked = !p.online || p.state.saving;
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View testID="review-change" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '100%' }}>
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>
@@ -43,13 +44,13 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
             {error === 'unit' ? <ErrorLine testID="review-change-unit-error">{t('review.change.unitMismatch', { test: name })}</ErrorLine> : null}
             <SaveNotices state={p.state} store={p.store} online={p.online} inDialog />
           </ScrollView>
-          {/* pinned in the sheet: with the keyboard open and many units listed, Save is never off screen */}
+          {/* pinned in the sheet: with the keyboard open and many units listed, Save is never off screen. This box never shrinks: only the part above gives way. */}
           <View>
             <Button kind="primary" testID="review-change-save" label={t('review.change.save')} disabled={blocked} onPress={() => void save()} />
             <Button kind="text" testID="review-change-cancel" label={t('common.cancel')} onPress={p.onClose} />
           </View>
         </View>
-      </View>
+      </KeyboardSafe>
     </Modal>
   );
 }

@@ -20,7 +20,17 @@ tags:
       id: look-title
     timeout: 30000
 - assertVisible: "How would you like the app to look?"
+- scrollUntilVisible:
+    element:
+      text: "Calm (simple, large)"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Calm (simple, large)"
+- scrollUntilVisible:
+    element:
+      text: "Standard"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "Standard"
 - assertNotVisible: "Selected"
 - assertNotVisible:
@@ -38,8 +48,18 @@ tags:
 - assertNotVisible:
     id: about-you-title
 # AC1 AC2: choose Calm, the word "Selected" appears, Continue works, Home follows in the Calm layout
+- scrollUntilVisible:
+    element:
+      id: look-choice-calm
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: look-choice-calm
+- scrollUntilVisible:
+    element:
+      id: look-selected-calm
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: look-selected-calm
     text: "Selected"
@@ -62,11 +82,21 @@ tags:
 # AC3 AC5: Home, Settings, How the app looks (two taps), switch to Standard, Save, back on Home without signing in again
 - tapOn:
     id: settings-open
+- scrollUntilVisible:
+    element:
+      id: settings-look
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: settings-look
 - assertVisible:
     id: look-submit
     text: "Save"
+- scrollUntilVisible:
+    element:
+      id: look-choice-standard
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: look-choice-standard
 - tapOn:
