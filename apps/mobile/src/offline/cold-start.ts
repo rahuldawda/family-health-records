@@ -24,3 +24,9 @@ export function recheckVerdict(i: { status: Parameters<typeof afterSignIn>[0]; a
   if (i.about === null) return 'unknown';
   return i.about.confirmed ? 'pass' : 'negative';
 }
+
+/** STORY-058: the people and the stored choice are read once per sign-in, on a Home drawn from the server. Never in the saved copy: nothing of the family is read there, and a read begun with no
+ *  network, or on one that is only half up, could not be trusted to end. The Home that follows the checks made on reconnect reads them. */
+export function choiceDue(i: { screen: string; savedCopy: boolean; started: boolean }): boolean {
+  return i.screen === 'home' && !i.savedCopy && !i.started;
+}
