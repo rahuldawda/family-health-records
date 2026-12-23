@@ -252,7 +252,7 @@ export function TrendChart(p: TrendChartProps) {
                   {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s }))).map(({ pt, s }) => (
                     <tr key={pt.id} data-testid={`trend-row-${pt.id}`} aria-label={sentenceOf(pt.id)}>
                       <td data-label={t('trends.table.date')}>{dayMonthYear(pt.date)}</td>
-                      <td data-label={t('trends.table.value')}>
+                      <td className="trend-valuecell" data-label={t('trends.table.value')}>
                         {many ? <span className="note">{wholeUnits(p.names[s.markerCode] ?? s.markerCode)} </span> : null}
                         {isSigned(pt) ? (
                           <span className="trend-signed">
