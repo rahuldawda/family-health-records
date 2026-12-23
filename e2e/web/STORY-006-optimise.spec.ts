@@ -56,10 +56,10 @@ test.describe('STORY-006 AC6 and AC9 one stored copy, cleaned first, and the wir
 });
 
 test.describe('STORY-006 R4 R5 R6 R7 the order, the page text, the URLs and the browser', () => {
-  test('STORY-006 R4 the requests go create-upload, pages, PUT, complete-upload in that order; no value is sent as auto_accepted; no request URL holds a hash; R5 the text of a removed page is nowhere', async ({ page }) => {
+  test('STORY-006 R4 the requests go create-upload, pages, values, PUT, complete-upload in that order; no value is sent as auto_accepted; no request URL holds a hash; R5 the text of a removed page is nowhere', async ({ page }) => {
     const w = await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('hostile-e1.pdf', Buffer.from(hostileE1())), fam.owner.profileId)).toBe('review');
     await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
-    const order = w.kinds().filter((k, i, a) => a[i - 1] !== k); expect(order).toEqual(['create-upload', 'pages', 'put', 'complete-upload']);
+    const order = w.kinds().filter((k, i, a) => a[i - 1] !== k); expect(order).toEqual(['create-upload', 'pages', 'values', 'put', 'complete-upload']);
     const storedBody = w.sent.find((s) => s.kind === 'put')!.body!; const fileHashes = [sha(Buffer.from(hostileE1())), sha(storedBody)];
     for (const s of w.sent) {
       const u = new URL(s.url); for (const k of [...u.searchParams.keys()]) if (/^x-amz-(signature|credential)$/i.test(k)) u.searchParams.delete(k); // a SigV4 signature is 64 hex characters and is not a file hash
