@@ -67,6 +67,32 @@ When: `create-profile` answers `consent_missing`. The person is adding someone (
 - Only for a definite `consent_missing`. When no answer came, `LOST-ANSWERS.md` section 5 holds.
 - Offline: the main button is off, with "Needs a connection"; "Back" works.
 
+### 2b. Joining with an invite is refused because the consent text is out of date
+
+When: `redeem-invite` answers `consent_outdated` (not `consent_missing`), on the way in with an invite, after Google. The person has no account yet. The screen comes in place of the "joining" step.
+
+| Part | Id | Android | Web |
+|---|---|---|---|
+| Title (h1, focus) | `update-needed-title` | This app needs an update | This page needs an update |
+| Line 1 | `update-needed-not-joined` | You have not joined yet. Your invite was not used. | the same |
+| Line 2 (C) | `update-needed-body` | We changed our privacy policy. This version of the app does not have the new text. Install the new version, then tap your invite link again. | We changed our privacy policy. This page does not have the new text. Load the page again, then open your invite link again. |
+| Line 3 | `update-needed-link` | The link is in the message your family sent you. | the same |
+| Main button (filled) | `update-needed-get` | Download the new version | Load the page again |
+| Help line | `update-needed-help` | If this does not help, ask the person who invited you. | the same |
+| Text button | `update-needed-back` | Back | Back |
+
+- Never "Try again", "Sign-in did not work" or "This invite can't be used": the server would refuse again, and the other two sentences are not true.
+- **Web: the button loads the start page (`/`) fresh, not `/join`.** The page takes the invite code out of the address when it opens, so `/join` loaded again would say "This invite can't be used". The start page has the field for an invite link.
+- "Back", also Android system Back, goes to the sign-in screen. The session on this device is dropped, as after any join that did not work.
+- Not drawn: "Sign out", "Your data", `consent-again-family`, the emergency card. There is no account.
+- Not the error look. Sizes as in section 3c; nobody has chosen a look yet, so Standard.
+- Offline: the main button is off, with "Needs a connection"; "Back" works. When no answer came, this screen is not shown.
+- QA checks that "Your invite was not used" is true: after the refusal the same link works with the current text. If the 7 days ended meanwhile, the existing "This invite has expired; ask for a new one" shows.
+
+### 2c. "Download the new version" on Android (sections 2, 2a and 2b)
+- It opens the download address of the new version in the browser, the same one as "Download" in STORY-089 (criterion 3; ADR-009, decision 4). **Never a store page**: the app is not in a store, people install it from the download.
+- While the app has no such address, the button is not drawn, and the help line reads: "Ask the person who invited you for the new version." The family owner has nobody to ask, so in sections 2 and 2a the owner sees no help line then.
+
 ## 3. The two rows
 - "Download my data" opens CN-6, "Delete my account" opens CN-7. They are the same screens as in Settings, and work before the person agrees.
 - Back, "Keep my account" and the end of a download return to the same screen, with focus on the row that was pressed. The tick on CN-2 is empty again. Nothing is recorded.
@@ -191,7 +217,8 @@ The same consent screens run there with the note "Your account is kept. Please r
 1. The sentence marked (C). It is **one** sentence, used on two screens (sections 1 and 2); no second sentence was meant. `consent-again-why` and the "Not now" lines need no compliance answer, but the Android line says that anything saved on the phone is removed: QA checks that this is true.
 2. CN-2 says "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person." A member has already joined. The compliance-reviewer's words for the next version of the text: "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. If you are already in the family, you can also ask to leave it, or delete your account." Until then the published sentence stays, because the screen must show the text that is recorded.
 3. Line 2 of section 2a: confirmed by the compliance-reviewer on 23 Dec 2026, with "the consent text for adding a person", because for an adult it is that adult who agrees, not the person adding them. "Nothing was saved" (Line 1) already says that no consent was recorded. Closed.
+4. Line 2 of section 2b: the first two sentences are those of section 2. New is only the last one, "then tap your invite link again" ("then open your invite link again" on the web). Confirmed as written by the compliance-reviewer on 23 Dec 2026, only for `consent_outdated`. Closed.
 
 ## 7. Keys
-New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`, `.transferred`, `.canDelete`; `consent.held.body`, `.invited`, `.undoFirst`, `.undoFor` (the accessible name), `.undoUpdate`, `.undoUpdateWeb`, `.invite`, `.inviteHelp`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.addBody`, `.addBodyWeb` (section 2a), `.get`, `.reload`, `.help`.
+New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`, `.transferred`, `.canDelete`; `consent.held.body`, `.invited`, `.undoFirst`, `.undoFor` (the accessible name), `.undoUpdate`, `.undoUpdateWeb`, `.invite`, `.inviteHelp`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.addBody`, `.addBodyWeb` (section 2a), `.notJoined`, `.joinBody`, `.joinBodyWeb`, `.joinLink` (section 2b), `.askNew` (section 2c), `.get`, `.reload`, `.help`.
 Reused: `common.notNow`, `common.back`, `common.continue`, `consent.family.agree`, `privacy.exportMine`, `privacy.delete`, `del.keptAgree`, `disclaimer.saving`, `disclaimer.saveFailed`, `home.signOut`, `family.needsConnection`, `family.list.title`, `family.list.age`, `family.list.waiting`, `family.loading`, `family.loadFailed`, `family.nothingChanged`, `family.agree.notSaved`, `family.ownerOnly`, `family.withdraw.*`, `family.child.decline*`, `export.doneButton`, and the Home button's key for the emergency card.
