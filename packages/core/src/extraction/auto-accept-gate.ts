@@ -18,10 +18,10 @@ interface Ctx { target?: string; review?: boolean }
 const reviewTargets = new Set(((markerDictionary.context_rules as Ctx[] | undefined) ?? []).filter((r) => r.review === true && typeof r.target === 'string').map((r) => r.target!));
 
 /** The entry's mapping is unverified for every row of it (clinical classification, hold d). */
-const WHOLE_ENTRY: ReadonlySet<string> = new Set(['UREA', 'T3_TOTAL', 'URINE_PROTEIN']);
+const WHOLE_ENTRY: ReadonlySet<string> = new Set(['T3_TOTAL', 'URINE_PROTEIN']);
 /** Printed labels the dictionary lists without a source, per marker; compared lower-case with spaces and punctuation removed. */
 const UNVERIFIED_LABELS: Readonly<Record<string, readonly string[]>> = {
-  TG: ['TGL'], HDL_C: ['Good Cholesterol'], LDL_C: ['Bad Cholesterol'], WBC: ['TLC'], NEUT_PCT: ['Polymorphs', 'DLC-N'],
+  HDL_C: ['Good Cholesterol'], LDL_C: ['Bad Cholesterol'], WBC: ['TLC'], NEUT_PCT: ['Polymorphs', 'DLC-N'],
 };
 /** Units whose conversion is ours or flagged: 'converted' is every accepted unit of the entry whose factor is not 1; others are named units. */
 const UNVERIFIED_UNITS: Readonly<Record<string, 'converted' | readonly string[]>> = { URIC_ACID: 'converted', FT3: 'converted', TSH: ['mIU/mL'] };

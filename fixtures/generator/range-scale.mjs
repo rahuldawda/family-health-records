@@ -77,7 +77,7 @@ export const CASES = [
   c('rc21-creatinine-umol-very-high', 'Creatinine', '900', 'H', 'umol/L', '60 - 110', 'CREAT', [60, 110], 'high', 'auto_accepted'),
   c('rc22-hgb-very-low', 'Hemoglobin', '4.0', 'L', 'g/dL', '13 - 17', 'HGB', [13, 17], 'low', 'auto_accepted'),
   c('rc23-hgb-g-l-same-scale', 'Hemoglobin', '132', '', 'g/L', '130 - 170', 'HGB', [130, 170], 'in_range', 'auto_accepted'),
-  c('rc24-urea-same-scale', 'Blood Urea', '30', '', 'mg/dL', '15 - 40', 'UREA', [15, 40], 'in_range', 'pending'),
+  c('rc24-urea-same-scale', 'Blood Urea', '30', '', 'mg/dL', '15 - 40', 'UREA', [15, 40], 'in_range', 'auto_accepted'),
   c('rc25-tsh-very-high', 'TSH', '90', 'H', 'uIU/mL', '0.4 - 4.2', 'TSH', [0.4, 4.2], 'high', 'auto_accepted'),
   c('rc26-bilirubin-same-scale', 'Bilirubin Total', '1.0', '', 'mg/dL', '0.2 - 1.2', 'BILI_TOTAL', [0.2, 1.2], 'in_range', 'auto_accepted'),
   c('rc27-bun-same-scale', 'Blood Urea Nitrogen', '14', '', 'mg/dL', '6 - 24', 'BUN', [6, 24], 'in_range', 'pending'),
