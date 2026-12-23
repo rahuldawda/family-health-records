@@ -36,6 +36,7 @@
     "db_selfcheck_timeout",
     "db_selfcheck_done",
     "upload_failed",
+    "suggest.failed",
     "disclaimer.ack"
   ],
   "errorCodes": [

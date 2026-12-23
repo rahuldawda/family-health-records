@@ -1,0 +1,30 @@
+{
+  "fixture_id": "fx37-plain-letter-other-digital",
+  "synthetic": true,
+  "description": "A plain letter that is none of the nine document types (a clinic note about an appointment time). Document type other; no lab values.",
+  "layout_tags": [
+    "no-values",
+    "text-document",
+    "digital-text-layer",
+    "other-type",
+    "letter"
+  ],
+  "source_type": "digital_pdf",
+  "document": {
+    "type": "other",
+    "date": "2026-10-12",
+    "lab_name": "Example Family Clinic",
+    "doctor": "Dr. Example Physician",
+    "patient_name": "Test Patient A",
+    "handwritten": false
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "other",
+      "must_keep": true
+    }
+  ],
+  "expected_removed_pages": [],
+  "values": []
+}
