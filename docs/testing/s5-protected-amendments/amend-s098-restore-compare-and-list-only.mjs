@@ -2,7 +2,7 @@
 // Amendment to TWO PROTECTED files of STORY-098 (devops-release, 23 Dec 2026). CHANGED ASSERTIONS: needs the qa-lead (not fast path).
 // Why, decided by the team lead before the first real backup run:
 //  - AC6 failed a restore when any table was empty, and a new family has empty tables. It now compares the public tables and
-//    their row counts with the source (same exported snapshot), and after FAIL names the tables that differ (names only).
+//    their row counts (and those of auth.users and auth.identities) with the source (same exported snapshot), and after FAIL names the tables that differ (names only).
 //  - AC7 read the first bytes of the stored dump, which needs a key that can read; the job's key must be list-only. It now
 //    judges name, date and size from the listing. That only age output is uploaded stays in backup.sh and its tests.
 // The new files are in ./files/ as they will be, so that they can be reviewed with a diff against the current ones.

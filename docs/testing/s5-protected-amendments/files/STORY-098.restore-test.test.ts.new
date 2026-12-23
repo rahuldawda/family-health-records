@@ -11,7 +11,8 @@ import { readRepoFile } from './helpers/workflow.ts';
 const script = resolve(import.meta.dirname, '../restore-test.sh');
 const POOLER = 'postgresql://postgres.ref:pw-SECRET-123@pooler.test:5432/postgres';
 const TARGET = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const COUNTS = 'accounts 2\nempty_table 0\nprofiles 31\n'; // one "<table> <rows>" line per public table
+const AUTH = 'auth.identities 5\nauth.users 6\n';
+const COUNTS = `accounts 2\n${AUTH}empty_table 0\nprofiles 31\n`; // one "<table> <rows>" line per public table, and the two sign-in tables
 
 function go(extra: Record<string, string> = {}, migrations = ['20261219000000_init.sql', '20261220000001_more.sql']) {
   const sb = makeSandbox();
@@ -38,8 +39,10 @@ describe('STORY-098 ops/restore-test.sh (monthly restore test, OD-001)', () => {
 
   it('STORY-098 AC6 prints FAIL and the name of the table, and no count, when a row count differs, a table is missing or a table is extra', () => {
     const cases: [string, string][] = [
-      ['accounts 2\nempty_table 0\nprofiles 30\n', 'profiles'],
-      ['accounts 2\nprofiles 31\n', 'empty_table'],
+      [COUNTS.replace('profiles 31', 'profiles 30'), 'profiles'],
+      [COUNTS.replace('empty_table 0\n', ''), 'empty_table'],
+      [COUNTS.replace('auth.users 6', 'auth.users 5'), 'auth.users'],
+      [COUNTS.replace('auth.identities 5\n', ''), 'auth.identities'],
       [`${COUNTS}surprise 4\n`, 'surprise'],
     ];
     for (const [restored, table] of cases) {
@@ -50,8 +53,10 @@ describe('STORY-098 ops/restore-test.sh (monthly restore test, OD-001)', () => {
     }
   });
 
-  it('STORY-098 AC6 prints exactly FAIL when the source has no table at all, or the source session cannot be opened', () => {
-    expect(go({ FAKE_SOURCE_COUNTS: '', FAKE_RESTORED_COUNTS: '' }).r.stdout).toBe('FAIL\n');
+  it('STORY-098 AC6 prints exactly FAIL when the source has no public table or lacks a sign-in table, or the source session cannot be opened', () => {
+    for (const counts of ['', AUTH, COUNTS.replace('auth.users 6\n', ''), COUNTS.replace('auth.identities 5\n', '')]) {
+      expect(go({ FAKE_SOURCE_COUNTS: counts, FAKE_RESTORED_COUNTS: counts }).r.stdout, JSON.stringify(counts)).toBe('FAIL\n');
+    }
     expect(go({ FAKE_PSQL_SOURCE_FAIL: '1' }).r.stdout).toBe('FAIL\n');
   });
 
@@ -113,7 +118,7 @@ describe('STORY-098 ops/restore-test.sh (monthly restore test, OD-001)', () => {
     for (const extra of [{}, { FAKE_RESTORED_COUNTS: 'accounts 7777\n' }, { FAKE_PGDUMP_FAIL: '1' }] as Record<string, string>[]) {
       const { r } = go(extra);
       const out = r.stdout + r.stderr;
-      expect(out).toMatch(/^(PASS\n|FAIL\n(table: [A-Za-z0-9_]+\n)*)$/);
+      expect(out).toMatch(/^(PASS\n|FAIL\n(table: (auth\.)?[A-Za-z0-9_]+\n)*)$/);
       expect(out).not.toMatch(/7777|31|AGE-SECRET-KEY|pw-SECRET-123|PGDMP/);
       expect(out).not.toContain(PLAINTEXT_CANARY);
     }

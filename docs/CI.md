@@ -746,7 +746,7 @@ when `pg_dump` fails, replacing that day's good dump. Plaintext still never touc
 `ops/restore-test.sh` ignores `pg_restore`'s exit status: restoring a Supabase dump into a plain Postgres always
 reports ignorable errors (extensions and event triggers that Supabase owns). The proof is the two checks after it:
 schema `public` of the restored database has the same tables, with the same row count each, as the source (an empty
-table is fine, no table at all is not), and the newest applied migration in `supabase_migrations.schema_migrations`
+table is fine, no table at all is not), so have `auth.users` and `auth.identities` (the sign-ins), and the newest applied migration in `supabase_migrations.schema_migrations`
 equals the newest file in `backend/supabase/migrations`. It prints `PASS`, or `FAIL` and then `table: <name>` for each
 table that differs: names only, never a count or a value.
 
@@ -759,7 +759,7 @@ throwaway Supabase Postgres with a writer running; **through the hosted session 
 ### Stored dump check (23 Dec 2026)
 The job's Backblaze key can list and not read (it also covers the documents bucket). So `ops/check-stored-dump.ts`
 judges the newest `db-YYYY-MM-DD.dump.age` by what a listing gives: the name, a date under 48 h old, and a size of at
-least 20,000 bytes (`MIN_DUMP_BYTES`; the encrypted dump of the migrated schema with no family rows was 352,150 bytes
+least 20,000 bytes (`MIN_DUMP_BYTES`; the encrypted dump of the migrated schema with no family rows and the Auth schema was 446,783 bytes
 on 23 Dec 2026). That only `age` output is ever uploaded is checked in `backup.sh` before the upload. Whether the
 stored bytes open is proven only by the owner's quarterly restore by hand (docs/ops/RESTORE.md).
 
