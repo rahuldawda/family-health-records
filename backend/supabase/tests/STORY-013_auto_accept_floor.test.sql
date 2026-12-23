@@ -2,7 +2,7 @@
 -- A signed-in client's `auto_accepted` insert stays so only with a confidence at or over 0.99 (the digital floor of thresholds.json) on a `text_layer` page; otherwise it is downgraded to `pending`
 -- with a fixed word. Everything else about the row is at its best here, so the word names the one thing that differs. Synthetic data only.
 begin;
-select plan(11);
+select plan(13);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -36,6 +36,8 @@ select is(pg_temp.ins(1, '0.9899'), 'pending|{"auto_accept_downgrade": "low_conf
 select is(pg_temp.ins(1, '0.3'), 'pending|{"auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 a low confidence becomes pending');
 select is(pg_temp.ins(1, 'null'), 'pending|{"auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 no confidence becomes pending');
 select is(pg_temp.ins(2, '1'), 'pending|{"auto_accept_downgrade": "no_text_layer"}', 'STORY-013 AC6 a value on an embedded-OCR page becomes pending, whatever its confidence');
+select is(pg_temp.ins(3, '1'), 'pending|{"auto_accept_downgrade": "no_text_layer"}', 'STORY-013 AC6 a value on an OCR page becomes pending, whatever its confidence');
+select is(pg_temp.ins(1, '''NaN'''), '23514', 'STORY-013 AC6 a confidence that is not a number is refused, never auto_accepted');
 -- a value sent as pending is not touched, whatever its confidence
 select is(pg_temp.run(format($q$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, confidence) values (%L, %L, 1, 'Synthetic', 'parser', 0.1) returning verification_status || '|' || coalesce(source_summary::text, '-')$q$, pg_temp.id('d3'), pg_temp.id('c7'))), 'pending|-', 'STORY-013 AC6 a pending insert gets no reason word');
 -- the word goes into a summary object the client already sent, beside its keys
