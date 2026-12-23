@@ -185,8 +185,8 @@ Required now so v1.1 is additive (backend-engineer implements; ADR-003 already h
 - Deletion timeline (DISCOVERY_SUMMARY D12, ADR-005): `daysFromUploadingToHiding = 5`, `daysFromHidingToDeleting = 1`. Rules run
   once a day, so every dump is gone at most 7 days after upload. Hidden files still count toward storage until deleted [C15]; the usage
   alert counts them (ADR-005 item 6).
-- Object names: `db-YYYY-MM-DD.dump.age` (ADR-005), and, if the tombstone proposal is approved,
-  `tombstones/YYYY-MM-DD.txt` (B7). No names or emails in either.
+- Object names: `db-YYYY-MM-DD.dump.age` (ADR-005), and the markers of deleted accounts,
+  `tombstones/<account id>.json` (B7). No names or emails in either.
 
 ## B5. Object Lock (consideration; OPEN for the owner)
 - Why: the backup key has `writeFiles`, and in B2 hiding a file is a write operation; a hidden
@@ -230,8 +230,8 @@ restore.
 4. Restore into a local Postgres first and check counts and the migrations table.
 5. Restore into the (new or resumed) Supabase project with `pg_restore` over the session pooler;
    reset custom role passwords, which backups don't hold [C18].
-6. **Replay deletions:** read every `tombstones/*.txt` newer than the dump and run
-   `process-deletions` for those account IDs before reopening the app (threat model 6.12).
+6. **Replay deletions:** run `node ops/restore.ts` (STORY-098) on the restored database before
+   reopening the app. It purges every account named under `tombstones/` again (threat model 6.12).
 7. Rotate the DB password, `JOB_SECRET` and any key that may have been involved; update GitHub and
    Edge Function secrets.
 8. Documents are not in the dump (owner decision). Check each `documents` row against storage with

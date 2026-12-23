@@ -56,7 +56,7 @@ Closing the tab (web resume, STORY-005 AC-5): keeping 200 files so an import can
 The original file is stored unchanged and labelled "Not optimised". It is never a dead end: UP-7 shows, in the result card place, the line "It will be saved as it was. We could not make this file smaller." (future tense, because nothing is saved yet; one string with Android) with a neutral icon (`info`, words with it), and "Save report" stays the main action. The label "Not optimised" appears as a chip on UP-9 (after saving, so there the past tense is not used: the chip is only the word) and on DF-3 and the Reports row. Key: the shared `m.upload.notOptimised` (replaces `w.upload.notOptimised`; re-review N1 and N2). The alternative (refuse and ask to try again) is not designed.
 
 ### UP-9 Saved
-As mobile. The "Saved. Undo" snackbar (W-4) moves the new report to Trash; only for the person who added it.
+As mobile. Not before S6-B5 (v1.1, OD-039): the "Saved. Undo" snackbar (W-4), which moves the new report to Trash, only for the person who added it. In v1 the screen offers no "Undo".
 
 ## Keyboard flow and focus order
 - UP-1 dialog: first focus is the first row; Tab goes through the rows; Escape closes and returns focus to "Add a report".

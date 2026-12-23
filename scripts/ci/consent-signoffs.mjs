@@ -6,8 +6,8 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { missingSignoffs, parseVersions, SIGNOFF_FILE } from '../../backend/supabase/scripts/consent-texts-lib.ts';
 
-/** Published by a migration before the rule. No sign-off is invented for it: the compliance-reviewer decides. Never add to this list to make a check pass. */
-export const KNOWN_UNSIGNED = { '20261222045000_slice5_disclaimer_ack.sql': ['disclaimer-ca2e694a'] };
+/** Inserts excused from a sign-off line, by migration file and version. Empty since the disclaimer was signed off. Never add to it to make a check pass. */
+export const KNOWN_UNSIGNED = {};
 
 const VERSION_LITERAL = /'([a-z][a-z0-9_]*-[0-9a-f]{8})'/;
 const TABLE = String.raw`(?:"?public"?\s*\.\s*)?"?consent_text_versions"?`;

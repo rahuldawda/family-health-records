@@ -44,12 +44,12 @@ test('STORY-091 comments and reads are not writes', () => {
   assert.deepEqual(problems("-- insert into public.consent_text_versions values ('a', 'a-0123abcd');\n/* insert into consent_text_versions */\nselect 1 from public.consent_text_versions; -- insert into consent_text_versions\n"), []);
 });
 
-test('STORY-091 the one known unsigned insert is the disclaimer of 20261222045000, by file and version, and nothing else passes with it', () => {
-  assert.deepEqual(KNOWN_UNSIGNED, { '20261222045000_slice5_disclaimer_ack.sql': ['disclaimer-ca2e694a'] });
+test('STORY-091 no insert is excused: the disclaimer of 20261222045000 passes only with its sign-off line', () => {
+  assert.deepEqual(KNOWN_UNSIGNED, {});
   const sql = "insert into public.consent_text_versions (kind, text_version) values ('disclaimer', 'disclaimer-ca2e694a');";
-  assert.deepEqual(problems(sql, '', '20261222045000_slice5_disclaimer_ack.sql'), []);
-  assert.equal(problems(sql, '', '20270101000000_again.sql').length, 1);
-  assert.equal(problems(sql.replace('ca2e694a', '00000000'), '', '20261222045000_slice5_disclaimer_ack.sql').length, 1);
+  const name = '20261222045000_slice5_disclaimer_ack.sql';
+  assert.equal(problems(sql, '', name).length, 1);
+  assert.deepEqual(problems(sql, sign('disclaimer-ca2e694a'), name), []);
 });
 
 const cli = (cwd, command, env = {}) => spawnSync(process.execPath, [join(import.meta.dirname, 'consent-signoffs.mjs'), command, cwd], { encoding: 'utf8', env: { ...process.env, ...env } });
