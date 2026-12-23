@@ -1,150 +1,108 @@
-# Status (23 Dec 2026, about 11:00 UTC)
+# Status (23 Dec 2026, about 17:45 UTC)
 
-The new team took over on 23 Dec 2026. The owner's go-ahead that day: start the work, merge each open PR once it is green
-(merges that touch the database deploy), report progress every day, ask when a requirement is unclear, assume nothing.
-Older history (slices 0 to 3, deploys 1 to 3, the slice 1 and 2 follow-up lists): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
+The team merges each open PR once it is green and reviewed (owner's go-ahead, 23 Dec 2026), reports progress every day, asks when a requirement
+is unclear, and assumes nothing. Older history (slices 0 to 3, deploys 1 to 3): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
 
 ## Where v1 stands
-- **Goal (owner, 22 Dec 2026, OD-026):** years of lab results as time series. v1 reads digital PDFs only; values the app
-  is confident about are auto-accepted above the floors (OD-027), and doubtful ones go to "Values to check". Scope and
-  order: [stories/SLICE5_6_PLAN.md](stories/SLICE5_6_PLAN.md), "v1 scope". After v1: S6-A1 (scans and photos, OCR).
-- **Progress, counted per story and platform:** [stories/V1_PROGRESS.md](stories/V1_PROGRESS.md) (rule, table and the
-  command that recounts it). Counted at cc86b356: web 26 of 53, Android 21 of 59, backend 39 of 47. The merges since then
-  (listed below) are fixes and CI; no cell is recounted yet.
-- **The largest gap:** no app calls the parser, and no client writes `lab_values`, so an uploaded report shows no values in
-  Trends. Being built as S5-A12 (STORY-108, branch `feat/s5-a12-save-values`).
-- **Auto-accept is off** and stays off until the owner decides and the S5-A12 security findings are fixed
-  (docs/architecture/auto-accept-floors.md, section 6).
-- **On `main`:** slices 1 to 4, and from slice 5: S5-0a, S5-0b, S5-A1 to A10, S5-B1 to B7, S5-B9.
-  The layout C design and the Cool/Warm colour choice are specified (#128, OD-034, OD-035) but not built.
-- **Not built, needed before the privacy text is published:** the in-app privacy contact line (STORY-109) and asking people
-  to agree again after a policy change (OD-032, STORY-110).
+- **Counted per story and platform** ([stories/V1_PROGRESS.md](stories/V1_PROGRESS.md): rule, table, reasons; `main` at 6905dba1): web **30 of 57 (53%)**,
+  Android **33 of 63 (52%)**, backend **41 of 50 (82%)**. With today's four open PRs merged: 56%, 56% and 86%.
+- **v1** is OD-026 plus OD-036 to OD-039: digital PDFs only; confident values go into charts from the first release, doubtful ones to "Values to
+  check"; a charted value can be corrected, with a reason. Deleting a reading or a report and the screen of changes are v1.1 (OD-039).
+- **The largest gap:** no app calls the parser and no client writes `lab_values`, so an uploaded report shows no values yet. STORY-108 (S5-A12) is
+  built on two branches and not merged. Its golden floor is not met: 116 of 160 against 120 (team lead's note, 23 Dec). Only the owner can change that floor.
+- **Auto-accept is off on the server** and stays off until STORY-117 switches it on. STORY-108 needs findings N1 to N5 and N7 of the security review first.
+- **On `main`:** slices 1 to 4, and from slice 5: S5-0a, S5-0b, S5-A1 to A11, S5-B1 to B7, S5-B9, the update check (STORY-089) and the privacy
+  contact line (STORY-109). Layout C and the Cool/Warm choice (STORY-102 to 107) are specified, not built.
 
 ## Deploys: read before merging anything
-- A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted
-  Supabase project at once** (`deploy-backend.yml`; no approval step was seen). Latest checked: run 51312074068 on
-  08846676 (#120), success, 23 Dec 2026. The migrations up to `20261222080000` are on the hosted project.
-- The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml` are `workflow_dispatch`; production
-  web needs the owner's approval). Docs-only merges deploy nothing.
+- A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted Supabase project at once**
+  (`deploy-backend.yml`; no approval step was seen). Latest: run 51393293975 on 6905dba1 (#155), success. Migrations on `main` go up to `20261222096000`.
+- **Merge migrations in timestamp order,** one PR at a time: `097000` (#156), then `105000` (#158). On branches: STORY-108 `098000` (renumber it if #158
+  merges first), STORY-110 `106100` to `106300`, then the server part of STORY-113 and 114.
+- The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml`, `workflow_dispatch`; production web needs the owner's approval).
+  Docs-only merges deploy nothing.
+- **After a restore, don't run `purge.yml`** before the open deletion requests are checked with the owner (finding R4 of #158; fix to follow on
+  `fix/story-098-restore-notes`). No restore has been run on the hosted project.
 
 ## Merged on 23 Dec 2026
-#105, #137, #139, #136 (Android start on a network that does not answer), #141, #144 (ratios and pH are drawn, and always wait
-for a person), #143 (a sign-in outage answers 503 and no longer looks like a signed-out person), #146 (people list after an
-offline start), #113 (S5-B9 reports), #142 (text gates for the web deploy), #145 and #148 (CI and docs), #140 (an invite tapped
-as the Android app starts is no longer lost), #149 (Android CI in parallel parts; it carries #121 S5-A9 duplicates and #100
-S5-A8 suggestions), #120 (auto-accept checks, switch off).
+- **Last:** #155 (large app update: values the app says are true after a lost answer, Android download, removed-member screen, update check, privacy
+  contact, file download on the web) and #125 (values to check, S5-A11).
+- **Earlier:** #154 (consent records go with the person), #138 with #153 (nightly CI, first backup run), #147 (Trends design), #119 (consent texts and their
+  gates), #151 (browser shards, install guide), #150, #152, #120 (auto-accept checks, switch off), #149 with #121 and #100 (Android in parallel parts,
+  duplicates, suggestions), #140, #148, #145, #142, #113 (reports), #146, #143, #144, #141, #136, #139, #137, #105 (Trends), and in the night #129 to #135.
+- **CI on `main`:** 4a3c6bfc (#154) is the last complete green run. The runs of 7b2d844e (#125) and 6905dba1 (#155) had not finished at 17:40 UTC.
+  The last commit of #155 passed every job before its merge.
 
 ## Open PRs, in merge order
-Merge rule: one migration PR at a time, in timestamp order, every required check green on the head that merges, and the
-reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review: #105 was merged on 23 Dec
-on a design approval noted here that had no commit behind it, and the design check then asked for changes ([#147](https://github.com/rahuldawda/family-health-records/pull/147)).
-Next migration: consent texts `20261222090000` (#119).
+Every required check green on the head that merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review.
 
 | # | PR | Waits for |
 | --- | --- | --- |
-| any | [#147](https://github.com/rahuldawda/family-health-records/pull/147) Trends design follow-up | CI (design approved at fe5f6d31; after it only merges and one test) |
-| any | [#151](https://github.com/rahuldawda/family-health-records/pull/151) no replayed CI results, seven browser shards, STORY-111 install guide | CI |
-| any | [#150](https://github.com/rahuldawda/family-health-records/pull/150) STORY-058 "Everyone" leaves out people whose status is unknown | design on ebeeb015; CI |
-| 1 | [#119](https://github.com/rahuldawda/family-health-records/pull/119) consent texts, their sign-off gates, deletion records removed after 12 months | CI |
-| 2 | [#125](https://github.com/rahuldawda/family-health-records/pull/125) S5-A11 values to check | design glance at Calm Home after the merge; CI |
-| 3 | [#114](https://github.com/rahuldawda/family-health-records/pull/114) S5-B8 health summary on Home | #147 and #125 first; design; a Firefox line break and two Android scroll fixes |
-| any | [#138](https://github.com/rahuldawda/family-health-records/pull/138) nightly CI | the fix for the emulator going offline (below) |
-| later | S5-A12 save the values read (STORY-108) | #125; its server and browser runs. Security approved it with auto-accept off on both sides |
+| 1 | [#156](https://github.com/rahuldawda/family-health-records/pull/156) a corrected number clears the misread High or Low (STORY-014), 4deefe51 | CI (running). Security approved. **Deploys** |
+| 2 | [#114](https://github.com/rahuldawda/family-health-records/pull/114) health summary on Home (STORY-028), 2ee84b2e | CI (queued); design on this head. Security approved, one Low (H2) goes to the next app batch |
+| any | [#157](https://github.com/rahuldawda/family-health-records/pull/157) removal on request, and deleted files really leave Backblaze, fa761a01 | CI (queued). Security approved; compliance approved the runbook at 59d88f60. Turns `usage.yml` on once its settings exist |
+| 3 | [#158](https://github.com/rahuldawda/family-health-records/pull/158) replay deletions after a restore (STORY-098), 09e57fce | #156 first; CI (queued). Security approved. **Deploys** |
+| next | `lead/docs-dec24`, all docs branches of today | this file; its PR is being opened |
 
 ## Work on branches, no PR yet
 | Branch | What it is | State |
 | --- | --- | --- |
-| `fix/story-087-android-export` | "Download my data" on Android opened the picked file read-only and could never save | security approved; its Android flows passed (run 51291931820). PR after `fix/write-outcome-truth`. Blocks a release |
-| `fix/android-request-limits`, `fix/token-refresh-limit`, `fix/write-outcome-truth` | time limits, and the truth after a lost answer | security approved; design checks the words, then one PR for the last two |
-| `fix/story-058-person-sheet-height` | the "Whose reports?" sheet on small screens, the Reports list in Calm at 200% | design; after #147 |
-| `fix/story-067-lost-join-answer`, `fix/story-067-paste-message` | joining when the answer is lost; pasting a whole message | security approved; design has not looked yet |
-| `feat/story-109-privacy-contact` | the privacy contact in the app | security approved; two small design changes; needs the owner's address for a release |
-| `feat/story-110-agree-again-db`, `feat/story-110-agree-again-ui` | agree again after a policy change | in work, database and screens; they merge together |
-| `fix/consent-rows-deleted-with-person` | consent records go with the person when an account is deleted | security review; after #119 |
-| `fix/web-open-file` (holds `fix/disabled-look-and-headline`) | opening and downloading a file on the web; how disabled buttons look | security approved; design re-check; after #147 |
-| `test/android-unrun-flows`, `test/story-087-088-android-flows` | flows CI never ran | ready for a PR; the second goes with the Android export |
-| `fix/story-051-offline-expired-session` | opening the saved emergency card when the session has expired offline | waits for an owner decision |
+| `app/batch-dec24` | next app batch: buttons and flows of STORY-088, "ask to remove" line (114 AC15), an old emergency draft no longer overwrites a newer card | ready at 63eb89d3; takes H2 of #114; after #114 |
+| `feat/s5-a12-save-values`, `fix/a12-wrong-sample-or-person` (holds the first) | read and save values (STORY-108), findings N1 to N5 and N7 | in work; the golden floor (above) |
+| `feat/s5-b10-see-on-report` | "See on report" on the web (STORY-015) | built, 6f18a105, design is checking it; needs STORY-108. Android not started |
+| `feat/story-110-agree-again-ui` (holds the database part) | agree again after a policy change (STORY-110, 101 AC10) | in work, d7fe6c49 |
+| `qa/corrections-tests`, `qa/corrections-tests-v11` | tests for correcting (v1) and deleting (v1.1) | written; the server part of 113 and 114 is being built and is not pushed |
+| `feat/signed-values`, `qa/signed-values` | results printed as "<50" or ">100" in Trends and Home | in work, on top of #114; before the first family build |
+| `docs/design-emergency-form-end` | the end of the emergency form | design done, app work started, not pushed |
+| `feat/s5-b9-followups` (holds `fix/story-057-update-app-screen`) | "update the app" screen (057 AC5); unfinished uploads out of lists, years and counts | needs `main` merged in; **not** in #155 |
+| `qa/s5-120-amend` | test amendment for the Home order (STORY-120) | the change itself is not started; after #114 |
+| `fix/story-058-sheet-scroll`, `fix/web-invites-loading` | small app fixes | not in a batch yet |
+| `clinical/range-scale-mismatch` | wider range checks | not used: its limits need an official source (blocked hosts, see owner decisions) |
+| `fix/story-051-offline-expired-session` | the saved emergency card when the session has expired offline | waits for an owner decision |
 
-## Nightly run, backups and usage
-- The nightly `ci` run failed or was cut off on 20, 21 and 22 Dec: the flake ledger hit its time limit and Android flows
-  failed. Fix for the ledger and for a leaked 120 s flow limit: branch `ci/nightly-flake-ledger`. The STORY-078 5-minute
-  flow cannot pass with the 5 s lock of the E2E build; the qa-lead has it.
-- **Emulator goes offline:** about one in six engine self-tests failed within seconds. In one log Maestro's error is adb's "device
-  offline", shortly after the emulator loads its snapshot. Being reproduced and fixed (`ci/engines-selftest-diagnostics`).
-- `backup.yml` and `usage.yml` have always been skipped, because their repository settings are missing. **There is no
-  backup of the hosted database from this project yet**, and a restore has never been tested.
-- Release settings (Google client id, privacy contact, text gates) are on `main` since #142; the values themselves are not set yet.
-
-## Old branches
-| Branch | What it is | Next action |
-| --- | --- | --- |
-| `feat/s5-a1-dictionary`, `fix/http-cache-test-order`, `test/s4-8-purge-claim`, `test/s4-10-e2e`, `test/s5-0b-e2e`, `test/s5-0b-shell`, `test/s5-a3-e2e`, `test/s5-a4-removal`, `test/s5-b1-disclaimer`, `test/s5-b2-emergency` | Fully merged leftovers (checked 23 Dec) | Delete. |
-| `wip/2026-12-23/*` (13 branches) | Work saved from the old session's worktrees on 23 Dec: uncommitted changes (one commit on top of the worktree's head) or commits that were never pushed. Not reviewed. | Read before reusing; most are superseded. Listed below. Delete when no longer needed (this session's GitHub access cannot delete branches). |
-| `feat/s5-b10-report-page` | S5-B10 (v1.1) plan-stage docs and QA prep | Leave until v1.1. |
-| `feat/slice-1-skeleton-jgttrt` | The old session's default branch: one hook commit, already on `main` through #108 | Delete. |
-| `test/001-csp-source` | Amendment script `amend-001-csp-source` (the same script is on `main`, not applied) | See "Unapplied amendments". Delete the branch. |
-| `test/s4-10-delete-account`, `test/s5-a5-android-engines`, `test/s5-artefact-markers` | Old amendment-script branches; their scripts are applied on `main` | Delete. |
-| `test/android-font-scale-proof` | "DO NOT MERGE" proof that the font-scale check fails when a button is pushed off-screen | Delete. |
-| `ci/e2e-storage-proof` | Old MinIO origin experiment (20 Dec), superseded | Delete. |
-| `dependabot/npm_and_yarn/npm-major-*`, `npm-minor-and-patch-*` | Dependabot updates (19 Dec) | Close; Expo pins the versions (ADR-001). |
-
-The 13 `wip/2026-12-23/*` branches: `a8dump` (a test probe edit), `agent-a9ee9626-en-xa-locale` (19 Dec locale fix, superseded),
-`agent-afa0f2be-affected-only` (20 Dec CI work, merged another way), `fhr-floors` and `fhr-floors-v2` (floors test edits),
-`fhr-s2-react` (size token refactor, OD-023 D4), `fhr-s3-sec` (slice 4 security review copies), `fhr-s5-a1-dict`
-(dictionary notes edit), `fhr-s5-b7-qa` (B7 QA commits, landed on the B7 branch as other commits), `fhr-spike-q2` (stand-in
-OIDC shim spike), `fhr-t-s4-9v` (a CSP storage test edit), `fhr-val-a5` and `fhr-val-csp` (validation checkouts).
-
-## Unapplied test amendments
-Protected tests change only through scripts in `docs/testing/s*-protected-amendments/` (see docs/team/TEAM_LEAD.md).
-A script is applied when its record `.claude/protected-tests.d/<script>.txt` exists; older scripts have no record, so
-the list below comes from running each script with `--check` (its old text is still in the file).
-- **On `main`, old text still present** (never applied, or superseded by a later edit: read each before applying):
-  `s3-protected-amendments/amend-handover-email`, `amend-ui-contract-nav`, `amend-web-run-2`;
-  `s4-protected-amendments/amend-age-gate-live-consent`;
-  `s5-protected-amendments/amend-001-csp-source`, `amend-067-065-wait-for-signin-before-link`, `amend-a3-dist-scan-parser`,
-  `amend-b3-db-selfcheck-host`.
-- `amend-001-csp-source` and `amend-a3-dist-scan-parser` no longer apply with `--check` (23 Dec).
-- **On a PR branch:** `amend-a8-suggestions-driver-ran` (A8 and A9): apply after the first green A8 Android run (on `main` since #149).
-- **Applied on 23 Dec, not yet proven on Android:** `amend-a8-clear-fields-fully` (#100), `amend-b9-scroll-after-back` (#113).
+## What blocks a release
+1. **Owner:** app name and package id (OD-022: ask again when v1 is at 90% and less than 24 hours of work are left); the privacy contact name and address;
+   one approval round for the consent and privacy texts, with the texts for a managed adult and a child (STORY-091 AC9); then publishing them.
+2. **Stories:** 108, 110, 113, 114, 117, 098, and the rest of the `N` rows in V1_PROGRESS.md.
+3. **Backups:** `backup.yml` and `usage.yml` are skipped every day because their repository settings are missing. **There is no backup of the hosted database
+   from this project yet, and a restore has never been tried.** Steps: [OWNER_RELEASE_SETUP.md](OWNER_RELEASE_SETUP.md).
+4. **Before the first real report:** set "Keep only the last version of the file" on the bucket `documents-overflow` (step in #157).
+5. **Install guide:** three marked places: app name, web address, pictures. **Hosted project:** the sign-in settings of G26; whether pg_graphql is on; what the log keeps.
+6. **Gates G1 to G26** ([testing/RELEASE_GATES.md](testing/RELEASE_GATES.md)). Gate G25 reads "done" lines for STORY-087 and STORY-088 in this file. They are left
+   out on purpose: neither story is complete.
+7. **By hand:** a real sign-in and a check on real phones; the signing secrets exist only in the GitHub environment `production`.
 
 ## Open owner decisions
-Asked on 23 Dec 2026, no answer yet (the full questions, with options, are in the chat with the owner):
-app name and package id; fixing mistakes in v1 (open, correct or delete a report; edit a person); layout C before or after v1;
-auto-accept on from day one or off until checked on real reports; cancelling an invite; a doctor to check the 15 key tests, the
-WBC unit rule and the possible ranges; the family's oldest phones; whether the date shown at the deletion request is enough;
-the privacy contact address; warning when the same report comes as a different file (STORY-010: in v1, but no app calls it);
-how long saved emergency cards stay readable offline; a QR scanner inside the app.
-- **OD-022:** app name and Android package id. Needed before the first signed APK (slice 10). Suggestion given:
-  `io.github.rahuldawda.familyhealth`; no answer yet.
-- **Counsel (from OD-030 and OD-031, not owner decisions):** the DPDP reading on transfers abroad (s.16, Rule 15) and the
-  12-month deletion-record retention are UNVERIFIED at the official sources.
-- **CI split (proposed 23 Dec 2026, no answer yet):** (a) web-first and Android PRs per feature; (b) the Android job only
-  when mobile or e2e-mobile files change, with core and backend covered on Android nightly; (c) Chromium-only web e2e on
-  PRs, with Firefox and WebKit nightly and before a release. Not started.
-- **The pre-guard's `>` rule:** narrowing it (so reviewers can redirect output while running protected specs) was refused
-  by the session's auto mode and is the owner's call. Until then, run protected specs by test name.
-- Not yet raised as a decision: on Android, Back on the review screen cancels the upload (A7 design) and discards edits
-  without asking; design was asked whether to add a "Discard this report?" question.
+Answered on 23 Dec: auto-accept from the first release, correcting, deleting later (OD-036 to OD-039). Layout C, STORY-010 and the scanner in the app stay in v1.
+- **Values:** allow three medical source sites for the clinical limits, or accept a lower golden floor for now; a doctor to check the key tests, the WBC unit rule and
+  the possible ranges; what to show for a printed High or Low without a range after a correction.
+- **Correcting:** whether emergency card and profile edits need a reason (CD-Q6); the date of a report (CD-Q9, STORY-119); STORY-118 (CD-Q13); a reason when restoring (v1.1).
+- **People:** cancelling an invite; the family's oldest phones; how long saved emergency cards stay readable offline; whether the date shown at the deletion request is enough.
+- **Texts:** the privacy text promises a reply in 7 days and a fix in 30, without an owner decision.
+- **Working method:** the CI split; the pre-guard rule for `>`. **Counsel (OD-030, OD-031):** transfers abroad and the 12-month deletion record are UNVERIFIED.
+
+## Nightly runs
+`keep-alive` and `purge` succeed daily. The nightly `ci` was cut off on 20, 21 and 22 Dec; #138 has the fix, and no nightly run has happened since.
+
+## Unapplied test amendments
+Scripts in `docs/testing/s*-protected-amendments/` (docs/team/TEAM_LEAD.md). Checked with `--check` on 23 Dec, read each before applying:
+- **Would still apply:** `s3` `amend-handover-email`, `amend-ui-contract-nav`, `amend-web-run-2`; `s4` `amend-age-gate-live-consent`; `s5` `amend-b3-db-selfcheck-host`.
+- **No longer apply:** `s5` `amend-001-csp-source`, `amend-067-065-wait-for-signin-before-link`, `amend-a3-dist-scan-parser`.
+
+## Old branches
+This session cannot delete branches; the owner can, in the GitHub UI. 71 branches are fully in `main` (`git branch -r --merged origin/main`). Not in `main` and no longer
+needed: `wip/2026-12-23/*` (13; read before reusing), `proof/*`, `prep/*`, `ci/e2e-storage-proof`, `test/android-font-scale-proof`, `test/001-csp-source`,
+`test/s4-10-delete-account`, `test/s5-a5-android-engines`, `test/s5-artefact-markers`, `feat/slice-1-skeleton-jgttrt`, `feat/s5-b10-report-page`,
+`dependabot/*` (Expo pins the versions, ADR-001).
 
 ## Known traps
-- **Stale checkouts revert other people's work.** It happened 4 times (ab16dd1, 83a67e2, 92a1ffb, 79a192b;
-  79a192b reverted 153 files). CI now fails a PR that reverts `main` (`scripts/ci/check-stale-revert.mjs`, in the
-  `security` job, #133). Before every push: `git fetch origin <branch>` and `git diff --stat origin/<branch>..HEAD`
-  (CLAUDE.md, "Working on shared branches"). Many old worktrees on disk are such stale copies; never commit from one.
-- **Android CI is the long pole:** about 27 to 45 minutes; `adb: device offline` is routine and retried; a step over 40
-  minutes is cut off. Since #133 a PR's failing job no longer cancels the others (label `fail-fast` opts back in), and
-  `android-flows.yml` can run chosen flows only.
-- **Maestro:** elements below the fold need `scrollUntilVisible` (it wants 100% visibility, and lists keep their scroll
-  offset after Back or a level change, so scroll UP too); `hideKeyboard` sends Back, which cancels an upload (use
-  `pressKey: Enter`); scroll lists in a sheet with `swipe from: id`; a tap under the status bar does nothing; `maestro
-  hierarchy` lists views that TalkBack hides.
-- **WebKit:** `loading="lazy"` images can stay hidden at 0 size; WebKit catches real bugs that Chromium does not.
-- **Local database after a migration edit:** an existing local stack does not re-apply an edited migration; use
-  `pnpm test:local <suite> --fresh-stack` before reporting a database failure.
-- **The pre-guard hook** blocks any command that names a protected test together with a write-like token (`>`, `-i`,
-  heredocs, eslint `--fix`). Run protected specs by test name (`--grep "STORY-058"`), not by path.
-- **Cloud container:** it restarts often and Docker is stopped; start it with `nohup dockerd &`. The disk persists.
-  Official sites of Supabase, Cloudflare, Backblaze and the Indian government were unreachable from it, so facts from
-  those sources in these docs were last checked on 19 Dec 2026 or are marked UNVERIFIED.
+- **Stale checkouts revert other people's work** (four times). CI fails a PR that reverts `main` (#133). Before every push: `git fetch`, then
+  `git diff --stat origin/<branch>..HEAD`. Never commit from an old worktree.
+- **Android CI** takes long and `adb: device offline` is retried. `android-flows.yml` runs chosen flows only. A failing job no longer cancels the others.
+- **Maestro:** use `scrollUntilVisible` below the fold, in both directions; `hideKeyboard` sends Back and cancels an upload; a tap under the status bar does nothing.
+- **WebKit** catches real bugs that Chromium does not; `loading="lazy"` images can stay at size 0.
+- **Local database:** an existing stack does not re-apply an edited migration: `pnpm test:local <suite> --fresh-stack`.
+- **The pre-guard hook** blocks a command that names a protected test together with a write-like token. Run protected specs by test name.
+- **Cloud container:** it restarts often; start Docker with `nohup dockerd &`. Facts from sites it cannot reach are marked UNVERIFIED or were checked on 19 Dec 2026.
 
 More open follow-ups from the reviews: [team/OPEN_FOLLOWUPS.md](team/OPEN_FOLLOWUPS.md).
