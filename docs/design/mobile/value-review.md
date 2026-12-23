@@ -36,17 +36,17 @@ Regions, top to bottom:
 3. "Read as" block: test name (`type.title`), value (`type.value`, 36 sp; Calm 44 sp), unit, "Report range 150 to 199 mg/dL" (as printed; never ours), status triple (icon + colour + word) computed from the report's own flag or range; if none printed: "No range on report". Word "Unverified" chip with help icon on every value on this screen.
 4. For AI suggestions (STORY-019; `src = nano`): a chip above the block "Suggested by on-device AI - please check" (icon auto_awesome plus words; never colour only). AI values always come here.
 5. Question line: "Does this match the paper?" (plain; the two answers say what they do: "Yes, it matches" / "No, change it").
-6. Buttons, pinned bottom: main "Yes, it matches" (filled, 56 dp, Calm 64); outlined "No, change it" (opens VR-3); text "More" opens a sheet with "Not a test result" (rejects; the row will never appear on charts) and "Skip for now".
+6. Buttons, in the scroll after the question, never pinned at any size, font or look (design-manager, 23 Dec 2026: on a small phone, pinned buttons leave too little room for the picture and the value): main "Yes, it matches" (filled, 56 dp, Calm 64); outlined "No, change it" (opens VR-3); text "More" opens a sheet with "Not a test result" (rejects; the row will never appear on charts) and "Skip for now".
 After "Yes, it matches": the value becomes confirmed and chart-eligible, snackbar "Marked as matching. Undo" for 8 s, and the next value loads at once. "Not a test result": "Removed from your values. Undo". No "are you sure?".
 Page image cannot load: the crop is replaced by the line "We could not show the picture" and the button "Open full page"; "Yes, it matches" is still allowed (STORY-014 edge); text "Check against your paper".
-Disclaimer footer `disclaimer.footer` at the bottom (not inside the pinned buttons).
+Disclaimer footer `disclaimer.footer` after the buttons, at the end of the scroll. Every new value opens at the top of the screen, so the picture comes before the answers.
 Keys `m.review.check.progress|question|matches|changeIt|more|notResult|skip|ai|noPicture`.
 
 ### VR-3 Change this value (bottom sheet)
 Fields: "Value" (numeric keyboard; decimal point `.`), "Unit" (list limited to units valid for the test; typing an unknown unit shows "This unit does not fit <test>"), "Report range low" and "high" (optional, as printed). Main "Save" stores the typed value as confirmed and keeps the original read text in the record (STORY-014 AC-2). Validation messages are plain: "Enter a number", "This unit does not fit <test>". A hint line under value: "Type what is printed on your paper." Dismissing the sheet changes nothing.
 
 ### VR-4 Unreadable row (reject band)
-Picture of the row (same as VR-2) and the line "We could not read this row. You can type it in." Fields: test name (pick from the list; search allowed), value, unit, range as printed. Main "Save value" (saved as confirmed, the typed text is recorded as the person's entry). Secondary text "Skip". Handwritten pages never show here: a handwritten page shows "Handwritten pages are not read by the app" in the report (DF-3).
+Picture of the row (same as VR-2) and the line "We could not read this row. You can type it in." Fields: test name (pick from the list; search allowed), value, unit, range as printed. Main "Save value", in the scroll after the fields and never pinned, as on VR-2 (saved as confirmed, the typed text is recorded as the person's entry). Secondary text "Skip". Handwritten pages never show here: a handwritten page shows "Handwritten pages are not read by the app" in the report (DF-3).
 
 ### Values on a report (read-only list, in DF-3)
 Each value row shows test name, value, unit, status triple, "Report range ...", chip "Unverified" or none, chip "Source deleted" when relevant, and the text button "See on report". Rows still waiting for review show chip "To check" and open VR-2 when the user may confirm. Unverified auto-read values have a text button "Matches the paper" for people who may confirm (one tap, undo snackbar); bulk "Confirm all" is not in the PRD and not designed (later).
@@ -96,7 +96,7 @@ Cases: one report only: the list has one row and the headline says "18 values to
 - Progress line (`type.bodySmall`, Calm `type.calm.bodySmall`): "Value 4 of 18 in this report. 37 left in all." Both numbers are text; the same sentence is the TalkBack summary.
 - Picture, read-as block, question: as above. Status triple from the report's own flag or printed range (O5-B), else "No range on report".
 - **Buttons stacked, same width and same height, so "No, change it" is as easy as "Yes, it matches":** "Yes, it matches" (filled) above "No, change it" (outlined, 2 dp `color.primary` border), both full width, 56 dp (Calm 64), `type.label` for both, 16 dp apart. "More" (text, 48 dp) below. Nothing about "No" is smaller, greyer or further away.
-- After "Yes, it matches": snackbar "Marked as matching. Undo" 8 s (15 s with TalkBack), with a 64 dp Undo button in Calm; the next value loads at once. The snackbar sits above the footer and never over the buttons: the layout leaves room for it. Undo restores the value to waiting and shows it again.
+- After "Yes, it matches": snackbar "Marked as matching. Undo" 8 s (15 s with TalkBack), with a 64 dp Undo button in Calm; the next value loads at once. The snackbar is pinned at the bottom of the window while it shows; nothing else is pinned there on VR-2 and VR-4 (design-manager, 23 Dec 2026). The scroll area ends above it, so it never covers a button. Undo restores the value to waiting and shows it again.
 - Row not a test result: "Not a test result" under More, snackbar "Removed from your values. Undo".
 - The AI chip (STORY-019) is not shown before S6-A6, because no value has the origin `gemini_nano`. The chip rule above stays for S6-A6.
 - Errors and the unreadable picture: as above.
