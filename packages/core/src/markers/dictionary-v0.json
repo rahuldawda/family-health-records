@@ -73,6 +73,27 @@
     "display_decimals": "Optional integer 0..4 on an entry: decimals to show for a value in the entry's canonical_unit, which is the display unit (mg/dL where the entry lists it, otherwise the canonical unit). Rule: round half away from zero to display_decimals; a marker without the field falls back to the decimals the report printed (STORY-094 AC1). Present only where a published source states the reporting precision; display_decimals_src lists the source ids. The field never changes the stored value, only its display."
   },
   "sources": {
+    "PMC_12000507": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12000507.1/PMC12000507.1.txt", "title": "Determination of reference intervals for common liver function tests among healthy adults (Sci Rep. 2025 Apr 15;15:12896. doi: 10.1038/s41598-025-97545-8); PMC12000507, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_11081272": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11081272.1/PMC11081272.1.txt", "title": "Establishment of dry-chemistry-based reference intervals of routine liver function tests for the adult population of Gandaki Province, Nepal (PLOS Glob Public Health. 2024 May 9;4(5):e0001865. doi: 10.1371/journal.pgph.0001865); PMC11081272, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_3979652": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3979652.1/PMC3979652.1.txt", "title": "Normal Laboratory Reference Intervals among Healthy Adults Screened for a HIV Pre-Exposure Prophylaxis Clinical Trial in Botswana (PLoS One. 2014 Apr 8;9(4):e93034. doi: 10.1371/journal.pone.0093034); PMC3979652, CC0; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_8525794": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8525794.1/PMC8525794.1.txt", "title": "Determination of reference intervals from a laboratory database of an academic clinical research unit in a tertiary care teaching hospital and an audit of out of range values (Perspect Clin Res. 2021 Aug 21;12(4):193–8. doi: 10.4103/picr.PICR_71_20); PMC8525794, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10335651": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10335651.1/PMC10335651.1.txt", "title": "Variation in normative values of major clinical biochemistry analytes in healthy reproductive-age women in India: A subset of data from a National Indian Council of Medical Research-Polycystic Ovary Syndrome task force study (Indian J Pharmacol. 2023 Jun 3;55(2):76–88. doi: 10.4103/ijp.ijp_694_22); PMC10335651, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12205146": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12205146.1/PMC12205146.1.txt", "title": "Reference Intervals of Thyrotropin, Thyroid Hormones, and Thyroid Autoantibodies in Adult and Older Individuals According to Iodine Status (EJIFCC. 2025 Jun 3;36(2):154–64.); PMC12205146, CC BY-NC; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10442974": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10442974.1/PMC10442974.1.txt", "title": "Normative range of various serum hormonal parameters among Indian women of reproductive age: ICMR-PCOS task force study outcome (Lancet Reg Health Southeast Asia. 2023 May 30;15:100226. doi: 10.1016/j.lansea.2023.100226); PMC10442974, CC BY-NC-ND; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_13225879": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13225879.1/PMC13225879.1.txt", "title": "Thyroid dysfunction and cardiovascular disease (Eur Heart J. 2026 Apr 17;47(21):2606–23. doi: 10.1093/eurheartj/ehag248); PMC13225879, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10026317": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10026317.1/PMC10026317.1.txt", "title": "Thyroid Disorders and Movement Disorders—A Systematic Review (Mov Disord Clin Pract. 2023 Feb 3;10(3):360–8. doi: 10.1002/mdc3.13656); PMC10026317, CC BY-NC-ND; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_9872924": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9872924.1/PMC9872924.1.txt", "title": "The Biological Roles of Urea: A Review of Preclinical Studies (Indian J Nephrol. 2022 Nov 22;32(6):539–45. doi: 10.4103/ijn.ijn_88_21); PMC9872924, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_8115101": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8115101.1/PMC8115101.1.txt", "title": "Age- and sex-specific reference intervals for blood urea nitrogen in Chinese general population (Sci Rep. 2021 May 12;11:10058. doi: 10.1038/s41598-021-89565-x); PMC8115101, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12880449": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12880449.1/PMC12880449.1.txt", "title": "BUN as an Independent Predictor of Post-Hospital-Discharge Mortality among Older Veterans (J Nutr Health Aging. 2018 Jun 26;22(7):759–65. doi: 10.1007/s12603-018-1065-x); PMC12880449, CC BY-NC-ND; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12165969": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12165969.1/PMC12165969.1.txt", "title": "Joint position on vitamin D prescription in the adult Mexican population by AMMOM, AMEC, AMG, CMIM, CMO, CMR, CONAMEGER, FEMECOG, and FEMECOT (Arch Osteoporos. 2025 Jun 13;20(1):78. doi: 10.1007/s11657-025-01563-y); PMC12165969, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_3942730": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3942730.1/PMC3942730.1.txt", "title": "Vitamin D Deficiency in India: Prevalence, Causalities and Interventions (Nutrients. 2014 Feb 21;6(2):729–75. doi: 10.3390/nu6020729); PMC3942730, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_7825466": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7825466.1/PMC7825466.1.txt", "title": "Does Baseline BUN Have an Additive Effect on the Prediction of Mortality in Patients with Acute Pulmonary Embolism? (J Tehran Heart Cent. 2020 Apr;15(2):57–63. doi: 10.18502/jthc.v15i2.4184); PMC7825466, CC BY-NC; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_12653523": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12653523.1/PMC12653523.1.txt", "title": "Association Between the Blood Urea Nitrogen-to-Creatinine Ratio Trajectories and Clinical Outcomes in Critically Ill Hemorrhagic Stroke Patients: Insights from MIMIC-IV Database (J Clin Med. 2025 Nov 17;14(22):8141. doi: 10.3390/jcm14228141); PMC12653523, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_13568040": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13568040.1/PMC13568040.1.txt", "title": "Development of a Low-Cost Portable Exhaled Breath Ammonia Detector for Supplementary Five-Stage CKD Classification Using Embedded Threshold Logic (Sensors (Basel). 2026 Aug 25;26(17):5371. doi: 10.3390/s26175371); PMC13568040, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_9495106": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9495106.1/PMC9495106.1.txt", "title": "Urea Nitrogen Metabolite Can Contribute to Implementing the Ideal Protein Concept in Monogastric Animals (Animals (Basel). 2022 Sep 8;12(18):2344. doi: 10.3390/ani12182344); PMC9495106, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_10465763": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10465763.1/PMC10465763.1.txt", "title": "Lipid and renal profile in assessing the severity of alcoholic liver disease (Bioinformation. 2022 Oct 31;18(10):1036–40. doi: 10.6026/973206300181036); PMC10465763, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_13150272": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13150272.1/PMC13150272.1.txt", "title": "TGL / HDL - C ratio and non-HDL-C - prognostic index in chronic kidney disease (Bioinformation. 2026 Feb 28;22(2):875–9. doi: 10.6026/973206300220875); PMC13150272, CC BY; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
+    "PMC_11556482": {"url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11556482.1/PMC11556482.1.txt", "title": "Hypothyroidism in Metabolic Syndrome (Ann Afr Med. 2024 Sep 14;23(4):717–22. doi: 10.4103/aam.aam_25_24); PMC11556482, CC BY-NC-SA; PMC Article Datasets (NLM) on AWS", "accessed": "2026-12-23"},
     "LOINC_TX": {
       "url": "https://tx.fhir.org/r4/CodeSystem/$lookup?system=http://loinc.org&code={CODE}",
       "title": "HL7 terminology server (tx.fhir.org), LOINC v2.83: code lookup returning display and LONG_COMMON_NAME. loinc.org itself returned HTTP 403 to the fetch tool, so codes were verified here, not on loinc.org.",
@@ -491,7 +512,10 @@
         "LOINC_TX",
         "LABCORP",
         "PMC_SI",
-        "AUTHORED"
+        "AUTHORED",
+        "PMC_10465763",
+        "PMC_13150272",
+        "PMC_11556482"
       ],
       "range_scale": {
         "min": 11.3,
@@ -2773,7 +2797,17 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+        "min": 0.3627,
+        "below": 3.9533,
+        "unit": "mg/dL",
+        "basis": "usual upper limits in open-access articles, lowest 0.956 and highest 1.5: PMC12000507 0.1940-0.9560, PMC11081272 0.30-1.50, PMC3979652 0.1-1.3, PMC8525794 0.3-1.4, PMC10335651 0.42-1.20 mg/dL (they disagree). Window = highest / and lowest x the square root of 17.1 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12000507.1/PMC12000507.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC11081272.1/PMC11081272.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC3979652.1/PMC3979652.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC8525794.1/PMC8525794.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC10335651.1/PMC10335651.1.txt"
+        ]
       },
       "code": "BILI_TOTAL",
       "name": "Bilirubin, total",
@@ -4189,7 +4223,12 @@
         "LOINC_TX",
         "ACUTE_UREA",
         "LABCORP",
-        "AUTHORED"
+        "AUTHORED",
+        "PMC_10335651",
+        "PMC_7825466",
+        "PMC_12653523",
+        "PMC_13568040",
+        "PMC_9495106"
       ],
       "range_scale": {
         "min": 33.34,
@@ -4293,7 +4332,16 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+        "min": 17.9284,
+        "below": 33.4664,
+        "unit": "mg/dL",
+        "basis": "usual upper limits in open-access articles, lowest 20 and highest 30: PMC9872924 and PMC8115101 5 to 20, PMC12880449 6 to 25, PMC3979652 7.0-30.0 mg/dL (they disagree). Window = highest / and lowest x the square root of 2.8 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC9872924.1/PMC9872924.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC8115101.1/PMC8115101.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12880449.1/PMC12880449.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC3979652.1/PMC3979652.1.txt"
+        ]
       },
       "code": "BUN",
       "name": "Blood urea nitrogen",
@@ -4833,7 +4881,14 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible-range high (10 ug/dL) is below the upper bound of ranges this report set prints (14.1), so it cannot anchor a window"
+        "min": 3.8928,
+        "below": 30.01,
+        "unit": "ug/dL",
+        "basis": "usual upper limits in open-access articles, lowest 9.49 and highest 12.31: PMC12205146 4.23 - 9.49, PMC10442974 5.23-12.31 ug/dL. Window = highest / and lowest x the square root of 10 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12205146.1/PMC12205146.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC10442974.1/PMC10442974.1.txt"
+        ]
       },
       "code": "T4_TOTAL",
       "name": "Total thyroxine (T4)",
@@ -5114,7 +5169,15 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+        "min": 0.6008,
+        "below": 3.352,
+        "unit": "ng/dL",
+        "basis": "usual upper limits in open-access articles, lowest 1.06 and highest 1.9: PMC12205146 0.76 - 1.06, PMC13225879 0.8-1.8, PMC10026317 0.7 to 1.9 ng/dL. Window = highest / and lowest x the square root of 10 (the part every limit allows)",
+        "sources": [
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC12205146.1/PMC12205146.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC13225879.1/PMC13225879.1.txt",
+          "https://pmc-oa-opendata.s3.amazonaws.com/PMC10026317.1/PMC10026317.1.txt"
+        ]
       },
       "code": "FT4",
       "name": "Free thyroxine (free T4)",
@@ -5939,7 +6002,7 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the units are only about 2.5 times apart, so the possible-range high cannot anchor a window"
+        "hold": "open-access sources disagree on the upper limit (30 to 60 ng/mL as the preferred target, PMC12165969; 30 to 100 ng/mL, PMC12165969 and PMC3942730), no window fits both, and 100 ng/mL overlaps the nmol/L figures (75 to 250)"
       },
       "code": "VITD_25OH",
       "name": "Vitamin D, 25-hydroxy (total)",

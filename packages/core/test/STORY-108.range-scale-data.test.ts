@@ -10,9 +10,9 @@ const RANGES = possible.ranges as unknown as Record<string, { basis: { file: str
 /** The window hangs on the OHDSI high, the number near usual ranges; a wider "can this exist" limit from another source must not move it. */
 const ohdsiHigh = (code: string): number => Math.max(...RANGES[code]!.basis.filter((b) => b.file !== 'mimic-code').map((b) => b.high));
 /** Size cannot decide the scale for these: a range with no unit of its own gives no High or Low. Change this list only with a reason in the dictionary. */
-const HOLD = ['BILI_INDIRECT', 'BILI_TOTAL', 'BUN', 'FT3', 'FT4', 'T4_TOTAL', 'URINE_GLUCOSE', 'VITB12', 'VITD2_25OH', 'VITD3_25OH', 'VITD_25OH'];
-/** Window from a cited usual upper limit (counts), or from arithmetic on the units (HbA1c, HCT), not from another marker's or this marker's possible range. */
-const OWN_NUMBERS = ['HBA1C', 'HCT', 'LYMPH_ABS', 'NEUT_ABS', 'PLT', 'RBC', 'WBC'];
+const HOLD = ['BILI_INDIRECT', 'FT3', 'URINE_GLUCOSE', 'VITB12', 'VITD2_25OH', 'VITD3_25OH', 'VITD_25OH'];
+/** Window from a cited usual upper limit (counts, bilirubin, BUN, T4, free T4, vitamin D), or from arithmetic on the units (HbA1c, HCT), not from another marker's or this marker's possible range. */
+const OWN_NUMBERS = ['BILI_TOTAL', 'BUN', 'FT4', 'HBA1C', 'HCT', 'LYMPH_ABS', 'NEUT_ABS', 'PLT', 'RBC', 'T4_TOTAL', 'WBC'];
 /** No possible range of their own: the one borrowed, and why, is in the entry's basis. */
 const BORROWED: Record<string, string> = { NON_HDL_C: 'CHOL_TOTAL', EAG: 'GLU_FASTING' };
 
@@ -27,6 +27,11 @@ describe('STORY-108 range scale data', () => {
     if (HOLD.includes(code)) { expect(s!.hold, code).toBeTruthy(); expect(s!.min).toBeUndefined(); return; }
     expect(s!.hold, `${code} holds but is not on the list`).toBeUndefined();
     expect(s!.min).toBeGreaterThan(0); expect(s!.below).toBeGreaterThan(s!.min!); expect(s!.basis).toBeTruthy();
+  });
+
+  it.each([['BILI_TOTAL', [0.956, 1.5]], ['BUN', [20, 30]], ['T4_TOTAL', [9.49, 12.31]], ['FT4', [1.06, 1.9]]] as const)('STORY-108 %s: every cited upper limit lies inside the window', (code, limits) => {
+    const s = scaleOf(dictEntries.find((e) => e.code === code))!;
+    for (const v of limits) expect(v >= s.min! && v < s.below!, `${code} ${v} in [${s.min}, ${s.below})`).toBe(true);
   });
 
   it('STORY-108 the hold list names only markers that hold', () => {

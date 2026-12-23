@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc27-bun-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Blood Urea Nitrogen",
+    "value_text": "14",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "6 - 24",
+    "marker_code": "BUN",
+    "ref_low": 6,
+    "ref_high": 24,
+    "status": "in_range",
+    "routing": "pending"
+  }
+}
