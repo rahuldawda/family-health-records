@@ -29,3 +29,19 @@ describe('STORY-025 AC-4 the Android list is `reports-list` only once the first 
     expect((s.match(/'reports-list'/g) ?? []).length).toBe(1);
   });
 });
+
+describe('STORY-025 AC-5 "Go to year" scrolls to the year\'s wrapper, not to the heading inside it', () => {
+  it('STORY-025 AC-5 the jump target is the wrapper offset in the scrolled content', async () => {
+    const { jumpTarget } = await import('../src/reports/jump.ts');
+    const wrappers = new Map([['2024', { y: 120 }], ['2016', { y: 4310 }]]);
+    expect(jumpTarget(wrappers, '2016')).toBe(4310);
+    expect(jumpTarget(wrappers, '2019')).toBeNull();
+  });
+  it('STORY-025 AC-5 the layout is recorded on the `reports-group-<year>` wrapper (a direct child of the scroll view), never on the heading text', () => {
+    const s = src('reports/ReportsTab.tsx');
+    expect(s).toMatch(/testID=\{`reports-group-\$\{g\.year\}`\} onLayout=\{\(e\) => \{ groupY\.current\.set\(g\.year/);
+    expect(s).toContain('jumpTarget(groupY.current');
+    const heading = s.slice(s.indexOf('accessibilityRole="header" testID={`reports-year-'), s.indexOf('accessibilityRole="header" testID={`reports-year-') + 200);
+    expect(heading).not.toContain('onLayout');
+  });
+});

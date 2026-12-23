@@ -1,0 +1,2 @@
+# S5-A7 E2E storage host STORY-085
+apps/mobile/test/STORY-085.e2e-network-storage-host.test.ts
