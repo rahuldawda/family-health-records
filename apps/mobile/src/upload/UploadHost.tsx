@@ -18,6 +18,7 @@ import { UploadPersonScreen } from './UploadPersonScreen.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
 import { UploadReview, type UploadResult } from './UploadReview.tsx';
 import { UploadSaved } from './UploadSaved.tsx';
+import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
 
 
 import { UploadSourceSheet } from './UploadSourceSheet.tsx';
@@ -92,6 +93,8 @@ export function UploadHost(p: UploadHostProps) {
   const cleanup = useCallback(async () => { if (!native) return; await native.intake.endJob(); await native.sweepEngineTemps(); }, [native]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cancelled.current = true; void cleanup(); void native?.stopEngines().catch(() => undefined); }; }, [cleanup, native]);
   const flowOpen = phase.k !== 'closed' && phase.k !== 'saved' && phase.k !== 'refused';
+  // who may check values is read only when Saved is on screen; until it is known there is no "Check them"
+  const role = useReviewAccess(api, token, phase.k === 'saved');
   const maybeSaved = phase.k === 'review' && (phase.saving || phase.unsure === true);
   useEffect(() => { onActive?.(flowOpen, maybeSaved); }, [flowOpen, maybeSaved, onActive]); // no call on unmount: the lock reads the last value
   useEffect(() => { const k = PHASE_OF[phase.k]; onScreen?.(k ? uploadScreenFor(k) : null); }, [phase.k, onScreen]);
@@ -270,7 +273,9 @@ export function UploadHost(p: UploadHostProps) {
       />
     );
   }
-  if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close} />;
+  if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close}
+    // the flow is told closed before the screen changes, so a later lock does not report a dropped report; Back from the list goes Home
+    onCheck={chosen && role && role !== 'loading' && mayAnswer(chosen) ? () => { onActive?.(false, false); close(false); openValuesToCheck(chosen, undefined, true); } : undefined} />;
   if (phase.k === 'refused') return <UploadRefused reason={phase.reason} look={p.look} onChooseAnother={() => { setPhase({ k: 'sheet' }); }} onCancel={close} />;
   return (
     <>

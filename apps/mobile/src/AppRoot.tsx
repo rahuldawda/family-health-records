@@ -120,7 +120,7 @@ export function AppRoot() {
   const reviewBack = useRef<(() => boolean) | null>(null);
   const reviewOpen = useRef<ScreenName>('home');
   useEffect(() => {
-    registerReviewOpener(() => { if (screen !== 'valuesToCheck' && screen !== 'checkValue' && screen !== 'unreadableRow' && screen !== 'reportChecked') reviewOpen.current = screen; setScreen('valuesToCheck'); });
+    registerReviewOpener((fromHome) => { if (fromHome) reviewOpen.current = 'home'; else if (screen !== 'valuesToCheck' && screen !== 'checkValue' && screen !== 'unreadableRow' && screen !== 'reportChecked') reviewOpen.current = screen; setScreen('valuesToCheck'); });
     return () => registerReviewOpener(null);
   }, [screen]);
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
