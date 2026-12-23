@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
-import { T, expectNoAxe, expectTabState, openTrends, pageOverflowsX, textOf } from './support/trends.ts';
+import { T, expectNoAxe, expectTabState, openPreset, openTrends, pageOverflowsX, textOf } from './support/trends.ts';
 import { trendDataSql, trendId, type SeedValue } from '../support/seed-trends-data.ts';
 
 const NS = 9;
@@ -20,9 +20,10 @@ const VALUES = [
 ];
 const idOf = (key: string) => trendId('v', NS * 1000 + VALUES.findIndex((v) => v.key === key) + 1);
 
+let fam: Awaited<ReturnType<typeof seedFamily>>;
 test.beforeEach(async () => {
   requireEnv();
-  const fam = await seedFamily(db(), []);
+  fam = await seedFamily(db(), []);
   const docs = [OLD, NEW].map((date) => ({ key: `D${date}`, date, lab: 'Sample Path Labs' }));
   await db().exec(trendDataSql({ docs, values: VALUES }, { profile: fam.owner.profileId, uploader: fam.owner.userId, ns: NS }));
   // as a signed value is stored: the printed text and unit, no normalised number
@@ -84,4 +85,24 @@ test('STORY-026 a test with only signed results says why there is no chart and s
   await expect(T(page, `trend-row-${idOf('only')}`)).toBeVisible();
   for (const id of ['trend-chart-1', 'trend-axis-unit-1', 'trend-legend-1', 'trend-key-1', 'trend-list-toggle-1']) await expect(T(page, id), id).toHaveCount(0);
   await expectNoAxe(page, 'a test with only signed results');
+});
+
+test('STORY-027 in the wide list with two tests, a signed value stands on the line of its test name, "Not on the chart" under it (web)', async ({ page }) => {
+  // one plotted HDL result, so that two tests share the chart and the list names each row's test
+  const more = [{ ...value('h', 'HDL_C', '45', OLD, { refText: '> 40', low: 40, high: null }), doc: 'H' }];
+  await db().exec(trendDataSql({ docs: [{ key: 'H', date: OLD, lab: 'Sample Path Labs' }], values: more }, { profile: fam.owner.profileId, uploader: fam.owner.userId, ns: NS + 1 }));
+  await home(page);
+  await openTrends(page);
+  await expectTabState(page, 'content');
+  await openPreset(page, 'cholesterol');
+  await T(page, 'trend-list-toggle-1').click();
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const cell = T(page, `trend-row-${idOf('new')}`).locator('td').nth(1);
+    const name = (await cell.locator(':scope > span.note').boundingBox())!;
+    const shown = (await cell.locator('.trend-signed [aria-hidden="true"]').boundingBox())!;
+    const note = (await T(page, `trend-row-nochart-${idOf('new')}`).boundingBox())!;
+    expect(Math.abs(name.y + name.height - (shown.y + shown.height)), `${width}: name and value on one line`).toBeLessThan(6);
+    expect(note.y, `${width}: the note is under them`).toBeGreaterThanOrEqual(shown.y + shown.height - 2);
+  }
 });

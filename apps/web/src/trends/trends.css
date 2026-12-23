@@ -156,5 +156,6 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-note { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-2) 0; }
 .trend-note svg { flex: none; width: 1.5rem; height: 1.5rem; }
 .trend-note > span { min-width: 0; overflow-wrap: anywhere; }
-.trend-signed { display: inline-block; }
+/* in the wide table the value stays on the line of the test's name, with "Not on the chart" under both; stacked, the two are one piece of the row */
+.trend-table-wrap--cards .trend-signed { display: inline-block; }
 .trend-nochart-note { display: block; }
