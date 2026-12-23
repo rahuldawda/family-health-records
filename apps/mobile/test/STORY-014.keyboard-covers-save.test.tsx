@@ -87,7 +87,7 @@ describe('STORY-014 AC-2 the keyboard never covers Save', () => {
       expect(scrolls[0]!.props.keyboardShouldPersistTaps, id).toBe('handled');
     }
   });
-  it.each(['HomeScreen.tsx', 'CalmShell.tsx', 'CalmTab.tsx', 'trends/TrendsPage.tsx'])('STORY-014 AC-2 the page around the tabs (%s) does not take the first press either', (file) => {
+  it.each(['HomeScreen.tsx', 'CalmShell.tsx', 'CalmTab.tsx', 'trends/TrendsPage.tsx', 'person/PersonSheet.tsx'])('STORY-014 AC-2 the page around the tabs and the person list (%s) does not take the first press either', (file) => {
     const pages = [...readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').matchAll(/<ScrollView[^>]*/g)].map((m) => m[0]).filter((x) => !/\bhorizontal\b/.test(x));
     expect(pages.length).toBeGreaterThan(0);
     for (const x of pages) expect(x).toContain('keyboardShouldPersistTaps="handled"');
