@@ -83,7 +83,7 @@ export const CASES = [
   c('rc27-bun-same-scale', 'Blood Urea Nitrogen', '14', '', 'mg/dL', '6 - 24', 'BUN', [6, 24], 'in_range', 'pending'),
   c('rc28-t4-same-scale', 'Total T4', '8.0', '', 'ug/dL', '5 - 12', 'T4_TOTAL', [5, 12], 'in_range', 'auto_accepted'),
   c('rc29-ft4-very-high', 'Free T4', '7.0', 'H', 'ng/dL', '0.9 - 2.4', 'FT4', [0.9, 2.4], 'high', 'auto_accepted'),
-  c('rc30-t4-high-same-scale', 'Total T4', '14', 'H', 'ug/dL', '5 - 12', 'T4_TOTAL', [5, 12], 'high', 'auto_accepted'),
+  c('rc30-t4-high-same-scale', 'Total T4', '14', 'H', 'ug/dL', '5 - 12', 'T4_TOTAL', [5, 12], 'high', 'pending'),
   miss('rs32-bun-mg-dl-range-mmol', 'Blood Urea Nitrogen', '14', 'mg/dL', '2.1 - 8.5', 'BUN'),
   miss('rs33-t4-ug-dl-range-nmol', 'Total T4', '8.0', 'ug/dL', '66 - 181', 'T4_TOTAL'),
   miss('rs34-ft4-ng-dl-range-pmol', 'Free T4', '1.2', 'ng/dL', '12 - 22', 'FT4'),
