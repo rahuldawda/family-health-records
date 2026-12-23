@@ -13,7 +13,7 @@ export interface DetailCard {
   rangeText: string | null;
 }
 
-/** TR-3: a bottom sheet over the trend. System Back and "Close" close it; "See on report" is the main action unless the source is deleted. */
+/** TR-3: a bottom sheet over the trend. System Back and "Close" close it; "See on report" (v1.1, only when the host passes `onSee`: no button leads nowhere) is the main action unless the source is deleted. */
 export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: boolean; onClose: () => void; onSee?: (pointId: string) => void }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -54,7 +54,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   </View>
                   {pt.sourceDeleted
                     ? <Text testID={`trend-deleted-note-${pt.id}`} style={body}>{t('trends.details.deletedNote')}</Text>
-                    : <Button kind="primary" label={p.online ? t('trends.details.see') : t('trends.offline')} disabled={!p.online} testID={`trend-see-${pt.id}`} onPress={() => p.onSee?.(pt.id)} />}
+                    : p.onSee ? <Button kind="primary" label={p.online ? t('trends.details.see') : t('trends.offline')} disabled={!p.online} testID={`trend-see-${pt.id}`} onPress={() => p.onSee?.(pt.id)} /> : null}
                 </View>
               );
             })}

@@ -69,7 +69,7 @@ describe('STORY-051 AC1 and AC3 EC-1 "Whose card?"', () => {
     expect(cat.availableOnline).toBe('Available when online');
     const r = by(html, 'ec-person-p-ravi')!; expect(by(html, 'ec-person-p-ravi-offline')!.text).toBe(cat.availableOnline);
     expect(r.props.disabled ?? (r.props.accessibilityState as { disabled?: boolean }).disabled).toBe(true); expect((r.props.accessibilityState as { disabled?: boolean }).disabled).toBe(true);
-    expect(Number(r.props.style.opacity)).toBe(0.7); expect(String(r.props.accessibilityLabel)).toBe(`Ravi Synthetic, ${fmt(fam.age, { age: 45 })}, ${cat.availableOnline}`);
+    expect([Number(r.props.style.opacity ?? 1), Number(r.props.style.borderWidth)]).toEqual([1, 1.5]); expect(String(r.props.accessibilityLabel)).toBe(`Ravi Synthetic, ${fmt(fam.age, { age: 45 })}, ${cat.availableOnline}`);
     expect(by(html, 'ec-person-p-asha-offline')).toBeUndefined(); expect(by(html, 'ec-person-p-meena-offline')).toBeUndefined();
   });
   it('STORY-051 AC4 at 200% a name is never cut: no numberOfLines on any text, font scaling on', () => {
