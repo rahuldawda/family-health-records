@@ -32,17 +32,18 @@ Two things only the owner can do, once the workflow has run on a PR (so the chec
   `security-events: write` (CodeQL upload). Checkout uses `persist-credentials: false`.
 - Every third-party action is pinned to a full commit SHA with its version in a comment (table below).
   Dependabot proposes updates and keeps the pin style.
-- Every job starts and reports on every PR, push to `main` and nightly run. There are no path filters and no job-level
-  skips: a job that is not needed runs one step that writes "not affected" to its summary (see "Affected-only jobs").
-- `concurrency` cancels a superseded run of the same PR (`cancel-in-progress` is true only for `pull_request`). Runs on
-  `main` and nightly runs are never cancelled: their group is the run id, so they do not queue behind or replace each other.
+- Each of the eight required checks reports on every run of `ci.yml`. There are no path filters and no job-level skip of
+  a required job: one that is not needed writes "not affected" to its summary (see "Affected-only jobs"). The jobs behind
+  `web-e2e` and `android` are skipped as jobs then, and take no runner.
+- `concurrency` cancels a superseded run of the same PR (`cancel-in-progress` is true only for `pull_request`). A run on
+  `main` that has started is never cancelled (see "One main run at a time").
 - Install is `pnpm install --frozen-lockfile`. The pnpm version comes from `packageManager` (12.30.1), Node from
   `.nvmrc` (26).
 - No retries on PR runs (TEST_STRATEGY section 14).
 - `timeout-minutes` stops a hung job; it is not the budget. The budget is 20 minutes of wall clock per PR,
   which is the longest job, because the jobs run in parallel.
 
-## Affected-only jobs (pull requests)
+## Affected-only jobs (pull requests and `main`)
 Added 20 Dec 2026. Goal: a PR that touches only the web app should not boot an emulator. The rules below are for the
 qa-lead to approve; they are implemented in `scripts/ci/changes.mjs` and self-tested by `scripts/ci/changes.test.mjs`.
 
@@ -62,9 +63,17 @@ qa-lead to approve; they are implemented in `scripts/ci/changes.mjs` and self-te
    empty, which counts as "run".
 
 ### The rules (qa-lead to approve)
-Push to `main` and the nightly run: all eight jobs, always, with no filtering.
+The nightly run and a manual run: all eight jobs, always, with no filtering.
 
-On a pull request, classify every changed file. The first matching rule wins, and one file that matches rule 1 to 5 or 11
+**Push to `main` (devops-release, 23 Dec 2026).** The same table, applied to everything since the **last green run on `main`**
+(`node scripts/ci/changes.mjs --since-last-green`, `scripts/ci/last-green.mjs`). Green means: a `ci.yml` run on `main` (push,
+nightly or manual) that succeeded, with all eight required jobs successful, on an ancestor of the pushed commit. So a commit
+whose run failed, or that never had a run, is judged again with every later push until a run is green. If there is no such run
+among the last 30 successful ones, or the lookup fails, or a workflow, lockfile or CI script changed (rules 1, 2 and 4), all
+eight run. The lookup reads the Actions API with the job's token: `actions: read` on the `changes` job, nothing else. The push
+run checks out the full history for the diff. Self-test: `scripts/ci/last-green.test.mjs`.
+
+On a pull request or a push to `main`, classify every changed file. The first matching rule wins, and one file that matches rule 1 to 5 or 11
 is enough to run everything:
 
 | # | Changed file | Effect |
@@ -107,9 +116,12 @@ change runs `unit`, `web-e2e`, `android`; a migration runs `lint-types`, `db`, `
 `scripts/ci/changes.mjs` and this table**, or the package runs everything.
 
 ### Why the required checks still report
-The workflow uses no job-level `if:` to skip a job and no `paths:` filter. A job whose steps are all skipped except one
-is a normal, successful job, so branch protection sees a green check with the right name. This avoids relying on how GitHub counts
-a skipped or never-created check. Re-checked on 20 Dec 2026 against the ruleset `protect-main` (`gh api repos/<repo>/rules/branches/main`): the required contexts are exactly `lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`, and all eight are jobs of `ci.yml` that always start, so each reports `success` when not affected. `changes`, `fail-fast` and `report-failure` are not required. Not verified against GitHub's documentation on 20 Dec 2026: `docs.github.com` was not reachable
+The workflow has no `paths:` filter, and none of the eight required checks is skipped as a job. `lint-types`, `unit`, `db`,
+`functions`, `golden` and `security` skip their steps and finish green. `web-e2e` and `android` are aggregate jobs with
+`if: always()`: when `changes` succeeded and says "not affected", the jobs behind them (`web-e2e-shard`, `android-build`,
+`android-part`) are skipped as jobs and the aggregate reports `success`; in every other case it passes only if those jobs
+succeeded (truth table in `scripts/ci/ci-runners.test.mjs` and `android-parts.test.mjs`). The skipped jobs are not required
+checks, so no merge rests on how GitHub counts a skipped check. Re-checked on 20 Dec 2026 against the ruleset `protect-main` (`gh api repos/<repo>/rules/branches/main`): the required contexts are exactly `lint-types`, `unit`, `db`, `functions`, `golden`, `web-e2e`, `android`, `security`, and all eight are jobs of `ci.yml` that always start, so each reports `success` when not affected. `changes`, `fail-fast` and `report-failure` are not required. Not verified against GitHub's documentation on 20 Dec 2026: `docs.github.com` was not reachable
 from the session that wrote this. Before anyone relies on a job-level skip, read "Troubleshooting required status checks" and
 "Skipping workflow runs" in the GitHub docs. This design does not need either page to be right.
 
@@ -124,10 +136,43 @@ from the session that wrote this. Before anyone relies on a job-level skip, read
 - Without a resolvable base, turbo warns "unable to detect git range, assuming all files have changed" and lists every package,
   which here means every job runs. That is the fail-safe direction.
 
-## Nightly and `main`: the full suite
-`ci.yml` runs on every push to `main` and every night at 18:47 UTC (00:17 Asia/Kolkata; the `schedule` trigger). Both run all eight jobs
-and never filter. Superseded-run cancellation is for pull requests only: each `main` and nightly run has its own concurrency group
-(`github.run_id`), so none is cancelled and none replaces another that is waiting.
+## Nightly and `main`
+`ci.yml` runs on pushes to `main` and every night at 18:47 UTC (00:17 Asia/Kolkata; the `schedule` trigger). The nightly run
+does all eight jobs and never filters; a push to `main` is affected-only since the last green run (see "Affected-only jobs").
+
+### One main run at a time (devops-release, 23 Dec 2026)
+All pushes to `main` share one concurrency group with `cancel-in-progress` false. A run that has started is never cancelled.
+While it runs, only the newest later push waits: GitHub cancels an older **waiting** run when a newer one joins the group, so a
+commit merged in between gets no run of its own. The waiting run covers it, because it diffs from the last green run. Nightly
+and manual runs have their own group (the run id).
+
+Consequences:
+- A red `main` names the newest commit it tested, not necessarily the one that broke it: read the commits since the last green run.
+- `release.yml` cannot assume a commit was tested. Its `build` job runs `scripts/ci/release-green.mjs` (`actions: read`),
+  which judges the **newest full** `ci.yml` run on `main` (event `schedule` or `workflow_dispatch`, never `push`, which may
+  have tested only what changed) of exactly the commit being released, and fails unless that run succeeded with all eight
+  required jobs successful. An older green run does not count while a newer one is red or still running. It also fails if it
+  cannot read the API. So a release always needs: Actions, `ci`, Run workflow on `main` (or the nightly run of
+  that commit), then start the release. A manual run takes the head of `main`: run it before anything else is merged.
+  A manual run on `main` always includes the nightly-tier Android flows and the design screenshots with their font-scale
+  checks, whether or not the boxes are ticked.
+
+### Runner minutes, 23 Dec 2026 (measured, then modelled)
+Source: job timings of the `ci.yml` runs created on 23 Dec 2026 (`gh api .../actions/runs/<id>/jobs`), 19 completed push runs
+and 103 completed pull request runs; 9 runs still running or queued are left out. "After" replays the same runs: one active and
+one waiting `main` run, and the job choice of `changes.mjs` from the last green one. It is a model, not a measurement: it
+assumes each job takes as long as it did, and that a run's verdict is unchanged.
+
+| | Measured | With these changes (model) |
+| --- | --- | --- |
+| Push to `main`, runner minutes | 2,421 (19 runs) | 1,050 (11 runs) |
+| of which one-run-at-a-time alone | | 1,259 |
+| of which affected-only alone | | 2,090 |
+| Pull request runs | 7,618 | 7,613 (web shards 2.2 min, failure summary 2.9 min) |
+| Total | 10,039 | about 8,660 (14 percent less) |
+
+Affected-only alone saves little because most merges that day changed shared code, CI files or the lockfile. The measured day
+used five web shards; there are seven now.
 
 When any job fails on `main` or nightly, the `report-failure` job opens an issue titled "CI is failing on main or nightly" with the label
 `ci-failure`, or comments on the one already open. The text is the commit, the failed job names and the run link only, never test output.
@@ -159,8 +204,8 @@ wait out their timeouts. **These are estimates from one run, not measured shard 
 every shard is under 12 min.
 
 **Other rules.**
-- `changes.mjs` gates all seven: every shard reads `needs.changes.outputs.web_e2e` and prints "not affected" when it is false, so a skipped suite is seven green
-  shards and a green `web-e2e`. `changes.mjs` and its test did not change (the job key `web-e2e` is the aggregate).
+- `changes.mjs` gates all seven: the matrix job has a job-level `if` on `needs.changes.outputs.web_e2e`, so a suite that is not affected takes no runner, and
+  the `web-e2e` aggregate passes (see "Why the required checks still report").
 - `fail-fast` (the cancel job on pull requests) matches failed jobs by `conclusion == "failure"`, whatever the name, so a failed shard cancels the run.
 - Reports: one artefact per shard on failure, `playwright-report-shard-i`.
 - `playwright.config.ts` `globalTimeout` (20 min) now applies per shard and is far above a shard's run time; its comment about the unsharded suite is stale
@@ -466,7 +511,7 @@ teardown about 5 min): **about 50 min, over both 30 and the old 45**. A labelled
 when the label `full-android` is set (and on every non-PR run); an unlabelled PR keeps 30. Check the real total after the first green labelled run.
 
 **When to use the nightly tier on a PR.** `RUN_NIGHTLY=1` (the 5-minute lock flow and the six slice 3 flows above) is set by the nightly run, by the PR
-label **`full-android`** (adding it starts a run; the job timeout is then 45 min, not 30) and by a manual run with the box `nightly_flows` ticked. Use it
+label **`full-android`** (adding it starts a run; the job timeout is then 45 min, not 30) and by a manual run on `main`, or on a branch with the box `nightly_flows` ticked. Use it
 at least once on the slice 3 PR before it merges, and on any PR that changes the Family, Activity or About-you screens; it adds about 20 min.
 
 The "declined leaves nothing" half of STORY-091 AC3 (Not now, No do not join: no auth user, account, profile, membership, claim or consent row) cannot be
@@ -783,7 +828,7 @@ restore-test.sh). **Hosted Mumbai pooler: not run yet** (needs `SUPABASE_DB_POOL
 Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissions: {}` at the top, pinned actions, and neither runs without the owner's variables.
 
 ### `release.yml` (changed 22 Dec 2026 after the security review of PR #118)
-- **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`. There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
+- **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`, on a commit with a green full `ci.yml` run of its own, manual or nightly (`release-green.mjs`; `build` has `actions: read` for it). There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
 - **Owner setting (cannot be set by an agent):** environment `production`, Deployment branches and tags = Selected branches, `main` only, no tag pattern. The signing job's protection rests on it, because the workflow file of any other ref could otherwise reach the secrets after one approval.
 - **Three jobs.**
   1. `build` (contents: read, **no environment, no signing secret**): no pnpm, turbo or Gradle cache is restored (the setup action is not used; `setup-gradle` has `cache-disabled`; Gradle runs `--no-build-cache`); fails if a dotenv file exists in `apps/web` or `apps/mobile` (Vite and Expo load them, and a test flag in one turns the production checks off) or if any `EXPO_PUBLIC_E2E*` or `VITE_E2E*` variable is set; PDFium lock and archive checks; `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN`; `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`; `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64`. The APK is still signed with the template's public debug key. Checks, none optional: package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**); `check-release-artefacts.mjs --apk` and `check-no-standin-in-artefacts.ts` on the unpacked APK; `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`. Uploads `unsigned-<version>` (APK and `sbom.cdx.json`, 3 days) and outputs the APK's SHA-256.

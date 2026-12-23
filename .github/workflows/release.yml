@@ -46,6 +46,7 @@ jobs:
     # No environment: nothing here can read the signing key (the signing secrets exist in environment `production` only).
     permissions:
       contents: read
+      actions: read # "CI is green for this commit" reads the runs of ci.yml
     outputs:
       version: ${{ steps.version.outputs.version }}
       version_code: ${{ steps.version.outputs.version_code }}
@@ -87,6 +88,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # RELEASE_GATES.md: a release is made from a commit whose CI is green. A commit merged while another main run was going has no run of its
+      # own (docs/CI.md, "One main run at a time"), so this is checked, not assumed.
+      - name: CI is green for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/release-green.mjs
       - name: Build values are present
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
