@@ -51,6 +51,9 @@ function datesOf(j: Record<string, unknown>): WithdrawalDates {
 /** One row of `my_offline_emergency_cards()`. */
 export interface OfflineCardRow extends EmergencyCardRow { profile_id: string; profile_name: string; birth_date: string; updated_at: string }
 
+/** Every read of reports: an upload that never finished is not a report (the nightly job removes it), so it is not listed, opened or counted. */
+const FINISHED = 'status=neq.uploading';
+
 export function createFamilyApi(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
@@ -211,7 +214,7 @@ export function createFamilyApi(o: BackendOptions) {
     /** The leave requests and report owners RLS lets the caller read (their own requests; the owner also the family's). Reports in the trash are left out. */
     async loadLeaveRows(accessToken: string): Promise<FamilyResult<{ requests: LeaveRequestRow[]; documents: DocumentLite[] }>> {
       const q = await get('leave_requests?select=id,account_id,group_id,status,requested_at,decided_at&order=requested_at.desc', accessToken);
-      const d = await get('documents?select=profile_id,uploaded_by&deleted_at=is.null', accessToken);
+      const d = await get(`documents?select=profile_id,uploaded_by&deleted_at=is.null&${FINISHED}`, accessToken);
       if (!q.ok || !d.ok || !Array.isArray(q.json) || !Array.isArray(d.json)) return { ok: false, status: q.ok ? d.status : q.status, code: q.status === 0 || d.status === 0 ? 'offline' : 'failed' };
       const statuses: LeaveStatus[] = ['pending', 'approved', 'declined'];
       const requests = q.json.filter(isRecord).flatMap((x) => {
@@ -251,7 +254,7 @@ export function createFamilyApi(o: BackendOptions) {
       if (i.profileIds && i.profileIds.length === 0) return { ok: true, docs: [], hasMore: false };
       const who = i.profileIds ? `&profile_id=in.(${i.profileIds.map(encodeURIComponent).join(',')})` : '';
       const after = i.after ? `&${(() => { const f = afterCursorFilter(i.after); const at = f.indexOf('='); return `${f.slice(0, at)}=${encodeURIComponent(f.slice(at + 1))}`; })()}` : '';
-      const r = await get(`documents?select=${i.columns ?? REPORT_COLUMNS}&deleted_at=is.null${who}${after}&order=doc_date.desc.nullslast,created_at.desc,id.desc&limit=${i.limit + 1}`, accessToken);
+      const r = await get(`documents?select=${i.columns ?? REPORT_COLUMNS}&deleted_at=is.null&${FINISHED}${who}${after}&order=doc_date.desc.nullslast,created_at.desc,id.desc&limit=${i.limit + 1}`, accessToken);
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
       const all = r.json.flatMap((x) => { const d = parseReportDoc(x); return d ? [d] : []; });
       return { ok: true, docs: all.slice(0, i.limit), hasMore: all.length > i.limit };
@@ -265,7 +268,7 @@ export function createFamilyApi(o: BackendOptions) {
       for (let from = 0; ; from += STEP) {
         let res: Response;
         try {
-          res = await doFetch(`${base}/rest/v1/documents?select=doc_date&deleted_at=is.null${who}&order=doc_date.desc.nullslast,created_at.desc,id.desc`, {
+          res = await doFetch(`${base}/rest/v1/documents?select=doc_date&deleted_at=is.null&${FINISHED}${who}&order=doc_date.desc.nullslast,created_at.desc,id.desc`, {
             method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}`, range: `${from}-${from + STEP - 1}`, 'range-unit': 'items' },
           });
         } catch { return { ok: false, status: 0, code: 'offline' }; }
@@ -289,7 +292,7 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** One report by id, including one in Trash (`deletedAt` set). `report` is null when there is no readable row (purged, or not visible to the caller). */
     async loadReport(accessToken: string, documentId: string): Promise<FamilyResult<{ report: ReportDoc | null }>> {
-      const r = await get(`documents?select=${REPORT_COLUMNS}&id=eq.${encodeURIComponent(documentId)}&limit=1`, accessToken);
+      const r = await get(`documents?select=${REPORT_COLUMNS}&id=eq.${encodeURIComponent(documentId)}&${FINISHED}&limit=1`, accessToken);
       // "No row" is an empty list; a server that answers "no row for a single object" (406) means the same: the report is not readable.
       if (r.status === 406) return { ok: true, report: null };
       if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
@@ -300,7 +303,7 @@ export function createFamilyApi(o: BackendOptions) {
       const states = new Map<string, { typeKey: ReportTypeKey; trashed: boolean }>();
       for (let k = 0; k < documentIds.length; k += 40) {
         const ids = documentIds.slice(k, k + 40).map(encodeURIComponent).join(',');
-        const r = await get(`documents?select=id,doc_type,deleted_at&id=in.(${ids})`, accessToken);
+        const r = await get(`documents?select=id,doc_type,deleted_at&id=in.(${ids})&${FINISHED}`, accessToken);
         if (!r.ok || !Array.isArray(r.json)) return { ok: false, status: r.status, code: r.status === 0 ? 'offline' : 'failed' };
         for (const x of r.json) if (isRecord(x) && typeof x.id === 'string') states.set(x.id, { typeKey: isReportType(x.doc_type) ? x.doc_type : 'other', trashed: typeof x.deleted_at === 'string' });
       }
