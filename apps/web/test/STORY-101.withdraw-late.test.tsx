@@ -1,0 +1,78 @@
+// STORY-101: the withdraw dates that arrive late are used only by the dialog that asked for them, while it is still open (web).
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockReact, render, reset } from './helpers/hooks.ts';
+
+vi.mock('react', async (original) => {
+  const m = mockReact(await original<typeof import('react')>());
+  // FamilyFlow also uses useCallback and useReducer: one cell each, so a callback keeps its identity while its inputs do.
+  return {
+    ...m,
+    useCallback: <T,>(f: T, deps: unknown[]) => { const [c] = m.useState(() => ({ f, deps })); if (deps.some((d, i) => !Object.is(d, c.deps[i]))) Object.assign(c, { f, deps }); return c.f; },
+    useReducer: <S, A>(r: (s: S, a: A) => S, init: S) => { const [v, set] = m.useState(init); return [v, (a: A) => set((s: S) => r(s, a))]; },
+  };
+});
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('@fhr/core', async (original) => ({
+  ...(await original<typeof import('@fhr/core')>()),
+  accountIdFromToken: () => 'me',
+  buildFamily: () => ({ role: 'owner', groupId: 'g', managed: [], members: [], people: [{ id: 'a', name: 'Asha', age: 70, hasSignIn: false, waiting: false }, { id: 'b', name: 'Bina', age: 68, hasSignIn: false, waiting: false }] }),
+  buildLeave: () => ({}),
+  personPage: () => ({ canWithdraw: true, canUndo: false, mayUndo: true }),
+}));
+const { FamilyFlow } = await import('../src/FamilyFlow.tsx');
+
+type Node = { type: unknown; props: Record<string, unknown> };
+/** The first element that has this prop (child components are not rendered by the runner, so they are found by what they are given). */
+const withProp = (node: unknown, prop: string): Node | null => {
+  if (node === null || typeof node !== 'object') return null;
+  if (Array.isArray(node)) { for (const n of node) { const f = withProp(n, prop); if (f) return f; } return null; }
+  const el = node as Node;
+  if (el.props && prop in el.props) return el;
+  return withProp(el.props?.['children'], prop);
+};
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const call = (el: Node, prop: string) => (el.props[prop] as () => void)();
+
+/** Every preview waits until the test answers it, in the order asked. */
+function world() {
+  const waiting: ((r: unknown) => void)[] = [];
+  const api = {
+    loadFamilyRows: async () => ({ ok: true }), recordedProfiles: async () => [], listWithdrawn: async () => ({ ok: true, withdrawn: [] }), loadLeaveRows: async () => ({ ok: false }),
+    previewWithdrawal: () => new Promise((r) => { waiting.push(r); }),
+  };
+  return { api: api as never, answer: async (i: number, undoUntil: string) => { waiting[i]!({ ok: true, preview: { undoUntil, hasOpenInvite: false } }); await settle(); } };
+}
+
+const open = async (w: ReturnType<typeof world>) => {
+  const props = { api: w.api, token: async () => 't', route: 'familyPerson' as const, personId: 'a' };
+  const show = () => render(FamilyFlow, props) as unknown;
+  show(); await settle();
+  const ask = () => call(withProp(show(), 'onWithdraw')!, 'onWithdraw');
+  const dialog = () => withProp(show(), 'mayUndo');
+  return { props, show, ask, dialog };
+};
+
+beforeEach(reset);
+
+describe('STORY-101 late withdraw dates (web)', () => {
+  it('STORY-101 AC9 cancel while loading: the dialog stays closed when the dates arrive', async () => {
+    const w = world(); const s = await open(w);
+    s.ask(); await settle();
+    call(s.dialog()!, 'onCancel');
+    await w.answer(0, '2026-12-30T00:00:00Z');
+    expect(s.dialog()).toBeNull();
+  });
+  // The app keys this component by person (App.tsx), so this is the second guard: the dialog itself remembers whose dates it asked for.
+  it('STORY-101 AC9 other person: the dialog for the second person never shows the dates of the first', async () => {
+    const w = world(); const s = await open(w);
+    s.ask(); await settle();
+    call(s.dialog()!, 'onCancel');
+    s.props.personId = 'b';
+    s.ask(); await settle();
+    await w.answer(0, '2026-12-30T00:00:00Z');
+    expect(s.dialog()!.props['name']).toBe('Bina');
+    expect(s.dialog()!.props['dates']).toBeNull();
+    await w.answer(1, '2027-01-02T00:00:00Z');
+    expect(s.dialog()!.props['dates']).toMatchObject({ undoUntil: '2027-01-02T00:00:00Z' });
+  });
+});

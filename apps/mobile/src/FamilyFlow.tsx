@@ -80,7 +80,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [deciding, setDeciding] = useState<{ confirmId: string | null; busy: 'idle' | 'working' | 'failed'; declined: boolean; id?: string; action?: 'approve' | 'decline' }>({ confirmId: null, busy: 'idle', declined: false });
   const [recorded, setRecorded] = useState<ReadonlySet<string>>(new Set());
   const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
-  const [wd, setWd] = useState<{ preview: WithdrawalPreview | null; status: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' } | null>(null);
+  const [wd, setWd] = useState<{ of: string; preview: WithdrawalPreview | null; status: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' } | null>(null);
   const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
@@ -174,8 +174,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
   // Shows the screen at once ("Loading...") and fills in the server's dates; a failure shows "Try again" on the screen, a refusal the not-allowed notice.
   const loadPreview = (id: string) => {
-    setWd({ preview: null, status: 'ready' });
-    void withToken((tk) => api.previewWithdrawal(tk, id)).then((r) => setWd(r.ok ? { preview: r.preview, status: 'ready' } : { preview: null, status: isDenied(r) ? 'not_allowed' : 'error' }));
+    setWd({ of: id, preview: null, status: 'ready' });
+    // A late answer fills only the screen that asked for it: same person, still open and still waiting for the dates.
+    void withToken((tk) => api.previewWithdrawal(tk, id)).then((r) => setWd((s) => (s?.of !== id || s.preview !== null ? s : r.ok ? { of: id, preview: r.preview, status: 'ready' } : { of: id, preview: null, status: isDenied(r) ? 'not_allowed' : 'error' })));
   };
   const undo = async (id: string, undoMethod: 'oral' | 'signed_form' | 'button') => {
     setBusy('working');
@@ -242,7 +243,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
           onConfirm={() => {
             setWd({ ...wd, status: 'saving' });
             void withToken((tk) => api.withdrawConsent(tk, person.id)).then((r) => {
-              if (r.ok) { setWd({ preview: { ...r.dates, hasOpenInvite: wd.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); } else setWd({ preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' });
+              if (r.ok) { setWd({ of: person.id, preview: { ...r.dates, hasOpenInvite: wd.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); } else setWd({ of: person.id, preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' });
             });
           }}
         />
