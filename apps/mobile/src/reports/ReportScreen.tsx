@@ -17,6 +17,8 @@ export interface ReportScreenProps {
   report: ReportScreenData;
   status?: 'idle' | 'loading' | 'error' | 'offline' | 'gone';
   online?: boolean;
+  /** STORY-114 AC15: the person may change this report, so the line on how to have it removed is shown. */
+  mayChange?: boolean;
   onBack: () => void;
   onRetry: () => void;
 }
@@ -44,6 +46,7 @@ export function ReportScreen(p: ReportScreenProps) {
     );
   }
   const r = p.report;
+  const contact = process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME?.trim();
   const type = t(REPORT_TYPE_WORD_KEY[r.type as keyof typeof REPORT_TYPE_WORD_KEY] ?? REPORT_TYPE_WORD_KEY.other);
   const date = r.documentDate ? formatDate(r.documentDate) : null;
   const who = r.adder.kind === 'member' ? r.adder.name : r.adder.kind === 'you' ? t('reports.addedBy.you') : t('reports.addedBy.former');
@@ -75,6 +78,12 @@ export function ReportScreen(p: ReportScreenProps) {
         <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
       </View>
       {r.inTrash ? <IconLine icon={CROSS} testID="report-in-trash" style={[sc.body, { color: c.onSurface }]}>{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</IconLine> : null}
+      {p.mayChange ? (
+        <View testID="report-remove-ask" style={{ flexDirection: 'row', gap: space[2], marginBottom: space[4] }}>
+          <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
+          <Text style={[sc.body, { flex: 1, color: c.onSurface }]}>{contact ? t('changes.reportRemoveAskNamed', { name: contact }) : t('changes.reportRemoveAsk')}</Text>
+        </View>
+      ) : null}
       <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />
     </Screen>
   );

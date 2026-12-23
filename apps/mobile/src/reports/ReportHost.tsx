@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { reportScreenData, type FamilyApi } from '@fhr/core';
+import { mayAnswer, useReviewAccess } from '../review/access.ts';
 import { useReportScreen } from './hooks.ts';
 import { ReportScreen } from './ReportScreen.tsx';
 
@@ -10,6 +11,8 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   const ctl = useReportScreen(p.api, p.token);
   const st = useSyncExternalStore(ctl.subscribe, ctl.state, ctl.state);
   const { load } = ctl;
+  const role = useReviewAccess(p.api, p.token);
+  const owner = st.view?.report.profileId;
   useEffect(() => { void load(p.documentId); }, [load, p.documentId]);
   const wasOnline = useRef(p.online);
   useEffect(() => {
@@ -17,5 +20,5 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     wasOnline.current = p.online;
     if (returned && st.status === 'offline') void load(p.documentId);
   }, [p.online, st.status, load, p.documentId]);
-  return <ReportScreen report={st.view ? reportScreenData(st.view) : NONE} status={st.status === 'ready' ? 'idle' : st.status} online={p.online} onBack={p.onBack} onRetry={() => void load(p.documentId)} />;
+  return <ReportScreen report={st.view ? reportScreenData(st.view) : NONE} status={st.status === 'ready' ? 'idle' : st.status} online={p.online} mayChange={role !== 'loading' && role !== null && !!owner && mayAnswer(owner)} onBack={p.onBack} onRetry={() => void load(p.documentId)} />;
 }
