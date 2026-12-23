@@ -73,6 +73,9 @@
     "display_decimals": "Optional integer 0..4 on an entry: decimals to show for a value in the entry's canonical_unit, which is the display unit (mg/dL where the entry lists it, otherwise the canonical unit). Rule: round half away from zero to display_decimals; a marker without the field falls back to the decimals the report printed (STORY-094 AC1). Present only where a published source states the reporting precision; display_decimals_src lists the source ids. The field never changes the stored value, only its display."
   },
   "sources": {
+    "OPENSTAX_NUTR": {"url": "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/nutrition/book.md", "title": "OpenStax, Nutrition for Nurses (peer-reviewed open textbook, CC BY-NC-SA 4.0; access for free at https://openstax.org). Read from an unofficial text copy on GitHub at commit f4de51fe; openstax.org itself was not reachable", "accessed": "2026-12-23"},
+    "OPENSTAX_PHARM": {"url": "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/pharmacology/book.md", "title": "OpenStax, Pharmacology for Nurses (peer-reviewed open textbook, CC BY-NC-SA 4.0; access for free at https://openstax.org). Read from an unofficial text copy on GitHub at commit f4de51fe; openstax.org itself was not reachable", "accessed": "2026-12-23"},
+    "OPENSTAX_CNS": {"url": "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/clinical-nursing-skills/book.md", "title": "OpenStax, Clinical Nursing Skills (peer-reviewed open textbook, CC BY-NC-SA 4.0; access for free at https://openstax.org). Read from an unofficial text copy on GitHub at commit f4de51fe; openstax.org itself was not reachable", "accessed": "2026-12-23"},
     "LOINC_TX": {
       "url": "https://tx.fhir.org/r4/CodeSystem/$lookup?system=http://loinc.org&code={CODE}",
       "title": "HL7 terminology server (tx.fhir.org), LOINC v2.83: code lookup returning display and LONG_COMMON_NAME. loinc.org itself returned HTTP 403 to the fetch tool, so codes were verified here, not on loinc.org.",
@@ -2773,7 +2776,14 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+        "min": 0.2902,
+        "below": 4.135,
+        "unit": "mg/dL",
+        "basis": "cited usual upper limits 1.2, 1.0: Appendix A \"Bilirubin 0.1 – 1.2 mg/dL\"; pharmacology Table B2 \"Bilirubin, total 0.3–1.0 mg/dL\". Window = limit / and x the square root of 17.1 (the part both limits allow)",
+        "sources": [
+          "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/clinical-nursing-skills/book.md",
+          "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/pharmacology/book.md"
+        ]
       },
       "code": "BILI_TOTAL",
       "name": "Bilirubin, total",
@@ -4293,7 +4303,14 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+        "min": 14.35,
+        "below": 33.46,
+        "unit": "mg/dL",
+        "basis": "cited usual upper limits 24, 20: Appendix A \"Blood urea nitrogen (BUN) 6 – 24 mg/dL\"; pharmacology Table B2 \"BUN 8–20 mg/dL\". Window = limit / and x the square root of 2.8 (the part both limits allow)",
+        "sources": [
+          "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/clinical-nursing-skills/book.md",
+          "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/pharmacology/book.md"
+        ]
       },
       "code": "BUN",
       "name": "Blood urea nitrogen",
@@ -4833,7 +4850,13 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible-range high (10 ug/dL) is below the upper bound of ranges this report set prints (14.1), so it cannot anchor a window"
+        "min": 3.795,
+        "below": 37.94,
+        "unit": "ug/dL",
+        "basis": "cited usual upper limit 12: Table 7.2 \"T4 ... 5–12 mcg/dL (total\". Window = limit / and x the square root of 10",
+        "sources": [
+          "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/nutrition/book.md"
+        ]
       },
       "code": "T4_TOTAL",
       "name": "Total thyroxine (T4)",
@@ -5114,7 +5137,13 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the possible range is far wider than the step between the units, so below / step would leave ordinary ranges outside the window (no cited usual upper limit in this repository)"
+        "min": 0.759,
+        "below": 7.589,
+        "unit": "ng/dL",
+        "basis": "cited usual upper limit 2.4: Table 7.2 \"T4 0.9–2.4 ng/dL (free\". Window = limit / and x the square root of 10",
+        "sources": [
+          "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/nutrition/book.md"
+        ]
       },
       "code": "FT4",
       "name": "Free thyroxine (free T4)",
@@ -5939,7 +5968,13 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "the units are only about 2.5 times apart, so the possible-range high cannot anchor a window"
+        "min": 37.98,
+        "below": 94.79,
+        "unit": "ng/mL",
+        "basis": "cited usual upper limit 60: \"Vitamin D (calciferol) ... The normal range is 30–60 ng/mL\". Window = limit / and x the square root of 2.496",
+        "sources": [
+          "https://github.com/issdandavis/openstax-library/blob/f4de51fed63b8feb4faa26643f7a0c203efaccf1/books/nursing/pharmacology/book.md"
+        ]
       },
       "code": "VITD_25OH",
       "name": "Vitamin D, 25-hydroxy (total)",

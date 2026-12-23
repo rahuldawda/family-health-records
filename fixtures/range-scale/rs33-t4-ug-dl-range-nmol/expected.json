@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs33-t4-ug-dl-range-nmol",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Total T4",
+    "value_text": "8.0",
+    "unit": "ug/dL",
+    "flag": null,
+    "ref_range_text": "66 - 181",
+    "marker_code": "T4_TOTAL",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

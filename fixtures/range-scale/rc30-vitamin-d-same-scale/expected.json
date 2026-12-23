@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc30-vitamin-d-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Vitamin D 25-OH",
+    "value_text": "18",
+    "unit": "ng/mL",
+    "flag": "L",
+    "ref_range_text": "30 - 60",
+    "marker_code": "VITD_25OH",
+    "ref_low": 30,
+    "ref_high": 60,
+    "status": "low",
+    "routing": "pending"
+  }
+}

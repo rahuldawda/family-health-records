@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc29-ft4-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Free T4",
+    "value_text": "7.0",
+    "unit": "ng/dL",
+    "flag": "H",
+    "ref_range_text": "0.9 - 2.4",
+    "marker_code": "FT4",
+    "ref_low": 0.9,
+    "ref_high": 2.4,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}

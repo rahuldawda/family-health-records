@@ -30,9 +30,9 @@ async function read(id: string) {
 }
 
 describe('STORY-108 range scale', () => {
-  it('STORY-108 the fixtures are there: at least 31 mismatches and 25 controls', () => {
-    expect(ids.filter((id) => !expectedOf(id).control).length).toBeGreaterThanOrEqual(31);
-    expect(ids.filter((id) => expectedOf(id).control).length).toBeGreaterThanOrEqual(25);
+  it('STORY-108 the fixtures are there: at least 33 mismatches and 30 controls', () => {
+    expect(ids.filter((id) => !expectedOf(id).control).length).toBeGreaterThanOrEqual(33);
+    expect(ids.filter((id) => expectedOf(id).control).length).toBeGreaterThanOrEqual(30);
   });
 
   it.each(ids)('STORY-108 %s: the value is read, with the bounds, status and routing expected', async (id) => {

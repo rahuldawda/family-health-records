@@ -57,21 +57,31 @@ GLU_FASTING, GLU_PP, GLU_RANDOM, EAG.
 A correct range outside a window is held, which is safe but shows no status: for example AST `0 - 31` (window from 33.34 U/L),
 urea `< 30` (from 33.34), an after-meal glucose `< 200` (the window ends below 200).
 
+## Windows from a cited upper limit
+BILI_TOTAL, BUN, T4_TOTAL, FT4, VITD_25OH: `limit / sqrt(step)` to `limit x sqrt(step)`; with two limits, the part both allow.
+Source: OpenStax nursing textbooks (CC BY-NC-SA 4.0), read from an unofficial text copy on GitHub (openstax.org is outside this
+session's network). A person should check the numbers on openstax.org before release.
+
+| Marker | Quoted | Book |
+|---|---|---|
+| BILI_TOTAL | 0.1 to 1.2 mg/dL; 0.3 to 1.0 mg/dL (they disagree) | Clinical Nursing Skills App. A; Pharmacology Table B2 |
+| BUN | 6 to 24 mg/dL; 8 to 20 mg/dL (they disagree) | the same two |
+| T4_TOTAL | 5 to 12 mcg/dL | Nutrition for Nurses Table 7.2 |
+| FT4 | 0.9 to 2.4 ng/dL | the same |
+| VITD_25OH | 30 to 60 ng/mL | Pharmacology, thyroid and parathyroid tests |
+
+Still held by size even so: values in units too close to another (T4 nmol/L, FT4 pmol/L). BUN and vitamin D have small steps,
+so a range far from the cited one (vitamin D `30 - 100`, or only `> 30`) is held.
+
 ## Hold list: size cannot decide
-No High or Low from a range with no unit of its own, even when the range is the right one. A range that prints its unit has no
-parsed bounds today either, so these markers show a status only from a printed letter flag.
+No High or Low from a range with no unit of its own, even when the range is the right one.
 
 | Marker | Why |
 |---|---|
-| BILI_TOTAL, BILI_INDIRECT, BUN, FT4 | the possible range is far wider than the step between units, so the window would leave ordinary ranges out |
-| T4_TOTAL | the possible-range high (10 ug/dL) is below upper bounds that reports print (14.1 in our fixtures) |
+| BILI_INDIRECT | no adult upper limit found in a source opened |
 | FT3, VITB12 | units about 1.5 and 1.4 apart |
-| VITD_25OH, VITD2_25OH, VITD3_25OH | units about 2.5 apart |
+| VITD2_25OH, VITD3_25OH | units about 2.5 apart; the cited limit is for total vitamin D |
 | URINE_GLUCOSE | no possible range |
-
-Cost on our synthetic report set (`fixtures/reports`): 25 of 186 values with a bound lose High/Low from the range, all hold-list
-markers or T3 in ng/mL or nmol/L. A cited usual upper limit per marker (as for the counts) would let BILI_TOTAL, BILI_INDIRECT,
-BUN, FT4, T4_TOTAL and probably vitamin D, decide by size. That needs new numbers and a source check.
 
 ## What happens on a mismatch
 - `ref_low` and `ref_high` are null. `ref_range_text` stays as printed.
