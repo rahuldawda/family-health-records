@@ -1,0 +1,2 @@
+# S5-B8 latest results rules A and B (STORY-028)
+packages/core/test/STORY-028.latest-results-rules.test.ts

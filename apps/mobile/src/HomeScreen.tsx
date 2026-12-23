@@ -12,6 +12,7 @@ import { AddReportFab, fabReserve } from './home/AddReportFab.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { ShowDoctorSlot } from './home/ShowDoctorSlot.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
+import { setHomeScroller } from './home/home-scroll.ts';
 import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 import { UpdateSlot } from './update/UpdateSlot.tsx';
 
@@ -30,6 +31,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView
+      ref={setHomeScroller}
       keyboardShouldPersistTaps="handled"
       style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[

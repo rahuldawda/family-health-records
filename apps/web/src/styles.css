@@ -163,7 +163,8 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .appnav-item { min-width: 0; min-height: 56px; padding: var(--space-1); font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .appnav-item[aria-current='page'] { color: var(--color-primary); font-weight: 700; }
 /* The page clears the bar, and a snackbar sits above it, at one row or two. */
-.has-nav { --nav-two-rows: calc(2 * max(56px, 1.75rem + 8px) + 1px); padding-bottom: clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px); }
+:root { --nav-two-rows: calc(2 * max(56px, 1.75rem + 8px) + 1px); }
+.has-nav { padding-bottom: clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px); }
 @media (min-width: 48rem) {
   .appnav { top: 0; right: auto; width: 9rem; display: flex; flex-direction: column; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
   .appnav-item { flex: none; text-align: start; padding: 0 var(--space-4); }
@@ -174,6 +175,16 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .has-nav .snackbar { bottom: calc(var(--space-4) + clamp(56px, (20rem - 100vw) * 999, var(--nav-two-rows))); }
 @media (min-width: 48rem) { .has-nav .snackbar { bottom: calc(var(--space-4) + 56px); } }
 .snackbar-undo { flex: none; white-space: nowrap; width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
+.snackbar.snackbar-flow { position: sticky; box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); margin-block: var(--space-2); margin-inline: auto; flex-wrap: wrap; }
+/* a title or message the form goes to is not flush with the top edge */
+.ec-form .block-title, .ec-form .banner { scroll-margin-block-start: var(--space-4); }
+.snackbar-flow > span { flex: 1 1 10em; min-width: 0; }
+.snackbar-flow .snackbar-undo { margin-inline-start: auto; }
+/* the emergency form under the notice: the added end button follows its warning line (EMERGENCY-FORM-END section 4) */
+.ec-end { display: flex; flex-direction: column; gap: var(--space-4); }
+/* a field the form goes to stops above the bottom bar, not behind it */
+.has-nav .ec-form * { scroll-margin-block-end: calc(var(--space-4) + clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px)); }
+@media (min-width: 48rem) { .has-nav .ec-form * { scroll-margin-block-end: var(--space-4); } }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
 
 /* FS-11 and FS-5 (STORY-101): the destructive action is in the error colour. */
@@ -308,6 +319,8 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .ec-home--calm, .ec-call--calm { min-height: var(--size-target-calm); }
 .ec-person { display: block; min-height: 72px; box-sizing: border-box; padding: var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); color: inherit; text-decoration: none; overflow-wrap: break-word; }
 .ec-person-name { display: block; font-size: var(--type-title-size, 1.375rem); font-weight: 500; }
+/* A phone number split over two lines is easily misread. It follows the text size, but never more than 9% of the window width, so 13 characters stay on one line at 320 px in every font (with DejaVu Sans, the widest, 244 of 265 px beside a scroll bar). */
+.ec-number { font-size: min(1em, 9vw); }
 .ec-value { font-size: 2.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
 .ec-card--calm .ec-value { font-size: 2.75rem; }
 
@@ -402,7 +415,7 @@ html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 .whose-gone { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .whose-gone-dismiss { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
-.whose-sheet { box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
+.whose-sheet { container-type: inline-size; box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
 .whose-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 .whose-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 /* STORY-058: the title wraps, "Close" never does; the basis keeps "Close" beside the title at 320 px. */
@@ -423,6 +436,8 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-everyone-li { border-bottom: 2px solid var(--color-outline); }
 .whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
 .whose-groups::before { content: '\2605'; content: '\2605' / ''; }
+/* Where the text is large for the width the initials took a line of their own above the name, and a person no longer fitted under the title and "Close" (320x568, 200%). They only repeat the name, so there they go. */
+@container (max-width: 14rem) { .whose-sheet .whose-initials { display: none; } }
 .whose-text { flex: 1 1 6em; min-width: 0; overflow-wrap: break-word; }
 .whose-text > .note, .whose-text > .whose-selected { display: block; }
 .whose-selected { font-weight: 700; }
@@ -437,6 +452,76 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 /* Empty: out of the flow (no gap under the button) but still in the page, so a message put into it is announced. */
 .whose-notices:empty { position: absolute; margin: 0; }
 .whose-notices { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+
+/* Keyboard focus never goes behind a bottom bar (WCAG 2.2 AA, 2.4.11; contract S5-B8 section 6): the page's scroll area ends the bar's height plus space 4 above the window's end. The rail (48rem up) covers nothing at the bottom.
+   Standard: one row of tabs (64 px with its border), or two rows at large text, the same switch as .has-nav. Calm: the bar's height as .calm-bar-h gives it (rows at the top of the page need no room, the extra is harmless there). */
+@media not all and (min-width: 48rem) {
+  html:has(.appnav) { scroll-padding-bottom: calc(clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows)) + var(--space-4)); }
+  html:has(.calm-tabs) { scroll-padding-bottom: calc(max(72px, 2 * 8px + 32px + 4px + 1.75rem) + var(--space-4)); }
+}
+/* S5-B8 Health summary (STORY-028, contract S5-B8): cards in a grid, no fixed height, no ellipsis and no nowrap on text that can grow (200% zoom). Tokens only. */
+.summary { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; margin: 0 0 var(--space-5); }
+.summary-section { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.summary-heading { margin: 0; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: anywhere; }
+.summary-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
+/* two columns from 768 css px; at 200% zoom a 1280 window is 640 css px, so the grid is one column there (the window's own width, not the content's, decides) */
+@media (min-width: 48rem) { .summary--standard .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Calm: its rail and padding leave about 250 px per card at 768, so two columns only from 64rem (team lead decision A, 22 Dec 2026) */
+@media (min-width: 64rem) { .summary--calm .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.summary-card { box-sizing: border-box; display: block; min-width: 0; min-height: 48px; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); text-decoration: none; overflow-wrap: anywhere; }
+a.summary-card { cursor: pointer; }
+.summary-card__inner { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.summary-name { max-width: 100%; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: break-word; }
+.summary-line { min-width: 0; }
+/* A word with "/" moves to the next line whole (Firefox would break after the "/"); wider than the line, it still breaks. */
+.unit-whole { display: inline-block; max-width: 100%; }
+.summary-value { font-size: var(--type-value-size); line-height: var(--type-value-line); font-weight: var(--type-value-weight); font-variant-numeric: tabular-nums; }
+.summary-unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+.summary-body { font-size: var(--type-body-size); line-height: var(--type-body-line); font-weight: var(--type-body-weight); }
+.summary-small { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); font-weight: var(--type-body-small-weight); }
+.summary-badges { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.summary-change { display: inline-flex; align-items: flex-start; gap: var(--space-2); }
+.summary-icon { flex: none; width: 1.333em; height: 1.333em; }
+.summary-none, .summary-note { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.summary-state, .summary-waiting { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); }
+.summary-state > p, .summary-waiting > p { margin: 0; }
+.summary-card--button { width: 100%; font: inherit; text-align: start; border: 0; cursor: pointer; }
+.summary-more { min-height: 56px; }
+.summary--calm .summary-heading { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.summary--calm .summary-card { min-height: 96px; padding: var(--space-5); }
+.summary--calm .summary-name, .summary--calm .summary-unit { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.summary--calm .summary-value { font-size: var(--type-calm-value-size); line-height: var(--type-calm-value-line); }
+.summary--calm .summary-body, .summary--calm .summary-change { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+.summary--calm .summary-small { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
+.summary--calm .summary-more { min-height: 64px; }
+.summary--calm .summary-note, .summary--calm .summary-state, .summary--calm .summary-waiting { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+/* A marker name wraps between words only (STORY-073 AC3). Cards narrower than 17rem, which is large text on a phone, give the name room: the cards reach 8 px into the page's side space, their own
+   side space is 8 px, and the Calm name steps down to the Calm body size (never below). Only a word still wider than the card then breaks. */
+.summary-section { container-type: inline-size; }
+@container (max-width: 17rem) {
+  .summary-grid { margin-inline: -8px; }
+  .summary-grid .summary-card { padding-inline: 8px; }
+  .summary--calm .summary-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+}
+@media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
+/* S5-B8 Home widths (contract section 2): from 768 the summary needs room for two columns of cards; from 1280 Home is two columns, regions 1 to 4 on the left and the rest beside them. DOM order is unchanged. */
+@media (min-width: 48rem) { .home:has(> .summary), .calm-main:has(.summary), .home-bar:has(+ .home > .summary) { max-width: 64rem; } }
+@media (min-width: 80rem) {
+  .home:has(> .summary) { max-width: 80rem; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: var(--space-6); align-content: start; }
+  /* regions 1 to 4 on the left; only the emergency card (region 6) goes right; everything else (Show Doctor, Settings, Sign out, the footer) stays in the main flow, full width, after them */
+  .home:has(> .summary) > * { grid-column: 1 / -1; }
+  .home-bar:has(+ .home > .summary) { max-width: 80rem; }
+  .home:has(> .summary) > .home-title, .home:has(> .summary) > .home-tagline, .home:has(> .summary) > .summary { grid-column: 1; }
+  .home:has(> .summary) > .ec-home { grid-column: 2; }
+  /* regions 5 and 6 on the right, one under the other from the summary's top (S5-A11 card, then the emergency card): the last row takes the height the summary needs beyond them */
+  .home:has(> .summary) { grid-template-rows: repeat(4, auto) 1fr; }
+  .home:has(> .summary) > .review-card, .home:has(> .summary) > .ec-home { grid-column: 2; grid-row: 3; align-self: start; }
+  .home:has(> .summary) > .review-card { margin-top: 0; }
+  .home:has(> .summary) > .review-card ~ .ec-home { grid-row: 4; }
+  .home:has(> .summary) > .summary { grid-row: 3 / span 3; }
+}
+.summary-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* screen-reader text of a card (no nowrap: a long label must wrap, not overflow) */
+
 
 /* S5-A11: Values to check (VR-1 to VR-5) and the Home card. Classes only (no style element or attribute); every size is a token or a target size. */
 .review-main { display: block; }

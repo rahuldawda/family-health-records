@@ -1,0 +1,5 @@
+{
+  "keyMarkers": ["HBA1C", "GLU_FASTING", "GLU_PP", "CHOL_TOTAL", "LDL_C", "HDL_C", "TG", "CREAT", "HGB", "TSH", "VITD_25OH", "VITB12", "URIC_ACID", "ALT", "AST"],
+  "caps": { "out": 5, "latest": 6 },
+  "note": "STORY-028 AC1, team lead decision 22 Dec 2026 (docs/clinical/S5-B8-key-markers.md, A-Q14): keyMarkers is the ordered list of 'Latest results' only; 'Out of range' covers every numeric core-tier dictionary entry. A code not in the dictionary is ignored. caps are the design's one-screen limits (5 and 6), not clinical."
+}

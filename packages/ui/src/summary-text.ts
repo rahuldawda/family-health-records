@@ -1,0 +1,33 @@
+// S5-B8 (STORY-028): the apps' own `t` for the words of a summary card. The sentences are built in @fhr/core (insights/summary-text.ts) from catalogue keys; this keeps one literal
+// t() call per key, in a package the key checker reads, so a key cannot be dropped from the catalogue unseen and no key is built from pieces.
+type Vars = Record<string, string | number>;
+export type SummaryT = (key: string, vars?: Vars) => string;
+
+/** Wraps the app's `t`: every summary sentence key has its own literal call. Any other key (the status words) passes through unchanged. */
+export function summaryWords(t: SummaryT): SummaryT {
+  return (key, vars = {}) => {
+    switch (key) {
+      case 'summary.firstResult': return t('summary.firstResult', vars);
+      case 'summary.changeSame': return t('summary.changeSame', vars);
+      case 'summary.changeUp': return t('summary.changeUp', vars);
+      case 'summary.changeDown': return t('summary.changeDown', vars);
+      case 'summary.reportRange': return t('summary.reportRange', vars);
+      case 'summary.reportRangeUnder': return t('summary.reportRangeUnder', vars);
+      case 'summary.reportRangeAbove': return t('summary.reportRangeAbove', vars);
+      case 'summary.printedRange': return t('summary.printedRange', vars);
+      case 'summary.printedUnder': return t('summary.printedUnder', vars);
+      case 'summary.printedAbove': return t('summary.printedAbove', vars);
+      case 'summary.rangeConverted': return t('summary.rangeConverted', vars);
+      case 'summary.labelRange': return t('summary.labelRange', vars);
+      case 'summary.labelUnder': return t('summary.labelUnder', vars);
+      case 'summary.labelAbove': return t('summary.labelAbove', vars);
+      case 'summary.labelUnverified': return t('summary.labelUnverified', vars);
+      case 'summary.labelSourceDeleted': return t('summary.labelSourceDeleted', vars);
+      case 'status.high': return t('status.high', vars);
+      case 'status.low': return t('status.low', vars);
+      case 'status.inRange': return t('status.inRange', vars);
+      case 'status.noRange': return t('status.noRange', vars);
+      default: return key;
+    }
+  };
+}
