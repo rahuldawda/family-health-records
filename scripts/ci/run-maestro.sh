@@ -242,6 +242,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
     [ "${rc}" -eq 0 ] && break
     # The resumed activity at the moment of the failure, before the diagnostics change anything: the start-retry rule uses it (a flow that failed
     # early with the launcher in front never launched the app, whatever message Maestro gave).
+    [ "${rc}" -ne 124 ] || echo "::error title=Flow timed out::${name} (${MODE} boot) was still running after ${FLOW_TIMEOUT:-120} s and was killed (exit 124)"
     fg="$(adb shell dumpsys activity activities 2> /dev/null | grep -E 'topResumedActivity|mResumedActivity' | head -n 1 | tr -d '\r' || true)"
     dump_diagnostics "${name}"
     # Retry only a flow whose driver never started: the JUnit file is missing, or its <failure> has no message, and the flow ran under
@@ -504,7 +505,8 @@ s5b3_checks() {
     echo "::notice title=S5-B3 flows skipped::apps/mobile/src/emergency or the STORY-051 flows are not in this tree; nothing to run."
     return 0
   fi
-  export FLOW_TIMEOUT=240
+  # local: the limit ends with this function, so the flows after it keep the caller's. An `export ...=120` "restore" here cut STORY-092 off at 120 s (job 158143203371).
+  local -x FLOW_TIMEOUT=240
   install_runas_shim
   # 1. the offline cold start (cards saved online, then flight mode). Leaves the encrypted store on the phone for the device checks below.
   seed_b seed-emergency-offline
@@ -562,7 +564,6 @@ s5b3_checks() {
   adb shell locksettings set-pin 1234
   run_flow "STORY-051-locked-deeplink" -e "WHO=owner" -e "ROUTE=fhr://emergency" || failed="${failed} locked-deeplink"
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
-  export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-B3 flows and device checks"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B3 checks failed::${failed}"
