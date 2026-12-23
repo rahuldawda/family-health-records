@@ -18,6 +18,8 @@ test('STORY-058 Settings pressed while the people load and released after they a
   await page.mouse.down();
   release();
   await expect(page.getByTestId('whose-button')).toBeVisible();
+  // "Add a report" stands above Settings and arrives with its own answer: its room is kept too
+  await expect(page.getByTestId('add-report')).toBeVisible();
   await page.mouse.up();
   await expect(page).toHaveURL(/\/settings$/);
 });
