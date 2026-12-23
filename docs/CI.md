@@ -851,7 +851,7 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 | Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
 | `core` | sign_in, about_you, error_boundary, whose_reports, (nightly_lock5), (design) | 17 |
-| `records` | emergency (cards, sign-out wipe, locked link), trends | 17 |
+| `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows) | about 22, not measured |
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
 | `suggestions` | a8_suggestions | 29 |
 | `duplicates` | a9_duplicates, (nightly_slice3) | 22 |
