@@ -450,7 +450,7 @@ s114_seed() {
   [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::seed-review.ts $1 printed no HDL_ID"; exit 1; }
 }
 s114_checks() {
-  local failed="" HDL_ID=""
+  local failed="" HDL_ID="" out
   if [ ! -d apps/mobile/src/corrections ] || [ ! -f e2e/mobile/STORY-114-correct-value.yaml ]; then
     echo "::notice title=STORY-114 flows skipped::apps/mobile/src/corrections or the STORY-114 flows are not in this tree; nothing to run."
     return 0
@@ -463,7 +463,9 @@ s114_checks() {
   adb shell settings put system font_scale 1.0
   s114_seed seed-review-calm
   run_flow "STORY-114-correct-value-calm" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" calm || failed="${failed} STORY-114-calm"
-  s114_seed seed-review-viewer
+  out="$(node e2e/support/seed-review-viewer.ts)" || { echo "::error title=Seed failed::seed-review-viewer.ts exited non-zero"; exit 1; }
+  HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
+  [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::seed-review-viewer.ts printed no HDL_ID"; exit 1; }
   run_flow "STORY-114-correct-value-viewer" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-114-viewer"
   bash scripts/ci/timing.sh mark "STORY-114 flows"
   if [ -n "${failed}" ]; then
