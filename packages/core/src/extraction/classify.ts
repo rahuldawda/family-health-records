@@ -2,7 +2,7 @@
 // independent signals say so and no other kind says so too; with no thresholds set (null) nothing is removed by signals. Pure: the page text comes in as PositionedText, the two numbers the text layer
 // cannot give (the share of the page covered by drawn shapes, the ink coverage of a scan) are measured by the adapter and passed in.
 import { matchMarker } from './matching.ts';
-import type { PositionedText } from './parse.ts';
+import { parsePage, type PositionedText } from './parse.ts';
 import raw from './thresholds.json' with { type: 'json' };
 import { dictEntries, foldUnit } from './units.ts';
 
@@ -61,7 +61,8 @@ function isNameOfMarker(name: string): boolean {
   return m.marker_code !== null || m.suggestion !== null || /^(?:no_context|context_conflict|ambiguous_name|unit_conflict)$/.test(m.reason);
 }
 
-/** Lines that look like a result: a number AND (a unit, a range, a printed H or L, or the name of a marker), or a marker name with a graded result ("Nil", "Trace", "1+"). More permissive than the parser. */
+/** Lines that look like a result: a number AND (a unit, a range, a printed H or L, or the name of a marker), or a marker name with a graded result ("Nil", "Trace", "1+"). Never fewer than the rows the parser
+ *  reads (STORY-007 AC5): the parser knows shapes these lines do not ("12-14", ".5", "10-12 /hpf", a word result). */
 export function candidatesOf(page: PositionedText): number {
   let n = 0;
   for (const cells of linesOf(page)) {
@@ -76,7 +77,7 @@ export function candidatesOf(page: PositionedText): number {
     const unit = tokens.some((t, i) => i > firstNumber && (isUnit(t) || FLAG.test(t)));
     if (unit || RANGE.test(text) || named) n++;
   }
-  return n;
+  return Math.max(n, parsePage(page).length);
 }
 
 const TITLE_WORDS = ['trend', 'graph', 'chart', 'histogram'] as const;
