@@ -30,7 +30,7 @@ for (const calm of [false, true]) {
       const name = `${calm ? 'Calm' : 'Standard'} 360x${height} ${percent}%`;
       test(`STORY-014 AC-1 ${name}: Start, each answer, Undo and Back open the screen at its top`, async ({ page }) => {
         requireEnv();
-        const w = await seedReviewWorld(db(), { calm });
+        await seedReviewWorld(db(), { calm });
         await page.setViewportSize({ width: 360, height });
         await signInAs(page, 'owner');
         await openList(page);
@@ -64,7 +64,7 @@ for (const calm of [false, true]) {
 for (const calm of [false, true]) {
   test(`STORY-014 AC-1 STORY-013 AC-8 ${calm ? 'Calm' : 'Standard'} 200%: "Check them" on Home opens the list at its top`, async ({ page }) => {
     requireEnv();
-    const w = await seedReviewWorld(db(), { calm });
+    await seedReviewWorld(db(), { calm });
     await page.setViewportSize({ width: 360, height: 640 });
     await signInAs(page, 'owner');
     await expect(T(page, 'review-card-check')).toBeVisible();
@@ -76,7 +76,7 @@ for (const calm of [false, true]) {
 
   test(`STORY-014 AC-2 ${calm ? 'Calm' : 'Standard'} 360 px: "Undo" in the bar stays on one line`, async ({ page }) => {
     requireEnv();
-    const w = await seedReviewWorld(db(), { calm });
+    await seedReviewWorld(db(), { calm });
     await page.setViewportSize({ width: 360, height: 640 });
     await signInAs(page, 'owner');
     await openList(page);

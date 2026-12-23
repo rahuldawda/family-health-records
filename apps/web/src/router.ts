@@ -29,10 +29,10 @@ let pushed = false;
 /** True once the person has moved inside the app, so a Back button on a public page has somewhere to go. */
 export const hasInAppHistory = (): boolean => pushed;
 export function navigate(path: string, replace = false): void {
-  const from = location.pathname;
+  const from = globalThis.location?.pathname;
   if (replace) history.replaceState(null, '', path); else { history.pushState(null, '', path); pushed = true; }
   // A new screen opens at its top. Scrolling after the push leaves the old entry's place for the browser to restore on Back; Back itself does not come through here.
-  if (!replace && location.pathname !== from) window.scrollTo?.(0, 0);
+  if (!replace && globalThis.location?.pathname !== from) window.scrollTo?.(0, 0);
   window.dispatchEvent(new Event(EVENT));
 }
 

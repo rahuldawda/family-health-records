@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { choosablePeople, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
 import { navigate, reviewValueIdOf } from '../router.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -46,7 +46,7 @@ export interface ReviewHostProps {
  */
 function useOpensAtTop(view: ReviewState['view'], valueId: string | null): void {
   useEffect(() => { history.scrollRestoration = 'manual'; return () => { history.scrollRestoration = 'auto'; }; }, []);
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [view, valueId]);
+  useEffect(() => { window.scrollTo?.(0, 0); }, [view, valueId]);
 }
 
 /** The review's route: VR-1 to VR-5 for the chosen person, one value per screen. The address holds `/values-to-check` and a value id only. */
