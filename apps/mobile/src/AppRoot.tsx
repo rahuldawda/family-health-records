@@ -138,6 +138,8 @@ export function AppRoot() {
   const [pick, setPick] = useState<UiMode | null>(null);
   const [calmTab, setCalmTab] = useState<CalmTabName>('home');
   const [leaveFromSettings, setLeaveFromSettings] = useState(false);
+  // STORY-088 AC13: "Transfer ownership" on the delete screen opens the family flow on the transfer screen, not on the list.
+  const [transferFirst, setTransferFirst] = useState(false);
   const uiRef = useRef(ui);
   useEffect(() => { uiRef.current = ui; });
   const [status, setStatus] = useState<SignInStatus>('idle');
@@ -699,9 +701,9 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'more') {
-    body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
+    body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => { setTransferFirst(false); setScreen('family'); }} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
+    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -726,7 +728,7 @@ export function AppRoot() {
       <DeleteFlow
         family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={async () => { await groupStore.clear(); await endOffline('deletion_requested'); }}
         onDeleted={(r) => { setDeleteOpen(false); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
-        onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
+        onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setTransferFirst(true); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setTransferFirst(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (
       <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
