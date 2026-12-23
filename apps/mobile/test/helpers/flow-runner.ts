@@ -1,4 +1,4 @@
-// Drives a flow component (useState, useReducer, useRef, useCallback, useEffect) without a DOM: the hooks are plain cells, the component is called directly until nothing changes, and the element
+// Drives a flow component (useState, useReducer, useRef, useCallback, useEffect, useSyncExternalStore) without a DOM: the hooks are plain cells, the component is called directly until nothing changes, and the element
 // tree it returns is searched by component name so its handlers can be called. Child components are not rendered. The same file is in apps/web/test/helpers/flow-runner.ts.
 type Cell = { v?: unknown; deps?: unknown[] };
 export function flowRunner() {
@@ -16,6 +16,7 @@ export function flowRunner() {
     useState: (init: unknown) => state(() => (typeof init === 'function' ? (init as () => unknown)() : init), (now, sent) => (typeof sent === 'function' ? (sent as (x: unknown) => unknown)(now) : sent)),
     useReducer: (reduce: (s: unknown, a: unknown) => unknown, init: unknown) => state(() => init, reduce),
     useRef: (init: unknown) => { const i = at++; return (cells[i] ??= { v: { current: init } }).v; },
+    useSyncExternalStore: (subscribe: (l: () => void) => unknown, get: () => unknown) => { const i = at++; if (!cells[i]) { cells[i] = { v: true }; subscribe(() => { dirty = true; }); } return get(); },
     useCallback: (fn: unknown, deps: unknown[]) => { const i = at++; if (!cells[i] || !same(cells[i]!.deps, deps)) cells[i] = { v: fn, deps }; return cells[i]!.v; },
     useEffect: (fn: () => unknown, deps?: unknown[]) => { const i = at++; if (!cells[i] || !same(cells[i]!.deps, deps)) effects.push(fn); cells[i] = { deps }; },
   };
