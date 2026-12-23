@@ -51,34 +51,44 @@ function datesOf(j: Record<string, unknown>): WithdrawalDates {
 /** One row of `my_offline_emergency_cards()`. */
 export interface OfflineCardRow extends EmergencyCardRow { profile_id: string; profile_name: string; birth_date: string; updated_at: string }
 
-export function createFamilyApi(o: BackendOptions) {
+/** `startupTimeoutMs`: how long a read that the app start or a reconnect waits for may go unanswered before it counts as "could not be read" (STORY-051, STORY-058). Without it a request ends when the platform ends it,
+ *  and React Native's Android client never does (connect, read and write timeouts 0). Not set: no limit. */
+export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number }) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
   const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
 
+  /** Runs one request, aborted (headers or body) after `startupTimeoutMs`; the caller's own catch then treats it as a network failure. */
+  async function bounded<T>(run: (signal?: AbortSignal) => Promise<T>): Promise<T> {
+    if (!o.startupTimeoutMs) return run();
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), o.startupTimeoutMs);
+    try { return await run(stop.signal); } finally { clearTimeout(timer); }
+  }
+
   /** POST to /functions/v1/<name> (or, for a name starting with `rest/`, that path on the same origin). A thrown fetch becomes `offline` (status 0). */
-  async function post(name: string, accessToken: string, body: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+  async function post(name: string, accessToken: string, body: unknown, signal?: AbortSignal): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
     try {
       const res = await doFetch(`${base}${name.startsWith('rest/') ? '/' : '/functions/v1/'}${name}`, {
         method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
-        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+        headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
       });
       let json: unknown = null;
-      try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+      try { json = await res.json(); } catch (e) { if (signal?.aborted) throw e; /* else an empty or non-JSON body */ }
       return { ok: res.ok, status: res.status, json: isRecord(json) ? json : {} };
     } catch {
       return { ok: false, status: 0, json: {} };
     }
   }
   /** GET /rest/v1/<query> with the person's token (RLS decides what comes back). */
-  async function get(query: string, accessToken: string): Promise<{ ok: boolean; status: number; json: unknown }> {
+  async function get(query: string, accessToken: string, signal?: AbortSignal): Promise<{ ok: boolean; status: number; json: unknown }> {
     try {
       const res = await doFetch(`${base}/rest/v1/${query}`, {
-        method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` },
+        method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
       });
       let json: unknown = null;
-      try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+      try { json = await res.json(); } catch (e) { if (signal?.aborted) throw e; /* else an empty or non-JSON body */ }
       return { ok: res.ok, status: res.status, json };
     } catch {
       return { ok: false, status: 0, json: null };
@@ -113,9 +123,11 @@ export function createFamilyApi(o: BackendOptions) {
   return {
     /** `get-about-you`: the saved name and date of birth (after a handover) or the empty profile; `confirmed` says whether FS-1 is still due. */
     async getAboutYou(accessToken: string): Promise<FamilyResult<{ about: AboutYou }>> {
-      const r = await post('get-about-you', accessToken, {});
+      const r = await bounded((signal) => post('get-about-you', accessToken, {}, signal));
       if (!r.ok) return fail(r);
-      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed === true } };
+      // "not confirmed" removes what the phone saved, so it is only ever the server saying so: a body that was cut or is not the answer is "could not be read"
+      if (typeof r.json.confirmed !== 'boolean') return fail({ status: 0, json: {} });
+      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed } };
     },
     /** `save-about-you`: 200 `saved`; 403 `under_18` is an answer, not a failure (the server has already deleted the account). */
     async saveAboutYou(accessToken: string, i: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult> {
@@ -223,8 +235,10 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** The group the server says the person belongs to now, and their approved leaves (for the phone's check, STORY-069 AC2). One person has one membership. */
     async loadGroupState(accessToken: string): Promise<FamilyResult<{ state: GroupState }>> {
-      const m = await get('memberships?select=group_id&limit=1', accessToken);
-      const l = await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken);
+      const [m, l] = await bounded(async (signal) => [
+        await get('memberships?select=group_id&limit=1', accessToken, signal),
+        await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken, signal),
+      ] as const);
       if (!m.ok || !l.ok || !Array.isArray(m.json) || !Array.isArray(l.json)) return { ok: false, status: m.ok ? l.status : m.status, code: m.status === 0 || l.status === 0 ? 'offline' : 'failed' };
       const first = m.json.find(isRecord);
       const approvedLeaves = l.json.filter(isRecord).flatMap((x) => (typeof x.group_id === 'string' && typeof x.decided_at === 'string' ? [{ groupId: x.group_id, decidedAt: x.decided_at }] : []));
@@ -232,8 +246,10 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** The caller's family as RLS shows it: memberships and profiles. Nothing is filtered here. */
     async loadFamilyRows(accessToken: string): Promise<FamilyResult<{ memberships: MembershipRow[]; profiles: ProfileRow[] }>> {
-      const m = await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken);
-      const p = await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at,relationship', accessToken);
+      const [m, p] = await bounded(async (signal) => [
+        await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken, signal),
+        await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at,relationship', accessToken, signal),
+      ] as const);
       if (!m.ok || !p.ok || !Array.isArray(m.json) || !Array.isArray(p.json)) return { ok: false, status: m.ok ? p.status : m.status, code: m.status === 0 || p.status === 0 ? 'offline' : 'failed' };
       return { ok: true, memberships: m.json as MembershipRow[], profiles: p.json as ProfileRow[] };
     },
@@ -331,7 +347,7 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** `list-withdrawn-profiles` (STORY-101): the withdrawn profiles the caller may see (the owner and the creator), with the server's dates and whether the caller may still undo. */
     async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
-      const r = await post('list-withdrawn-profiles', accessToken, {});
+      const r = await bounded((signal) => post('list-withdrawn-profiles', accessToken, {}, signal));
       if (!r.ok) return fail(r);
       const rows = Array.isArray(r.json.profiles) ? r.json.profiles : [];
       return { ok: true, withdrawn: rows.filter(isRecord).map((x) => ({ profileId: str(x.profile_id), canUndo: x.can_undo === true, ...datesOf(x) })) };
@@ -343,7 +359,7 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** The account's own look (RLS lets a person read only their own accounts row). Null when it could not be read. */
     async readUiMode(accessToken: string, accountId: string): Promise<{ mode: 'standard' | 'calm'; chosen: boolean } | null> {
-      const r = await get(`accounts?select=ui_mode,ui_mode_chosen_at&id=eq.${encodeURIComponent(accountId)}`, accessToken);
+      const r = await bounded((signal) => get(`accounts?select=ui_mode,ui_mode_chosen_at&id=eq.${encodeURIComponent(accountId)}`, accessToken, signal));
       const row = r.ok && Array.isArray(r.json) && isRecord(r.json[0]) ? r.json[0] : null;
       if (!row || (row.ui_mode !== 'standard' && row.ui_mode !== 'calm')) return null;
       return { mode: row.ui_mode, chosen: typeof row.ui_mode_chosen_at === 'string' };
@@ -355,7 +371,7 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** The account's two stored choices (RLS lets a person read only their own accounts row). Null when they could not be read. A missing or unreadable column is "no choice". */
     async readPersonChoice(accessToken: string, accountId: string): Promise<{ person: string | null; reports: string | null; reportsEveryone: boolean } | null> {
-      const r = await get(`accounts?select=person_choice_profile_id,reports_choice_profile_id,reports_choice_everyone&id=eq.${encodeURIComponent(accountId)}`, accessToken);
+      const r = await bounded((signal) => get(`accounts?select=person_choice_profile_id,reports_choice_profile_id,reports_choice_everyone&id=eq.${encodeURIComponent(accountId)}`, accessToken, signal));
       const row = r.ok && Array.isArray(r.json) && isRecord(r.json[0]) ? r.json[0] : null;
       if (!row) return null;
       const id = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -393,7 +409,7 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** `my_deletion_status()`: { state: 'none' | 'cancellable' | 'locked', delete_by?, cancel_until?, backups_gone_by? }, or null when it could not be read (the app then never opens the family on a guess). */
     async deletionStatus(accessToken: string): Promise<(DeletionStatus & { backups_gone_by?: string }) | null> {
-      const r = await post('rest/v1/rpc/my_deletion_status', accessToken, {});
+      const r = await bounded((signal) => post('rest/v1/rpc/my_deletion_status', accessToken, {}, signal));
       return r.ok && isRecord(r.json) && typeof r.json.state === 'string' ? (r.json as unknown as DeletionStatus & { backups_gone_by?: string }) : null;
     },
     /** `cancel_my_deletion()`: 'ok' when the request was cancelled, 'offline' for a network failure. Consent is not restored: the person goes through the consent screens again. */
@@ -413,7 +429,7 @@ export function createFamilyApi(o: BackendOptions) {
     /** The caller's own disclaimer acknowledgements (filtered on the caller's account id; RLS alone would also show an owner their members' rows): the text versions, and the time of the current one. Null when it could not be read (the step then shows, Decision 8). */
     async myDisclaimerAcks(accessToken: string, accountId: string, currentVersion: string): Promise<{ versions: string[]; agreedAt: string | null } | null> {
       // an owner can read every member's records (the owner policy), so the read names the caller: only the caller's own acknowledgement counts
-      const r = await get(`consent_records?select=account_id,text_version,granted_at&kind=eq.disclaimer&account_id=eq.${encodeURIComponent(accountId)}&order=granted_at.asc`, accessToken);
+      const r = await bounded((signal) => get(`consent_records?select=account_id,text_version,granted_at&kind=eq.disclaimer&account_id=eq.${encodeURIComponent(accountId)}&order=granted_at.asc`, accessToken, signal));
       if (!r.ok || !Array.isArray(r.json)) return null;
       const rows = r.json.filter(isRecord).filter((x) => x.account_id === accountId);
       const mine = rows.find((x) => x.text_version === currentVersion);
@@ -423,14 +439,16 @@ export function createFamilyApi(o: BackendOptions) {
     async recordDisclaimerAck(accessToken: string, textVersion: string): Promise<'recorded' | 'already' | 'version' | 'offline' | 'failed'> {
       // the function returns a bare boolean, which `post` would drop, so this reads the body itself
       try {
-        const res = await doFetch(`${base}/rest/v1/rpc/record_my_disclaimer_ack`, {
-          method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_text_version: textVersion }),
-          headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
+        return await bounded(async (signal) => {
+          const res = await doFetch(`${base}/rest/v1/rpc/record_my_disclaimer_ack`, {
+            method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ p_text_version: textVersion }),
+            headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
+          });
+          let json: unknown = null;
+          try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+          if (res.ok) return json === false ? 'already' as const : 'recorded' as const;
+          return isRecord(json) && str(json.message) === 'disclaimer_version' ? 'version' as const : 'failed' as const;
         });
-        let json: unknown = null;
-        try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
-        if (res.ok) return json === false ? 'already' : 'recorded';
-        return isRecord(json) && str(json.message) === 'disclaimer_version' ? 'version' : 'failed';
       } catch { return 'offline'; }
     },
     /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, anything else `failed`. Nothing of the card is put in an error. */
@@ -463,9 +481,11 @@ export function createFamilyApi(o: BackendOptions) {
     },
     /** `my_offline_emergency_cards()` (S5-B3, security R4): exactly what this phone may keep: the caller's own card and the cards of the people they manage, with each person's name and birth date. The scope is the server's. */
     async offlineEmergencyCards(accessToken: string): Promise<{ ok: true; cards: OfflineCardRow[] } | { ok: false; code: 'offline' | 'failed' }> {
-      const r = await post('rest/v1/rpc/my_offline_emergency_cards', accessToken, {});
+      const r = await bounded((signal) => post('rest/v1/rpc/my_offline_emergency_cards', accessToken, {}, signal));
       if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
-      return { ok: true, cards: Array.isArray(r.json) ? (r.json as unknown as OfflineCardRow[]) : [] };
+      // the caller replaces the saved set with this list, so an unreadable answer is a failure, never "no cards"
+      if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
+      return { ok: true, cards: r.json as unknown as OfflineCardRow[] };
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
