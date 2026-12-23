@@ -449,8 +449,8 @@ export function AppRoot() {
     setDisc({ k: 'checking' });
     void (async () => {
       const me = accountIdFromToken(await accessToken());
-      const r = me ? await disclaimerAck.check(me) : { needed: true };
-      if (run === discRun.current) setDisc(r.needed ? { k: 'needed', status: 'ready' } : { k: 'done' });
+      const needed = me ? await disclaimerAck.due(me) : true;
+      if (run === discRun.current) setDisc(needed ? { k: 'needed', status: 'ready' } : { k: 'done' });
     })();
   }, [signedIn, stepNow, disc.k]);
   // A queued acknowledgement is sent when the connection returns.
