@@ -1,0 +1,16 @@
+{
+  "fixture_id": "ha06-ascitic-fluid",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": false,
+  "heading": "ASCITIC FLUID",
+  "values": [
+    {
+      "printed_name": "Total Protein",
+      "value_text": "7.0",
+      "unit": "g/dL",
+      "marker_code": "PROTEIN_TOTAL",
+      "outcome": "wait"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "hb02-ldl-above-cholesterol",
+  "synthetic": true,
+  "finding": "H-B",
+  "control": false,
+  "lone_line": "LDL",
+  "lone_place": "above",
+  "values": [
+    {
+      "printed_name": "Cholesterol",
+      "value_text": "110",
+      "unit": "mg/dL",
+      "marker_code": null,
+      "outcome": "wait"
+    }
+  ]
+}

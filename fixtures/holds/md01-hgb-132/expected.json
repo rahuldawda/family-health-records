@@ -1,0 +1,15 @@
+{
+  "fixture_id": "md01-hgb-132",
+  "synthetic": true,
+  "finding": "M-D",
+  "control": false,
+  "values": [
+    {
+      "printed_name": "Hemoglobin",
+      "value_text": "132",
+      "unit": "g/dL",
+      "marker_code": "HGB",
+      "outcome": "wait"
+    }
+  ]
+}

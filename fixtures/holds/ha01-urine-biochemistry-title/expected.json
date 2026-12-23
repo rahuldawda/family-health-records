@@ -1,0 +1,23 @@
+{
+  "fixture_id": "ha01-urine-biochemistry-title",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": false,
+  "heading": "URINE BIOCHEMISTRY",
+  "values": [
+    {
+      "printed_name": "Creatinine",
+      "value_text": "80",
+      "unit": "mg/dL",
+      "marker_code": "CREAT",
+      "outcome": "wait"
+    },
+    {
+      "printed_name": "Sodium",
+      "value_text": "140",
+      "unit": "mmol/L",
+      "marker_code": "NA",
+      "outcome": "wait"
+    }
+  ]
+}
