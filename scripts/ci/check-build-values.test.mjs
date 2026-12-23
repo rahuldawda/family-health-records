@@ -113,3 +113,11 @@ test('the release build runs the release-only text gates', () => {
   const [gate] = steps('.github/workflows/release.yml', 'STORY-091.release-texts');
   assert.match(gate ?? '', /FHR_RELEASE_GATES: "1"/);
 });
+test('a production web deploy runs the release-only text gates before it builds, and nothing lets them fail quietly', () => {
+  const [gate] = steps('.github/workflows/deploy-web.yml', 'STORY-091.release-texts');
+  assert.match(gate ?? '', /FHR_RELEASE_GATES: "1"/);
+  assert.match(gate ?? '', /if: inputs\.target == 'production'\n/);
+  assert.doesNotMatch(gate ?? '', /continue-on-error|\|\| true/);
+  const text = readFileSync(new URL('../../.github/workflows/deploy-web.yml', import.meta.url), 'utf8');
+  assert.ok(text.indexOf('STORY-091.release-texts') < text.indexOf('run: pnpm --filter @fhr/web build'));
+});

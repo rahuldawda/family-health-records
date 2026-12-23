@@ -1,0 +1,66 @@
+# STORY-011 on Android (S5-A8): a photo of a handwritten prescription (fx27) is saved but not read yet, so nothing is suggested: the type is Other, no field has a Suggested word, no banner, Save is on. The system picker shows
+# photos as a grid of thumbnails with NO names, so the photo is chosen by POSITION (the driver leaves exactly one photo in the picker's folder; index 0). UNRUN until an emulator job runs it. Env: WHO, PATIENT_A, OTHER_WORD.
+appId: dev.fhr.app
+name: STORY-011 a photo gives no suggestions (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- tapOn:
+    id: add-report
+- extendedWaitUntil:
+    visible:
+      id: upload-sheet
+    timeout: 10000
+- tapOn:
+    id: upload-choose-photos
+- extendedWaitUntil:
+    visible:
+      id: "com.google.android.documentsui:id/thumbnail"
+    timeout: 15000
+- longPressOn:
+    id: "com.google.android.documentsui:id/thumbnail"
+    index: 0
+# the picker's confirm button: its label differs by mode, so a regex of the labels, retried until the app's page list is up
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: "(Add|Open|Select|Done)"
+      - extendedWaitUntil:
+          visible:
+            id: upload-pages
+          timeout: 10000
+- tapOn:
+    id: upload-pages-done
+- runFlow:
+    when:
+      visible:
+        id: upload-continue
+    commands:
+      - tapOn:
+          id: upload-person-${PATIENT_A}
+      - tapOn:
+          id: upload-continue
+- extendedWaitUntil:
+    visible:
+      id: upload-review-title
+    timeout: 60000
+- assertVisible:
+    id: upload-type-chip
+    text: ${OTHER_WORD}
+- assertNotVisible:
+    id: upload-date-suggested
+- assertNotVisible:
+    id: upload-lab-suggested
+- assertNotVisible:
+    id: upload-doctor-suggested
+- assertNotVisible:
+    id: upload-name-banner
+- assertVisible:
+    id: upload-save
+    enabled: true
