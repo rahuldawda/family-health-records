@@ -46,6 +46,40 @@ export const CASES = [
   c('rc10-rbc-same-scale', 'RBC Count', '4.5', '', 'million/cumm', '4.5 - 5.5', 'RBC', [4.5, 5.5], 'in_range', 'auto_accepted'),
   c('rc11-plt-lakh-grouping', 'Platelet Count', '250000', '', '/cumm', '1,50,000 - 4,10,000', 'PLT', [150000, 410000], 'in_range', 'auto_accepted'),
   c('rc12-hba1c-mmol-mol-same-scale', 'HbA1c', '36', '', 'mmol/mol', '20 - 42', 'HBA1C', [20, 42], 'in_range', 'auto_accepted'),
+  // conventional against SI units, the range printing no unit of its own
+  miss('rs15-ldl-mmol-range-mg-dl', 'LDL Cholesterol', '3.7', 'mmol/L', '< 100', 'LDL_C'),
+  miss('rs16-chol-mmol-range-mg-dl', 'Total Cholesterol', '5.0', 'mmol/L', '< 200', 'CHOL_TOTAL'),
+  miss('rs17-ldl-mg-dl-range-mmol', 'LDL Cholesterol', '140', 'mg/dL', '< 3.4', 'LDL_C'),
+  miss('rs18-tg-mmol-range-mg-dl', 'Triglycerides', '1.5', 'mmol/L', '< 150', 'TG'),
+  miss('rs19-hdl-mmol-range-mg-dl', 'HDL Cholesterol', '1.2', 'mmol/L', '> 40', 'HDL_C'),
+  miss('rs20-hdl-mg-dl-range-mmol', 'HDL Cholesterol', '50', 'mg/dL', '> 1.0', 'HDL_C'),
+  miss('rs21-glucose-mmol-range-mg-dl', 'Fasting Blood Sugar', '5.4', 'mmol/L', '70 - 100', 'GLU_FASTING'),
+  miss('rs22-glucose-mg-dl-range-mmol', 'Fasting Blood Sugar', '126', 'mg/dL', '< 5.5', 'GLU_FASTING'),
+  miss('rs23-creatinine-umol-range-mg-dl', 'Creatinine', '88', 'umol/L', '0.7 - 1.3', 'CREAT'),
+  miss('rs24-creatinine-mg-dl-range-umol', 'Creatinine', '2.0', 'mg/dL', '< 110', 'CREAT'),
+  miss('rs25-hgb-g-l-range-g-dl', 'Hemoglobin', '132', 'g/L', '13 - 17', 'HGB'),
+  miss('rs26-hgb-g-dl-range-g-l', 'Hemoglobin', '9.0', 'g/dL', '< 170', 'HGB'),
+  miss('rs27-urea-mmol-range-mg-dl', 'Blood Urea', '7.0', 'mmol/L', '< 40', 'UREA'),
+  miss('rs28-uric-acid-mg-dl-range-umol', 'Uric Acid', '9.0', 'mg/dL', '< 420', 'URIC_ACID'),
+  // markers where size cannot decide (the dictionary's `hold`): no High or Low from a range with no unit, even when it is the right one
+  miss('rs29-bilirubin-range-umol', 'Bilirubin Total', '1.0', 'mg/dL', '< 21', 'BILI_TOTAL'),
+  miss('rs30-bilirubin-same-scale-still-held', 'Bilirubin Total', '1.0', 'mg/dL', '0.2 - 1.2', 'BILI_TOTAL'),
+  miss('rs31-vitamin-d-range-nmol', 'Vitamin D 25-OH', '20', 'ng/mL', '< 250', 'VITD_25OH'),
+
+  // same scale, mg/dL and SI, including very low and very high results
+  c('rc13-ldl-very-high', 'LDL Cholesterol', '390', 'H', 'mg/dL', '< 100', 'LDL_C', [null, 100], 'high', 'auto_accepted'),
+  c('rc14-ldl-mmol-same-scale', 'LDL Cholesterol', '9.5', 'H', 'mmol/L', '< 3.4', 'LDL_C', [null, 3.4], 'high', 'auto_accepted'),
+  c('rc15-chol-same-scale', 'Total Cholesterol', '180', '', 'mg/dL', '< 200', 'CHOL_TOTAL', [null, 200], 'in_range', 'auto_accepted'),
+  c('rc16-hdl-lower-bound', 'HDL Cholesterol', '50', '', 'mg/dL', '> 40', 'HDL_C', [40, null], 'in_range', 'auto_accepted'),
+  c('rc17-tg-extreme', 'Triglycerides', '1500', 'H', 'mg/dL', '< 150', 'TG', [null, 150], 'high', 'pending'),
+  c('rc18-glucose-very-high', 'Fasting Blood Sugar', '600', 'H', 'mg/dL', '70 - 100', 'GLU_FASTING', [70, 100], 'high', 'pending'),
+  c('rc19-glucose-mmol-very-high', 'Fasting Blood Sugar', '28', 'H', 'mmol/L', '3.9 - 5.5', 'GLU_FASTING', [3.9, 5.5], 'high', 'pending'),
+  c('rc20-creatinine-very-high', 'Creatinine', '12.0', 'H', 'mg/dL', '0.7 - 1.3', 'CREAT', [0.7, 1.3], 'high', 'pending'),
+  c('rc21-creatinine-umol-very-high', 'Creatinine', '900', 'H', 'umol/L', '60 - 110', 'CREAT', [60, 110], 'high', 'pending'),
+  c('rc22-hgb-very-low', 'Hemoglobin', '4.0', 'L', 'g/dL', '13 - 17', 'HGB', [13, 17], 'low', 'auto_accepted'),
+  c('rc23-hgb-g-l-same-scale', 'Hemoglobin', '132', '', 'g/L', '130 - 170', 'HGB', [130, 170], 'in_range', 'auto_accepted'),
+  c('rc24-urea-same-scale', 'Blood Urea', '30', '', 'mg/dL', '15 - 40', 'UREA', [15, 40], 'in_range', 'pending'),
+  c('rc25-tsh-very-high', 'TSH', '90', 'H', 'uIU/mL', '0.4 - 4.2', 'TSH', [0.4, 4.2], 'high', 'auto_accepted'),
 ];
 
 async function build(k) {
