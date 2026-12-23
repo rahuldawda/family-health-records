@@ -1,8 +1,9 @@
 // STORY-114, Android: what is in view after "Back" from the whole page, and under a field's error at large text. The sheet runs core's real store; views answer where they are. Made-up values only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CorrectionAnswer, CorrectionRequest, CorrectionValue } from '@fhr/core';
+import type { CorrectionAnswer, CorrectionValue } from '@fhr/core';
 import { byTestId, renderSettled, resetRender, unmount, type Node } from './helpers/mini-render.ts';
 
+const Stub = 'Pressable' as unknown as (p: object) => null;
 const server = vi.hoisted(() => ({ y: 400, scrolls: [] as number[], focused: 0, value: null as unknown, answer: null as unknown, sent: [] as unknown[], read: null as null | (() => unknown), to: [] as unknown[] }));
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k) }) }));
@@ -16,7 +17,7 @@ vi.mock('react-native', async () => {
 });
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../src/keyboard-safe.tsx', () => ({ KeyboardSafe: 'View' }));
-vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ calm: false, body: { fontSize: 16, lineHeight: 24 } }), BackButton: 'Pressable', Banner: 'View', Body: 'Text', Button: (p: { testID?: string; focusRef?: (n: unknown) => void }) => { p.focusRef?.({ name: p.testID, measureLayout: (_w: unknown, ok: (x: number, y: number) => void) => ok(0, 900) }); return <pressable {...(p as object)} />; }, RadioRow: 'Pressable', Title: 'Text' }));
+vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ calm: false, body: { fontSize: 16, lineHeight: 24 } }), BackButton: 'Pressable', Banner: 'View', Body: 'Text', Button: (p: { testID?: string; focusRef?: (n: unknown) => void }) => { p.focusRef?.({ name: p.testID, measureLayout: (_w: unknown, ok: (x: number, y: number) => void) => ok(0, 900) }); return <Stub {...p} />; }, RadioRow: 'Pressable', Title: 'Text' }));
 vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));
 vi.mock('../src/pages/PageImage.tsx', () => ({ PageImage: 'View' }));
 vi.mock('../src/RangeStatus.tsx', () => ({ RangeStatus: 'View', StatusChip: 'View' }));
@@ -47,7 +48,6 @@ const has = (id: string) => byTestId(tree, id) !== null;
 const press = async (id: string, online = true) => { (el(id).props.onPress as () => void)(); await draw(online); };
 const type = async (id: string, x: string) => { (el(id).props.onChangeText as (s: string) => void)(x); await draw(); };
 const systemBack = async () => { const find = (l: (Node | string)[]): Node | null => { for (const n of l) { if (typeof n === 'string') continue; if (n.type === 'Modal') return n; const f = find(n.children); if (f) return f; } return null; }; (find(tree)!.props.onRequestClose as () => void)(); await draw(); };
-const toWhy = async () => { await press('value-correct'); await type('correct-field', '124'); await press('correct-next'); };
 
 beforeEach(() => { server.to = []; server.y = 400; server.scrolls = []; server.focused = 0; resetRender(); server.value = stored; server.answer = { ok: true, version: 4 } satisfies CorrectionAnswer; server.sent = []; server.read = null; calls.closed = 0; calls.saved = 0; calls.refused = 0; });
 
