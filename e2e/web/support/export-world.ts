@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { fn, idToken, signIn } from '../../support/flow.ts';
 import { randomToken, type Db } from '../../support/seed.ts';
+import { sendSetup } from '../../support/setup-retry.ts';
 import { WHO, addManagedAdult, must, seedFamily, type Family, type Role } from './family.ts';
 
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -28,12 +29,12 @@ export async function uploadDoc(db: Db, by: Role, profileId: string, o: { label:
   const token = await accessTokenFor(by);
   const auth = { authorization: `Bearer ${token}` };
   const bytes = syntheticPdf(o.label);
-  const created = await fn('create-upload', { profile_id: profileId, size: bytes.length, sha256: sha(bytes), source_sha256: sha(bytes), mime: 'application/pdf' }, auth);
+  const created = await sendSetup('create-upload', () => fn('create-upload', { profile_id: profileId, size: bytes.length, sha256: sha(bytes), source_sha256: sha(bytes), mime: 'application/pdf' }, auth));
   if (created.status !== 200) throw new Error(`create-upload answered ${created.status}`);
   const c = (await created.json()) as { document_id: string; url: string; headers?: Record<string, string> };
   const put = await fetch(c.url, { method: 'PUT', body: new Uint8Array(bytes), headers: c.headers ?? {} });
   if (!put.ok) throw new Error(`the storage stand-in refused the file: ${put.status}`);
-  const done = await fn('complete-upload', { document_id: c.document_id }, auth);
+  const done = await sendSetup('complete-upload', () => fn('complete-upload', { document_id: c.document_id }, auth));
   if (done.status !== 200) throw new Error(`complete-upload answered ${done.status}`);
   await db.exec(`update public.documents set doc_type = '${o.type}', doc_date = '${o.date}', lab_or_hospital = 'Synthetic Lab' where id = '${c.document_id}'`);
   const key = (await db.rows(`select object_key from public.documents where id = '${c.document_id}'`))[0]![0]!;
