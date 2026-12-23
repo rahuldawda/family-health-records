@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { counts, freshFamily, joinThroughFlow } from '../support/flow.ts';
 import { IDENTITIES } from '../support/standin-oidc.ts';
 import { db, expectNoAxeViolations, installStandIn, requireEnv, setIdentity } from './support/app.ts';
+import { openSettingsByMore } from './support/settings.ts';
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { requireEnv(); await freshFamily(db()); await joinThroughFlow(db(), 'sister'); });
@@ -57,6 +58,7 @@ test.describe('STORY-085 sign in with Google (web)', () => {
     await page.goto('/');
     await page.getByTestId('signin-google').click();
     await expect(page.getByTestId('home-title')).toBeVisible();
+    await openSettingsByMore(page);
     await page.getByTestId('signout-button').click();
     await expect(page.getByTestId('signin-google')).toBeVisible();
     expect(refreshToken).not.toBe('');
@@ -69,6 +71,7 @@ test.describe('STORY-085 sign in with Google (web)', () => {
     await page.goto('/');
     await page.getByTestId('signin-google').click();
     await expect(page.getByTestId('home-title')).toBeVisible();
+    await openSettingsByMore(page);
     await page.getByTestId('signout-button').click();
     await expect(page.getByTestId('signin-google')).toBeVisible();
     const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
@@ -76,8 +79,10 @@ test.describe('STORY-085 sign in with Google (web)', () => {
     await page.goBack();
     await expect(page.getByTestId('signin-google')).toBeVisible();
     await expect(page.getByTestId('home-title')).toHaveCount(0);
+    await expect(page.getByTestId('nav-more')).toHaveCount(0);
     await page.reload();
     await expect(page.getByTestId('signin-google')).toBeVisible();
+    await expect(page.getByTestId('nav-more')).toHaveCount(0);
   });
 });
 

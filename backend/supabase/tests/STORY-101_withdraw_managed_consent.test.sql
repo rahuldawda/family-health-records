@@ -3,7 +3,7 @@
 -- Contract: docs/testing/SLICE4_ACCEPTANCE.md section S4-4 (names agree with the backend draft: ADR-003 addendum "slice 4 consent withdrawal").
 --   public.withdraw_managed_consent(p_actor uuid, p_profile_id uuid, p_now timestamptz default now()) returns jsonb          -- service_role only
 --     {undo_until: t + 7 days, delete_by: t + 23 days, backups_gone_by: t + 30 days}, t = the withdrawal time; a repeat call changes nothing and answers the first t's dates
---   public.undo_managed_consent_withdrawal(p_actor uuid, p_profile_id uuid, p_method text, p_attested boolean, p_now timestamptz default now()) returns void   -- service_role only
+--   public.undo_managed_consent_withdrawal(p_actor uuid, p_profile_id uuid, p_method text, p_attested boolean, p_text_version text, p_now timestamptz default now()) returns void   -- service_role only
 --   Errors (P0001, the message is the code): not_found (other family, unknown id), forbidden, invalid_target (has a login, no managed consent, a child still waiting),
 --   not_withdrawn, undo_expired (from t + 7 days on), consent_missing (method or attestation wrong for the kind).
 --   activity_log gets the id column consent_record_id and the action words consent_withdraw and consent_undo. The documents part (AC7) is STORY-101_withdrawn_documents.test.sql.
@@ -32,7 +32,7 @@ begin set local role service_role; r := public.withdraw_managed_consent(p_actor,
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.undo(p_actor uuid, p_profile uuid, p_method text, p_att boolean, p_now timestamptz) returns text language plpgsql as $$
 declare m text;
-begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, p_att, p_now); reset role; return 'no error';
+begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, p_att, case when p_profile::text like '%c9' or p_profile::text like '%ca' then 'parental-2ce4c48d' else 'managed-985a8bdb' end, p_now); reset role; return 'no error';
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.sees(p_account uuid, p_profile uuid) returns text language plpgsql as $$
 declare r int; begin perform pg_temp.act(p_account); select count(*)::int into r from public.profiles where id = p_profile; reset role; return r::text; end $$;
@@ -50,10 +50,10 @@ begin
 end $$;
 
 select has_function('public', 'withdraw_managed_consent', array['uuid', 'uuid', 'timestamp with time zone'], 'STORY-101 public.withdraw_managed_consent exists');
-select has_function('public', 'undo_managed_consent_withdrawal', array['uuid', 'uuid', 'text', 'boolean', 'timestamp with time zone'], 'STORY-101 public.undo_managed_consent_withdrawal exists');
+select has_function('public', 'undo_managed_consent_withdrawal', array['uuid', 'uuid', 'text', 'boolean', 'text', 'timestamp with time zone'], 'STORY-101 public.undo_managed_consent_withdrawal exists');
 select is(has_function_privilege('anon', 'public.withdraw_managed_consent(uuid,uuid,timestamptz)', 'EXECUTE') or has_function_privilege('authenticated', 'public.withdraw_managed_consent(uuid,uuid,timestamptz)', 'EXECUTE')
-       or has_function_privilege('anon', 'public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,timestamptz)', 'EXECUTE') or has_function_privilege('authenticated', 'public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,timestamptz)', 'EXECUTE'), false, 'STORY-101 no client can execute either function directly (the Edge Function passes the verified account)');
-select is(has_function_privilege('service_role', 'public.withdraw_managed_consent(uuid,uuid,timestamptz)', 'EXECUTE') and has_function_privilege('service_role', 'public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,timestamptz)', 'EXECUTE'), true, 'STORY-101 service_role can execute both');
+       or has_function_privilege('anon', 'public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,text,timestamptz)', 'EXECUTE') or has_function_privilege('authenticated', 'public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,text,timestamptz)', 'EXECUTE'), false, 'STORY-101 no client can execute either function directly (the Edge Function passes the verified account)');
+select is(has_function_privilege('service_role', 'public.withdraw_managed_consent(uuid,uuid,timestamptz)', 'EXECUTE') and has_function_privilege('service_role', 'public.undo_managed_consent_withdrawal(uuid,uuid,text,boolean,text,timestamptz)', 'EXECUTE'), true, 'STORY-101 service_role can execute both');
 select is((select bool_and(prosecdef and proconfig = array['search_path=""']) from pg_proc where proname in ('withdraw_managed_consent', 'undo_managed_consent_withdrawal') and pronamespace = 'public'::regnamespace), true, 'STORY-101 both are SECURITY DEFINER with an empty search_path');
 select has_column('public', 'activity_log', 'consent_record_id', 'STORY-101 AC14 activity_log.consent_record_id exists');
 

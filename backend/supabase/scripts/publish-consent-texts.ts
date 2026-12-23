@@ -95,10 +95,12 @@ try {
   await client.connect();
   await client.query(apply ? 'begin' : 'begin read only');
   for (const c of checks) {
-    const existing = await client.query<{ text_version: string }>('select text_version from public.consent_text_versions where kind = $1 order by published_at', [c.kind]);
+    const existing = await client.query<{ text_version: string }>('select text_version from public.consent_text_versions where kind = $1 order by published_at, text_version', [c.kind]);
     const have = existing.rows.map((r) => r.text_version);
     if (have.includes(c.version!)) {
-      console.log(`already published  ${c.kind} ${c.version}`);
+      const current = have.at(-1) === c.version;
+      if (!current) process.exitCode = 1;
+      console.log(current ? `already published  ${c.kind} ${c.version}` : `NOT CURRENT        ${c.kind} ${c.version} was published before and has been replaced by ${have.at(-1)}; publishing it again does not bring it back`);
       continue;
     }
     if (have.length > 0) console.log(`note     ${c.kind}: ${have.length} other version(s) are already published; this one becomes the latest`);

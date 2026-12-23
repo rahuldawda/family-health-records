@@ -25,8 +25,11 @@ export interface UploadHostProps {
   token: () => Promise<string | null>;
   online: boolean;
   look?: 'standard' | 'calm';
+  /** Told whether an "Add a report" flow is open, so that nothing is put over it (STORY-110 AC1). */
+  onBusy?: (busy: boolean) => void;
   /** The page the flow started from: given the way in (the "Add a report" button and, on a wide screen, the drop zone). While UP-2 to UP-9 are open it is not drawn. */
-  children: (entry: ReactNode) => ReactNode;
+  /** `answered`: "who may add" has answered or failed (STORY-120: Home waits for it before it draws its results). */
+  children: (entry: ReactNode, answered: boolean) => ReactNode;
 }
 
 /** The E2E build alone may make the suggester fail on request (STORY-008 OPEN-2 edge); a production build never reads the flag. */
@@ -81,6 +84,10 @@ export function UploadHost(p: UploadHostProps) {
     })().catch(() => { if (live) { setLoaded(null); setAsked(true); } });
     return () => { live = false; };
   }, [api, token, online]);
+
+  const { onBusy } = p;
+  const flowOpen = phase.k !== 'closed';
+  useEffect(() => { onBusy?.(flowOpen); return () => onBusy?.(false); }, [flowOpen, onBusy]);
 
   // the browser asks before the tab is left while a report is half made (UP-2 to UP-7); nothing else uses this prompt
   const active = phase.k === 'person' || phase.k === 'working' || phase.k === 'review';
@@ -240,5 +247,5 @@ export function UploadHost(p: UploadHostProps) {
   if (phase.k === 'refused') {
     return <UploadRefused reason={phase.reason} sizeMb={phase.sizeMb} look={p.look} onChooseAnother={() => { setPhase({ k: 'dialog' }); }} onCancel={back} />;
   }
-  return <>{p.children(fab)}</>;
+  return <>{p.children(fab, asked)}</>;
 }

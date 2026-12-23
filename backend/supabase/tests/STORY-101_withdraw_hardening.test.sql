@@ -10,9 +10,9 @@ create function pg_temp.jid(n int) returns uuid language sql as $$ select ('0000
 create function pg_temp.w(p_actor uuid, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
 declare m text; begin perform public.withdraw_managed_consent(p_actor, p_profile, p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.u(p_actor uuid, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
-declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'oral', true, p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
+declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'oral', true, 'managed-985a8bdb', p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.uk(p_actor uuid, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
-declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'button', true, p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
+declare m text; begin perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'button', true, 'parental-2ce4c48d', p_now); return 'ok'; exception when others then get stacked diagnostics m = message_text; return m; end $$;
 create function pg_temp.inv(p_tok text, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
 declare m text; begin perform public.create_invite('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', pg_temp.h(p_tok), 'member', true, p_profile, p_now); return 'ok';
 exception when others then get stacked diagnostics m = message_text; return m; end $$;

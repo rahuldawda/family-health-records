@@ -1,0 +1,2 @@
+# amendment script amend-b10-page-entries-web.mjs
+docs/testing/s5-protected-amendments/amend-b10-page-entries-web.mjs

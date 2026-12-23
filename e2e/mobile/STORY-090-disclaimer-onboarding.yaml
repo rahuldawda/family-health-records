@@ -110,13 +110,7 @@ tags:
 - assertNotVisible:
     id: disclaimer-title
 # About and disclaimer: Settings, then the row; the same text, the date it was agreed, the version, the licences
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: settings-about
@@ -161,9 +155,7 @@ tags:
     id: aboutapp-back
 - assertNotVisible:
     id: aboutapp-screen
-# Back from About is Settings; in the Standard look "Sign out" is on Home. Sign out at the end (the offline case is in STORY-090-disclaimer-offline.yaml)
-- tapOn:
-    id: settings-back
+# Back from About is Settings, where "Sign out" is the last row (STORY-120 AC2). Sign out at the end (the offline case is in STORY-090-disclaimer-offline.yaml)
 - scrollUntilVisible:
     element:
       id: signout-button

@@ -1,0 +1,138 @@
+# STORY-110 AC15 in Calm on Android: an owner who has not agreed transfers ownership from the "agree again" screen, reaches nothing else, is told who the owner is now, and deletes.
+# Harness: `seed-agree-again-owner` (e2e/support/seed-s110.ts); -e WHO -e NEW_OWNER.
+# Every step below the title uses scrollUntilVisible, for 320x640, 200% font and Calm. UNRUN when written (no emulator in a cloud session); CI is the test.
+appId: dev.fhr.app
+name: STORY-110 owner transfers and deletes without agreeing (Calm)
+tags:
+  - slice10
+  - pr
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=${WHO}"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: consent-again-title
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: consent-again-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-again-delete
+# the delete screen explains first; the refusal that offers the way on comes after the confirmation (STORY-088 AC10)
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-start
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-confirm
+- scrollUntilVisible:
+    element:
+      id: delete-confirm-last
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: delete-confirm-last
+      enabled: true
+    timeout: 15000
+- tapOn:
+    id: delete-confirm-last
+- scrollUntilVisible:
+    element:
+      id: delete-transfer
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-transfer
+- extendedWaitUntil:
+    visible:
+      id: transfer-cta
+    timeout: 30000
+- assertNotVisible:
+    id: calm-tab-home
+- assertNotVisible:
+    id: tab-home
+- scrollUntilVisible:
+    element:
+      id: transfer-option-.*
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: transfer-option-.*
+- scrollUntilVisible:
+    element:
+      id: transfer-cta
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: transfer-cta
+- scrollUntilVisible:
+    element:
+      id: transfer-confirm-yes
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: transfer-confirm-yes
+- scrollUntilVisible:
+    element:
+      id: consent-again-can-delete
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: consent-again-can-delete
+    text: ".*${NEW_OWNER} is now the owner\\. You can delete your account now\\..*"
+- scrollUntilVisible:
+    element:
+      id: consent-again-delete
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: consent-again-delete
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-start
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-confirm
+- scrollUntilVisible:
+    element:
+      id: delete-confirm-last
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: delete-confirm-last
+      enabled: true
+    timeout: 15000
+- tapOn:
+    id: delete-confirm-last
+- scrollUntilVisible:
+    element:
+      id: delete-done-ok
+    direction: DOWN
+    timeout: 60000

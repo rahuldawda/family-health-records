@@ -18,13 +18,7 @@ tags:
 - assertVisible:
     id: home-title
 # turn app lock on in settings
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - tapOn:
     id: lock-toggle
 - assertVisible:
@@ -54,13 +48,7 @@ tags:
 - assertNotVisible:
     id: lock-screen
 # AC7: turning the lock off asks for authentication first; cancelling leaves it on
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - tapOn:
     id: lock-toggle
 - pressKey: back

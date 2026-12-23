@@ -60,3 +60,29 @@ describe('STORY-108 UP-7 on Android', () => {
     expect(by(h, 'upload-save-failed')).toBeUndefined();
   });
 });
+
+describe('STORY-108 AC14 UP-9 "Check them" on Android', () => {
+  const offered = (values: Record<string, unknown> = {}, look?: 'standard' | 'calm') => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" look={look} onDone={noop} onCheck={noop} />);
+  it.each(['standard', 'calm'] as const)('STORY-108 AC14 %s: values wait and the person may check them: an outlined "Check them" before "Done", which stays the main button', (look) => {
+    for (const values of [{}, { dated: false }, { undrawable: true }]) {
+      const h = offered(values, look);
+      const button = by(h, 'upload-check-values')!;
+      expect(button.text).toBe('Check them');
+      expect(button.props.style.backgroundColor).toBe('transparent');
+      expect(button.props.style.borderColor).not.toBe('transparent');
+      expect(by(h, 'upload-done')!.props.style.backgroundColor).not.toBe('transparent');
+      expect(button.at).toBeLessThan(by(h, 'upload-done')!.at);
+    }
+  });
+  it('STORY-108 AC14 a person who may not check gets no button, and the waiting line stays', () => {
+    const h = saved();
+    expect(by(h, 'upload-check-values')).toBeUndefined();
+    expect(by(h, 'upload-values-waiting')).toBeDefined();
+  });
+  it.each([{ toCheck: 0 }, { state: 'none', count: 0, toCheck: 0 }, { state: 'unreadable', count: 0, toCheck: 0 }, { state: 'not_saved', count: 0, toCheck: 0 }, { state: 'not_read', count: 0, toCheck: 0 }])(
+    'STORY-108 AC14 nothing waits (%o): no button, also for a person who may check', (values) => {
+      const h = offered(values);
+      expect(by(h, 'upload-done')).toBeDefined();
+      expect(by(h, 'upload-check-values')).toBeUndefined();
+    });
+});

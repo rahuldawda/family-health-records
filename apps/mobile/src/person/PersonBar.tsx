@@ -6,6 +6,7 @@ import { size, space } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
 import { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } from './PersonSheet.tsx';
 import { usePersonChoice } from './usePersonChoice.ts';
+import { usePersonButtonHeight } from './button-height.ts';
 
 export type PersonTab = 'home' | 'reports' | 'trends';
 
@@ -19,6 +20,7 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
   const st = usePersonChoice(choice);
   const [open, setOpen] = useState(false);
   const { width, fontScale } = useWindowDimensions();
+  const roomHeight = usePersonButtonHeight(calm);
   // The label runs to two lines beside Settings on a phone's Calm bar, and on any phone at large text: the room takes two lines there.
   const roomText = (calm && width < 600) || width / fontScale < 220 ? `${NBSP}\n${NBSP}` : NBSP;
   const ref = useRef<ComponentRef<typeof Pressable>>(null);
@@ -54,7 +56,7 @@ export function PersonBar({ choice, tab, online = true, calm = false, everyone =
     </>
   ) : (
     // The button's room (STORY-058), with nothing to see or hear.
-    <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: size.targetMain, justifyContent: 'center', paddingVertical: space[2], borderWidth: 1, borderColor: 'transparent' }}>
+    <View testID="whose-space" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ minHeight: roomHeight, justifyContent: 'center', paddingVertical: space[2], borderWidth: 1, borderColor: 'transparent' }}>
       <Text style={{ fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26 }}>{roomText}</Text>
     </View>
   );

@@ -6,6 +6,7 @@ import { PageTitle } from '../Heading.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { chartApi, documentApi } from '../chart-api.ts';
+import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
@@ -28,6 +29,8 @@ export interface TrendsPageProps {
   /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
   notices?: ReactNode;
   onSee?: (p: PointInfo) => void;
+  /** The report reads for "See on report" (S5-B10); `family` serves when this is left out. */
+  reportApi?: FamilyApi;
 }
 
 type Nav = { k: 'tab' } | { k: 'all' } | { k: 'trend'; plan: TrendPlan };
@@ -82,6 +85,10 @@ export function TrendsPage(p: TrendsPageProps) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const back = () => { if (stack.current.length > 1 || fromHome) history.back(); else setNav({ k: 'tab' }); };
   const [query, setQuery] = useState('');
+  // "See on report" (S5-B10): the page view lies over the chart; a host that brings its own way (`onSee`) keeps it.
+  const reportApi = p.reportApi ?? p.family;
+  const [seeing, setSeeing] = useState<PointInfo | null>(null);
+  const onSee = p.onSee ?? (reportApi ? setSeeing : undefined);
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
   const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
 
@@ -121,13 +128,14 @@ export function TrendsPage(p: TrendsPageProps) {
     return wrap(<><PageTitle testId="trends-title">{t('trends.title')}</PageTitle><PersonLoadState choice={p.choice} online={p.online} /></>);
   }
   if (nav.k === 'trend' && data) {
-    return wrap(
+    return wrap(<>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} wide={wide} onBack={back} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={p.onSee}
+        online={p.online} wide={wide} onBack={back} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }} onSee={onSee}
         onOpenOwn={(code) => { stack.current[stack.current.length - 1] = { k: 'trend', plan: { kind: 'test', code } }; history.replaceState({ fhrTrends: stack.current.length - 1 }, ''); setNav({ k: 'trend', plan: { kind: 'test', code } }); }}
-      />,
-    );
+      />
+      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} look={calm ? 'calm' : 'standard'} onClose={() => setSeeing(null)} /> : null}
+    </>);
   }
   const list = (() => {
     if (status === 'loading' || countsPending) return <p role="status" data-testid="trends-loading">{t('trends.loading')}</p>;

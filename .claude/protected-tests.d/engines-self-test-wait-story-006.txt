@@ -1,0 +1,4 @@
+# engines self-test wait STORY-006
+scripts/ci/engines-report-finished.mjs
+scripts/ci/engines-wait.sh
+scripts/ci/engines-wait.test.mjs

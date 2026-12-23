@@ -36,9 +36,10 @@ export function isDenied(r: { status: number; code: string }): boolean {
   return r.status === 403 || r.status === 404 || r.code === 'forbidden' || r.code === 'not_found';
 }
 
-/** Why an undo failed, in the words the screen shows: too late, not allowed, or already undone. Anything else is null (the generic "Nothing was saved. Try again."). */
-export function undoFailureReason(r: { status: number; code: string }): 'expired' | 'not_allowed' | 'already' | null {
+/** Why an undo failed, in the words the screen shows: too late, not allowed, already undone, or this app's text is not the current one (`old_text`). Anything else is null (the generic "Nothing was saved. Try again."). */
+export function undoFailureReason(r: { status: number; code: string }): 'expired' | 'not_allowed' | 'already' | 'old_text' | null {
   if (r.code === 'undo_expired') return 'expired';
+  if (r.code === 'consent_outdated') return 'old_text';
   if (r.code === 'not_withdrawn') return 'already';
   return isDenied(r) ? 'not_allowed' : null;
 }

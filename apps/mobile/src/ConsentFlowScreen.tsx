@@ -1,18 +1,17 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
-import { roleKeys, space, radius, type } from '@fhr/ui';
-import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors } from './kit.tsx';
+import { roleKeys, space, radius } from '@fhr/ui';
+import { EmergencySlot } from './home/EmergencySlot.tsx';
+import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors, useScale } from './kit.tsx';
+import { YourData, type YourDataProps } from './YourData.tsx';
 
 export interface ConsentFlowScreenProps {
   textVersions: ConsentTextVersions;
   memberCount: number;
   busy?: boolean;
   error?: 'offline' | 'failed' | null;
-  /** Agreeing again, signed in (after "Keep my account"): the save is said, not a sign-in. `offline` is then a save with no answer. */
-  again?: boolean;
-  online?: boolean;
   /** One line before step 1 (after "Keep my account": why the screens come again). */
   note?: string;
   onClosed: () => void;
@@ -20,6 +19,21 @@ export interface ConsentFlowScreenProps {
   onOpenPolicy: () => void;
   /** Filled in with what system Back does on this screen: CN-2 to CN-4 go one step back, CN-1 is "Not now". */
   backRef?: { current: (() => void) | null };
+  /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. The title says "We changed" unless the person withdrew before; the family sentence shows only while the family can see (AC17). */
+  again?: { familyCanSee: boolean; withdrewBefore: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; onEmergency: () => void; /** Shown in place of the screens (download or delete, AC12); the step is kept. */ aside?: ReactNode } & Omit<YourDataProps, 'online' | 'busy'>;
+}
+
+/** The words beside the tick of CN-2, in the text size of the look. */
+function TickText({ children }: { children: ReactNode }) {
+  const c = useColors();
+  const sc = useScale();
+  return <Text style={{ flex: 1, ...sc.body, color: c.onSurface }}>{children}</Text>;
+}
+
+/** The title of a step takes TalkBack focus as the step appears; not on a return to a row, which has it. Decided once: the wish for the row is forgotten as soon as it has the focus. */
+function StepTitle({ returning, testID, children }: { returning: boolean; testID?: string; children: ReactNode }) {
+  const [focus] = useState(!returning);
+  return <Title testID={testID} focus={focus}>{children}</Title>;
 }
 
 /** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
@@ -33,24 +47,39 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   const step = raw === 'done' ? 'please_read' : raw;
   useEffect(() => { if (flow.step() === 'closed') p.onClosed(); });
   const { backRef } = p;
+  const member = p.again !== undefined;
+  // For a member who agrees again, system Back on CN-1 leaves the app and does not sign out (design contract STORY-110, 1).
   useEffect(() => {
     if (!backRef) return;
-    backRef.current = () => { if (flow.step() === 'what_we_keep') flow.notNow(); else flow.back(); bump(); };
+    backRef.current = member && raw === 'what_we_keep' ? null : () => { if (flow.step() === 'what_we_keep') flow.notNow(); else flow.back(); bump(); };
     return () => { backRef.current = null; };
-  }, [backRef, flow]);
+  }, [backRef, flow, member, raw]);
   if (step === 'closed') return null;
+  if (p.again?.aside) return <>{p.again.aside}</>;
   const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
   const ticked = flow.understood();
+  const again = p.again;
+  const changed = again !== undefined && !again.withdrewBefore && step === 'what_we_keep';
+  const returning = !!again?.focusRow;
+  const notNow = (kind: 'text' | 'outlined') => again ? (
+    <>
+      <Button kind={kind} testID="consent-not-now" disabled={again.saving} onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />
+      <Body testID="consent-again-not-now-line" muted>{t('consent.again.notNowPhone')}</Body>
+      {step === 'what_we_keep' ? null : <Button kind="text" testID="consent-back" onPress={() => act(() => { flow.back(); })} label={t('common.back')} />}
+      <EmergencySlot onOpen={again.onEmergency} testId="consent-again-emergency" />
+      <YourData {...again} busy={again.saving} onDownload={() => { act(() => flow.setUnderstood(false)); again.onDownload(); }} onDelete={() => { act(() => flow.setUnderstood(false)); again.onDelete(); }} />
+    </>
+  ) : null;
 
-  return (
-    <Screen
-      header={step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
-      footer={<>
+  const actions = (
+    <>
       {step === 'what_we_keep' ? (
         <>
+          {again ? <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} /> : null}
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
-          <Button kind="text" testID="consent-not-now" onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />
-          <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />
+          {again ? null : <Button kind="text" testID="consent-not-now" onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />}
+          {again ? null : <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />}
+          {notNow('text')}
         </>
       ) : null}
       {step === 'family_visibility' ? (
@@ -61,39 +90,62 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
           >
             <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <Text importantForAccessibility="no" style={{ color: c.onPrimary, fontSize: 22, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}</View>
-            <Text style={{ flex: 1, fontSize: type.body.size, lineHeight: type.body.lineHeight, color: c.onSurface }}>{t('consent.family.understood')}</Text>
+            <TickText>{t('consent.family.understood')}</TickText>
           </Pressable>
           <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
           {ticked ? null : <Body testID="consent-reason" muted live>{t('consent.family.reason')}</Body>}
-          <Button kind="outlined" testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />
+          {again ? notNow('outlined') : <Button kind="outlined" testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />}
         </>
       ) : null}
-      {step === 'where_data_lives' ? (
+      {step === 'where_data_lives' && !again ? (
         <>
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
         </>
       ) : null}
-      {step === 'please_read' ? (
+      {step === 'where_data_lives' && again ? (
         <>
-          {p.error === 'offline' && !p.again ? <Banner error>{t('signin.status.offline')}</Banner> : null}
-          {p.error === 'failed' && !p.again ? <Banner error>{t('signin.status.failed')}</Banner> : null}
-          {p.error === 'offline' && p.again ? <Banner testID="consent-save-unsure">{t('consent.saveUnsure')}</Banner> : null}
-          {p.error === 'failed' && p.again ? <Banner testID="consent-save-failed" error>{t('disclaimer.saveFailed')}</Banner> : null}
-          {p.again && p.online === false ? <Body muted live>{t('family.needsConnection')}</Body> : null}
-          <Button
-            kind="primary" testID="consent-acknowledge" disabled={(p.busy ?? false) || (p.again === true && p.online === false)} label={!p.busy ? t('consent.read.cta') : p.again ? t('disclaimer.saving') : t('signin.status.loading')}
-            onPress={() => { flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}
-          />
-          {p.again ? null : <Body muted>{t('consent.read.next')}</Body>}
+          {again.error === 'failed' ? <Banner error testID="consent-again-error">{t('disclaimer.saveFailed')}</Banner> : null}
+          {again.error === 'unsure' ? <Banner testID="consent-save-unsure">{t('consent.saveUnsure')}</Banner> : null}
+          {again.online ? null : <Body muted>{t('family.needsConnection')}</Body>}
+          <Button kind="primary" testID="consent-next" disabled={again.saving || !again.online} onPress={() => again.onAgree()} label={again.saving ? t('disclaimer.saving') : t('common.continue')} />
+          {notNow('text')}
         </>
       ) : null}
-    </>}>
+      {step === 'please_read' ? (
+        <>
+          {p.error === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
+          {p.error === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
+          <Button
+            kind="primary" testID="consent-acknowledge" disabled={p.busy ?? false} label={p.busy ? t('signin.status.loading') : t('consent.read.cta')}
+            onPress={() => { flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}
+          />
+          <Body muted>{t('consent.read.next')}</Body>
+        </>
+      ) : null}
+    </>
+  );
+
+  // A new Screen for each step, so that each one starts at its top.
+  return (
+    <Screen
+      key={step}
+      toEnd={returning}
+      header={!again && step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
+      footer={again ? undefined : actions}>
       {p.note && step === 'what_we_keep' ? <Banner testID="consent-note">{p.note}</Banner> : null}
-      <Body testID="consent-step" muted>{t('consent.step', { n })}</Body>
-      {step === 'what_we_keep' ? <Title>{t('consent.what.title')}</Title> : null}
-      {step === 'family_visibility' ? <Title>{t('consent.family.title')}</Title> : null}
-      {step === 'where_data_lives' ? <Title>{t('consent.where.title')}</Title> : null}
-      {step === 'please_read' ? <Title>{t('consent.read.title')}</Title> : null}
+      <Body testID="consent-step" muted>{again ? t('consent.again.step', { n }) : t('consent.step', { n })}</Body>
+      {changed ? (
+        <>
+          <StepTitle returning={returning} testID="consent-again-title">{t('consent.again.title')}</StepTitle>
+          {again?.familyCanSee ? <Body testID="consent-again-family">{t('consent.again.family')}</Body> : null}
+          <Body testID="consent-again-why">{t('consent.again.why')}</Body>
+          <Heading>{t('consent.what.title')}</Heading>
+        </>
+      ) : null}
+      {step === 'what_we_keep' && !changed ? <StepTitle returning={returning}>{t('consent.what.title')}</StepTitle> : null}
+      {step === 'family_visibility' ? <StepTitle returning={returning}>{t('consent.family.title')}</StepTitle> : null}
+      {step === 'where_data_lives' ? <StepTitle returning={returning}>{t('consent.where.title')}</StepTitle> : null}
+      {step === 'please_read' ? <StepTitle returning={returning}>{t('consent.read.title')}</StepTitle> : null}
       <View testID="consent-body" accessible={step !== 'where_data_lives'}>
         {step === 'what_we_keep' ? (
           <>
@@ -129,7 +181,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           </>
         ) : null}
       </View>
-
+      {again ? actions : null}
     </Screen>
   );
 }
