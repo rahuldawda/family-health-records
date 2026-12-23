@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
-import { T, checkReady, openList, seedReviewWorld } from './support/review.ts';
+import { T, checkReady, openList, queueOrder, seedReviewWorld } from './support/review.ts';
 
 const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
 /** How much of the element's height is inside the window, 0 to 100. */
@@ -20,7 +20,7 @@ async function pictureAtTop(page: Page, percent: number, where: string): Promise
   await atTop(page, 'review-check-title', where);
   const picture = await shown(page, 'review-crop');
   const yes = await shown(page, 'review-yes');
-  console.log(`[top] ${where}: picture ${picture}% in the window, "Yes" ${yes}%`);
+  console.log(`[top] ${where}: scrollY ${await page.evaluate(() => scrollY)}, picture ${picture}% in the window, "Yes" ${yes}%`);
   if (percent === 100) expect(picture, `some of the picture ${where}`).toBeGreaterThan(0);
 }
 
@@ -90,3 +90,31 @@ for (const calm of [false, true]) {
     }
   });
 }
+
+// The side-by-side page (1280 wide): the row is scrolled into view inside the picture's own box; the window stays at the top.
+test('STORY-014 AC-1 Standard 1280x800: Start and each answer open the screen at its top, with the row in the window', async ({ page }) => {
+  requireEnv();
+  await seedReviewWorld(db());
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // the scroll to the row is instant, so there is nothing to wait out
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signInAs(page, 'owner');
+  await openList(page);
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await T(page, 'review-start').click();
+  const values = queueOrder().length; // every value of the newest report: rows high and low on the page
+  for (let i = 0; i < values; i++) {
+    const when = i === 0 ? 'after Start' : `after answer ${i}`;
+    if (await T(page, 'unreadable-title').count()) break;
+    await checkReady(page);
+    await expect(T(page, 'page-highlight')).toBeVisible();
+    await T(page, 'review-crop').locator('img').evaluate((e) => (e as HTMLImageElement).decode());
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    console.log(`[top] 1280x800 ${when}: scrollY ${await page.evaluate(() => scrollY)}, row ${await shown(page, 'page-highlight')}% in the window, "Yes" ${await shown(page, 'review-yes')}%`);
+    await atTop(page, 'review-check-title', `1280 ${when}`);
+    expect(await shown(page, 'page-highlight'), `the row in the window ${when}`).toBe(100);
+    if (i === values - 1) break;
+    const before = await T(page, 'review-check-progress').textContent();
+    await T(page, 'review-yes').click();
+    await expect(T(page, 'review-check-progress')).not.toHaveText(before!);
+  }
+});
