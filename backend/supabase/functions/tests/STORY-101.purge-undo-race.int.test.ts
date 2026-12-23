@@ -74,7 +74,7 @@ async function race(first: 'purge' | 'undo'): Promise<Outcome> {
     await holder.query('begin');
     await holder.query(`select id from public.profiles where id = $1 for update`, [person]);
     const purge = () => purger.query(`select public.purge_profile($1, $2::timestamptz) as r`, [person, PURGE_NOW]).then((r) => r.rows[0].r as boolean);
-    const undo = () => undoer.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, $3::timestamptz)`, [ids.owner, person, UNDO_NOW]).then(() => true, () => false);
+    const undo = () => undoer.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, 'managed-985a8bdb', $3::timestamptz)`, [ids.owner, person, UNDO_NOW]).then(() => true, () => false);
     let pP: Promise<boolean>; let pU: Promise<boolean>;
     if (first === 'purge') {
       pP = purge(); await until(() => isWaiting(purgerPid), 'the purge to wait for the row');
@@ -113,7 +113,7 @@ describe('STORY-101 AC12 and L-62-2 the undo and the purge meet at the 7-day bou
 
   it('STORY-101 AC11 an undo that arrives after the boundary is refused and the purge goes ahead (no race: the clock decides)', async () => {
     const person = await newPerson();
-    const r = await admin.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, $3::timestamptz)`, [ids.owner, person, PURGE_NOW]).then(() => 'ok', (e: Error) => e.message);
+    const r = await admin.query(`select public.undo_managed_consent_withdrawal($1, $2, 'oral', true, 'managed-985a8bdb', $3::timestamptz)`, [ids.owner, person, PURGE_NOW]).then(() => 'ok', (e: Error) => e.message);
     expect(r).toBe('undo_expired');
     expect((await admin.query(`select public.purge_profile($1, $2::timestamptz) as r`, [person, PURGE_NOW])).rows[0].r).toBe(true);
   }, 30_000);

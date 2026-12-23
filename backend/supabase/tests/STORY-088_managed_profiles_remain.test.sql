@@ -50,7 +50,7 @@ select is(pg_temp.as_call('a7', $$select public.my_deletion_status()->>'state'$$
 select is((pg_temp.svc($$select public.withdraw_managed_consent(pg_temp.id('a7'), pg_temp.id('d1'), now())$$)) like 'err:%', false, 'STORY-101 one person is withdrawn (7-day undo starts)');
 select is(pg_temp.detail_of('a7', $$select public.request_account_deletion('app')$$), '1', 'STORY-088 AC10 one person left: still refused, and the count follows');
 select is(pg_temp.as_call('a7', $$select public.request_account_deletion('app')$$), 'err:P0001:managed_profiles_remain', 'STORY-088 AC10 still managed_profiles_remain');
-select is((pg_temp.svc($$select public.undo_managed_consent_withdrawal(pg_temp.id('a7'), pg_temp.id('d1'), 'oral', true, now())$$)) like 'err:%', false, 'STORY-101 the withdrawal of the first person is undone');
+select is((pg_temp.svc($$select public.undo_managed_consent_withdrawal(pg_temp.id('a7'), pg_temp.id('d1'), 'oral', true, 'managed-985a8bdb', now())$$)) like 'err:%', false, 'STORY-101 the withdrawal of the first person is undone');
 select is(pg_temp.detail_of('a7', $$select public.request_account_deletion('app')$$), '2', 'STORY-088 AC10 an undone withdrawal blocks again: two people');
 
 -- ---------- owner_must_transfer comes first when someone else has an account (the hand-over happened)
