@@ -2,9 +2,7 @@
 // Credentials come from the environment of the child process, never from a command line. Only node: built-ins.
 // Errors are rethrown without the CLI's stderr, which could carry a request URL or key id.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 export interface S3Config {
   endpoint: string;
@@ -68,15 +66,3 @@ export function listAllVersions(c: S3Config): S3Object[] {
 }
 
 export const totalBytes = (objects: S3Object[]): number => objects.reduce((n, o) => n + o.size, 0);
-
-/** First `bytes` bytes of one object, through a private temp folder that is removed afterwards. */
-export function readHead(c: S3Config, key: string, bytes: number): Uint8Array {
-  const dir = mkdtempSync(join(tmpdir(), 'fhr-head-'));
-  try {
-    const file = join(dir, 'head');
-    aws(c, ['s3api', 'get-object', '--bucket', c.bucket, '--key', key, '--range', `bytes=0-${bytes - 1}`, file]);
-    return new Uint8Array(readFileSync(file));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}

@@ -3,15 +3,20 @@
 #
 # Takes a fresh dump through the same pipeline as the nightly backup, encrypts it to a THROWAWAY key generated here
 # (never BACKUP_AGE_RECIPIENTS, and no key that can decrypt stored dumps exists in CI), decrypts it, restores it
-# into RESTORE_TARGET_URL (a throwaway local Postgres) and checks two things by exit code:
-#   1. no table in schema public is empty (and at least one exists);
+# into RESTORE_TARGET_URL (a throwaway local Postgres) and checks two things:
+#   1. schema public has the same tables, with the same row count each, as the source the dump was taken from (an empty
+#      table is fine; no table at all is not);
 #   2. the newest applied migration equals the newest migration file in main.
-# stdout is exactly PASS or FAIL; stderr is silenced. Nothing else is ever printed: Actions logs are public.
+# The source can change while the job runs. So one source session opens a REPEATABLE READ transaction, counts in it,
+# exports its snapshot and stays open while pg_dump reads that same snapshot: the counts and the dump see the same rows.
+# stdout is PASS, or FAIL, followed after FAIL by one "table: <name>" line for each table that differs. No counts and no
+# data are ever printed; stderr is silenced: Actions logs are public.
 #
 # pg_restore's own exit status is not used: restoring a Supabase dump into a plain Postgres always reports ignorable
 # errors (extensions and event triggers that Supabase owns). The two checks above are the proof.
 set -u
 exec 2>/dev/null
+trap '' PIPE # a source session that has died is a FAIL, not a silent exit
 umask 077
 
 AGE_HEADER='age-encryption.org/v1'
@@ -36,11 +41,41 @@ age-keygen -o "$key" > /dev/null || fail
 pub="$(age-keygen -y "$key")" || fail
 [ -n "$pub" ] || fail
 
-# Dump, encrypt to the throwaway key.
-pg_dump --format=custom "$SUPABASE_DB_POOLER_URL" | age -r "$pub" > "$dump"
+# One line "<table> <rows>" per table in schema public. query_to_xml runs in the caller's transaction, so in the source
+# session it counts in the exported snapshot.
+counts_sql="/* fhr:table-counts */
+select c.relname || ' ' || (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
+ order by c.relname;"
+
+# The source session. row_security = off makes a role that would see only some rows fail instead of counting them.
+coproc SOURCE { psql "$SUPABASE_DB_POOLER_URL" -X -q -t -A -v ON_ERROR_STOP=1; }
+source_out="${SOURCE[0]}"
+source_in="${SOURCE[1]}"
+printf '%s\n' \
+  'set statement_timeout = 0;' \
+  'set idle_in_transaction_session_timeout = 0;' \
+  'begin isolation level repeatable read read only;' \
+  'set local row_security = off;' \
+  "$counts_sql" \
+  "select 'snapshot:' || pg_export_snapshot();" >&"$source_in" || fail
+snapshot=''
+: > "$work/source.counts"
+while IFS= read -r -t 300 line <&"$source_out"; do
+  case "$line" in
+    snapshot:*) snapshot="${line#snapshot:}"; break ;;
+    ?*) printf '%s\n' "$line" >> "$work/source.counts" ;;
+  esac
+done
+[[ "$snapshot" =~ ^[0-9A-Fa-f-]+$ ]] || fail
+
+# Dump that snapshot, encrypt to the throwaway key.
+pg_dump --format=custom --snapshot="$snapshot" "$SUPABASE_DB_POOLER_URL" | age -r "$pub" > "$dump"
 st=("${PIPESTATUS[@]}")
 [ "${st[0]}" -eq 0 ] && [ "${st[1]}" -eq 0 ] || fail
 [ "$(head -c "${#AGE_HEADER}" "$dump")" = "$AGE_HEADER" ] || fail
+printf 'commit;\n\\q\n' >&"$source_in"
 
 sql() { psql "$target" -X -q -t -A -v ON_ERROR_STOP=1 -c "$1"; }
 
@@ -55,13 +90,15 @@ age -d -i "$key" "$dump" | pg_restore --no-owner --no-privileges --dbname "$targ
 st=("${PIPESTATUS[@]}")
 [ "${st[0]}" -eq 0 ] || fail
 
-empty="$(sql "/* fhr:empty-tables */
-select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
- where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
-   and (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from (select 1 from %I.%I limit 1) t', n.nspname, c.relname), false, true, '')))[1]::text::int = 0
-union all
-select 'no_tables' where not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p'))")" || fail
-[ -z "$empty" ] || fail
+sql "$counts_sql" > "$work/restored.counts" || fail
+[ -s "$work/source.counts" ] || fail
+# A line found in only one of the two lists is a table that is missing, extra or has another row count. Only its name is printed.
+differing="$(sort "$work/source.counts" "$work/restored.counts" | uniq -u | sed 's/ [0-9]*$//' | sort -u)"
+if [ -n "$differing" ]; then
+  printf 'FAIL\n'
+  printf '%s\n' "$differing" | sed -n 's/^\([A-Za-z0-9_]\{1,63\}\)$/table: \1/p'
+  exit 1
+fi
 
 applied="$(sql "/* fhr:migration-version */ select max(version) from supabase_migrations.schema_migrations")" || fail
 [ "$applied" = "$expected" ] || fail
