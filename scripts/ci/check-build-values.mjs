@@ -37,12 +37,22 @@ export function madeUpValues(target, env) {
   return Object.entries(REQUIRED[target]).filter(([name]) => MADE_UP.some(([end, made]) => name.endsWith(end) && made.test(env[name]?.trim() ?? ''))).map(([name, from]) => `${name} (repository ${from})`);
 }
 
+/** The contact address variables that are not `something@domain.tld` with exactly one "@", so that nobody could be reached (a typo). */
+export function unusableAddresses(target, env) {
+  return Object.entries(REQUIRED[target]).filter(([name]) => name.endsWith('_CONTACT_EMAIL') && !/^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(env[name]?.trim() ?? '')).map(([name, from]) => `${name} (repository ${from})`);
+}
+
 if (import.meta.main) {
   const target = process.argv[2];
   if (!Object.hasOwn(REQUIRED, target ?? '')) { console.error('usage: check-build-values.mjs web|mobile'); process.exit(2); }
   const missing = missingValues(target, process.env);
   if (missing.length) {
     console.error(`::error title=Build value missing::nothing was built. Set in GitHub, Settings, Secrets and variables, Actions (docs/PROD_SETUP.md step 8): ${missing.join(', ')}`);
+    process.exit(1);
+  }
+  const unusable = unusableAddresses(target, process.env);
+  if (unusable.length) {
+    console.error(`::error title=Unusable build value::nothing was built. These are not an email address (docs/PROD_SETUP.md step 8): ${unusable.join(', ')}`);
     process.exit(1);
   }
   const madeUp = madeUpValues(target, process.env);
