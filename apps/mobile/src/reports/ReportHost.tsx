@@ -25,7 +25,8 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   }, [p.online, st.status, load, p.documentId]);
   // one visit to this report holds its file and pages, so later pages ask for nothing new; leaving, a lock or a sign-out unmounts this and drops them
   const { token } = p;
-  const pictures = useMemo(() => createPictures(reviewApi, token), [token]);
+  const [visit, setVisit] = useState(0); // a new one after the pictures were dropped for want of a session
+  const pictures = useMemo(() => { void visit; return createPictures(reviewApi, token); }, [token, visit]);
   useEffect(() => () => { void pictures.dispose(); }, [pictures]);
   const [page, setPage] = useState<{ pageNo: number; valueId: string | null } | null>(null);
   const opener = useRef<unknown>(null);
@@ -43,7 +44,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
         onPage={(n, node) => open(n, null, node)}
         values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} onSee={(v, node) => open(v.pageNo ?? 1, v.id, node)} />}
       />
-      {page ? <SeeOnReport documentId={p.documentId} pageNo={page.pageNo} valueId={page.valueId} api={p.api} token={p.token} pictures={pictures} online={p.online} onClose={close} /> : null}
+      {page ? <SeeOnReport documentId={p.documentId} pageNo={page.pageNo} valueId={page.valueId} api={p.api} token={p.token} pictures={pictures} renew={() => setVisit((v) => v + 1)} online={p.online} onClose={close} /> : null}
     </>
   );
 }

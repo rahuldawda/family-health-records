@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ZOOM_STEPS } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
-import { BackButton, Body, Button, Screen, Title, useScale } from '../kit.tsx';
+import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { Pill } from './Pill.tsx';
 
@@ -34,6 +34,8 @@ const ROW_AT = 120;
 export function ReportPage(p: ReportPageProps) {
   const { t } = useTranslation();
   const sc = useScale();
+  const c = useColors();
+  const pressed = useRef(false); // once the person presses a page control the screen stays where they have it, as on the web
   const down = useRef<ScrollViewInstance>(null);
   const across = useRef<ScrollViewInstance>(null);
   const top = useRef(0);
@@ -55,9 +57,9 @@ export function ReportPage(p: ReportPageProps) {
   const atFirst = p.pageNo <= 1;
   const atLast = total !== null && p.pageNo >= total;
   const group = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: space[3], marginBottom: space[2] };
-  // the framed row is brought into view when the picture has its height, and again after a change of size: at once, never animated
+  // the framed row is brought into view while the page first shows (again when the picture reports its real height), never after a press: at once, never animated
   const showRow = (height: number) => {
-    if (!box) return;
+    if (!box || pressed.current) return;
     down.current?.scrollTo({ y: Math.max(0, top.current + box.y * height - ROW_AT), animated: false });
     across.current?.scrollTo({ x: Math.max(0, box.x * width * scale - space[4]), animated: false });
   };
@@ -68,14 +70,15 @@ export function ReportPage(p: ReportPageProps) {
       {onRowPage && box ? <Pill icon={'\u25CE'} testID="report-page-row">{t('reports.page.row', { test: p.row!.name })}</Pill> : null}
       {onRowPage && !box ? <Body testID="report-page-nobox">{t('reports.page.nobox')}</Body> : null}
       <View style={group}>
-        <Button kind="outlined" testID="report-page-bigger" label={t('review.crop.bigger')} disabled={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => p.onZoom(1)} />
-        <Button kind="outlined" testID="report-page-smaller" label={t('review.crop.smaller')} disabled={p.zoom <= 0} onPress={() => p.onZoom(-1)} />
-        <Body testID="report-page-size" live>{t('reports.page.size', { percent: Math.round(scale * 100) })}</Body>
+        <Button kind="outlined" testID="report-page-bigger" label={t('review.crop.bigger')} disabled={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => { pressed.current = true; p.onZoom(1); }} />
+        <Button kind="outlined" testID="report-page-smaller" label={t('review.crop.smaller')} disabled={p.zoom <= 0} onPress={() => { pressed.current = true; p.onZoom(-1); }} />
+        {/* the buttons' own margins, so the words sit on the buttons' middle line */}
+        <Text testID="report-page-size" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, marginTop: space[4], marginBottom: 0 }]}>{t('reports.page.size', { percent: Math.round(scale * 100) })}</Text>
       </View>
       {total !== null && total > 1 ? (
         <View style={group}>
-          <Button kind="outlined" testID="report-page-prev" label={t('review.page.prev')} disabled={atFirst} onPress={() => p.onPage(p.pageNo - 1)} />
-          <Button kind="outlined" testID="report-page-next" label={t('review.page.next')} disabled={atLast} onPress={() => p.onPage(p.pageNo + 1)} />
+          <Button kind="outlined" testID="report-page-prev" label={t('review.page.prev')} disabled={atFirst} onPress={() => { pressed.current = true; p.onPage(p.pageNo - 1); }} />
+          <Button kind="outlined" testID="report-page-next" label={t('review.page.next')} disabled={atLast} onPress={() => { pressed.current = true; p.onPage(p.pageNo + 1); }} />
         </View>
       ) : null}
       {p.state.k === 'loading' ? <Body testID="report-page-loading" live>{t('reports.page.loading')}</Body> : null}

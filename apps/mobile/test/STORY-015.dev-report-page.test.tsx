@@ -9,13 +9,24 @@ vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), .
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en-IN' } }) }));
 vi.mock('../src/reports/ReportPage.tsx', () => ({ ReportPage: 'report-page' }));
 vi.mock('../src/review/api.ts', () => ({ reviewApi: { ofReport: async () => ({ ok: true, values: [] }) } }));
-vi.mock('../src/review/pictures.ts', () => ({ PictureError: class extends Error { kind = 'failed'; }, createPictures: () => ({}) }));
+const talk = vi.hoisted(() => ({ focused: [] as number[] }));
+vi.mock('react-native', () => ({ Modal: 'modal', findNodeHandle: () => 7, AccessibilityInfo: { setAccessibilityFocus: (h: number) => { talk.focused.push(h); } } }));
+vi.mock('../src/review/pictures.ts', () => ({
+  PictureError: class extends Error { kind = 'failed'; },
+  // as the real one: nothing is drawn after dispose()
+  createPictures: () => {
+    let gone = false;
+    return { wholePage: async () => { if (gone) throw new Error('dropped'); return { uri: 'file:///private/page.png', privateDir: '/private' }; }, leave: () => {}, dispose: async () => { gone = true; } };
+  },
+}));
 
 const { ReportPageHost } = await import('../src/reports/ReportPageHost.tsx');
+const { SeeOnReport } = await import('../src/reports/SeeOnReport.tsx');
 
 const world = { token: 'x.eyJzdWIiOiJtZSJ9.x' as string | null, asked: [] as number[], dropped: 0 };
 const pictures = {
   wholePage: async (_d: string, n: number) => { world.asked.push(n); return { uri: 'file:///private/page.png', privateDir: '/private' }; },
+  leave: () => {},
   dispose: async () => { world.dropped++; },
 } as unknown as Pictures;
 
@@ -26,7 +37,7 @@ const api = {
   loadFamilyRows: async () => ({ ok: true, memberships: [{ account_id: 'me', group_id: 'g', role: 'owner', own_profile_id: 'mine' }], profiles: [{ id: 'mine', full_name: 'Synthetic Person', date_of_birth: '1980-01-01', account_id: 'me', managed_by: null, approved_at: '2026-01-01' }] }),
 } as unknown as FamilyApi;
 const token = async () => world.token;
-const host = (pageNo: number) => <ReportPageHost documentId="d1" pageNo={pageNo} rowId={null} api={api} token={token} pictures={pictures} online onBack={() => {}} />;
+const host = (pageNo: number) => <ReportPageHost documentId="d1" pageNo={pageNo} rowId={null} api={api} token={token} pictures={pictures} renew={() => {}} online onBack={() => {}} />;
 const page = (tree: (Node | string)[]) => tree[0] as Node;
 const shown = async (root: ReturnType<typeof host>) => (page(await renderSettled(root)).props.state as { k: string }).k;
 
@@ -53,5 +64,27 @@ describe('STORY-015 the Android page view asks for no more than it should', () =
     expect(await shown(root)).toBe('error');
     expect(world.asked).toEqual([1]);
     expect(world.dropped).toBe(1);
+  });
+
+  it('STORY-015 after a missing session, "Try again" shows the page without leaving the report', async () => {
+    const root = <SeeOnReport documentId="d1" pageNo={1} valueId={null} api={api} token={token} online onClose={() => {}} />;
+    const inside = async () => ((await renderSettled(root))[0] as Node).children[0] as Node;
+    const first = await inside();
+    world.token = null;
+    (first.props.onPage as (n: number) => void)(2);
+    const refused = await inside();
+    expect((refused.props.state as { k: string }).k).toBe('error');
+    world.token = 'x.eyJzdWIiOiJtZSJ9.x';
+    (refused.props.onRetry as () => void)();
+    expect(((await inside()).props.state as { k: string }).k).toBe('ready');
+  });
+
+  it('STORY-015 closing the window over a chart puts TalkBack focus back on the pressed "See on report"', async () => {
+    let closed = 0;
+    const root = <SeeOnReport documentId="d1" pageNo={1} valueId={null} api={api} token={token} online onClose={() => { closed++; }} returnTo={{}} />;
+    const inside = ((await renderSettled(root))[0] as Node).children[0] as Node;
+    (inside.props.onBack as () => void)();
+    await new Promise((done) => setTimeout(done, 150));
+    expect([closed, talk.focused]).toEqual([1, [7]]);
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listReportValues, reportScreenData, stepZoom, type FamilyApi, type ListedValue } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
@@ -18,6 +18,8 @@ export interface ReportPageHostProps {
   token: () => Promise<string | null>;
   /** The visit's file and pages; whoever made them disposes them. */
   pictures: Pictures;
+  /** Asks the owner for new `pictures`, after these were dropped for want of a session. */
+  renew: () => void;
   online: boolean;
   onBack: () => void;
 }
@@ -34,6 +36,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
   const [drawn, setDrawn] = useState<{ key: string; state: PageState }>({ key: '', state: { k: 'loading' } });
   // a picture or a failure is of one page and one try; anything else is still loading
   const key = `${pageNo}:${attempt}`;
+  const dropped = useRef(false);
   const { load } = ctl;
   const { documentId, rowId, token: getToken, pictures, online } = p;
   useEffect(() => { void load(documentId); }, [load, documentId, attempt]);
@@ -59,7 +62,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
     let live = true;
     void (async () => {
       // every page asks who is here: after a sign-out or a refused session nothing held is shown (R3.1)
-      if (!(await getToken())) { await pictures.dispose(); throw new PictureError('failed'); }
+      if (!(await getToken())) { dropped.current = true; await pictures.dispose(); throw new PictureError('failed'); }
       if (!live) return;
       const w = await pictures.wholePage(documentId, pageNo);
       if (live) setDrawn({ key, state: { k: 'ready', ...w } });
@@ -68,7 +71,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
       const kind = e instanceof PictureError ? e.kind : 'failed';
       setDrawn({ key, state: { k: kind === 'not_found' ? 'gone' : kind === 'rate_limited' ? 'limit' : kind === 'offline' && !online ? 'offline' : 'error' } });
     });
-    return () => { live = false; };
+    return () => { live = false; pictures.leave(documentId, pageNo); };
   }, [ready, rowRead, pastEnd, documentId, pageNo, key, getToken, pictures]); // eslint-disable-line react-hooks/exhaustive-deps -- going offline later does not ask again
   const data = view ? reportScreenData(view) : null;
   const report = data ? {
@@ -85,7 +88,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
       pageNo={pageNo} pageCount={data?.pages ?? null} report={report}
       row={value && value.pageNo !== null ? { name: value.name, pageNo: value.pageNo, box: value.box } : null}
       state={state} zoom={zoom} onBack={p.onBack}
-      onZoom={(by) => setZoom((z) => stepZoom(z, by))} onPage={setPageNo} onRetry={() => setAttempt((a) => a + 1)}
+      onZoom={(by) => setZoom((z) => stepZoom(z, by))} onPage={setPageNo} onRetry={() => { if (dropped.current) { dropped.current = false; p.renew(); } setAttempt((a) => a + 1); }}
     />
   );
 }

@@ -79,7 +79,8 @@ export function TrendsPage(p: TrendsPageProps) {
   // "See on report" (S5-B10): the page view lies over the chart and its details; a host that brings its own way (`onSee`) keeps it.
   const reportApi = p.reportApi ?? p.family;
   const [seeing, setSeeing] = useState<PointInfo | null>(null);
-  const onSee = p.onSee ?? (reportApi ? setSeeing : undefined);
+  const [returnTo, setReturnTo] = useState<unknown>(null); // the pressed "See on report"
+  const onSee = p.onSee ?? (reportApi ? (point: PointInfo, node?: unknown) => { setReturnTo(() => node); setSeeing(point); } : undefined);
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
   const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
   // system Back goes one step up inside Trends before it leaves the tab
@@ -135,7 +136,7 @@ export function TrendsPage(p: TrendsPageProps) {
         online={p.online} onBack={back} onSee={onSee} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code } }])}
       />
-      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} onClose={() => setSeeing(null)} /> : null}
+      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} onClose={() => setSeeing(null)} returnTo={returnTo} /> : null}
       </>,
     );
   }
