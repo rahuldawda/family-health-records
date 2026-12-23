@@ -18,7 +18,12 @@ vi.mock('../src/review/access.ts', () => ({ useReviewAccess: () => 'owner', mayA
 const { SummarySlot } = await import('../src/home/SummarySlot.tsx');
 const { ReviewCard } = await import('../src/review/ReviewCard.tsx');
 
-const press = (type: string) => { world.target.dispatchEvent(new Event(type)); };
+const press = (type: string, o: Record<string, unknown> = {}) => {
+  const e = new Event(type);
+  for (const [k, v] of Object.entries(o)) Object.defineProperty(e, k, { value: v });
+  world.target.dispatchEvent(e);
+};
+const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const view = (personId: string | null, v: SummaryView) => { world.summary = { personId, view: v, online: true, waiting: { by: null, canConfirm: false }, retry: () => {}, refresh: () => {} }; };
 const summary = async () => { const tree = await renderSettled(<SummarySlot />); return byTestId(tree, 'summary') ? textOf(tree) : null; };
 const choice = { resolve: () => ({ personId: world.who }) } as never;
@@ -59,6 +64,33 @@ describe('STORY-058 nothing on Home moves under a finger (web)', () => {
     press('pointerdown');
     view('A', { kind: 'not_shown', flagged: 2 }); expect(await summary()).toBe('empty');
     press('contextmenu'); expect(await summary()).toBe('not_shown 2');
+  });
+  it.each(['touch', 'pen'])('STORY-058 after a %s lifts, nothing is drawn until the click of that tap has come', async (pointerType) => {
+    view('A', { kind: 'empty' }); await summary();
+    press('pointerdown', { pointerType });
+    view('A', { kind: 'not_shown', flagged: 2 }); await summary();
+    press('pointerup', { pointerType }); await later(22);
+    expect(await summary()).toBe('empty'); // the click lands on what was there
+    press('click'); expect(await summary()).toBe('not_shown 2');
+  });
+  it('STORY-058 a touch that gives no click is drawn after a short wait', async () => {
+    view('A', { kind: 'empty' }); await summary();
+    press('pointerdown', { pointerType: 'touch' });
+    view('A', { kind: 'not_shown', flagged: 2 }); await summary();
+    press('pointerup', { pointerType: 'touch' }); await later(150);
+    expect(await summary()).toBe('not_shown 2');
+  });
+  it('STORY-058 a scroll (pointercancel) ends the wait at once, and an element that loses the focus does not', async () => {
+    view('A', { kind: 'empty' }); await summary();
+    press('pointerdown', { pointerType: 'touch' });
+    view('A', { kind: 'not_shown', flagged: 2 }); await summary();
+    press('blur', { target: {} }); expect(await summary()).toBe('empty');
+    press('pointercancel', { pointerType: 'touch' }); expect(await summary()).toBe('not_shown 2');
+  });
+  it('STORY-058 after a touch, values taken away still do not wait', async () => {
+    view('A', { kind: 'content' } as SummaryView); await summary();
+    press('pointerdown', { pointerType: 'touch' }); press('pointerup', { pointerType: 'touch' });
+    view('A', { kind: 'error' }); expect(await summary()).toBe('error');
   });
   it('STORY-058 the "Values to check" card waits as well, and goes at once when the person may not answer any more', async () => {
     expect(await card()).toBeNull();
