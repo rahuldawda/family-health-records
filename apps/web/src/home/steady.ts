@@ -11,7 +11,7 @@ const onEnd = () => { setTimeout(() => { if (down) { down = false; tell(); } }, 
 // for the life of the page: a press may have begun before Home was drawn
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', onDown, true);
-  for (const e of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(e, onEnd, true);
+  for (const e of ['pointerup', 'pointercancel', 'blur', 'contextmenu']) window.addEventListener(e, onEnd, true);
 }
 const subscribe = (cb: () => void): (() => void) => { subs.add(cb); return () => { subs.delete(cb); }; };
 

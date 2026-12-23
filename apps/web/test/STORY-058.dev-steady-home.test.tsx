@@ -49,6 +49,17 @@ describe('STORY-058 nothing on Home moves under a finger (web)', () => {
     view('B', { kind: 'error' }); expect(await summary()).toBe('error');
     world.summary = null; expect(await summary()).toBeNull();
   });
+  it('STORY-058 values taken away (content, then empty: access lost) go at once, also during a press', async () => {
+    view('A', { kind: 'content' } as SummaryView); expect(await summary()).toBe('content');
+    press('pointerdown');
+    view('A', { kind: 'empty' }); expect(await summary()).toBe('empty');
+  });
+  it('STORY-058 a long press that opens a menu ends the press: what was waiting is drawn', async () => {
+    view('A', { kind: 'empty' }); await summary();
+    press('pointerdown');
+    view('A', { kind: 'not_shown', flagged: 2 }); expect(await summary()).toBe('empty');
+    press('contextmenu'); expect(await summary()).toBe('not_shown 2');
+  });
   it('STORY-058 the "Values to check" card waits as well, and goes at once when the person may not answer any more', async () => {
     expect(await card()).toBeNull();
     press('pointerdown'); world.who = 'A';
