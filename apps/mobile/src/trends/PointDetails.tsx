@@ -39,7 +39,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   <Text style={{ ...body, fontWeight: '700' }}>{cd.markerName}</Text>
                   <Text testID={`trend-detail-date-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant }}>{dayMonthYear(pt.date)}</Text>
                   <Text testID={`trend-detail-value-${pt.id}`} style={{ ...body, fontSize: p.calm ? 44 : type.title.size, lineHeight: p.calm ? 52 : type.title.lineHeight, fontWeight: '700' }}>{`${cd.valueText} ${cd.unit}`}</Text>
-                  <RangeStatus state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} />
+                  <RangeStatus state={pt.status} size={kind} testId={`trend-detail-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${pt.id}` }} />
                   {cd.rangeText ? <Text testID={`trend-detail-range-${pt.id}`} style={body}>{cd.rangeText}</Text> : null}
                   {cd.lab ? <Text testID={`trend-detail-lab-${pt.id}`} style={body}>{cd.lab}</Text> : null}
                   {cd.reported ? (
@@ -50,7 +50,6 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   ) : null}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}>
                     {!pt.verified ? <View testID={`trend-detail-unverified-${pt.id}`}><StatusChip kind="unverified" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
-                    {pt.sourceDeleted ? <View testID={`trend-detail-deleted-${pt.id}`}><StatusChip kind="sourceDeleted" size={kind} testId={`trend-detail-status-${pt.id}`} /></View> : null}
                   </View>
                   {pt.sourceDeleted
                     ? <Text testID={`trend-deleted-note-${pt.id}`} style={body}>{t('trends.details.deletedNote')}</Text>

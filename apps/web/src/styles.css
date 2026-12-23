@@ -183,14 +183,20 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 /* App navigation (NAVIGATION section 4): a bottom bar below 768 px, a left rail from 768 px. Only the destinations that exist in this build. */
 /* No tab word is split or cut: one row of four; narrower than 20 text units (20rem, so the text size counts) two rows of two. The side padding keeps 8 px between the words. `(20rem - 100vw) * 999` is far below zero or far above the upper bound, so clamp() picks one side. */
 .appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(5rem, (20rem - 100vw) * 999, 40%), 1fr)); background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
-.appnav-item { min-width: 0; min-height: 56px; padding: var(--space-1); font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.appnav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 56px; padding: var(--space-1); font: inherit; font-weight: 400; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .appnav-item[aria-current='page'] { color: var(--color-primary); font-weight: 700; }
+/* The selected tab has a pill behind its icon and a heavier word: shape and weight, not colour alone (STORY-106 AC7, AC8). */
+.appnav-icon { display: inline-flex; padding: 2px var(--space-4); border-radius: var(--radius-full); }
+.appnav-item[aria-current='page'] .appnav-icon { background: var(--color-primary-container); color: var(--color-on-primary-container); }
+@media (forced-colors: active) {
+  .appnav-item[aria-current='page'] .appnav-icon { outline: 2px solid Highlight; }
+}
 /* The page clears the bar, and a snackbar sits above it, at one row or two. */
-:root { --nav-two-rows: calc(2 * max(56px, 1.75rem + 8px) + 1px); }
+:root { --nav-two-rows: calc(2 * max(64px, 1.75rem + 36px) + 1px); }
 .has-nav { padding-bottom: clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px); }
 @media (min-width: 48rem) {
   .appnav { top: 0; right: auto; width: 9rem; display: flex; flex-direction: column; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
-  .appnav-item { flex: none; text-align: start; padding: 0 var(--space-4); }
+  .appnav-item { flex: none; padding: var(--space-2) var(--space-4); }
   .has-nav { padding-bottom: 0; padding-inline-start: 9rem; }
 }
 .qr-svg { display: block; width: 15rem; max-width: 100%; height: auto; }
@@ -302,7 +308,10 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
 .calm-tabs { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
 /* No word is ever split. */
 .calm-tab-link { flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 72px; padding: var(--space-2); font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); text-align: center; color: var(--color-on-surface-variant); text-decoration: none; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
-.calm-tab-link[aria-current='page'] { color: var(--color-on-primary-container); background: var(--color-primary-container); font-weight: 700; border-radius: var(--radius-full); }
+.calm-tab-link[aria-current='page'] { color: var(--color-primary); font-weight: 700; }
+/* In the bar the pill is behind the icon; in the rail and the rows the whole item is the pill (STORY-106 AC7). */
+.calm-tab-link .calm-tab-icon { display: inline-flex; flex: none; padding: 0 var(--space-4); border-radius: var(--radius-full); }
+.calm-tab-link[aria-current='page'] .calm-tab-icon { background: var(--color-primary-container); color: var(--color-on-primary-container); }
 /* The marker box: empty on the other rows so the words line up, a tick (drawn, not an icon) on the current one. Not shown in the bar. */
 .calm-tab-link::after { content: ''; display: none; flex: none; box-sizing: border-box; width: 24px; height: 24px; }
 .calm-tab-link[aria-current='page']::after { background: none; border: solid currentColor; border-width: 0 3px 3px 0; width: 10px; height: 18px; margin: 0 7px; transform: translateY(-3px) rotate(45deg); }
@@ -310,29 +319,32 @@ html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; fo
 /* Rail (48 rem of the page and up, at any text size): fixed at the left. Rows are never used here. */
 @container calm (inline-size >= 48rem) {
   .calm-tabs { box-sizing: border-box; top: 0; right: auto; width: 14rem; flex-direction: column; justify-content: flex-start; gap: var(--space-2); padding: var(--space-6) var(--space-2) 0; border-top: 0; border-inline-end: 1px solid var(--color-outline-variant); }
-  .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-4); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-outline); border-radius: var(--radius-lg); color: var(--color-on-surface); font-weight: 500; text-align: start; }
+  .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-4); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-outline); border-radius: var(--radius-full); color: var(--color-on-surface-variant); font-weight: 400; text-align: start; }
+  .calm-tab-link .calm-tab-icon { padding: 0; }
   .calm-tab-link span { flex: 1; min-width: 0; }
   .calm-tab-link::after { display: block; }
-  .calm-tab-link[aria-current='page'] { border-color: transparent; font-weight: 700; }
+  .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
   .calm-bar, .calm-main, .calm-offline { margin-inline-start: 14rem; }
   .calm-main { width: calc(100% - 14rem); padding-bottom: var(--space-6); }
 }
 /* Rows (below 48 rem, when the page is narrower than 20 text units or shorter than 30): not pinned, three full-width rows at the top of the page. */
 @container calm (inline-size < 20rem) {
   .calm-tabs { position: static; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-4); background: none; border-top: 0; }
-  .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-4); width: 100%; min-height: 72px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg); border: 1px solid var(--color-outline); color: var(--color-on-surface); font-weight: 500; text-align: start; }
+  .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-4); width: 100%; min-height: 72px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); border: 1px solid var(--color-outline); color: var(--color-on-surface-variant); font-weight: 400; text-align: start; }
+  .calm-tab-link .calm-tab-icon { padding: 0; }
   .calm-tab-link span { flex: 1; min-width: 0; }
   .calm-tab-link::after { display: block; }
-  .calm-tab-link[aria-current='page'] { border-color: transparent; border-radius: var(--radius-lg); font-weight: 700; }
+  .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
   .calm-main { padding-bottom: var(--space-6); }
 }
 @container calm (inline-size < 48rem) {
   @media (max-height: 30em) {
     .calm-tabs { position: static; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-4) var(--space-4); background: none; border-top: 0; }
-    .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-4); width: 100%; min-height: 72px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg); border: 1px solid var(--color-outline); color: var(--color-on-surface); font-weight: 500; text-align: start; }
+    .calm-tab-link { flex: none; flex-direction: row; justify-content: flex-start; gap: var(--space-4); width: 100%; min-height: 72px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); border: 1px solid var(--color-outline); color: var(--color-on-surface-variant); font-weight: 400; text-align: start; }
+    .calm-tab-link .calm-tab-icon { padding: 0; }
     .calm-tab-link span { flex: 1; min-width: 0; }
     .calm-tab-link::after { display: block; }
-    .calm-tab-link[aria-current='page'] { border-color: transparent; border-radius: var(--radius-lg); font-weight: 700; }
+    .calm-tab-link[aria-current='page'] { border-color: transparent; background: var(--color-primary-container); font-weight: 700; }
     .calm-main { padding-bottom: var(--space-6); }
   }
 }
@@ -433,24 +445,31 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .upload-page [data-testid='upload-name-kept']:focus { outline: 2px solid var(--color-primary); }
 
 /* STORY-074 RangeStatus (contract S5-B6): icon, colour and word as one wrapping group; never a line limit, so the word wraps at 200% */
-.range-status, .range-chip { display: inline-flex; align-items: flex-start; gap: var(--space-2); font-size: var(--type-body-size); line-height: var(--type-body-line); font-weight: var(--type-body-weight); }
-.range-status--calm { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
-.range-status--doctor { font-size: var(--type-doctor-label-size); line-height: var(--type-doctor-label-line); font-weight: var(--type-doctor-label-weight); }
-.range-status__icon { flex: none; width: 1.333em; height: 1.333em; }
-.range-status--calm .range-status__icon { width: 2rem; height: 2rem; }
+.range-status, .range-chip { display: inline-flex; align-items: flex-start; gap: var(--space-2); max-width: 100%; box-sizing: border-box; padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); font-weight: 700; }
+.range-status--calm { padding: 6px 14px; font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
+.range-status--doctor { padding: var(--space-2) var(--space-4); font-size: var(--type-doctor-label-size); line-height: var(--type-doctor-label-line); }
+.range-status__icon { flex: none; width: 1.125em; height: 1.125em; }
+.range-status--calm .range-status__icon { width: 1.5rem; height: 1.5rem; }
 .range-status--doctor .range-status__icon { width: 2.5rem; height: 2.5rem; }
-/* A status word is never split while it fits a line of its own: it drops under its icon first; only a word wider than the whole line may break. */
-.range-status, .range-chip { flex-wrap: wrap; }
+/* the words wrap inside the pill, never split (STORY-106 AC4) */
+.range-status, .range-chip, .range-status__deleted { flex-wrap: wrap; }
+.range-status__deleted { display: inline-flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .range-status__word { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
-.range-status--high { color: var(--color-status-high); }
-.range-status--low { color: var(--color-status-low); }
-.range-status--in_range { color: var(--color-status-in-range); }
-.range-status--no_range { color: var(--color-status-no-range); }
-.range-status--unclear { color: var(--color-status-no-range); }
-.range-chip { padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); }
+.range-status--high { background: var(--color-status-high-container); color: var(--color-status-high-on-container); }
+.range-status--high .range-status__icon { color: var(--color-status-high); }
+.range-status--low { background: var(--color-status-low-container); color: var(--color-status-low-on-container); }
+.range-status--low .range-status__icon { color: var(--color-status-low); }
+.range-status--in_range { background: var(--color-status-in-range-container); color: var(--color-status-in-range-on-container); }
+.range-status--in_range .range-status__icon { color: var(--color-status-in-range); }
+.range-status--no_range { background: var(--color-status-no-range-container); color: var(--color-status-no-range-on-container); }
+.range-status--no_range .range-status__icon { color: var(--color-status-no-range); }
+.range-status--unclear { background: var(--color-status-no-range-container); color: var(--color-status-no-range-on-container); }
+.range-status--unclear .range-status__icon { color: var(--color-status-no-range); }
 .range-chip--unverified { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
+.range-chip--unverified .range-status__icon { color: var(--color-status-unverified); }
 .range-chip--sourceDeleted { background: var(--color-status-source-deleted-container); color: var(--color-status-source-deleted-on-container); }
-@media (forced-colors: active) { .range-status, .range-chip { color: CanvasText; background: transparent; } }
+.range-chip--sourceDeleted .range-status__icon { color: var(--color-status-source-deleted); }
+@media (forced-colors: active) { .range-status, .range-chip { color: CanvasText; background: transparent; border: 1px solid CanvasText; } .range-status .range-status__icon, .range-chip .range-status__icon { color: CanvasText; } }
 
 /* "Whose reports?" (S5-B4, CM-4). The person button, its messages and the sheet. Classes only: the page's CSP allows no inline style. */
 .whose-bar, .calm-person { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }

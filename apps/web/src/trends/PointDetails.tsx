@@ -36,7 +36,7 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
       <p className="trend-card-name"><strong>{wholeUnits(c.markerName)}</strong></p>
       <p className="note" data-testid={`trend-detail-date-${p.id}`}>{dayMonthYear(p.date)}</p>
       <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {wholeUnits(c.unit)}</p>
-      <p><RangeStatus state={p.status} size={size} testId={`trend-detail-status-${p.id}`} /></p>
+      <p><RangeStatus state={p.status} size={size} testId={`trend-detail-status-${p.id}`} sourceDeleted={p.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${p.id}` }} /></p>
       {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{wholeUnits(c.rangeText)}</p> : null}
       {c.lab ? <p data-testid={`trend-detail-lab-${p.id}`}>{c.lab}</p> : null}
       {c.reported ? (
@@ -45,10 +45,9 @@ function Card({ c, calm, online, onSee }: { c: DetailCard; calm: boolean; online
           {c.reported.printedRange ? <><br />{wholeUnits(t('trends.details.printed', { range: c.reported.printedRange }))}</> : null}
         </p>
       ) : null}
-      {!p.verified || p.sourceDeleted ? (
+      {!p.verified ? (
         <p className="trend-chips">
-          {!p.verified ? <span data-testid={`trend-detail-unverified-${p.id}`}><StatusChip kind="unverified" size={size} testId={`trend-detail-status-${p.id}`} /></span> : null}
-          {p.sourceDeleted ? <span data-testid={`trend-detail-deleted-${p.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`trend-detail-status-${p.id}`} /></span> : null}
+          <span data-testid={`trend-detail-unverified-${p.id}`}><StatusChip kind="unverified" size={size} testId={`trend-detail-status-${p.id}`} /></span>
         </p>
       ) : null}
       {p.sourceDeleted ? (

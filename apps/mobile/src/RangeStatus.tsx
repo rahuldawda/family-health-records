@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { rangeStatusLabel, rangeStatusSpec, space, STATUS_CHIPS, type, typeCalm, typeDoctor } from '@fhr/ui';
+import { radius, rangeStatusLabel, rangeStatusSpec, space, STATUS_CHIPS, type, typeCalm, typeDoctor, type ColorRole } from '@fhr/ui';
 import { useColors } from './kit.tsx';
 
 /** Icons drawn from plain Views (no font glyph, no text), as the Calm icons are. One colour, hidden from TalkBack; the word beside them is the label. Names: contract S5-B6. */
@@ -28,9 +28,14 @@ function Glyph({ name, color, size, testID, cut }: { name: string; color: string
   return <View testID={testID} accessibilityElementsHidden importantForAccessibility="no" style={{ width: size, height: size }}>{parts}</View>;
 }
 
-const ICON = { standard: 24, calm: 32, doctor: 40 } as const;
-const TEXT = { standard: type.body, calm: typeCalm.body, doctor: typeDoctor.label } as const;
-const weight = (w: number) => String(w) as '400';
+/** The pill's sizes (tokens.md 3): icon, word, and padding top/bottom and sides. */
+const PILL = {
+  standard: { icon: 18, text: type.bodySmall, v: 4, h: 12 },
+  calm: { icon: 24, text: typeCalm.bodySmall, v: 6, h: 14 },
+  doctor: { icon: 40, text: typeDoctor.label, v: 8, h: 16 },
+} as const;
+const pillBox = (size: keyof typeof PILL, fill: string) => ({ flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'flex-start' as const, alignSelf: 'flex-start' as const, flexShrink: 1, maxWidth: '100%' as const, backgroundColor: fill, borderRadius: radius.full, paddingVertical: PILL[size].v, paddingHorizontal: PILL[size].h });
+const wordStyle = (size: keyof typeof PILL, color: string) => ({ flexShrink: 1, marginLeft: space[2], color, fontSize: PILL[size].text.size, lineHeight: PILL[size].text.lineHeight, fontWeight: '700' as const });
 
 export interface RangeStatusProps {
   /** 'high' | 'low' | 'in_range' | 'no_range' | 'unclear'. Any other value draws "No range on report" (never in range). */
@@ -39,10 +44,14 @@ export interface RangeStatusProps {
   label?: string;
   size?: 'standard' | 'calm' | 'doctor';
   testId?: string;
+  /** The value's report was removed: said inside this pill, so there is no second one (STORY-106 AC1). */
+  sourceDeleted?: boolean;
+  /** Test ids for those words, where a screen already has its own. */
+  deletedIds?: { words?: string; chip?: string };
 }
 
 /** The range status (STORY-074): icon, colour and word together, one text group that wraps at any font scale (no line limit). No state, no network, nothing logged. */
-export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status' }: RangeStatusProps) {
+export function RangeStatus({ state, marker, value, unit, low, high, label, size = 'standard', testId = 'range-status', sourceDeleted, deletedIds }: RangeStatusProps) {
   const { t } = useTranslation();
   const c = useColors();
   const spec = rangeStatusSpec(state);
@@ -51,12 +60,22 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
     key === 'status.label.range' ? t('status.label.range', vars) : key === 'status.label.under' ? t('status.label.under', vars) : t('status.label.over', vars);
   const word = spec.state === 'high' ? t('status.high') : spec.state === 'low' ? t('status.low') : spec.state === 'in_range' ? t('status.inRange') : spec.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const name = label ?? (marker !== undefined && value !== undefined && unit !== undefined ? rangeStatusLabel({ marker, value, unit, word, low, high }, sentence) : undefined);
-  const ts = TEXT[size];
   const fg = c[spec.colorRole];
+  const onFill = c[`${spec.colorRole}OnContainer` as ColorRole];
+  const fill = c[`${spec.colorRole}Container` as ColorRole];
+  const gone = STATUS_CHIPS.sourceDeleted;
+  const chipId = deletedIds?.chip ?? `${testId}-chip-sourceDeleted`;
+  const deleted = sourceDeleted ? (
+    <View testID={chipId} style={{ flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1, marginLeft: space[2] }}>
+      <Glyph name={gone.icon} color={fg} size={PILL[size].icon} testID={`${chipId}-icon-${gone.icon}`} />
+      <Text style={wordStyle(size, onFill)}>{t('status.sourceDeleted')}</Text>
+    </View>
+  ) : null;
   return (
-    <View testID={testId} accessible accessibilityLabel={name ?? word} style={{ flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1 }}>
-      <Glyph name={spec.icon} color={fg} size={ICON[size]} testID={`${testId}-icon-${spec.icon}`} />
-      <Text testID={`${testId}-word`} style={{ flexShrink: 1, marginLeft: space[2], color: fg, fontSize: ts.size, lineHeight: ts.lineHeight, fontWeight: weight(ts.weight) }}>{word}</Text>
+    <View testID={testId} accessible accessibilityLabel={sourceDeleted ? `${name ?? word}, ${t('status.sourceDeleted')}` : name ?? word} style={pillBox(size, fill)}>
+      <Glyph name={spec.icon} color={fg} size={PILL[size].icon} testID={`${testId}-icon-${spec.icon}`} />
+      <Text testID={`${testId}-word`} style={wordStyle(size, onFill)}>{word}</Text>
+      {deleted && deletedIds?.words ? <View testID={deletedIds.words} style={{ flexShrink: 1 }}>{deleted}</View> : deleted}
     </View>
   );
 }
@@ -66,12 +85,10 @@ export function StatusChip({ kind, testId = 'range-status', size = 'standard' }:
   const { t } = useTranslation();
   const c = useColors();
   const spec = STATUS_CHIPS[kind];
-  const ts = TEXT[size];
-  const fg = c[spec.onContainerRole];
   return (
-    <View testID={`${testId}-chip-${kind}`} style={{ flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1, backgroundColor: c[spec.containerRole], borderRadius: 999, paddingHorizontal: space[2], paddingVertical: space[1] }}>
-      <Glyph name={spec.icon} color={fg} cut={c[spec.containerRole]} size={ICON[size]} testID={`${testId}-chip-${kind}-icon-${spec.icon}`} />
-      <Text style={{ flexShrink: 1, marginLeft: space[2], color: fg, fontSize: ts.size, lineHeight: ts.lineHeight, fontWeight: weight(ts.weight) }}>{kind === 'unverified' ? t('status.unverified') : t('status.sourceDeleted')}</Text>
+    <View testID={`${testId}-chip-${kind}`} style={pillBox(size, c[spec.containerRole])}>
+      <Glyph name={spec.icon} color={c[spec.colorRole]} cut={c[spec.containerRole]} size={PILL[size].icon} testID={`${testId}-chip-${kind}-icon-${spec.icon}`} />
+      <Text style={wordStyle(size, c[spec.onContainerRole])}>{kind === 'unverified' ? t('status.unverified') : t('status.sourceDeleted')}</Text>
     </View>
   );
 }

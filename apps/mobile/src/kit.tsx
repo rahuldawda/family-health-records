@@ -1,6 +1,7 @@
 // Small building blocks shared by the slice 2 screens: the screen frame, text styles and the three button kinds (tokens.md sections 2, 5, 6).
 // Standard scale (18 sp text, 56 dp main buttons) until a person has chosen a look (owner decision 20 Dec 2026, option B). The Calm scale applies only after Calm is chosen at setup (CM-1).
 import { Children, createContext, Fragment, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { CalmIcon, type CalmIconName } from './CalmIcons.tsx';
 import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -302,6 +303,19 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTe
   );
 }
 
+/** A tab's icon and word. The selected tab differs by the pill behind its icon and the word's weight, not by colour alone (STORY-106 AC8). */
+function TabFace({ icon, label, on, android_hyphenationFrequency }: { icon: CalmIconName; label: string; on: boolean; /** Passed to the word: a tab word is never hyphenated (STORY-073). */ android_hyphenationFrequency: 'none' }) {
+  const c = useColors();
+  return (
+    <>
+      <View testID={on ? 'tab-pill' : undefined} style={{ paddingHorizontal: space[4], paddingVertical: space[1], borderRadius: radius.full, backgroundColor: on ? c.primaryContainer : 'transparent' }}>
+        <CalmIcon name={icon} size={24} color={on ? c.onPrimaryContainer : c.onSurfaceVariant} />
+      </View>
+      <Text android_hyphenationFrequency={android_hyphenationFrequency} style={[styles.buttonText, { color: on ? c.primary : c.onSurfaceVariant, fontWeight: on ? '700' : '400' }]}>{label}</Text>
+    </>
+  );
+}
+
 /** The bottom navigation bar of Standard mode (NAVIGATION section 4): labelled tabs, 56 dp. Only the destinations that exist in this build are passed in. */
 export function TabBar({ tabs, current }: { tabs: { id: string; label: string; onPress: () => void; testID: string }[]; current: string }) {
   const c = useColors();
@@ -310,14 +324,17 @@ export function TabBar({ tabs, current }: { tabs: { id: string; label: string; o
   const twoRows = useLargeText();
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: twoRows ? 'wrap' : 'nowrap', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
-      {tabs.map((x) => (
-        <Pressable
-          key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: x.id === current }} testID={x.testID} onPress={x.onPress}
-          style={{ ...(twoRows ? { width: '50%' } : { flex: 1 }), minHeight: STANDARD_SCALE.mainButtonMinHeight, paddingHorizontal: 0, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text android_hyphenationFrequency="none" style={[styles.buttonText, { color: x.id === current ? c.primary : c.onSurfaceVariant, fontWeight: x.id === current ? '700' : '500' }]}>{x.label}</Text>
-        </Pressable>
-      ))}
+      {tabs.map((x) => {
+        const on = x.id === current;
+        return (
+          <Pressable
+            key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }} testID={x.testID} onPress={x.onPress}
+            style={{ ...(twoRows ? { width: '50%' } : { flex: 1 }), minHeight: STANDARD_SCALE.mainButtonMinHeight, paddingHorizontal: 0, paddingVertical: space[1], alignItems: 'center', justifyContent: 'center' }}
+          >
+            <TabFace icon={x.id as CalmIconName} label={x.label} on={on} android_hyphenationFrequency="none" />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

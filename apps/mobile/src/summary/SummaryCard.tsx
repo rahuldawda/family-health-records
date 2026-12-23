@@ -45,9 +45,8 @@ export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { car
       </View>
       {card.reportedText !== null ? <Text testID={`summary-reported-${k}`} style={[small, { marginTop: space[1] }]}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: space[2], gap: space[2] }}>
-        <RangeStatus state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} />
+        <RangeStatus state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />
         {card.unverified ? <View testID={`summary-unverified-${k}`}><StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
-        {card.sourceDeleted ? <View testID={`summary-deleted-${k}`}><StatusChip kind="sourceDeleted" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
       </View>
       {range !== null && card.status !== 'no_range' ? <Text testID={`summary-range-${k}`} style={[body, { marginTop: space[2] }]}>{range}</Text> : null}
       <Text testID={`summary-date-${k}`} style={[small, { marginTop: space[1] }]}>{env.formatDate(card.date)}</Text>
