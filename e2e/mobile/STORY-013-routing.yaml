@@ -13,16 +13,24 @@ tags:
     env:
       WHO: owner
 # Home is the normal screen (some values are on the charts) and the card says how many still wait
-- scrollUntilVisible:
-    element:
-      id: review-card-count
-    timeout: 20000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-title
 - assertVisible:
     id: review-card-title
     text: "Values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
 - assertVisible:
     id: review-card-count
     text: "${WAITING_COUNT} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
 - assertVisible:
     id: review-card-check
     text: "Check them"
@@ -44,10 +52,10 @@ tags:
 # "Check them" lists only the doubtful values
 - back
 - back
-- scrollUntilVisible:
-    element:
-      id: review-card-check
-    timeout: 20000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
 - tapOn:
     id: review-card-check
 - extendedWaitUntil:
