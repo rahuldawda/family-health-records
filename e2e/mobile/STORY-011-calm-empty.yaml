@@ -18,15 +18,35 @@ tags:
 - assertVisible:
     id: upload-type-question
 - assertVisible: ${QUESTION}
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-other
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-type-option-other
     checked: true
+- scrollUntilVisible:
+    element:
+      id: upload-type-suggested
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-type-suggested
     text: ${SUGGESTED}
+- scrollUntilVisible:
+    element:
+      id: upload-date-line
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-date-line
     text: ${DATE_NOT_FOUND}
+- scrollUntilVisible:
+    element:
+      id: upload-date-choose
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-date-choose
 - assertNotVisible:
@@ -34,6 +54,11 @@ tags:
 - assertVisible:
     id: upload-save
     enabled: true
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-bill
+    direction: UP
+    timeout: 15000
 - tapOn:
     id: upload-type-option-bill
 - assertVisible:
