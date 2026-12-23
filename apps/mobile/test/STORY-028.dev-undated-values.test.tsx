@@ -67,10 +67,10 @@ describe('STORY-028 Home and checked values it cannot draw (Android)', () => {
       expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('waiting to be checked'));
     });
   }
-  it('STORY-028 an undated High beside a drawn value in range: the line is first, and "No High or Low results to show." is not said', async () => {
+  it('STORY-028 an undated High beside a drawn value in range: the line is first, and "No High or Low in the latest results." is not said', async () => {
     const t = await home([undatedHigh(), val('HDL_C', '50', '2026-01-01', { flag: null, ref_low: 40, ref_high: null })]);
     expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('Latest results'));
-    expect(textOf(t)).not.toContain('No High or Low results to show.');
+    expect(textOf(t)).not.toContain('No High or Low in the latest results.');
   });
   it('STORY-028 drawn values and others waiting: the Values to check card as before', async () => {
     const t = await home([val('HDL_C', '50', '2026-01-01', { flag: null, ref_low: 40, ref_high: null })], 3);

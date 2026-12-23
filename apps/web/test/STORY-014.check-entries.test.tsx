@@ -87,7 +87,7 @@ describe('STORY-028 AC-7 the count of waiting values is said once, by the card w
     world.counts = { waiting: 2, checked: 1 };
     expect(await draw(high)).toEqual({ card: true, line: false });
   });
-  it('STORY-028 under "No High or Low results to show" the line stays, card or not', async () => {
+  it('STORY-028 under "No High or Low in the latest results" the line stays, card or not', async () => {
     world.counts = { waiting: 2, checked: 1 };
     expect(await draw(noneHigh)).toEqual({ card: true, line: true });
   });

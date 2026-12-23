@@ -52,7 +52,7 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen, 
 function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
   const waitingLine = summary.waiting > 0 ? <p className="summary-note" data-testid="summary-waiting-more">{t('summary.waitingMore', { count: summary.waiting })}</p> : null;
-  // "No High or Low results to show." would mislead beside a High or Low value that is not drawn: that heading and line then go
+  // "No High or Low in the latest results." would mislead beside a High or Low value that is not drawn: that heading and line then go
   return (
     <>
       <NotShownFlagged count={summary.notShownFlagged} />

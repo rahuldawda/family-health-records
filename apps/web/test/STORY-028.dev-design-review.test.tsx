@@ -17,7 +17,7 @@ describe('STORY-028 AC-4 nothing High or Low is not "all is well"', () => {
   for (const look of ['standard', 'calm'] as const) {
     it(`STORY-028 (${look}) the words say only what is shown, with no tick, and the waiting line comes directly under them, before "Latest results", once`, () => {
       const html = draw({ view, look });
-      expect(html).toMatch(/data-testid="summary-out-none">No High or Low results to show\.<\/p><p class="summary-note" data-testid="summary-waiting-more">2 values are still waiting to be checked\.<\/p><\/div>/);
+      expect(html).toMatch(/data-testid="summary-out-none">No High or Low in the latest results\.<\/p><p class="summary-note" data-testid="summary-waiting-more">2 values are still waiting to be checked\.<\/p><\/div>/);
       expect(html).not.toContain('icon-check');
       expect(html).not.toContain('None out of range');
       expect(at(html, 'summary-waiting-more')).toBeLessThan(at(html, 'summary-latest'));

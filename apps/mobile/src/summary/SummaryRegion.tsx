@@ -91,7 +91,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
   const { t } = useTranslation();
   const c = useColors();
   const waitingLine = summary.waiting > 0 ? <Body testID="summary-waiting-more" look={look}>{t('summary.waitingMore', { count: summary.waiting })}</Body> : null;
-  // "No High or Low results to show." would mislead beside a High or Low value that is not drawn: that heading and line then go
+  // "No High or Low in the latest results." would mislead beside a High or Low value that is not drawn: that heading and line then go
   return (
     <>
       <NotShownFlagged count={summary.notShownFlagged} look={look} />
