@@ -507,10 +507,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
           name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}
           result={appr.declined ? 'declined' : null}
           status={appr.busy === 'working' ? (appr.confirming ? 'declining' : 'approving') : appr.busy === 'failed' ? 'failed' : 'idle'}
-          onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void run((tk) => api.approveChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !isWaiting(waitingChild.id)(now)); dispatch({ t: o === 'done' ? 'approved' : o === 'failed' ? 'fail' : 'dismiss' }); if (r?.ok) await load(); }); }}
+          onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void run((tk) => api.approveChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !isWaiting(waitingChild.id)(now)); dispatch({ t: o === 'done' ? 'approved' : o === 'failed' ? 'fail' : 'dismiss', id: waitingChild.id }); if (r?.ok) await load(); }); }}
           onDecline={() => dispatch({ t: 'askDecline' })}
           onCancel={() => dispatch({ t: 'cancel' })}
-          onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void run((tk) => api.declineChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !now.view.people.some((x) => x.id === waitingChild.id)); dispatch({ t: o === 'done' ? 'declined' : o === 'failed' ? 'fail' : 'dismiss' }); if (r?.ok) await load(); }); }}
+          onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void run((tk) => api.declineChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !now.view.people.some((x) => x.id === waitingChild.id)); dispatch({ t: o === 'done' ? 'declined' : o === 'failed' ? 'fail' : 'dismiss', id: waitingChild.id }); if (r?.ok) await load(); }); }}
         />
       ) : null}
     </>

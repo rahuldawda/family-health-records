@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { accountIdFromToken, callUrl, canEditCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveCardReadBack, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { accountIdFromToken, callUrl, canEditCard, createPlace, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveCardReadBack, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
+import { space, type } from '@fhr/ui';
+import { useColors } from '../kit.tsx';
+import { useTitleCap } from '../title-cap.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
 import { toServerCards } from '../offline/foreground-sync.ts';
 import { EditEmergencyCard } from './EditEmergencyCard.tsx';
@@ -29,7 +32,13 @@ export function EmergencyFlow(p: Props) {
   const [people, setPeople] = useState<{ list: EntryPerson[]; own: string | null; managed: string[]; editable: Set<string>; asks: Map<string, string | null>; known: boolean }>({ list: [], own: null, managed: [], editable: new Set(), asks: new Map(), known: true });
   const [tick, setTick] = useState(0);
   const [canDial, setCanDial] = useState(true);
-  const [edit, setEdit] = useState<{ draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed' | 'unsure'; errors?: EmergencyCardErrors }>({ status: 'idle' });
+  const [edit, setEdit] = useState<{ opened?: EmergencyCardInput | null; draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed' | 'unsure'; errors?: EmergencyCardErrors }>({ status: 'idle' });
+  // the edit form is a place: a save's answer goes only to the form it was sent from
+  const [form] = useState(createPlace);
+  const stepNow = useRef(step);
+  useEffect(() => { stepNow.current = step; });
+  const c = useColors();
+  const titleCap = useTitleCap(type.headline.size, type.headline.lineHeight);
 
   // who can be listed: the family as the server shows it, or, offline, the people whose cards are saved on this phone
   useEffect(() => {
@@ -63,9 +72,11 @@ export function EmergencyFlow(p: Props) {
       if (!live) return;
       setPeople({ list, own, managed, editable, asks, known });
       const plan = planEmergencyEntry({ platform: 'android', online: p.online, ownProfileId: own, managedIds: managed, people: list, familyKnown: known });
-      if (plan.kind === 'direct') setStep({ k: 'card', profileId: plan.profileId, entry: 'direct' });
-      else if (plan.kind === 'list') setStep({ k: 'list', rows: plan.rows, othersOnline: plan.othersOnline });
-    })().catch(() => { if (live) setStep({ k: 'list', rows: [] }); });
+      // The connection changing reads the family again, maybe long after the person moved on: only the first screen or the list is replaced, never an open card or form.
+      const show = (next: Step) => setStep((now) => (now.k === 'loading' || now.k === 'list' ? next : now));
+      if (plan.kind === 'direct') show({ k: 'card', profileId: plan.profileId, entry: 'direct' });
+      else if (plan.kind === 'list') show({ k: 'list', rows: plan.rows, othersOnline: plan.othersOnline });
+    })().catch(() => { if (live) setStep((now) => (now.k === 'loading' ? { k: 'list', rows: [] } : now)); });
     return () => { live = false; };
   }, [p.online]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -104,10 +115,10 @@ export function EmergencyFlow(p: Props) {
 
   // Back from a card opened from the list returns to the list; from a card opened straight from Home, or from the list, to Home
   const back = useCallback((): boolean => {
-    if (step.k === 'edit') { setEdit({ status: 'idle' }); setStep({ k: 'card', profileId: step.profileId, entry: step.entry }); return true; }
+    if (step.k === 'edit') { form.leave(); setEdit({ status: 'idle' }); setStep({ k: 'card', profileId: step.profileId, entry: step.entry }); return true; }
     if (step.k === 'card' && step.entry === 'list') { setShown(null); setStep({ k: 'list', ...planRows(people, p.online) }); return true; }
     return false;
-  }, [step, people, p.online]);
+  }, [step, people, p.online, form]);
   const { backRef } = p;
   useEffect(() => {
     if (!backRef) return;
@@ -128,15 +139,26 @@ export function EmergencyFlow(p: Props) {
   if (step.k === 'loading') return <View style={{ flex: 1 }} />;
   if (step.k === 'edit') {
     const pid = step.profileId;
+    const name = shown?.name || people.list.find((x) => x.id === pid)?.name || '';
     const save = async (card: EmergencyCardInput) => {
+      const stillHere = form.ask();
       setEdit((e) => ({ ...e, status: 'saving', errors: undefined }));
       const r = await saveCardReadBack(p.api.emergencyCardPort(await p.token()), pid, card);
+      if (!stillHere()) {
+        // saved, and the person is looking at that card again: read it once more, so the old one does not stay
+        if (r.ok && stepNow.current.k === 'card' && stepNow.current.profileId === pid) setTick((n) => n + 1);
+        return;
+      }
       if (r.ok) { setEdit({ status: 'idle' }); setShown(null); setStep({ k: 'card', profileId: pid, entry: step.entry }); setTick((n) => n + 1); return; }
       setEdit((e) => ({ ...e, status: r.code === 'validation' ? 'idle' : r.code === 'unread' ? 'unsure' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
     };
     return (
-      <EditEmergencyCard card={shown?.card ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft}
-        onAdd={() => {}} onEdit={() => {}} onChange={(draft) => setEdit((e) => ({ ...e, draft }))} onSave={(c) => { void save(c); }} onCancel={() => { back(); }} />
+      <ScrollView style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled">
+        {/* whose card this is, always above its form (as EC-2's title) */}
+        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
+        <EditEmergencyCard key={pid} card={shown?.card ?? edit.opened ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft}
+          onAdd={() => {}} onEdit={() => {}} onChange={(draft) => setEdit((e) => ({ ...e, draft }))} onSave={(card) => { void save(card); }} onCancel={() => { back(); }} />
+      </ScrollView>
     );
   }
   if (step.k === 'list') return <WhoseCard rows={step.rows} othersOnline={step.othersOnline} look={p.look} onOpen={(id) => { setShown(null); setStep({ k: 'card', profileId: id, entry: 'list' }); }} onBack={p.onExit} />;
@@ -144,7 +166,7 @@ export function EmergencyFlow(p: Props) {
   return (
     <EmergencyCardView
       name={s?.name ?? ''} age={s?.age ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
-      canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall} onEdit={() => { setEdit({ status: 'idle' }); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry }); }} onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
+      canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall} onEdit={() => { form.leave(); setEdit({ status: 'idle', opened: s?.card }); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry }); }} onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
     />
   );
 }

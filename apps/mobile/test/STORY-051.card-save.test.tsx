@@ -10,7 +10,7 @@ vi.mock('react', async (original) => {
   return { ...(await original<typeof import('react')>()), ...runner.current.hooks };
 });
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', async () => ({ ...(await import('./helpers/rn-stub-s4.tsx')).reactNativeStub, View: 'View', BackHandler: { addEventListener: () => ({ remove: () => {} }) } }));
+vi.mock('react-native', async () => ({ ...(await import('./helpers/rn-stub-s4.tsx')).reactNativeStub, View: 'View', Text: 'Text', ScrollView: 'ScrollView', BackHandler: { addEventListener: () => ({ remove: () => {} }) } }));
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
 const { EmergencyFlow } = await import('../src/emergency/EmergencyFlow.tsx');
 

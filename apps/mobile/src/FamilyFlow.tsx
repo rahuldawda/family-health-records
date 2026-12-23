@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { BackHandler, Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildFamily, loadActivityPage, buildLeave, consentKindForNewProfile, todayInIndia,
+  CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, createPlace, buildFamily, loadActivityPage, buildLeave, consentKindForNewProfile, todayInIndia,
   personPage, isDenied, undoFailureReason, noteUndone, noteWithdrawn, withdrawnAfterRead, writeOutcome, type ActivityEntryView, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
@@ -94,6 +94,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [invitesTry, setInvitesTry] = useState(0);
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
   const online = p.online ?? true;
+  // Every write remembers the screen (or the sheet) it was sent from; an answer says and moves something only while that is still open.
+  const [page] = useState(createPlace);
+  const [sheet] = useState(createPlace); // the sheet on top of a page: remove a member, approve a leave request
+  useEffect(() => () => { page.leave(); sheet.leave(); }, [page, sheet]);
 
   const load = useCallback(async (onRead?: (now: Read) => void): Promise<Read | null> => {
     const token = await getToken();
@@ -147,7 +151,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return () => { live = false; };
   }, [step.k, fam, api, getToken, invitesTry]);
 
-  const reset = () => { setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); setLinkLost(false); };
+  const reset = () => { page.leave(); sheet.leave(); setWd(null); setRemoving(null); setAsking('idle'); setDeciding({ confirmId: null, busy: 'idle', declined: false }); setUndoNotice(null); dispatch({ t: 'dismiss' }); setDoneName(null); setRolesFailed(false); setBusy('idle'); setLeftWithout(null); setNotParent(false); setTicks({ capacity: false, agreed: false, parent: false, agree: false }); setMethod(null); setReading(false); setConfirming(false); setPicked(null); setLinkLost(false); };
   const go = (s: Step) => { reset(); setStep(s); };
   // Opened from Calm Settings (start 'leave'): Back and Cancel return there, not to the Family list.
   const toList = () => { if (p.start === 'leave') { p.onExit(); return; } go({ k: 'list' }); void load(); };
@@ -159,7 +163,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (step.k === 'agree' || (step.k === 'undo' && step.kind === 'adult')) { setLeftWithout(ticks.capacity ? 'other' : 'capacity'); return; }
     if (step.k === 'undo') { setNotParent(true); return; }
     if (step.k === 'child') { if (ticks.parent) toList(); else setNotParent(true); return; }
-    if (removing) { setRemoving(null); return; }
+    if (removing) { sheet.leave(); setRemoving(null); return; }
     if (step.k === 'person') { if (wd) { if (wd.status !== 'saving') setWd(null); } else toList(); return; }
     if (step.k === 'roles') { if (step.sheet) setStep({ k: 'roles' }); else go({ k: 'list' }); return; }
     if (step.k === 'inviteReady' || step.k === 'invites') { go({ k: 'list' }); return; }
@@ -204,9 +208,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const added = (before: FamilyView, name: string) => (now: Read) => now.view.people.some((x) => x.name === name.trim() && !before.people.some((y) => y.id === x.id));
   const toPerson = (id: string) => { void load(); go({ k: 'person', id }); };
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
+    const stillHere = page.ask();
     setBusy('working');
     const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
     const o = await outcome(r, added(f, d.full_name));
+    if (!stillHere()) { if (r.ok) void load(); return; }
     if (o === 'done') toList(); else setBusy(o === 'failed' ? 'failed' : 'idle');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
@@ -217,14 +223,17 @@ export function FamilyFlow(p: FamilyFlowProps) {
     void withToken((tk) => api.previewWithdrawal(tk, id)).then((r) => setWd((s) => (s?.of !== id || s.preview !== null ? s : r.ok ? { of: id, preview: r.preview, status: 'ready' } : { of: id, preview: null, status: isDenied(r) ? 'not_allowed' : 'error' })));
   };
   const undo = async (id: string, undoMethod: 'oral' | 'signed_form' | 'button') => {
+    const stillHere = page.ask();
     setBusy('working');
     const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true }));
-    if (u.ok) { noteUndone(api, f.accountId, id); toPerson(id); return; }
+    if (u.ok) { noteUndone(api, f.accountId, id); if (stillHere()) toPerson(id); else void load(); return; }
     if (u.code === 'offline') {
       const o = await outcome(u, (now) => (now.fresh ? !now.withdrawn.some((w) => w.profileId === id) : null));
+      if (!stillHere()) return;
       if (o === 'done') toPerson(id); else setBusy(o === 'failed' ? 'failed' : 'idle');
       return;
     }
+    if (!stillHere()) return;
     // The server's reason, in plain words: too late, not allowed, or already undone. Anything else is "Nothing was saved. Try again."
     const why = undoFailureReason(u);
     if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
@@ -321,21 +330,25 @@ export function FamilyFlow(p: FamilyFlowProps) {
         isOwner={isOwner} counts={leave.mine.counts} status={leave.mine.status === 'pending' ? 'pending' : 'form'} declined={leave.mine.status === 'declined'} busy={asking} online={online}
         onCancel={toList} onTransfer={() => go({ k: 'transfer' })}
         onCancelRequest={() => {
+          const stillHere = page.ask();
+          const say = (next: typeof asking) => { if (stillHere()) setAsking(next); };
           setAsking('working');
           // not_pending: it was decided or is gone; the reload shows what is true now.
           void withToken((tk) => api.cancelLeave(tk)).then(async (r) => {
-            if (r.ok || r.code === 'not_pending') { setAsking('idle'); await load(); return; }
+            if (r.ok || r.code === 'not_pending') { say('idle'); await load(); return; }
             const o = await outcome(r, (now) => (now.leave ? now.leave.mine.status !== 'pending' : null));
-            setAsking(o === 'failed' ? 'failed' : 'idle');
-          }, () => setAsking('failed'));
+            say(o === 'failed' ? 'failed' : 'idle');
+          }, () => say('failed'));
         }}
         onConfirm={() => {
+          const stillHere = page.ask();
+          const say = (next: typeof asking) => { if (stillHere()) setAsking(next); };
           setAsking('working');
           void withToken((tk) => api.requestLeave(tk)).then(async (r) => {
-            if (r.ok || r.code === 'owner_must_transfer') { setAsking('idle'); await load(); return; }
+            if (r.ok || r.code === 'owner_must_transfer') { say('idle'); await load(); return; }
             const o = await outcome(r, (now) => (now.leave ? now.leave.mine.status === 'pending' : null));
-            setAsking(o === 'failed' ? 'failed' : 'idle');
-          }, () => setAsking('failed'));
+            say(o === 'failed' ? 'failed' : 'idle');
+          }, () => say('failed'));
         }}
       />
     );
@@ -343,21 +356,23 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (step.k === 'requests') {
     if (leave === null || leave === 'failed') return leaveGate;
     const decide = (id: string, approve: boolean) => {
+      const onPage = page.ask(); const onSheet = sheet.ask();
+      const say = (next: Parameters<typeof setDeciding>[0]) => { if (onPage() && onSheet()) setDeciding(next); };
       setDeciding((d) => ({ ...d, busy: 'working', declined: false, id, action: approve ? 'approve' : 'decline' }));
       void withToken((tk) => api.decideLeave(tk, { requestId: id, approve })).then(async (r) => {
         // A request that is no longer waiting (decided elsewhere, or the person left) is simply gone from the list after the reload.
-        if (r.ok || r.code === 'not_pending' || r.code === 'not_found') { setDeciding({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); return; }
+        if (r.ok || r.code === 'not_pending' || r.code === 'not_found') { say({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); return; }
         const asker = leave.forOwner.find((x) => x.id === id)?.accountId;
         let stayed = false;
         const o = await outcome(r, (now) => (now.leave ? !now.leave.forOwner.some((x) => x.id === id) : null), (now) => { stayed = now.view.members.some((m) => m.id === asker); });
         // gone from the list: "declined" only when the person is still in the family
-        setDeciding((d) => (o === 'failed' ? { ...d, busy: 'failed' } : { confirmId: null, busy: 'idle', declined: o === 'done' && !approve && stayed }));
-      }, () => setDeciding((d) => ({ ...d, busy: 'failed' })));
+        say((d) => (o === 'failed' ? { ...d, busy: 'failed' } : { confirmId: null, busy: 'idle', declined: o === 'done' && !approve && stayed }));
+      }, () => say((d) => ({ ...d, busy: 'failed' })));
     };
     return (
       <LeaveRequestsScreen
         requests={leave.forOwner} confirmId={deciding.confirmId} busy={deciding.busy} workingId={deciding.id} action={deciding.action} online={online} declined={deciding.declined} onBack={toList}
-        onApprove={(id) => setDeciding({ confirmId: id, busy: 'idle', declined: false })} onCancelApprove={() => setDeciding((d) => ({ ...d, confirmId: null, busy: 'idle' }))}
+        onApprove={(id) => { sheet.leave(); setDeciding({ confirmId: id, busy: 'idle', declined: false }); }} onCancelApprove={() => { sheet.leave(); setDeciding((d) => ({ ...d, confirmId: null, busy: 'idle' })); }}
         onConfirmApprove={() => { if (deciding.confirmId) decide(deciding.confirmId, true); }} onDecline={(id) => decide(id, false)}
       />
     );
@@ -371,7 +386,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         {target && target.role !== 'owner' ? (
           <RoleSheet
             name={target.name} current={target.role as ChangeableRole} online={online} onClose={() => setStep({ k: 'roles' })}
-            onRemove={() => { setStep({ k: 'roles' }); setRemoving({ id: target.id, status: 'idle' }); }}
+            onRemove={() => { sheet.leave(); setStep({ k: 'roles' }); setRemoving({ id: target.id, status: 'idle' }); }}
             onPick={(role) => { setRolesFailed(false); setStep({ k: 'roles' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void withToken((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then(async (r) => {
               const o = await outcome(r, hasRole(target.id, role));
               if (o === 'done') setSnack({ id: target.id, name: target.name, role, prev }); else if (o === 'failed') setRolesFailed(true);
@@ -381,15 +396,17 @@ export function FamilyFlow(p: FamilyFlowProps) {
         ) : null}
         {removeTarget && removing ? (
           <RemoveMemberDialog
-            name={removeTarget.name} online={online} status={removing.status} onCancel={() => setRemoving(null)}
+            name={removeTarget.name} online={online} status={removing.status} onCancel={() => { sheet.leave(); setRemoving(null); }}
             onConfirm={() => {
+              const onPage = page.ask(); const onSheet = sheet.ask();
+              const say = (next: Parameters<typeof setRemoving>[0]) => { if (onPage() && onSheet()) setRemoving(next); };
               setRemoving({ id: removeTarget.id, status: 'working' });
               // Already gone (not_found) is the answer the owner wanted: the reload shows the list as it is.
               void withToken((tk) => api.removeMember(tk, { accountId: removeTarget.id })).then(async (r) => {
-                if (r.ok || r.code === 'not_found') { setRemoving(null); await load(); return; }
+                if (r.ok || r.code === 'not_found') { say(null); await load(); return; }
                 const o = await outcome(r, (now) => !now.view.members.some((m) => m.id === removeTarget.id));
-                setRemoving(o === 'failed' ? { id: removeTarget.id, status: 'failed' } : null);
-              }, () => setRemoving({ id: removeTarget.id, status: 'failed' }));
+                say(o === 'failed' ? { id: removeTarget.id, status: 'failed' } : null);
+              }, () => say({ id: removeTarget.id, status: 'failed' }));
             }}
           />
         ) : null}
@@ -412,13 +429,14 @@ export function FamilyFlow(p: FamilyFlowProps) {
         onConfirm={() => {
           const target = candidates.find((c) => c.id === picked);
           if (!target) return;
+          const stillHere = page.ask();
           setBusy('working');
           void withToken((tk) => api.transferOwnership(tk, { targetAccountId: target.id })).then(async (r) => {
-            const finish = () => { setDoneName(target.name); setConfirming(false); setBusy('idle'); };
+            const finish = () => { if (!stillHere()) return; setDoneName(target.name); setConfirming(false); setBusy('idle'); };
             if (r.ok) { finish(); void load(); return; }
             // `finish` runs with the new family, so the owner-only notice is never drawn in between
             const o = await outcome(r, hasRole(target.id, 'owner'), (now) => { if (hasRole(target.id, 'owner')(now)) finish(); });
-            if (o !== 'done') setBusy(o === 'failed' ? 'failed' : 'idle');
+            if (o !== 'done' && stillHere()) setBusy(o === 'failed' ? 'failed' : 'idle');
           });
         }}
       />
@@ -433,8 +451,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
         onHandover={(handover) => setInvite({ ...invite, handover, forId: handover ? invite.forId : null, email: '', rejected: false })}
         onCreate={() => {
           if (!invite.role) return;
+          const stillHere = page.ask();
           setBusy('working');
           void withToken((tk) => api.createInvite(tk, { groupId: f.groupId, role: invite.role as InviteRole, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined, handoverEmail: invite.handover && invite.forId ? invite.email : undefined })).then((r) => {
+            // Left the form: its link is not shown under another one. An invite that was (or may have been) made is in Open invites, which is read again.
+            if (!stillHere()) { if (r.ok || r.code === 'offline') setInvitesTry((n) => n + 1); return; }
             if (r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false, email: '', rejected: false }); go({ k: 'inviteReady', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else if (r.code === 'invalid_email') { setInvite((x) => ({ ...x, rejected: true })); setBusy('idle'); } else if (r.code === 'offline') {
               // the link is given once and is lost: the open invites say whether one was made
               setBusy('idle'); setInvites(null); setInvitesFailed(null); setInvitesTry((n) => n + 1); go({ k: 'invites' }); setLinkLost(true);
@@ -487,10 +508,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
         name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}
         result={appr.declined ? 'declined' : null}
         status={appr.busy === 'working' ? (appr.confirming ? 'declining' : 'approving') : appr.busy === 'failed' ? 'failed' : 'idle'}
-        onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.approveChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !isWaiting(waitingChild.id)(now)); dispatch({ t: o === 'done' ? 'approved' : o === 'failed' ? 'fail' : 'dismiss' }); if (r.ok) await load(); }); }}
+        onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.approveChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !isWaiting(waitingChild.id)(now)); dispatch({ t: o === 'done' ? 'approved' : o === 'failed' ? 'fail' : 'dismiss', id: waitingChild.id }); if (r.ok) await load(); }); }}
         onDecline={() => dispatch({ t: 'askDecline' })}
         onCancel={() => dispatch({ t: 'cancel' })}
-        onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.declineChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !now.view.people.some((x) => x.id === waitingChild.id)); dispatch({ t: o === 'done' ? 'declined' : o === 'failed' ? 'fail' : 'dismiss' }); if (r.ok) await load(); }); }}
+        onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.declineChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !now.view.people.some((x) => x.id === waitingChild.id)); dispatch({ t: o === 'done' ? 'declined' : o === 'failed' ? 'fail' : 'dismiss', id: waitingChild.id }); if (r.ok) await load(); }); }}
       />
     ) : null}
     </>
