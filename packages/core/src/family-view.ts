@@ -8,6 +8,8 @@ export interface MembershipRow { account_id: string; group_id: string; role: Rol
 export interface ProfileRow { id: string; full_name: string; date_of_birth: string | null; account_id: string | null; managed_by: string | null; approved_at: string | null; relationship?: string | null }
 export interface ActivityRowRaw {
   id: string; at: string; action: string; actor_account_id: string | null; target_account_id: string | null; new_role: string | null;
+  /** The person and the report an entry is about (S5-B9); null or absent on membership entries. */
+  profile_id?: string | null; document_id?: string | null;
 }
 
 export interface FamilyPersonView {
@@ -76,17 +78,35 @@ export function buildFamily(rows: { memberships: MembershipRow[]; profiles: Prof
 export type ActivityActorView = { kind: 'member'; name: string } | { kind: 'former' } | { kind: 'system' };
 export interface ActivityEntryView {
   id: string; at: string; action: string; actor: ActivityActorView; subject?: { name: string } | { hidden: true } | null; role?: RoleWord;
+  /** Set only on an entry that names a report (`document_id`): the report as the reader can read it now (S5-B9). Absent on membership entries. */
+  document?: ActivityDocumentView;
+}
+/** `present`: readable and not in Trash (its type is given). `deleted`: in Trash, purged, or not readable by this reader: the type is then null ("a report"). */
+export interface ActivityDocumentView { id: string; type: string | null; state: 'present' | 'deleted' }
+/** What the reads say about the reports and people entries name: the visible people by profile id, and the reports the reader could read. */
+export interface ActivityReportContext {
+  personName: (profileId: string) => string | null;
+  reports: ReadonlyMap<string, { typeKey: string; trashed: boolean }>;
 }
 const ROLES: RoleWord[] = ['owner', 'caregiver', 'member', 'viewer'];
 
 /** Names come from the accounts the reader can see now (STORY-071 AC5): an actor the reader cannot see is a former member (or System for a purge); a target they cannot see is never named. */
-export function buildActivity(rows: ActivityRowRaw[], nameOfAccount: (accountId: string) => string | null): ActivityEntryView[] {
+export function buildActivity(rows: ActivityRowRaw[], nameOfAccount: (accountId: string) => string | null, reports?: ActivityReportContext): ActivityEntryView[] {
   return rows.map((r) => {
     const actorName = r.actor_account_id ? nameOfAccount(r.actor_account_id) : null;
     const actor: ActivityActorView = actorName ? { kind: 'member', name: actorName } : r.actor_account_id === null && r.action === 'purge' ? { kind: 'system' } : { kind: 'former' };
     const targetName = r.target_account_id ? nameOfAccount(r.target_account_id) : null;
-    const subject = r.target_account_id ? (targetName ? { name: targetName } : { hidden: true as const }) : null;
+    const doc = r.document_id && reports ? documentView(r.document_id, r.profile_id ?? null, reports) : undefined;
+    // An entry about a report names the person the report is for (hidden when the reader cannot see them), not an account.
+    const subject = doc ? (doc.person ? { name: doc.person } : { hidden: true as const }) : r.target_account_id ? (targetName ? { name: targetName } : { hidden: true as const }) : null;
     const role = ROLES.find((x) => x === r.new_role);
-    return { id: r.id, at: r.at, action: r.action, actor, subject, ...(role ? { role } : {}) };
+    return { id: r.id, at: r.at, action: r.action, actor, subject, ...(role ? { role } : {}), ...(doc ? { document: doc.document } : {}) };
   });
+}
+
+/** A report entry (S5-B9, STORY-071 AC3, AC5): the person is named only when the reader can see them; a report the reader could read is present or in Trash; one with no row is purged. */
+function documentView(documentId: string, profileId: string | null, c: ActivityReportContext): { person: string | null; document: ActivityDocumentView } {
+  const person = profileId ? c.personName(profileId) : null;
+  const found = person ? c.reports.get(documentId) : undefined;
+  return { person, document: found && !found.trashed ? { id: documentId, type: found.typeKey, state: 'present' } : { id: documentId, type: null, state: 'deleted' } };
 }

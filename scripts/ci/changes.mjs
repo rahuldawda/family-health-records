@@ -1,14 +1,16 @@
-// Decides which of the eight required CI jobs do real work on a pull request (docs/CI.md, "Affected-only jobs").
-// Every job still starts and reports; a job that is not needed prints a "not affected" note and passes.
+// Decides which of the eight required CI jobs do real work on a pull request or a push to main (docs/CI.md, "Affected-only jobs").
+// Every required job still reports; one that is not needed prints a "not affected" note and passes.
 //
 // Usage:
-//   node scripts/ci/changes.mjs --all                         run everything (push to main, nightly)
+//   node scripts/ci/changes.mjs --all                         run everything (nightly, manual run)
+//   node scripts/ci/changes.mjs --since-last-green            push to main: diff from the last green run on main (last-green.mjs) to HEAD
 //   node scripts/ci/changes.mjs --base <ref> --head <ref>     pull request: diff base..head, ask Turborepo for the affected packages
 // Writes lint_types=true|false ... and reason=... to $GITHUB_OUTPUT, and a table to $GITHUB_STEP_SUMMARY.
 // Fails safe: anything this script cannot classify, and any error, means "run everything".
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { lastGreen } from './last-green.mjs';
 import { readProtected } from './protected-list.mjs';
 
 export const JOBS = ['lint-types', 'unit', 'db', 'functions', 'golden', 'web-e2e', 'android', 'security'];
@@ -25,7 +27,8 @@ export const PACKAGE_JOBS = {
   '@fhr/mobile': ['unit', 'android'],
   '@fhr/ops': ['unit', 'db', 'functions'],
   // web-e2e and android start the local backend (migrations, Auth config, Edge Functions) too.
-  '@fhr/backend': ['db', 'functions', 'web-e2e', 'android'],
+  // unit: core and ops tests read backend files (logger registry, console and storage rules, deploy scripts).
+  '@fhr/backend': ['unit', 'db', 'functions', 'web-e2e', 'android'],
   // @fhr/e2e is split by folder (EXTRA_JOBS); only its package.json runs both jobs.
   '@fhr/e2e': [],
 };
@@ -57,6 +60,14 @@ export const RUN_ALL = [
 // (RUN_ALL is checked first, so the protected-test list is not treated as agent configuration.)
 export const DOCS = [/^docs\//, /\.md$/i, /^\.claude\//, /^LICENSE/];
 
+// Documents that a test reads on every pull request: a change to one runs those jobs, although it is documentation. turbo.json caches no test result, so none is replayed.
+export const DOC_INPUTS = [
+  [/^docs\/INSTALL_GUIDE\.md$/, ['unit']],
+  [/^docs\/compliance\/consent-texts\//, ['unit', 'web-e2e']],
+  // the other compliance documents: unit tests compare what the apps and the release say with them (the first matching line wins)
+  [/^docs\/compliance\//, ['unit']],
+];
+
 // Files that feed specific jobs without belonging to a package that says so.
 export const EXTRA_JOBS = [
   [/^fixtures\//, ['unit', 'golden']],
@@ -82,19 +93,28 @@ export function decide(files, packages, affected, protectedTests = []) {
   const inPackage = (f) => packages.some((p) => p.path !== '.' && (f === p.path || f.startsWith(`${p.path}/`)));
   const run = allRun(false);
   const other = new Set();
+  const tested = new Set();
   let code = false;
   for (const f of files) {
     if (RUN_ALL.some((re) => re.test(f))) return everything(`everything runs: ${f} is a lockfile, root config, CI or test-harness file`);
     if (protectedSet.has(f)) return everything(`everything runs: ${f} is a protected test`);
+    const read = DOC_INPUTS.find(([re]) => re.test(f));
+    if (read) { read[1].forEach((j) => { run[j] = true; }); tested.add(f); continue; }
     if (DOCS.some((re) => re.test(f))) { other.add('docs or agent configuration'); continue; }
     code = true;
+    // The shared seed that the function tests use imports the consent versions. The package's own jobs still
+    // come from Turborepo's affected list below, so this only adds one.
+    if (f === 'packages/core/src/consent-versions.ts') run.functions = true;
     const extra = EXTRA_JOBS.find(([re]) => re.test(f));
     if (extra) { extra[1].forEach((j) => { run[j] = true; }); continue; }
     if (inPackage(f)) continue; // covered by Turborepo's affected list below
     return everything(`everything runs: ${f} is outside every workspace package and is not a known file`);
   }
   ALWAYS.forEach((j) => { run[j] = true; });
-  if (!code) return { run, reason: 'documentation and agent configuration only: lint-types and security run' };
+  if (!code) {
+    const reason = tested.size ? `documentation only, and tests read ${[...tested].join(', ')}: the jobs of those tests run too` : 'documentation and agent configuration only: lint-types and security run';
+    return { run, reason };
+  }
   for (const name of affected) {
     const jobs = PACKAGE_JOBS[name];
     if (!jobs) return everything(`everything runs: workspace package ${name} has no entry in PACKAGE_JOBS`);
@@ -142,22 +162,31 @@ function emit({ run, reason }) {
   console.log(table);
 }
 
-function main(argv) {
-  if (argv.includes('--all')) return emit({ run: allRun(true), reason: 'push to main or nightly run: the full suite runs' });
+const isAncestorOfHead = (sha) => spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD']).status === 0;
+
+async function main(argv) {
+  if (argv.includes('--all')) return emit({ run: allRun(true), reason: 'nightly or manual run: the full suite runs' });
   const arg = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
-  const base = arg('--base');
+  let base = arg('--base');
   const head = arg('--head') ?? 'HEAD';
-  if (!base) throw new Error('--base <ref> or --all is required');
+  let since = '';
+  if (argv.includes('--since-last-green')) {
+    base = await lastGreen(JOBS, isAncestorOfHead);
+    if (!base) return emit({ run: allRun(true), reason: 'no green run on main to compare with, so everything runs' });
+    since = ` (compared with ${base.slice(0, 12)}, the last green run on main)`;
+  }
+  if (!base) throw new Error('--base <ref>, --since-last-green or --all is required');
   const files = git(['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean);
   const packages = turboLs([], {});
   const affected = turboLs(['--affected'], { TURBO_SCM_BASE: base, TURBO_SCM_HEAD: head }).map((p) => p.name);
   const protectedTests = readProtected('.'); // the frozen list plus every file in the .d directory
-  emit(decide(files, packages, affected, protectedTests));
+  const decision = decide(files, packages, affected, protectedTests);
+  emit({ ...decision, reason: `${decision.reason}${since}` });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
-    main(process.argv.slice(2));
+    await main(process.argv.slice(2));
   } catch (e) {
     // Fail safe: say so and run everything. Exit 0 so the dependent jobs still start and report.
     console.error(`::warning::changes.mjs failed (${e.message}); running everything`);

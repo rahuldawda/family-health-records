@@ -20,7 +20,7 @@ Terms: the four **sets** are Cool light, Cool dark, Warm light and Warm dark. "T
 8. **System font. Given** the web app, **then** the `html` element's `font-family` is `system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`, no "Noto Sans" remains in any stylesheet, and loading every route of the built app requests no font file (`.woff`, `.woff2`, `.ttf`, `.otf`) and contacts no font host. **Given** the Android kit's text styles, **then** none sets `fontFamily`. **Given** both apps, **then** only weights 400, 500 and 700 are used, and lab values use tabular figures (web `font-variant-numeric: tabular-nums`; Android `fontVariant: ['tabular-nums']`). *(unit: `apps/web/test/STORY-103.font.test.ts`; unit: `apps/mobile/test/STORY-103.system-font.test.tsx`; e2e: `e2e/web/STORY-103-palettes.spec.ts`, recording requests)*
 9. **QR codes stay dark on white. Given** each of the four sets, **then** the invite QR code (web `QrCode.tsx`, Android `QrCode.tsx`) draws its modules in its dark value on a white background, whatever the page colours. *(UI-web: `apps/web/test/STORY-103.qr-colours.test.tsx`; UI-mobile: `apps/mobile/test/STORY-103.qr-colours.test.tsx`)*
 10. **Print and page images unchanged. Given** each of the four sets, **when** the web print media is emulated, **then** the printed page is black text on white (the print tokens, tokens.md 6.2). **Given** a document page image is shown, **then** no colour filter, tint or blend from the set is applied to it. *(e2e: `e2e/web/STORY-103-palettes.spec.ts`, `emulateMedia({ media: 'print' })`; UI-web and UI-mobile: page image components checked for no filter, in the QR files above)*
-11. **Sizes unchanged. Given** this PR, **then** no type size, button or field height (56, Calm 72), space token or disabled opacity (0.7) changes, and the tests that pin them (STORY-072, 073, 090, 100, 101) pass unchanged. *(unit and UI: those existing tests, run unchanged)*
+11. **Sizes unchanged. Given** this PR, **then** no type size, button or field height (56, Calm 72), or space token changes, and the tests that pin them (STORY-072, 073, 090, 100, 101) pass unchanged. *(unit and UI: those existing tests, run unchanged)*
 
 ## Edge cases
 - Empty: screens with no data (no reports yet) use the same tokens; AC7 includes Home with no values.
@@ -29,7 +29,7 @@ Terms: the four **sets** are Cool light, Cool dark, Warm light and Warm dark. "T
 - Permissions: colours do not depend on role.
 - Older user: primary text is far above 4.5:1 in all four sets (tokens.md Appendix A); Calm sizes are unchanged (AC11).
 - Doctor: status colours mean the same on every family phone (AC3); Doctor Mode itself is v1.1.
-- Disabled controls are exempt from WCAG contrast; they keep the 0.7 opacity rule and always show a reason line (tokens.md 2.2). AC2 and AC7 do not test disabled controls against the ratios.
+- Disabled controls are exempt from WCAG contrast; they keep opacity 1, use the disabled colours (label onSurfaceVariant, fill surfaceContainerHigh, border outlineVariant) and always show a reason line (tokens.md 2.2; design ruling, 23 Dec 2026). AC2 and AC7 do not test disabled controls against the ratios.
 - Text shape differs a little between devices with the system font (tokens.md 5.1); Hindi (v1.1) is out of scope here.
 
 ## Out of scope

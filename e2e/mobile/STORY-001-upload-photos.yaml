@@ -88,6 +88,12 @@ tags:
     visible:
       id: upload-save
     timeout: 60000
+# the review lines can be below the fold once the suggestions are on the screen (Save is pinned): scroll to the line first
+- scrollUntilVisible:
+    element:
+      id: upload-photos-as-is
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-photos-as-is
 - tapOn:

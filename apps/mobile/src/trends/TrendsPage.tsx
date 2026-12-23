@@ -1,0 +1,154 @@
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { BackHandler, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey } from '@fhr/core';
+import { space } from '@fhr/ui';
+import { InShellScroll } from '../CalmShell.tsx';
+import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
+import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { BackButton, Body, Button, Title, useColors } from '../kit.tsx';
+import { chartApi, documentApi } from './chart-api.ts';
+import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
+import { TestList, TrendsTab, type TrendsAddReport, type WaitingInfo } from './TrendsTab.tsx';
+import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
+
+export interface TrendsPageProps {
+  look: 'standard' | 'calm';
+  choice?: PersonChoiceController;
+  token: () => Promise<string | null>;
+  online: boolean;
+  /** The "Add a report" entry of the host, for people who may add. */
+  addReport?: TrendsAddReport;
+  waiting?: WaitingInfo;
+  /** The family reads, for the role that decides who may check values (S5-A11). */
+  family?: FamilyApi;
+  emptyKind?: 'none' | 'read';
+  /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
+  notices?: ReactNode;
+  onSee?: (p: PointInfo) => void;
+}
+
+type Nav = { k: 'tab' } | { k: 'all' } | { k: 'trend'; plan: TrendPlan };
+
+/** The Trends tab and the trend screens (TR-1 to TR-4) on Android. The person is the one chosen with the person button (S5-B4); the values are read for that one person only, and the old person's values are gone before the new request starts. */
+export function TrendsPage(p: TrendsPageProps) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const calm = p.look === 'calm';
+  const inShell = useContext(InShellScroll);
+  const pc = useOptionalPersonChoice(p.choice);
+  const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
+  const personId = resolved?.personId ?? null;
+  const role = useReviewAccess(p.family, p.token, !!p.family);
+  const getToken = p.token;
+  const store = useMemo(() => createTrends({
+    read: async (pid) => {
+      const tk = await getToken();
+      return tk ? chartApi.chartValues(tk, pid, null) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' };
+    },
+    onCode: (code) => { if (code === TRENDS_FOREIGN_ROW_CODE) log('trends_foreign_row'); else log('trends_load_failed'); },
+  }), [getToken]);
+  const st = useSyncExternalStore(store.subscribe, store.state, store.state);
+  useEffect(() => {
+    if (personId && p.online) void store.load(personId);
+    else if (!personId) store.clear();
+  }, [personId, store]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wasOnline = useRef(p.online);
+  useEffect(() => {
+    const returned = p.online && !wasOnline.current;
+    wasOnline.current = p.online;
+    if (returned && personId && (st.status === 'error' || st.status === 'idle')) void store.load(personId);
+  }, [p.online, personId, st.status, store]);
+  useEffect(() => () => store.clear(), [store]);
+
+  const [stack, setStack] = useState<Nav[]>([{ k: 'tab' }]);
+  const nav = stack[stack.length - 1]!;
+  const go = (n: Nav) => setStack((s) => [...s, n]);
+  const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+  const [query, setQuery] = useState('');
+  // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
+  const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
+  // system Back goes one step up inside Trends before it leaves the tab
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (stack.length > 1) { back(); return true; } return false; });
+    return () => sub.remove();
+  }, [stack.length]);
+
+  const readyFor = st.status === 'ready' ? st.personId : null;
+  useEffect(() => {
+    if (!readyFor) return;
+    let live = true;
+    void (async () => {
+      const tk = await getToken();
+      const w = tk ? await documentApi.waitingCount(tk, readyFor) : null;
+      if (!live) return;
+      setCounts(w && w.ok ? { personId: readyFor, reports: w.reports, waiting: w.waiting } : 'failed');
+    })();
+    return () => { live = false; };
+  }, [readyFor, getToken]);
+  const stale = st.status !== 'idle' && st.personId !== personId;
+  const status: 'ready' | 'loading' | 'error' | 'offline' = !personId || stale || st.status === 'idle' || st.status === 'loading'
+    ? (!p.online && (st.status === 'idle' || stale) && personId ? 'offline' : 'loading')
+    : st.status === 'error' ? (st.code === 'offline' || !p.online ? 'offline' : 'error') : 'ready';
+  const data = st.status === 'ready' && !stale ? st : null;
+  const mine = counts && counts !== 'failed' && counts.personId === data?.personId ? counts : null;
+  // an empty tab waits for the counts (so "No reports yet" is never shown while values wait)
+  const countsPending = !!data && data.series.length === 0 && counts === null || (!!data && data.series.length === 0 && counts !== 'failed' && counts !== null && counts.personId !== data.personId);
+  const people = pc?.status === 'ready' ? pc.people : [];
+  const several = showPersonButton(people) && choosablePeople(people).length >= 2;
+  const me = people.find((x) => x.id === personId);
+  const person = several && me ? { name: me.name, isYou: me.isYou === true } : null;
+  const retry = () => { if (personId) void store.load(personId); };
+  const body = { color: c.onSurface, fontSize: calm ? 22 : 18, lineHeight: calm ? 30 : 26, marginBottom: space[3] } as const;
+
+  const wrap = (content: ReactNode) => {
+    const inner = (
+      <>
+        {!calm && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} /> : null}
+        {p.notices}
+        {content}
+      </>
+    );
+    return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{inner}</View> : <ScrollView testID="trends-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{inner}</ScrollView>;
+  };
+
+  if (p.choice && pc?.status === 'error') return wrap(<><Title testID="trends-title">{t('trends.title')}</Title><PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
+  if (nav.k === 'trend' && data) {
+    return wrap(
+      <TrendScreen
+        key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
+        online={p.online} onBack={back} onSee={p.onSee} read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
+        onOpenOwn={(code) => setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code } }])}
+      />,
+    );
+  }
+  const list = (() => {
+    if (status === 'loading' || countsPending) return <Body testID="trends-loading" live>{t('trends.loading')}</Body>;
+    if (status === 'error' || status === 'offline') {
+      return (
+        <View>
+          <Text testID={status === 'offline' ? 'trends-offline' : 'trends-error'} accessibilityRole={status === 'offline' ? undefined : 'alert'} style={body}>{status === 'offline' ? t('trends.offline') : t('common.loadFailed')}</Text>
+          <Button kind="primary" label={t('common.tryAgain')} testID="trends-retry" onPress={retry} />
+        </View>
+      );
+    }
+    if (!data) return null;
+    if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
+    return (
+      <TrendsTab
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
+        onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
+      />
+    );
+  })();
+  const allView = nav.k === 'all' && calm;
+  return wrap(
+    <>
+      {allView ? <BackButton testID="trends-back" onPress={back} /> : null}
+      <Title testID={allView ? 'trends-all-title' : 'trends-title'}>{allView ? t('trends.more') : t('trends.title')}</Title>
+      {list}
+      {data ? <DisclaimerFooter mode={calm ? 'calm' : 'standard'} /> : null}
+    </>,
+  );
+}

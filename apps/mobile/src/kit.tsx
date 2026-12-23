@@ -5,7 +5,11 @@ import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, StyleS
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
+import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
+import { useLargeText } from './large-text.ts';
+import { disabledBox } from './disabled-look.ts';
+import { useTitleCap } from './title-cap.ts';
 
 // tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
 const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
@@ -41,6 +45,7 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
  * The screen frame. The text scrolls; the action buttons (`footer`) stay fixed under it, so the main action is always on screen, even on a small
  * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
+// keyboardShouldPersistTaps: with the keyboard open, the first press on a button does what it says instead of only closing the keyboard.
 export function Screen({ children, footer, header }: { children: ReactNode; footer?: ReactNode; header?: ReactNode }) {
   const c = useColors();
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
@@ -50,6 +55,7 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       {header ? <View style={{ paddingTop: insets.top + space[2], ...side }}>{header}</View> : null}
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
       >
@@ -57,6 +63,7 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
       </ScrollView>
       {footer ? (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0, maxHeight: '45%', backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}
           contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}
         >
@@ -67,15 +74,16 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
   );
 }
 
-export function Title({ children, testID, error, focus }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean }) {
+export function Title({ children, testID, error, focus, focusKey }: { children: ReactNode; testID?: string; error?: boolean; /** Put TalkBack focus on this title when it appears (each new step of a flow). */ focus?: boolean; /** Each new number above 0 puts TalkBack focus on it again. */ focusKey?: number }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
-  useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
+  const cap = useTitleCap(sc.title.fontSize, sc.title.lineHeight);
+  useEffect(() => { if (focus || focusKey) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus, focusKey]);
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.title, styles.flex, sc.title, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.title, styles.flex, cap.style, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }
@@ -107,8 +115,9 @@ export function Banner({ children, testID, error, icon }: { children: ReactNode;
 function ErrorIcon() {
   const { t } = useTranslation();
   const c = useColors();
+  const cap = useTitleCap(type.headline.size, type.headline.lineHeight);
   // A separate element beside the words (never nested in them), hidden from TalkBack: the words say it is an error.
-  return <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.icon, { color: c.error }]}>{t('common.iconError')}</Text>;
+  return <Text importantForAccessibility="no" accessibilityElementsHidden maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.icon, cap.style, { color: c.error }]}>{t('common.iconError')}</Text>;
 }
 
 /** Labelled Back: arrow icon plus the word, 56 dp (design-manager B3). */
@@ -184,25 +193,27 @@ export function Sheet({ children, onClose }: { children: ReactNode; onClose: () 
   const c = useColors();
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">{children}</ScrollView></View>
-      </View>
+      </KeyboardSafe>
     </Modal>
   );
 }
 
 type Kind = 'primary' | 'outlined' | 'text';
-export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint }: { kind: Kind; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
+export function Button({ kind, label, onPress, testID, disabled, icon, danger, hint, focusRef, pressWhenDisabled }: { kind: Kind; /** Receives the node, so a screen can move TalkBack focus back to this button. */ focusRef?: (node: unknown) => void; /** The press handler still runs while the button is marked disabled (it shows why instead of doing nothing). */ pressWhenDisabled?: boolean; label: string; onPress: () => void; testID?: string; disabled?: boolean; icon?: string; danger?: boolean; /** Read after the label by TalkBack (who a button is about). */ hint?: string }) {
   const c = useColors();
   const sc = useScale();
   const accent = danger ? c.error : c.primary;
   const bg = kind === 'primary' ? accent : 'transparent';
-  const fg = kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
+  const fg = disabled ? c.onSurfaceVariant : kind === 'primary' ? (danger ? c.surface : c.onPrimary) : accent;
+  // disabled: no primary or error colour; a text button has neither fill nor border
+  const off = disabled && kind !== 'text' ? disabledBox(c, kind === 'primary') : null;
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
-      onPress={disabled ? undefined : onPress}
-      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent, opacity: disabled ? 0.7 : 1 }]}
+      ref={focusRef} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
+      onPress={disabled && !pressWhenDisabled ? undefined : onPress}
+      style={[styles.button, { minHeight: sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : accent }, off]}
     >
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
       <Text style={[styles.buttonText, sc.label, { color: fg }]}>{label}</Text>
@@ -259,14 +270,16 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durati
 export function TabBar({ tabs, current }: { tabs: { id: string; label: string; onPress: () => void; testID: string }[]; current: string }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  // large text: two rows of two, so that no word is split (NAVIGATION section 4); the order does not change
+  const twoRows = useLargeText();
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: twoRows ? 'wrap' : 'nowrap', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
       {tabs.map((x) => (
         <Pressable
           key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: x.id === current }} testID={x.testID} onPress={x.onPress}
-          style={{ flex: 1, minHeight: STANDARD_SCALE.mainButtonMinHeight, alignItems: 'center', justifyContent: 'center' }}
+          style={{ ...(twoRows ? { width: '50%' } : { flex: 1 }), minHeight: STANDARD_SCALE.mainButtonMinHeight, paddingHorizontal: 0, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={[styles.buttonText, { color: x.id === current ? c.primary : c.onSurfaceVariant, fontWeight: x.id === current ? '700' : '500' }]}>{x.label}</Text>
+          <Text android_hyphenationFrequency="none" style={[styles.buttonText, { color: x.id === current ? c.primary : c.onSurfaceVariant, fontWeight: x.id === current ? '700' : '500' }]}>{x.label}</Text>
         </Pressable>
       ))}
     </View>

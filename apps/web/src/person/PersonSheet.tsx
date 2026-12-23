@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 
@@ -45,7 +45,8 @@ export function PersonSheet(p: PersonSheetProps) {
     const btn = document.querySelector<HTMLElement>('[data-testid="whose-button"]');
     if (btn && window.matchMedia('(min-width: 48rem)').matches) {
       const r = btn.getBoundingClientRect();
-      d.style.insetBlockStart = `${Math.round(r.bottom + 8)}px`;
+      // STORY-058: the stylesheet uses the same value for the top and for the height that is left, so a long list scrolls inside the window.
+      d.style.setProperty('--whose-top', `${Math.round(r.bottom + 8)}px`);
       d.style.insetInlineStart = `${Math.max(8, Math.round(Math.min(r.left, window.innerWidth - d.offsetWidth - 8)))}px`;
     }
     return () => {
@@ -69,9 +70,23 @@ export function PersonSheet(p: PersonSheetProps) {
     next?.focus();
   };
   const disabledOffline = (selected: boolean) => !online && !selected;
+  // STORY-058: the head stays in view, so a row reached by keyboard is moved out from under it. Next frame: the browser scrolls after the focus event.
+  // Several keys can arrive before that frame: only the row that has the focus by then may scroll the list, or an earlier row would pull it back up.
+  const onFocus = (e: FocusEvent<HTMLDialogElement>) => {
+    const d = e.currentTarget;
+    const row = e.target as Element;
+    if (!row.matches('[data-whose-row]:focus-visible')) return;
+    requestAnimationFrame(() => {
+      const head = d.querySelector('.whose-head');
+      if (!head || document.activeElement !== row) return;
+      row.scrollIntoView({ block: 'nearest' }); // Firefox does not scroll to a focused row that is already partly visible
+      const under = head.getBoundingClientRect().bottom + 8 - row.getBoundingClientRect().top; // 8: room for the focus ring
+      if (under > 0) d.scrollTop -= Math.ceil(under);
+    });
+  };
 
   return (
-    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
+    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onFocus={onFocus} onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
       <div className="whose-head">
         <h2 id="whose-title" data-testid="whose-title">{t('person.sheet.title')}</h2>
         <button type="button" className="btn btn-text whose-close" data-testid="whose-close" onClick={p.onClose}>{t('person.sheet.close')}</button>
@@ -138,7 +153,7 @@ export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boole
 }
 
 /** The "person gone" message: one nameless string, announced, dismissible with a labelled text button, hidden by itself (8 s here; paused while the pointer or focus is on it). */
-export function WhoseGone({ onDismiss, ms = goneDismissMs(false) }: { onDismiss: () => void; ms?: number }) {
+export function WhoseGone({ onDismiss, ms = goneDismissMs(false), live = true }: { onDismiss: () => void; ms?: number; /** False inside a screen that already has one outer live region (the Trends tab): no role of its own, so it is announced once. */ live?: boolean }) {
   const { t } = useTranslation();
   const [paused, setPaused] = useState(false);
   const done = useRef(onDismiss);
@@ -149,7 +164,7 @@ export function WhoseGone({ onDismiss, ms = goneDismissMs(false) }: { onDismiss:
     return () => clearTimeout(id);
   }, [paused, ms]);
   return (
-    <div className="whose-gone" role="status" data-testid="whose-gone" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <div className="whose-gone" role={live ? 'status' : undefined} data-testid="whose-gone" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <span>{t('person.gone')}</span>
       <button type="button" className="btn btn-text whose-gone-dismiss" data-testid="whose-gone-dismiss" onClick={onDismiss}>{t('common.dismiss')}</button>
     </div>
@@ -157,7 +172,7 @@ export function WhoseGone({ onDismiss, ms = goneDismissMs(false) }: { onDismiss:
 }
 
 /** "We could not remember your choice." under the button when a pick could not be saved (the tab switched for this session anyway). */
-export function WhoseNotSaved() {
+export function WhoseNotSaved({ live = true }: { live?: boolean } = {}) {
   const { t } = useTranslation();
-  return <p className="note whose-not-saved" role="status" data-testid="whose-not-saved">{t('person.notSaved')}</p>;
+  return <p className="note whose-not-saved" role={live ? 'status' : undefined} data-testid="whose-not-saved">{t('person.notSaved')}</p>;
 }

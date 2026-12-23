@@ -1,0 +1,39 @@
+// STORY-073 (NAVIGATION section 4, design-manager 23 Dec 2026): the Standard bottom bar never splits or cuts a tab word (one row, two rows of two at large text) and hides nothing behind it. Synthetic people only.
+import { expect, test } from '@playwright/test';
+import { db, requireEnv } from './support/app.ts';
+import { seedFamily, signInAs } from './support/family.ts';
+
+test.beforeEach(async () => { requireEnv(); await seedFamily(db(), ['member']); });
+
+const SIZES = [100, 130, 200] as const;
+const WIDTHS = [320, 360, 768, 1280] as const;
+
+test('STORY-073 the tab words are whole and nothing hides behind the bar, at 320, 360, 768 and 1280 px and 100, 130 and 200 percent text', async ({ page }) => {
+  await signInAs(page, 'owner');
+  await expect(page.getByTestId('disclaimer-footer')).toBeVisible(); // Home ends with the footer: the last thing that could hide behind the bar
+  await expect(page.getByTestId('add-report')).toBeVisible(); // Drawn only once the role is known, and it makes the page longer: measured before that, the page is no longer scrolled to its end
+  for (const width of WIDTHS) {
+    for (const size of SIZES) {
+      const at = `${width} px at ${size} percent`;
+      await page.setViewportSize({ width, height: 700 });
+      await page.evaluate((s) => { document.documentElement.style.fontSize = `${s}%`; window.scrollTo(0, document.documentElement.scrollHeight); }, size);
+      const items = await page.locator('.appnav-item').evaluateAll((els) => els.map((el) => {
+        const range = document.createRange(); range.selectNodeContents(el);
+        const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        const b = el.getBoundingClientRect();
+        return { word: el.textContent, lines, cut: el.scrollWidth > el.clientWidth + 1, height: b.height, top: Math.round(b.top) };
+      }));
+      expect(items.map((i) => i.word), at).toEqual(['Home', 'Reports', 'Trends', 'More']);
+      for (const i of items) {
+        expect.soft(i.lines, `${i.word} on one line at ${at}`).toBe(1);
+        expect.soft(i.cut, `${i.word} not cut at ${at}`).toBe(false);
+        expect.soft(i.height, `${i.word} height at ${at}`).toBeGreaterThanOrEqual(56);
+      }
+      if (width < 768) {
+        expect.soft(new Set(items.map((i) => i.top)).size, `rows at ${at}`).toBe(width < 20 * 16 * (size / 100) ? 2 : 1);
+        const [footer, nav] = await Promise.all([page.getByTestId('disclaimer-footer').boundingBox(), page.locator('.appnav').boundingBox()]);
+        expect.soft(Math.round(footer!.y + footer!.height), `the end of the page is above the bar at ${at}`).toBeLessThanOrEqual(Math.round(nav!.y) + 1);
+      }
+    }
+  }
+});

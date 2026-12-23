@@ -1,6 +1,7 @@
 // S5-A2 (STORY-013): where a value goes after extraction. Only a confident value from a digital PDF, with a marker, a recognised unit and a plausible number, is auto-accepted; everything else
 // waits as `pending` (OD-006). The thresholds come from thresholds.json only and ship unset (OD-006 and O1: proposed after the first golden run); this file holds no threshold number.
 import raw from './thresholds.json' with { type: 'json' };
+import { entryOf } from './units.ts';
 
 export type Source = 'digital' | 'embedded-ocr' | 'ocr';
 export type Origin = 'parser' | 'gemini_nano';
@@ -9,7 +10,8 @@ export interface Thresholds {
   autoAccept: { digital: number | null; 'embedded-ocr': number | null; ocr: number | null };
   autoAcceptMaxErrorRate?: number | null;
 }
-export interface RoutingInput { origin: Origin; source: Source; confidence: number; marker_code: string | null; unit_recognised: boolean; plausible?: boolean }
+export interface RoutingInput { origin: Origin; source: Source; confidence: number; marker_code: string | null; unit_recognised: boolean; plausible?: boolean;
+  /** a reason from auto-accept-gate.ts: the dictionary says this value needs a person, whatever its score */ hold: string | null }
 export interface Routing { verification_status: 'auto_accepted' | 'pending'; origin: Origin; chart_eligible: boolean }
 
 const NONE: Thresholds = { version: 'unset', autoAccept: { digital: null, 'embedded-ocr': null, ocr: null }, autoAcceptMaxErrorRate: null };
@@ -26,8 +28,10 @@ export function parseThresholds(file: unknown): Thresholds {
 export const shippedThresholds: Thresholds = parseThresholds(raw);
 
 export function routeValue(input: RoutingInput, thresholds: Thresholds = shippedThresholds): Routing {
+  // a ratio or pH has no unit that could show the row was read right: a person checks it (docs/clinical/unitless-markers.md)
+  if (entryOf(input.marker_code ?? '')?.unitless) return { verification_status: 'pending', origin: input.origin, chart_eligible: false };
   const t = thresholds.autoAccept.digital;
-  const accepted = input.origin === 'parser' && input.source === 'digital' && input.marker_code !== null && input.unit_recognised === true && input.plausible !== false
+  const accepted = input.origin === 'parser' && input.source === 'digital' && input.marker_code !== null && input.unit_recognised === true && input.plausible !== false && input.hold === null
     && typeof input.confidence === 'number' && Number.isFinite(input.confidence) && t !== null && input.confidence >= t;
   return accepted ? { verification_status: 'auto_accepted', origin: input.origin, chart_eligible: true } : { verification_status: 'pending', origin: input.origin, chart_eligible: false };
 }

@@ -2,7 +2,7 @@
 // The account is whoever the bearer token belongs to: Supabase Auth verifies the token (this code never decodes it) and only the user id
 // is used, so no body field can name the actor. Responses carry fixed codes only; nothing here logs a request value.
 import { fail, preflight, readJson } from './invite.ts';
-import { userIdOf } from './rest.ts';
+import { AuthUnavailable, userIdOf } from './rest.ts';
 
 export { dbCode, fail, preflight, readJson, reply } from './invite.ts';
 export { rpc } from './rest.ts';
@@ -37,7 +37,7 @@ export const DB_STATUS: Record<string, number> = {
   invite_not_allowed: 403,
 };
 
-/** The verified account id of the caller, or null for no, malformed, expired or publishable-key-only bearer tokens. */
+/** The verified account id of the caller, or null for no, malformed, expired or publishable-key-only bearer tokens. Throws AuthUnavailable when Auth cannot say. */
 export async function callerId(req: Request): Promise<string | null> {
   const bearer = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')?.[1];
   return bearer ? await userIdOf(bearer) : null;
@@ -52,7 +52,7 @@ export async function strictBody(req: Request, required: string[], allowed: stri
   return body;
 }
 
-/** Wraps a handler: OPTIONS, POST only, session check first (401), then the handler; any thrown error is a bare 500. */
+/** Wraps a handler: OPTIONS, POST only, session check first (401, or 503 when Auth cannot answer), then the handler; any other thrown error is a bare 500. */
 export function authedPost(handler: (userId: string, req: Request) => Promise<Response>): (req: Request) => Promise<Response> {
   return async (req) => {
     if (req.method === 'OPTIONS') return preflight();
@@ -61,8 +61,8 @@ export function authedPost(handler: (userId: string, req: Request) => Promise<Re
       const userId = await callerId(req);
       if (!userId) return fail(401, 'unauthorized');
       return await handler(userId, req);
-    } catch {
-      return fail(500, 'server_error');
+    } catch (e) {
+      return e instanceof AuthUnavailable ? fail(503, 'service_unavailable') : fail(500, 'server_error');
     }
   };
 }

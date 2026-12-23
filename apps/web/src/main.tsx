@@ -10,14 +10,17 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { createGoogleFactory } from './google-port.ts';
 import { takeGoogleReturn } from './google-redirect.ts';
 import { createAckQueueStore } from './disclaimer-store.ts';
+import { keepPlaceOnBack } from './router.ts';
 import { createSessionStore } from './session-store.ts';
 import { applyTokens } from './tokens-css.ts';
 import './styles.css';
+import { stopDownloads } from './reports/save-report.ts';
 
 const dark = window.matchMedia('(prefers-color-scheme: dark)');
 const apply = () => applyTokens(document.documentElement, dark.matches ? 'dark' : 'light');
 apply();
 dark.addEventListener('change', apply);
+keepPlaceOnBack();
 
 // The invite token and any Google return value are read from the address, then removed from it BEFORE anything else runs (before
 // the first render and before any request), so they cannot reach history, a screenshot or a Referer.
@@ -45,7 +48,8 @@ const manager = createSessionManager({
   // L6: getAccessToken() refreshes an expired access token first, so the logout call is authorised and really ends the server session.
   revoke: async () => { const token = await manager.getAccessToken(); if (token) await backend.logout(token); },
   now: () => Date.now(),
-  wipeCache: async () => { /* the web keeps no health data in the browser (ADR-006 item 8) */ },
+  // The web keeps no health data in the browser (ADR-006 item 8): there is only a download still on its way to stop (sign-out, deletion, a refused session).
+  wipeCache: async () => { stopDownloads(); },
 });
 // The disclaimer step (S5-B5): the acknowledgement is queued in localStorage (one key, removed with the session) and sent when there is a connection.
 const disclaimer = createDisclaimerAck({

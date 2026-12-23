@@ -5,6 +5,7 @@ import { formatDate } from '@fhr/i18n';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { BackButton, useColors } from '../kit.tsx';
+import { useTitleCap } from '../title-cap.ts';
 
 export type CardStatus = 'online' | 'offline_saved' | 'not_saved' | 'damaged' | 'loading' | 'failed';
 export interface EmergencyCardViewProps {
@@ -22,6 +23,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
   const { t } = useTranslation();
   const c = useColors();
   const ty = p.look === 'calm' ? typeCalm : type;
+  const title = useTitleCap(ty.headline.size, ty.headline.lineHeight);
   const target = p.look === 'calm' ? size.targetCalm : size.targetMain;
   const notRecorded = t('emergency.notRecorded');
   const body = { color: c.onSurface, fontSize: ty.body.size, lineHeight: ty.body.lineHeight, marginBottom: space[2] } as const;
@@ -54,7 +56,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
     <View testID="ec-card" {...rootProps} style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: space[6], paddingHorizontal: space[4] }}><BackButton testID="ec-back" onPress={p.onBack} /></View>
       <ScrollView contentContainerStyle={{ padding: space[4], paddingBottom: showCall ? target + space[8] : space[4] }}>
-        <Text testID="ec-title" accessibilityRole="header" style={{ color: c.onSurface, fontSize: ty.headline.size, lineHeight: ty.headline.lineHeight, fontWeight: '500' }}>{p.name}</Text>
+        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: '500' }}>{p.name}</Text>
         {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
         {p.status === 'online' && p.copyFailed ? (

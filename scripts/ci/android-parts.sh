@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Which Android flows run in which parallel part of the `android` check (docs/CI.md, "Android in parallel parts"). A GROUP is a function `group_<name>` in scripts/ci/run-maestro.sh;
+# a PART is one emulator job that runs its groups in the order written here. scripts/ci/android-parts.test.mjs fails when a group is in no part (or in two), when a flow or driver in
+# e2e/mobile is reached by no group, or when the matrix in ci.yml is not this list of parts. A new flow goes into a group; a new group goes onto one line below.
+# The three boot_* groups and a7_instrumented are not flows of the English boot alone: ci.yml turns on the pseudo boot, the engine self-test and Gradle for the part that lists them (`flags`).
+ANDROID_PARTS="core records upload suggestions duplicates device"
+
+android_part_groups() { # $1: part name, or all
+  case "$1" in
+    # values_to_check (STORY-013, STORY-014): seeds its own family and passes the seeded values to each flow
+    core) echo "sign_in about_you error_boundary whose_reports values_to_check nightly_lock5 design" ;;
+    records) echo "emergency trends reports" ;;
+    upload) echo "a7_upload" ;;
+    suggestions) echo "a8_suggestions" ;;
+    duplicates) echo "a9_duplicates nightly_slice3 family_exits" ;;
+    device) echo "calm_first_run disclaimer a7_instrumented boot_pseudo boot_engines" ;;
+    all) local p; for p in ${ANDROID_PARTS}; do android_part_groups "${p}"; done | tr '\n' ' '; echo ;;
+    *) echo "::error::unknown Android part '$1' (known: ${ANDROID_PARTS})" >&2; return 2 ;;
+  esac
+}
+
+# `bash scripts/ci/android-parts.sh flags <part>`: what the job of this part has to do besides the English boot, as GitHub step outputs.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  set -euo pipefail
+  [ "${1:-}" = "flags" ] || { echo "usage: android-parts.sh flags <part>" >&2; exit 2; }
+  groups=" $(android_part_groups "${2:?part required}") "
+  for pair in "pseudo boot_pseudo" "engines boot_engines" "gradle a7_instrumented"; do
+    read -r flag group <<< "${pair}"
+    case "${groups}" in *" ${group} "*) echo "${flag}=true" ;; *) echo "${flag}=false" ;; esac
+  done
+fi
