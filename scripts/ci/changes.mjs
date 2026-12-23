@@ -1,14 +1,16 @@
-// Decides which of the eight required CI jobs do real work on a pull request (docs/CI.md, "Affected-only jobs").
-// Every job still starts and reports; a job that is not needed prints a "not affected" note and passes.
+// Decides which of the eight required CI jobs do real work on a pull request or a push to main (docs/CI.md, "Affected-only jobs").
+// Every required job still reports; one that is not needed prints a "not affected" note and passes.
 //
 // Usage:
-//   node scripts/ci/changes.mjs --all                         run everything (push to main, nightly)
+//   node scripts/ci/changes.mjs --all                         run everything (nightly, manual run)
+//   node scripts/ci/changes.mjs --since-last-green            push to main: diff from the last green run on main (last-green.mjs) to HEAD
 //   node scripts/ci/changes.mjs --base <ref> --head <ref>     pull request: diff base..head, ask Turborepo for the affected packages
 // Writes lint_types=true|false ... and reason=... to $GITHUB_OUTPUT, and a table to $GITHUB_STEP_SUMMARY.
 // Fails safe: anything this script cannot classify, and any error, means "run everything".
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { lastGreen } from './last-green.mjs';
 import { readProtected } from './protected-list.mjs';
 
 export const JOBS = ['lint-types', 'unit', 'db', 'functions', 'golden', 'web-e2e', 'android', 'security'];
@@ -160,22 +162,31 @@ function emit({ run, reason }) {
   console.log(table);
 }
 
-function main(argv) {
-  if (argv.includes('--all')) return emit({ run: allRun(true), reason: 'push to main or nightly run: the full suite runs' });
+const isAncestorOfHead = (sha) => spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD']).status === 0;
+
+async function main(argv) {
+  if (argv.includes('--all')) return emit({ run: allRun(true), reason: 'nightly or manual run: the full suite runs' });
   const arg = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
-  const base = arg('--base');
+  let base = arg('--base');
   const head = arg('--head') ?? 'HEAD';
-  if (!base) throw new Error('--base <ref> or --all is required');
+  let since = '';
+  if (argv.includes('--since-last-green')) {
+    base = await lastGreen(JOBS, isAncestorOfHead);
+    if (!base) return emit({ run: allRun(true), reason: 'no green run on main to compare with, so everything runs' });
+    since = ` (compared with ${base.slice(0, 12)}, the last green run on main)`;
+  }
+  if (!base) throw new Error('--base <ref>, --since-last-green or --all is required');
   const files = git(['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean);
   const packages = turboLs([], {});
   const affected = turboLs(['--affected'], { TURBO_SCM_BASE: base, TURBO_SCM_HEAD: head }).map((p) => p.name);
   const protectedTests = readProtected('.'); // the frozen list plus every file in the .d directory
-  emit(decide(files, packages, affected, protectedTests));
+  const decision = decide(files, packages, affected, protectedTests);
+  emit({ ...decision, reason: `${decision.reason}${since}` });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   try {
-    main(process.argv.slice(2));
+    await main(process.argv.slice(2));
   } catch (e) {
     // Fail safe: say so and run everything. Exit 0 so the dependent jobs still start and report.
     console.error(`::warning::changes.mjs failed (${e.message}); running everything`);
