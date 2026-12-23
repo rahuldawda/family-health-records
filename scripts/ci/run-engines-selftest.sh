@@ -39,6 +39,8 @@ started=${SECONDS}
 run_flow || rc=$?
 if [ "${rc}" -ne 0 ] && grep -q "Unknown error" "${JUNIT}" 2> /dev/null; then
   echo "the flow failed with Maestro's \"Unknown error\" (the driver, not the app; the time includes the driver start, so it is not measured by the wall clock): warming up the Maestro driver and trying once more"
+  echo "::warning title=Engine self-test started twice::the first attempt ended with Maestro's Unknown error"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '\n**The engine self-test failed at its first attempt (Maestro "Unknown error") and was started again. Not a clean run.**\n' >> "${GITHUB_STEP_SUMMARY}"; fi
   sleep 5; timeout 60 maestro hierarchy > /dev/null 2>&1 || true; sleep 5
   rc=0; run_flow || rc=$?
 fi

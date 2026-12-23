@@ -257,6 +257,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       rm -rf "${dbg}"
       rm -f "${attempt_marker}"
       adb_recover "Maestro did not start for ${name}"
+      [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
     fi
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
@@ -275,6 +276,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       rm -rf "${dbg}"
       adb_recover "device offline during ${name}"
       warm_up_driver
+      [ -z "${RETRY_SEED:-}" ] || "${RETRY_SEED}"
       continue
     fi
     return "${rc}"
@@ -721,6 +723,10 @@ group_sign_in() {
   run_flow "STORY-078-app-lock"
   adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
 }
+reseed_under_18() {
+  seed_s3 seed-unconfirmed
+  set_identity sister
+}
 group_about_you() {
   export FLOW_TIMEOUT=240
   seed_s3 seed-unconfirmed
@@ -728,7 +734,8 @@ group_about_you() {
   run_flow "STORY-100-about-you"
   seed_s3 seed-unconfirmed # the first flow confirmed her age: this one needs the gate closed again
   set_identity sister
-  run_flow "STORY-100-under-18"
+  # this flow deletes the account: a retry needs it seeded again, or it can never pass (job 158454914080)
+  RETRY_SEED=reseed_under_18 run_flow "STORY-100-under-18"
 }
 group_a7_upload() { s5a7_checks; }
 group_a7_instrumented() { s5a7_instrumented_checks; }

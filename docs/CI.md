@@ -1255,3 +1255,22 @@ plist 5 is ESM-only and `simple-plist` 1.3.1 `require`s it (it calls `plist.pars
 **Limits (23 Dec 2026).** A8 needs about 23 min and A9 about 12 min (estimates; no complete run yet), and A8 starts 26 min into the flows step. The flows step therefore has 100 min on a PR (130 nightly), the job 125 (155), and the A8 driver 2400 s. This is a stopgap: the flows should be split over parallel jobs.
 
 Added 23 Dec 2026. `s5a8_checks` (`scripts/ci/s5a8-checks.sh`, sourced by `run-maestro.sh`, run right after `s5a7_checks`) runs the protected driver `e2e/mobile/STORY-011-suggestions.sh` (STORY-008 document type and the STORY-011 flows: cancel, confirm, date error, name banner and change, empty, offline, font scale 1.3 and 2.0, Calm, photo) through the same `adb` and `maestro` shims as the A7 step, under `a7_run` with a limit of `A8_SCRIPT_TIMEOUT` (default 1500 s). It adds about 10 flows of 30 to 60 s to the step that has a 40-minute limit: watch the step time.
+
+## Why the emulator boots cold (devops-release, 23 Dec 2026)
+
+Flows failed within seconds with `device offline`, gRPC `UNAVAILABLE` or Maestro's "Unknown error", and the app never started. The host's adb server logged `emulator-5554: connection terminated: read failed` (the guest's adbd: `write failed`); the link came back about 1 s later.
+
+Measured on the CI runner (run 51297134732, one Maestro flow after each boot, emulator 37.3.10, platform-tools 37.0.3, Maestro 2.14.0, API 36 `google_apis`):
+
+| Boot | Boots | Boots with a dropped link |
+|---|---|---|
+| snapshot load | 55 | 22 |
+| snapshot load, flow started 60 s later | 54 | 4 |
+| cold (`-no-snapshot-load`) | 53 | 0 |
+
+Without Maestro (run 51286124667) there was no drop in 26 snapshot boots that only installed the APK. So waiting is not a fix, and every boot that runs tests is a cold one (`EMULATOR_BOOT_OPTIONS` in `ci.yml` and `android-flows.yml`; `scripts/ci/emulator-cold-boot.test.mjs`). Cost: about 22 s per boot (median from launch to boot completed: 26.4 s cold, 4.4 s from the snapshot).
+
+**Not known:** why the guest's write fails after a snapshot restore. The drop on PR #147 (job 158454914080, STORY-100 under 18, about 6.5 min after the boot) was not measured and is not proven to be the same fault. The existing restore-and-retry rules in `run-maestro.sh` stay.
+
+A retry of STORY-100 under 18 seeds her account again first (`RETRY_SEED`): the flow deletes the account, so on PR #147 the retry could not pass.
+

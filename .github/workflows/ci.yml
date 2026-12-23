@@ -43,6 +43,9 @@ env:
   ANDROID_COMPILE_SDK: "37"
   ANDROID_BUILD_TOOLS: "36.0.0"
   JAVA_VERSION: "17"
+  # Every boot that runs tests starts cold (-no-snapshot-load): after a snapshot load the adb link died in 22 of 55 boots, after a cold boot in 0 of 53
+  # (docs/CI.md, "Why the emulator boots cold"). scripts/ci/emulator-cold-boot.test.mjs holds every such boot to this value.
+  EMULATOR_BOOT_OPTIONS: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load"
   MAESTRO_VERSION: "2.14.0"
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
@@ -232,7 +235,7 @@ jobs:
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
-          node --test scripts/ci/engines-diagnostics.test.mjs
+          node --test scripts/ci/engines-diagnostics.test.mjs scripts/ci/emulator-cold-boot.test.mjs
           node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
         if: needs.changes.outputs.lint_types != 'false'
@@ -1239,7 +1242,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh english
       - run: bash scripts/ci/timing.sh mark "emulator shutdown (english boot)"
@@ -1260,7 +1263,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh pseudo
       - name: Report a quarantined step that did not run to completion
@@ -1283,7 +1286,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-engines-selftest.sh
       - name: Upload engines-report
