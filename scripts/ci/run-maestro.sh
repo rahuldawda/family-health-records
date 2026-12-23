@@ -442,6 +442,35 @@ seed_b() {
     case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
   done <<< "${out}"
 }
+# STORY-114 (correct a charted value with a reason). Seeds: e2e/support/seed-review.ts (made-up values; HDL_ID is the value the flows correct). The owner's flow runs at font scale 1.0 and again at 2.0 (AC-12).
+s114_seed() {
+  local out
+  out="$(node e2e/support/seed-review.ts "$1")" || { echo "::error title=Seed failed::seed-review.ts $1 exited non-zero"; exit 1; }
+  HDL_ID="$(sed -n 's/^HDL_ID=//p' <<< "${out}")"
+  [ -n "${HDL_ID}" ] || { echo "::error title=Seed failed::seed-review.ts $1 printed no HDL_ID"; exit 1; }
+}
+s114_checks() {
+  local failed="" HDL_ID=""
+  if [ ! -d apps/mobile/src/corrections ] || [ ! -f e2e/mobile/STORY-114-correct-value.yaml ]; then
+    echo "::notice title=STORY-114 flows skipped::apps/mobile/src/corrections or the STORY-114 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  s114_seed seed-review
+  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114"
+  s114_seed seed-review
+  adb shell settings put system font_scale 2.0
+  run_flow "STORY-114-correct-value" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" owner || failed="${failed} STORY-114-font2"
+  adb shell settings put system font_scale 1.0
+  s114_seed seed-review-calm
+  run_flow "STORY-114-correct-value-calm" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-story114.sh "${HDL_ID}" calm || failed="${failed} STORY-114-calm"
+  s114_seed seed-review-viewer
+  run_flow "STORY-114-correct-value-viewer" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-114-viewer"
+  bash scripts/ci/timing.sh mark "STORY-114 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-114 checks failed::${failed}"
+    return 1
+  fi
+}
 # S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
 s5b7_checks() {
   local failed=""
@@ -870,6 +899,7 @@ group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; s110_checks; }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
+group_corrections() { local -x FLOW_TIMEOUT=600; s114_checks; }
 group_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
