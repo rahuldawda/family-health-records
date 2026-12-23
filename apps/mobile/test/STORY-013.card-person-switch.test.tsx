@@ -10,10 +10,11 @@ vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), .
 // every sentence drawn is written down with the person on screen at that moment
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: { count?: number }) => { const s = o?.count === undefined ? k : `${k}:${o.count}`; world.said.push([world.who, s]); return s; } }) }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', StyleSheet: { create: <T,>(s: T) => s } }));
-vi.mock('../src/CalmShell.tsx', async () => ({ CalmShell: (p: { children: unknown }) => p.children, InShellScroll: (await import('react')).createContext(false) }));
+vi.mock('../src/CalmShell.tsx', async () => ({ CalmShell: (p: { children: unknown }) => p.children, InShellScroll: (await import('react')).createContext(false), ShellScrollRef: (await import('react')).createContext(null) }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ heading: {}, body: {} }), Banner: 'View', Button: 'Pressable' }));
 vi.mock('../src/home/AddReportFab.tsx', () => ({ AddReportFab: 'View' }));
 vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));
+vi.mock('../src/reports/ReportsTab.tsx', () => ({ ReportsContent: 'View' }));
 vi.mock('../src/home/EmergencySlot.tsx', () => ({ EmergencySlot: 'View' }));
 vi.mock('../src/trends/TrendsPage.tsx', () => ({ TrendsPage: 'View' }));
 vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: 'View', PersonLoadState: 'View', WhoseLoaded: 'View' }));

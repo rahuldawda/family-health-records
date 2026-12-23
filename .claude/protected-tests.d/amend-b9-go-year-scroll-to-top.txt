@@ -1,0 +1,2 @@
+# amendment script amend-b9-go-year-scroll-to-top.mjs
+docs/testing/s5-protected-amendments/amend-b9-go-year-scroll-to-top.mjs

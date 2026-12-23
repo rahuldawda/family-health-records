@@ -1,14 +1,18 @@
-import { createContext, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { createContext, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { radius, space, typeCalm } from '@fhr/ui';
 import { CalmIcon } from './CalmIcons.tsx';
+import { useLargeText } from './large-text.ts';
 import { Banner, useColors } from './kit.tsx';
 
 /** True inside the shell's own scroll area (large text): a tab's content then does not scroll on its own. */
 export const InShellScroll = createContext(false);
+/** That scroll area itself, so a tab's content can scroll to a place in it (the Reports year jump and Back). */
+export const ShellScrollRef = createContext<RefObject<ComponentRef<typeof ScrollView> | null> | null>(null);
 
+export { largeTextFor, useLargeText } from './large-text.ts';
 export type CalmTabName = 'home' | 'reports' | 'trends';
 const TAB_MIN_HEIGHT = 72;
 
@@ -22,31 +26,21 @@ function TabIcon({ tab, on }: { tab: CalmTabName | 'settings'; on: boolean }) {
   );
 }
 
-/**
- * Large text (STORY-073 AC3): at font scale 1.15 or more, or a window narrower than 20 text units (320 dp times the font scale), the tabs become rows at
- * the top of the content, because a bottom tab could not hold the words without splitting them.
- */
-export function largeTextFor(width: number, fontScale: number): boolean {
-  return fontScale >= 1.15 || width < 320 * fontScale;
-}
-export function useLargeText(): boolean {
-  const { width, fontScale } = useWindowDimensions();
-  return largeTextFor(width, fontScale);
-}
-
-/** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends. At large text the tabs are rows at the top of the content instead of a bottom bar. */
-export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; /** The person button with its messages (S5-B4), drawn at the start of the top bar; and the zero-size signal that the people have settled. */ personBar?: ReactNode; loaded?: ReactNode; online?: boolean; offlineWords?: 'phone' | 'page'; largeText?: boolean; children: ReactNode }) {
+/** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends. At large text the tabs are rows at the top of the content instead of a bottom bar, and the person button is a full-width row under them. */
+export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; /** The person button (S5-B4), drawn at the start of the top bar, or at large text in the scroll area after the tab rows; and the zero-size signal that the people have settled. */ personBar?: ReactNode; loaded?: ReactNode; online?: boolean; offlineWords?: 'phone' | 'page'; largeText?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const detected = useLargeText();
   const large = p.largeText ?? detected;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const tabs: Array<[CalmTabName, string]> = [['home', t('calm.tab.home')], ['reports', t('calm.tab.reports')], ['trends', t('calm.tab.trends')]];
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       <View style={{ paddingTop: insets.top, paddingHorizontal: space[4], minHeight: 64 + insets.top, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         {p.loaded}
-        <View style={{ flex: 1, marginRight: space[2] }}>{p.personBar}</View>
+        {/* The empty box stays at large text, so Settings stays at the right. */}
+        <View style={{ flex: 1, marginRight: space[2] }}>{large ? null : p.personBar}</View>
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('home.settings')} testID="settings-open" onPress={p.onSettings}
           style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3] }}
@@ -57,7 +51,7 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {large ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}>
           <View accessibilityRole="tablist" accessibilityLabel={t('calm.tab.nav')} style={{ paddingTop: space[2], paddingBottom: space[4], paddingHorizontal: space[4] }}>
             {tabs.map(([tab, label]) => {
               const on = p.tab === tab;
@@ -73,7 +67,9 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
               );
             })}
           </View>
-          <InShellScroll.Provider value>{p.children}</InShellScroll.Provider>
+          {/* Beside Settings the button would be a few dp wide at large text and as tall as the screen (calm-mode.md, "Shell: large text and icons"). */}
+          {p.personBar ? <View style={{ paddingHorizontal: space[4] }}>{p.personBar}</View> : null}
+          <ShellScrollRef.Provider value={scroll}><InShellScroll.Provider value>{p.children}</InShellScroll.Provider></ShellScrollRef.Provider>
         </ScrollView>
       ) : (
         <>

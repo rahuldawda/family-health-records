@@ -1,0 +1,2 @@
+# amendment script amend-android-parallel-gates.mjs
+docs/testing/s5-protected-amendments/amend-android-parallel-gates.mjs

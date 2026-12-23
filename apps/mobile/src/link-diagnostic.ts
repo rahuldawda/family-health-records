@@ -31,6 +31,16 @@ export function logLink(url: string, allowedOrigins: readonly string[]): void {
   }
 }
 
+/** Where a link came from, and when boot was done: codes only. After a lost link these lines say which part lost it (no line: JavaScript never got it). */
+export function logStep(step: 'event' | 'native' | 'initial' | 'boot_done'): void {
+  switch (step) {
+    case 'event': log('link_source_event', {}); break;
+    case 'native': log('link_source_native', {}); break;
+    case 'initial': log('link_source_initial', {}); break;
+    default: log('link_boot_done', {});
+  }
+}
+
 export function describeLink(kind: 'initial' | 'event', url: string, allowedOrigins: readonly string[]): string {
   let origin = 'unparsable';
   let path = '-';

@@ -74,6 +74,8 @@ export { offlineLog } from './offline-log.ts';
 export { DISCLAIMER_QUEUE_KEY, agreedOnDate, createDisclaimerAck, flushQueued, needsDisclaimerStep, parseQueued, queueAck } from './disclaimer-ack.ts';
 export type { AckRows, AckSendResult, DisclaimerAck, DisclaimerAckPorts, QueuedAck, StepCheck } from './disclaimer-ack.ts';
 export * from './review/index.ts';
+// insights (the report screens, S5-B9) has other types with these two names: the plain names stay the review's (both `export *` would hide them).
+export type { ReportRow, SignResult } from './review/index.ts';
 export { CROP_MARGIN, boxFromStored, cropBox, cropView } from './extraction/crop.ts';
 export { firstReadableStep, padHighlight } from './review/geometry.ts';
 export type { CropView, PageSize } from './extraction/crop.ts';

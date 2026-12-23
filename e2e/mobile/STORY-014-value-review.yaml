@@ -15,16 +15,24 @@ tags:
     env:
       WHO: owner
 # Home: with 3 values accepted or confirmed beside the waiting ones (O1) the card shows the doubtful ones only
-- scrollUntilVisible:
-    element:
-      id: review-card-check
-    timeout: 20000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-title
 - assertVisible:
     id: review-card-title
     text: "Values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
 - assertVisible:
     id: review-card-count
     text: "${PENDING_COUNT} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
 - tapOn:
     id: review-card-check
 # VR-1: the sentence and each report's own count, from the seed; the accepted values are in none of them
@@ -147,13 +155,17 @@ tags:
     visible:
       id: home-title
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: review-card-count
-    timeout: 20000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
 - assertVisible:
     id: review-card-count
     text: "${PENDING_LEFT_AFTER_ONE} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
 # SEC-A11-06: an answer held when the app is killed is lost, safely: the value is still waiting after the restart
 - tapOn:
     id: review-card-check
@@ -181,13 +193,17 @@ tags:
     visible:
       id: home-title
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      id: review-card-count
-    timeout: 20000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-count
 - assertVisible:
     id: review-card-count
     text: "${PENDING_LEFT_AFTER_ONE} values to check"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: review-card-check
 - tapOn:
     id: review-card-check
 - extendedWaitUntil:
