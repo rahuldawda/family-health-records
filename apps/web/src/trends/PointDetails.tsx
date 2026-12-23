@@ -71,6 +71,10 @@ export function PointDetails(p: PointDetailsProps) {
     titleRef.current?.focus({ preventScroll: true });
     return () => { if (d?.open) d.close(); };
   }, []);
+  // The panel (1280) is in the page, under the legend: bring it to where the person is looking, also when another point replaces its content. As little scrolling as will do; no animation.
+  const shownIds = p.cards.map((c) => c.point.id).join(' ');
+  // The first card, then the title (not the whole panel: its footer would scroll the chart away).
+  useEffect(() => { for (const sel of ['.trend-card', '.trend-details-head']) panelRef.current?.querySelector(sel)?.scrollIntoView?.({ block: 'nearest' }); }, [shownIds]);
   const body = (
     <>
       <div className="trend-details-head">

@@ -101,9 +101,10 @@ html[data-ui-mode='calm'] .trend-legend-entry { min-height: 56px; font-size: var
 @media (min-width: 48rem) { .trend-details--dialog, .trend-add-sheet { margin: auto; border-radius: var(--radius-lg); } }
 .trend-details--dialog::backdrop, .trend-add-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 .trend-details--panel { padding: var(--space-3); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin: var(--space-3) 0; }
-.trend-details-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.trend-details-head h2 { margin: 0; }
-.trend-close { width: auto; margin: 0; min-height: 48px; }
+.trend-details-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+/* The title and "Close" never squeeze each other: when they do not fit side by side, "Close" goes on its own line. */
+.trend-details-head h2 { flex: 0 1 auto; margin: 0; }
+.btn.trend-close { flex: none; width: auto; max-width: 100%; margin: 0; min-height: 48px; }
 html[data-ui-mode='calm'] .trend-close { min-height: 64px; }
 .trend-card { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); }
 .trend-card p { margin: var(--space-1) 0; }

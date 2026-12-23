@@ -324,8 +324,8 @@ export function TrendChart(p: TrendChartProps) {
             {p.actions}
           </div>
           )}
-          <KeyRow n={p.n} />
           {p.panel}
+          <KeyRow n={p.n} />
         </div>
       </div>
     </section>

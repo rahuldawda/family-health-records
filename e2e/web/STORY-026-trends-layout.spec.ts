@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
-import { T, expectTabState, openTest, openTrends, pageOverflowsX, seedTrendsWorld, type World } from './support/trends.ts';
+import { T, expectTabState, mainPoints, openDetails, openTest, openTrends, pageOverflowsX, seedTrendsWorld, type World } from './support/trends.ts';
 
 let w: World;
 test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
@@ -47,5 +47,20 @@ for (const look of ['standard', 'calm'] as const) {
         expect(await pageOverflowsX(page), `${at}: the page scrolls sideways`).toBe(false);
       }
     }
+  });
+}
+
+for (const [width, height] of [[1280, 800], [1440, 900]] as const) {
+  test(`STORY-026 AC-8 at ${width} by ${height} a clicked point's details are where the person is looking, and the title and "Close" do not squeeze each other (web)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await signInAs(page, 'owner');
+    await openTrends(page); await expectTabState(page, 'content');
+    await openTest(page, 'LDL_C');
+    const p = mainPoints('LDL_C').find((x) => x.date.startsWith('2019'))!;
+    await openDetails(page, p.id);
+    for (const id of [`trend-detail-value-${p.id}`, `trend-detail-status-${p.id}`, 'trend-details-title', 'trend-details-close']) {
+      await expect(T(page, id), `${id} is on screen`).toBeInViewport({ ratio: 1 });
+    }
+    expect(await splitWords(page, '.trend-details-head'), 'the title and "Close" keep their words whole').toEqual([]);
   });
 }
