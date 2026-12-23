@@ -142,14 +142,14 @@ need to know this one (not checked).
    `useColors()` returns `palettes[palette][resolvedMode]`; without a provider it returns Cool and follows the
    phone, so existing tests and test doubles keep working. Replace the direct `color[useColorScheme()...]`
    reads in `app/_layout.tsx`, `HomeScreen.tsx` and `emergency/EditEmergencyCard.tsx`.
-3. Mode, Android 12 (API 31) and newer: `UiModeManager.setApplicationNightMode` with `MODE_NIGHT_NO` or
-   `MODE_NIGHT_YES`; the system persists it for the app [A1]. For "Same as device" pass `MODE_NIGHT_AUTO`:
-   UNVERIFIED that this follows the phone (the documentation describes AUTO as location based). **C2 merge gate:**
-   check it on a device. If it does not follow the phone, do not use this API at all: use step 4 on every
-   version and accept the same first-frame limit as older phones.
-4. Mode, older Android: apply React Native `Appearance.setColorScheme('light' | 'dark' | 'auto')` at start,
-   before the first render (it maps to `AppCompatDelegate.setDefaultNightMode`, which does not persist; read
-   in the installed React Native 0.88.2 source).
+3. Mode, behaviour (the Android API is android-developer's choice): "Same as device" follows the phone's dark mode, also
+   when the phone changes while the app is open; "Light" and "Dark" ignore the phone. The choice holds from the first
+   screen the app draws (the known limit below apart). **C2 merge gate:** checked on a device, on API 31 or newer and on
+   an older one. Candidates read on 22 Dec 2026, neither proven for "Same as device": `UiModeManager.setApplicationNightMode`
+   [A1] (`MODE_NIGHT_AUTO` is described as location based; UNVERIFIED that it follows the phone) and React Native
+   `Appearance.setColorScheme`.
+4. **Test builds only:** `appearance-state`, an element whose text is "<colours>-<mode>-<resolved mode>" (for example
+   "warm-system-dark"), so a test can read what is in effect. It is never in a release build, and nothing else depends on it.
 5. Start-up window: a config plugin adds colour resources for both palettes (`values` and `values-night`). The
    theme's window background is the neutral `surface` (Cool), so the system's starting window is as quiet as
    possible; `MainActivity.onCreate` then reads the preference and sets the window background to the chosen

@@ -48,8 +48,11 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
  * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
 // keyboardShouldPersistTaps: with the keyboard open, the first press on a button does what it says instead of only closing the keyboard.
-export function Screen({ children, footer, header }: { children: ReactNode; footer?: ReactNode; header?: ReactNode }) {
+export function Screen({ children, footer, header, toEnd, showY }: { children: ReactNode; footer?: ReactNode; header?: ReactNode; /** Open at the end: the row that gets the focus is the last thing. Read once, as the screen appears. */ toEnd?: boolean; /** Scroll the body to this height, once it is known (a name that gets the focus). */ showY?: number | null }) {
   const c = useColors();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const end = useRef(toEnd === true);
+  useEffect(() => { if (showY !== null && showY !== undefined) scroll.current?.scrollTo({ y: showY, animated: false }); }, [showY]);
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
   const side = { paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] };
@@ -57,6 +60,8 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       {header ? <View style={{ paddingTop: insets.top + space[2], ...side }}>{header}</View> : null}
       <ScrollView
+        ref={scroll}
+        onContentSizeChange={() => { if (!end.current) return; end.current = false; scroll.current?.scrollToEnd({ animated: false }); }}
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
@@ -259,7 +264,7 @@ export function useSnackbarMs(): number {
   useEffect(() => { let live = true; void AccessibilityInfo.isScreenReaderEnabled().then((on) => { if (live) setReader(on); }).catch(() => undefined); return () => { live = false; }; }, []);
   return reader ? 15000 : 8000;
 }
-export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durationMs = 8000, inline, lift = 0 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; durationMs?: number; /** Extra distance from the bottom edge, to clear a bar and a button. */ lift?: number; /** Drawn in the flow of its parent (above a pinned button) instead of floating over the screen. */ inline?: boolean }) {
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTestID, wraps, durationMs = 8000, inline, lift = 0 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; undoTestID?: string; /** At large text the words take the full width and Undo goes under them. */ wraps?: boolean; durationMs?: number; /** Extra distance from the bottom edge, to clear a bar and a button. */ lift?: number; /** Drawn in the flow of its parent (above a pinned button) instead of floating over the screen. */ inline?: boolean }) {
   const c = useColors();
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
@@ -268,10 +273,10 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durati
     return () => clearTimeout(id);
   }, [message, durationMs]);
   return (
-    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
+    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, wraps ? { flexBasis: type.body.size * 10 } : null, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
         </Pressable>
       ) : null}

@@ -54,7 +54,7 @@ export function ExportScreen({ scope, view, lastExport, online = true, onStart, 
         </>
       )}
     >
-      <Title>{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</Title>
+      <Title focus>{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</Title>
       <Body>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>
       {scope === 'family' ? (
         <>

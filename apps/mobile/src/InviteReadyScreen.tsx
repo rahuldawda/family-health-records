@@ -33,7 +33,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
         </>
       )}
     >
-      <Title>{t('signin.ready.title')}</Title>
+      <Title focus>{t('signin.ready.title')}</Title>
       <View testID="invite-qr" accessibilityRole="image" accessibilityLabel={t('signin.ready.qrAlt')} style={{ alignSelf: 'center', minWidth: 240, minHeight: 240, padding: 16, backgroundColor: '#FFFFFF', marginBottom: 16 }}>{p.renderQr(p.link)}</View>
       <Text testID="invite-link" selectable style={{ color: c.onSurface, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight, marginBottom: 16 }}>{p.link}</Text>
       <Body testID="invite-expires">{t('signin.ready.expires', { date: formatDate(p.expiresOn) })}</Body>

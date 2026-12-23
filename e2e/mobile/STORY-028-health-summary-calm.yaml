@@ -1,0 +1,137 @@
+# STORY-028 on Android in Calm Mode (S5-B8, qa-lead, plan SC-16): the same sections and ids with the Calm sizes; the emergency card button and the footer are still reachable; "Show all" works with the pinned Calm bar in place;
+# no summary id appears outside the Calm Home content. Sizes (Calm 44 value, 64 dp Show all, 96 dp card) are proved in the unit tests; a device cannot read them here, so this flow proves what a person can do: see, scroll, tap.
+# UNRUN when written (no emulator on the authoring machine); CI is the test. Env: the lines printed by `node e2e/support/seed-s5b.ts seed-summary-calm` (see STORY-028-health-summary.yaml). WHO is owner (Calm look).
+appId: dev.fhr.app
+name: STORY-028 health summary (Calm)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- extendedWaitUntil:
+    visible:
+      id: summary
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: summary-loading
+    timeout: 30000
+- assertVisible:
+    id: summary-out-title
+    text: "Out of range"
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: summary-value-${OUT_CODE}
+    text: ${OUT_VALUE}
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: summary-status-${OUT_CODE}-word
+    text: "High|Low"
+- scrollUntilVisible:
+    element:
+      id: summary-value-${LATEST_CODE}
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-value-${LATEST_CODE}
+    text: ${LATEST_VALUE}
+- assertNotVisible: ".*(…|\\.\\.\\.)"
+# the emergency card button and the footer stay on Calm Home (calm-mode CM-3)
+- scrollUntilVisible:
+    element:
+      id: home-emergency
+    direction: UP
+    timeout: 30000
+- assertVisible:
+    id: home-emergency
+- scrollUntilVisible:
+    element:
+      id: disclaimer-footer
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: disclaimer-footer
+# the person with both caps crossed: Show all is tappable under the Calm bar
+- scrollUntilVisible:
+    element:
+      id: whose-button
+    direction: UP
+    timeout: 30000
+# one more swipe to the very top: a button only just in the window can sit under the status bar, where a tap does not reach the app
+- swipe:
+    direction: DOWN
+- tapOn:
+    id: whose-button
+- extendedWaitUntil:
+    visible:
+      id: whose-list
+    timeout: 15000
+- tapOn: "${MANY_NAME}.*"
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+      text: "Showing: ${MANY_NAME}"
+    timeout: 30000
+# STORY-120: the summary is seen only once the results of this person are drawn
+- extendedWaitUntil:
+    visible:
+      id: summary
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: summary-loading
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: summary-out-more
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-out-more
+    text: "Show all ${MANY_OUT_TOTAL} out of range"
+- tapOn:
+    id: summary-out-more
+- assertNotVisible:
+    id: summary-out-more
+- scrollUntilVisible:
+    element:
+      id: summary-card-${MANY_OUT_HIDDEN_CODE}
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: summary-card-${MANY_OUT_HIDDEN_CODE}
+# no summary id outside Calm Home: another tab shows none
+- scrollUntilVisible:
+    element:
+      id: calm-tab-trends
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: calm-tab-trends
+- assertNotVisible:
+    id: summary
+- assertNotVisible:
+    id: summary-out

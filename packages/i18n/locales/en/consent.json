@@ -139,8 +139,8 @@
       "title": "We changed our privacy policy",
       "family": "Your family can still see your reports and details, as you agreed before.",
       "why": "To keep using the app, please read these three pages and agree.",
-      "notNow": "You are signed out, and we ask again when you sign in.",
-      "notNowPhone": "You are signed out, and anything saved on this phone is removed. We ask again when you sign in."
+      "notNow": "If you choose \"Not now\", you are signed out. We ask again when you sign in.",
+      "notNowPhone": "If you choose \"Not now\", you are signed out, and anything saved on this phone is removed. We ask again when you sign in."
     }
   },
   "privacy": {

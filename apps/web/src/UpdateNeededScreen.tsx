@@ -11,7 +11,8 @@ export function UpdateNeededScreen(p: { familyCanSee: boolean; onReload: () => v
       <PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle>
       <p data-testid="update-needed-body">{t('consent.update.bodyWeb')}</p>
       {p.familyCanSee ? <p data-testid="consent-again-family">{t('consent.again.family')}</p> : null}
-      <button type="button" className="btn btn-primary" data-testid="update-needed-get" aria-disabled={!online} onClick={() => { if (online) p.onReload(); }}>{t('consent.update.reload')}</button>
+      <button type="button" className="btn btn-primary" data-testid="update-needed-get" aria-disabled={!online} aria-describedby={online ? undefined : 'update-offline'} onClick={() => { if (online) p.onReload(); }}>{t('consent.update.reload')}</button>
+      {online ? null : <p id="update-offline" className="note">{t('family.needsConnection')}</p>}
       <p className="note" data-testid="update-needed-help">{t('consent.update.help')}</p>
       <button type="button" className="btn btn-text" data-testid="update-needed-signout" onClick={p.onSignOut}>{t('home.signOut')}</button>
       <YourData {...p} />

@@ -15,8 +15,8 @@ CN-1, CN-2 and CN-3 as today, with these differences. CN-4 is not part of it. Ta
 | Then the CN-1 text | | CN-1 | "What this app keeps about you" becomes an h2 |
 | Main button (filled) | `consent-next`, `consent-agree` | | CN-1 and CN-3 "Continue"; CN-2 "I agree", after the tick |
 | Refuse | `consent-not-now` | all | Not now |
-| Line under it | `consent-again-not-now-line` | all | You are signed out, and we ask again when you sign in. |
-| Same line, Android | same | all | You are signed out, and anything saved on this phone is removed. We ask again when you sign in. |
+| Line under it | `consent-again-not-now-line` | all | If you choose "Not now", you are signed out. We ask again when you sign in. |
+| Same line, Android | same | all | If you choose "Not now", you are signed out, and anything saved on this phone is removed. We ask again when you sign in. |
 | Back | `consent-back` | CN-2, CN-3 | Back |
 | Heading (h2) | `consent-again-data` | all | Your data |
 | Row 1 | `consent-again-download` | all | Download my data |
@@ -69,7 +69,7 @@ When: `create-profile` answers `consent_missing`. The person is adding someone (
 
 ### 2b. Joining with an invite is refused because the consent text is out of date
 
-When: `redeem-invite` answers `consent_outdated`, on the way in with an invite, after Google. The person has no account yet. The screen comes in place of the "joining" step.
+When: `redeem-invite` answers `consent_outdated` (not `consent_missing`), on the way in with an invite, after Google. The person has no account yet. The screen comes in place of the "joining" step.
 
 | Part | Id | Android | Web |
 |---|---|---|---|
@@ -211,13 +211,13 @@ The screens of 3a and 3b:
 At 200% text everything scrolls as one page; nothing is pinned.
 
 ## 5. After "Keep my account" (STORY-088 AC12)
-The same consent screens run there with the note "Your account is kept. Please read and agree again to use it." That person withdrew before, so the title and Lines 1 and 2 of section 1 are **not** shown: the family cannot see their records. The refuse button is "Not now" there too, and never "No, do not join".
+The same consent screens run there with the note "Your account is kept. Please read and agree again to use it." That person withdrew before, so the title and Lines 1 and 2 of section 1 are **not** shown: the family cannot see their records. The note shows every time these screens come to a person who withdrew before, also at a later sign-in. The refuse button is "Not now" there too, and never "No, do not join".
 
 ## 6. Open for the compliance-reviewer
 1. The sentence marked (C). It is **one** sentence, used on two screens (sections 1 and 2); no second sentence was meant. `consent-again-why` and the "Not now" lines need no compliance answer, but the Android line says that anything saved on the phone is removed: QA checks that this is true.
 2. CN-2 says "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person." A member has already joined. The compliance-reviewer's words for the next version of the text: "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person. If you are already in the family, you can also ask to leave it, or delete your account." Until then the published sentence stays, because the screen must show the text that is recorded.
 3. Line 2 of section 2a: confirmed by the compliance-reviewer on 23 Dec 2026, with "the consent text for adding a person", because for an adult it is that adult who agrees, not the person adding them. "Nothing was saved" (Line 1) already says that no consent was recorded. Closed.
-4. Line 2 of section 2b: the first two sentences are those of section 2. New is only the last one, "then tap your invite link again" ("then open your invite link again" on the web). Open.
+4. Line 2 of section 2b: the first two sentences are those of section 2. New is only the last one, "then tap your invite link again" ("then open your invite link again" on the web). Confirmed as written by the compliance-reviewer on 23 Dec 2026, only for `consent_outdated`. Closed.
 
 ## 7. Keys
 New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`, `.transferred`, `.canDelete`; `consent.held.body`, `.invited`, `.undoFirst`, `.undoFor` (the accessible name), `.undoUpdate`, `.undoUpdateWeb`, `.invite`, `.inviteHelp`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.addBody`, `.addBodyWeb` (section 2a), `.notJoined`, `.joinBody`, `.joinBodyWeb`, `.joinLink` (section 2b), `.askNew` (section 2c), `.get`, `.reload`, `.help`.

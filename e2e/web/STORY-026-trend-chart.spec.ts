@@ -18,6 +18,26 @@ test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
 
 const LDL = () => mainPoints('LDL_C');
 
+/** The report a value was read from. */
+const reportOf = async (valueId: string): Promise<string> => (await db().rows(`select document_id from public.lab_values where id = '${valueId}'`))[0]![0]!;
+/** "See on report" (S5-B10, STORY-015 AC3, STORY-084 AC2): the button opens that report's page over the chart, asks for that report's file and no other, and Back gives the chart and the focus back.
+ *  The seeded values have no stored box, so the page says the row is not marked: it says so only on the page of the value that was asked for. The picture and the frame are in STORY-015-report-values.spec.ts. */
+async function expectOpensReport(page: import('@playwright/test').Page, button: string, want: { valueId: string; page: number; pages: number; date: string; person: string }): Promise<void> {
+  const documentId = await reportOf(want.valueId);
+  const url = page.url();
+  const asked = page.waitForRequest((r) => r.url().includes('/functions/v1/sign-download') && r.method() === 'POST');
+  await T(page, button).click();
+  const over = T(page, 'see-on-report');
+  await expect(over.getByTestId('report-page-title')).toHaveText(`Page ${want.page} of ${want.pages}`);
+  await expect(over.getByTestId('report-page-report')).toHaveText(`Lab report, ${want.date}. For ${want.person}`);
+  await expect(over.getByTestId('report-page-nobox')).toBeVisible();
+  expect((await asked).postDataJSON(), 'the file asked for is the one this value came from').toEqual({ document_id: documentId });
+  await over.getByTestId('report-page-back').click();
+  await expect(over).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? ''), { message: 'focus returns to the button pressed' }).toBe(button);
+  expect(page.url(), 'the page over a chart has no address of its own').toBe(url);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------- STORY-026 AC-6
 test('STORY-026 AC-6 triglycerides: a confirmed, a high and an unverified point are three different shapes, and the legend and the key row explain each in words (web)', async ({ page }) => {
   await signInAs(page, 'owner');
@@ -113,7 +133,7 @@ test('STORY-026 AC-8 "Show as list": the table has the same sentences, the colum
   await expect(chart(page)).toHaveCount(0);
   expect(await hasFocus(page, 'trend-table-1'), 'focus moves to the table').toBe(true);
   const head = (await table.locator('th').allInnerTexts()).map(words);
-  expect(head, 'no deleted source in this list and no report page in v1: no empty "Source" column').toEqual(['Date', 'Value', 'Unit', 'Status', 'Report range']);
+  expect(head, 'the "Source" column holds "See on report"').toEqual(['Date', 'Value', 'Unit', 'Status', 'Report range', 'Source']);
   const want = LDL();
   const rowIds = await table.locator('[data-testid^="trend-row-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!).filter((id) => !id.startsWith('trend-row-see-')));
   expect(rowIds, 'one row per point').toHaveLength(want.length);
@@ -124,10 +144,18 @@ test('STORY-026 AC-8 "Show as list": the table has the same sentences, the colum
     expect(t).toContain(dmy(p.date));
     if (p.unverified) expect(t.toLowerCase()).toContain('unverified');
     if (p.deleted) expect(t).toContain('Source deleted');
-    await expect(T(page, `trend-row-see-${p.id}`), 'no "See on report" in v1').toHaveCount(0);
+    const see = T(page, `trend-row-see-${p.id}`);
+    if (p.deleted) await expect(see).toHaveCount(0);
+    else {
+      await expect(see).toHaveText('See on report');
+      await expect(see, 'the spoken name tells the rows apart').toHaveAccessibleName(`See on report: LDL cholesterol, ${dmy(p.date)}`);
+    }
   }
-  await expect(table.getByRole('button'), 'no button in the list leads nowhere').toHaveCount(0);
+  await expect(table.getByRole('button'), 'one button for each row with a report, and no other').toHaveCount(want.filter((p) => !p.deleted).length);
   await expect(table.getByRole('link')).toHaveCount(0);
+  const newest = want.at(-1)!;
+  await expectOpensReport(page, `trend-row-see-${newest.id}`, { valueId: newest.id, page: 1, pages: 1, date: dmy(newest.date), person: w.mainName });
+  await expect(table, 'the list is as it was').toBeVisible();
   const lastName = await T(page, `trend-row-${want.at(-1)!.id}`).innerText();
   expect(words(lastName)).toMatch(/High/);
   await toggle.click();
@@ -160,9 +188,10 @@ test('STORY-026 AC-4 two values on one day: the day is a stack, tapping it lists
   // each value shows where it came from: the two reports are told apart by their lab
   await expect(T(page, `trend-detail-lab-${same[0]!.id}`)).toContainText('Sample Path Labs');
   await expect(T(page, `trend-detail-lab-${same[1]!.id}`)).toContainText('Second Lab');
-  await expect(T(page, `trend-see-${same[0]!.id}`)).toHaveCount(0); await expect(T(page, `trend-see-${same[1]!.id}`)).toHaveCount(0);
-  await expect(T(page, 'trend-details').getByRole('button'), '"Close" is the only button of the details').toHaveText(['Close']);
+  await expect(T(page, 'trend-details').getByRole('button'), 'one "See on report" for each of the two values').toHaveText(['Close', 'See on report', 'See on report']);
   await expect(T(page, 'trend-details').getByRole('link')).toHaveCount(0);
+  expect(await reportOf(same[0]!.id), 'the two values come from two reports').not.toBe(await reportOf(same[1]!.id));
+  for (const p of same) await expectOpensReport(page, `trend-see-${p.id}`, { valueId: p.id, page: 1, pages: 1, date: dmy(day), person: w.mainName });
   await closeDetails(page);
 });
 
@@ -190,17 +219,22 @@ test('STORY-094 AC2 a value reported in mmol/L shows in mg/dL with "Reported as 
   await expect(T(page, 'trend-band-1')).toBeVisible();
 });
 
-test('STORY-026 AC-6 the details: unverified and no-range points carry their words and chips; v1 has no "See on report" and no button that leads nowhere (web)', async ({ page }) => {
+test('STORY-026 AC-6 the details: unverified and no-range points carry their words and chips; "See on report" opens the page of that value (web)', async ({ page }) => {
   await signInAs(page, 'owner');
-  await openTrends(page); await expectTabState(page, 'content');
-  await openTest(page, 'HDL_C');
   const hdl = mainPoints('HDL_C');
   const unv = hdl.find((p) => p.unverified)!; const norange = hdl.find((p) => p.date.startsWith(String(TREND_MARKS.noRangeYear)))!;
+  // this value is on page 2 of a three-page report: the button opens its page, not the first one
+  await db().exec(`update public.documents set page_count = 3 where id = '${await reportOf(unv.id)}'; update public.lab_values set page_no = 2 where id = '${unv.id}';`);
+  await openTrends(page); await expectTabState(page, 'content');
+  await openTest(page, 'HDL_C');
   await openDetails(page, unv.id);
   await expect(T(page, `trend-detail-unverified-${unv.id}`)).toHaveText(/Unverified/);
   await expect(T(page, `trend-detail-deleted-${unv.id}`)).toHaveCount(0);
-  await expect(T(page, `trend-see-${unv.id}`)).toHaveCount(0);
-  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close']);
+  await expect(T(page, `trend-see-${unv.id}`)).toHaveText('See on report');
+  await expect(T(page, `trend-see-${unv.id}`)).toHaveAccessibleName(`See on report: HDL cholesterol, ${dmy(unv.date)}`);
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close', 'See on report']);
+  await expectOpensReport(page, `trend-see-${unv.id}`, { valueId: unv.id, page: 2, pages: 3, date: dmy(unv.date), person: w.mainName });
+  await expect(T(page, `trend-detail-${unv.id}`), 'the details are as they were').toBeVisible();
   await closeDetails(page);
   await openDetails(page, norange.id);
   await expect(T(page, `trend-detail-status-${norange.id}-word`)).toHaveText('No range on report');
@@ -438,8 +472,9 @@ test('STORY-026 AC-8 a Viewer sees the same tab and the same chart, with no "Che
   const p = LDL().find((x) => x.date.startsWith('2019'))!;
   await openDetails(page, p.id);
   await expect(T(page, `trend-detail-value-${p.id}`)).toContainText(p.text);
-  await expect(T(page, `trend-see-${p.id}`)).toHaveCount(0);
-  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close']);
+  await expect(T(page, `trend-see-${p.id}`)).toHaveText('See on report');
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close', 'See on report']);
+  await expectOpensReport(page, `trend-see-${p.id}`, { valueId: p.id, page: 1, pages: 1, date: dmy(p.date), person: w.mainName });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------- TC-11 Calm

@@ -6,6 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Download, type Page, type Route } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
+import { tabToSettingsByMore } from './support/settings.ts';
 import { WHO, expectNoHorizontalOverflow, must, newSessionAs, signInAs, tabTo, VIEWPORTS, type Role } from './support/family.ts';
 import {
   dayMonthYearForms, openExport, openPrivacy, readDate, seedBareFamily, seedExportWorld, startAndDownload, type ExportWorld,
@@ -278,8 +279,7 @@ test.describe('STORY-087 axe, reflow and keyboard', () => {
     test.skip(browserName !== 'chromium', 'keyboard-only run is chromium only (Safari and Firefox tab differently by platform setting)');
     await seedExportWorld(db());
     await signInAs(page, 'owner');
-    await tabTo(page, 'settings-open');
-    await page.keyboard.press('Enter');
+    await tabToSettingsByMore(page);
     await tabTo(page, 'settings-your-privacy');
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('consent-agreed')).toBeVisible();

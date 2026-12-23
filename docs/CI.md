@@ -568,7 +568,11 @@ wrapper adds APK unpacking (`unzip`) and the positive control.
 |---|---|
 | `security` job, every PR and `main` | production `apps/web/dist` (no E2E flag), the `expo export --platform android` bundle, and `expo config --type public --json` (the scheme list). This is the release JS bundle and the release manifest's scheme, built the way a release is built |
 | `web-e2e`, `android` | positive control with `--expect-found`: the E2E web build and the E2E APK must contain a switch. It proves the scan works on those artefacts and that the flag took effect. If the flag is renamed, this fails and the markers are updated together |
-| `release.yml` and `deploy-web.yml` | run `check-release-artefacts.mjs --web <dist> --apk <release APK>` on the real artefacts before it drafts the release or deploys |
+| `release.yml` and `deploy-web.yml` | run `check-release-artefacts.mjs --apk <release APK>` and `--web <dist>` respectively on the real artefacts before drafting the release or deploying |
+
+**Google client (STORY-112 AC4).** `release.yml` adds `--google-client-id-env EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: the check fails unless the app's code
+(`assets/index.android.bundle`) holds that client ID as bytes, and fails if any file holds the CI stand-in client. The ID is never printed. Not yet
+seen on a real release APK: if Hermes stored the string in another form, the step would fail, not pass.
 
 The Gradle APK in the `android` job is an E2E build, so it cannot be the release APK. A second Gradle build only to check a manifest
 would add 10 to 15 minutes, which is why the PR check uses the Metro bundle and the resolved config instead.
@@ -702,7 +706,7 @@ Design: ADR-005 (keep-alive, backups, restore tests, usage), ADR-encryption-read
 | `keep-alive.yml` | `17 3 * * *` | `node ops/keepalive.ts`: POST `rpc/ping` with the publishable key, then the keep-alive heartbeat | `keep-alive` | STORY-097 |
 | `backup.yml` | `5 2 * * *` | `bash ops/backup.sh`: `pg_dump` (custom format, session pooler) piped into `age` (public recipients only), upload to B2 `db-backups` as `db-YYYY-MM-DD.dump.age` | `backup` | STORY-098 AC1-4 |
 | `restore-test.yml` | `41 4 1 * *` | `ops/restore-test.sh` (fresh dump, throwaway key, restore into a service-container Postgres, PASS/FAIL), `ops/check-stored-dump.ts` (newest stored dump is under 48 h old and not implausibly small, from the listing only; see "Stored dump check"), `ops/retention-check.ts` (nothing older than 7 days, hidden versions included) | `restore-test` | STORY-098 AC5-7 |
-| `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) and `ops/bucket-private.ts` (unsigned GET on each bucket) | `usage` | STORY-099 |
+| `usage.yml` | `11 4 * * *` | `ops/usage.ts` (R2 + B2 buckets with hidden versions + database size from `ops-usage`; one issue at 70%) (only when `R2_ACCOUNT_ID` is set, else a warning); `ops/bucket-private.ts` (always: unsigned GET on the two B2 buckets, on R2 too when its usage settings are set, else a warning; red if a bucket cannot be listed or R2 is half set); `ops/hidden-versions.ts` (always; see "Hidden versions check") | `usage` | STORY-099 |
 | `purge.yml` | `27 4 * * *` | `ops/purge.ts`: the four purge Edge Functions, in order (stubs until slice 4), then `ops/purge.ts activity-log` (`purge-activity-log`, STORY-070 AC10) as its own step that runs even if the first failed, then `ops/purge.ts rate-limit` (`purge-rate-limit-hits`, security L9, behind `public.purge_rate_limit_hits(p_now)`) the same way; the heartbeat needs both to succeed | `purge` | STORY-082 |
 
 Rules every one of them follows (checked by `ops/test/*workflow*.test.ts`): triggers are `schedule` and
@@ -767,6 +771,19 @@ Cloudflare Worker (separate): `WATCHDOG_SECRET`, `GITHUB_WATCHDOG_TOKEN`, variab
 - The AWS CLI is told `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` and `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`
   because recent CLI releases add CRC checksums that some S3-compatible stores reject. **Unverified against B2
   today**; if the first real upload is refused, look here first.
+
+### Hidden versions check (security OV1, 23 Dec 2026)
+The purge, account deletion and `expire-uploads` delete by name. Backblaze then only hides the file; the bucket's "Keep only the
+last version" rule (docs/OWNER_SETUP.md) removes it about a day later. `ops/hidden-versions.ts` lists every version of
+`documents-overflow` with the list-only usage key and fails the `usage` job with `warning:hidden_versions` when a version has been
+hidden for more than 3 days, counted from the delete marker (or the newer upload). If that time is unknown (no marker, or no time on it) the upload time stands in, so the doubt warns. It prints one fixed word
+(`ok`, `warning:hidden_versions`, `error:config`, `error:measurement_failed`): no name, id or count. No new key and no cost.
+It runs even while the R2 part of the job is off, and after a failed step. The `usage` heartbeat is still sent only when
+`R2_ACCOUNT_ID` is set and every step passed, so with R2 off a red run is noticed through GitHub's failed-run notification only.
+When it is red: set the lifecycle rule, delete the hidden versions by hand in the console, run `usage` again.
+**Not verified on a live bucket:** that `listFiles` alone may call S3 `ListObjectVersions` (if not, the job shows
+`error:measurement_failed`; add `listBuckets` to the key or tell the team lead). Checked against local MinIO with versioning on:
+the real AWS CLI output is read, and the hidden version counts as stale 4 days later.
 
 ### How a missed run is noticed (ADR-005 item 3, OD-002)
 GitHub disables scheduled workflows in a public repository after 60 days without repository activity
@@ -872,8 +889,13 @@ Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissi
 
 The contact values are secrets only to keep a name and email address out of the public log (OD-029); they are visible in the built app. The app does not show them yet (docs/STATUS.md). `release.yml` also runs the release-only text gates (`FHR_RELEASE_GATES=1`, RELEASE_GATES.md), so a release fails while a consent or policy text holds a placeholder or promises an unbuilt feature. The Playwright release-only check in `e2e/web/STORY-091-privacy-policy.spec.ts` is not run by any workflow.
 
+**The gates must run, not only not fail (STORY-112 AC5).** Both workflows start the gates with `node scripts/ci/run-release-gates.mjs test/<file>...`,
+which reads Vitest's JSON report and fails on a failed, skipped, pending or todo check, on a named file that did not run, and on a file where nothing
+passed. The one allowed skip is the STORY-091 note that stands in for the placeholder gates on a pull request. A new release-only check needs no
+change here; a new gate FILE is added to the command in both workflows. Pull requests run none of this and need no owner setting (AC6).
+
 ### `deploy-web.yml` (changed 22 Dec 2026 after the security review of PR #118)
-- **Start:** a manual run from `main` only (`target` preview or production), by the owner. **No push trigger.** Needs the repository variables `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID`; otherwise the workflow is skipped.
+- **Start:** a manual run from `main` only (`target` preview or production), by the owner. **No push trigger.** Needs the repository variables `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID`; without one the build job fails before building and names it (STORY-112 AC3; `check-build-values.mjs web`). The `production` secret `CLOUDFLARE_API_TOKEN` is read only after the build: without it the run ends green with "Not deployed".
 - **Token:** `CLOUDFLARE_API_TOKEN` exists in environment **`production` only**; every deploy, preview or production, runs in `production` and waits for the owner. There is no token in `preview`: a Cloudflare Pages token cannot be limited to preview deployments (no such scope was found; developers.cloudflare.com was unreachable, so this is not verified against its page), so a token in an unapproved environment could deploy production. The token is read in the gate step (to see whether it exists) and the upload step only; not at job level, not during the install.
 - **`build` job** (contents: read, no environment, no deploy token, no cache restored): checks the values below (`scripts/ci/check-build-values.mjs web`), fails on any dotenv file in `apps/web` or `apps/mobile` or any `VITE_E2E*` variable, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
 - **Release-only text gates:** a `production` deploy runs `ops/test/STORY-091.release-texts.test.ts` and `STORY-091.release-signoffs.test.ts` with `FHR_RELEASE_GATES=1` before it builds, as `release.yml` does (RELEASE_GATES.md G25), so it fails while the privacy texts are unfinished. A preview deploy skips them.
@@ -900,7 +922,7 @@ Why: overnight each feature PR took 4 to 13 rounds of 40 to 60 minutes, and most
 
 ### 3. Stale-revert guard
 - **What it catches:** a PR built from a stale checkout or a bad merge resolution that puts back an older version of a file main already changed, or deletes a file main has (PR for S5-B9: commit `92a1ffb` took 45 files back, workflows, design docs, stories, amendment scripts, adb helpers; `2b8d34a` restored them). The diff view shows it as ordinary changes, and CI passes because the old files are self-consistent.
-- **Where:** a step "Stale-revert guard" in the `security` job on pull requests (the `security` job is a required check, so it blocks the merge). It fetches full history, `origin/main` and `refs/pull/<n>/head`, runs `node --test scripts/ci/check-stale-revert.test.mjs`, then `node scripts/ci/check-stale-revert.mjs --base origin/main --head refs/remotes/pr/head` (the PR's own head, not the merge commit the job checked out). Locally: `git fetch origin && node scripts/ci/check-stale-revert.mjs`.
+- **Where:** a step "Stale-revert guard" in the `security` job on pull requests (the `security` job is a required check, so it blocks the merge). It fetches full history and `origin/main`, makes sure the PR's head commit (`github.event.pull_request.head.sha`, fetched by SHA if absent, a failure if it cannot be had; `scripts/ci/fetch-pr-head.sh`, not `refs/pull/<n>/head`, which GitHub can be late to create) is in the clone, then runs `node scripts/ci/check-stale-revert.mjs --base origin/main --head <that SHA>` (the PR's own head, not the merge commit the job checked out). Locally: `git fetch origin && node scripts/ci/check-stale-revert.mjs`.
 - **Rule 1 (resolution):** for every file whose content at the PR head differs from `origin/main` (or is missing): take the newest commit on main that touched it. If that commit is already an ancestor of the PR head, the branch has merged main's latest version, so the difference was put there by the branch; it is intended only if one of the PR's own non-merge commits (reachable from the head, not from main) touched the file. Otherwise it is reported by name. A file whose newest main commit is not in the branch is just behind main and is never reported. This catches a file deleted or reset only by a merge resolution.
 - **Rule 2 (one commit, many files):** a commit made from a stale tree "touches" every file it reverts, so rule 1 sees an intention. An own non-merge commit is reported if its parent still held main's newest version of at least **5** files and it deletes them or sets them to an older version main had, and those files are still not main's version at the head (a later commit that restores them clears it). Putting the words `allow-revert` in that commit's message states that it is meant (a feature removal, a deliberate rollback).
 - **Output:** file names and the reason only, never content.
@@ -951,6 +973,8 @@ Each part keeps what the one job had: the redacted diagnostics of a failed flow,
 
 Job 158359465552 (PR 142): `Device server died during 'viewHierarchy'` 45 s into the self-test, with the app alive at stage `memory`. The cause is **not known**: the step's log filter dropped the lines that would say it. It now also prints, on failure (`scripts/ci/engines-diagnostics.sh`): the emulator's memory at the start, every 5 s while the flow ran and at the failure; the system's lines about processes killed or died and low memory (including the events buffer); kernel out-of-memory lines; and whether the driver is still running. After each failed attempt it prints the errors and stack of `maestro.log`, the command status and the device's warnings, and before each attempt the device's uptime, load, free memory and front activity. No retry and no longer timeout for this message: it could hide a memory fault in the app.
 
+It happened again (job 158901862606, PR 161), at the same stage, with the low-memory killer active. Memory is stressed on purpose there, and the driver was only polling the screen, so **the driver is no longer used while the self-test runs**. The flow only starts the app and opens the link (amendment `amend-engines-driver-free.mjs` in `docs/testing/s5-protected-amendments/`, applied by the team lead). The script then waits over adb (`scripts/ci/engines-wait.sh`, 600 s): it passes only with the app process alive and the **finished** report in `files/engines-report.json` (all sections, no `stage`; `engines-report-finished.mjs`). The app writes that as its last act before the screen shows `done`, so it proves what the flow asserted. A half-way or partly written report, a gone app or a silent device fails. A self-test that fails inside the app now shows as the 600 s limit, with the last stage printed. Self-test: `engines-wait.test.mjs`.
+
 ## Compliance sign-off gates for consent texts (devops-release, 23 Dec 2026; security review of PR #119)
 
 A sign-off is a line `signed-off <version> compliance-reviewer <yyyy-mm-dd>` in `docs/compliance/consent-signoffs.txt`. The name in it is only text: the pull request that adds the line is the control.
@@ -959,7 +983,7 @@ A sign-off is a line `signed-off <version> compliance-reviewer <yyyy-mm-dd>` in 
 |---|---|
 | `release.yml`, and `deploy-web.yml` for `production` | Every version in `CONSENT_VERSIONS` (all five kinds) has a line (`ops/test/STORY-091.release-signoffs.test.ts`, run with the placeholder gate) |
 | `deploy-web.yml`, preview | Not blocked; the job summary lists what is not signed off |
-| `ci.yml`, `lint-types` | `scripts/ci/consent-signoffs.mjs check`: a migration that writes `consent_text_versions` needs a line for every version, as literal rows. One insert is listed as known (the disclaimer, `20261222045000`, from before the rule); compliance decides on it |
+| `ci.yml`, `lint-types` | `scripts/ci/consent-signoffs.mjs check`: a migration that writes `consent_text_versions` needs a line for every version, as literal rows. No insert is excused: `KNOWN_UNSIGNED` is empty, and the disclaimer (`20261222045000`) has its line since 23 Dec 2026 |
 | `publish-consent-texts.ts --apply` | Committed sign-off, and `HEAD` is in `origin/main` |
 
 SQL typed by hand in the Supabase dashboard is outside all of these.

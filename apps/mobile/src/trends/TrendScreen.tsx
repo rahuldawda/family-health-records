@@ -125,9 +125,11 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   };
   // without a host that can open the report there is no "See on report" anywhere
   const see = p.onSee ? (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); } : undefined;
+  // "Add a test" goes with the first chart that draws something: a chart that is only a list takes no other test
+  const drawn = current.findIndex((ch) => ch.series.some((s) => s.points.length > 0));
   const addTest = (code: string) => {
-    const target = current[0]; const s = p.series.find((x) => x.markerCode === code);
-    if (target && s) { const r = addSeries(target, s); if (r.ok) setCharts((cs) => [r.chart, ...cs.slice(1)]); }
+    const target = current[drawn]; const s = p.series.find((x) => x.markerCode === code);
+    if (target && s) { const r = addSeries(target, s); if (r.ok) setCharts((cs) => cs.map((x, i) => (i === drawn ? r.chart : x))); }
     setAddOpen(false);
   };
 
@@ -149,7 +151,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
               view={table[n] ? 'table' : 'chart'} scale={p.calm ? 'calm' : 'standard'} width={chartWidth} online={p.online} printed={printed} onSee={see} onCorrect={p.onCorrect} returnFocus={p.returnFocus}
               onSelect={(code) => setCharts((cs) => cs.map((ch, ci) => (ci === idx ? selectBand(ch, code) : ch)))}
               onOpen={(ids) => { setDetails({ ids, n }); wantDocs(ids); }} onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))}
-              actions={n === 1 ? (p.calm
+              actions={idx === drawn ? (p.calm
                 ? <Button kind="outlined" testID="trend-more" label={t('trends.chart.moreMenu')} onPress={() => setMoreOpen(true)} />
                 : <Button kind="outlined" testID="trend-add" label={p.online ? t('trends.chart.add') : t('trends.offline')} disabled={!p.online} onPress={() => setAddOpen(true)} />) : undefined}
             />
@@ -160,7 +162,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
       {details ? <PointDetails cards={details.ids.map(cardOf).filter((x): x is DetailCard => x !== null)} calm={p.calm} online={p.online} onClose={() => setDetails(null)} onSee={see}
         // the sheet takes the place of the point's details: the two are never on top of each other
         onCorrect={p.onCorrect ? (id) => { setDetails(null); p.onCorrect?.(id); } : undefined} /> : null}
-      {addOpen && current[0] ? <AddTest chart={current[0]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
+      {addOpen && current[drawn] ? <AddTest chart={current[drawn]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
       {moreOpen ? (
         <Modal transparent animationType="slide" visible onRequestClose={() => setMoreOpen(false)}>
           <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>

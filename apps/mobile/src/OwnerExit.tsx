@@ -148,12 +148,12 @@ function Transfer(p: OwnerExitProps & { fam: FamilyView; settle: Settle }) {
   );
 }
 
-function Name({ children, focus, testID }: { children: ReactNode; focus?: boolean; testID?: string }) {
+function Name({ children, focus, testID, color }: { children: ReactNode; focus?: boolean; testID?: string; color?: string }) {
   const c = useColors();
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
-  return <Text ref={ref} testID={testID} accessible style={[sc.heading, { color: c.onSurface }]}>{children}</Text>;
+  return <Text ref={ref} testID={testID} accessible style={[sc.heading, { color: color ?? c.onSurface }]}>{children}</Text>;
 }
 
 function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName: string | null; onOpen: (id: string) => void; onUndo: (x: HeldPerson) => void }) {
@@ -162,11 +162,13 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName: string 
   const sc = useScale();
   const holding = p.people.filter((x) => x.withdrawal === null);
   const canUndoSome = !p.fromUpdate && p.people.some((x) => x.withdrawal?.canUndo);
+  const [nameY, setNameY] = useState<number | null>(null); // where the name the person comes back to stands
   const line = [sc.body, { color: c.onSurfaceVariant }];
+  const ink = p.online ? c.onSurface : c.onSurfaceVariant; // offline the row does nothing, and looks it
   return (
-    <Screen header={<BackButton testID="held-back" onPress={p.onBack} />}>
+    <Screen header={<BackButton testID="held-back" onPress={p.onBack} />} showY={nameY}>
       <Title testID="held-title" focus={p.focusName === null}>{t('family.list.title')}</Title>
-      {p.people.length > 0 ? <Body testID="held-body">{t('consent.held.body')}</Body> : null}
+      {holding.length > 0 ? <Body testID="held-body">{t('consent.held.body')}</Body> : null}
       {p.online ? null : <Body muted>{t('family.needsConnection')}</Body>}
       {p.people.map((x) => (x.withdrawal === null ? (
         <Pressable
@@ -174,15 +176,15 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName: string 
           style={{ flexDirection: 'row', alignItems: 'center', minHeight: sc.rowMin, padding: space[3], marginBottom: space[3], borderWidth: 2, borderRadius: radius.md, borderColor: c.outlineVariant }}
         >
           <View style={{ flex: 1 }}>
-            <Name>{x.name}</Name>
+            <Name color={ink}>{x.name}</Name>
             <Text style={line}>{t('family.list.age', { age: x.age })}</Text>
             {x.invited ? <Text testID={`held-invited-${x.id}`} style={line}>{t('consent.held.invited', { name: x.name })}</Text> : null}
             {x.waiting ? <Text testID={`held-waiting-${x.id}`} style={line}>{t('family.list.waiting')}</Text> : null}
           </View>
-          <Text importantForAccessibility="no" style={[sc.heading, { color: c.onSurface }]}>{t('common.iconLeave')}</Text>
+          <Text importantForAccessibility="no" style={[sc.heading, { color: ink }]}>{t('common.iconLeave')}</Text>
         </Pressable>
       ) : (
-        <View key={x.id} style={{ paddingVertical: space[3], marginBottom: space[3] }}>
+        <View key={x.id} onLayout={p.focusName === x.id ? (e) => setNameY(e.nativeEvent.layout.y) : undefined} style={{ paddingVertical: space[3], marginBottom: space[3] }}>
           <Name focus={p.focusName === x.id}>{x.name}</Name>
           <Body muted>{t('family.list.age', { age: x.age })}</Body>
           <Chip testID={`held-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip>

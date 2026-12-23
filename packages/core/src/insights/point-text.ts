@@ -15,6 +15,9 @@ export interface PointWords {
   converted: string; printed: string;
   /** "under 2.6 mmol/L as printed" and "about 100 mg/dL" (clinical rule for a converted range, S5-B7 M3). */
   asPrinted: string; about: string;
+  /** Results printed with a sign (SIGNED-VALUES.md section 6); the English ones are used when a caller does not pass them. */
+  unclear?: string; notDrawn?: string;
+  orUnder?: (value: string) => string; orOver?: (value: string) => string;
 }
 export const ENGLISH_WORDS: PointWords = {
   high: 'High', low: 'Low', inRange: 'In range', noRange: 'No range on report',
@@ -23,6 +26,8 @@ export const ENGLISH_WORDS: PointWords = {
   result: 'result', results: 'results', latest: 'latest',
   converted: 'converted from the printed', printed: 'the printed',
   asPrinted: 'as printed', about: 'about',
+  unclear: "Can't tell if High or Low", notDrawn: 'not on the chart',
+  orUnder: (value) => `${value} or under`, orOver: (value) => `${value} or over`,
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -56,8 +61,43 @@ export function rangeText(band: { low: number | null; high: number | null } | nu
   return null;
 }
 
-export const statusWord = (status: Status, w: Pick<PointWords, 'high' | 'low' | 'inRange' | 'noRange'> = ENGLISH_WORDS): string =>
-  status === 'high' ? w.high : status === 'low' ? w.low : status === 'in_range' ? w.inRange : w.noRange;
+export const statusWord = (status: Status, w: Pick<PointWords, 'high' | 'low' | 'inRange' | 'noRange' | 'unclear'> = ENGLISH_WORDS): string =>
+  status === 'high' ? w.high : status === 'low' ? w.low : status === 'in_range' ? w.inRange : status === 'unclear' ? w.unclear ?? ENGLISH_WORDS.unclear! : w.noRange;
+
+/**
+ * A signed value in words for a screen reader: "<50" is "under 50", ">=50" is "50 or over". With `unit` (already in words) the unit stays beside the number
+ * ("under 50 milligrams per decilitre"). A text without a sign is returned as it is, with the unit after it.
+ */
+export function spokenSigned(text: string, w: Pick<PointWords, 'under' | 'over' | 'orUnder' | 'orOver'> = ENGLISH_WORDS, unit = ''): string {
+  const s = text.trim();
+  const sign = /^(?:<=|>=|[≤≥<>])/.exec(s)?.[0] ?? '';
+  const value = [s.slice(sign.length).trim(), unit].filter((x) => x !== '').join(' ');
+  if (sign === '<') return `${w.under} ${value}`;
+  if (sign === '>') return `${w.over} ${value}`;
+  if (sign === '<=' || sign === '≤') return (w.orUnder ?? ENGLISH_WORDS.orUnder!)(value);
+  if (sign === '>=' || sign === '≥') return (w.orOver ?? ENGLISH_WORDS.orOver!)(value);
+  return value;
+}
+
+/** The report range of a signed result, in the printed unit: from its stored bounds, else its range text as printed; null when the report printed none. */
+export function signedRange(r: { refLow: number | null; refHigh: number | null; refText: string | null }, w: Pick<PointWords, 'under' | 'over' | 'to'> = ENGLISH_WORDS): string | null {
+  return rangeText({ low: r.refLow, high: r.refHigh }, w) ?? (r.refText?.trim() || null);
+}
+
+/**
+ * The row of a signed result, read aloud: "14 Jun 2026, under 50 milligrams per decilitre, In range, report range under 100, not on the chart", then ", unverified" and
+ * ", source deleted" when true.
+ */
+export function signedSentence(r: { date: string; text: string; unit: string; status: Status; refLow: number | null; refHigh: number | null; refText: string | null; verified: boolean; sourceDeleted: boolean }, o: { unitWords?: string; words?: PointWords; markerName?: string } = {}): string {
+  const w = o.words ?? ENGLISH_WORDS;
+  const range = r.status === 'no_range' ? null : signedRange(r, w);
+  const parts = [...(o.markerName ? [o.markerName] : []), dayMonthYear(r.date), spokenSigned(r.text, w, o.unitWords ?? unitWords(r.unit)), statusWord(r.status, w)];
+  if (range) parts.push(`${w.reportRange} ${range}`);
+  parts.push(w.notDrawn ?? ENGLISH_WORDS.notDrawn!);
+  if (!r.verified) parts.push(w.unverified);
+  if (r.sourceDeleted) parts.push(w.sourceDeleted);
+  return parts.join(', ');
+}
 
 export interface SentencePoint {
   date: string; value: number; unit: string; status: Status;
@@ -128,7 +168,7 @@ export function approxBound(converted: number, printedText: string): number {
 export function summaryLine(i: { personName: string | null; markerName: string; count: number; latest: string; unit: string; statusWord: string; words?: PointWords }): string {
   const w = i.words ?? ENGLISH_WORDS;
   const head = i.personName ? `${i.personName}, ${i.markerName}` : i.markerName;
-  return `${head}: ${i.count} ${i.count === 1 ? w.result : w.results}, ${w.latest} ${i.latest} ${i.unit}, ${i.statusWord}`;
+  return `${head}: ${i.count} ${i.count === 1 ? w.result : w.results}, ${w.latest} ${[i.latest, i.unit].filter((x) => x !== '').join(' ')}, ${i.statusWord}`;
 }
 
 /**

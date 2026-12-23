@@ -22,7 +22,7 @@ describe('STORY-110 agree again, CN-1 (web)', () => {
     expect(id(html, 'consent-again-why')).toBe('To keep using the app, please read these three pages and agree.');
     expect(id(html, 'consent-next')).toBe('Continue');
     expect(id(html, 'consent-not-now')).toBe('Not now');
-    expect(id(html, 'consent-again-not-now-line')).toBe('You are signed out, and we ask again when you sign in.');
+    expect(id(html, 'consent-again-not-now-line')).toBe('If you choose "Not now", you are signed out. We ask again when you sign in.');
     expect(byId(html, 'consent-decline')).toBeNull();
   });
   it('STORY-110 AC17 when the family cannot see, only the family sentence is left out: the title stays', () => {

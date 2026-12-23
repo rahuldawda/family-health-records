@@ -42,7 +42,7 @@ unchanged; the plan is in docs/stories/SLICE5_6_PLAN.md, "v1 scope (22 Dec 2026)
 | REQ-005 | Document types: lab report, prescription, scan or imaging report, discharge summary, consultation note, vaccination, bill, insurance policy, other | Type suggested; user can change it | v1; v1.1: changing the type after saving (STORY-008 AC4) |
 | REQ-006 | Duplicate detection | Same file, or same date + lab + values, flagged before saving | v1; v1.1: STORY-009 AC5, STORY-010 AC3, 4 |
 | REQ-007 | Pick out date, person, lab or hospital, doctor | Suggestions shown for the user to confirm | v1 |
-| REQ-008 | Pick out each biomarker (name, value, unit, reference range, flag) with a confidence score | Confident values from digital PDFs go to charts directly; uncertain ones wait for review beside a crop of the source row; every value links to its page | v1; v1.1: opening the source page (STORY-015 AC2, 3) |
+| REQ-008 | Pick out each biomarker (name, value, unit, reference range, flag) with a confidence score | Confident values from digital PDFs go to charts directly; uncertain ones wait for review beside a crop of the source row; every value links to its page | v1, with correcting a value (OD-037: STORY-114) and auto-accept on (OD-036: STORY-117), and "See on report" for everyone who can see the person (STORY-015 AC2, 3, 7; team lead, 23 Dec 2026, CD-Q10); v1.1: deleting a value (OD-039: STORY-115) |
 | REQ-009 | Marker dictionary: synonyms, misspellings, unit conversion, LOINC codes, context-aware matching (panel, specimen) | "TG" and "Triglyceride" chart as one marker; HDL/LDL/total cholesterol never merge; vitamin D2/D3 and free T3/T4 stay apart | v1 |
 | REQ-010 | Gemini Nano suggests values for messy layouts on Android phones that support it | Structured output only; parser works alone elsewhere; AI suggestions always go to review | v1.1 |
 | REQ-011 | Handwritten prescriptions stored and labelled, not read automatically | The app never guesses medicine names from handwriting | v1.1 |
@@ -57,16 +57,16 @@ unchanged; the plan is in docs/stories/SLICE5_6_PLAN.md, "v1 scope (22 Dec 2026)
 | REQ-020 | Medicines from prescriptions with Indian dosing (1-0-1, before/after food) | Each medicine links to its prescription | v1.1 |
 | REQ-021 | Insurance vault: policy PDFs, TPA details, renewal date per person | Filterable like other documents | v1.1 |
 | REQ-022 | Separate accounts, profiles and memberships; every upload records uploader and profile | A profile can exist without a login | v1 |
-| REQ-023 | Family group roles per the matrix below; every member sees every profile in the group | Enforced by RLS, covered by pgTAP tests for every cell of the matrix | v1; v1.1: the edit-controls UI (STORY-059, S5-B10) |
+| REQ-023 | Family group roles per the matrix below; every member sees every profile in the group | Enforced by RLS, covered by pgTAP tests for every cell of the matrix | v1, with the edit controls for values (OD-037: STORY-114); v1.1: deleting a value (OD-039: STORY-115) and the edit controls for report details (STORY-059, S5-B10) |
 | REQ-024 | Managed profiles for people without a phone or account | Can be handed over when that person signs up | v1 |
 | REQ-025 | Invite by link or QR code; leave with the owner's approval, taking own profile and documents | Invite expires after 7 days and works once; documents uploaded for others stay with them | v1 |
-| REQ-026 | Activity log of who uploaded, viewed or deleted what, for whom | Visible to the group | v1; v1.1: STORY-070 AC3 (Doctor Mode) |
+| REQ-026 | Activity log of who uploaded, viewed or deleted what, for whom | Visible to the group | v1, with each correction and its reason stored and in "Download my data" (OD-037: STORY-113, STORY-087 AC10); v1.1: the screen that shows them (OD-039: STORY-116) and STORY-070 AC3 (Doctor Mode) |
 | REQ-027 | Calm Mode: three large tabs (Home, Reports, Trends) and a "Show Doctor" button | Chosen at setup, switchable in settings | v1; v1.1: the "Show Doctor" button (STORY-073 AC2) |
 | REQ-028 | Accessibility: large text, high contrast, screen reader labels, 48 dp targets; high/low/in range by icon, colour and words | WCAG 2.2 AA; passes the Android accessibility scanner and axe | v1; v1.1: the whole-app sweeps (STORY-075, 076, 077) |
 | REQ-029 | App lock with fingerprint, face or PIN | Locks after 5 minutes in the background | v1; v1.1: leaving Doctor Mode (STORY-078 AC8-12) |
 | REQ-030 | Own records viewable offline; other members' records not cached | Opens in flight mode; encrypted cache wiped on sign-out | v1.1; v1: the emergency card offline and its wipe (STORY-051, STORY-080 AC3, 5) |
-| REQ-031 | 30-day trash for deleted documents | Restorable by the uploader or the owner | v1.1: the Trash screen (STORY-081); v1: trash, restore and purge in the database (STORY-060, 061, 082) |
-| REQ-032 | Deleting or replacing a document keeps its confirmed values, labelled "source deleted" | Trends still show them with the label | v1; v1.1: STORY-083 AC5, 6; STORY-084 AC2, 4 |
+| REQ-031 | 30-day trash for deleted documents | Restorable by the uploader or the owner | v1: trash, restore and purge in the database only (STORY-060, 061, 082), no deleting in the app; the administrator removes a report or a result on request (STORY-112 AC7); v1.1: deleting a report with a reason and the Trash screen (OD-039: STORY-081) |
+| REQ-032 | Deleting or replacing a document keeps its confirmed values, labelled "source deleted" | Trends still show them with the label | v1; v1.1: STORY-083 AC5, 6; STORY-084 AC4 |
 | REQ-033 | Sign in with Google | End-to-end test of the flow | v1 |
 | REQ-034 | Sign-up by invitation only | No account without a valid invite | v1 |
 | REQ-035 | Delete the account in the app and on the web; download all my data | Deletion completes within 30 days and is confirmed | v1 |

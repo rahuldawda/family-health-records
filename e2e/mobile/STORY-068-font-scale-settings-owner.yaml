@@ -14,13 +14,7 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: owner
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - extendedWaitUntil:
     visible:
       id: settings-look

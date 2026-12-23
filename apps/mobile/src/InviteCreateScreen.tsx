@@ -60,7 +60,7 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
         </>
       )}
     >
-      <Title testID="invite-title">{t('signin.new.title')}</Title>
+      <Title testID="invite-title" focus>{t('signin.new.title')}</Title>
       {p.status === 'failed' ? <Banner testID="invite-banner" error>{t('signin.new.failed')}</Banner> : null}
       <Heading>{t('signin.new.role')}</Heading>
       {ROLES.map((r) => <RadioRow key={r} testID={`invite-role-${r}`} title={t(roleNameKey[r])} meaning={t(roleMeaningKey[r])} checked={p.role === r} onPress={() => p.onRole(r)} />)}

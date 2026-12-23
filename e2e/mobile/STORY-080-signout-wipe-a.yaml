@@ -29,6 +29,7 @@ tags:
 - back
 - assertVisible:
     id: home-title
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: signout-button

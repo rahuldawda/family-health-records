@@ -6,18 +6,24 @@ import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { color, radius, space, type } from '@fhr/ui';
-import { Button } from './kit.tsx';
 import { useTitleCap } from './title-cap.ts';
 import { AddReportFab, fabReserve } from './home/AddReportFab.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
+import { HomeResults } from './home/HomeResults.tsx';
+import { touches, useReleaseOnLeave } from './home/steady.ts';
 import { ShowDoctorSlot } from './home/ShowDoctorSlot.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
+import { setHomeScroller } from './home/home-scroll.ts';
 import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 import { UpdateSlot } from './update/UpdateSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
-export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice, online = true, addReport, footer, token, family }: { onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } ; /** The disclaimer footer (STORY-090), passed in by the app, so Home itself draws only its own parts. */ footer?: ReactNode; /** The reads of the Values to check card (S5-A11). */ token?: () => Promise<string | null>; family?: FamilyApi } = {}) {
+/** The slice 1 "2 pages" box: the Android smoke flows read it in the E2E build; a release build without that flag never shows it. */
+const testBoxShown = (): boolean => process.env.EXPO_PUBLIC_E2E_STANDIN === '1' || typeof __DEV__ === 'undefined' || __DEV__;
+
+/** Signed-in Home, in the order of NAVIGATION "Home region order" (STORY-120): the emergency card before everything that waits for an answer, then the results, drawn together. Settings and "Sign out" are under More. */
+export function HomeScreen({ onOpenEmergency, choice, online = true, addReport, footer, token, family }: { /** Not drawn here (STORY-120 AC2): Settings is under More and "Sign out" is in Settings. The slot tests of STORY-093 still hand them over. */ onSignOut?: () => void; onOpenSettings?: () => void; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7): given only to a person who may add. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } ; /** The disclaimer footer (STORY-090), passed in by the app, so Home itself draws only its own parts. */ footer?: ReactNode; /** The reads of the Values to check card (S5-A11). */ token?: () => Promise<string | null>; family?: FamilyApi } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
   const c = color[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -26,10 +32,12 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
   // the pinned button never covers any control: the scroll area ends above it (its height at this font scale, its margin and the bottom inset), scrolled or not (NAVIGATION 11.3, rule 5)
   const { fontScale } = useWindowDimensions();
   const cap = useTitleCap(type.headline.size, type.headline.lineHeight);
+  useReleaseOnLeave();
   const reserve = addReport?.canAdd === true || addReport?.unavailable === true ? fabReserve(fontScale, addReport?.canAdd !== true) : 0;
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface }}>
+    <View {...touches} style={{ flex: 1, backgroundColor: c.surface }}>
     <ScrollView
+      ref={setHomeScroller}
       keyboardShouldPersistTaps="handled"
       style={{ flex: 1, marginBottom: reserve }}
       contentContainerStyle={[
@@ -37,23 +45,32 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
       ]}
     >
       <UpdateSlot />
-      {choice ? <><WhoseLoaded choice={choice} /><PersonBar choice={choice} tab="home" online={online} /></> : null}
+      {choice ? <><WhoseLoaded choice={choice} /><PersonBar choice={choice} tab="home" online={online} part="button" /></> : null}
       <Text accessibilityRole="header" testID="home-title" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.title, cap.style, { color: c.onSurface }]}>
         {t('home.title')}
       </Text>
       <Text style={[styles.body, styles.tagline, { color: c.onSurfaceVariant }]}>{t('home.tagline')}</Text>
-      {choice && pc?.status === 'error' ? <PersonLoadState choice={choice} online={online} /> : null}
       <ShowDoctorSlot />
-      <SummarySlot />
-      <ValuesToCheckSlot look="standard" choice={choice} token={token} online={online} family={family} />
       <EmergencySlot onOpen={onOpenEmergency} />
-      <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
-        <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>
-          {t('common.pages', { count: 2 })}
-        </Text>
-      </View>
-      {onOpenSettings ? <Button kind="outlined" testID="settings-open" onPress={onOpenSettings} label={t('home.settings')} /> : null}
-      {onSignOut ? <Button kind="text" testID="signout-button" onPress={onSignOut} label={t('home.signOut')} /> : null}
+      {/* what is said about the person choice stands below the emergency card, never above it (NAVIGATION rule 11) */}
+      {choice ? <PersonBar choice={choice} tab="home" online={online} part="notices" /> : null}
+      {choice && pc?.status === 'error' ? <PersonLoadState choice={choice} online={online} /> : null}
+      {/* "Add a report" floats in Standard and does not wait for the results */}
+      <HomeResults choice={choice} hasCard={!!(choice && token)}>
+        {(onCounts) => (
+          <>
+            <SummarySlot />
+            <ValuesToCheckSlot look="standard" choice={choice} token={token} online={online} family={family} onAnswered={onCounts} />
+          </>
+        )}
+      </HomeResults>
+      {testBoxShown() ? (
+        <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
+          <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>
+            {t('common.pages', { count: 2 })}
+          </Text>
+        </View>
+      ) : null}
       {footer ? <><View style={{ flex: 1 }} />{footer}</> : null}
     </ScrollView>
     {/* drawn after the scroll content, so TalkBack reaches it last (design A) */}

@@ -1,7 +1,8 @@
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { clearTrendEntry, peekTrendEntry } from '../summary/trend-entry.ts';
 import { BackHandler, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey } from '@fhr/core';
+import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPersonButton, type FamilyApi, type PersonChoiceController, type PointInfo, type PresetKey, trendsEmptyKind } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { InShellScroll } from '../CalmShell.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -24,10 +25,12 @@ export interface TrendsPageProps {
   waiting?: WaitingInfo;
   /** The family reads, for the role that decides who may check values (S5-A11). */
   family?: FamilyApi;
-  emptyKind?: 'none' | 'read';
+  emptyKind?: 'none' | 'read' | 'not_shown';
   /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
   notices?: ReactNode;
   onSee?: (p: PointInfo) => void;
+  /** Leaves Trends for Home; used when the trend was opened from a Home card (S5-B8) and Back is pressed on it. */
+  onLeave?: () => void;
 }
 
 type Nav = { k: 'tab' } | { k: 'all' } | { k: 'trend'; plan: TrendPlan };
@@ -66,10 +69,13 @@ export function TrendsPage(p: TrendsPageProps) {
   }, [p.online, personId, st.status, store]);
   useEffect(() => () => store.clear(), [store]);
 
-  const [stack, setStack] = useState<Nav[]>([{ k: 'tab' }]);
+  // opened from a Home card (S5-B8): the trend of that test is the first step, and Back leaves to Home
+  const [fromHome] = useState(() => peekTrendEntry());
+  useEffect(() => { const id = setTimeout(clearTrendEntry, 0); return () => clearTimeout(id); }, []);
+  const [stack, setStack] = useState<Nav[]>([fromHome ? { k: 'trend', plan: { kind: 'test', code: fromHome.code } } : { k: 'tab' }]);
   const nav = stack[stack.length - 1]!;
   const go = (n: Nav) => setStack((s) => [...s, n]);
-  const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+  const back = () => { if (stack.length === 1 && fromHome && p.onLeave) p.onLeave(); else setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)); };
   const [query, setQuery] = useState('');
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
   const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
@@ -77,7 +83,7 @@ export function TrendsPage(p: TrendsPageProps) {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (stack.length > 1) { back(); return true; } return false; });
     return () => sub.remove();
-  }, [stack.length]);
+  }, [stack.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const readyFor = st.status === 'ready' ? st.personId : null;
   useEffect(() => {
@@ -143,7 +149,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
       />
     );

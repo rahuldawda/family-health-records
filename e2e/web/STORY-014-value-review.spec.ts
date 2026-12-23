@@ -506,9 +506,11 @@ test('STORY-014 AC-7 a Member on another person sees the values and no control; 
 test('STORY-014 AC-7 the Home card is not drawn for people who may not answer', async ({ page }) => {
   await db().exec(`update public.lab_values set verification_status = 'confirmed', verified_by = '${w.fam.owner.userId}', verified_at = now() where id = '${idOf(w, 'CHOL')}'`);
   await signInAs(page, 'viewer');
+  await expect(T(page, 'summary')).toBeVisible(); // STORY-120: seen only once Home's results are drawn
   await expect(T(page, 'summary-loading')).toHaveCount(0);
   await expect(T(page, 'review-card')).toHaveCount(0);
   await openSheet(page); await pickPerson(page, w.fam.owner.profileId, w.ownerName);
+  await expect(T(page, 'summary')).toBeVisible(); // STORY-120: seen only once Home's results are drawn
   await expect(T(page, 'summary-loading')).toHaveCount(0);
   await expect(T(page, 'review-card')).toHaveCount(0);
 });

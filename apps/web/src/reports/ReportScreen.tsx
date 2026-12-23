@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { valuesLine, type ReportScreenData } from '@fhr/core';
+import { contactName, valuesLine, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
 import { PageTitle } from '../Heading.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { DocumentUpdateApp } from '../upload/DocumentUpdateApp.tsx';
+import { PageEntries } from './PageEntries.tsx';
 import './reports.css';
 
 export interface ReportScreenProps {
@@ -15,11 +18,15 @@ export interface ReportScreenProps {
   /** "Download file": saves a copy from this page. */
   onOpen: () => void;
   onRetry: () => void;
+  /** "Values in this report" (S5-B10): drawn around the values line; left out, the line stands alone. */
+  values?: (line: ReactNode) => ReactNode;
+  /** Opens one stored page (S5-B10): with it, each page has its own entry under "Pages". */
+  onPage?: (pageNo: number) => void;
 }
 
 /**
- * DF-3 Report (S5-B9): the header, "Added by", labels, pages, the values line and, on the web, "Download file". Only `report-back` and `report-open` can take focus. No edit, no page strip,
- * no value list: each arrives in the PR that builds what it opens (S5-B10, S5-A11, S6-B5). The data comes from core (`createReportScreen`); this draws it.
+ * DF-3 Report (S5-B9, S5-B10): the header, "Added by", labels, pages, the values and, on the web, "Download file". No edit and no page strip: each arrives in the PR that builds what it
+ * opens (S5-A11, S6-B5). The data comes from core (`createReportScreen`); this draws it.
  */
 export function ReportScreen(p: ReportScreenProps) {
   const { t } = useTranslation();
@@ -41,6 +48,9 @@ export function ReportScreen(p: ReportScreenProps) {
   const type = t(REPORT_TYPE_WORD_KEY[r.type as keyof typeof REPORT_TYPE_WORD_KEY] ?? REPORT_TYPE_WORD_KEY.other);
   const date = r.documentDate ? formatDate(r.documentDate) : null;
   const who = r.adder.kind === 'member' ? r.adder.name : r.adder.kind === 'you' ? t('reports.addedBy.you') : t('reports.addedBy.former');
+  const title = <PageTitle testId="report-title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</PageTitle>;
+  // STORY-057 AC5: a file of a version this build cannot read. The report's own title stays; the message, with its own Back, takes the report's place.
+  if (r.updateApp) return <main className="page report-screen">{title}<DocumentUpdateApp onBack={p.onBack} look={p.look} /><DisclaimerFooter mode={p.look ?? 'standard'} /></main>;
   const line = valuesLine(r.values, !r.photo);
   const lineText = {
     readNoneChecked: t('reports.report.valuesRead', { count: line.n }),
@@ -49,12 +59,19 @@ export function ReportScreen(p: ReportScreenProps) {
     noneReadPdf: t('reports.report.valuesNonePdf'),
     notRead: t('reports.report.valuesNotRead'),
   }[line.key];
+  const valuesLineEl = <p className="report-values" data-testid="report-values-line">{lineText}</p>;
+  const pagesLine = r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null;
+  const removedLine = r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null;
+  // a report in Trash opens no page
+  const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;
   const opening = status === 'opening';
   const disabled = !online || opening;
+  const askName = contactName(import.meta.env.VITE_PRIVACY_CONTACT_NAME);
+  const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
   return (
     <main className="page report-screen">
       {back}
-      <PageTitle testId="report-title">{date ? t('reports.report.title', { type, date }) : t('reports.report.titleUndated', { type })}</PageTitle>
+      {title}
       <div className="report-head">
         <p data-testid="report-person">{t('reports.person', { name: r.personName })}</p>
         <p className="note report-added-by" data-testid="report-added-by">{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</p>
@@ -65,10 +82,18 @@ export function ReportScreen(p: ReportScreenProps) {
         {r.labels.includes('not_optimised') ? <p><span className="chip report-chip" data-testid="report-chip-not-optimised">{t('reports.report.notOptimised')}</span></p> : null}
         {r.labels.includes('not_optimised') ? <p className="note" data-testid="report-not-optimised-line">{t('reports.report.notOptimisedLine')}</p> : null}
         {r.handwritten ? <p><span className="chip report-chip report-chip--handwritten" data-testid="report-chip-handwritten">{t('reports.report.handwritten')}</span></p> : null}
-        {r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null}
-        {r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null}
-        <p className="report-values" data-testid="report-values-line">{lineText}</p>
+        {entries ? null : pagesLine}
+        {entries ? null : removedLine}
       </div>
+      {entries ? (
+        <section className="report-pages-section" aria-labelledby="report-pages-title">
+          <h2 id="report-pages-title" data-testid="report-pages-title">{t('reports.pages.title')}</h2>
+          {pagesLine}
+          <PageEntries documentId={r.id} pages={r.pages!} online={online} onPage={p.onPage!} />
+          {removedLine}
+        </section>
+      ) : null}
+      {p.values ? p.values(valuesLineEl) : valuesLineEl}
       {r.inTrash ? <p className="report-trash" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p> : (
         <>
           <button
@@ -85,6 +110,7 @@ export function ReportScreen(p: ReportScreenProps) {
           <p className="note report-open-line" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p>
         </>
       )}
+      {ask ? <p className="report-remove-ask" data-testid="report-remove-ask">{ask}</p> : null}
       <DisclaimerFooter mode={p.look ?? 'standard'} />
     </main>
   );

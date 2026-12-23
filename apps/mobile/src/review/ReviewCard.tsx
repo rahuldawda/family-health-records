@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
+import { countCardMayWait, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { Banner, Button, useColors, useScale } from '../kit.tsx';
+import { useSteady } from '../home/steady.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 import { reviewApi } from './api.ts';
+import { setCardShown, useWaitingPanel } from './card-shown.ts';
 
 /** What was read, and for whom: it is only ever shown under that person. */
 type Counts = { personId: string; waiting: number; checked: number } | { personId: string; failed: true } | null;
+// what the card draws: nothing, the failed state, or the number of values that wait
+const NOTHING = 0;
+const FAILED = -1;
+const parse = (key: string): [string, number] => { const at = key.lastIndexOf('|'); return [key.slice(0, at), Number(key.slice(at + 1))]; };
 /** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
-export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; /** Told the person whose counts say they have no value at all, else null. */ onEmptyFor?: (personId: string | null) => void }) {
+export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; /** Told the person whose counts say they have no value at all, else null. */ onEmptyFor?: (personId: string | null) => void; /** STORY-120: told the person whose count has answered or failed, so that Home draws its results together. */ onAnswered?: (personId: string) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -24,24 +30,37 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const counts: Counts = counts0 && counts0.personId === personId ? counts0 : personId && known ? { personId, ...known } : null;
   const [again, setAgain] = useState(0);
   const getToken = p.token;
+  // read every time the card comes on screen: a value checked elsewhere or a new report changes the numbers. The kept ones are drawn meanwhile.
   useEffect(() => {
-    if (!personId || !p.online || cachedCounts(personId)) return;
+    if (!personId || !p.online) return;
     let live = true;
     void (async () => {
       const token = await getToken();
       const r = token ? await reviewApi.counts(token, personId) : null;
       if (!live) return;
       if (r && r.ok) { cacheCounts(personId, { waiting: r.waiting, checked: r.checked }); setCounts({ personId, waiting: r.waiting, checked: r.checked }); }
-      else { log('review_load_failed'); setCounts({ personId, failed: true }); }
-    })().catch(() => { if (live) setCounts({ personId, failed: true }); });
+      else { log('review_load_failed'); if (!cachedCounts(personId)) setCounts({ personId, failed: true }); } // a read that could not be made changes nothing already drawn
+    })().catch(() => { if (live && !cachedCounts(personId)) setCounts({ personId, failed: true }); });
     return () => { live = false; };
   }, [personId, getToken, p.online, again]);
   const emptyFor = counts && !('failed' in counts) && counts.waiting + counts.checked === 0 ? counts.personId : null;
   const { onEmptyFor } = p;
   useEffect(() => { onEmptyFor?.(emptyFor); }, [emptyFor, onEmptyFor]);
-  if (!personId || role === 'loading' || role === null || !mayAnswer(personId)) return null;
+  const answers = !!personId && role !== 'loading' && role !== null && mayAnswer(personId);
+  // offline nothing is read, so there is nothing to wait for
+  const answeredFor = personId && (role !== 'loading' || !p.family) && (counts !== null || !p.online) ? personId : null;
+  const { onAnswered } = p;
+  useEffect(() => { if (answeredFor) onAnswered?.(answeredFor); }, [answeredFor, onAnswered]);
+  // the summary's waiting panel says the same and has its own "Check them"
+  const panelShown = useWaitingPanel(personId);
+  const due = !personId || !answers || panelShown || !counts ? NOTHING : 'failed' in counts ? FAILED : counts.waiting >= 1 && counts.checked >= 1 ? counts.waiting : NOTHING;
+  // it arrives above other buttons: while a press lasts what is drawn stays, for the same person and only while they may still answer
+  const [drawnFor, drawn] = parse(useSteady(`${personId ?? ''}|${due}`, (d, n) => countCardMayWait(d, n, answers)));
+  const showsFor = drawn > 0 ? drawnFor : null;
+  useEffect(() => { setCardShown(showsFor); return () => setCardShown(null); }, [showsFor]);
+  if (!personId || drawnFor !== personId || drawn === NOTHING) return null;
   const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
-  if (counts && 'failed' in counts) {
+  if (drawn === FAILED) {
     return (
       <View testID="review-card" accessibilityRole="summary" style={frame}>
         <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('review.card.title')}</Text>
@@ -50,11 +69,10 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
       </View>
     );
   }
-  if (!counts || counts.waiting < 1 || counts.checked < 1) return null;
   return (
     <View testID="review-card" accessibilityRole="summary" style={frame}>
       <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface, marginTop: 0 }]}>{t('review.card.title')}</Text>
-      <Text testID="review-card-count" style={[sc.body, { color: c.onSurface }]}>{t('review.card.count', { count: counts.waiting })}</Text>
+      <Text testID="review-card-count" style={[sc.body, { color: c.onSurface }]}>{t('review.card.count', { count: drawn })}</Text>
       <Button kind="outlined" testID="review-card-check" label={t('review.card.check')} onPress={() => openValuesToCheck(personId)} />
     </View>
   );

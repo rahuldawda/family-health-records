@@ -11,5 +11,6 @@ export function usePointWords(): PointWords {
     reportRange: t('trends.words.reportRange'), under: t('trends.words.under'), over: t('trends.words.over'), to: t('trends.words.to'),
     result: t('trends.words.result'), results: t('trends.words.results'), latest: t('trends.words.latest'),
     converted: t('trends.words.converted'), printed: t('trends.words.printed'), asPrinted: t('trends.words.asPrinted'), about: t('trends.words.about'),
+    unclear: t('status.unclear'), notDrawn: t('trends.words.notDrawn'), orUnder: (value) => t('trends.words.orUnder', { value }), orOver: (value) => t('trends.words.orOver', { value }),
   }), [t]);
 }
