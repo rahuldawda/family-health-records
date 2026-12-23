@@ -71,10 +71,10 @@ describe('STORY-014 Home when the health summary and Values to check are both th
     expect(app).toMatch(/const signOut = async \(\) => \{[^\n]*resetTrendHop\(\);[^\n]*setAuth\('out'\)/);
     expect(app).toMatch(/if \(auth !== 'in' && auth !== 'loading'\) clearReviewAccess\(\);/);
   });
-  it('STORY-014 STORY-028 at 1280 the Values to check card sits in the right column, above the emergency card (contract S5-B8 section 2)', () => {
+  it('STORY-014 STORY-028 STORY-120 AC1 at 1280 the Values to check card is in the right column, level with the summary, and the emergency card stays left, above it (contract S5-B8 section 2)', () => {
     const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
-    expect(css).toContain('.home:has(> .summary) > .review-card, .home:has(> .summary) > .ec-home { grid-column: 2; grid-row: 3; align-self: start; }');
-    expect(css).toContain('.home:has(> .summary) > .review-card ~ .ec-home { grid-row: 4; }');
+    expect(css).toContain('.home > .home-results > .review-card { grid-column: 2; margin-top: 0; align-self: start; }');
+    expect(css).toContain('.home:has(> .home-results) > .ec-home { grid-column: 1; justify-self: start; width: auto; }');
   });
 });
 

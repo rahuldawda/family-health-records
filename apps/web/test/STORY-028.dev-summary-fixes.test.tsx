@@ -17,11 +17,11 @@ describe('STORY-028 design fixes (web)', () => {
     expect(css).toMatch(/@media \(min-width: 64rem\) \{ \.summary--calm \.summary-grid \{ grid-template-columns: repeat\(2/);
     expect(css).not.toMatch(/48rem\) \{[^}]*\.summary--calm \.summary-grid/);
   });
-  it('STORY-028 AC-6 at 1280 only the emergency card goes right; the footer, Settings and Sign out stay in the main flow', () => {
+  it('STORY-028 AC-6 STORY-120 AC3 at 1280 only Values to check goes right; the rest stays in the main flow, and the layout hangs on the wrapper that is there from the start', () => {
     const block = css.slice(css.indexOf('@media (min-width: 80rem) {\n  .home:has'));
-    expect(block).toContain('.home:has(> .summary) > * { grid-column: 1 / -1; }');
-    expect(block).toContain('.home:has(> .summary) > .ec-home { grid-column: 2; }');
-    expect(block).not.toMatch(/> \* \{ grid-column: 2/);
+    expect(block).toContain('.home:has(> .home-results) > *, .home > .home-results > * { grid-column: 1 / -1; }');
+    expect(block.match(/grid-column: 2/g)!.length).toBe(1);
+    expect(css).not.toContain(':has(> .summary)');
   });
   it('STORY-028 a plain card is read in browse mode: its label is real text, its role is group (so aria-label is allowed), and the visual copy is hidden', () => {
     const html = render('standard');
