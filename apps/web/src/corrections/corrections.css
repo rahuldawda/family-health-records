@@ -2,8 +2,9 @@
 .value-sheet { box-sizing: border-box; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; overflow: auto; overflow-wrap: anywhere; color: var(--color-on-surface); background: var(--color-surface); }
 @media (min-width: 48rem) { .value-sheet { width: 38rem; height: auto; max-height: 90vh; margin: auto; border-radius: var(--radius-lg); } }
 .value-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
-.value-sheet h2 { margin: var(--space-3) 0 var(--space-2); }
-.value-sheet h2:focus { outline: none; }
+.value-sheet h2 { margin: var(--space-3) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+html[data-ui-mode='calm'] .value-sheet h2 { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+.value-sheet h2:focus, .value-sheet [data-sheet-message]:focus { outline: none; }
 .value-sheet .btn { display: block; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 56px; margin: var(--space-3) 0 0; }
 .value-sheet .btn.btn-back { display: inline-block; width: auto; min-height: 48px; margin: 0; }
 .value-sheet .field { width: 100%; max-width: 100%; min-height: 56px; font: inherit; }
@@ -16,6 +17,8 @@ html[data-ui-mode='calm'] .value-sheet .field { min-height: 64px; }
 .value-done:empty { display: none; }
 .value-done { font-weight: 700; }
 .value-tests { list-style: none; margin: 0; padding: 0; }
+/* a long test name wraps inside its button, also at 320 px and 200% text */
+.value-sheet .value-tests .btn { min-width: 0; height: auto; padding-inline: var(--space-3); white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 .value-page { overflow: auto; max-width: 100%; max-height: 70vh; }
 .remove-ask { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-5) 0 0; }
 .remove-ask-icon { flex: none; width: 1.5rem; height: 1.5rem; }

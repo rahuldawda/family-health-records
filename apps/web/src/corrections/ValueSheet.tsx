@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, createCorrection, markerName, printedStatus, reasonLength, testOptions,
@@ -46,13 +46,15 @@ function Title({ id, children }: { id: string; children: string }) {
 function Problem({ state, value }: { state: CorrectionState; value: CorrectionValue }) {
   const { t } = useTranslation();
   const now = { test: testOf(value), value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' };
+  // on "Why?" focus stays on "Save" and the words are a live alert; where the step changes they take focus instead, which reads them once
+  const props = { role: state.step === 'why' ? 'alert' : undefined, tabIndex: -1, 'data-sheet-message': true };
   switch (state.problem) {
-    case 'failed': return <p role="alert" className="error-text" data-testid="reason-failed">{t('changes.failed')}</p>;
-    case 'unsure': return <p role="alert" className="error-text" data-testid="reason-unsure">{t('changes.unsure')}</p>;
-    case 'conflict': return <p role="alert" className="error-text" data-testid="reason-conflict">{t('changes.conflict', now)}</p>;
-    case 'earlier': return <p role="alert" data-testid="reason-earlier">{t('changes.earlier', now)}</p>;
-    case 'limit': return <p role="alert" className="error-text" data-testid="reason-limit">{t('changes.limit')}</p>;
-    case 'refused': return <p role="alert" className="error-text" data-testid="reason-refused">{t('changes.refused')}</p>;
+    case 'failed': return <p {...props} className="error-text" data-testid="reason-failed">{t('changes.failed')}</p>;
+    case 'unsure': return <p {...props} className="error-text" data-testid="reason-unsure">{t('changes.unsure')}</p>;
+    case 'conflict': return <p {...props} className="error-text" data-testid="reason-conflict">{t('changes.conflict', now)}</p>;
+    case 'earlier': return <p {...props} data-testid="reason-earlier">{t('changes.earlier', now)}</p>;
+    case 'limit': return <p {...props} className="error-text" data-testid="reason-limit">{t('changes.limit')}</p>;
+    case 'refused': return <p {...props} className="error-text" data-testid="reason-refused">{t('changes.refused')}</p>;
     default: return null;
   }
 }
@@ -77,7 +79,7 @@ function ValueStep({ state, store, value, online, calm, corrected, personName, p
           {value.noReport ? <StatusChip kind="sourceDeleted" size={size} testId="value-chip" /> : null}
         </p>
       </div>
-      <p role="status" className="value-done" data-testid="changes-done">{state.done ? t('changes.done') : ''}</p>
+      <p role="status" className="value-done" data-testid="changes-done" tabIndex={-1} data-sheet-message={state.done || undefined}>{state.done ? t('changes.done') : ''}</p>
       <Problem state={state} value={value} />
       {refused ? null : (
         <>
@@ -107,7 +109,7 @@ function EditStep({ state, store, value, personName, online, picture }: StepProp
       <label className="field-label" htmlFor="correct-field">{t('changes.field')}</label>
       <input id="correct-field" data-testid="correct-field" className="field" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={f.value}
         aria-invalid={words ? true : undefined} aria-describedby={words ? 'correct-field-error' : undefined} onChange={(e) => store.setValue(cleanTyped(e.target.value))} />
-      {words ? <p role="alert" id="correct-field-error" className="error-text" data-testid="correct-field-error">{words}</p> : null}
+      {words ? <p role="alert" id="correct-field-error" data-sheet-message className="error-text" data-testid="correct-field-error">{words}</p> : null}
       <label className="field-label" htmlFor="correct-unit">{t('changes.unit')}</label>
       <select id="correct-unit" data-testid="correct-unit" className="field" value={f.unit ?? '\u0000'} aria-invalid={issue === 'unit' ? true : undefined} aria-describedby={issue === 'unit' ? 'correct-unit-error' : undefined}
         onChange={(e) => store.setUnit(e.target.value)}>
@@ -154,6 +156,7 @@ function WhyStep({ state, store, value, personName, online }: StepProps) {
   const left = Math.max(0, REASON_MAX - n);
   const rows = REASON_CODES.map((code) => ({ id: code, testId: `reason-option-${code}`, checked: state.reasonCode === code, children: reasonWord(t, code) }));
   const busy = state.saving;
+  const toOwnWords = (from: EventTarget) => { if (from instanceof Element && from.closest('[data-testid="reason-option-other"]')) setTimeout(() => document.getElementById('reason-text')?.focus(), 0); };
   return (
     <>
       <Title id="reason-title">{t('changes.why')}</Title>
@@ -163,8 +166,10 @@ function WhyStep({ state, store, value, personName, online }: StepProps) {
         {f.markerCode && f.markerCode !== value.markerCode ? <p>{t('changes.fromToTest', { from: testOf(value), to: markerName(f.markerCode) })}</p> : null}
         <p data-testid="reason-kept">{t('changes.keptNote')}</p>
       </div>
-      {issue?.kind === 'missing' ? <p role="alert" className="error-text" data-testid="reason-error">{t('changes.reasonMissing')}</p> : null}
-      <RadioRows label={t('changes.why')} rows={rows} onPick={(id) => store.setReason(id as (typeof REASON_CODES)[number])} />
+      {issue?.kind === 'missing' ? <p role="alert" className="error-text" data-testid="reason-error" data-sheet-message>{t('changes.reasonMissing')}</p> : null}
+      <div onClick={(e) => toOwnWords(e.target)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') toOwnWords(e.target); }}>
+        <RadioRows label={t('changes.why')} rows={rows} onPick={(id) => store.setReason(id as (typeof REASON_CODES)[number])} />
+      </div>
       {state.reasonCode === 'other' ? (
         <>
           <label className="field-label" htmlFor="reason-text">{t('changes.reasonText')}</label>
@@ -174,7 +179,7 @@ function WhyStep({ state, store, value, personName, online }: StepProps) {
           {n >= REASON_COUNT_FROM && n <= REASON_MAX ? <p className="note" data-testid="reason-text-left">{t('changes.left', { count: left })}</p> : null}
           {/* said only at 20 and at none, so that typing is not talked over */}
           <p role="status" className="visually-hidden">{n >= REASON_COUNT_FROM && (left === 20 || left === 0) ? t('changes.left', { count: left }) : ''}</p>
-          {textError ? <p role="alert" id="reason-text-error" className="error-text" data-testid="reason-text-error">{textError}</p> : null}
+          {textError ? <p role="alert" id="reason-text-error" className="error-text" data-testid="reason-text-error" data-sheet-message>{textError}</p> : null}
         </>
       ) : null}
       <Problem state={state} value={value} />
@@ -201,25 +206,39 @@ export function ValueSheet(p: ValueSheetProps) {
   }, [token]);
   useEffect(() => { void store.open(p.valueId); return () => store.dispose(); }, [store, p.valueId]);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => { if (d?.open) d.close(); }; }, []);
-  // a new step starts at its title, or at what is wrong
+  // a new step starts at its title, or at what is wrong; after "Save" what happened is on the screen, and the title is not jumped to
+  const wasSaving = useRef(false);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
+    if (state.saving) { wasSaving.current = true; return; }
+    const afterSave = wasSaving.current;
+    wasSaving.current = false;
+    const show = () => { const m = d.querySelector<HTMLElement>('[data-sheet-message]'); m?.scrollIntoView({ block: m.offsetHeight < d.clientHeight ? 'center' : 'start' }); return m; };
     const bad = d.querySelector<HTMLElement>('[aria-invalid="true"]') ?? (state.reasonIssue ? d.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') : null);
-    (bad ?? d.querySelector<HTMLElement>('[data-sheet-title]'))?.focus();
-    if (!bad) d.scrollTop = 0;
-  }, [state.focusSeq, state.status]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (bad) { bad.focus(); show(); return; }
+    if (afterSave && (state.problem || state.done)) {
+      const m = show();
+      if (state.step !== 'why' || !d.contains(document.activeElement)) m?.focus({ preventScroll: true });
+      return;
+    }
+    d.querySelector<HTMLElement>('[data-sheet-title]')?.focus();
+    d.scrollTop = 0;
+  }, [state.focusSeq, state.status, state.saving]); // eslint-disable-line react-hooks/exhaustive-deps
   const saved = useRef(state.saved);
   const { onSaved, onRefused, valueId } = p;
   useEffect(() => { if (state.saved !== saved.current) { saved.current = state.saved; onSaved(valueId); } }, [state.saved, onSaved, valueId]);
   useEffect(() => { if (state.problem === 'refused') onRefused(); }, [state.problem, onRefused]);
+  const fromPage = useRef(false);
+  const showWhole = useCallback((open: boolean) => { fromPage.current = !open; setWhole(open); }, []);
+  const takeReturn = useCallback(() => { const due = fromPage.current; fromPage.current = false; return due; }, []);
   const goBack = () => {
-    if (whole) { setWhole(false); return; }
+    if (whole) { showWhole(false); return; }
     if (!store.back()) p.onClose();
   };
   const v = state.value;
   const props = v ? { state, store, value: v, online: p.online, calm: p.calm, personName: p.personName } : null;
-  const picture = v && pictures ? <Picture pictures={pictures} value={v} calm={p.calm} whole={whole} onWhole={setWhole} /> : null;
+  const picture = v && pictures ? <Picture pictures={pictures} value={v} calm={p.calm} whole={whole} onWhole={showWhole} takeReturn={takeReturn} /> : null;
   return (
     <dialog ref={ref} className="value-sheet" data-testid="value-sheet" aria-labelledby="value-sheet-title" onCancel={(e) => { e.preventDefault(); goBack(); }}>
       {whole ? <><h2 id="value-sheet-title" className="visually-hidden">{v ? testOf(v) : ''}</h2>{picture}</> : (

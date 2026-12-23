@@ -245,7 +245,8 @@ export function TrendChart(p: TrendChartProps) {
                       ) : null}
                       {p.onCorrect ? (
                         <td className="trend-change">
-                          <button type="button" className="btn btn-outlined trend-correct" data-testid={`trend-row-change-${pt.id}`} aria-label={p.online === false ? undefined : p.correctLabel?.(pt.id)} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onCorrect?.(pt.id); }}>{p.online === false ? t('changes.offline') : t('changes.correct')}</button>
+                          <button type="button" className="btn btn-outlined trend-correct" data-testid={`trend-row-change-${pt.id}`} aria-label={p.correctLabel?.(pt.id)} aria-disabled={p.online === false ? 'true' : undefined} onClick={() => { if (p.online !== false) p.onCorrect?.(pt.id); }}>{t('changes.correct')}</button>
+                          {p.online === false ? <p className="note">{t('changes.offline')}</p> : null}
                         </td>
                       ) : null}
                     </tr>

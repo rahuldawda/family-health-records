@@ -155,3 +155,44 @@ test('STORY-114 AC15 the report page says who can remove a report, to those who 
     await page.context().close();
   }
 });
+
+// design review of 2c6ffb96: after every "Save" the words that say what happened are inside the window, on a phone, also at 200% text
+for (const look of ['standard', 'calm'] as const) for (const [width, height] of [[360, 640], [320, 568]] as const) for (const big of [false, true]) {
+  test(`STORY-114 AC7, AC9 after "Save" what happened is on screen (${look}, ${width} by ${height}, ${big ? '200%' : '100%'} text) (web)`, async ({ page }) => {
+    test.setTimeout(90_000);
+    if (look === 'calm') await db().exec(chooseLookSql(w.mainUserId, 'calm'));
+    await page.setViewportSize({ width, height });
+    await openChart(page);
+    if (big) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    const p = latest();
+    await T(page, 'trend-list-toggle-1').click();
+    await T(page, `trend-row-change-${p.id}`).click();
+    await toReason(page, '87');
+    await T(page, 'reason-option-other').click();
+    await expect(T(page, 'reason-text'), '"Something else" puts focus in its field').toBeFocused();
+    await T(page, 'reason-option-read_wrong').click();
+    const RPC = '**/rest/v1/rpc/correct_reading';
+    const READ = '**/rest/v1/lab_values?*';
+    const answer = async (status: number, message: string) => { await page.unroute(RPC); await page.route(RPC, (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message }) })); };
+    const saveShows = async (id: string) => { await T(page, 'reason-save').click(); await expect(T(page, id)).toBeVisible(); await expect(T(page, id), `${id} is inside the window`).toBeInViewport({ ratio: 1 }); };
+    await answer(400, 'rate_limited');
+    await saveShows('reason-limit');
+    await answer(500, '');
+    await saveShows('reason-failed');
+    await page.route(READ, (route) => route.abort());
+    await saveShows('reason-unsure');
+    await page.unroute(READ); await page.unroute(RPC);
+    await db().exec(`update public.lab_values set value_original = '91', value_normalised = 91, version = version + 1 where id = '${p.id}'`);
+    await saveShows('reason-conflict');
+    await T(page, 'correct-next').click();
+    await T(page, 'reason-save').click();
+    await expect(T(page, 'changes-done')).toHaveText('Value corrected.');
+    await expect(T(page, 'changes-done'), 'the saved message is inside the window').toBeInViewport({ ratio: 1 });
+    await T(page, 'value-correct').click();
+    await T(page, 'correct-field').fill('88');
+    await T(page, 'correct-next').click();
+    await T(page, 'reason-option-read_wrong').click();
+    await answer(403, 'not_allowed');
+    await saveShows('reason-refused');
+  });
+}

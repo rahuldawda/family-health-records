@@ -31,7 +31,7 @@ describe('STORY-114 AC1, AC8 the button to correct', () => {
   });
   it('STORY-114 offline the button is off and says "Needs a connection"', () => {
     expect(details({ onCorrect: noop, online: false })).toMatch(/aria-disabled="true"[^>]*>Correct<\/button><p[^>]*>Needs a connection/);
-    expect(chart('table', { onCorrect: noop, online: false })).toMatch(/trend-row-change-v-1"[^>]*aria-disabled="true"[^>]*>Needs a connection/);
+    expect(chart('table', { onCorrect: noop, online: false })).toMatch(/trend-row-change-v-1" aria-label="Correct LDL cholesterol, 142 mg\/dL, 14 Jun 2026" aria-disabled="true"[^>]*>Correct<\/button><p[^>]*>Needs a connection/);
   });
 });
 

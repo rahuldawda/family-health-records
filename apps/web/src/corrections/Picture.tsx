@@ -8,13 +8,15 @@ import type { Pictures } from '../review/pictures.ts';
 const STEPS = REVIEW_CONFIG.zoomSteps;
 
 /** The row on the stored page, with "Bigger", "Smaller" and the whole page. The whole page takes the sheet's content until "Back"; the report page's page view (S5-B10) may replace it. */
-export function Picture({ pictures, value, calm, whole, onWhole }: { pictures: Pictures; value: CorrectionValue; calm: boolean; whole: boolean; onWhole: (open: boolean) => void }) {
+export function Picture({ pictures, value, calm, whole, onWhole, takeReturn }: { pictures: Pictures; value: CorrectionValue; calm: boolean; whole: boolean; onWhole: (open: boolean) => void; /** True once, after "Back" from the whole page. */ takeReturn: () => boolean }) {
   const { t } = useTranslation();
   const [retry, setRetry] = useState(0);
   const crop = useCrop(pictures, value, retry);
   const page = useWholePage(pictures, value, whole, value.pageNo, retry);
   const [step, setStep] = useState(0);
   useEffect(() => { if (whole) document.querySelector<HTMLElement>('[data-testid="value-page-back"]')?.focus(); }, [whole]);
+  // the picture is drawn again after "Back": focus goes to what was pressed once it is there
+  useEffect(() => { if (!whole && crop.k !== 'loading' && takeReturn()) document.querySelector<HTMLElement>('[data-testid="value-open-page"], [data-testid="review-crop-retry"]')?.focus(); }, [whole, crop.k, takeReturn]);
   const alt = t('review.crop.alt', { text: value.rawText });
   if (value.noReport) return <p className="note" data-testid="value-no-picture">{t('changes.noPicture')}</p>;
   if (whole) {
