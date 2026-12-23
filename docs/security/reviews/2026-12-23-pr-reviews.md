@@ -35,7 +35,7 @@ The repository is public, so open findings are described only as far as the fix 
 | Token refresh limit, sign-out capped at 10 s on the web | `a33df297`, then `ec9c6340` | Approved, no open point. The merge with #113 loses nothing |
 | Writes whose answer is lost | `bef914a2`, `47c6dd9a`, `6890ef5a`, `a5d2a74a`, then `111b0f93` | Approved. LA1 is closed, Low points below. The last head also holds main and the web "Download file" work; what was sent can no longer be changed on the check screen while its answer is unknown |
 | STORY-087 export on Android | `36740dde`, `a16483b0`, `f689e732`, `7344bc06`, then `dafd624c` | Approved. The export code itself did not change since `f689e732`. One Low point below |
-| STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
+| STORY-109 privacy contact, on #119 | `fd942e26`, then `888fe7af` | Approved, no open point. A production build refuses a missing, malformed or made-up contact and never prints it |
 | CI: release build settings | `3160144d` | Approved |
 | CI: nightly flake ledger | `094c4a40` | Approved |
 | CI: Android flows in parallel (#149) | `9e4fec07`, then `958ef3a7` | Approved, one Low point below. No live run of the parts was seen |
@@ -45,12 +45,14 @@ The repository is public, so open findings are described only as far as the fix 
 | #119, merges of main | `64332c3f` | Approved. All gates are still there; the release runs the text, sign-off and install guide tests |
 | Consent records go with the person, on #119 | `7185e8f5` | Approved |
 | The same branch, fix for CR1 | `ec7af463` | Approved, no open point |
-| STORY-110 agree again, server part | `475c5cee` | Code approved. **Do not merge before T1 and T2** (two red database tests) |
+| STORY-110 agree again, server part | `475c5cee`, then `994360be` | Approved. T1 and T2 are fixed: with its two amendments applied, all 3758 database tests pass on an empty database |
 | CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
 | First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
 | STORY-089 update check, Android | `26bd1f8b`, then `1fdef130` | Approved. U1 before the first release. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
 | CI batch (#153, nightly CI, fewer queued jobs, backup, Android flows, local upload limit) | `bd19a5d7` | Approved. The one conflict in `ci.yml` keeps every test of both sides. `ci.yml` and `android-flows.yml` use no secret; every job names its own minimal permissions |
 | STORY-101 dates that arrive late | `62b581e4` | Approved, better than main, but it closes only the first of two answers: P2 below |
+| Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
+| ADR-012, change history with reasons (design only) | `e78f0fec` | Direction approved. H1 to H3 must be in the design before the build |
 
 ## To do
 
@@ -73,17 +75,29 @@ The repository is public, so open findings are described only as far as the fix 
   approved one, byte for byte.
 - **V1, solved.** S5-A12 used the same migration version as the consent records; `feat/s5-a12-save-values` now has `20261222098000`. Merge in the order of the numbers: #119, consent records with CR1, S5-A12, STORY-110.
   Another order needs new numbers, because the deploy refuses a migration older than the newest one on main.
-- **T1 (STORY-110), test fault.** `STORY-110_join_current_text.test.sql` stops before its first check: `pg_temp.join_with` is created before `pg_temp.err`, which it uses. Swap the two. Run with that change: 9 of 9 pass.
-- **T2 (STORY-110), test fault.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
+- **T1 (STORY-110), test fault, fixed in `994360be`.** `STORY-110_join_current_text.test.sql` stops before its first check: `pg_temp.join_with` is created before `pg_temp.err`, which it uses. Swap the two. Run with that change: 9 of 9 pass.
+- **T2 (STORY-110), test fault, fixed in `994360be`.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
   before the join that uses it. This is a change to a protected test, so it needs the qa-lead.
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
+
+### Before ADR-012 is built
+- **H1, High for this design.** The reason is a setting for the whole transaction, so it also counts for any other change in the same request. Shown on a local database with a made-up table: one request that calls the function for value 1 and
+  changes value 2 directly is accepted, and value 2 is logged with the reason of value 1. The request used pg_graphql, which is off in our local image; whether it is on in the hosted project is not known. Do all of this: put the table,
+  row id and action into the setting and compare them in the guard; clear it right after the UPDATE; read an empty text as "no reason" (it stays empty, not null, in a pooled session); take `graphql_public` out of `config.toml` and check that
+  pg_graphql is off in the hosted project. Better still: when every change goes through the functions, take the UPDATE grants on these columns away from signed-in users, so the rule rests on the grants.
+- **H2, Medium.** "Append-only" rests on grants alone. Add one trigger on `change_history` that allows only: the actor becoming null, the erase function, and a delete that comes from the profile. Revoke everything first, TRUNCATE included. The
+  service role may also still change values and reports directly, with no history: take that grant away too (no function was found that needs it).
+- **H3, Medium.** A deleted reading of a report that still exists is kept hidden without an end, although it can't be restored after 30 days. Remove it after 30 days as well, or tell people that it stays. `erase_change_entry` does not
+  remove that hidden row or the copies in the backups; the ops step must say both, and take a report id, so a wrong report is one call and not one per value.
+- Low: answer `not_allowed` for "does not exist" and "not yours" alike, and check the permission before the version. Raise `version` on every change of what the screen shows, also by the system. Say how the first check of a new report's
+  details stays free of a reason, since a new date moves its points in the charts. The reason field and the delete-account page say that the family reads the reasons and that they stay, without the name.
 
 ### Before a release to the family
 - **P1, High (web, emergency card; on main since STORY-051, found with STORY-101).** The edit form keeps its typing when the person changes: edit the card of A, press the browser's Back, open B. The form opens for B with what was typed
   for A, names nobody, and Save writes it to B's card (seen in Chromium with the real component and a made-up server). Give `EmergencyFlow` a `key` with the person's id in both places of `apps/web/src/App.tsx` (lines 395 and 399),
   use the edit state only for the person it was started for, and show the person's name on the form in both apps. Test: edit A, Back, open B: no form, no write.
-- **P2, Medium (Android, STORY-101 withdraw consent).** Cancel works while the withdrawal is being saved. When that answer comes late, the screen of the next person says "done", with the first person's dates, although nothing was withdrawn
+- **P2, Medium (Android, STORY-101 withdraw consent), fixed in `6096179d`, in the batch `f643791d`.** Cancel works while the withdrawal is being saved. When that answer comes late, the screen of the next person says "done", with the first person's dates, although nothing was withdrawn
   for that person (`apps/mobile/src/FamilyFlow.tsx`, `onConfirm`). On the web only the closed dialog opens again. Use the answer only when the same person's dialog is still open and saving, always read the family again, and draw the
   screen only when `wd.of` is the person on screen.
 - **P3, Medium (Android, emergency card).** Cancel works while a card is being saved. The late answer then leaves the card of B, throws away what was typed for B, and opens the card of A; a late failure is shown on B's form
@@ -115,7 +129,6 @@ The repository is public, so open findings are described only as far as the fix 
 - Upload: when the report is gone or may no longer be finished by this person (404 or 403), the page says "may not be saved yet" at every try. Give that its own ending, for example "Look in Reports" (`upload-job.ts`, `completeUpload`).
 - STORY-087: a person who was removed from the family while an export ran, and whose half file could not be deleted, is told only after the next sign-in. Say it on the "removed" screen too (`ExportLeftoverNotice` in `AppRoot.tsx`).
 - Adding a person: an id made by the app would keep a repeated request from adding the same person twice.
-- Privacy contact: `check-build-values.mjs` should also refuse an address that is not in the form of an address.
 - #113: after Back from a report, read the list again quietly. A refused read, or an answer with no membership, must empty the list. Handle a blocked new tab.
 - STORY-058: when "Everyone" leaves out people whose status could not be read, say so; today the list is shorter without a word.
 - #113: draw the list only when it belongs to the person now chosen. After a change that arrives by itself, the old rows can stay for one frame (read in the code, not seen).
@@ -123,8 +136,6 @@ The repository is public, so open findings are described only as far as the fix 
 - Auth outage: a slightly shorter limit for the Auth check, and a test that no new function reads the token by itself.
 - STORY-089: the words after "Download" ask the person to let the browser install apps. Say too that the switch can be turned off again afterwards, as the install guide does (`update.next`, design).
 - STORY-089, install guide part 5: when the phone refuses the new version twice, stop and ask the person who invited you. Do not remove the app to make it fit.
-- Publishing consent texts: when a text goes back to an earlier version, the script says "already published", but the later version stays the current one, and since STORY-110 nobody could join. It must refuse and say so.
-- STORY-110: the comment at the top of `20261222100200` still says that joining accepts every published text; `20261222100300` changed that. `list-withdrawn-profiles` should answer 400 for a text version that is not text.
 - `check-build-values.test.mjs` should also hold the release to the install guide test.
 
 ## Decision note: automatic acceptance is off
