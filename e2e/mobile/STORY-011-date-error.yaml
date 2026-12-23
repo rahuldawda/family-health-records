@@ -56,11 +56,16 @@ tags:
 - assertVisible:
     id: upload-save-reason
     text: ${DATE_REASON}
+# from the title down, so the control does not stop under the status bar
 - scrollUntilVisible:
     element:
-      id: upload-date
+      id: upload-review-title
     direction: UP
     timeout: 15000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-date
 - runFlow:
     file: subflows/clear-field.yaml
     env:
