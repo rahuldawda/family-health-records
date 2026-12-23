@@ -22,7 +22,8 @@ export function parseInviteLink(input: string, o: { allowedOrigins: readonly str
 export function parsePastedInvite(input: string, o: { allowedOrigins: readonly string[] }): { token: string } | null {
   const tokens = new Set<string>();
   for (const word of (input ?? '').split(/\s+/)) {
-    const found = parseInviteLink(word, o);
+    // a sentence may end right after the link: up to three such marks are dropped, here only
+    const found = parseInviteLink(word.replace(/[.,;:!?)]{1,3}$/, ''), o);
     if (found) tokens.add(found.token);
   }
   if (tokens.size > 1) return null;

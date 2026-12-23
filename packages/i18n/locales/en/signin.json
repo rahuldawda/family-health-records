@@ -39,6 +39,7 @@
       "unknown": "This invite can't be used",
       "expired": "This invite has expired; ask for a new one",
       "used": "This invite has already been used",
+      "usedJoined": "If you have already joined, go back and sign in with Google.",
       "member": "You're already in a family",
       "ask": "Ask the person who invited you to send a new one."
     },

@@ -51,6 +51,7 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
     <Screen footer={<Button kind="primary" onPress={onBack} label={t('common.back')} />}>
       <Title testID="invite-problem" error>{title}</Title>
       {kind === 'member' ? null : <Body>{t('signin.problem.ask')}</Body>}
+      {kind === 'used' ? <Body testID="invite-problem-joined">{t('signin.problem.usedJoined')}</Body> : null}
     </Screen>
   );
 }

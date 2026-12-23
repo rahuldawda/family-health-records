@@ -12,6 +12,7 @@ vi.mock('react', async (real) => ({
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 const { InviteLinkField } = await import('../src/InviteLinkField.tsx');
+const { InviteProblemScreen } = await import('../src/InviteScreens.tsx');
 
 type El = { props: Record<string, unknown> & { children?: unknown } };
 const find = (n: unknown, id: string): El | null => {
@@ -47,5 +48,16 @@ describe('STORY-067 pasting a shared invite message (web)', () => {
   it('STORY-067 the app reads the field with the message reader, and links from the address with the strict one', () => {
     const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
     expect(app).toMatch(/const useInviteLink = [^\n]*\n\s*const p = parsePastedInvite\(value, \{ allowedOrigins: \[s\.origin\] \}\);/);
+  });
+});
+
+describe('STORY-067 the "already used" screen (web)', () => {
+  const texts = (n: unknown): unknown[] => (Array.isArray(n) ? n.flatMap(texts) : n && typeof n === 'object' ? texts((n as El).props?.children) : [n]);
+  const said = (kind: 'used' | 'unknown' | 'expired' | 'member') => texts(InviteProblemScreen({ kind, onBack: () => {} }));
+  it('STORY-067 says what a person who has joined does next', () => {
+    expect(said('used')).toContain('signin.problem.usedJoined');
+  });
+  it.each(['unknown', 'expired', 'member'] as const)('STORY-067 "%s" does not say it', (kind) => {
+    expect(said(kind)).not.toContain('signin.problem.usedJoined');
   });
 });
