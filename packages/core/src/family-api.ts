@@ -54,7 +54,7 @@ function datesOf(j: Record<string, unknown>): WithdrawalDates {
 /** One row of `my_offline_emergency_cards()`. */
 export interface OfflineCardRow extends EmergencyCardRow { profile_id: string; profile_name: string; birth_date: string; updated_at: string }
 
-/** `startupTimeoutMs`: how long a read that the app start waits for may go unanswered before it counts as "could not be read" (STORY-051). Without it a request ends when the platform ends it,
+/** `startupTimeoutMs`: how long a read that the app start or a reconnect waits for may go unanswered before it counts as "could not be read" (STORY-051, STORY-058). Without it a request ends when the platform ends it,
  *  and React Native's Android client never does (connect, read and write timeouts 0). Not set: no limit. */
 export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number }) {
   let end = o.url.length;
@@ -250,8 +250,10 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** The group the server says the person belongs to now, and their approved leaves (for the phone's check, STORY-069 AC2). One person has one membership. */
     async loadGroupState(accessToken: string): Promise<FamilyResult<{ state: GroupState }>> {
-      const m = await get('memberships?select=group_id&limit=1', accessToken);
-      const l = await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken);
+      const [m, l] = await bounded(async (signal) => [
+        await get('memberships?select=group_id&limit=1', accessToken, signal),
+        await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken, signal),
+      ] as const);
       if (!m.ok || !l.ok || !Array.isArray(m.json) || !Array.isArray(l.json)) return { ok: false, status: m.ok ? l.status : m.status, code: m.status === 0 || l.status === 0 ? 'offline' : 'failed' };
       const first = m.json.find(isRecord);
       const approvedLeaves = l.json.filter(isRecord).flatMap((x) => (typeof x.group_id === 'string' && typeof x.decided_at === 'string' ? [{ groupId: x.group_id, decidedAt: x.decided_at }] : []));
@@ -259,8 +261,10 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** The caller's family as RLS shows it: memberships and profiles. Nothing is filtered here. */
     async loadFamilyRows(accessToken: string): Promise<FamilyResult<{ memberships: MembershipRow[]; profiles: ProfileRow[] }>> {
-      const m = await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken);
-      const p = await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at,relationship', accessToken);
+      const [m, p] = await bounded(async (signal) => [
+        await get('memberships?select=account_id,group_id,role,own_profile_id', accessToken, signal),
+        await get('profiles?select=id,full_name,date_of_birth,account_id,managed_by,approved_at,relationship', accessToken, signal),
+      ] as const);
       if (!m.ok || !p.ok || !Array.isArray(m.json) || !Array.isArray(p.json)) return { ok: false, status: m.ok ? p.status : m.status, code: m.status === 0 || p.status === 0 ? 'offline' : 'failed' };
       return { ok: true, memberships: m.json as MembershipRow[], profiles: p.json as ProfileRow[] };
     },
@@ -291,7 +295,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** `list-withdrawn-profiles` (STORY-101): the withdrawn profiles the caller may see (the owner and the creator), with the server's dates and whether the caller may still undo. */
     async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
-      const r = await post('list-withdrawn-profiles', accessToken, {});
+      const r = await bounded((signal) => post('list-withdrawn-profiles', accessToken, {}, signal));
       if (!r.ok) return fail(r);
       const rows = Array.isArray(r.json.profiles) ? r.json.profiles : [];
       return { ok: true, withdrawn: rows.filter(isRecord).map((x) => ({ profileId: str(x.profile_id), canUndo: x.can_undo === true, ...datesOf(x) })) };
@@ -315,7 +319,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** The account's two stored choices (RLS lets a person read only their own accounts row). Null when they could not be read. A missing or unreadable column is "no choice". */
     async readPersonChoice(accessToken: string, accountId: string): Promise<{ person: string | null; reports: string | null; reportsEveryone: boolean } | null> {
-      const r = await get(`accounts?select=person_choice_profile_id,reports_choice_profile_id,reports_choice_everyone&id=eq.${encodeURIComponent(accountId)}`, accessToken);
+      const r = await bounded((signal) => get(`accounts?select=person_choice_profile_id,reports_choice_profile_id,reports_choice_everyone&id=eq.${encodeURIComponent(accountId)}`, accessToken, signal));
       const row = r.ok && Array.isArray(r.json) && isRecord(r.json[0]) ? r.json[0] : null;
       if (!row) return null;
       const id = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -425,7 +429,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** `my_offline_emergency_cards()` (S5-B3, security R4): exactly what this phone may keep: the caller's own card and the cards of the people they manage, with each person's name and birth date. The scope is the server's. */
     async offlineEmergencyCards(accessToken: string): Promise<{ ok: true; cards: OfflineCardRow[] } | { ok: false; code: 'offline' | 'failed' }> {
-      const r = await post('rest/v1/rpc/my_offline_emergency_cards', accessToken, {});
+      const r = await bounded((signal) => post('rest/v1/rpc/my_offline_emergency_cards', accessToken, {}, signal));
       if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
       // the caller replaces the saved set with this list, so an unreadable answer is a failure, never "no cards"
       if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
