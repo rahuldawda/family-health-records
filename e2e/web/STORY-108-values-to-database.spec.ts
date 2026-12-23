@@ -22,12 +22,14 @@ function chartReader(page: Page) {
     return ((await res.json()) as { marker_code: string; value_original: string }[]).map((v) => [v.marker_code, v.value_original]);
   };
 }
+// the device's auto-accept switch as shipped: off, every value waits whatever the server says
+const DEVICE_AUTO = (JSON.parse(readFileSync(join(import.meta.dirname, '../../packages/core/src/extraction/thresholds.json'), 'utf8')) as { autoAcceptOn?: boolean }).autoAcceptOn !== false;
 const serverSwitch = (on: boolean) => db().exec(`update app.settings set auto_accept_enabled = ${on}`);
 const pairs = (rows: string[][]) => rows.map((r) => `${r[0]} ${r[1]}`).sort();
 
 test.beforeEach(() => { requireEnv(); test.setTimeout(240_000); });
-// the server's own default is on (migration 20261222080000): leave it so for the specs that follow
-test.afterEach(async () => { await serverSwitch(true); });
+// the stored switch ships off (migration 20261222080000): leave it so for the specs that follow
+test.afterEach(async () => { await serverSwitch(false); });
 
 test('STORY-108 AC1 AC4 AC14 a digital report: its values are stored on their pages, the screen counts them, and Trends reads the accepted ones', async ({ page }) => {
   const w = await seedWorld(); await serverSwitch(true);
@@ -41,9 +43,10 @@ test('STORY-108 AC1 AC4 AC14 a digital report: its values are stored on their pa
   const rows = await stored();
   expect(pairs(rows)).toEqual(e.values.map((v) => `${v.marker_code} ${v.value_text}`).sort());
   const accepted = rows.filter((r) => r[3] === 'auto_accepted');
-  expect(accepted.length).toBeGreaterThan(0);
+  if (DEVICE_AUTO) expect(accepted.length).toBeGreaterThan(0); else expect(accepted).toEqual([]);
   expect(pairs(await charted(w.patientA))).toEqual(pairs(accepted));
-  if (accepted.length === rows.length) await expect(page.getByTestId('upload-values-trends')).toHaveText(word('upload.values.allInTrends_other'));
+  if (!DEVICE_AUTO) await expect(page.getByTestId('upload-values-trends')).toHaveCount(0);
+  else if (accepted.length === rows.length) await expect(page.getByTestId('upload-values-trends')).toHaveText(word('upload.values.allInTrends_other'));
   else {
     await expect(page.getByTestId('upload-values-trends')).toContainText('in Trends');
     await expect(page.getByTestId('upload-values-waiting')).toContainText('waiting to be checked');

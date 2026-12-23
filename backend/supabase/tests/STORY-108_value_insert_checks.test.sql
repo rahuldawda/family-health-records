@@ -1,6 +1,6 @@
 -- STORY-108 (S5-A12), final security review L-b, M-C, L-c (migration 20261222095000) and the switch: what a signed-in client may put into lab_values, and giving an upload up. Synthetic data only.
 begin;
-select plan(19);
+select plan(20);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -38,6 +38,7 @@ update public.documents set doc_date = date '2999-01-01' where id = pg_temp.id('
 select is(pg_temp.ins(), 'invalid_value', 'STORY-108 L-b a date out of range');
 update public.documents set doc_date = null, doc_type = 'discharge_summary' where id = pg_temp.id('d3');
 select is(pg_temp.ins('{"taken_on":"2026-01-01"}'), 'pending|-|{"auto_accept_downgrade": "not_lab_report"}', 'STORY-108 M-C another document never auto-accepts, and a document without a date gives its values none');
+select is(pg_temp.ins('{"origin":"gemini_nano"}'), 'new row violates row-level security policy for table "lab_values"', 'STORY-108 M-C the lab-report rule lets no other origin past the policy');
 update public.documents set doc_type = 'lab_report' where id = pg_temp.id('d3');
 
 -- L-c: giving an upload up

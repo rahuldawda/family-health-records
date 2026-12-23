@@ -46,7 +46,7 @@ const RE_PAGE_FOOTER = /\bpage\s+\d+\s*(?:of|\/)\s*\d+\b/i;
 const HEADER_TEST = /^(?:test|tests|test name|investigation|parameter)$/i;
 const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
 const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
-const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:\-]?(?:\s|$)/i;
+const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
 const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control)\b/i;
 
 // graded results as the dictionary lists them, plus the two the dictionary's range note names as text values

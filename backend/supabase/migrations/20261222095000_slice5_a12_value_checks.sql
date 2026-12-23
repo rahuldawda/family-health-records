@@ -42,7 +42,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if new.verification_status = 'auto_accepted' and (select auth.uid()) is not null
+  -- only the parser's: any other origin is left to the insert policy, which refuses it
+  if new.verification_status = 'auto_accepted' and new.origin = 'parser' and (select auth.uid()) is not null
      and not exists (select 1 from public.documents d where d.id = new.document_id and d.doc_type = 'lab_report') then
     new.verification_status := 'pending';
     new.source_summary := coalesce(new.source_summary, '{}'::jsonb) || jsonb_build_object('auto_accept_downgrade', 'not_lab_report');

@@ -63,6 +63,7 @@ const fits = (s: string | null, max: number): boolean => s === null || s.length 
 /** What the database takes for a number (security L-b; the same bounds as its update guard): finite, below 1e15, at most six decimals. */
 const finite = (n: number | null): number | null => (n !== null && Number.isFinite(n) && Math.abs(n) < 1e15 ? Math.round(n * 1e6) / 1e6 : null);
 /** The control and direction characters the database refuses; printed text is kept, these become a space. */
+// eslint-disable-next-line no-control-regex -- matching control characters is the point of this line
 const text = <T extends string | null>(s: T): T => (s === null ? s : (s.replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]+/g, ' ').trim() as T));
 const inUnit = (n: number): number => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
 

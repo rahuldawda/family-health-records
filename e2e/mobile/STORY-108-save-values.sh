@@ -20,6 +20,9 @@ VLDL_C,33.6,auto_accepted,1,2026-03-14'
   [ "$got" = "$want" ] || fail "the stored rows are not the values of the fixture (synthetic): $got"
 }
 
+# the stored switch ships off: leave it off for whatever runs next on this database, pass or fail
+trap '$PSQL -q -c "update app.settings set auto_accept_enabled = false"' EXIT
+
 for look in standard calm; do
   if [ "$look" = calm ]; then
     eval "$(node e2e/support/seed-duplicates.ts seed-duplicates calm | sed 's/^/export /')"

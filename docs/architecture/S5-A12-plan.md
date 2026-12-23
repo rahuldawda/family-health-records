@@ -1,6 +1,6 @@
 # S5-A12 plan: join the parser to the upload (STORY-108)
 
-Author: document-processing-engineer, 23 Dec 2026. Branch `feat/s5-a12-save-values` (on `feat/s5-a9-duplicates` with `feat/auto-accept-floors` merged in).
+Author: document-processing-engineer, 23 Dec 2026. Branch `feat/s5-a12-save-values` (on `feat/s5-a9-duplicates` with `feat/auto-accept-floors` merged in, then `fix/a120-switch-off` and main).
 Today no client writes `lab_values`: `parseDocument` has no caller in an app. This PR calls it inside the upload job, for digital PDFs, on the device.
 
 ## 1. Order of the upload
@@ -15,7 +15,7 @@ Today no client writes `lab_values`: `parseDocument` has no caller in an app. Th
 
 ## 2. One request, and retries
 
-- **One POST with every row of the report.** PostgREST runs an array insert as one statement, so all rows are stored or none. No new database function and no migration.
+- **One POST with every row of the report.** PostgREST runs an array insert as one statement, so all rows are stored or none. The insert itself needs no new function (section 7a lists what migration `20261222095000` adds beside it).
 - A failed save is retried with a new document. The abandoned one stays `uploading`: the chart read and the review queue leave such values out, and the nightly job removes it with its values. So a retry cannot show a value twice.
 - Outcomes of the values write:
 
@@ -34,7 +34,7 @@ Today no client writes `lab_values`: `parseDocument` has no caller in an app. Th
 - An error answer: the job reads the document's status. `ready` is a success; a status that cannot be read is `save_unknown`; anything else is `save_failed`.
 - The next Save first settles the earlier document. **Same answers:** `complete` again. **Changed answers (person, date, type, lab or doctor):** read only. If the first one is ready, no second report is made: the saved screen names the person it was saved for and says the later changes were not used. If it is not ready, it is left to expire and the new answers are saved. If the status cannot be read, the save stops as `save_unknown`.
 - The options for "changed answers, first one ready": (a) tell the person and do nothing (**built**); (b) update the saved report to the new answers (v1 has no edit of a report, and a change of person is not an update); (c) ask the person which to keep. (b) and (c) are product choices.
-- Residual: with changed answers, a `complete` still running on the server when the status is read could finish after it, giving two reports. It needs a request that outlives the person's next press.
+- With changed answers the job first gives the earlier upload up (`abandon_upload`, section 7a), so a `complete` still running cannot finish after it; if it cannot be given up and is not ready, the save stops as `save_unknown`.
 - Android and web keep this only while the check screen is open. Closing the app forgets it; the repeat warning (S5-A9) then covers the same file.
 
 ## 3. Parsing failures
@@ -67,9 +67,24 @@ Parsing never fails an upload. The report is always saved and UP-9 says which ca
 
 **Evidence, synthetic fixtures only.** Over the 33 digital fixtures with a text layer (42 pages, 160 expected values), no page is unknown; the parser reads 161 rows, auto-accepts 127 and sends 34 to review, on the web text and on the Android (PDFium character) dumps alike, before and after these checks, and none of the 127 is wrong. No fixture paints an image, so this says nothing about logos or letterheads, and nothing about accuracy on real reports.
 
-### The one auto-accept switch (condition 2)
+### Auto-accept is off (condition 2)
 
-`thresholds.json` `autoAcceptOn` (now `true`, OD-027). False sends every value to "to check". The server has its own switch (`app.settings.auto_accept_enabled`), which downgrades whatever the client sends.
+Both switches are off: `autoAcceptOn: false` in `thresholds.json` (every value goes to "to check") and `app.settings.auto_accept_enabled`, left false by `20261222080000`. The server's one downgrades whatever a client sends. Turning it on later is `autoAcceptOn: true` and a new migration with `update app.settings set auto_accept_enabled = true;`, under the conditions of `auto-accept-floors.md` section 6. The tests prove the fixed code with both on.
+
+### What makes a value wait, switch on (final security review)
+
+| Finding | Rule |
+|---|---|
+| H-A | A heading or sample line naming another specimen (the clinical word list, `specimen-words.json`) holds the rows under it. "Previous" and "control" headings do too. The cue stays until a sample line or a known panel heading on a later page |
+| H-B | A row with a loose line just above or below that may be the other half of its name is held; if that line shares a marker word the row gets no marker |
+| M-A | Two different patient names (titles, case and order ignored): every value waits |
+| M-B | The same marker with different values: those wait |
+| M-C | Only a confirmed `lab_report` auto-accepts (app and server) |
+| M-D | Outside the clinical "possible" range, or a marker or unit with no range: waits. The ranges are OHDSI DataQualityDashboard v1.4.1 limits, later withdrawn upstream as too narrow; they only hold a value, never change or refuse it. A doctor's review is open. NON_HDL_C, MCV, MCHC, EAG, vitamin D, ESR and urine markers have no range, so they always wait |
+
+Limits: a known panel heading on a later page clears a specimen cue even if the specimen is the same; HGB's range stops only above 100 g/dL, so a g/L number printed as g/dL between about 20 and 100 is not caught (13.2 printed as 132 is). The word lists were not checked against real Indian reports.
+
+**Recorded, not fixed (L-d):** Android page removal reads an unexpected error of the PDF walker as "claims nothing". It has no effect while the removal thresholds are null; fix it before they are set.
 
 ## 5. What is not read in v1
 
@@ -84,14 +99,23 @@ Photos, scans and PDFs without a text layer; a confirmed type `bill` or `insuran
 
 No value, name, date or hash in a log or an error. Android records two more save steps (`values_failed`, `values_network`), registered codes with no data; the web logs the existing codes. Rows go only in the POST body to our own backend.
 
+## 7a. Database (migration `20261222095000`)
+
+Insert only, signed-in callers only; `20261222080000` and the review guard are unchanged.
+
+- `source_summary` from a client is dropped; `taken_on` is the document's date.
+- Refused as `invalid_value`: NaN, Infinity, 1e15 or more, more than six decimals, control or direction characters, a date before 1900 or after tomorrow.
+- `auto_accepted` on a document that is not a `lab_report` is stored `pending` (`not_lab_report`).
+- `abandon_upload(document)`: the uploader or the owner gives up an open upload before saving again with other answers; it can no longer become ready and the nightly job removes it. This closes the residual of section 2.
+
 ## 8. Strings and test ids
 
-English is section 3 of `docs/design/contracts/S5-A12.md` (design-manager). One string is **not in the contract and needs approval**: `upload.savedEarlier`.
+English is section 3 of `docs/design/contracts/S5-A12.md` (design-manager).
 
 | Key (`upload.`) | State | Test id |
 |---|---|---|
 | `savedTo` | UP-9 always (new on web) | `upload-saved-to` |
-| `savedEarlier` (to approve): "This report was already saved with your first answers. Your later changes were not used, and nothing was added twice." | changed answers after a lost answer | `upload-saved-earlier` |
+| `savedEarlier`: "This report was saved the first time you tried. What you changed after that was not saved." | changed answers after a lost answer | `upload-saved-earlier` |
 | `values.read` | saved | `upload-values-read` |
 | `values.allInTrends`, `values.someInTrends` | dated, all or some accepted | `upload-values-trends` |
 | `values.waiting` + `values.waitingTrends` (dated only); `values.waitingTrendsMaybe` in its place when a waiting value cannot be drawn (core `canBeDrawn`, contract rule 8, @53ffaec4) | any wait | `upload-values-waiting` |
@@ -111,5 +135,6 @@ English is section 3 of `docs/design/contracts/S5-A12.md` (design-manager). One 
 - Unit: `STORY-108.job-values`, `STORY-108.value-lines`, `STORY-108.scanned-pages`, `STORY-108.picture-pages`, `STORY-108.hostile-pages`, `STORY-108.drawable` (core); `STORY-108.saved-screen-values` (web); `STORY-108.value-lines` (mobile). qa-lead's own tests are in docs/testing/s5/S5-A12.md.
 - Integration: `backend/supabase/functions/tests/STORY-108.job-to-database.int.test.ts` (every digital fixture with results, exact rows).
 - Web e2e: `e2e/web/STORY-108-values-to-database.spec.ts`.
-- Amendment for the qa-lead, unapplied: `docs/testing/s5-protected-amendments/amend-a12-not-read-sentence.mjs` (the old "not read" sentence).
+- Database: `backend/supabase/tests/STORY-108_value_insert_checks.test.sql`.
+- Amendments for the qa-lead, unapplied, in `docs/testing/s5-protected-amendments/`: `amend-a12-not-read-sentence.mjs`, `amend-a12-empty-read-sentence.mjs` and `amend-a12-auto-accept-off.mjs`.
 - The qa-lead writes the acceptance tests.

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createFamilyApi } from '../../../../packages/core/src/family-api.ts';
 import { pageImages, pdfMetadata } from '../../../../packages/core/src/pdf/graphics.ts';
 import { pageTextsOfYielding } from '../../../../packages/core/src/extraction/index.ts';
+import { shippedThresholds } from '../../../../packages/core/src/extraction/route.ts';
 import { prepareUpload, type UploadOutcome, type UploadPorts } from '../../../../packages/core/src/extraction/upload-job.ts';
 import { digitalFixtures, textLayer, ws, type Fixture } from '../../../../packages/core/test/golden/harness.ts';
 import { PUBLISHABLE_KEY, SUPABASE_URL, openDb, requireEnv } from './helpers/flow.ts';
@@ -18,8 +19,9 @@ import { seedStorageWorld, storageEnv, type StorageWorld } from './helpers/stora
 let db: Awaited<ReturnType<typeof openDb>>; let w: World; let s: StorageWorld;
 beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSql()); w = await buildWorld(db); s = await seedStorageWorld(db, w); storageEnv(); }, 180_000);
 beforeEach(async () => { await db.exec('delete from public.rate_limit_hits'); });
-// the server's own default is on (migration 20261222080000): leave it so for the suites that follow on the same stack
-afterAll(async () => { await db?.exec('update app.settings set auto_accept_enabled = true'); await db?.close(); });
+// both switches ship off; this file proves the path with them on (the server's here, the device's in portsOf) and leaves the stored one off for the suites that follow on the same stack
+beforeAll(async () => { await db.exec('update app.settings set auto_accept_enabled = true'); });
+afterAll(async () => { await db?.exec('update app.settings set auto_accept_enabled = false'); await db?.close(); });
 
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 const api = createFamilyApi({ url: SUPABASE_URL, publishableKey: PUBLISHABLE_KEY });
@@ -31,6 +33,7 @@ function portsOf(fx: Fixture, o: { loseCompleteAnswer?: boolean } = {}): UploadP
   let lose = o.loseCompleteAnswer === true;
   return {
     limits: { maxUploadBytes: null },
+    thresholds: { ...shippedThresholds, autoAcceptOn: true },
     engines: {
       strip: async (bytes) => ({ ok: true, bytes, pageCount: (await textLayer(fx)).length }),
       optimise: async () => ({ ok: false }),
