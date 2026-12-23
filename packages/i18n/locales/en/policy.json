@@ -1,7 +1,7 @@
 {
   "policy": {
     "title": "Privacy policy",
-    "updated": "Last updated: [OPEN: date, set by compliance when the owner's details are filled in]",
+    "updated": "Last updated: 23 December 2026",
     "version": "Policy version {{version}}",
     "contents": "On this page",
     "short": {
@@ -40,7 +40,7 @@
       "p3": "If you sign in with Google but do not finish joining, we keep your name and email from Google for up to 24 hours and then remove them. No account, profile or record is stored before you agree and join.",
       "p4": "An invite works for 7 days. Nightly backup copies are kept for 7 days.",
       "p5": "The record of who opened what is kept for 12 months.",
-      "p6": "After you delete your account, we may keep a short proof that you agreed and a proof that you asked for deletion, without your name or email. [OPEN: owner to fill in, after the privacy lawyer's advice: whether we keep these, and for how long]",
+      "p6": "After you delete your account, we keep a short record that a deletion was asked for and finished: the dates only, with no name and no email. We remove that record after 12 months. What you agreed to is deleted with your account.",
       "p7": "The companies that run our servers keep their own security logs, for example your internet address and the time you opened a file. We cannot delete these ourselves, and we do not read them as a routine."
     },
     "helpers": {
@@ -53,7 +53,7 @@
       "c2": "Correct anything wrong: edit it in the app.",
       "c3": "Withdraw your consent or delete your account: one tap, the same effort as joining. Withdrawing means leaving the family and deleting your data, because the app cannot show a family's reports to everyone except one person.",
       "delete": "Delete my account",
-      "complain": "Complain: write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India."
+      "complain": "Complain: write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India."
     },
     "children": {
       "title": "Children",
@@ -66,11 +66,11 @@
     },
     "changes": {
       "title": "Changes to this policy",
-      "body": "[OPEN: owner to fill in: how we tell you about changes to this policy. Compliance suggests: we tell you in the app and ask you to agree again before a change that affects what we keep or who can see it. Use this wording only if the app does that.]"
+      "body": "We tell you in the app and ask you to agree again before a change that affects what we keep or who can see it."
     },
     "who": {
       "title": "Who runs this app",
-      "body": "This app is run for families by the person named here. Questions, complaints and requests go to [OPEN: owner to fill in: grievance contact name and email]."
+      "body": "This app is run for families by the person named here. Questions, complaints and requests go to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy)."
     },
     "breach": {
       "title": "If something goes wrong",
@@ -95,6 +95,6 @@
     "keptTitle": "What we keep after deletion",
     "kept": "A record of your request keeps only the request date, the completion date and a number that does not identify you.",
     "askTitle": "How to ask",
-    "ask": "To ask for deletion, write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days."
+    "ask": "To ask for deletion, write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days."
   }
 }

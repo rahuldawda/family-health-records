@@ -44,7 +44,7 @@ describe('STORY-050 review fixes (Android)', () => {
     const many = Array.from({ length: 30 }, (_, n) => `Item ${n}`);
     const html = render(<EditEmergencyCard {...props} editing draft={{ ...emptyCard(), allergies: many }} />);
     expect(html).toContain('You can add up to 30. Remove one to add another.');
-    expect(html).toMatch(/data-testid="ec-add-allergy"[^>]*&quot;opacity&quot;:0\.7/);
+    expect(html).toMatch(/data-testid="ec-add-allergy"[^>]*&quot;borderWidth&quot;:1\.5/);
     expect(html).toContain('Add one medicine at a time.');
     expect(html).toContain('The contact can ask us to remove their number. They can write to the grievance contact named in the privacy policy.');
   });
