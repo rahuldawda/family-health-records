@@ -1,0 +1,106 @@
+# Security reviews of 23 Dec 2026
+
+Reviewer: security-engineer. One row per reviewed commit, then what is still to do. A verdict is for the named commit only; a later commit needs a new look.
+"Run" means tested by the reviewer in a throwaway setup with synthetic data. No review here used a phone, an emulator or the hosted project.
+The repository is public, so open findings are described only as far as the fix needs.
+
+## Verdicts
+
+| Change | Commit | Verdict |
+| --- | --- | --- |
+| #105 trends (S5-B7) | `fa0db847` | Approved |
+| #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
+| #114 health summary on Home (S5-B8) | `7f998487` | Approved. This is the first PR-stage security review on record for #114 |
+| #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
+| #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
+| #120 auto-accept floors | `27f2d08a` | Approved for that commit, but see C1 |
+| #121 duplicate check (S5-A9) | `d88756b2` | Approved |
+| #120 and #121, merge of main | `3f9babea` | `post()` in `family-api.ts` only: right |
+| #120, automatic acceptance stays off | `39a82cc1` | Approved. Closes C1 for #125, with the merge order below |
+| #125 values to check (S5-A11) | `b60dcc08` | **Changes required: C1.** Closed once `39a82cc1` is on main first |
+| #125, leaving a review stops its work | `26e4892e`, then `ea401793` | Approved, no open point |
+| #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
+| #144 unitless markers | `b94d69f9` | Approved |
+| #145 Android flows checkout | `f1fec152` | Approved |
+| S5-A12 saving read values | `edd70b2e` | **Changes required.** Findings are recorded here after they are fixed |
+| STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
+| STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
+| STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
+| STORY-067 lost invite link | `5e5c8a69` | Approved |
+| STORY-067 lost join answer | `541a5f37` | Approved |
+| STORY-067 paste the whole message | `9ffb452e` | Approved |
+| Auth outage answers 503 | `75a0fbbb` | Approved |
+| Request time limits | `f5b663bf`, then `6fb95c62` | Approved. The three Low points of the first look are fixed |
+| Token refresh limit, sign-out capped at 10 s on the web | `a33df297` | Approved, one Low point below |
+| Writes whose answer is lost | `bef914a2` | Approved, Low points below |
+| STORY-087 export on Android | `36740dde` | Approved, E1 and E2 before a release to the family |
+| STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
+| CI: release build settings | `3160144d` | Approved |
+| CI: nightly flake ledger | `094c4a40` | Approved |
+| CI: Android flows in parallel | `9e4fec07` | Approved |
+| CI: own package id for the test build | `63ccaca1` | Approved |
+| CI: text gates on the web deploy | `c8febdc8` | Approved |
+| CI: sign-off gates for the consent texts | `2b5dff8d`, then `41b72723` | Approved, no open point |
+
+## To do
+
+### Before a merge
+- **C1, Medium (#120, #125, S5-A12).** The team lead decided on 23 Dec 2026 that automatic acceptance of read values ships switched off, on the device and on the server. Migration
+  `20261222080000_slice5_auto_accept_on.sql` used to switch it on, and a merge to main applies it to the hosted project. An applied migration never runs again, so a later edit changes nothing there.
+  Fixed in `39a82cc1`: the migration adds only the server's checks. Order: that commit goes into #120, #120 merges first, then #125 takes main in. The older line is still on the branches of #125 and
+  S5-A12 until they do; the database test that expects "off" turns their CI red if it survives. Details: "Decision note: automatic acceptance is off".
+- **L1, Low (request time limits), fixed in `6fb95c62`.** `loadGroupState` in `packages/core/src/family-api.ts` must read the memberships first and the leave requests after them, not both at once. Otherwise an approved leave
+  can be mistaken for a removal in a very short window.
+- **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
+
+### Before a release to the family
+- **M1, Medium (#113).** "Open file" on the web saves the report on the computer, because the link sends it as a download (which is right). The page must say so, and say to delete the file on a shared computer;
+  or the button stays hidden until the page view of S5-B10.
+- **M2, Medium (#119), fixed in `2b5dff8d` and `41b72723`.** The release and production web gates checked placeholders, not sign-offs. They now need a line in `docs/compliance/consent-signoffs.txt`
+  for every current version (run: refused with four of five, passes with five). A migration that publishes a text needs one too, and the publish script accepts only a state that is on main.
+
+- **E1, Medium (STORY-087, Android).** When the unfinished file can't be deleted, the screen must say that part of it may still be in the chosen folder and ask the person to delete it (`export-sink.ts`, `ExportFlow.tsx`). The same after "Stop".
+- **E2, Medium (STORY-087, Android).** "Stop" must also end an export that has not opened the folder picker yet: check it before and after the picker (`ExportFlow.tsx`).
+
+### Later, all Low
+- STORY-087, Android: leaving the screen or losing the session ends the export and removes the file; an error while closing the file is a failure, not "Saved."; a delete that failed is tried again;
+  after Android has ended the app during an export, the export page says that the last file was not finished.
+- Sign-out on the phone: limit the logout request too (`limitRefresh` in `api-fetch.ts`). The session is already gone from the phone by then. On the web, a sign-out that reaches the 10 s cap doesn't revoke the session on the server.
+- Age question: when the answer is lost and the account no longer exists (401 or 404), sign out with a neutral sentence (`write-outcome.ts`). A second try can't get past a refusal.
+- Upload: only a refused file may say "Nothing was added"; a server error on a repeated finish stays "not known" (`upload-job.ts`).
+- Adding a person: an id made by the app would keep a repeated request from adding the same person twice.
+- Privacy contact: `check-build-values.mjs` should also refuse an address that is not in the form of an address.
+- #113: after Back from a report, read the list again quietly. A refused read, or an answer with no membership, must empty the list. Handle a blocked new tab.
+- STORY-058: when "Everyone" leaves out people whose status could not be read, say so; today the list is shorter without a word.
+- #113: draw the list only when it belongs to the person now chosen. After a change that arrives by itself, the old rows can stay for one frame (read in the code, not seen).
+- Join: accept only our own error codes as a refusal; offer sign-out when a join was interrupted; the "already used" text should tell a person who has joined to sign in.
+- Auth outage: a slightly shorter limit for the Auth check, and a test that no new function reads the token by itself.
+
+## Decision note: automatic acceptance is off
+
+Question: after #120 (with `39a82cc1`) and #125 are merged, and before S5-A12, can anything store a value as `auto_accepted` on the hosted project? No, as far as the code and a local database show.
+
+- Checked on a trial merge of `39a82cc1` and `b60dcc08`. The merged migration is the one from `39a82cc1`; the stored switch is off after all migrations.
+- App: neither app reads values from a report or inserts one yet. The only write is a person's answer, `confirmed` or `rejected`. There is no device switch yet; it comes with S5-A12 and must be off there.
+- Database, run as a signed-in writer: an insert that passes every other check is stored as `pending`. No update or upsert ends as `auto_accepted`. Refused are the visitor role, a caller without an account,
+  another origin, and turning the switch on. No database function inserts values or writes the switch.
+- Edge Functions: none touches the table. The service role and the database owner can still change the switch by hand; that is the intended way to turn it off.
+- Not verified: the hosted project itself. The migration was never on main, so the deploy workflow cannot have applied it.
+
+## Decision note: a limit on the token refresh
+
+Question: refresh tokens are single use. What if the app gives up on a refresh that the server did carry out?
+
+Checked in the source of GoTrue v2.199.0 (`internal/tokens/service.go`, https://github.com/supabase/auth, tag v2.199.0, read 23 Dec 2026) and run on that image, with rotation on and a reuse interval of 10 s:
+
+- The same token sent again gives the same new token, however late, as long as that new token has not been used itself. So giving up and trying again is safe.
+- A request the app hung up on can also simply be repeated.
+- A token two steps old, used after the reuse interval, ends the whole sign-in. The person signs in again.
+- The version and these settings of the hosted project are not verified.
+
+Decision proposed to the team lead, built in `a33df297` (all four points read there, unit tests run, no phone):
+
+1. 15 s per attempt in both apps. The server stops a request after 10 s by default. Running out of time counts as "no connection", never as a refusal.
+2. Web (`packages/core/src/session.ts`): save a refreshed session only if the stored refresh token is still the one that was sent and nobody signed out. This must come together with the limit.
+3. Web: sign-out waits at most 10 s in total, then clears the browser.
+4. Phone (`apps/mobile/src/supabase.ts`): the limit goes on the refresh request only. The library then answers "no session" for up to 60 s after a failure, and that must never be read as signed out.

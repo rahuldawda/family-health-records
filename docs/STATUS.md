@@ -1,4 +1,4 @@
-# Status (23 Dec 2026, about 05:30 UTC)
+# Status (23 Dec 2026, about 08:00 UTC)
 
 The new team took over on 23 Dec 2026. The owner's go-ahead that day: start the work, merge each open PR once it is green
 (merges that touch the database deploy), report progress every day, ask when a requirement is unclear, assume nothing.
@@ -9,9 +9,12 @@ Older history (slices 0 to 3, deploys 1 to 3, the slice 1 and 2 follow-up lists)
   is confident about are auto-accepted above the floors (OD-027), and doubtful ones go to "Values to check". Scope and
   order: [stories/SLICE5_6_PLAN.md](stories/SLICE5_6_PLAN.md), "v1 scope". After v1: S6-A1 (scans and photos, OCR).
 - **Progress, counted per story and platform:** [stories/V1_PROGRESS.md](stories/V1_PROGRESS.md) (rule, table and the
-  command that recounts it). At cc86b356: web 26 of 53, Android 25 of 59, backend 39 of 47.
+  command that recounts it). Counted at cc86b356: web 26 of 53, Android 21 of 59, backend 39 of 47. The merges since then
+  (listed below) are fixes and CI; no cell is recounted yet.
 - **The largest gap:** no app calls the parser, and no client writes `lab_values`, so an uploaded report shows no values in
   Trends. Being built as S5-A12 (STORY-108, branch `feat/s5-a12-save-values`).
+- **Auto-accept is off** and stays off until the owner decides and the S5-A12 security findings are fixed
+  (docs/architecture/auto-accept-floors.md, section 6).
 - **On `main`:** slices 1 to 4, and from slice 5: S5-0a, S5-0b, S5-A1 to A7, S5-A10, S5-B1 to B7.
   The layout C design and the Cool/Warm colour choice are specified (#128, OD-034, OD-035) but not built.
 - **Not built, needed before the privacy text is published:** the in-app privacy contact line (STORY-109) and asking people
@@ -19,39 +22,57 @@ Older history (slices 0 to 3, deploys 1 to 3, the slice 1 and 2 follow-up lists)
 
 ## Deploys: read before merging anything
 - A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted
-  Supabase project at once** (`deploy-backend.yml`; no approval step was seen). Latest: run 51251206974 on cc86b356 (#105),
-  success, 23 Dec 2026.
+  Supabase project at once** (`deploy-backend.yml`; no approval step was seen). Latest checked: run 51272492169 on f97d166f (#141),
+  success, 23 Dec 2026; the run for e7838b76 (#143) was queued at 08:00 UTC.
 - The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml` are `workflow_dispatch`; production
   web needs the owner's approval). Docs-only merges deploy nothing.
 
+## Merged on 23 Dec 2026
+#105, #137, #139, #136 (Android start on a network that does not answer), #141, #144 (ratios and pH are drawn, and always wait
+for a person), #143 (a sign-in outage answers 503 and no longer looks like a signed-out person).
+
 ## Open PRs, in merge order
-Merge rule: one migration PR at a time, in timestamp order, `main` merged in, every required check green on the head that
-merges, and the reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review: #105
-was merged on 23 Dec on a design approval noted here that had no commit behind it, and the design check then asked for changes.
-Migrations: A9 `20261222075000` (renumbered from `060000`, because `070000` is deployed), floors `080000`, consent texts `090000`.
+Merge rule: one migration PR at a time, in timestamp order, every required check green on the head that merges, and the
+reviews of docs/team/TEAM_LEAD.md recorded against that head. A claim in this file is not a review: #105 was merged on 23 Dec
+on a design approval noted here that had no commit behind it, and the design check then asked for changes ([#147](https://github.com/rahuldawda/family-health-records/pull/147)).
+Migrations: A9 `20261222075000`, floors `080000`, consent texts `090000`.
 
 | # | PR | Waits for |
 | --- | --- | --- |
-| 1 | [#121](https://github.com/rahuldawda/family-health-records/pull/121) S5-A9 duplicates (carries S5-A8, [#100](https://github.com/rahuldawda/family-health-records/pull/100)) | the A8 flow fix proven on Android (c88aa417 on #100); the migration change (`p_hashes text`, validation) with qa-lead and security approval. #100: design approved @dbed3143 |
-| 2 | [#120](https://github.com/rahuldawda/family-health-records/pull/120) auto-accept floors | #121; the server gate for low confidence and `embedded_ocr` (security M1), with approvals |
-| 3 | [#119](https://github.com/rahuldawda/family-health-records/pull/119) consent-text publishing script | #120; the PR body names the old privacy text; PROD_SETUP.md and DATA_INVENTORY.md still mention a deletion email (OD-033 says none) |
-| 4 | [#114](https://github.com/rahuldawda/family-health-records/pull/114) S5-B8 health summary | CI; web-qa |
-| 5 | [#125](https://github.com/rahuldawda/family-health-records/pull/125) S5-A11 values to check | #120; the stricter Tab-order amendment (qa-lead); two untrue sentences (design) |
-| any | [#113](https://github.com/rahuldawda/family-health-records/pull/113) S5-B9 reports (no migration) | design changes on Android: "Go to year" and Back in Calm, the sticky year heading |
-| any | [#136](https://github.com/rahuldawda/family-health-records/pull/136) Android start on a network that does not answer (STORY-051, STORY-058) | security M1 (a stalled answer must not read as "not confirmed"); re-review |
-| later | S5-A12 save the values read (STORY-108) | #121 and #120; acceptance tests on `test/s5-a12-acceptance`; security |
+| any | [#142](https://github.com/rahuldawda/family-health-records/pull/142) text gates for the web deploy | Android job, run again after Maestro's server died in the engine self-test |
+| any | [#138](https://github.com/rahuldawda/family-health-records/pull/138) nightly CI | the fix for the emulator going offline (below) |
+| any | [#145](https://github.com/rahuldawda/family-health-records/pull/145) android-flows workflow | CI |
+| any | [#146](https://github.com/rahuldawda/family-health-records/pull/146) people list after an offline start | CI; then [#140](https://github.com/rahuldawda/family-health-records/pull/140) (main merged in) |
+| any | [#114](https://github.com/rahuldawda/family-health-records/pull/114) S5-B8 health summary | the Android flows in parallel parts (`ci/android-parallel`): its Android job ran into the 40-minute limit with no failing flow |
+| any | [#113](https://github.com/rahuldawda/family-health-records/pull/113) S5-B9 reports | CI. Follow-ups before a release: `feat/s5-b9-followups` (unfinished uploads must not show) |
+| any | [#147](https://github.com/rahuldawda/family-health-records/pull/147) Trends design follow-up | design on 99ed528e; CI |
+| 1 | [#121](https://github.com/rahuldawda/family-health-records/pull/121) S5-A9 duplicates (carries S5-A8, [#100](https://github.com/rahuldawda/family-health-records/pull/100)) | CI |
+| 2 | [#120](https://github.com/rahuldawda/family-health-records/pull/120) auto-accept checks, switch off | #121; CI |
+| 3 | [#125](https://github.com/rahuldawda/family-health-records/pull/125) S5-A11 values to check | #120 (it keeps the switch off, so never before it); CI |
+| 4 | [#119](https://github.com/rahuldawda/family-health-records/pull/119) consent texts | #121 and #120, then main merged in; CI |
+| later | S5-A12 save the values read (STORY-108) | the security findings H-A to M-D; #121, #120, #125 |
 
 ## Work on branches, no PR yet
-| Branch | What it is |
-| --- | --- |
-| `fix/s5-b7-design` | the design changes for Trends after #105, including hiding "See on report" in v1 (OD-026 puts it in v1.1) |
-| `fix/story-051-offline-expired-session` | opening the saved emergency card when the session has expired offline |
-| `test/s5-a12-acceptance` | QA's acceptance tests for S5-A12 |
+| Branch | What it is | State |
+| --- | --- | --- |
+| `fix/story-087-android-export` | "Download my data" on Android opened the picked file read-only and could never save | cause fixed and approved by security; the left-behind file and Stop are being fixed. Blocks a release |
+| `fix/android-request-limits`, `fix/token-refresh-limit`, `fix/write-outcome-truth` | time limits, and the truth after a lost answer | security approved; the words of `docs/design/contracts/LOST-ANSWERS.md` are being built |
+| `fix/story-058-stored-pick`, `fix/story-058-everyone-unconfirmed`, `fix/story-058-person-sheet-height` | the right person after an offline start; the "Whose reports?" sheet on small screens | security approved the first two; design approved the third |
+| `fix/story-067-lost-join-answer`, `fix/story-067-paste-message` | joining when the answer is lost; pasting a whole message | security approved; after #140 |
+| `feat/story-109-privacy-contact` | the privacy contact in the app | security approved; two small design changes; needs the owner's address for a release |
+| `feat/story-110-agree-again-db` | agree again after a policy change, database part | qa-lead approved the amendment; merges only with its screens |
+| `fix/disabled-look-and-headline`, `fix/web-open-file` | design rulings of 23 Dec | in review, in work |
+| `ci/consent-signoff-gates` | a release needs a sign-off for each of the five consent texts | security approved; after #119 and #142 |
+| `ci/android-parallel` | Android CI in five parallel parts | being updated from #121 and `main`; urgent, because #114, #113, #121 and #125 all add flows to a job that is at its limit |
+| `test/android-unrun-flows`, `test/story-087-088-android-flows` | flows CI never ran | after `ci/android-parallel` and #145 |
+| `fix/story-051-offline-expired-session` | opening the saved emergency card when the session has expired offline | waits for an owner decision |
 
 ## Nightly run, backups and usage
 - The nightly `ci` run failed or was cut off on 20, 21 and 22 Dec: the flake ledger hit its time limit and Android flows
   failed. Fix for the ledger and for a leaked 120 s flow limit: branch `ci/nightly-flake-ledger`. The STORY-078 5-minute
   flow cannot pass with the 5 s lock of the E2E build; the qa-lead has it.
+- **Emulator goes offline:** about one in six engine self-tests failed within seconds. In one log Maestro's error is adb's "device
+  offline", shortly after the emulator loads its snapshot. Being reproduced and fixed (`ci/engines-selftest-diagnostics`).
 - `backup.yml` and `usage.yml` have always been skipped, because their repository settings are missing. **There is no
   backup of the hosted database from this project yet**, and a restore has never been tested.
 - Release settings (Google client id, privacy contact, text gates): branch `ci/release-build-settings`.
@@ -90,11 +111,11 @@ the list below comes from running each script with `--check` (its old text is st
 
 ## Open owner decisions
 Asked on 23 Dec 2026, no answer yet (the full questions, with options, are in the chat with the owner):
-fixing mistakes in v1 (open, correct or delete a report; edit a person); layout C before or after v1; auto-accept on from day
-one or off until checked on real reports; cancelling an invite; a doctor to check the 15 key tests and the WBC unit rule;
-the family's oldest phones; whether the date shown at the deletion request is enough.
-To ask next: STORY-010 (the same report as a different file is flagged before saving) is in v1, but no app calls its code: build it
-in v1 or move it to v1.1 with photos.
+app name and package id; fixing mistakes in v1 (open, correct or delete a report; edit a person); layout C before or after v1;
+auto-accept on from day one or off until checked on real reports; cancelling an invite; a doctor to check the 15 key tests, the
+WBC unit rule and the possible ranges; the family's oldest phones; whether the date shown at the deletion request is enough;
+the privacy contact address; warning when the same report comes as a different file (STORY-010: in v1, but no app calls it);
+how long saved emergency cards stay readable offline; a QR scanner inside the app.
 - **OD-022:** app name and Android package id. Needed before the first signed APK (slice 10). Suggestion given:
   `io.github.rahuldawda.familyhealth`; no answer yet.
 - **Counsel (from OD-030 and OD-031, not owner decisions):** the DPDP reading on transfers abroad (s.16, Rule 15) and the

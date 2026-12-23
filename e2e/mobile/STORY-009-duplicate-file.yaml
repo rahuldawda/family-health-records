@@ -1,0 +1,40 @@
+# STORY-009 AC-3 (S5-A9, Android): "Skip" on the warning leaves nothing. The same file for Fixture Parent again: UP-7 shows the warning; Skip closes the flow and says "Skipped. Nothing was added."; the driver then checks
+# that the number of documents, unfinished documents and activity entries is unchanged (service role). Env: WHO, PARENT, FILE, SAME_RE, SKIP, SKIPPED.
+appId: dev.fhr.app
+name: STORY-009 Skip leaves nothing (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PARENT}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-skip
+- assertVisible:
+    id: upload-repeat-same
+    text: ${SAME_RE}
+- tapOn:
+    id: upload-repeat-skip
+# the flow is closed and says so; nothing was created, so there is nothing to undo
+- extendedWaitUntil:
+    visible:
+      id: upload-skipped
+    timeout: 15000
+- assertVisible:
+    id: upload-skipped
+    text: ${SKIPPED}
+- assertNotVisible:
+    id: upload-review-title
+- assertNotVisible:
+    id: upload-repeat
+- assertVisible:
+    id: add-report

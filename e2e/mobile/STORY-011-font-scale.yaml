@@ -1,0 +1,76 @@
+# STORY-011 on Android at font scale 1.3 and 2.0 (S5-A8; the driver sets the scale and runs this flow at each): with the banner open, every field of the review step can be reached by scrolling and typed into, the banner
+# buttons can be pressed, and the pinned Save never takes the place of a field (a tap that lands on Save instead of the field would leave the typed text out). No screenshots: the screen is FLAG_SECURE. UNRUN until an emulator job runs it.
+# Env: WHO, RAVI, FILE, EDITED_LAB, EDITED_DOCTOR, KEPT.
+appId: dev.fhr.app
+name: STORY-011 font scale on the review step (Android)
+tags:
+  - slice5
+  - font-scale
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${RAVI}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-lab
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-lab
+- tapOn:
+    id: upload-lab
+    point: "95%,50%"
+- eraseText: 100
+- inputText: ${EDITED_LAB}
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+- assertVisible:
+    id: upload-lab
+    text: ${EDITED_LAB}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-doctor
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-doctor
+- tapOn:
+    id: upload-doctor
+    point: "95%,50%"
+- eraseText: 100
+- inputText: ${EDITED_DOCTOR}
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
+- assertVisible:
+    id: upload-doctor
+    text: ${EDITED_DOCTOR}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-keep
+- tapOn:
+    id: upload-name-keep
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-kept
+- extendedWaitUntil:
+    visible:
+      id: upload-name-kept
+    timeout: 10000
+- assertVisible:
+    id: upload-save
+    enabled: true

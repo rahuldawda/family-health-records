@@ -9,6 +9,7 @@ import type { DeletionStatus } from './account-deletion.ts';
 import type { EmergencyCardPort, EmergencyCardRow } from './insights/emergency-card.ts';
 import type { DocumentLite, LeaveRequestRow, LeaveStatus } from './leave-view.ts';
 import type { GroupState } from './group-sync.ts';
+import { matchesOf, type DuplicateCheck } from './extraction/duplicates.ts';
 import { afterCursorFilter, type TimelineCursor } from './insights/timeline.ts';
 import { REPORT_COLUMNS, parseReportDoc, parseValueRow, type ReportDoc } from './insights/report-doc.ts';
 import { isReportType, type ReportTypeKey } from './insights/activity-reports.ts';
@@ -16,6 +17,12 @@ import type { ValueRow } from './insights/report-values.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** How long the same-file check may take before it counts as "could not check" (10 s: our choice, not a measured figure; the team lead may change it). */
+export const DUPLICATE_CHECK_MS = 10_000;
+
+/** The calls that have a time limit, by name; every other call waits as before. */
+const CALL_LIMIT_MS: Record<string, number | undefined> = { 'rest/v1/rpc/find_duplicate_documents': DUPLICATE_CHECK_MS };
 
 export type FamilyFailure = { ok: false; status: number; code: string };
 export type FamilyResult<T> = ({ ok: true } & T) | FamilyFailure;
@@ -68,10 +75,15 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
   }
 
   /** POST to /functions/v1/<name> (or, for a name starting with `rest/`, that path on the same origin). A thrown fetch becomes `offline` (status 0). */
-  async function post(name: string, accessToken: string, body: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+  async function post(name: string, accessToken: string, body: unknown, callerSignal?: AbortSignal): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+    // a call with a time limit is cut off by an abort: the fetch throws, which below is `offline` (status 0), the same answer as no connection. A caller that brings its own signal has its own limit.
+    const timeoutMs = CALL_LIMIT_MS[name];
+    const stop = timeoutMs === undefined || callerSignal ? null : new AbortController();
+    const timer = stop && timeoutMs !== undefined ? setTimeout(() => stop.abort(), timeoutMs) : null;
+    const signal = callerSignal ?? stop?.signal;
     try {
       const res = await doFetch(`${base}${name.startsWith('rest/') ? '/' : '/functions/v1/'}${name}`, {
-        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body),
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify(body), ...(signal ? { signal } : {}),
         headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` },
       });
       let json: unknown = null;
@@ -79,6 +91,8 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return { ok: res.ok, status: res.status, json: isRecord(json) ? json : {} };
     } catch {
       return { ok: false, status: 0, json: {} };
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
   /** GET /rest/v1/<query> with the person's token (RLS decides what comes back). */
@@ -148,6 +162,11 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       const err = str(r.json.error);
       const code = r.status === 0 ? 'offline' : err === 'too_large' || err === 'unsupported_type' ? err : r.status === 403 ? 'forbidden' : r.status === 404 ? 'not_found' : r.status === 429 ? 'rate_limited' : r.status === 503 ? 'try_again_later' : 'failed';
       return { ok: false, code };
+    },
+    /** `find_duplicate_documents` (S5-A9, STORY-009): which saved reports, across the people the reader can see, carry one of these hashes. POST only, no cache option, the hashes in the body and never in a URL; the answer holds ids and dates, never a hash. A failure or a surprise is `{ ok: false }`, never "no match". */
+    async findDuplicateDocuments(accessToken: string, hashes: string[]): Promise<DuplicateCheck> {
+      const r = await post('rest/v1/rpc/find_duplicate_documents', accessToken, { p_hashes: hashes });
+      return r.ok ? matchesOf(r.json) : { ok: false };
     },
     /** The text of the kept pages, written while the document is `uploading` (the policies allow it only then). True when stored. */
     async savePages(accessToken: string, documentId: string, pages: { page_no: number; text: string; text_source: 'text_layer' }[]): Promise<boolean> {

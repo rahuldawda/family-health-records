@@ -11,7 +11,7 @@ import shipped from '../src/extraction/thresholds.json' with { type: 'json' };
 import { cells, pageOf } from './helpers/page.ts';
 
 const T = (digital: number | null, ocr: number | null = null): Thresholds => ({ version: 'test', autoAccept: { digital, 'embedded-ocr': ocr, ocr } });
-const base: RoutingInput = { origin: 'parser', source: 'digital', confidence: 0.9, marker_code: 'TG', unit_recognised: true };
+const base: RoutingInput = { origin: 'parser', source: 'digital', confidence: 0.9, marker_code: 'TG', unit_recognised: true, hold: null };
 
 describe('STORY-013 AC-1 and AC-2 the threshold decides', () => {
   it('STORY-013 AC-1 a digital parser value at or above the digital threshold is auto_accepted, origin parser, and chart eligible with no person\'s action', () => {
@@ -67,18 +67,24 @@ describe('STORY-013 AC-3, AC-4, AC-5 what is never auto-accepted, whatever the s
 });
 
 describe('STORY-013 AC-7 the threshold file is the only source', () => {
-  it('STORY-013 AC-7 the shipped thresholds.json has a version and no number in it at all: nothing is calibrated yet (O1 decides later, then this test is amended)', () => {
+  it('STORY-013 AC-7 the shipped thresholds.json has a version, numbers only at autoAccept.digital and autoAcceptMaxErrorRate (O1, 22 Dec 2026), and nothing for scans, photos or removal', () => {
     expect(typeof (shipped as { version: unknown }).version).toBe('string');
     const numbers: string[] = [];
     (function walk(v: unknown, path: string) { if (typeof v === 'number') numbers.push(path); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`); })(shipped, '');
-    expect(numbers).toEqual([]);
+    expect(numbers.sort()).toEqual(['.autoAccept.digital', '.autoAcceptMaxErrorRate']);
+    const s = shipped as unknown as { autoAccept: Record<string, number | null>; removal: Record<string, unknown> };
+    expect(s.autoAccept.digital!, 'a floor lowered to 0 must not pass').toBeGreaterThanOrEqual(0.99);
+    expect(typeof (shipped as { autoAcceptMaxErrorRate?: unknown }).autoAcceptMaxErrorRate).toBe('number');
+    expect(s.autoAccept['embedded-ocr']).toBeNull();
+    expect(s.autoAccept.ocr).toBeNull();
+    expect(Object.values(s.removal).every((x) => x === null)).toBe(true);
     expect(Object.keys((shipped as { autoAccept: object }).autoAccept).sort()).toEqual(['digital', 'embedded-ocr', 'ocr']);
   });
 
-  it('STORY-013 AC-7 with the shipped null thresholds, every value goes to review, even a perfect one', () => {
-    for (const confidence of [0, 0.5, 1]) expect(routeValue({ ...base, confidence })).toEqual({ verification_status: 'pending', origin: 'parser', chart_eligible: false });
+  it('STORY-013 AC-7 with null thresholds (a missing or invalid file), every value goes to review, even a perfect one', () => {
+    for (const confidence of [0, 0.5, 1]) expect(routeValue({ ...base, confidence }, parseThresholds(null))).toEqual({ verification_status: 'pending', origin: 'parser', chart_eligible: false });
     const page = pageOf([cells('Total Cholesterol', '212', 'mg/dL', '< 200', 'H')]);
-    expect(extractValues([page]).map((v) => v.verification_status)).toEqual(['pending']);
+    expect(extractValues([page], { thresholds: parseThresholds(null) }).map((v) => v.verification_status)).toEqual(['pending']);
   });
 
   it('STORY-013 edge: a threshold file that is missing, null, empty, a string, an array, or has bad numbers reads as all-null: everything pending', () => {
@@ -109,7 +115,7 @@ describe('STORY-013 AC-7 the threshold file is the only source', () => {
 
 describe('STORY-013 carry-over from the clinical review of S5-A1: WBC in thousands with /cumm goes to review', () => {
   // dictionary rule wbc-unit-magnitude: "Value 4-11 with 10^3/uL or 10^9/L unit is x1000; value in thousands with /cumm unit is invalid and goes to review."
-  const run = (value: string, unit: string, cfg = T(0.01)) => extractValues([pageOf([cells('WBC', value, unit)])], { thresholds: cfg });
+  const run = (value: string, unit: string, cfg = T(0.01)) => extractValues([pageOf([cells('WBC', value, unit)])], { thresholds: cfg, source: 'digital' });
 
   it.each(['4', '7.5', '11'])('STORY-013 WBC %s /cumm (a value in thousands with the unit of whole cells) is pending, with the confidence still high enough that only the rule keeps it from the charts', (value) => {
     const [v] = run(value, '/cumm');

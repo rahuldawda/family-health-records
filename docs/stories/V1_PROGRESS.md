@@ -55,11 +55,11 @@ are on `main`. Then run the count, and update the table of counts and the date.
 065 M M M
 066 M M M
 067 M N M
-068 M M M
+068 M T M
 069 - M M
 070 - - M
 071 P113 P113 -
-072 M M M
+072 M T M
 073 M M -
 074 M M -
 078 - M -
@@ -72,7 +72,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 087 M T M
 088 M T M
 089 - N N
-090 M M M
+090 M T M
 091 N N M
 092 M M M
 093 M M -
@@ -83,7 +83,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 098 - - N
 099 - - M
 100 M M M
-101 M M M
+101 M T M
 102 N N -
 103 N N -
 104 N N -
@@ -107,7 +107,7 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 | Platform | Cells | Merged | In an open PR | Test missing | Not built | Done | Reachable |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Web | 53 | 26 | 8 | 0 | 19 | **49%** | 64% |
-| Android | 59 | 25 | 10 | 2 | 22 | **42%** | 59% |
+| Android | 59 | 21 | 10 | 6 | 22 | **36%** | 53% |
 | Backend | 47 | 39 | 3 | 0 | 5 | **83%** | 89% |
 
 - **S5-A12 (STORY-108) is the biggest step.** It should move the cells of STORY-012, 015, 016, 017 and 018 as well, twelve cells on web and
@@ -116,6 +116,7 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
   question for the owner. Without them: web 55%, Android 47%, backend 83%.
 - The first report of 23 Dec said web 54%, Android 51%, backend 86%. It counted code that no app calls, and it did not have
   STORY-108 to 112 yet.
+- Corrected later on 23 Dec: Android 42% became 36%, because the flows of STORY-068, 072, 090 and 101 were never run by CI.
 
 ## Why a cell is N or T
 | Story | Cell | What is missing |
@@ -127,7 +128,8 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 | 015 to 018 source, ranges, names, units | web, Android | The rules exist and are tested in `packages/core`, but reach no saved value. STORY-108 |
 | 057 encryption version | web, Android | AC5: the "update the app" screen (`DocumentUpdateApp`) is not mounted, on #113 either |
 | 067 join | Android | AC10: App Link and the scanner inside the app |
-| 087 export, 088 delete account | Android | `T`: `STORY-087-export.yaml` and `STORY-088-delete-account.yaml` do not exist |
+| 068, 072, 090, 101 | Android | `T`: the Android flows exist, but no CI job runs them. All passed on `test/android-unrun-flows` on 23 Dec except the offline disclaimer flow, whose expectation was wrong and is corrected; the cells change when that branch is on `main` |
+| 087 export, 088 delete account | Android | `T`: the flows are on `test/story-087-088-android-flows`. STORY-088 passed; STORY-087 showed that the export could never save on Android (`fix/story-087-android-export`) |
 | 089 release and update | Android, backend | Update check (AC3 to 8), APK for `main` (AC2), all planned tests |
 | 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in, on #119 too |
 | 098 backups | backend | AC8, 9: replaying deletions after a restore |
