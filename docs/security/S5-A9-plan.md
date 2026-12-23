@@ -78,7 +78,7 @@ trashed rows and cannot give the document id, profile and date that STORY-009 AC
 family scale even a sequential scan is cheap. The backend-engineer pastes `EXPLAIN` from the local stack in the PR as evidence (not a gate).
 
 ### 3.3 The slot (decision needed)
-- TL update (22 Dec 2026): decided. The migration slot is `20261222060000`, and the RPC is `find_duplicate_documents(p_hashes text[])`, SECURITY INVOKER, POST only.
+- TL update (22 Dec 2026): decided. The migration slot is `20261222075000`, and the RPC is `find_duplicate_documents(p_hashes text[])`, SECURITY INVOKER, POST only.
 - **A) Recommended:** a new range for S5-A9 below S5-A10, for example `20261222049000`-`20261222049999`, agreed with S5-B6's owner (same step,
   `20261222040000`+). If the two merge in the other order, TL-8's rename rule applies.
 - **B) No migration:** the app reads `documents?select=id,profile_id,doc_date,created_at,deleted_at,status,sha256,source_sha256&status=eq.ready`
