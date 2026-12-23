@@ -80,7 +80,7 @@ The repository is public, so open findings are described only as far as the fix 
 | Layout C, colours and mode (C1, C2): native module, start-up plugin, web start-up script | `4f9bc622` | Approved for these parts, LC1 and LC2 below are Low. Read in the code; the Kotlin code was not compiled. No CI run was found for this commit |
 | STORY-110 with main and four approved branches, `App.tsx` only | `d2349114` | Approved. The page view and the new Home reads come after the "agree again" step on both apps. No CI run was found for this commit |
 | STORY-112 removal on request | `2fe6ca27` | Changes: RQ1 is Medium, RQ2 Low, below |
-| STORY-067 verified App Link, prepared and off | `f0f77c7c` | Approved, AL1 and AL2 below are Low and wait for the day it is switched on |
+| STORY-067 verified App Link, prepared and off | `f0f77c7c`, then `8bdc1d80` | Approved, AL1 and AL2 are closed |
 
 ## To do
 
@@ -188,8 +188,8 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 
 ### STORY-067 verified App Link, before it is switched on
 
-- **AL1, Low.** Compare `ANDROID_APP_LINK_CERT_SHA256` with the certificate of the signed APK in `release.yml` and fail when they differ.
-- **AL2, Low.** Refuse a host with `*` in `apps/mobile/app-link.ts`.
+- **AL1, Low, closed in `8bdc1d80`.** Compare `ANDROID_APP_LINK_CERT_SHA256` with the certificate of the signed APK in `release.yml` and fail when they differ.
+- **AL2, Low, closed in `8bdc1d80`.** Refuse a host with `*` in `apps/mobile/app-link.ts`.
 
 ### Layout C, colours and mode
 
