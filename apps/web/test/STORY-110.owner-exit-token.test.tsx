@@ -79,6 +79,34 @@ describe('STORY-110 AC15 AC16 the token cannot be read (web)', () => {
     expect(withProp(show(c), 'onConfirm')!.props['state']).toBe('error');
     expect(a.withdrawConsent).not.toHaveBeenCalled();
   });
+  it('STORY-110 AC16 a withdraw dialog closed while its dates are loading stays closed when they arrive', async () => {
+    let answer: (r: unknown) => void = () => {};
+    const a = api(); a.previewWithdrawal.mockImplementation(() => new Promise((r) => { answer = r as never; }) as never);
+    const c = await open('people', tokens(9), a, (l) => call(l, 'onOpen', 'p1'));
+    press(show(c), 'held-withdraw');
+    await settle();
+    call(withProp(show(c), 'onConfirm')!, 'onCancel');
+    answer({ ok: true, preview: { hasOpenInvite: false } });
+    await settle();
+    expect(withProp(show(c), 'onConfirm')).toBeNull();
+  });
+  it('STORY-110 AC16 a late answer for one person never fills the withdraw dialog of another', async () => {
+    const answers: ((r: unknown) => void)[] = [];
+    const a = api(); a.previewWithdrawal.mockImplementation(() => new Promise((r) => { answers.push(r as never); }) as never);
+    const c = await open('people', tokens(9), a, (l) => call(l, 'onOpen', 'p1'));
+    press(show(c), 'held-withdraw');
+    await settle();
+    call(withProp(show(c), 'onConfirm')!, 'onCancel');
+    c.props = { ...c.props, person: { ...person, id: 'p2', name: 'Dada' } };
+    press(show(c), 'held-withdraw');
+    await settle();
+    answers[0]!({ ok: true, preview: { undoUntil: '2026-12-30T00:00:00Z', hasOpenInvite: false } });
+    await settle();
+    expect(withProp(show(c), 'onConfirm')!.props['dates']).toBeNull();
+    answers[1]!({ ok: true, preview: { undoUntil: '2027-01-02T00:00:00Z', hasOpenInvite: false } });
+    await settle();
+    expect(withProp(show(c), 'onConfirm')!.props['dates']).toMatchObject({ undoUntil: '2027-01-02T00:00:00Z' });
+  });
   it('STORY-110 AC16 decline: the dialog closes and the failure is shown', async () => {
     world.people = [{ ...person, age: 9, waiting: true }];
     const a = api(); const c = await open('people', tokens(1), a, (l) => call(l, 'onOpen', 'p1'));

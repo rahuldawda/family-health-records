@@ -169,14 +169,16 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName?: string
 function Person(p: OwnerExitProps & { person: HeldPerson; onList: (focus?: string) => void; onInvite: () => void }) {
   const { t } = useTranslation();
   const x = p.person;
-  const [dialog, setDialog] = useState<null | { dates: Withdrawal; hasOpenInvite: boolean; state: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' }>(null);
+  const [dialog, setDialog] = useState<null | { of: string; dates: Withdrawal; hasOpenInvite: boolean; state: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' }>(null);
   const [decline, setDecline] = useState<'closed' | 'open' | 'working' | 'failed'>('closed');
   const child = x.age < 18;
   const preview = async () => {
-    setDialog({ dates: null, hasOpenInvite: false, state: 'ready' });
+    setDialog({ of: x.id, dates: null, hasOpenInvite: false, state: 'ready' });
     const token = await p.token().catch(() => null);
     const r = token ? await p.api.previewWithdrawal(token, x.id) : null;
-    setDialog(r?.ok ? { dates: r.preview, hasOpenInvite: r.preview.hasOpenInvite, state: 'ready' } : { dates: null, hasOpenInvite: false, state: r && isDenied(r) ? 'not_allowed' : 'error' });
+    const next = r?.ok ? { of: x.id, dates: r.preview, hasOpenInvite: r.preview.hasOpenInvite, state: 'ready' as const } : { of: x.id, dates: null, hasOpenInvite: false, state: r && isDenied(r) ? 'not_allowed' as const : 'error' as const };
+    // A late answer fills only the dialog that asked for it: same person, still open and still waiting for the dates.
+    setDialog((open) => (open && open.of === x.id && open.dates === null ? next : open));
   };
   const button = (testId: string, words: string, onClick: () => void, danger?: boolean) => (
     <button type="button" className={`btn btn-outlined${danger ? ' btn-danger held-gap' : ''}`} data-testid={testId} aria-disabled={!p.online} onClick={() => { if (p.online) onClick(); }}>{words}</button>
@@ -218,7 +220,7 @@ function Person(p: OwnerExitProps & { person: HeldPerson; onList: (focus?: strin
             void (async () => {
               const token = await p.token().catch(() => null);
               const r = token ? await p.api.withdrawConsent(token, x.id) : null;
-              setDialog(r?.ok ? { dates: r.dates, hasOpenInvite: dialog.hasOpenInvite, state: 'done' } : { ...dialog, state: r && isDenied(r) ? 'not_allowed' : 'error' });
+              setDialog(r?.ok ? { of: x.id, dates: r.dates, hasOpenInvite: dialog.hasOpenInvite, state: 'done' } : { ...dialog, state: r && isDenied(r) ? 'not_allowed' : 'error' });
             })();
           }}
         />
