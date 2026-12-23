@@ -84,9 +84,9 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const opened = useRef<string | null>(null);
   useEffect(() => {
     if (state.status !== 'ready') return;
-    if (addressId && opened.current !== addressId) { opened.current = addressId; store.openById(addressId); return; }
+    if (addressId && opened.current !== addressId) { opened.current = addressId; if (state.currentId !== addressId) store.openById(addressId); return; } // the address follows the screen: a value already open is not opened again (that would clear what it says)
     if (!addressId && target.documentId && opened.current !== `doc:${target.documentId}`) { opened.current = `doc:${target.documentId}`; store.start(target.documentId); }
-  }, [state.status, addressId, store, target.documentId]);
+  }, [state.status, addressId, store, target.documentId, state.currentId]);
 
   // keep the address in step with the screen: ids only; stepping into a value is a new history entry, moving between values replaces it
   useEffect(() => {
