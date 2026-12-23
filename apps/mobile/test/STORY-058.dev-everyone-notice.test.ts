@@ -4,10 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { createI18n } from '@fhr/i18n';
 
-const h = vi.hoisted(() => ({ effects: [] as (() => void)[], cells: [] as { current: unknown }[], at: 0, people: [] as unknown[], state: null as unknown }));
+const h = vi.hoisted(() => ({ effects: [] as (() => void)[], cells: [] as { current: unknown }[], at: 0, people: [] as unknown[], state: null as unknown, refresh: 'idle' }));
 vi.mock('react', async (load) => ({
   ...(await load<typeof import('react')>()),
-  useState: (init: unknown) => [typeof init === 'function' ? (init as () => unknown)() : init, () => {}],
+  useState: (init: unknown) => {
+    const cell = (h.cells[h.at++] ??= { current: typeof init === 'function' ? (init as () => unknown)() : init });
+    return [cell.current, (next: unknown) => { cell.current = typeof next === 'function' ? (next as (v: unknown) => unknown)(cell.current) : next; }];
+  },
   useRef: (init: unknown) => (h.cells[h.at++] ??= { current: init }),
   useMemo: (make: () => unknown) => make(),
   useContext: () => null,
@@ -15,7 +18,7 @@ vi.mock('react', async (load) => ({
   useEffect: (fn: () => void) => { h.effects.push(fn); },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('../src/person/usePersonChoice.ts', () => ({ usePersonChoice: () => ({ status: 'ready', people: h.people }) }));
+vi.mock('../src/person/usePersonChoice.ts', () => ({ usePersonChoice: () => ({ status: 'ready', people: h.people, refresh: h.refresh }) }));
 vi.mock('../src/reports/hooks.ts', () => ({ useMinWidth: () => false, useReportsList: () => ({ subscribe: () => () => {}, state: () => h.state, load: async () => {}, retry: async () => {} }) }));
 vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: () => null, PersonLoadState: () => null }));
 vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', Modal: 'Modal', StyleSheet: { create: <T,>(s: T) => s, hairlineWidth: 1 }, AccessibilityInfo: {}, findNodeHandle: () => null, useWindowDimensions: () => ({ width: 360, height: 800, scale: 1, fontScale: 1 }) }));
@@ -36,12 +39,13 @@ function flat(node: ReactNode): El[] {
 }
 const person = (id: string, more: object = {}) => ({ id, name: `${id} Synthetic`, age: 60, ...more });
 const refreshPeople = vi.fn(async () => {});
+const onMissingGone = vi.fn();
 let everyone = true;
 const choice = { resolve: () => ({ personId: everyone ? null : 'me', everyone, gone: false }), refreshPeople };
 const ready = { status: 'ready', older: 'idle', hasMore: false, years: ['2026', '2016'], count: { kind: 'all', total: 5 }, groups: [{ year: '2026', docs: [] }], focus: { seq: 0, target: null } };
 const draw = (online = true) => {
   h.effects.length = 0; h.at = 0;
-  const tree = flat(ReportsContent({ api: {} as never, token: async () => 'x', online, choice: choice as never, role: 'owner', onOpenReport: () => {}, returnTo: null, look: 'standard', frame: 'scroll' } as never) as ReactNode);
+  const tree = flat(ReportsContent({ api: {} as never, token: async () => 'x', online, choice: choice as never, role: 'owner', onOpenReport: () => {}, returnTo: null, look: 'standard', frame: 'scroll', onMissingGone } as never) as ReactNode);
   for (const f of h.effects) { try { f(); } catch { /* effects that need a page or a device */ } }
   return tree;
 };
@@ -51,7 +55,7 @@ const byId = (tree: El[], id: string) => tree.find((e) => e.props[ID] === id);
 const words = (tree: El[]) => flat(byId(tree, 'reports-some-missing') as unknown as ReactNode).flatMap((e) => [e.props.children, e.props.label].flat()).filter((x) => typeof x === 'string' && /^(reports|common)\./.test(x));
 const some = [person('me', { isYou: true }), person('a'), person('m', { unconfirmed: true })];
 
-beforeEach(() => { h.cells.length = 0; h.people = some; h.state = ready; everyone = true; refreshPeople.mockClear(); });
+beforeEach(() => { h.refresh = 'idle'; h.cells.length = 0; h.people = some; h.state = ready; everyone = true; refreshPeople.mockClear(); });
 
 describe('STORY-058 "Everyone" says when people are left out', () => {
   it('STORY-058 the line and "Try again" sit directly above the count line and the first year, and "Showing all n reports." is not drawn', () => {
@@ -107,5 +111,34 @@ describe('STORY-058 "Everyone" says when people are left out', () => {
       const children = [scroll.props.children].flat().filter((x) => x !== null && x !== undefined && typeof x !== 'boolean') as El[];
       expect(scroll.props.stickyHeaderIndices.map((i: number) => children[i]?.props.testID)).toEqual(['reports-group-2026']);
     }
+  });
+  it('STORY-058 after "Try again" it says that it is loading; a read nobody asked for says nothing', () => {
+    h.refresh = 'loading';
+    expect(ids(draw())).not.toContain('reports-some-missing-loading');
+    byId(draw(), 'reports-some-missing-retry')!.props.onPress();
+    expect(words(draw())).toContain('reports.loading');
+    h.refresh = 'failed';
+    expect(ids(draw())).not.toContain('reports-some-missing-loading');
+    expect(ids(draw())).toContain('reports-some-missing-retry');
+  });
+  it('STORY-058 when the line goes after "Try again", focus moves to the page title, once', () => {
+    onMissingGone.mockClear();
+    byId(draw(), 'reports-some-missing-retry')!.props.onPress();
+    draw();
+    expect(onMissingGone).not.toHaveBeenCalled();
+    h.people = [person('me', { isYou: true }), person('a'), person('m')];
+    draw(); draw();
+    expect(onMissingGone).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-058 the line going by itself, or after a person was picked, moves no focus', () => {
+    onMissingGone.mockClear();
+    draw();
+    h.people = [person('me', { isYou: true }), person('a'), person('m')];
+    draw();
+    h.people = some;
+    byId(draw(), 'reports-some-missing-retry')!.props.onPress();
+    everyone = false; draw();
+    everyone = true; h.people = [person('me', { isYou: true }), person('a'), person('m')]; draw();
+    expect(onMissingGone).not.toHaveBeenCalled();
   });
 });

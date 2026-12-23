@@ -43,6 +43,18 @@ export function ReportsContent(p: ReportsContentProps) {
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
   // Someone whose status is unknown is left out of "Everyone", and the list says so: it names nobody and gives no number (STORY-058).
   const leftOut = everyone && everyonePeople(pc.people).length < choosablePeople(pc.people).length;
+  // After "Try again": say that it is loading, and when the line goes, move focus to the page title. A read nobody asked for does neither.
+  const asked = useRef(false);
+  const [pressed, setPressed] = useState(false);
+  if (pressed && resolved && !leftOut) setPressed(false);
+  const retrying = leftOut && pressed && pc.refresh === 'loading';
+  const tryAgain = () => { asked.current = true; setPressed(true); void p.choice.refreshPeople(); };
+  useEffect(() => {
+    if (!asked.current || leftOut || !resolved) return;
+    asked.current = false;
+    // Only when focus went with the line: never pull it away from something the person has moved to since.
+    if (everyone && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>('[data-testid="reports-title"]')?.focus();
+  }, [leftOut, resolved, everyone]);
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
   const keep = useRef(pendingFocusIs('reports-row-'));
@@ -83,7 +95,8 @@ export function ReportsContent(p: ReportsContentProps) {
   const missing = leftOut ? (
     <div className="reports-some-missing" data-testid="reports-some-missing" role="status">
       <p>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</p>
-      {p.online ? <button type="button" className="btn btn-outlined" data-testid="reports-some-missing-retry" onClick={() => void p.choice.refreshPeople()}>{t('common.tryAgain')}</button> : null}
+      {p.online ? <button type="button" className="btn btn-outlined" data-testid="reports-some-missing-retry" onClick={tryAgain}>{t('common.tryAgain')}</button> : null}
+      {retrying ? <p data-testid="reports-some-missing-loading">{t('reports.loading')}</p> : null}
     </div>
   ) : null;
 

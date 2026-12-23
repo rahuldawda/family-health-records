@@ -34,6 +34,8 @@ export interface ReportsContentProps {
   frame: 'scroll' | 'inline';
   /** The report that was open when the person came back: focus returns to its row. */
   returnTo?: string | null;
+  /** The "people left out" line went after "Try again": the host puts TalkBack on its page title. */
+  onMissingGone?: () => void;
   /** Called once the list has been shown after a Back (the host forgets the return). */
   onReturned?: () => void;
 }
@@ -68,6 +70,17 @@ export function ReportsContent(p: ReportsContentProps) {
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
   // Someone whose status is unknown is left out of "Everyone", and the list says so: it names nobody and gives no number (STORY-058).
   const leftOut = everyone && everyonePeople(pc.people).length < choosablePeople(pc.people).length;
+  // After "Try again": say that it is loading, and when the line goes, put TalkBack focus to the page title. A read nobody asked for does neither.
+  const asked = useRef(false);
+  const [pressed, setPressed] = useState(false);
+  if (pressed && resolved && !leftOut) setPressed(false);
+  const retrying = leftOut && pressed && pc.refresh === 'loading';
+  const tryAgain = () => { asked.current = true; setPressed(true); void p.choice.refreshPeople(); };
+  useEffect(() => {
+    if (!asked.current || leftOut || !resolved) return;
+    asked.current = false;
+    if (everyone) p.onMissingGone?.();
+  }, [leftOut, resolved, everyone]); // eslint-disable-line react-hooks/exhaustive-deps
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
   const keep = useRef(!!p.returnTo);
@@ -146,7 +159,8 @@ export function ReportsContent(p: ReportsContentProps) {
   const missing = leftOut ? (
     <View key="some" testID="reports-some-missing" accessibilityLiveRegion="polite" style={{ marginVertical: space[3] }}>
       <IconLine icon={INFO} style={[body, { color: c.onSurface }]}>{p.online ? t('reports.someMissing') : t('reports.someMissingOffline')}</IconLine>
-      {p.online ? <Button kind="outlined" testID="reports-some-missing-retry" label={t('common.tryAgain')} onPress={() => void p.choice.refreshPeople()} /> : null}
+      {p.online ? <Button kind="outlined" testID="reports-some-missing-retry" label={t('common.tryAgain')} onPress={tryAgain} /> : null}
+      {retrying ? <Text testID="reports-some-missing-loading" style={[body, { color: c.onSurface }]}>{t('reports.loading')}</Text> : null}
     </View>
   ) : null;
 
@@ -231,10 +245,11 @@ export function ReportsContent(p: ReportsContentProps) {
 /** The Standard Reports tab (DF-1): the person button, the title, the list. */
 export function ReportsTab(p: Omit<ReportsContentProps, 'frame' | 'lead' | 'role'> & { role: RoleWord | 'loading' | null }) {
   const { t } = useTranslation();
+  const [titleFocus, setTitleFocus] = useState(0);
   const lead: ReactNode[] = [
     <WhoseLoaded key="loaded" choice={p.choice} />,
     <PersonBar key="bar" choice={p.choice} tab="reports" everyone online={p.online} />,
-    <Title key="title" testID="reports-title">{t('reports.title')}</Title>,
+    <Title key="title" testID="reports-title" focusKey={titleFocus}>{t('reports.title')}</Title>,
   ];
-  return <ReportsContent {...p} frame="scroll" lead={lead} />;
+  return <ReportsContent {...p} frame="scroll" lead={lead} onMissingGone={() => setTitleFocus((n) => n + 1)} />;
 }

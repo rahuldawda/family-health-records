@@ -4,10 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { createI18n } from '@fhr/i18n';
 
-const h = vi.hoisted(() => ({ effects: [] as (() => void)[], cells: [] as { current: unknown }[], at: 0, people: [] as unknown[], state: null as unknown }));
+const h = vi.hoisted(() => ({ effects: [] as (() => void)[], cells: [] as { current: unknown }[], at: 0, people: [] as unknown[], state: null as unknown, refresh: 'idle' }));
 vi.mock('react', async (load) => ({
   ...(await load<typeof import('react')>()),
-  useState: (init: unknown) => [typeof init === 'function' ? (init as () => unknown)() : init, () => {}],
+  useState: (init: unknown) => {
+    const cell = (h.cells[h.at++] ??= { current: typeof init === 'function' ? (init as () => unknown)() : init });
+    return [cell.current, (next: unknown) => { cell.current = typeof next === 'function' ? (next as (v: unknown) => unknown)(cell.current) : next; }];
+  },
   useRef: (init: unknown) => (h.cells[h.at++] ??= { current: init }),
   useMemo: (make: () => unknown) => make(),
   useContext: () => null,
@@ -15,7 +18,7 @@ vi.mock('react', async (load) => ({
   useEffect: (fn: () => void) => { h.effects.push(fn); },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('../src/person/usePersonChoice.ts', () => ({ usePersonChoice: () => ({ status: 'ready', people: h.people }) }));
+vi.mock('../src/person/usePersonChoice.ts', () => ({ usePersonChoice: () => ({ status: 'ready', people: h.people, refresh: h.refresh }) }));
 vi.mock('../src/reports/hooks.ts', () => ({ useMinWidth: () => false, useReportsList: () => ({ subscribe: () => () => {}, state: () => h.state, load: async () => {}, retry: async () => {} }) }));
 vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: () => null, PersonLoadState: () => null }));
 
@@ -32,6 +35,8 @@ function flat(node: ReactNode): El[] {
 }
 const person = (id: string, more: object = {}) => ({ id, name: `${id} Synthetic`, age: 60, ...more });
 const refreshPeople = vi.fn(async () => {});
+const focusTitle = vi.fn();
+const page = { activeElement: null as unknown, body: {}, querySelector: (q: string) => (q === '[data-testid="reports-title"]' ? { focus: focusTitle } : null) };
 let everyone = true;
 const choice = { resolve: () => ({ personId: everyone ? null : 'me', everyone, gone: false }), refreshPeople };
 const ready = { status: 'ready', older: 'idle', hasMore: false, years: ['2026', '2016'], count: { kind: 'all', total: 5 }, groups: [{ year: '2026', docs: [] }], focus: { seq: 0, target: null } };
@@ -47,7 +52,7 @@ const byId = (tree: El[], id: string) => tree.find((e) => e.props[ID] === id);
 const words = (tree: El[]) => flat(byId(tree, 'reports-some-missing') as unknown as ReactNode).flatMap((e) => [e.props.children, e.props.label].flat()).filter((x) => typeof x === 'string' && /^(reports|common)\./.test(x));
 const some = [person('me', { isYou: true }), person('a'), person('m', { unconfirmed: true })];
 
-beforeEach(() => { h.cells.length = 0; h.people = some; h.state = ready; everyone = true; refreshPeople.mockClear(); });
+beforeEach(() => { h.refresh = 'idle'; h.cells.length = 0; h.people = some; h.state = ready; everyone = true; refreshPeople.mockClear(); });
 
 describe('STORY-058 "Everyone" says when people are left out', () => {
   it('STORY-058 the line and "Try again" sit directly above the count line and the first year, and "Showing all n reports." is not drawn', () => {
@@ -95,5 +100,34 @@ describe('STORY-058 "Everyone" says when people are left out', () => {
     const t = createI18n({ locale: 'en-IN' }).instance.t;
     expect(t('reports.someMissing')).toBe("Some people's reports are not shown. Try again.");
     expect(t('reports.someMissingOffline')).toBe("Some people's reports are not shown. Needs a connection.");
+  });
+  it('STORY-058 after "Try again" it says that it is loading; a read nobody asked for says nothing', () => {
+    h.refresh = 'loading';
+    expect(ids(draw())).not.toContain('reports-some-missing-loading');
+    byId(draw(), 'reports-some-missing-retry')!.props.onClick();
+    expect(words(draw())).toContain('reports.loading');
+    h.refresh = 'failed';
+    expect(ids(draw())).not.toContain('reports-some-missing-loading');
+    expect(ids(draw())).toContain('reports-some-missing-retry');
+  });
+  it('STORY-058 when the line goes after "Try again", focus moves to the page title, once', () => {
+    vi.stubGlobal('document', page); page.activeElement = null; focusTitle.mockClear();
+    byId(draw(), 'reports-some-missing-retry')!.props.onClick();
+    draw();
+    expect(focusTitle).not.toHaveBeenCalled();
+    h.people = [person('me', { isYou: true }), person('a'), person('m')];
+    draw(); draw();
+    expect(focusTitle).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-058 the line going by itself, or after a person was picked, moves no focus', () => {
+    vi.stubGlobal('document', page); page.activeElement = null; focusTitle.mockClear();
+    draw();
+    h.people = [person('me', { isYou: true }), person('a'), person('m')];
+    draw();
+    h.people = some;
+    byId(draw(), 'reports-some-missing-retry')!.props.onClick();
+    everyone = false; draw();
+    everyone = true; h.people = [person('me', { isYou: true }), person('a'), person('m')]; draw();
+    expect(focusTitle).not.toHaveBeenCalled();
   });
 });
