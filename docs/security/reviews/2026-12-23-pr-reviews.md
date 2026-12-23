@@ -11,7 +11,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
 | Web "Download file", for #113 | `dd70428b`, `c601c9f0`, then `599e0606` | Approved, no open point (W1 to W3 are closed). Closes M1 of #113. The branch now carries #121 and design changes, see the merge order |
-| #114 health summary on Home (S5-B8) | `7f998487` | Approved. This is the first PR-stage security review on record for #114 |
+| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155) | Approved, H1 below is Low. `7f998487` was the first PR-stage security review on record for #114 |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
 | #120 auto-accept floors | `27f2d08a` | Approved for that commit, but see C1 |
@@ -25,7 +25,8 @@ The repository is public, so open findings are described only as far as the fix 
 | Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
 | The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
 | Saved emergency card stays when the server fails | `698c0936`, then `6867495b` | Approved, no open point. A refused session (401, 403) shows no card |
-| #155 combined app update | `02401df3`, then `867e5082` (with #125) | Approved: every part and the merges. CQ1 is closed. S1 below, before it merges |
+| #155 combined app update | `02401df3`, `867e5082` (with #125), then `b1f75521` | Approved: every part and the merges. CQ1 and S1 are closed |
+| STORY-098 deletions replayed after a restore | `08f10328` | Approved with points: R1 before the first real restore, R2 with it. No High or Critical |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa` | Approved, no open point. A rule of the app, not of the server |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
@@ -90,9 +91,15 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
-### #155, before it merges
-- **S1, Low.** After the merge with #125, `endOffline` in `apps/mobile/src/AppRoot.tsx` first waits up to 3 s for a held answer, and only then clears what was typed on an emergency card. Call `clearEmergencyDrafts()` first, as its comment and the
-  STORY-051 test say; keep that test as it is. Two test files (STORY-069 removed member, STORY-087 notice size) do not load after the merge, because their stand-in for `react-native` lacks `StyleSheet`: they must run again.
+### STORY-098 replay, before the first real restore
+- **R1, Medium.** `psqlEnv` in `ops/restore.ts` accepts a remote database without `sslmode=verify-full`, and drops `sslrootcert`. Require it for every host that is not local, as `connectionFrom` in
+  `backend/supabase/scripts/consent-texts-lib.ts` does, and use it for the `pg_restore` command in `docs/ops/RESTORE.md` too.
+- **R2, Low likelihood, permanent effect.** The marker is written before the purge and never taken back. A purge that fails is no problem: the request can't be cancelled from day 7. But a cancel that starts just before day 7 and commits after
+  the job has listed the request leaves a marker for an account that lives, and a later replay would delete it. Reproduced on a local database. Fix: `cancel_my_deletion` closes 30 seconds before day 7 (a request lasts 8 seconds at most), in a new migration with a test.
+  Nobody cancels a deletion by hand in the database from day 7 on; if it was done, the marker goes first.
+- **R3, Low.** An empty host in `RESTORE_TARGET_URL` falls back to the default of `psql`: refuse it. A copy older than 30 days can be older than its markers: the guide must say to stop. The guide must also say what else a restore undoes
+  (withdrawn consents, under-18 refusals, removed members, revoked invites, items deleted from Trash) and how the app stays closed meanwhile.
+- **Accepted.** The marker key (`writeFiles`, that prefix only) and the backup key (the whole bucket) can both write under `tombstones/`, so whoever holds one could add a marker. Before a replay, look in the Backblaze console whether the number of markers is plausible.
 
 ### STORY-014, before it merges
 - **F1, Medium.** The guard's number check accepts a no-break space around the number, but the conversion after it does not. The update is then refused with an error that quotes the value. Take only the digits:
@@ -156,6 +163,9 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
+- **H1, Low (#114, web, Calm).** When the session has ended elsewhere, `summaryRead` in `apps/web/src/App.tsx` reports a missing token as `failed`, and a failed read behind a drawn summary keeps the values on screen until the page is loaded again.
+  Answer `forbidden` when `s.manager.state()` is not `signed_in`, as the Trends page already does; keep `failed` for a lost connection.
+- **S1, Low (#155), fixed in `b1f75521`.** `endOffline` in `apps/mobile/src/AppRoot.tsx` now clears what was typed on an emergency card first, before it waits for a held answer.
 - **CQ1, Low (two CodeQL alerts on #155), fixed in `ab202337`.** A slow pattern in `packages/core/src/api-fetch.ts` and the encoding of the contact address in `packages/core/src/privacy-contact.ts`.
 - Late answers that change only a dialog or a notice, never a write: child approval (its actions in `approval-state.ts` carry no id), removing a member, leave requests and handing over the family (`FamilyFlow.tsx`, both apps). The report screen
   and Trends are safe: both number their requests and drop an answer for another report or person.
