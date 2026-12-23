@@ -1,6 +1,6 @@
 # UI contract: agree again, and "This app needs an update" (STORY-110)
 
-Owner: design-manager. Date: 23 Dec 2026. Same ids, order and English on web and Android. Follows the look the person chose: Calm uses its type sizes and 64 dp buttons.
+Owner: design-manager. Date: 23 Dec 2026. Same ids, order and English on web and Android. Follows the look the person chose; sizes in section 3c.
 The compliance-reviewer confirms the words marked (C) before the build. The published consent texts themselves are not changed here.
 
 ## 1. Agree again: three screens
@@ -52,7 +52,68 @@ Shown in place of section 1 when the app does not hold the current text. It neve
 - Back, "Keep my account" and the end of a download return to the same screen, with focus on the row that was pressed. The tick on CN-2 is empty again. Nothing is recorded.
 - After a confirmed deletion the normal "Request received" screen follows.
 - "Download my data first" on CN-7 works here too and returns to CN-7.
-- **Open for the team lead: the owner, and a person who looks after others.** CN-7 stops them with "Transfer ownership" or "Go to Family". Those screens lie behind this gate, so today's design would force them to agree before they can leave. Recommendation: these two buttons open only the screens they need (FS-10, and the person page with hand over and withdraw consent) and return to CN-7.
+- The buttons "Transfer ownership" and "Go to Family" open only what is needed and return to **this** screen, not to CN-7 (team lead, 23 Dec 2026). Reason: CN-7 would still show "You are the owner", which is no longer true.
+
+### 3a. An owner with other members (AC15; team lead, 23 Dec 2026)
+"Transfer ownership" on CN-7 opens FS-10 alone: "Back" and the FS-10 parts, no tabs, no menu. Going back or finishing returns to the screen from section 1 or 2 that the person came from, with focus on "Delete my account".
+After a transfer that screen shows one line between the heading "Your data" and the rows, so that nobody thinks the account is already gone:
+`consent-again-can-delete` (`role="status"`, also the description of the Delete row): "{{name}} is now the owner. You can delete your account now." After "Done" in 3b the same line reads "You can delete your account now." It goes when the person leaves the screen.
+
+### 3b. An owner who looks after people (AC16)
+"Go to Family" on CN-7 opens this list alone, no tabs, no menu. It returns like 3a.
+
+| Part | Id | English |
+|---|---|---|
+| Back | `held-back` | Back |
+| Title (h1, focus on arrival) | `held-title` | Family |
+| Line | `held-body` | You look after these people. Choose each one, then hand them over or withdraw consent. |
+| One row per person who holds up the deletion | `held-row-<id>` | name, "Age {{age}}", chevron; opens the person page below |
+| Second line, invite not used yet | `held-invited-<id>` | Waiting for {{name}} to join |
+| Second line, child not approved yet | `held-waiting-<id>` | Waiting for the owner to approve |
+| When nobody holds it up any more (`role="status"`, under the list) | `held-can-delete` | You can delete your account now. |
+| Line under it, only while a withdrawal can be undone | `held-undo-first` | If you made a mistake, undo it before you leave this page. After that, you can undo only when you have agreed. |
+| Main button (filled), at the same time | `held-done` | Done |
+
+**A person whose consent was just withdrawn stays in the same place in the list.** The row is no longer a button. It becomes a group with, from top to bottom:
+1. the name (`type.title`) and "Age {{age}}";
+2. the chip "Being deleted" (`held-withdrawn-<id>`), icon and words as in Family;
+3. the line `held-undo-until-<id>`: "Consent withdrawn. You can undo this until {{date}}." with the server's date and time, in the body size;
+4. the button `held-undo-<id>` "Undo withdrawal", outlined, full width, 16 dp below the line. Its accessible name is "Undo withdrawal, {{name}}".
+
+- The list shows withdrawn people from the server, not from memory: they are there again after the app was closed, until the undo time has passed.
+- After "OK" on FS-11 the focus goes to the person's name in this list, not to "Undo withdrawal", so that a second tap does not start the undo.
+- "Undo withdrawal" opens the FS-6 (adult) or FS-4 (child) steps, as STORY-101 AC10 says. It is not one tap. Saved, or left with "Nothing was changed. The withdrawal stands.": back to this list. After an undo the row is normal again, and "Done" with its lines goes.
+- The list does not close by itself when nobody is left to deal with; the person presses "Done". Otherwise the undo would vanish at the moment it is needed.
+
+**The person page here** (FS-5, less than usual): "Back" (to the list), the name (h1), age, then only these:
+
+| Part | Id | English | For |
+|---|---|---|---|
+| Button (outlined) | `held-invite` | Invite {{name}} to join | adult, no open invite |
+| Line under it | `held-invite-help` | {{name}} joins with their own Google account. After that, you make {{name}} the owner. | the same |
+| Line instead of both | `held-invited` | Waiting for {{name}} to join | adult, invite not used yet |
+| Button (outlined, error colour), last, 32 dp below | `held-withdraw` | Withdraw consent | adult or child; opens FS-11 |
+| Button (outlined, error colour) instead of it | `held-decline` | Decline | child not approved yet; opens the FS-4 decline step, "Decline and delete? ..." |
+
+"Invite {{name}} to join" opens SI-7 with this person already chosen; the "for a person" tick and the list of people are not drawn. When the link is ready, "Back" goes to the list.
+
+### 3c. Sizes
+Standard sizes are the ones each screen has today. **Calm:** FS-4, FS-6, FS-10, FS-11 and SI-7 were never drawn in Calm. When a person who chose Calm opens them from here, they use Calm sizes too. Text wraps, nothing is cut, and the page scrolls.
+
+| Part | Standard | Calm |
+|---|---|---|
+| Title (h1) | `type.headline`, 32 / 40 | `type.calm.headline`, 36 / 44 |
+| Headings (h2), names in a row | `type.title`, 20 / 28 | `type.calm.title`, 26 / 34 |
+| Text, tick and radio lines, status lines | `type.body`, 18 / 28 | `type.calm.body`, 22 / 32 |
+| Step line, line under "Not now", age, chip, reason and help lines | `type.bodySmall`, 16 / 24 | `type.calm.bodySmall`, 20 / 28 |
+| Button text | `type.label`, 17 / 24 | `type.calm.label`, 20 / 28 |
+| Filled and outlined buttons, fields | 56 dp high | 64 dp high |
+| Text buttons ("Not now", "Back", "Cancel", "Sign out") | 48 dp | 64 dp |
+| Rows: "Your data", people, ticks, radio | at least 72 dp | at least 80 dp |
+| Icons; radio mark | 24; 24 | 32; 28 |
+| Between two targets; between sections; before "Your data" | at least 8; 24; 32 dp | at least 16; 24; 32 dp |
+
+The published consent text on CN-1 to CN-3, FS-4 and FS-6 uses the text size of the look.
 
 ## 4. States
 
@@ -68,15 +129,29 @@ Shown in place of section 1 when the app does not hold the current text. It neve
 | No permission | every role is asked | every role |
 | Empty | not shown when nothing changed | |
 
+The screens of 3a and 3b:
+
+| State | Behaviour |
+|---|---|
+| Loading | "Loading family..." under the title; "Back" works |
+| Load failed | "We could not load your family. Try again." with "Try again"; "Back" works |
+| Offline | what is drawn stays; every action `aria-disabled` with "Needs a connection"; "Back" and "Done" work |
+| An action failed | the message of that screen ("Nothing was changed. Try again."); nothing moves |
+| Undo refused | too late, already undone or not allowed: the FS-11 words, then the list, read again |
+| Undo refused because the app has older words (STORY-101 AC10) | title "This app needs an update" and "Nothing was changed. The withdrawal stands.", with the section 2 main button and "Back" to the list |
+| Empty | nobody on the list any more: `held-can-delete` and "Done" only, without the line `held-body` |
+| Locked (Android) | lock screen first, then the same screen |
+| No permission | no longer the owner (for example, transferred on another device): "Only the owner can do this" with "Back" |
+
 At 200% text everything scrolls as one page; nothing is pinned.
 
 ## 5. After "Keep my account" (STORY-088 AC12)
 The same consent screens run there with the note "Your account is kept. Please read and agree again to use it." That person withdrew before, so the title and Lines 1 and 2 of section 1 are **not** shown: the family cannot see their records. The refuse button is "Not now" there too, and never "No, do not join".
 
 ## 6. Open for the compliance-reviewer
-1. The two sentences marked (C).
+1. The sentence marked (C). It is **one** sentence, used on two screens (sections 1 and 2); no second sentence was meant. `consent-again-why` and the "Not now" lines need no compliance answer, but the Android line says that anything saved on the phone is removed: QA checks that this is true.
 2. CN-2 says "If you do not want a certain person to see your reports, do not join this family, or ask the owner to remove that person." A member has already joined. Suggested for the next version of the text: "If you do not want a certain person to see your reports, ask the owner to remove that person. You can also leave the family or delete your account." Until then the published sentence stays, because the screen must show the text that is recorded.
 
 ## 7. Keys
-New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.get`, `.reload`, `.help`.
-Reused: `common.notNow`, `common.back`, `common.continue`, `consent.family.agree`, `privacy.exportMine`, `privacy.delete`, `del.keptAgree`, `disclaimer.saving`, `disclaimer.saveFailed`, `home.signOut`, `family.needsConnection`, and the Home button's key for the emergency card.
+New: `consent.again.step`, `.title`, `.family`, `.why`, `.notNow`, `.notNowPhone`, `.data`, `.transferred`, `.canDelete`; `consent.held.body`, `.invited`, `.undoFirst`, `.undoFor` (the accessible name), `.invite`, `.inviteHelp`; `consent.update.title`, `.titleWeb`, `.body`, `.bodyWeb`, `.get`, `.reload`, `.help`.
+Reused: `common.notNow`, `common.back`, `common.continue`, `consent.family.agree`, `privacy.exportMine`, `privacy.delete`, `del.keptAgree`, `disclaimer.saving`, `disclaimer.saveFailed`, `home.signOut`, `family.needsConnection`, `family.list.title`, `family.list.age`, `family.list.waiting`, `family.loading`, `family.loadFailed`, `family.nothingChanged`, `family.ownerOnly`, `family.withdraw.*`, `family.child.decline*`, `export.doneButton`, and the Home button's key for the emergency card.
