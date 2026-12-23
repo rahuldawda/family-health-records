@@ -1,6 +1,7 @@
 // The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
 // Nothing here logs, and no name, date or id is put in an error.
+import { CONSENT_VERSIONS } from './consent-versions.ts';
 import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
 import type { BackendOptions } from './backend-api.ts';
@@ -253,14 +254,16 @@ export function createFamilyApi(o: BackendOptions) {
       if (!r.ok) return fail(r);
       return { ok: true, preview: { ...datesOf(r.json), hasOpenInvite: r.json.has_open_invite === true } };
     },
-    /** `undo-consent-withdrawal` (STORY-101 AC10): the recording steps again. Codes: forbidden, not_withdrawn, undo_expired, consent_missing. */
-    async undoWithdrawal(accessToken: string, i: { profileId: string; method: 'oral' | 'signed_form' | 'button'; attested: boolean }): Promise<FamilyResult<object>> {
-      const r = await post('undo-consent-withdrawal', accessToken, { profile_id: i.profileId, method: i.method, attested: i.attested });
+    /** `undo-consent-withdrawal` (STORY-101 AC10): the recording steps again. `textVersion` is the version of the text the screen showed (`managed_adult` or `parental`); the server
+     *  takes only the current one. Codes: forbidden, not_withdrawn, undo_expired, consent_missing (this app's text is not the current one). */
+    async undoWithdrawal(accessToken: string, i: { profileId: string; method: 'oral' | 'signed_form' | 'button'; attested: boolean; textVersion: string }): Promise<FamilyResult<object>> {
+      const r = await post('undo-consent-withdrawal', accessToken, { profile_id: i.profileId, method: i.method, attested: i.attested, text_version: i.textVersion });
       return r.ok ? { ok: true } : fail(r);
     },
     /** `list-withdrawn-profiles` (STORY-101): the withdrawn profiles the caller may see (the owner and the creator), with the server's dates and whether the caller may still undo. */
     async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
-      const r = await post('list-withdrawn-profiles', accessToken, {});
+      // With the versions this build shows, the server offers Undo only where it would take it (STORY-101 AC10).
+      const r = await post('list-withdrawn-profiles', accessToken, { text_versions: { managed_adult: CONSENT_VERSIONS.managed_adult, parental: CONSENT_VERSIONS.parental } });
       if (!r.ok) return fail(r);
       const rows = Array.isArray(r.json.profiles) ? r.json.profiles : [];
       return { ok: true, withdrawn: rows.filter(isRecord).map((x) => ({ profileId: str(x.profile_id), canUndo: x.can_undo === true, ...datesOf(x) })) };

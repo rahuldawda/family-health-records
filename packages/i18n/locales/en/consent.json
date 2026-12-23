@@ -103,6 +103,11 @@
       "tickAgree": "I agree",
       "reason": "Tick both boxes to continue",
       "notParent": "Ask {{name}}'s parent or guardian to add them."
+    },
+    "update": {
+      "title": "This app needs an update",
+      "titleWeb": "This page needs an update",
+      "reload": "Load the page again"
     }
   },
   "privacy": {

@@ -77,7 +77,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [recorded, setRecorded] = useState<ReadonlySet<string>>(new Set());
   const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
   const [wd, setWd] = useState<{ preview: WithdrawalPreview | null; status: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' } | null>(null);
-  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already'; id: string } | null>(null);
+  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already' | 'old_text'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [appr, dispatch] = useReducer(approvalReducer, approvalInitial);
@@ -173,9 +173,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
     setWd({ preview: null, status: 'ready' });
     void withToken((tk) => api.previewWithdrawal(tk, id)).then((r) => setWd(r.ok ? { preview: r.preview, status: 'ready' } : { preview: null, status: isDenied(r) ? 'not_allowed' : 'error' }));
   };
-  const undo = async (id: string, undoMethod: 'oral' | 'signed_form' | 'button') => {
+  const undo = async (id: string, kind: 'adult' | 'child', undoMethod: 'oral' | 'signed_form' | 'button') => {
     setBusy('working');
-    const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true }));
+    const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true, textVersion: kind === 'child' ? CONSENT_VERSIONS.parental : CONSENT_VERSIONS.managed_adult }));
     if (u.ok) { toPerson(id); return; }
     // The server's reason, in plain words: too late, not allowed, or already undone. Anything else is "Nothing was saved. Try again."
     const why = undoFailureReason(u);
@@ -189,6 +189,15 @@ export function FamilyFlow(p: FamilyFlowProps) {
         onBack={toList}
         onContinue={(d) => go(consentKindForNewProfile(d.date_of_birth, todayInIndia(new Date())) === 'parental' ? { k: 'child', draft: d } : { k: 'agree', draft: d })}
       />
+    );
+  }
+  // The server takes only the current text: this app is older, so it says so (design contract STORY-110, 4). "Download the new version" needs STORY-089, so it is not drawn yet.
+  if (undoNotice?.reason === 'old_text' && step.k === 'undo') {
+    return (
+      <Screen footer={<Button kind="primary" testID="undo-notice-back" label={t('common.back')} onPress={() => toPerson(undoNotice.id)} />}>
+        <Title testID="update-needed-title">{t('consent.update.title')}</Title>
+        <Body live testID="undo-notice">{t('family.withdraw.undoLeft')}</Body>
+      </Screen>
     );
   }
   if (undoNotice && step.k === 'undo') {
@@ -206,7 +215,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         name={step.k === 'undo' ? step.name : step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} capacityTicked={ticks.capacity} agreedTicked={ticks.agreed} method={method} notSaved={leftWithout}
         showText={reading} onRead={() => setReading(true)} onCloseText={() => setReading(false)} onCapacity={(on) => setTicks({ ...ticks, capacity: on })} onAgreed={(on) => setTicks({ ...ticks, agreed: on })}
         onMethod={setMethod} undo={undoId !== null}
-        onSave={() => { if (!method) return; if (step.k === 'undo') void undo(step.id, method); else void create(step.draft, { textVersion: CONSENT_VERSIONS.managed_adult, method }); }}
+        onSave={() => { if (!method) return; if (step.k === 'undo') void undo(step.id, 'adult', method); else void create(step.draft, { textVersion: CONSENT_VERSIONS.managed_adult, method }); }}
         onBack={back} onOk={undoId !== null ? () => toPerson(undoId) : toList}
       />
     );
@@ -218,7 +227,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         childName={step.k === 'undo' ? step.name : step.draft.full_name} online={online} status={busy === 'working' ? 'saving' : busy} parentTicked={ticks.parent} agreeTicked={ticks.agree} notParent={notParent}
         onTickParent={(on) => setTicks({ ...ticks, parent: on })} onTickAgree={(on) => setTicks({ ...ticks, agree: on })}
         undo={undoId !== null}
-        onAgree={() => { if (step.k === 'undo') void undo(step.id, 'button'); else void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' }); }}
+        onAgree={() => { if (step.k === 'undo') void undo(step.id, 'child', 'button'); else void create(step.draft, { textVersion: CONSENT_VERSIONS.parental, method: 'button' }); }}
         onCancel={() => { if (undoId !== null) setNotParent(true); else if (ticks.parent) toList(); else setNotParent(true); }} onOk={undoId !== null ? () => toPerson(undoId) : toList}
       />
     );

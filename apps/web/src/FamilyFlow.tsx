@@ -79,7 +79,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [snack, setSnack] = useState<{ id: string; name: string; role: ChangeableRole; prev: ChangeableRole } | null>(null);
   const [recorded, setRecorded] = useState<ReadonlySet<string>>(new Set());
   const [withdrawn, setWithdrawn] = useState<WithdrawnProfile[]>([]);
-  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already'; id: string } | null>(null);
+  const [undoNotice, setUndoNotice] = useState<{ reason: 'expired' | 'not_allowed' | 'already' | 'old_text'; id: string } | null>(null);
   const [loadOffline, setLoadOffline] = useState(false);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [leave, setLeave] = useState<LeaveView | 'failed' | null>(null);
@@ -162,10 +162,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
     if (r && r.ok) toList(); else setBusy('failed');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
-  const undo = async (id: string, method: 'oral' | 'signed_form' | 'button') => {
+  const undo = async (id: string, kind: 'adult' | 'child', method: 'oral' | 'signed_form' | 'button') => {
     setBusy('working');
     const token = await getToken();
-    const u = token ? await api.undoWithdrawal(token, { profileId: id, method, attested: true }) : null;
+    const u = token ? await api.undoWithdrawal(token, { profileId: id, method, attested: true, textVersion: kind === 'child' ? CONSENT_VERSIONS.parental : CONSENT_VERSIONS.managed_adult }) : null;
     if (u && u.ok) { toPerson(id); return; }
     // The server's reason, in plain words: too late, not allowed, or already undone. Anything else is "Nothing was saved. Try again."
     const why = u && !u.ok ? undoFailureReason(u) : null;
@@ -207,6 +207,15 @@ export function FamilyFlow(p: FamilyFlowProps) {
     const person = p.personId ? f.people.find((x) => x.id === p.personId) : undefined;
     if (!person) return <PersonScreen person={{ id: '', name: '', age: 0, hasLogin: false }} status="no_permission" canWithdraw={false} canUndo={false} withdrawal={null} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={toList} onRetry={() => {}} />;
     if (undoNotice) {
+      // The server takes only the current text: this page is older, so it says so and offers the newer page (design contract STORY-110, 4).
+      if (undoNotice.reason === 'old_text') return (
+        <main className="page">
+          <PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle>
+          <p role="alert" data-testid="undo-notice">{t('family.withdraw.undoLeft')}</p>
+          <button type="button" className="btn btn-primary" data-testid="update-needed-get" onClick={() => location.reload()}>{t('consent.update.reload')}</button>
+          <button type="button" className="btn btn-text" data-testid="undo-notice-back" onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
+        </main>
+      );
       return (
         <main className="page">
           <PageTitle testId="undo-notice-title">{person.name}</PageTitle>
@@ -215,7 +224,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
         </main>
       );
     }
-    if (sub.k === 'undo') return sub.kind === 'child' ? childScreen(sub.name, () => void undo(sub.id, 'button'), sub.id) : agreeScreen(sub.name, (m) => void undo(sub.id, m), sub.id);
+    if (sub.k === 'undo') return sub.kind === 'child' ? childScreen(sub.name, () => void undo(sub.id, 'child', 'button'), sub.id) : agreeScreen(sub.name, (m) => void undo(sub.id, 'adult', m), sub.id);
     const page = personPage(f, person, recorded, withdrawn.find((w) => w.profileId === person.id));
     const w = withdrawn.find((x) => x.profileId === person.id);
     const kind = person.age >= 18 ? 'adult' : 'child';
