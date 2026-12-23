@@ -13,11 +13,11 @@ const to = "cells('TGL', '140', 'mg/dL', '< 150')";
 const text = readFileSync(file, 'utf8');
 const found = text.split(from).length - 1;
 if (found !== 1) {
-  console.error(`expected 1 occurrence, found ${found}; nothing changed`);
+  process.stderr.write(`expected 1 occurrence, found ${found}; nothing changed\n`);
   process.exit(1);
 }
-if (process.argv.includes('--check')) console.log('check ok: 1 replacement');
+if (process.argv.includes('--check')) process.stdout.write('check ok: 1 replacement\n');
 else {
   writeFileSync(file, text.replace(from, to));
-  console.log('applied');
+  process.stdout.write('applied\n');
 }
