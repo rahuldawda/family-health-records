@@ -450,8 +450,11 @@ s5b7_checks() {
 }
 # S5-A11 (STORY-014, STORY-013 AC-8): the Values to check flows. Seeds: e2e/support/seed-review.ts (each prints NAME=value lines the flows read; nothing is typed in a flow). The AC-8 flow runs alone and last (its seed
 # routes with the shipped floors), one flow at a time. Skipped with a notice while the screens are absent from the tree.
+# A Maestro flow does not see exported variables: each name a flow uses is passed with -e below (scripts/ci/flow-env.test.mjs fails when one is missing).
 seed_review() {
   local k v
+  # nothing of the seed before may be passed for this one: with set -u a name this seed did not print stops the script
+  unset DOC_A_ID LDL_ID PENDING_COUNT PENDING_LEFT_AFTER_ONE SIZE_LINE A_CHECKED_LINE PROGRESS_LINE PROGRESS_LINE_AFTER_ONE START_WORDS WAITING_COUNT
   while IFS='=' read -r k v; do
     case "$k" in *_ID | PENDING_COUNT | PENDING_A | PENDING_LEFT_AFTER_ONE | SIZE_LINE | *_CHECKED_LINE | PROGRESS_LINE | PROGRESS_LINE_AFTER_ONE | START_WORDS | OWNER_NAME | WAITING_COUNT | ACCEPTED_COUNT) export "$k=$v" ;; esac
   done < <(node e2e/support/seed-review.ts "$1")
@@ -463,13 +466,15 @@ s5a11_checks() {
     return 0
   fi
   seed_review seed-review
-  run_flow "STORY-014-value-review" || failed="${failed} STORY-014"
+  run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
+    -e "SIZE_LINE=${SIZE_LINE}" -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "PROGRESS_LINE=${PROGRESS_LINE}" -e "PROGRESS_LINE_AFTER_ONE=${PROGRESS_LINE_AFTER_ONE}" \
+    -e "START_WORDS=${START_WORDS}" || failed="${failed} STORY-014"
   seed_review seed-review-ai
   run_flow "STORY-014-ai-and-rest" || failed="${failed} STORY-014-ai"
   seed_review seed-review-calm
-  run_flow "STORY-014-value-review-calm" || failed="${failed} STORY-014-calm"
+  run_flow "STORY-014-value-review-calm" -e "PENDING_COUNT=${PENDING_COUNT}" -e "SIZE_LINE=${SIZE_LINE}" || failed="${failed} STORY-014-calm"
   seed_review seed-routing
-  run_flow "STORY-013-routing" || failed="${failed} STORY-013"
+  run_flow "STORY-013-routing" -e "LDL_ID=${LDL_ID}" -e "WAITING_COUNT=${WAITING_COUNT}" || failed="${failed} STORY-013"
   bash scripts/ci/timing.sh mark "S5-A11 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-A11 checks failed::${failed}"
