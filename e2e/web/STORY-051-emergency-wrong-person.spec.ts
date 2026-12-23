@@ -69,3 +69,63 @@ test('STORY-051 typing on A, Back, open B: no form and nothing of A; saving B wr
   await expect(page.locator('body')).toContainText('Typed for A');
   await expect(page.getByTestId('ec-input-condition')).toHaveValue('Not added yet for A');
 });
+
+test('STORY-051 the form keeps the card it opened with when the connection drops and the read fails; Save does not empty it (web)', async ({ page, context }) => {
+  const fam = await seedFamily(db(), ['member']);
+  const a = fam.owner.profileId;
+  await db().exec(`insert into public.emergency_cards (profile_id, blood_group, allergies) values ('${a}', 'A+', '{"Saved for A"}');`);
+  await signInAs(page, 'owner');
+  await page.getByTestId('home-emergency').click();
+  await page.getByTestId(`ec-person-${a}`).click();
+  await expect(page.getByTestId('ec-allergies')).toContainText('Saved for A');
+  await page.getByTestId('ec-edit').click();
+  await expect(page.getByTestId('ec-form')).toContainText('Saved for A');
+  await context.setOffline(true);
+  await expect(page.getByTestId('ec-offline')).toBeVisible();
+  let failed = 0;
+  await page.route('**/rest/v1/emergency_cards*', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    failed++;
+    await route.abort();
+  });
+  await context.setOffline(false);
+  await expect.poll(() => failed, { message: 'the card was read again, and that read failed' }).toBeGreaterThan(0);
+  await expect(page.getByTestId('ec-form')).toContainText('Saved for A');
+  await page.unroute('**/rest/v1/emergency_cards*');
+  await page.getByTestId('ec-save').click();
+  await expect(page.getByTestId('ec-form')).toHaveCount(0);
+  const rows = await db().rows(`select blood_group, array_to_string(allergies, ',') from public.emergency_cards where profile_id = '${a}';`);
+  expect(rows).toEqual([['A+', 'Saved for A']]);
+});
+
+test('STORY-051 Save on a slow connection, Cancel, Edit: no form until the save is answered, and nothing recorded is lost (web)', async ({ page }) => {
+  const fam = await seedFamily(db(), ['member']);
+  const a = fam.owner.profileId;
+  await db().exec(`insert into public.emergency_cards (profile_id, blood_group, allergies, conditions) values ('${a}', 'A+', '{"Saved for A"}', '{"Old condition"}');`);
+  await signInAs(page, 'owner');
+  await page.getByTestId('home-emergency').click();
+  await page.getByTestId(`ec-person-${a}`).click();
+  await page.getByTestId('ec-edit').click();
+  await page.getByTestId('ec-input-allergy').fill('From the slow save');
+  await page.getByTestId('ec-add-allergy').click();
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/rest/v1/emergency_cards*', async (route) => {
+    if (route.request().method() === 'PATCH') await held;
+    await route.continue();
+  });
+  await page.getByTestId('ec-save').click();
+  await page.getByTestId('ec-cancel').click();
+  await expect(page.getByTestId('ec-card').getByRole('status')).toBeVisible();
+  await expect(page.getByTestId('ec-edit')).toHaveCount(0);
+  release();
+  await expect(page.getByTestId('ec-allergies')).toContainText('From the slow save');
+  await page.getByTestId('ec-edit').click();
+  await expect(page.getByTestId('ec-form')).toContainText('From the slow save');
+  await page.getByTestId('ec-input-medicine').fill('One medicine');
+  await page.getByTestId('ec-add-medicine').click();
+  await page.getByTestId('ec-save').click();
+  await expect(page.getByTestId('ec-medicines')).toContainText('One medicine');
+  const rows = await db().rows(`select blood_group, array_to_string(allergies, ','), array_to_string(conditions, ','), array_to_string(medicines, ',') from public.emergency_cards where profile_id = '${a}';`);
+  expect(rows).toEqual([['A+', 'Saved for A,From the slow save', 'Old condition', 'One medicine']]);
+});
