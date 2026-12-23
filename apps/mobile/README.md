@@ -28,6 +28,8 @@ Per-app locales are enabled for `en-US`, `en-IN`, `en-XA`, `hi`.
 | `pnpm check:ios-prebuild` | iOS prebuild in a temporary copy; nothing is written into the repo |
 | `pnpm e2e` | `maestro test --include-tags=pr-smoke ../../e2e/mobile` |
 
+With `EXPO_PUBLIC_E2E_STANDIN=1` the app is a test build: launcher name "FHR TEST BUILD" and the pinned package id `E2E_PACKAGE_ID` (`app.config.ts`), which the Maestro flows launch. It keeps that id when OD-022 changes `android.package`. Never install it for a family member.
+
 ## CI sequence (ubuntu-latest). Not yet run end to end: the first CI run is the real test.
 1. Node 26, pnpm 12.30.1, `pnpm install --frozen-lockfile`.
 2. JDK 17 (Temurin) via `actions/setup-java`. Expo SDK 58 and AGP need 17; if Gradle complains, try 21.

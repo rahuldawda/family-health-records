@@ -816,6 +816,54 @@ group_nightly_lock5() {
     adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
   fi
 }
+# The six flows no job ran before (qa-lead, 23 Dec 2026). Every flow of a group runs even when an earlier one failed, so one run shows every fault; the group then fails.
+unrun_done() {
+  if [ -n "${failed_unrun}" ]; then echo "::error title=Flows failed::${failed_unrun}"; exit 1; fi
+}
+group_calm_first_run() {
+  local -x FLOW_TIMEOUT=300
+  failed_unrun=""
+  seed_s3 seed-unchosen-look # STORY-072: joined, "About you" not done, look not chosen
+  set_identity sister
+  run_flow "STORY-072-calm-mode-setup" || failed_unrun="${failed_unrun} STORY-072-calm-mode-setup"
+  seed_s3 seed-calm-family # STORY-073: sister is in Calm; the flow changes no data, so one seed serves both font sizes
+  set_identity sister
+  run_flow "STORY-073-calm-shell" || failed_unrun="${failed_unrun} STORY-073-calm-shell"
+  adb shell settings put system font_scale 2.0 # STORY-073 AC3: the same assertions at the largest system font (restore_state puts 1.0 back if this dies)
+  run_flow "STORY-073-calm-shell" || failed_unrun="${failed_unrun} STORY-073-calm-shell@font2.0"
+  adb shell settings put system font_scale 1.0
+  unrun_done
+}
+group_disclaimer() {
+  local -x FLOW_TIMEOUT=300
+  failed_unrun=""
+  local since
+  node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged
+  set_identity sister
+  since="$(node e2e/support/seed-unrun-flows.ts db-now)"
+  run_flow "STORY-090-disclaimer-onboarding" || failed_unrun="${failed_unrun} STORY-090-disclaimer-onboarding" # every run
+  node e2e/support/seed-unrun-flows.ts check-ack "${since}" || failed_unrun="${failed_unrun} STORY-090-onboarding-server-record"
+  if [ "${RUN_NIGHTLY:-}" = "1" ]; then
+    node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged
+    set_identity sister
+    since="$(node e2e/support/seed-unrun-flows.ts db-now)"
+    run_flow "STORY-090-disclaimer-offline" || failed_unrun="${failed_unrun} STORY-090-disclaimer-offline"
+    adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+    node e2e/support/seed-unrun-flows.ts check-ack "${since}" || failed_unrun="${failed_unrun} STORY-090-offline-server-record"
+  fi
+  unrun_done
+}
+group_family_exits() {
+  local -x FLOW_TIMEOUT=240
+  failed_unrun=""
+  node e2e/support/seed-unrun-flows.ts seed-leave-family
+  set_identity sister
+  run_flow "STORY-068-leave-group" || failed_unrun="${failed_unrun} STORY-068-leave-group"
+  node e2e/support/seed-unrun-flows.ts seed-family-managed
+  set_identity owner
+  run_flow "STORY-101-withdraw-consent" || failed_unrun="${failed_unrun} STORY-101-withdraw-consent"
+  unrun_done
+}
 group_design() {
   local -x FLOW_TIMEOUT=120
   # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
