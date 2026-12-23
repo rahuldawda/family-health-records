@@ -57,7 +57,6 @@ function portsOf(fx: Fixture, o: { breakValuesOnce?: boolean; made?: string[] } 
       },
       put: async (url, headers, bytes) => (await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer> })).ok,
       complete: (id) => api.completeUpload(token, id),
-      uploadState: (id) => api.uploadState(token, id),
     },
     log: () => {},
   };

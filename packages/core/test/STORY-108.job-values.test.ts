@@ -9,7 +9,6 @@ import { cells, pageOf } from './helpers/page.ts';
 
 const PDF = new TextEncoder().encode('%PDF-1.7 synthetic');
 const page = () => pageOf([cells('Total Cholesterol', '212', 'mg/dL', '< 200', 'H'), cells('Hemoglobin', '13.2', 'g/dL', '13.0 - 17.0')]);
-type State = 'ready' | 'uploading' | 'gone' | 'unknown';
 
 function build(o: { docType?: string; docDate?: string | null; handwritten?: boolean; pages?: ReturnType<typeof page>[]; texts?: string[] } = {}) {
   const calls: string[] = []; const rows: ValueRow[][] = []; const logs: unknown[] = []; let made = 0;
@@ -32,7 +31,6 @@ function build(o: { docType?: string; docDate?: string | null; handwritten?: boo
       saveValues: vi.fn(async (r: ValueRow[]): Promise<{ ok: true; pending: number } | { ok: false; retry: boolean; limit?: boolean }> => { calls.push('saveValues'); rows.push(r); return { ok: true, pending: 1 }; }),
       put: vi.fn(async () => { calls.push('put'); return true; }),
       complete: vi.fn(async (_id: string): Promise<'ready' | 'invalid' | 'failed'> => { calls.push('complete'); return 'ready'; }),
-      uploadState: vi.fn(async (_id: string): Promise<State> => { calls.push('uploadState'); return 'uploading'; }),
       abandonUpload: vi.fn(async (_id: string): Promise<boolean> => { calls.push('abandonUpload'); return true; }),
     },
     log: (...a: unknown[]) => { logs.push(a); },
@@ -81,46 +79,54 @@ describe('STORY-108 AC14 a waiting value that cannot be drawn is told apart', ()
 });
 
 describe('STORY-108 AC11 a lost answer to the last step', () => {
-  const lose = (b: ReturnType<typeof build>) => { b.ports.api.complete.mockImplementationOnce(async () => { b.calls.push('complete'); throw new TypeError('offline'); }); };
+  // `complete` is asked twice inside one commit (STORY-006), so a lost answer is two silences
+  const silent = (b: ReturnType<typeof build>, times = 2) => { for (let i = 0; i < times; i++) b.ports.api.complete.mockImplementationOnce(async () => { b.calls.push('complete'); throw new TypeError('offline'); }); };
 
   it('STORY-108 AC11 no answer at all: nobody can say nothing was added, whatever the server did', async () => {
-    const b = build(); lose(b);
-    expect(await b.run()).toEqual({ ok: false, code: 'save_unknown' });
+    const b = build(); silent(b);
+    expect(await b.run()).toEqual({ ok: false, code: 'unconfirmed' });
+    expect(b.ports.api.complete.mock.calls).toEqual([['doc-1'], ['doc-1']]);
+    expect(b.ports.api.abandonUpload).not.toHaveBeenCalled();
   });
-  it.each([['ready', 'ok'], ['uploading', 'save_failed'], ['unknown', 'save_unknown']] as const)('STORY-108 AC11 an error answer and the state is %s: %s', async (state, want) => {
-    const b = build(); b.ports.api.complete.mockResolvedValueOnce('failed'); b.ports.api.uploadState.mockResolvedValueOnce(state);
-    const r = await b.run();
+  it.each([['ready', 'ok'], ['failed', 'unconfirmed'], ['invalid', 'save_failed']] as const)('STORY-108 AC11 no answer, and the next Save is told %s: %s', async (answer, want) => {
+    const b = build(); silent(b); const p = await b.prepare();
+    await p.commit(answers());
+    b.ports.api.complete.mockResolvedValueOnce(answer);
+    const r = await p.commit(answers());
     expect(r.ok ? 'ok' : r.code).toBe(want);
+    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1);
   });
   it('STORY-108 AC11 an answer of invalid is a plain failure', async () => {
     const c = build(); c.ports.api.complete.mockResolvedValueOnce('invalid');
     expect(await c.run()).toEqual({ ok: false, code: 'save_failed' });
-    expect(c.calls).not.toContain('uploadState');
+    expect(c.ports.api.complete).toHaveBeenCalledTimes(1);
   });
   it('STORY-108 AC11 the next Save with the same answers finishes the first report: one report, values written once', async () => {
-    const b = build(); lose(b); const p = await b.prepare();
-    expect(await p.commit(answers())).toEqual({ ok: false, code: 'save_unknown' });
-    expect(await p.commit(answers())).toMatchObject({ ok: true, documentId: 'doc-1' });
+    const b = build(); silent(b); const p = await b.prepare();
+    expect(await p.commit(answers())).toEqual({ ok: false, code: 'unconfirmed' });
+    expect(await p.commit(answers())).toMatchObject({ ok: true, documentId: 'doc-1', values: { state: 'saved', count: 2 } });
     expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1); expect(b.ports.api.saveValues).toHaveBeenCalledTimes(1);
   });
-  it('STORY-108 AC11 offline on the next Save: still unknown, never "nothing was added", and nothing new is made', async () => {
-    const b = build(); lose(b); b.ports.api.uploadState.mockResolvedValue('unknown'); const p = await b.prepare();
+  it('STORY-108 AC11 offline on the next Save: still unconfirmed, never "nothing was added", and nothing new is made', async () => {
+    const b = build(); silent(b, 4); const p = await b.prepare();
     await p.commit(answers());
-    b.ports.api.complete.mockRejectedValueOnce(new TypeError('offline'));
-    expect(await p.commit(answers())).toEqual({ ok: false, code: 'save_unknown' });
-    expect(await p.commit(answers({ docDate: null }))).toEqual({ ok: false, code: 'save_unknown' });
-    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1);
+    expect(await p.commit(answers())).toEqual({ ok: false, code: 'unconfirmed' });
+    expect(await p.commit(answers({ docDate: null }))).toEqual({ ok: false, code: 'unconfirmed' });
+    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1); expect(b.ports.api.abandonUpload).not.toHaveBeenCalled();
   });
-  it('STORY-108 AC11 changed answers and the first one had worked: no second report, and the person is told whose it is', async () => {
-    const b = build(); lose(b); const p = await b.prepare();
+  it('STORY-108 AC11 answers that differ while unsure change nothing: no second report, and the values stay with the person they were written for', async () => {
+    const b = build(); silent(b); const p = await b.prepare();
     await p.commit(answers());
-    b.ports.api.uploadState.mockResolvedValueOnce('ready');
-    expect(await p.commit(answers({ personId: 'person-2' }))).toMatchObject({ ok: true, documentId: 'doc-1', savedEarlier: { profileId: 'person-1' } });
-    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1); expect(b.ports.api.complete).toHaveBeenCalledTimes(1);
+    expect(await p.commit(answers({ personId: 'person-2' }))).toMatchObject({ ok: true, documentId: 'doc-1' });
+    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1); expect(b.ports.api.saveValues).toHaveBeenCalledTimes(1);
+    expect(b.rows[0]!.every((x) => x.document_id === 'doc-1' && x.profile_id === 'person-1')).toBe(true);
+    expect(b.ports.api.complete.mock.calls.every((c) => c[0] === 'doc-1')).toBe(true);
   });
-  it('STORY-108 AC11 changed answers and the first one had not worked: it is left to expire, and the new answers are saved', async () => {
-    const b = build(); lose(b); const p = await b.prepare();
+  it('STORY-108 AC11 a refused report is left behind: the next Save makes a new one with the answers given then', async () => {
+    const b = build(); silent(b); const p = await b.prepare();
     await p.commit(answers());
+    b.ports.api.complete.mockResolvedValueOnce('invalid');
+    expect(await p.commit(answers())).toEqual({ ok: false, code: 'save_failed' });
     expect(await p.commit(answers({ docDate: '2026-06-15' }))).toMatchObject({ ok: true, documentId: 'doc-2' });
     expect(b.rows[1]!.every((x) => x.document_id === 'doc-2' && x.taken_on === '2026-06-15')).toBe(true);
   });
@@ -199,25 +205,27 @@ describe('STORY-108 rows that do not fit', () => {
   });
 });
 
-describe('STORY-108 L-c an answer was lost and the person or the answers change', () => {
-  const lost = () => { const b = build(); b.ports.api.complete.mockImplementationOnce(async () => { b.calls.push('complete'); throw new TypeError('offline'); }); return b; };
-  it('STORY-108 the first upload is abandoned, and only then is another made', async () => {
-    const b = lost(); const p = await b.prepare(); await p.commit(answers()); b.calls.length = 0;
-    expect(await p.commit(answers({ personId: 'person-2' }))).toMatchObject({ ok: true });
-    expect(b.calls.slice(0, 4)).toEqual(['uploadState', 'abandonUpload', 'uploadState', 'createUpload']);
-    expect(b.ports.api.abandonUpload).toHaveBeenCalledWith('doc-1');
-  });
-  it('STORY-108 it finished while it was being abandoned: it is reported, and nothing is made', async () => {
+describe('STORY-108 L-c an answer was lost and the person leaves', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const lost = () => { const b = build(); for (let i = 0; i < 2; i++) b.ports.api.complete.mockImplementationOnce(async () => { b.calls.push('complete'); throw new TypeError('offline'); }); return b; };
+  it('STORY-108 the unfinished upload is given up when the person leaves, and not before', async () => {
     const b = lost(); const p = await b.prepare(); await p.commit(answers());
-    b.ports.api.uploadState.mockResolvedValueOnce('uploading').mockResolvedValueOnce('ready');
-    b.ports.api.abandonUpload.mockResolvedValueOnce(false);
-    expect(await p.commit(answers({ personId: 'person-2' }))).toMatchObject({ ok: true, documentId: 'doc-1', savedEarlier: { profileId: 'person-1' } });
+    expect(b.ports.api.abandonUpload).not.toHaveBeenCalled();
+    p.leave!(); await tick();
+    expect(b.ports.api.abandonUpload.mock.calls).toEqual([['doc-1']]);
     expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1);
   });
-  it('STORY-108 it cannot be abandoned: nothing second is made, and nobody is told that nothing was added', async () => {
+  it('STORY-108 it had finished after all: the next Save reports it, and leaving then gives nothing up', async () => {
     const b = lost(); const p = await b.prepare(); await p.commit(answers());
-    b.ports.api.abandonUpload.mockResolvedValueOnce(false);
-    expect(await p.commit(answers({ personId: 'person-2' }))).toEqual({ ok: false, code: 'save_unknown' });
+    expect(await p.commit(answers())).toMatchObject({ ok: true, documentId: 'doc-1' });
+    p.leave!(); await tick();
+    expect(b.ports.api.abandonUpload).not.toHaveBeenCalled();
+    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-108 it cannot be given up: leaving is silent, nothing second is made, and nobody is told that nothing was added', async () => {
+    const b = lost(); const p = await b.prepare(); b.ports.api.abandonUpload.mockRejectedValueOnce(new TypeError('offline'));
+    expect(await p.commit(answers())).toEqual({ ok: false, code: 'unconfirmed' });
+    expect(() => p.leave!()).not.toThrow(); await tick();
     expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1);
   });
 });
