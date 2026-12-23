@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { FamilyApi } from '@fhr/core';
 import { ReportPageHost } from './ReportPageHost.tsx';
-import { endReportVisit } from './visit.ts';
+import { endOverlayVisit } from './visit.ts';
 import './reports.css';
 
 /**
@@ -24,13 +24,13 @@ export function SeeOnReport(p: { documentId: string; pageNo: number; valueId: st
       window.removeEventListener('popstate', onPop);
       if (d?.open) d.close();
       if (opener?.isConnected) opener.focus({ preventScroll: true });
-      endReportVisit();
+      endOverlayVisit();
     };
   }, []);
   const back = () => history.back();
   return (
     <dialog ref={ref} className="see-on-report" data-testid="see-on-report" onCancel={(e) => { e.preventDefault(); back(); }}>
-      <ReportPageHost documentId={p.documentId} pageNo={p.pageNo} rowId={p.valueId} api={p.api} token={p.token} online={p.online} look={p.look} onBack={back} />
+      <ReportPageHost documentId={p.documentId} pageNo={p.pageNo} rowId={p.valueId} api={p.api} token={p.token} online={p.online} look={p.look} onBack={back} overlay />
     </dialog>
   );
 }

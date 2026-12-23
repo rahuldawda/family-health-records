@@ -17,10 +17,11 @@ export interface ReportValuesProps {
   onRetry: () => void;
 }
 
-/** DF-3 "Values in this report" (S5-B10, STORY-015 AC3): a table from 768 px in Standard, else one card a value. Nothing is drawn for a report with no values. */
+/** DF-3 "Values in this report" (S5-B10, STORY-015 AC3): a table from 900 px in Standard, else one card a value. Nothing is drawn for a report with no values. */
 export function ReportValues(p: ReportValuesProps) {
   const { t } = useTranslation();
-  const wide = useMinWidth(48) && !p.calm;
+  // from 900 px: below it the table is wider than its box once a button says "Needs a connection" (design review, 23 Dec 2026)
+  const wide = useMinWidth(56.25) && !p.calm;
   const ready = p.status === 'ready' && p.values.length > 0;
   useEffect(() => {
     if (!ready) return;
