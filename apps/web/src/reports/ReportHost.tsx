@@ -4,7 +4,7 @@ import { hasInAppHistory, navigate } from '../router.ts';
 import { clearReturning, markReturning } from './focus.ts';
 import { useReportScreen } from './hooks.ts';
 import { ReportScreen } from './ReportScreen.tsx';
-import { saveReportFile } from './save-report.ts';
+import { beginDownload, endDownload, saveReportFile } from './save-report.ts';
 
 /** Back to the screen that opened the report (the list or Activity, with focus on the row that opened it); with no earlier page in the app, to the list. */
 const goBack = (): void => { markReturning(); if (hasInAppHistory()) history.back(); else navigate('/reports', true); };
@@ -23,14 +23,15 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     wasOnline.current = p.online;
     if (returned && st.status === 'offline') void load(p.documentId);
   }, [p.online, st.status, load, p.documentId]);
-  // Leaving the report (Back, another report, sign-out) stops a file that is still coming.
+  // Leaving the report (Back, another report) stops a file at any moment before it is saved, also while its link is still being made; sign-out does the same through `stopDownloads`.
   const fetching = useRef<AbortController | null>(null);
   useEffect(() => () => { fetching.current?.abort(); }, [p.documentId]);
   const download = () => {
-    void ctl.saveFile(p.online, async (url) => {
-      fetching.current = new AbortController();
-      await saveReportFile(url, fetching.current.signal);
-    });
+    if (ctl.state().open === 'opening') return;
+    const stop = beginDownload();
+    fetching.current = stop;
+    // A sign-out in another tab, or a refused session, is only seen by asking for the token again.
+    void ctl.saveFile(p.online, (url) => saveReportFile(url, stop.signal, async () => (await p.token()) !== null)).finally(() => endDownload(stop));
   };
   const status = st.status !== 'ready' ? st.status : st.open === 'opening' ? 'opening' : st.open === 'started' ? 'openStarted' : st.open === 'failed' ? 'openError' : st.open === 'limit' ? 'openLimit' : 'idle';
   return <ReportScreen report={st.view ? reportScreenData(st.view) : NONE} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} />;
