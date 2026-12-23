@@ -1,4 +1,4 @@
-// STORY-120 AC3, AC5 on the built web app: a name that takes two lines on the person button moves nothing when it arrives. The name is long enough to wrap in any browser's font.
+// STORY-120 AC3, AC5 on the built web app: a name that takes two lines on the person button moves nothing when it arrives. The name takes two lines, not three, in a narrow and in a wide font.
 // Needs local Supabase. Synthetic people only. Waits are on state, never on time.
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
@@ -13,7 +13,7 @@ for (const look of ['standard', 'calm'] as const) {
   test(`STORY-120 AC3 AC5 ${look} Home at 360: a name on two lines arrives and the emergency card stays`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     const w = await seedSummaryWorld(db());
-    await db().exec(`update public.profiles set full_name = 'Venkatanarasimha Subrahmanyam' where account_id = '${w.fam.owner.userId}'`);
+    await db().exec(`update public.profiles set full_name = 'Ananya Krishnamurthy' where account_id = '${w.fam.owner.userId}'`);
     if (look === 'calm') await db().exec(chooseLookSql(w.fam.owner.userId, 'calm'));
     let release = () => {};
     const held = new Promise<void>((r) => { release = r; });
@@ -25,7 +25,7 @@ for (const look of ['standard', 'calm'] as const) {
     const before = await card.boundingBox();
     release();
     const button = T(page, 'whose-button');
-    await expect(button).toContainText('Subrahmanyam');
+    await expect(button).toContainText('Krishnamurthy');
     await expect(T(page, 'home-results-loading')).toHaveCount(0);
     expect((await button.boundingBox())!.height).toBe(room.height);
     expect(await card.boundingBox()).toEqual(before);
