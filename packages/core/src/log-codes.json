@@ -41,7 +41,10 @@
     "db_selfcheck_done",
     "upload_failed",
     "suggest.failed",
-    "disclaimer.ack"
+    "disclaimer.ack",
+    "review_load_failed",
+    "review_save_failed",
+    "review_crop_failed"
   ],
   "errorCodes": [
     "ok",
@@ -83,6 +86,7 @@
     "not_found",
     "try_again_later",
     "save_failed",
+    "cleanup_failed",
     "encrypted",
     "unreadable",
     "too_many_pages",

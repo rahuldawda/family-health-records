@@ -1,0 +1,29 @@
+# Bring an element of a scrolling screen into view, whichever side of the fold it is on (320x640: much of a screen starts below it, and a screen that changes in place keeps its scroll position). Look down and then up,
+# again, until it is there; the last step fails the flow when it never is. Already there: nothing moves. Env: ID.
+appId: dev.fhr.app
+---
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: ${ID}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${ID}
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: ${ID}
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ${ID}
+                direction: UP
+                timeout: 8000
+                optional: true
+- assertVisible:
+    id: ${ID}

@@ -128,6 +128,12 @@ dump_diagnostics() { # $1: flow name
     # Invite-link diagnostics (STORY-091 flake, run 50606328952). Every line goes through redact_link_line first.
     echo "--- link lines the E2E build logged (no token)"
     adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"(link_received|link_source_(event|native|initial)|link_boot_done|invite_preview)"' | redact_link_line | tail -n 20
+    # The app's own log lines are a registered event, an error CODE and counts, nothing else (packages/core/src/logger.ts). They say WHY a screen shows a failure.
+    echo "--- app log codes (event, errorCode and counts), last 30"
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"[a-z0-9_.]+"' | grep -v -E 'eyJ|Bearer' | redact_link_line | tail -n 30
+    # STORY-087: after a failed export no file may be left in the picked folder (the screen says nothing was saved). Size and name only.
+    echo "--- files in the export folders (bytes, name)"
+    adb shell 'find /sdcard/Download/fhr-export-* -type f -exec stat -c "%s %n" {} + 2> /dev/null; true' | tr -d '\r'
     echo "--- how long the app took to start"
     adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'Displayed dev\.fhr\.app' | redact_link_line | tail -n 5
     echo "--- activity starts for the invite link"
@@ -308,10 +314,12 @@ seed_invites() { # exports INVITE_LINK and USED_INVITE_LINK; the script prints n
 seed_s3() { node e2e/support/seed-slice3.ts "$1"; } # prints nothing for the seeds below except seed-handover
 seed_person_choice() { node e2e/support/seed-person-choice.ts "$1"; } # S5-B4: seed-family-people = seed-owner-family plus the managed adult "Xavier Xtra" (prints nothing)
 seed_handover() { # exports HANDOVER_LINK; the seed prints nothing else on stdout
-  local k v
+  local k v out
+  # captured first: a failed seed inside <(...) is silent, and the link of an earlier seed would still be set
+  out="$(node e2e/support/seed-slice3.ts seed-handover)" || { echo "::error title=Seed failed::seed-slice3.ts seed-handover exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
     case "$k" in HANDOVER_LINK) export "$k=$v" ;; esac
-  done < <(node e2e/support/seed-slice3.ts seed-handover)
+  done <<< "${out}"
   [ -n "${HANDOVER_LINK:-}" ]
 }
 
@@ -427,10 +435,12 @@ logcat_proof() {
 # S5-B3 (STORY-051, STORY-080): the emergency card flows, and the two device scripts (e2e/mobile/STORY-051-device-checks.sh, STORY-080-signout-wipe.sh).
 # Seeds: e2e/support/seed-s5b.ts. Each seed prints NAME=value lines (ids and synthetic names the flows need); seed_b exports them, so no name is written here.
 seed_b() {
-  local k v
+  local k v out
+  # captured first: a failed seed inside <(...) is silent, and the flow then runs against a database nobody seeded (run 51338399973)
+  out="$(node e2e/support/seed-s5b.ts "$1")" || { echo "::error title=Seed failed::seed-s5b.ts $1 exited non-zero"; exit 1; }
   while IFS='=' read -r k v; do
     case "$k" in MANAGED_ID | OTHER_ID | OTHER_NAME | PERSON_ID | WHO_A | NAME_A | WHO_B) export "$k=$v" ;; esac
-  done < <(node e2e/support/seed-s5b.ts "$1")
+  done <<< "${out}"
 }
 # S5-B7 (STORY-026, STORY-027): the Trends flows. Seed `seed-trends` (Standard look) for the first two, `seed-trends-calm` (the owner chose Calm) for the Calm flow. Each flow signs in itself.
 s5b7_checks() {
@@ -448,6 +458,78 @@ s5b7_checks() {
   bash scripts/ci/timing.sh mark "S5-B7 flows"
   if [ -n "${failed}" ]; then
     echo "::error title=S5-B7 checks failed::${failed}"
+    return 1
+  fi
+}
+# STORY-089 (update check): the E2E build asks e2e/support/update-mock.ts (port 54992) instead of GitHub. Newer: Standard and Calm, at the default size and at 320x640 dp with
+# 200% font. Same version: nothing shown, and the mock's log proves the app asked, with no query, cookie or authorization (AC7 on the device).
+s089_screen() { # $1: small | default
+  if [ "$1" = small ]; then
+    adb shell wm size 320x640; adb shell wm density 160; adb shell settings put system font_scale 2.0
+  else
+    adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+  fi
+}
+s089_checks() {
+  local failed="" look size seed version mock log
+  node e2e/support/update-mock.ts > "${RUNNER_TEMP:-/tmp}/update-mock.log" 2>&1 &
+  mock=$!
+  curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:54992/__log
+  for look in standard calm; do
+    seed=seed-trends
+    [ "${look}" = calm ] && seed=seed-trends-calm
+    for size in default small; do
+      seed_b "${seed}"
+      curl -fsS -X POST -o /dev/null 'http://127.0.0.1:54992/__control?mode=release&v=99.0.0'
+      s089_screen "${size}"
+      run_flow "STORY-089-update-available" || failed="${failed} newer-${look}-${size}"
+      s089_screen default
+    done
+  done
+  seed_b seed-trends
+  version="$(adb shell dumpsys package "${APP_ID}" | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -n 1)"
+  curl -fsS -X POST -o /dev/null "http://127.0.0.1:54992/__control?mode=release&v=${version}"
+  run_flow "STORY-089-same-version" || failed="${failed} same-version"
+  log="$(curl -fsS http://127.0.0.1:54992/__log)"
+  printf '%s' "${log}" | node -e 'const l = JSON.parse(require("fs").readFileSync(0, "utf8")); const bad = l.filter((r) => r.method !== "GET" || r.url.includes("?") || r.headers.cookie || r.headers.authorization); if (l.length < 1 || bad.length) { console.error(`requests: ${l.length}, not plain: ${bad.length}`); process.exit(1); }' || failed="${failed} request-log"
+  kill "${mock}" 2> /dev/null || true
+  bash scripts/ci/timing.sh mark "STORY-089 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-089 flows failed::${failed}"
+    return 1
+  fi
+}
+# S5-A11 (STORY-014, STORY-013 AC-8): the Values to check flows. Seeds: e2e/support/seed-review.ts (each prints NAME=value lines the flows read; nothing is typed in a flow). The AC-8 flow runs alone and last (its seed
+# routes with the shipped floors), one flow at a time. Skipped with a notice while the screens are absent from the tree.
+# A Maestro flow does not see exported variables: each name a flow uses is passed with -e below (scripts/ci/flow-env.test.mjs fails when one is missing).
+seed_review() {
+  local k v
+  # nothing of the seed before may be passed for this one: with set -u a name this seed did not print stops the script
+  unset DOC_A_ID LDL_ID PENDING_COUNT PENDING_LEFT_AFTER_ONE SIZE_LINE A_CHECKED_LINE PROGRESS_LINE PROGRESS_LINE_AFTER_ONE START_WORDS WAITING_COUNT
+  while IFS='=' read -r k v; do
+    case "$k" in *_ID | PENDING_COUNT | PENDING_A | PENDING_LEFT_AFTER_ONE | SIZE_LINE | *_CHECKED_LINE | PROGRESS_LINE | PROGRESS_LINE_AFTER_ONE | START_WORDS | OWNER_NAME | WAITING_COUNT | ACCEPTED_COUNT) export "$k=$v" ;; esac
+  done < <(node e2e/support/seed-review.ts "$1")
+}
+s5a11_checks() {
+  local failed=""
+  if [ ! -d apps/mobile/src/review ] || [ ! -f e2e/mobile/STORY-014-value-review.yaml ]; then
+    echo "::notice title=S5-A11 flows skipped::apps/mobile/src/review or the STORY-014 flows are not in this tree; nothing to run."
+    return 0
+  fi
+  seed_review seed-review
+  # The longest flow (about 115 steps). At 320x640 a step that has to scroll takes about 7 s more, and with 240 s it was killed on its way, at about 85% of its steps with none failed (job 158658090541).
+  FLOW_TIMEOUT=480 run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
+    -e "SIZE_LINE=${SIZE_LINE}" -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "PROGRESS_LINE=${PROGRESS_LINE}" -e "PROGRESS_LINE_AFTER_ONE=${PROGRESS_LINE_AFTER_ONE}" \
+    -e "START_WORDS=${START_WORDS}" || failed="${failed} STORY-014"
+  seed_review seed-review-ai
+  run_flow "STORY-014-ai-and-rest" || failed="${failed} STORY-014-ai"
+  seed_review seed-review-calm
+  run_flow "STORY-014-value-review-calm" -e "PENDING_COUNT=${PENDING_COUNT}" -e "SIZE_LINE=${SIZE_LINE}" || failed="${failed} STORY-014-calm"
+  seed_review seed-routing
+  run_flow "STORY-013-routing" -e "LDL_ID=${LDL_ID}" -e "WAITING_COUNT=${WAITING_COUNT}" || failed="${failed} STORY-013"
+  bash scripts/ci/timing.sh mark "S5-A11 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=S5-A11 checks failed::${failed}"
     return 1
   fi
 }
@@ -755,8 +837,18 @@ group_error_boundary() {
   # S5-B5 DS-16 (skipped with a notice until the app has a share handler)
   ds16_share_while_step_due || exit 1
 }
+group_account_rights() { # STORY-087 download my data, then STORY-088 delete my account: 088 removes the account, so it runs last
+  local -x FLOW_TIMEOUT=240
+  seed_s3 seed-account-rights
+  bash scripts/ci/check-saved-export.sh clean
+  run_flow "STORY-087-export"
+  bash scripts/ci/check-saved-export.sh
+  run_flow "STORY-088-delete-account"
+}
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
+group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
+group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_reports() {
   local -x FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).

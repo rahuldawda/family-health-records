@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-nativ
 import { useTranslation } from 'react-i18next';
 import { MAX_SERIES, addOptions, type Chart, type Series } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
+import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
 
 /** TR-4: the "Add a test" sheet. Only tests with results for this person; another unit is listed with its reason and refused with the way out (A-Q13). One outer live region holds the messages. */
@@ -21,8 +22,9 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
   const refusedName = refused ? options.find((o) => o.code === refused)?.name ?? '' : '';
   return (
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View testID="trend-add-sheet" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '90%' }}>
+          <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" testID="trend-add-title" style={{ ...body, flex: 1, fontWeight: '700' }}>{t('trends.add.title')}</Text>
             <Pressable testID="trend-add-close" accessibilityRole="button" accessibilityLabel={t('trends.add.close')} onPress={p.onClose} style={{ minHeight: size.target, minWidth: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
@@ -36,7 +38,7 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
             {refused ? <Text testID="trend-unit-refused" style={body}>{t('trends.add.refused', { test: refusedName })}</Text> : null}
           </View>
           {refused ? <Button kind="outlined" label={t('trends.add.openOwn')} testID="trend-open-own" onPress={() => p.onOpenOwn(refused)} /> : null}
-          <ScrollView style={{ maxHeight: 320 }}>
+          <ScrollView style={{ maxHeight: 320 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {options.length === 0 ? <Text testID="trend-add-empty" style={body}>{t('trends.add.empty')}</Text> : options.map((o) => {
               const disabled = o.reason === 'different_unit';
               const picked = o.onChart || chosen === o.code;
@@ -54,8 +56,9 @@ export function AddTest(p: { chart: Chart; series: Series[]; online: boolean; on
             })}
           </ScrollView>
           <Button kind="primary" label={p.online ? t('trends.add.confirm') : t('trends.offline')} disabled={!p.online || !chosen || full} testID="trend-add-confirm" onPress={() => { if (chosen) p.onAdd(chosen); }} />
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardSafe>
     </Modal>
   );
 }

@@ -1,0 +1,70 @@
+# STORY-089 AC3, AC8 on Android against e2e/support/update-mock.ts, which offers 99.0.0: the banner on Home, "Download" leaves the app, "Not now" holds after a restart.
+# Run by scripts/ci/run-maestro.sh (s089_checks) in Standard and Calm, at the default size and at 320x640 with 200% font. UNRUN when written; CI is the test.
+# Which address "Download" opens is asserted in packages/core/test/STORY-089.update-check.test.ts: Maestro cannot read another app's address reliably.
+appId: dev.fhr.app
+name: STORY-089 update available
+tags:
+  - slice10
+  - pr
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "signin-google"
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=owner"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: "home-title|calm-tab-home"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "update-banner"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: update-banner-text
+    direction: UP
+    timeout: 20000
+- assertVisible:
+    id: update-banner-text
+    text: "Update available: version 99.0.0"
+- scrollUntilVisible:
+    element:
+      id: update-download
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: update-download
+# the browser is in front now
+- extendedWaitUntil:
+    notVisible:
+      id: update-banner
+    timeout: 20000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "update-banner"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: update-dismiss
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: update-dismiss
+- assertNotVisible:
+    id: update-banner
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "home-title|calm-tab-home"
+    timeout: 30000
+- assertNotVisible:
+    id: update-banner

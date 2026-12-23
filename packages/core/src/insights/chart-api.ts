@@ -1,6 +1,7 @@
 // S5-B6 (STORY-013 AC-6): the one read of chart values. `public.chart_values(p_profile uuid, p_markers text[] default null)` is a SECURITY INVOKER function, so the
 // caller's own rights and the hidden-profile rule apply on the server. It is called with POST only: marker codes and the profile id travel in the body, never in a URL
 // (security note S5-B6, 2.2). Same style as family-api.ts: plain fetch, our own origin, no cookie, no referrer. Nothing is cached or logged here: rows live in memory (ADR-006).
+import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import { chartValuesRequest } from './chart-request.ts';
 import type { ChartRow } from './series.ts';
@@ -37,7 +38,7 @@ export function createChartApi(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const doFetch = apiFetch(o);
   return {
     /** `markers` null or omitted: every marker of the profile. A profile whose records are not live, or one the caller may not view, gives no rows and no error. */
     async chartValues(accessToken: string, profileId: string, markers?: readonly string[] | null): Promise<ChartReadResult> {
