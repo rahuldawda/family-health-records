@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { AGE_HEADER, PLAINTEXT_CANARY, makeSandbox, runBash } from './helpers/fakes.ts';
+import { PLAINTEXT_CANARY, makeSandbox, runBash } from './helpers/fakes.ts';
 import { MIN_DUMP_BYTES, checkStoredDump } from '../check-stored-dump.ts';
 import { readRepoFile } from './helpers/workflow.ts';
 
