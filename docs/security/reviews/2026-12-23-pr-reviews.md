@@ -33,8 +33,8 @@ The repository is public, so open findings are described only as far as the fix 
 | Auth outage answers 503 | `75a0fbbb` | Approved |
 | Request time limits | `f5b663bf`, then `6fb95c62` | Approved. The three Low points of the first look are fixed |
 | Token refresh limit, sign-out capped at 10 s on the web | `a33df297`, then `ec9c6340` | Approved, no open point. The merge with #113 loses nothing |
-| Writes whose answer is lost | `bef914a2`, `47c6dd9a`, `6890ef5a`, then `a5d2a74a` | Approved. LA1 is closed, Low points below. The last head also holds main and the web "Download file" work; what was sent can no longer be changed on the check screen while its answer is unknown |
-| STORY-087 export on Android | `36740dde`, `a16483b0`, `f689e732`, then `7344bc06` | Approved. The export code itself did not change since `f689e732`. One Low point below |
+| Writes whose answer is lost | `bef914a2`, `47c6dd9a`, `6890ef5a`, `a5d2a74a`, then `111b0f93` | Approved. LA1 is closed, Low points below. The last head also holds main and the web "Download file" work; what was sent can no longer be changed on the check screen while its answer is unknown |
+| STORY-087 export on Android | `36740dde`, `a16483b0`, `f689e732`, `7344bc06`, then `dafd624c` | Approved. The export code itself did not change since `f689e732`. One Low point below |
 | STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
 | CI: release build settings | `3160144d` | Approved |
 | CI: nightly flake ledger | `094c4a40` | Approved |
@@ -49,6 +49,8 @@ The repository is public, so open findings are described only as far as the fix 
 | CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
 | First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
 | STORY-089 update check, Android | `26bd1f8b`, then `1fdef130` | Approved. U1 before the first release. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
+| CI batch (#153, nightly CI, fewer queued jobs, backup, Android flows, local upload limit) | `bd19a5d7` | Approved. The one conflict in `ci.yml` keeps every test of both sides. `ci.yml` and `android-flows.yml` use no secret; every job names its own minimal permissions |
+| STORY-101 dates that arrive late | `62b581e4` | Approved, better than main, but it closes only the first of two answers: P2 below |
 
 ## To do
 
@@ -78,6 +80,16 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### Before a release to the family
+- **P1, High (web, emergency card; on main since STORY-051, found with STORY-101).** The edit form keeps its typing when the person changes: edit the card of A, press the browser's Back, open B. The form opens for B with what was typed
+  for A, names nobody, and Save writes it to B's card (seen in Chromium with the real component and a made-up server). Give `EmergencyFlow` a `key` with the person's id in both places of `apps/web/src/App.tsx` (lines 395 and 399),
+  use the edit state only for the person it was started for, and show the person's name on the form in both apps. Test: edit A, Back, open B: no form, no write.
+- **P2, Medium (Android, STORY-101 withdraw consent).** Cancel works while the withdrawal is being saved. When that answer comes late, the screen of the next person says "done", with the first person's dates, although nothing was withdrawn
+  for that person (`apps/mobile/src/FamilyFlow.tsx`, `onConfirm`). On the web only the closed dialog opens again. Use the answer only when the same person's dialog is still open and saving, always read the family again, and draw the
+  screen only when `wd.of` is the person on screen.
+- **P3, Medium (Android, emergency card).** Cancel works while a card is being saved. The late answer then leaves the card of B, throws away what was typed for B, and opens the card of A; a late failure is shown on B's form
+  (`apps/mobile/src/emergency/EmergencyFlow.tsx`, `save`). Use the answer only when the form of that person is still open.
+- **P4, Medium (Android, family screens).** The same pattern in `FamilyFlow.tsx`: undo of a withdrawal and adding a person (a late answer changes the screen or shows "nothing was saved" for someone else), and a new invite, whose link can
+  appear while another invite is being filled in, on a screen that names neither person nor role.
 - **W1, Medium (web "Download file"), fixed in `c601c9f0`.** Leaving the page or signing out must also stop a download that is still waiting for its link: make the `AbortController` before asking for the link and check it before the fetch
   (`apps/web/src/reports/ReportHost.tsx`), with a test for each case.
 - **M1, Medium (#113), fixed in `dd70428b`.** "Open file" on the web saves the report on the computer, because the link sends it as a download (which is right). The page must say so, and say to delete the file on a shared computer;
@@ -95,6 +107,8 @@ The repository is public, so open findings are described only as far as the fix 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
+- Late answers that change only a dialog or a notice, never a write: child approval (its actions in `approval-state.ts` carry no id), removing a member, leave requests and handing over the family (`FamilyFlow.tsx`, both apps). The report screen
+  and Trends are safe: both number their requests and drop an answer for another report or person.
 - #149: give the test build its own package id (`63ccaca1`).
 - S5-A12: a missing `autoAcceptOn` in `thresholds.json` must mean off (`packages/core/src/extraction/route.ts`).
 - Android: `withToken` in `FamilyFlow.tsx`, the emergency card save and the deletion request still send a request without a token. The server refuses it, and nobody is signed out or wiped. Better: treat no token as "no connection" there too.
