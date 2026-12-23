@@ -39,7 +39,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string | null
   if (p.tab === 'trends') {
     return (
       <CalmShell tab={p.tab} online={p.online} loadedPeople={pc?.status === 'ready'} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="button" /> : undefined}>
-        <TrendsPage look="calm" choice={p.choice} token={getToken} online={p.online} addReport={p.addReport} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} />
+        <TrendsPage look="calm" reportApi={p.api} choice={p.choice} token={getToken} online={p.online} addReport={p.addReport} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online} part="notices" /> : undefined} />
       </CalmShell>
     );
   }

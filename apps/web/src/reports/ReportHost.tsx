@@ -1,5 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { reportScreenData, type FamilyApi } from '@fhr/core';
+import { reportScreenData, type FamilyApi, type ListedValue, type ReportScreenData } from '@fhr/core';
+import { formatDate } from '@fhr/i18n';
+import { ReportValuesHost } from './ReportValuesHost.tsx';
+import { rememberValueFocus } from './visit.ts';
 import { hasInAppHistory, navigate } from '../router.ts';
 import { clearReturning, markReturning } from './focus.ts';
 import { useReportScreen } from './hooks.ts';
@@ -8,7 +11,7 @@ import { beginDownload, endDownload, saveReportFile } from './save-report.ts';
 
 /** Back to the screen that opened the report (the list or Activity, with focus on the row that opened it); with no earlier page in the app, to the list. */
 const goBack = (): void => { markReturning(); if (hasInAppHistory()) history.back(); else navigate('/reports', true); };
-const NONE = { id: '', type: 'other', documentDate: null, lab: null, doctor: null, personName: '', adder: { kind: 'former' as const }, addedOn: '', pages: null, removedPages: 0, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };
+const NONE: ReportScreenData = { id: '', type: 'other', documentDate: null, lab: null, doctor: null, personName: '', adder: { kind: 'former' as const }, addedOn: '', pages: null, removedPages: 0, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };
 
 /** Connects the report screen to core: loads the report, and saves the file (web). The signed link is never put in the page, the history or storage. */
 export function ReportHost(p: { documentId: string; api: FamilyApi; token: () => Promise<string | null>; online: boolean; look: 'standard' | 'calm' }) {
@@ -23,6 +26,14 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     wasOnline.current = p.online;
     if (returned && st.status === 'offline') void load(p.documentId);
   }, [p.online, st.status, load, p.documentId]);
+  const see = (v: ListedValue) => {
+    rememberValueFocus(`report-value-see-${v.id}`);
+    navigate(`/reports/${p.documentId}/page/${v.pageNo ?? 1}?row=${v.id}`);
+  };
+  const openPage = (n: number) => {
+    rememberValueFocus(`report-page-link-${n}`);
+    navigate(`/reports/${p.documentId}/page/${n}`);
+  };
   // Leaving the report (Back, another report) stops a file at any moment before it is saved, also while its link is still being made; sign-out does the same through `stopDownloads`.
   const fetching = useRef<AbortController | null>(null);
   useEffect(() => () => { fetching.current?.abort(); }, [p.documentId]);
@@ -34,5 +45,11 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     void ctl.saveFile(p.online, (url) => saveReportFile(url, stop.signal, async () => (await p.token()) !== null)).finally(() => endDownload(stop));
   };
   const status = st.status !== 'ready' ? st.status : st.open === 'opening' ? 'opening' : st.open === 'started' ? 'openStarted' : st.open === 'failed' || (st.open === 'offline' && p.online) ? 'openError' : st.open === 'limit' ? 'openLimit' : 'idle';
-  return <ReportScreen report={st.view ? reportScreenData(st.view) : NONE} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} />;
+  const report = st.view ? reportScreenData(st.view) : NONE;
+  return (
+    <ReportScreen
+      report={report} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} onPage={openPage}
+      values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} online={p.online} calm={p.look === 'calm'} onSee={see} />}
+    />
+  );
 }
