@@ -133,7 +133,7 @@ jobs:
       - name: Install turbo (root project only)
         run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile --filter family-health-records
       - name: Self-test of the decision script
-        run: node --test scripts/ci/changes.test.mjs scripts/ci/reserved-ports.test.mjs
+        run: node --test scripts/ci/changes.test.mjs scripts/ci/reserved-ports.test.mjs scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/android-engines-ci.test.mjs
       - name: Decide which jobs run
         id: decide
         env:
@@ -892,6 +892,14 @@ jobs:
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
           } >> "${GITHUB_ENV}"
       - if: needs.changes.outputs.android != 'false'
+        name: PDFium lock (patch list, build arguments)
+        run: node scripts/ci/check-pdfium-lock.mjs
+      - if: needs.changes.outputs.android != 'false'
+        name: PDFium archives (attestation and checksums)
+        run: |
+          mkdir -p pdfium-dl && for a in arm64 arm x64 x86; do curl -fsSL -o pdfium-dl/pdfium-android-$a.tgz "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8218/pdfium-android-$a.tgz"; done
+          node scripts/ci/verify-pdfium.mjs --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json --dir pdfium-dl
+      - if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
       - name: Expo prebuild (Android)
         timeout-minutes: 8
@@ -925,6 +933,9 @@ jobs:
             exit 1
           fi
           echo "APK_PATH=${GITHUB_WORKSPACE}/${apks[0]}" >> "${GITHUB_ENV}"
+      - if: needs.changes.outputs.android != 'false'
+        name: APK hash gate for libpdfium.so
+        run: node scripts/ci/check-apk-pdfium.mjs --apk "$APK" --lock apps/mobile/modules/fhr-pdf/pdfium.lock.json
       - if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/timing.sh mark "gradle build"
       - name: 16 KB page-size alignment (ADR-002 item 4)
@@ -1052,6 +1063,19 @@ jobs:
         run: bash scripts/ci/timing.sh mark "emulator shutdown (pseudo-locale boot)"
       # Maestro output and the design screenshots show the synthetic home screen only (no data, ever:
       # the app has none in CI). Uploaded on every run so design review has evidence; kept 7 days.
+      - if: needs.changes.outputs.android != 'false'
+        name: Engine self-test on the emulator
+        run: |
+          node scripts/ci/engine-decisions.mjs > engines-expected.json
+          bash scripts/ci/run-engines-selftest.sh
+      - if: always() && needs.changes.outputs.android != 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: engines-report
+          path: engines-report.json
+      - if: needs.changes.outputs.android != 'false'
+        name: Engine report gates (smoke, H1 to H5)
+        run: node scripts/ci/check-engines-report.mjs --report engines-report.json --expected engines-expected.json --thresholds apps/mobile/modules/fhr-pdf/hermes-thresholds.json
       - name: Serve log on failure (counts, first terminations, last 80 lines)
         if: failure() && needs.changes.outputs.android != 'false'
         run: bash scripts/ci/functions-log-report.sh
