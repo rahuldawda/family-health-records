@@ -5,7 +5,11 @@ import type { PersonChoiceController } from '@fhr/core';
 import { size, space as gap } from '@fhr/ui';
 
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useState: (v: unknown) => [v, () => {}], useRef: (v: unknown) => ({ current: v }), useSyncExternalStore: (_s: unknown, get: () => unknown) => get() }));
-vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reactNativeStub);
+const win = vi.hoisted(() => ({ width: 360, fontScale: 1 }));
+vi.mock('react-native', async () => {
+  const { reactNativeStub } = await import('./helpers/rn-stub.tsx');
+  return new Proxy(reactNativeStub, { get: (t, k: string) => (k === 'useWindowDimensions' ? () => win : t[k]) });
+});
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 const { PersonBar } = await import('../src/person/PersonBar.tsx');
 
@@ -36,6 +40,15 @@ describe('STORY-058 the person button\'s room (Android)', () => {
       }
       expect(bar(choice(status), 'notices', calm)).toBeNull();
     }
+  });
+  it('STORY-058 the room is two lines where the label runs to two: the Calm bar on a phone, and any phone at large text', () => {
+    const lines = (calm: boolean) => String((room(bar(choice('loading'), undefined, calm))!.props.children as El).props.children).split('\n').length;
+    expect([lines(false), lines(true)]).toEqual([1, 2]);
+    win.fontScale = 2;
+    expect([lines(false), lines(true)]).toEqual([2, 2]);
+    Object.assign(win, { width: 800, fontScale: 1 });
+    expect([lines(false), lines(true)]).toEqual([1, 1]);
+    Object.assign(win, { width: 360, fontScale: 1 });
   });
   it('STORY-058 the room has the same margin under it as the loaded bar', () => {
     for (const c of [choice('loading'), choice('ready', two)]) expect((bar(c)!.props.style as { marginBottom: number }).marginBottom).toBe(gap[3]);

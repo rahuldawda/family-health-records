@@ -7,8 +7,9 @@ import { usePersonChoice } from './usePersonChoice.ts';
 export type PersonTab = 'home' | 'reports' | 'trends';
 
 /**
- * The person button of Home, Reports and Trends (S5-B4) with its sheet, "not saved" line and "person gone" message. Nothing is drawn until the people and the stored choice
- * have loaded and at least two people can be chosen (no placeholder, no flash of the wrong name). Reports offers "Everyone" when `everyone` is set (S5-B9 mounts it).
+ * The person button of Home, Reports and Trends (S5-B4) with its sheet, "not saved" line and "person gone" message. The button is drawn only once the people and the stored
+ * choice have loaded and at least two people can be chosen (no flash of the wrong name). Until then, and when there is only one person, its room stays empty, so nothing under
+ * it moves while someone is pressing it. Reports offers "Everyone" when `everyone` is set (S5-B9 mounts it).
  */
 export function PersonBar({ choice, tab, online = true, everyone = false, part = 'both' }: { choice: PersonChoiceController; tab: PersonTab; online?: boolean; everyone?: boolean; /** Calm keeps only the button in the fixed top bar; the "not saved" line and the "gone" message go at the top of the content. */ part?: 'button' | 'notices' | 'both' }) {
   const st = usePersonChoice(choice);
@@ -21,11 +22,10 @@ export function PersonBar({ choice, tab, online = true, everyone = false, part =
       {ready && st.goneNotice ? <WhoseGone onDismiss={() => choice.dismissGone()} live={tab !== 'trends'} /> : null}
     </div>
   );
-  if (!ready) return part === 'button' ? null : notices;
-  const r = choice.resolve(tab);
-  const name = st.people.find((x) => x.id === r.personId);
   if (part === 'notices') return notices;
-  const hasButton = showPersonButton(st.people) && (name || r.everyone);
+  const r = ready ? choice.resolve(tab) : null;
+  const name = r ? st.people.find((x) => x.id === r.personId) : undefined;
+  const hasButton = r !== null && showPersonButton(st.people) && (name || r.everyone);
   const showEveryone = everyone && tab === 'reports' && choosablePeople(st.people).length >= 2;
   const button = hasButton ? (
     <>
@@ -39,7 +39,7 @@ export function PersonBar({ choice, tab, online = true, everyone = false, part =
         />
       ) : null}
     </>
-  ) : null;
+  ) : <span className="btn btn-outlined whose-button whose-space" data-testid="whose-space" aria-hidden="true" />;
   return part === 'button' ? button : <div className="whose-bar">{button}{notices}</div>;
 }
 

@@ -378,6 +378,13 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .home-bar { box-sizing: border-box; max-width: var(--max-line-length); margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
 .whose-button { width: auto; max-width: 100%; min-height: var(--size-target); }
 html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
+/* The button's room while there is no button (STORY-058): one line of the button, at any text size, with nothing to see or read. */
+.whose-space { visibility: hidden; cursor: default; }
+.whose-space::before { content: '\00a0' / ''; }
+/* The room must take the same place as the button will. On a narrow bar (a small phone, or large text) the label runs to two lines, and in Calm the button has a row to itself. */
+.home-bar, .calm-bar { container-type: inline-size; }
+@container (max-width: 25rem) { .calm-person { flex-basis: 100%; } }
+@container (max-width: 12.5rem) { .whose-space::before { content: '\00a0\A\00a0' / ''; white-space: pre; } }
 .whose-gone { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .whose-gone-dismiss { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
@@ -406,7 +413,8 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
   .whose-sheet { width: 22rem; max-width: calc(100% - 2 * var(--space-4)); position: fixed; inset: 72px auto auto var(--space-4); border-radius: var(--radius-lg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
   .calm .whose-sheet { inset-inline-start: calc(14rem + var(--space-4)); }
 }
-.whose-notices:empty { display: none; }
+/* Empty: out of the flow (no gap under the button) but still in the page, so a message put into it is announced. */
+.whose-notices:empty { position: absolute; margin: 0; }
 .whose-notices { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
 
 /* S5-A8 design round: the radio mark of a chosen row, the type pictures, the "Suggested" word of the date, and the Calm date dialog at large text */
