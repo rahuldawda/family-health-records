@@ -24,7 +24,8 @@ tags:
     id: upload-lab
 - eraseText: 100
 - inputText: ${EDITED_LAB}
-- hideKeyboard
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
 - assertVisible:
     id: upload-lab
     text: ${EDITED_LAB}
@@ -36,7 +37,8 @@ tags:
     id: upload-doctor
 - eraseText: 100
 - inputText: ${EDITED_DOCTOR}
-- hideKeyboard
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
 - assertVisible:
     id: upload-doctor
     text: ${EDITED_DOCTOR}

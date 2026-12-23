@@ -58,7 +58,8 @@ tags:
     id: upload-lab
 - eraseText: 100
 - inputText: ${EDITED_LAB}
-- hideKeyboard
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
 - assertNotVisible:
     id: upload-lab-suggested
 - assertVisible:
@@ -67,7 +68,8 @@ tags:
     id: upload-doctor
 - eraseText: 100
 - inputText: ${EDITED_DOCTOR}
-- hideKeyboard
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
 - assertNotVisible:
     id: upload-doctor-suggested
 - scrollUntilVisible:
@@ -79,7 +81,8 @@ tags:
     id: upload-date
 - eraseText: 20
 - inputText: ${EDITED_DATE}
-- hideKeyboard
+# Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
+- pressKey: Enter
 - assertNotVisible:
     id: upload-date-suggested
 - assertVisible:
