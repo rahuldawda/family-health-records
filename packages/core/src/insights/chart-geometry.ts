@@ -16,6 +16,16 @@ export const CHART_SIZES: Record<ChartScale, { marker: number; hit: number; text
 };
 export const SAME_DAY_OFFSET = 8;
 export const MIN_YEAR_SLOT = 56;
+/**
+ * The year slot of a chart in a view `viewWidth` wide (the scrolling region, `pad` at each side), with labels `textPx` high. Never under 56 or under the width of a year label. When the years fit, they share the
+ * view; when the chart scrolls, a whole number of years fills it, so that at the latest results the left edge falls between two years and no year label is cut.
+ */
+export function fitYearSlot(viewWidth: number, years: number, pad: number, textPx: number): number {
+  const min = Math.max(MIN_YEAR_SLOT, Math.ceil(textPx * 2.4) + 8); // four digits of about 0.6 of the text height, and 8 between labels
+  if (years <= 0) return min;
+  if (years * min + 2 * pad <= viewWidth) return Math.floor((viewWidth - 2 * pad) / years);
+  return Math.max(min, (viewWidth - pad) / Math.max(1, Math.floor((viewWidth - pad) / min)));
+}
 /** The width the fixed value axis takes at the left: room for the longest tick label. */
 const AXIS_CHARS = 6;
 
@@ -26,6 +36,8 @@ export interface LayoutOptions {
   /** Width of one calendar year, at least MIN_YEAR_SLOT (a smaller value is raised). */
   pxPerYear: number;
   scale: ChartScale;
+  /** The person's text size as a factor (1 is the default size; 2 is 200%): chart text, and the room for it, grow with it. */
+  textScale?: number;
   /** The one person the chart is for. A point that carries another `profile_id` is dropped and counted (optional: `rowsOfPerson` filters rows before they become series). */
   personId?: string;
   /** The series whose band is drawn (default: the first). */
@@ -112,6 +124,7 @@ export function bandSteps(series: Series | undefined): BandStep[] {
  */
 export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Layout {
   const size = CHART_SIZES[o.scale];
+  const textPx = size.text * (o.textScale ?? 1);
   let dropped = 0;
   const series: Series[] = input.map((s) => {
     const kept = s.points.filter((p) => {
@@ -124,9 +137,9 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   const all = series.flatMap((s) => s.points);
   const days = all.map((p) => dayOf(p.date)).filter(Number.isFinite);
   const pxPerYear = Math.max(MIN_YEAR_SLOT, o.pxPerYear);
-  const axisWidth = Math.ceil(AXIS_CHARS * size.text * 0.6) + 8;
+  const axisWidth = Math.ceil(AXIS_CHARS * textPx * 0.6) + 8;
   const top = Math.ceil(size.hit / 2);
-  const bottom = o.height - (size.text + 16);
+  const bottom = o.height - (textPx + 16);
   const empty = days.length === 0;
   const y0 = empty ? 0 : new Date(Math.min(...days)).getUTCFullYear();
   const y1 = empty ? -1 : new Date(Math.max(...days)).getUTCFullYear();
@@ -216,7 +229,7 @@ export function layoutChart(input: ReadonlyArray<Series>, o: LayoutOptions): Lay
   endLabels.sort((a, b) => a.y - b.y);
   for (let i = 1; i < endLabels.length; i++) {
     const prev = endLabels[i - 1]!; const cur = endLabels[i]!;
-    if (cur.y - prev.y < size.text + 4) cur.y = prev.y + size.text + 4;
+    if (cur.y - prev.y < textPx + 4) cur.y = prev.y + textPx + 4;
   }
 
   return {

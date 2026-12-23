@@ -34,7 +34,7 @@ export { createSummaryController } from './summary-state.ts';
 export type { SummaryController, SummaryState, SummaryView } from './summary-state.ts';
 export { waitingActors } from './summary-waiting.ts';
 export type { WaitingRows } from './summary-waiting.ts';
-export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, kindOf, latestScrollOffset, layoutChart, niceTicks, rowsOfPerson, scrolls, yearSlot } from './chart-geometry.ts';
+export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, fitYearSlot, kindOf, latestScrollOffset, layoutChart, niceTicks, rowsOfPerson, scrolls, yearSlot } from './chart-geometry.ts';
 export type { BandRect, BandStep, ChartScale, EndLabel, Layout, LayoutOptions, MarkerKind, PlacedPoint, PlacedSegment } from './chart-geometry.ts';
 export { ENGLISH_WORDS, approxBound, printedFigures, bandLabel, convertedBandLabel, convertedClause, dayMonthYear, limitMessage, personLine, pointLabel, pointSentence, rangeText, rowTexts, safeKey, statusWord, summaryLine, unitWords } from './point-text.ts';
 export type { PointWords, SentenceOptions, SentencePoint } from './point-text.ts';

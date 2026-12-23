@@ -1,0 +1,2 @@
+# S5-B7 design follow-up acceptance (STORY-073 word split)
+e2e/web/STORY-073-word-split.spec.ts
