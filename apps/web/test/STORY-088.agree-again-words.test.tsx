@@ -1,4 +1,5 @@
 // STORY-088, LOST-ANSWERS section 7: agreeing again (after "Keep my account") is done signed in, so the four sign-in sentences are replaced. On the way in with an invite they stay.
+// STORY-110: the signed-in person now agrees on three screens (the object `again`), so the ids and the last step are those of the STORY-110 design.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { all } from './helpers/flow-runner.ts';
 
