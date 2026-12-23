@@ -12,8 +12,8 @@ android_part_groups() { # $1: part name, or all
     records) echo "emergency trends reports" ;;
     upload) echo "a7_upload" ;;
     suggestions) echo "a8_suggestions" ;;
-    duplicates) echo "a9_duplicates nightly_slice3" ;;
-    device) echo "a7_instrumented boot_pseudo boot_engines" ;;
+    duplicates) echo "a9_duplicates nightly_slice3 family_exits" ;;
+    device) echo "calm_first_run disclaimer a7_instrumented boot_pseudo boot_engines" ;;
     all) local p; for p in ${ANDROID_PARTS}; do android_part_groups "${p}"; done | tr '\n' ' '; echo ;;
     *) echo "::error::unknown Android part '$1' (known: ${ANDROID_PARTS})" >&2; return 2 ;;
   esac

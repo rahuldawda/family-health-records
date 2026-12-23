@@ -1,15 +1,17 @@
-// Monthly check that the newest stored dump exists, is fresh (48 h) and starts with the age header.
-// Reads the first bytes only; never decrypts (no key that can decrypt stored dumps exists in CI, OD-001).
-// STORY-098 AC7. Prints PASS or FAIL and nothing else. Only node: built-ins.
-import { listCurrent, readHead as s3ReadHead, type S3Config } from './s3.ts';
+// Monthly check that the newest stored dump exists, is fresh (48 h) and is not implausibly small.
+// Uses only what a listing gives (name, date, size): the key this job holds can list and cannot read a file, because it
+// also covers the documents bucket. That only an age stream is uploaded is checked in backup.sh, before the upload; the
+// stored bytes are proven by the owner's quarterly restore. STORY-098 AC7. Prints PASS or FAIL. Only node: built-ins.
+import { listCurrent, type S3Config } from './s3.ts';
 
-const AGE_HEADER = 'age-encryption.org/v1';
 const DUMP_KEY = /^db-\d{4}-\d{2}-\d{2}\.dump\.age$/;
 const MAX_AGE_MS = 48 * 3_600_000;
+// A floor against an empty or cut-off object. A dump of the migrated schema alone, encrypted, is many times this
+// (docs/CI.md, "Stored dump check"); an age header with nothing behind it is a few hundred bytes.
+export const MIN_DUMP_BYTES = 20_000;
 
 export interface StoredDumpDeps {
-  listObjects(): Promise<{ key: string; lastModified: string }[]>;
-  readHead(key: string, bytes: number): Promise<Uint8Array>;
+  listObjects(): Promise<{ key: string; lastModified: string; size: number }[]>;
 }
 
 export async function checkStoredDump(d: StoredDumpDeps, now: Date): Promise<'PASS' | 'FAIL'> {
@@ -19,8 +21,7 @@ export async function checkStoredDump(d: StoredDumpDeps, now: Date): Promise<'PA
     const newest = dumps.reduce((a, b) => (new Date(b.lastModified).getTime() > new Date(a.lastModified).getTime() ? b : a));
     const age = now.getTime() - new Date(newest.lastModified).getTime();
     if (!(age <= MAX_AGE_MS)) return 'FAIL';
-    const head = await d.readHead(newest.key, AGE_HEADER.length);
-    return new TextDecoder().decode(head).startsWith(AGE_HEADER) ? 'PASS' : 'FAIL';
+    return newest.size >= MIN_DUMP_BYTES ? 'PASS' : 'FAIL';
   } catch {
     return 'FAIL';
   }
@@ -35,7 +36,7 @@ async function main(): Promise<number> {
   if (endpoint && accessKeyId && secretAccessKey) {
     const cfg: S3Config = { endpoint, bucket, accessKeyId, secretAccessKey, ...(process.env.B2_REGION ? { region: process.env.B2_REGION } : {}) };
     result = await checkStoredDump(
-      { listObjects: async () => listCurrent(cfg), readHead: async (k, n) => s3ReadHead(cfg, k, n) },
+      { listObjects: async () => listCurrent(cfg) },
       new Date(),
     );
   }

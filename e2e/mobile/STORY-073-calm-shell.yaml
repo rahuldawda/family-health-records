@@ -12,6 +12,11 @@ tags:
 - launchApp:
     clearState: true
 - openLink: "fhr-e2e://identity?name=sister"
+- scrollUntilVisible:
+    element:
+      id: signin-google
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: signin-google
 - extendedWaitUntil:
@@ -21,19 +26,66 @@ tags:
 - assertVisible: "Home"
 - assertVisible: "Reports"
 - assertVisible: "Trends"
+- scrollUntilVisible:
+    element:
+      text: "No results yet"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "No results yet"
 - assertVisible:
     id: settings-open
     text: "Settings"
 - assertNotVisible: "More"
 - assertNotVisible: "Show Doctor"
-- assertNotVisible: "Emergency card"
+# AC5: Calm Home has the "Emergency card" entry
+- scrollUntilVisible:
+    element:
+      id: home-emergency
+    direction: UP
+    timeout: 20000
+- assertVisible:
+    id: home-emergency
+    text: "Emergency card"
+- scrollUntilVisible:
+    element:
+      id: calm-tab-reports
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: calm-tab-reports
+- scrollUntilVisible:
+    element:
+      text: "No reports yet"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "No reports yet"
+- assertNotVisible:
+    id: home-emergency
+- scrollUntilVisible:
+    element:
+      id: calm-tab-trends
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: calm-tab-trends
-- assertVisible: "No results yet"
+- scrollUntilVisible:
+    element:
+      id: trends-empty
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: trends-empty
+    text: "No reports yet"
+- scrollUntilVisible:
+    element:
+      id: calm-tab-home
+    direction: UP
+    timeout: 20000
 - tapOn:
     id: calm-tab-home
+- scrollUntilVisible:
+    element:
+      text: "No results yet"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "No results yet"

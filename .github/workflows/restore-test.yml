@@ -1,8 +1,8 @@
 # Monthly restore test (STORY-098 AC5-7, OD-001, ADR-encryption-readiness B6).
 # Takes a fresh dump through the same pipeline, encrypts it to a throwaway key generated in the job, restores it
-# into a throwaway Postgres service container and checks by exit code only. Prints PASS or FAIL and nothing else:
-# Actions logs in a public repository are public. No key that can decrypt stored dumps exists here; the stored
-# dump is checked for age and for being a fresh age file by reading its first bytes, never by decrypting it.
+# into a throwaway Postgres service container and compares tables and row counts with the source. Prints PASS or FAIL, and
+# after FAIL the names of the tables that differ, nothing else: Actions logs in a public repository are public. No key that
+# can decrypt stored dumps exists here; the newest stored dump is checked by what a listing gives (name, date, size).
 name: restore-test
 
 on:
@@ -47,6 +47,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             ops
+            scripts/ci
             backend/supabase/migrations
             .nvmrc
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -100,7 +101,7 @@ jobs:
           SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL }}
           RESTORE_TARGET_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
         run: bash ops/restore-test.sh
-      - name: Newest stored dump is fresh and is an age file
+      - name: Newest stored dump is fresh and not too small
         if: env.FHR_OPS_DEPLOYED == 'true'
         env:
           B2_S3_ENDPOINT: ${{ vars.B2_S3_ENDPOINT }}
