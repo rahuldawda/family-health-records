@@ -27,6 +27,33 @@ tags:
     timeout: 30000
 - tapOn:
     id: consent-again-delete
+# the delete screen explains first; the refusal that offers the way on comes after the confirmation (STORY-088 AC10)
+- scrollUntilVisible:
+    element:
+      id: delete-start
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-start
+- scrollUntilVisible:
+    element:
+      id: delete-confirm
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: delete-confirm
+- scrollUntilVisible:
+    element:
+      id: delete-confirm-last
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: delete-confirm-last
+      enabled: true
+    timeout: 15000
+- tapOn:
+    id: delete-confirm-last
 - scrollUntilVisible:
     element:
       id: delete-transfer
