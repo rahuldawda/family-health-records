@@ -5,7 +5,8 @@ import { dictEntries, foldUnit, isPlainNumber } from '../extraction/units.ts';
 import config from './summary-config.json' with { type: 'json' };
 import { displayValue, displayUnitOf } from './display-unit.ts';
 import { buildSeries, type ChartRow } from './series.ts';
-import { statusOf, type Status } from './status.ts';
+import { printedStatus } from './printed-status.ts';
+import type { Status } from './status.ts';
 
 export type ChartValue = ChartRow;
 export type SummaryChange =
@@ -111,9 +112,8 @@ function statusAndBand(row: ChartRow, onCode?: (code: string) => void): { status
   const p = buildSeries([row], onCode)[0]?.points[0];
   if (p) return { status: p.status, low: p.band?.low ?? null, high: p.band?.high ?? null, unit: p.unit };
   // no stored normalised value: the report's own flag and range decide, in the printed unit
-  const printed = row.value_original !== null && isPlainNumber(row.value_original.trim()) ? Number(row.value_original) : null;
-  const low = finite(row.ref_low) ? row.ref_low : null; const high = finite(row.ref_high) ? row.ref_high : null;
-  return { status: statusOf({ flag: row.flag, value: printed, refLow: low, refHigh: high, refText: row.ref_range_text }, onCode), low: null, high: null, unit: null };
+  const refLow = finite(row.ref_low) ? row.ref_low : null; const refHigh = finite(row.ref_high) ? row.ref_high : null;
+  return { status: printedStatus({ flag: row.flag, valueOriginal: row.value_original, refLow, refHigh, refText: row.ref_range_text }, onCode), low: null, high: null, unit: null };
 }
 
 function cardOf(code: string, list: Prepared[], onCode?: (code: string) => void): SummaryCard {
