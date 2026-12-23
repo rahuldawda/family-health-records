@@ -1,5 +1,6 @@
 // After a snapshot load the emulator's adb link died in 22 of 55 boots; after a cold boot in 0 of 53 (docs/CI.md, "Why the emulator boots cold").
-// Every emulator boot that runs tests must therefore take the boot options from EMULATOR_BOOT_OPTIONS, and that value must boot cold.
+// Every emulator boot that runs tests must therefore take the boot options from EMULATOR_BOOT_OPTIONS, and that value must boot cold and read-only
+// (a cold boot without -read-only starts with whatever the job's last boot wrote, the pseudo boot's en-XA locale too).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -24,6 +25,6 @@ test('every test boot uses EMULATOR_BOOT_OPTIONS, and that value boots cold', ()
   for (const b of testBoots) {
     assert.equal(b.options, '${{ env.EMULATOR_BOOT_OPTIONS }}', `${b.name}: ${b.script}`)
     const value = /^ {2}EMULATOR_BOOT_OPTIONS: "(.*)"$/m.exec(b.text)?.[1] ?? ''
-    for (const flag of ['-no-snapshot-load', '-no-snapshot-save']) assert.ok(value.split(' ').includes(flag), `${b.name}: ${flag} missing`)
+    for (const flag of ['-no-snapshot-load', '-no-snapshot-save', '-read-only']) assert.ok(value.split(' ').includes(flag), `${b.name}: ${flag} missing`)
   }
 })

@@ -1270,6 +1270,8 @@ Measured on the CI runner (run 51297134732, one Maestro flow after each boot, em
 
 Without Maestro (run 51286124667) there was no drop in 26 snapshot boots that only installed the APK. So waiting is not a fix, and every boot that runs tests is a cold one (`EMULATOR_BOOT_OPTIONS` in `ci.yml` and `android-flows.yml`; `scripts/ci/emulator-cold-boot.test.mjs`). Cost: about 22 s per boot (median from launch to boot completed: 26.4 s cold, 4.4 s from the snapshot).
 
+`-read-only` belongs to it. Without a snapshot load the disk keeps what the previous boot wrote: a marker file, a setting and the `en-XA` locale were all still there on the next cold boot, and gone on the next cold boot with `-read-only` (run 51317129948). Each boot therefore starts from the AVD as it was created, as before. The measurement above was made without `-read-only`.
+
 **Not known:** why the guest's write fails after a snapshot restore. The drop on PR #147 (job 158454914080, STORY-100 under 18, about 6.5 min after the boot) was not measured and is not proven to be the same fault. The existing restore-and-retry rules in `run-maestro.sh` stay.
 
 A retry of STORY-100 under 18 seeds her account again first (`RETRY_SEED`): the flow deletes the account, so on PR #147 the retry could not pass.
