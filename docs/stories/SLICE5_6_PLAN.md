@@ -20,7 +20,7 @@ later are marked **v1.1**.
 - **Added to v1 on 23 Dec 2026 (OD-036 to OD-038):** correcting a value, deleting a value and deleting a report, each with a logged reason,
   then auto-accept: see "Correct and delete" below. It takes the list of values, the page view and the edit controls for values out of S5-B10,
   and all of S6-B5.
-- **v1.1:** S5-B10 (what is left: "See on report" for everyone unless CD-Q10 says v1, and report details); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1
+- **v1.1:** S5-B10 (what is left: editing report details and the summary's link to the page); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1
   with the family; S6-A2 to S6-A6; S6-B1 and S6-B2 (Doctor Mode); S6-B3 and S6-B4 (search, filters); slice 7 as already planned
   ("Not placed by this plan", TL-2).
 - **Slices 9 and 10 stay v1** (team lead, 22 Dec 2026): slice 9 (the STORY-098 AC8-9 tombstone replay; the final deletion email for
@@ -120,7 +120,7 @@ PR ids, slots, dates and migration numbers are the team lead's. This is the orde
 | Order | Story | Needs | Parts |
 | --- | --- | --- | --- |
 | 1 | STORY-113 Change history with the reason | ADR-012 accepted | backend |
-| 1 | From S5-B10: the list of values in a report and the page view | S5-B9, S5-A7 | web, Android |
+| 1 | From S5-B10: the list of values in a report, the page view and "See on report" for everyone (STORY-015 AC2, 3, 7; CD-Q10) | S5-B9, S5-A7 | web, Android |
 | 2 | STORY-114 Correct a value in the charts | 113, S5-A11 (PR #125), the row above | core, web, Android, small backend change (AC11) |
 | 2 | STORY-081 Delete a report, Trash screen (was S6-B5) | 113, S5-B9 | core, web, Android; beside 114 |
 | 3 | STORY-115 Delete one reading | 114, 081 | backend, core, web, Android |
@@ -228,7 +228,7 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 | **S5-B7** Trends (M-L) | STORY-026 AC4, 6, 8; STORY-027 AC1, 2; STORY-094 AC2; STORY-084 AC1, 3, 5 | S5-B6, S5-B4, S5-B1, `chore/s5-deps-chart` | `apps/*/src/trends/**`, Calm Trends tab, `trends.json` | `20261222070000_slice5_trends_counts.sql` (`trends_counts`; from the slice 5 fixes range, merged with #105) | **ADR-011 draft** (TL-12): licence, no network | TR-1 to TR-4 against OD-023, the series limit, mixed units (A-Q13 working interpretation A), Calm | TL-12 |
 | **S5-B8** Health summary (M) | STORY-028 AC1-7 | S5-B6, S5-B4 | `insights/summary.ts`, `apps/*/src/summary/**`, `SummarySlot` | none | none | the Home summary region in Standard and Calm; the summary value type token | the key-marker list (A-Q14, clinical-data-specialist, not owner) |
 | **S5-B9** Reports: timeline and the document screen (M) | STORY-025 AC1-6; STORY-057 AC6; STORY-071 AC3 | S5-B4 | `insights/timeline.ts`, `apps/*/src/reports/**` (DF-1 timeline, DF-3), `reports.json` | none (plain reads through RLS) | none | DF-1 (the full year-grouped list, paged), DF-3 "Added by", deleted-document entries in Activity | none |
-| **S5-B10** Report page and "See on report" (M) **v1.1** | STORY-015 AC2, 3; STORY-028 AC8; STORY-008 AC4; STORY-059 edit controls for report details. Moved to v1 on 23 Dec 2026: the list of values, the page view, STORY-084 AC2 and the edit controls for values | S5-B9, S5-A7, S5-A10 | `apps/*/src/reports/**` (DF-4, edit details), links from `trends/**` and `summary/**` | none | uses `sign-download` (logged `view`, STORY-070 AC2) | DF-4 with the highlighted row, "Bigger" and "Smaller"; edit details per role | none |
+| **S5-B10** Report page and "See on report" (M) **v1.1** | STORY-028 AC8; STORY-008 AC4; STORY-059 edit controls for report details. Moved to v1 on 23 Dec 2026: the list of values, the page view, STORY-015 AC2, 3 and 7 ("See on report"), STORY-084 AC2 and the edit controls for values | S5-B9, S5-A7, S5-A10 | `apps/*/src/reports/**` (DF-4, edit details), links from `trends/**` and `summary/**` | none | uses `sign-download` (logged `view`, STORY-070 AC2) | DF-4 with the highlighted row, "Bigger" and "Smaller"; edit details per role | none |
 
 ### Track B, slice 6
 | PR | Stories and criteria | Needs | Touches | Migration | Security at plan stage | Design sign-off before build | Blocked by |

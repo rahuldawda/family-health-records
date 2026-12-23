@@ -19,15 +19,15 @@
 | R3 | Move a report to Trash (STORY-081) | required | OD-037 |
 | R4 | Change a value inside "Values to check" (`pending`) | not required | OD-038 |
 | R5 | "Not a test result" inside "Values to check" (`pending` to `rejected`) | not required | OD-038 ("a change made in Values to check") |
-| R6 | Undo, put a reading back, restore a report | not required | **open, with the owner (CD-Q2)** |
+| R6 | Undo, restore a reading, restore a report | not required | **open, with the owner (CD-Q2)** |
 
 R1 to R6 all write a history entry, also where no reason is required. "Yes, it matches" changes no value: it writes no history entry, and Activity records it as today.
 
 ## Acceptance criteria
 pgTAP: `backend/supabase/tests/STORY-113_change_history.test.sql` (AC1 to 7, 10, 12 to 14) and `backend/supabase/tests/STORY-113_history_rls.test.sql` (AC8, 9, 11).
-1. **What is stored. Given** a value of 1820 mg/dL in the charts, **when** a caregiver corrects it to 182 with a reason, **then** one entry holds: the caregiver's account, the server's time, the person, the reading, its report, the kind of change, the old and the new content of every field that changed, and the reason.
+1. **What is stored. Given** a value of 1820 mg/dL in the charts, **when** a caregiver corrects it to 182 with a reason, **then** one entry holds: the caregiver's account, the server's time, the person, the reading, its report, the kind of change, the old and the new content of every field that changed (also a High or Low mark that was dropped, STORY-114 AC14), and the reason.
 2. **No reason, no change. Given** a row above marked "required" (R2 is tested in STORY-115), **when** no reason is given, or it is not one of the fixed choices for that change (contract, section 4), or it is "Something else" with a text that is empty, only spaces or invisible characters, or not 3 to 200 characters long (one constant), **then** the change is refused with a fixed word, and the reading, the report and the history are as before.
-3. **No way around it. Given** a signed-in client that writes to the tables directly instead of using the app's route, **then** AC2 holds in the same way for R1 and R3. A reading that has left "Values to check" can never be set back to `pending`, by any role, so R4 is no way around R1.
+3. **No way around it. Given** a signed-in client that writes to the tables directly instead of using the app's route, **then** AC2 holds in the same way for R1 and R3. A reading that has been in a chart (`confirmed` or `auto_accepted`) can never be set back to `pending`, by any role, so R4 is no way around R1. Only the restore of STORY-115 may do it, and only for a value that was still `pending` when it was deleted.
 4. **Both or neither. Given** the history entry cannot be stored, **then** the change does not happen; **given** the change is refused, **then** there is no entry.
 5. **Append-only. Given** any signed-in role, the owner included, **then** adding, changing or deleting an entry directly is refused. Who, when and the old content come from the server; a client that sends its own is refused or ignored.
 6. **Two people at once. Given** A and B both opened the value 1820, **when** A saves 182 and then B saves 128, **then** B's save is refused with its own fixed word, the value stays 182, and there is one entry. B can read the new value and save again; then there are two entries. The same holds when A moved the report to Trash.
@@ -39,10 +39,10 @@ pgTAP: `backend/supabase/tests/STORY-113_change_history.test.sql` (AC1 to 7, 10,
 | Correct (R1, R4) | any person | any person | own profile only, also when someone else uploaded the report | nobody | as STORY-059 #9-17, #19, #21 |
 | Move to Trash with a reason (R3) | any person | any person | own profile only | nobody | as STORY-060 #9-16, #18 |
 
-9. **Who may read the history.** Every member of the family who can see the person, viewers included (proposed by ADR-012, compliance and design; **CD-Q4: this line**). **Given** another family, a removed member or nobody signed in, **then** no entry and no count is returned. **Given** a person whose consent was withdrawn, **then** the history is hidden from the same people as the readings.
+9. **Who may read the history.** Every member of the family who can see the person, viewers included (team lead, 23 Dec 2026; REQ-026). **Given** another family, a removed member or nobody signed in, **then** no entry and no count is returned. **Given** a person whose consent was withdrawn, **then** the history is hidden from the same people as the readings.
 10. **Nowhere else. Given** made-up values and a made-up reason as markers, **when** changes succeed and fail, **then** neither text is in `activity_log`, the database log or an error message. Activity still gets its ids-only entry (STORY-070 AC4, AC5).
 11. **It goes with the person. Given** a person's records are deleted (STORY-088, STORY-101), **then** their history is deleted too. **Given** the person leaves the family with their records (STORY-068), **then** the history goes with them and the family can no longer read it. **Given** instead the account that made a change on someone else is deleted, **then** the entry stays, without the account id.
-12. **It outlives the report. Given** a report was purged after 30 days, **then** its entries remain, still with the report's type and date and the person (as long as the person's records exist, not 12 months: proposed by ADR-012 and compliance; **CD-Q5: this line**).
+12. **It outlives the report. Given** a report was purged after 30 days, **then** its entries remain, still with the report's type and date and the person (as long as the person's records exist, not 12 months; it ends only with the person, AC11, or by the erase route, AC14; team lead, 23 Dec 2026).
 13. **Only what people did. Given** the app itself changes a reading (the "source deleted" mark, the page link removed at purge, a chart date that follows the report's date), **then** no entry is written.
 14. **Another person's result by mistake. Given** an entry that holds a result of someone else (a report added for the wrong person), **when** the administrator erases it with the service role, **then** the old and new content and the reason are gone, and who, when and what kind of change stay. No signed-in role can do this, and there is no screen for it (compliance, ADR-012 section 1).
 
@@ -58,14 +58,13 @@ pgTAP: `backend/supabase/tests/STORY-113_change_history.test.sql` (AC1 to 7, 10,
 - **Existing tests.** Protected pgTAP tests correct a `confirmed` or `auto_accepted` value, or move a report to Trash, with a plain UPDATE and no reason (STORY-059, 060, 061, 070, 083 and others). R1 and R3 make these fail by design. The qa-lead decides how the tests give a reason; the criteria they check do not change.
 - **PR #125** (S5-A11) sends R4 and R5 as a plain update. No reason is needed there (OD-038), so it goes on working unchanged; the database adds the history entry.
 - **Compliance** has the inventory row and the privacy wording in `docs/compliance-corrections`; the texts must be published before the first release.
-- ADR-012 and the contract differ on the longest reason (500 and 200). AC2 takes the contract's 200, because the person types it.
+- The longest reason is 200 characters (team lead, 23 Dec 2026), in ADR-012 and in the contract. A fixed choice is stored as its code, with no text needed.
+- **Fixed words** (ADR-012 section 5): AC2 `reason_required` or `invalid_reason`; AC6 `changed_meanwhile`; AC8 `not_allowed`.
 
 ## Out of scope
 Any screen; deleting one reading (STORY-115); a history of confirmations; a history for medicines, policies, emergency cards and profile details (CD-Q6).
 
 ## Questions for the team lead
-Closed: CD-Q1 (no reason inside "Values to check", OD-038) and CD-Q3 (a fixed list of reasons plus "Something else" with text; team lead, 23 Dec 2026).
-- **CD-Q2 (with the owner) Does restoring a deleted report need a reason?** I apply the answer to putting a reading back too. The owner's words are "any change". A) no: they return things to how they were, and are recorded. B) yes for putting back and restoring later, never for the 8-second Undo. C) yes for all. Changes R6. Recommendation: A.
-- **CD-Q4 Who may read the history?** A) everyone who can see the person, as with readings and Activity. B) only those who may change that person's readings. Recommendation: A. The ADR, compliance and the design all assume it, but I found no decision.
-- **CD-Q5 How long is the history kept?** A) as long as the person's records exist. B) 12 months, like Activity. Recommendation: A, because the owner wants to look it up "in the future". Compliance lists as unverified whether a deleted value may stay that long.
-- **CD-Q6 Do other things need a reason too?** The owner wrote "any change" in a text about values, readings and reports. A) only those, and a report's date if the owner wants it (STORY-119). B) also the emergency card, the profile details and, later, medicines and policies. Recommendation: A.
+Closed: CD-Q1 (no reason inside "Values to check", OD-038). By the team lead, 23 Dec 2026: CD-Q3 (a fixed list of reasons plus "Something else" with text), CD-Q4 (everyone who can see the person reads the history) and CD-Q5 (kept as long as the person's records).
+- **CD-Q2 (with the owner) Does restoring a deleted report need a reason?** I apply the answer to restoring a reading too. The owner's words are "any change". A) no: they return things to how they were, and are recorded. B) yes for restoring later, never for the 8-second Undo. C) yes for all. Changes R6. Recommendation: A.
+- **CD-Q6 (asked, owner to confirm) Do other things need a reason too?** Written as **no**: OD-037 names values, readings and reports. Yes would add the emergency card, the profile details and, later, medicines and policies. A report's date is STORY-119.
