@@ -52,7 +52,7 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
     </span>
   ) : null;
   return (
-    <span className={`range-status range-status--${spec.state} range-status--${size}`} data-testid={testId} data-state={spec.state} role="group" aria-label={name !== undefined && sourceDeleted ? `${name}, ${t('status.sourceDeleted')}` : name}>
+    <span className={`range-status range-status--${spec.state} range-status--${size}`} data-testid={testId} data-state={spec.state} role="group" aria-label={name !== undefined && sourceDeleted ? [name, t('status.sourceDeleted')].join(', ') : name}>
       <Icon name={spec.icon} id={`${testId}-icon-${spec.icon}`} />
       <span className="range-status__word" data-testid={`${testId}-word`}>{word}</span>
       {deleted && deletedIds?.words ? <span className="range-status__deleted" data-testid={deletedIds.words}>{deleted}</span> : deleted}

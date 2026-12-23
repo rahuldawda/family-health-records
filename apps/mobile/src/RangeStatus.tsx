@@ -72,7 +72,7 @@ export function RangeStatus({ state, marker, value, unit, low, high, label, size
     </View>
   ) : null;
   return (
-    <View testID={testId} accessible accessibilityLabel={sourceDeleted ? `${name ?? word}, ${t('status.sourceDeleted')}` : name ?? word} style={pillBox(size, fill)}>
+    <View testID={testId} accessible accessibilityLabel={sourceDeleted ? [name ?? word, t('status.sourceDeleted')].join(', ') : name ?? word} style={pillBox(size, fill)}>
       <Glyph name={spec.icon} color={fg} size={PILL[size].icon} testID={`${testId}-icon-${spec.icon}`} />
       <Text testID={`${testId}-word`} style={wordStyle(size, onFill)}>{word}</Text>
       {deleted && deletedIds?.words ? <View testID={deletedIds.words} style={{ flexShrink: 1 }}>{deleted}</View> : deleted}
