@@ -121,9 +121,10 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await expect(page.locator('img, canvas')).toHaveCount(0);
     expect(signed, 'reading the report opens no file').toEqual([]);
     const stops: string[] = [];
-    for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); stops.push(await page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '')); }
+    for (let n = 1; n <= 3; n++) await expect(page.getByTestId(`report-page-link-${n}`)).toHaveText(`Page ${n} of 3`);
+    for (let i = 0; i < 20; i++) { await page.keyboard.press('Tab'); stops.push(await page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '')); }
     const interactive = stops.filter((s) => s.startsWith('report-'));
-    expect(new Set(interactive)).toEqual(new Set(['report-back', 'report-open', `report-value-see-${valueId}`]));
+    expect([...new Set(interactive)]).toEqual(['report-back', 'report-page-link-1', 'report-page-link-2', 'report-page-link-3', `report-value-see-${valueId}`, 'report-open']);
     expect(await page.getByTestId('disclaimer-footer').count()).toBe(1);
     expect(await page.evaluate(() => { const f = document.querySelector('[data-testid="disclaimer-footer"]')!; const main = f.closest('main') ?? document.body; const all = [...main.querySelectorAll('*')]; return all[all.length - 1] === f || f.contains(all[all.length - 1]!); }), 'the footer is the last element').toBe(true);
     await see.click();
