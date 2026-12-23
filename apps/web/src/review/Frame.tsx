@@ -60,7 +60,7 @@ export function ValueFrame(p: {
         <div className="review-wide">
           <section className="review-page" data-testid="review-crop" role="region" aria-label={total ? t('review.page.region', { n: pageNo ?? 1, total }) : t('review.crop.label')} tabIndex={0}>
             {whole.k === 'loading' ? <p role="status" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
-            {whole.k === 'ready' ? <PageImage src={whole.page.src} alt={pageAlt} highlight={pageNo === p.value.pageNo && whole.page.row ? padHighlight(whole.page.row, 0.3, 0.005) : null} scale={STEPS[step] ?? 1} /> : null}
+            {whole.k === 'ready' ? <PageImage eager src={whole.page.src} alt={pageAlt} highlight={pageNo === p.value.pageNo && whole.page.row ? padHighlight(whole.page.row, 0.3, 0.005) : null} scale={STEPS[step] ?? 1} /> : null}
             {whole.k === 'failed' ? <div><p role="status" data-testid="review-crop-failed">{t('review.crop.failed')}</p><p data-testid="review-crop-paper">{t('review.crop.paper')}</p><button type="button" className="btn btn-outlined review-small" data-testid="review-crop-retry" onClick={() => setRetry((n) => n + 1)}>{t('common.tryAgain')}</button></div> : null}
           </section>
           <div className="review-page-buttons">
