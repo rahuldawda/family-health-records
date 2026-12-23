@@ -28,7 +28,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
     await open(page, nani);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nani Withdraw');
     await expect(page.getByTestId('person-chip')).toHaveText('No phone');
-    await expect(page.getByText(/reports|emergency card|show doctor|edit details|invite/i)).toHaveCount(0);
+    await expect(page.getByRole('main').getByText(/reports|emergency card|show doctor|edit details|invite/i)).toHaveCount(0); // the page content; the app-wide nav bar has a Reports item (S5-B9)
     await page.getByTestId('person-withdraw').click();
     const dlg = page.getByRole('dialog');
     await expect(dlg).toBeVisible();

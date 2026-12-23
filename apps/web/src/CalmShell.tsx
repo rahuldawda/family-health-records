@@ -30,7 +30,7 @@ export function CalmShell(p: { tab: CalmTabName; online?: boolean; onSettings?: 
       <nav className="calm-tabs" aria-label={t('calm.tab.nav')}>
         {tabs.map(([tab, label]) => (
           <a key={tab} className="calm-tab-link" href={PATH[tab]} data-testid={`calm-tab-${tab}`} aria-current={p.tab === tab ? 'page' : undefined} onClick={onLinkClick(PATH[tab])}>
-            <Icon d={ICON[tab]} /><span>{label}</span>
+            <Icon d={ICON[tab]} /><span data-testid={tab === 'reports' ? 'nav-reports' : undefined}>{label}</span>
           </a>
         ))}
       </nav>
