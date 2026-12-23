@@ -233,10 +233,10 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     },
     /** The group the server says the person belongs to now, and their approved leaves (for the phone's check, STORY-069 AC2). One person has one membership. */
     async loadGroupState(accessToken: string): Promise<FamilyResult<{ state: GroupState }>> {
-      const [m, l] = await Promise.all([
-        get('memberships?select=group_id&limit=1', accessToken),
-        get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken),
-      ]);
+      // One after the other, memberships first: read together, a leave approved in between shows the new family without the approval, which reads as a removal and wipes the phone.
+      const m = await get('memberships?select=group_id&limit=1', accessToken);
+      if (!m.ok) return { ok: false, status: m.status, code: m.status === 0 ? 'offline' : 'failed' };
+      const l = await get('leave_requests?select=group_id,decided_at&status=eq.approved&order=decided_at.desc&limit=5', accessToken);
       if (!m.ok || !l.ok || !Array.isArray(m.json) || !Array.isArray(l.json)) return { ok: false, status: m.ok ? l.status : m.status, code: m.status === 0 || l.status === 0 ? 'offline' : 'failed' };
       const first = m.json.find(isRecord);
       const approvedLeaves = l.json.filter(isRecord).flatMap((x) => (typeof x.group_id === 'string' && typeof x.decided_at === 'string' ? [{ groupId: x.group_id, decidedAt: x.decided_at }] : []));

@@ -59,6 +59,10 @@ export function apiFetch(o: { fetchFn?: typeof fetch; readTimeoutMs?: number }):
     const limit = limitOf(String(input), init?.method, readMs);
     if (limit === undefined) return inner(input, init);
     const stop = new AbortController();
+    // the caller's own abort still works (no AbortSignal.any on every phone)
+    const theirs = init?.signal;
+    const passOn = () => stop.abort();
+    if (theirs?.aborted) passOn(); else theirs?.addEventListener('abort', passOn);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => { timer = setTimeout(() => { stop.abort(); reject(timedOut()); }, limit); });
     const answer = (async () => {
@@ -68,6 +72,6 @@ export function apiFetch(o: { fetchFn?: typeof fetch; readTimeoutMs?: number }):
       // the caller treats an empty or non-JSON body as before: its own `json()` rejects
       return { ok: res.ok, status: res.status, headers: res.headers, json: async () => { if (!readable) throw unreadable; return body; } } as Response;
     })();
-    return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+    return Promise.race([answer, late]).finally(() => { clearTimeout(timer); theirs?.removeEventListener('abort', passOn); });
   }) as typeof fetch;
 }

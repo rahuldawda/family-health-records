@@ -151,3 +151,30 @@ describe('STORY-051 which writes are limited', () => {
     for (const w of writes) expect(await settles(w.catch(() => undefined), 10 * PAGES_TIMEOUT_MS)).toBe(false);
   });
 });
+
+describe('STORY-051 the group state and a caller\'s own abort', () => {
+  it('STORY-051 the leave requests are read after the memberships, so an approval cannot be missed between them and read as a removal', async () => {
+    const asked: string[] = [];
+    let answer!: (r: Response) => void;
+    const fetchFn = ((url: string) => { asked.push(url.split('/v1/')[1]!.split('?')[0]!); return new Promise<Response>((r) => { answer = r; }); }) as unknown as typeof fetch;
+    const got = createFamilyApi({ url: 'https://x.test', publishableKey: 'k', fetchFn }).loadGroupState(TOKEN);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(asked).toEqual(['memberships']);
+    answer(new Response('[{"group_id":"g"}]'));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(asked).toEqual(['memberships', 'leave_requests']);
+    answer(new Response('[]'));
+    expect(await got).toEqual({ ok: true, state: { groupId: 'g', approvedLeaves: [] } });
+  });
+  it.each([['later', false], ['already', true]])('STORY-051 a limited request still ends when its caller aborts (%s)', async (_n, early) => {
+    const fetchFn = ((_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => {
+      const end = () => reject(new DOMException('aborted', 'AbortError'));
+      if (init?.signal?.aborted) end(); else init?.signal?.addEventListener('abort', end);
+    })) as unknown as typeof fetch;
+    const mine = new AbortController();
+    if (early) mine.abort();
+    const got = apiFetch({ fetchFn })('https://x.test/rest/v1/profiles', { signal: mine.signal }).then(() => 'answered', (e: Error) => e.name);
+    mine.abort();
+    expect(await got).toBe('AbortError');
+  });
+});
