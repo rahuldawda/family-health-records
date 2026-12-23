@@ -59,6 +59,7 @@ import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { subscribeLinks } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
+import { mobileJoinPorts } from './join-ports.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
 
@@ -573,9 +574,7 @@ export function AppRoot() {
     setJoinBusy(true); setJoinError(null);
     const r = await joinWithInvite({
       token, consent, google, auth: authPort,
-      prepareInvite: (i) => backend.prepareInvite(i),
-      redeemInvite: async (i) => backend.redeemInvite(await accessToken(), i),
-      discardSession: async () => { await supabase.auth.signOut({ scope: 'local' }); },
+      ...mobileJoinPorts({ backend, accessToken, signOutHere: () => supabase.auth.signOut({ scope: 'local' }) }),
     });
     setJoinBusy(false);
     // The person has just read the same text in CN-4: it is recorded as their acknowledgement, queued like any other (S5-B5), before the gate looks.
