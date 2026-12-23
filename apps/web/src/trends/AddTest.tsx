@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_SERIES, addOptions, type Chart, type Series } from '@fhr/core';
+import { wholeUnits } from '../Units.tsx';
 
 export interface AddTestProps {
   chart: Chart; series: Series[]; online: boolean;
@@ -37,7 +38,7 @@ export function AddTest(p: AddTestProps) {
         {full ? <p data-testid="trend-limit">{t('trends.add.limit', { max: MAX_SERIES })}</p> : null}
         {refused ? (
           <>
-            <p data-testid="trend-unit-refused">{t('trends.add.refused', { test: refusedName })}</p>
+            <p data-testid="trend-unit-refused">{wholeUnits(t('trends.add.refused', { test: refusedName }))}</p>
           </>
         ) : null}
       </div>
@@ -54,7 +55,7 @@ export function AddTest(p: AddTestProps) {
                   aria-disabled={disabled ? 'true' : undefined}
                   onClick={() => { if (disabled) { setRefused(o.code); setChosen(null); } else if (!o.onChart && !full) { setRefused(null); setChosen(o.code); } }}
                 >
-                  <span>{o.name}</span>
+                  <span>{wholeUnits(o.name)}</span>
                   {disabled ? <span className="note" data-testid={`trend-add-reason-${o.code}`}>{t('trends.add.differentUnit')}</span> : null}
                 </button>
               </li>

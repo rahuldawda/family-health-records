@@ -5,6 +5,7 @@ import {
   type Layout, type PlacedPoint, type Point, type Series,
 } from '@fhr/core';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { wholeUnits } from '../Units.tsx';
 import { useWidth } from './useSize.ts';
 import { useTableFit } from './useTableFit.ts';
 import { usePointWords } from './words.ts';
@@ -201,8 +202,8 @@ export function TrendChart(p: TrendChartProps) {
   return (
     <section className="trend-block">
       <span ref={remRef} className="trend-rem" aria-hidden="true" />
-      <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}>{summary}</p>
-      <p className="note trend-axis-unit" data-testid={`trend-axis-unit-${p.n}`}>{p.series[0]?.unit ?? ''}</p>
+      <p className="trend-summary" id={`trend-summary-${p.n}`} data-testid={`trend-summary-${p.n}`}>{wholeUnits(summary)}</p>
+      <p className="note trend-axis-unit" data-testid={`trend-axis-unit-${p.n}`}>{wholeUnits(p.series[0]?.unit ?? '')}</p>
       <div className="trend-layout">
         <div className="trend-main" ref={mainRef}>
           {showTable ? (
@@ -214,7 +215,7 @@ export function TrendChart(p: TrendChartProps) {
           {showTable ? (
             <div className="trend-table-wrap" ref={wrapRef}>
               <table ref={tableRef} tabIndex={-1} className="trend-table" data-testid={`trend-table-${p.n}`}>
-                <caption>{t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') })}</caption>
+                <caption>{wholeUnits(t('trends.table.caption', { test: p.series.map((s) => p.names[s.markerCode] ?? s.markerCode).join(', ') }))}</caption>
                 <thead>
                   <tr><th scope="col">{t('trends.table.date')}</th><th scope="col">{t('trends.table.value')}</th><th scope="col">{t('trends.table.unit')}</th><th scope="col">{t('trends.table.status')}</th><th scope="col">{t('trends.table.range')}</th>{sourceColumn ? <th scope="col">{t('trends.table.source')}</th> : null}</tr>
                 </thead>
@@ -222,13 +223,13 @@ export function TrendChart(p: TrendChartProps) {
                   {p.series.flatMap((s) => s.points.map((pt) => ({ pt, s }))).map(({ pt, s }) => (
                     <tr key={pt.id} data-testid={`trend-row-${pt.id}`} aria-label={sentenceOf(pt.id)}>
                       <td data-label={t('trends.table.date')}>{dayMonthYear(pt.date)}</td>
-                      <td data-label={t('trends.table.value')}>{many ? <span className="note">{p.names[s.markerCode] ?? s.markerCode} </span> : null}{valueOf(pt)}</td>
-                      <td data-label={t('trends.table.unit')}>{pt.unit}</td>
+                      <td data-label={t('trends.table.value')}>{many ? <span className="note">{wholeUnits(p.names[s.markerCode] ?? s.markerCode)} </span> : null}{valueOf(pt)}</td>
+                      <td data-label={t('trends.table.unit')}>{wholeUnits(pt.unit)}</td>
                       <td data-label={t('trends.table.status')}>
                         <RangeStatus state={pt.status} size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} />
                         {!pt.verified ? <StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`trend-table-status-${pt.id}`} /> : null}
                       </td>
-                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : (p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</td>
+                      <td data-label={t('trends.table.range')}>{pt.status === 'no_range' ? '' : <span>{wholeUnits(p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words))}</span>}</td>
                       {sourceColumn ? (
                         <td className="trend-source" data-label={t('trends.table.source')}>
                           {pt.sourceDeleted
@@ -308,7 +309,7 @@ export function TrendChart(p: TrendChartProps) {
                     </div>
                   </div>
                 </div>
-                {tipPoint ? <div className="trend-tooltip" ref={tipRef} role="tooltip" data-testid="trend-tooltip">{sentenceOf(tipPoint.id)}{p.reportedTexts?.[tipPoint.id] ? <><br />{p.reportedTexts[tipPoint.id]}</> : null}</div> : null}
+                {tipPoint ? <div className="trend-tooltip" ref={tipRef} role="tooltip" data-testid="trend-tooltip">{wholeUnits(sentenceOf(tipPoint.id))}{p.reportedTexts?.[tipPoint.id] ? <><br />{wholeUnits(p.reportedTexts[tipPoint.id]!)}</> : null}</div> : null}
               </div>
               {scrolls ? (
                 <div className="trend-moves">
@@ -316,7 +317,7 @@ export function TrendChart(p: TrendChartProps) {
                   <button type="button" className="btn btn-outlined trend-move" data-testid={`trend-later-${p.n}`} onClick={() => move(1)}>{t('trends.chart.later')}</button>
                 </div>
               ) : null}
-              {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{selLabel}</p> : null}
+              {selLabel ? <p className="trend-band-label" data-testid={`trend-band-${p.n}`}>{wholeUnits(selLabel)}</p> : null}
               {changed ? <p className="note" data-testid={`trend-band-changed-${p.n}`}>{t('trends.chart.bandChanged', { date: dayMonthYear(changed.fromDate) })}</p> : null}
             </>
           )}
@@ -325,7 +326,7 @@ export function TrendChart(p: TrendChartProps) {
           <div className="trend-legend" data-testid={`trend-legend-${p.n}`} role="group" aria-label={t('trends.chart.legend')}>
             {p.series.map((s, si) => (
               <button key={s.markerCode} type="button" className="trend-legend-entry" data-testid={`trend-legend-${p.n}-${s.markerCode}`} aria-pressed={s.markerCode === (sel?.markerCode ?? '')} onClick={() => p.onSelect(s.markerCode)}>
-                <Swatch index={si} /><span>{p.names[s.markerCode] ?? s.markerCode}</span>{s.points.length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
+                <Swatch index={si} /><span>{wholeUnits(p.names[s.markerCode] ?? s.markerCode)}</span>{s.points.length === 0 ? <span>{t('trends.chart.noResults')}</span> : null}
               </button>
             ))}
           </div>

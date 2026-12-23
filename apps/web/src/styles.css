@@ -437,6 +437,8 @@ a.summary-card { cursor: pointer; }
 .summary-card__inner { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .summary-name { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 .summary-line { min-width: 0; }
+/* A word with "/" moves to the next line whole (Firefox would break after the "/"); wider than the line, it still breaks. */
+.unit-whole { display: inline-block; max-width: 100%; }
 .summary-value { font-size: var(--type-value-size); line-height: var(--type-value-line); font-weight: var(--type-value-weight); font-variant-numeric: tabular-nums; }
 .summary-unit { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
 .summary-body { font-size: var(--type-body-size); line-height: var(--type-body-line); font-weight: var(--type-body-weight); }
