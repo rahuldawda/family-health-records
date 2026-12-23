@@ -1,0 +1,81 @@
+-- STORY-110 (server part): agreeing again when the privacy or family-visibility text changes. AC2, AC3, AC5, AC9, AC10, and the read behind AC1, AC6, AC7, AC8.
+-- Two calls at the SAME time (AC5) need two connections: functions/tests/STORY-110.agree-again-race.int.test.ts.
+--   public.record_my_consent_again(p_privacy_text_version, p_family_text_version) returns boolean: true when it wrote at least one record, one per kind that had no live record at the current version.
+--   public.my_consent_state(p_privacy_text_version, p_family_text_version) returns jsonb: per kind {"needs_agreement": boolean, "app_text": "current"|"older"|"unpublished"}; the caller's own only.
+begin;
+select plan(31);
+\ir fixtures/rls_fixture.psql
+
+create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
+create function pg_temp.as_call(p_who text, q text) returns text language plpgsql as $f$
+declare r text; s text; m text;
+begin
+  if p_who = 'anon' then set local role anon; else perform pg_temp.act(pg_temp.id(p_who)); end if;
+  execute q into r; reset role; perform set_config('request.jwt.claims', '', true); return coalesce(r, 'null');
+exception when others then get stacked diagnostics s = returned_sqlstate, m = message_text; reset role; perform set_config('request.jwt.claims', '', true); return 'err:' || s || ':' || m; end $f$;
+create function pg_temp.agree(p_who text, p text default 'privacy-1100aaaa', f text default 'family-1100bbbb') returns text language sql as
+  $f$ select pg_temp.as_call(p_who, format('select public.record_my_consent_again(%L, %L)', p, f)) $f$;
+-- "privacy needs/app | family needs/app"
+create function pg_temp.state_of(p_who text, p text default 'privacy-1100aaaa', f text default 'family-1100bbbb') returns text language sql as
+  $f$ select pg_temp.as_call(p_who, format($q$select (s->'privacy_notice'->>'needs_agreement') || '/' || (s->'privacy_notice'->>'app_text') || ' ' || (s->'family_visibility'->>'needs_agreement') || '/' || (s->'family_visibility'->>'app_text')
+                                             from public.my_consent_state(%L, %L) s$q$, p, f)) $f$;
+create function pg_temp.rows_of(p_acct text) returns int language sql as $f$ select count(*)::int from public.consent_records where account_id = pg_temp.id(p_acct) and subject_profile_id is null $f$;
+create function pg_temp.live_of(p_acct text) returns int language sql as $f$ select count(*)::int from public.consent_records where account_id = pg_temp.id(p_acct) and subject_profile_id is null and withdrawn_at is null $f$;
+-- live records as "kind version" in order
+create function pg_temp.live_list(p_acct text) returns text language sql as
+  $f$ select coalesce(string_agg(kind || ' ' || text_version, ', ' order by kind, text_version), '') from public.consent_records where account_id = pg_temp.id(p_acct) and subject_profile_id is null and withdrawn_at is null $f$;
+
+-- every text so far (the seed's too) was published yesterday, and the fixture's two are what everybody agreed to
+update public.consent_text_versions set published_at = now() - interval '2 days' where kind in ('privacy_notice', 'family_visibility');
+update public.consent_text_versions set published_at = now() - interval '1 day' where text_version in ('privacy-0a1b2c3d', 'family-4e5f6a7b');
+insert into auth.users (id, email) values (pg_temp.id('a7'), 'nobody@example.test');
+insert into public.accounts (id, display_name) values (pg_temp.id('a7'), 'No Family');
+
+-- ---------- AC6: nothing newer, nobody is asked
+select is(pg_temp.state_of('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'false/current false/current', 'STORY-110 AC6 agreed to the current texts: nothing is needed');
+select is(pg_temp.agree('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'false', 'STORY-110 AC5 and agreeing again writes nothing');
+
+-- ---------- only the privacy notice changes
+insert into public.consent_text_versions (kind, text_version, published_at) values ('privacy_notice', 'privacy-1100aaaa', now() - interval '1 minute'), ('family_visibility', 'family-1100dddd', now() + interval '1 day');
+select is(pg_temp.state_of('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'true/current false/current', 'STORY-110 AC1 only the changed text needs agreement');
+select is(pg_temp.state_of('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'true/older false/current', 'STORY-110 AC7 an app with the old words is told its text is older');
+select is(pg_temp.state_of('a3', 'privacy-1100aaaa', 'family-1100dddd'), 'true/current false/unpublished', 'STORY-110 AC8 a text dated in the future is unpublished');
+select is(pg_temp.state_of('a3', 'privacy-deadbeef', null), 'true/unpublished false/unpublished', 'STORY-110 AC8 so is an unknown or missing version');
+select is(pg_temp.agree('a3', 'privacy-0a1b2c3d', 'family-4e5f6a7b'), 'err:P0001:consent_missing', 'STORY-110 AC10 the older version cannot be agreed to');
+select is(pg_temp.agree('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'true', 'STORY-110 AC2 agreeing to the current texts writes');
+select is(pg_temp.rows_of('a3'), 3, 'STORY-110 AC2 exactly one new record: only the changed text');
+select is((select count(*)::int from public.consent_records where account_id = pg_temp.id('a3') and kind = 'privacy_notice' and text_version = 'privacy-1100aaaa' and capacity = 'self' and method = 'button' and granted_at = now() and withdrawn_at is null and subject_profile_id is null), 1,
+          'STORY-110 AC2 with the new version, the time and method button');
+select is((select count(*)::int from public.consent_records where account_id = pg_temp.id('a3') and granted_at = '2026-12-01 09:00:00+00' and withdrawn_at is null and text_version in ('privacy-0a1b2c3d', 'family-4e5f6a7b')), 2,
+          'STORY-110 AC3 the earlier records keep their version and time, and are not withdrawn');
+select is(pg_temp.state_of('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'false/current false/current', 'STORY-110 AC5 not asked again');
+select is(pg_temp.agree('a3', 'privacy-1100aaaa', 'family-4e5f6a7b'), 'false', 'STORY-110 AC5 and a second call writes nothing');
+select is(pg_temp.rows_of('a3'), 3, 'STORY-110 AC5 still one record per text version');
+
+-- ---------- both texts change; every role, the owner too
+insert into public.consent_text_versions (kind, text_version, published_at) values ('family_visibility', 'family-1100bbbb', now() - interval '1 minute');
+select is(pg_temp.agree('a1') || pg_temp.agree('a2') || pg_temp.agree('a4'), 'truetruetrue', 'STORY-110 AC2 owner, caregiver and viewer agree');
+select is(pg_temp.rows_of('a1') + pg_temp.rows_of('a2') + pg_temp.rows_of('a4'), 12, 'STORY-110 AC2 two new records each, one per changed text');
+select is(pg_temp.rows_of('a5') + pg_temp.rows_of('a6'), 4, 'STORY-110 AC10 only the caller: nobody else got a record');
+
+-- ---------- AC10: who may
+select is(pg_temp.agree('anon'), 'err:42501:permission denied for function record_my_consent_again', 'STORY-110 AC10 anon may not agree');
+select is(pg_temp.state_of('anon'), 'err:42501:permission denied for function my_consent_state', 'STORY-110 AC10 nor read the state');
+select is(pg_temp.agree('a7'), 'err:42501:not_allowed', 'STORY-110 AC10 not a member of a family: refused');
+select is(pg_temp.state_of('a7'), 'false/current false/current', 'STORY-110 AC10 and is not asked');
+select is(has_table_privilege('authenticated', 'public.consent_text_versions', 'select'), false, 'STORY-110 clients still cannot read the table of text versions');
+select is((select bool_and(p.prosecdef and exists (select 1 from unnest(p.proconfig) c where c in ('search_path=""', 'search_path=')) and not has_function_privilege('anon', p.oid, 'execute'))
+             from pg_proc p where p.oid in ('public.record_my_consent_again(text,text)'::regprocedure, 'public.my_consent_state(text,text)'::regprocedure, 'public.request_account_deletion(text)'::regprocedure, 'public.withdraw_my_consent()'::regprocedure)),
+          true, 'STORY-110 the four functions are SECURITY DEFINER with an empty search_path and closed to anon');
+
+-- ---------- AC9: leaving still works for somebody who agreed twice
+select is(pg_temp.live_of('a3'), 3, 'STORY-110 AC9 (setup) the member has three live records');
+select is(pg_temp.as_call('a3', $$select public.request_account_deletion('app') is not null$$), 'true', 'STORY-110 AC9 the member deletes the account');
+select is(pg_temp.live_of('a3'), 0, 'STORY-110 AC9 no live consent record remains');
+select is(pg_temp.agree('a3') || ' ' || pg_temp.state_of('a3'), 'err:P0001:deletion_open false/current false/current', 'STORY-110 AC10 with the request open: nothing can be recorded and nothing is asked');
+select is(pg_temp.live_list('a4'), 'family_visibility family-1100bbbb, family_visibility family-4e5f6a7b, privacy_notice privacy-0a1b2c3d, privacy_notice privacy-1100aaaa', 'STORY-110 AC3 (setup) the viewer holds the old and the new record of each text');
+select is(pg_temp.as_call('a4', $$select public.withdraw_my_consent()$$), '', 'STORY-110 AC9 the viewer withdraws');
+select is(pg_temp.live_of('a4'), 0, 'STORY-110 AC9 and no live consent record remains');
+select is(pg_temp.state_of('a4'), 'true/current true/current', 'STORY-110 after a withdrawal both texts need agreement again');
+select * from finish();
+rollback;
