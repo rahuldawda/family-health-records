@@ -1,257 +1,108 @@
-# Status
+# Status (23 Dec 2026, about 04:00 UTC: hand-over to new models)
 
-Slice: 3 ("the owner sets up the family": invites with QR, roles and ownership transfer, managed and child profiles,
-handover bound to the person's Google email, the under-18 age gate, activity log), merged and deployed 20 Dec 2026 (PR #13).
-Next: slice 4 as small PRs that merge one by one; plan in docs/stories/TRACEABILITY.md.
+Work is paused for a change of models. No agent is running; the hourly watchdog and the 12-hourly status task are switched
+off. Nothing is on auto-merge. Every piece of work from the old session is pushed (see "Branches without a PR").
+Older history (slices 0 to 3, deploys 1 to 3, the slice 1 and 2 follow-up lists): [archive/STATUS-2026-12-20.md](archive/STATUS-2026-12-20.md).
 
-## Branch ledger (open PRs; update at every merge, see docs/team/TEAM_LEAD.md "Branches and PRs")
-| PR | Branch | Owner | Waiting for |
-| --- | --- | --- | --- |
-| [#15](https://github.com/rahuldawda/family-health-records/pull/15) | `feat/s4-3-documents-schema` | backend-engineer | security re-check of the hardening (M3, M4, L13, L14), CI |
-| [#17](https://github.com/rahuldawda/family-health-records/pull/17) | `feat/s4-1-calm-choice` | react-developer | design-manager, CI (security approved) |
-| [#18](https://github.com/rahuldawda/family-health-records/pull/18) | `ci/local-loop` | devops-release | CI; auto-merge on (security approved) |
-| [#19](https://github.com/rahuldawda/family-health-records/pull/19) (this PR) | `feat/s4-4-consent-withdrawal` | backend-engineer | security, design-manager, compliance re-check, CI |
-| [#20](https://github.com/rahuldawda/family-health-records/pull/20) | `feat/s4-2-calm-shell` | react-developer | stacked on #17; design-manager |
-| none yet | `feat/s4-5-leave`, `feat/s4-6-remove-member`, `feat/s4-7-storage-links` (qa-lead tests) and their `-be` branches | backend-engineer | implementation in progress |
-| none yet | `ci/minio-storage` | devops-release | MinIO for the S4-7 storage tests, in progress |
+## Where v1 stands
+- **Goal (owner, 22 Dec 2026, OD-026):** years of lab results as time series. v1 reads digital PDFs only; values the app
+  is confident about are auto-accepted above the floors (OD-027), and doubtful ones go to "Values to check". Scope and
+  order: [stories/SLICE5_6_PLAN.md](stories/SLICE5_6_PLAN.md), "v1 scope". After v1: S6-A1 (scans and photos, OCR).
+- **On `main`:** slices 1 to 4, and from slice 5: S5-0a, S5-0b, S5-A1 to A7, S5-A10, S5-B1 to B6 (PRs #13 to #133).
+  The layout C design and the Cool/Warm colour choice are specified (#128, OD-034, OD-035) but not built.
+- **In open PRs (v1):** S5-A8, A9, A11, B7, B8, B9, the auto-accept floors, and the consent-text publishing script.
+- **Not built, needed before the privacy text is published:** the in-app privacy contact line (from the build values
+  `VITE_PRIVACY_CONTACT_*` and `EXPO_PUBLIC_PRIVACY_CONTACT_*`, never in git) and asking people to agree again after a
+  policy change (OD-032).
 
-## Overnight plan (19 to 20 Dec 2026; the owner is away; for whichever session continues)
-Work in this order. Use one branch and one PR each, and merge each PR when all 8 required checks are green (0 approvals).
-Never push to `main`. Don't wait for the owner: decide routine things, and put real owner questions in the morning
-batch below.
-1. ~~**PR #2, slice 1.**~~ Merged 19 Dec 2026 (see the table below).
-2. ~~**Deploy PR.**~~ Merged as #8 (it replaces #4, which security blocked). **The deploy ran without approval**:
-   see "Deploys before the environment is locked" below.
-3. **CI-speed PR**, in this order:
-   1. Measure warm runs (Gradle, AVD, pnpm and Turborepo caches) once `main` has run, and record cold versus warm
-      in ADR-008 and docs/CI.md.
-   2. Keep superseded runs cancelled on PRs only; never on `main`.
-   3. Affected-only jobs on PRs. A `changes` job uses Turborepo's graph to pick the jobs. Everything runs when the
-      lockfile, root config, `.github/`, `.claude/protected-tests.txt` or the test harnesses change. Docs-only PRs
-      run only `lint-types` and `security`. Every required check always reports; a job that isn't needed passes
-      with a visible "not affected" note.
-   4. The full suite runs on every push to `main` and nightly; a failure opens an issue.
-   5. Only if warm Android is over 20 minutes: shard Maestro (no debug builds).
+## Deploys: read before merging anything
+- A merge to `main` that touches `backend/supabase/**` or `.github/workflows/deploy-backend.yml` **deploys to the hosted
+  Supabase project** (`deploy-backend.yml`, environment `production`). The latest deploys ran on 21 and 22 Dec 2026 and
+  succeeded (for example run 51073837668, PR #123). Whether the `production` environment now needs an approval could not
+  be checked from the cloud session (that API path is blocked); assume a merge deploys at once.
+- Every open feature PR below except #100 and #113 adds a migration, so **each of those merges deploys**. On 23 Dec
+  the owner said not to merge anything that deploys until the new team takes over.
+- The web app and the APK deploy only by hand (`deploy-web.yml` and `release.yml` are `workflow_dispatch`; production
+  web needs the owner's approval). Docs-only merges deploy nothing.
 
-   Needs a fresh devops review, qa-lead approval, and two test PRs (web-only, and a `packages/core` change) that
-   show which jobs ran in each.
-4. **Slice 2.** Start with the issue #3 fix: the pseudo-locale flow on a second cold emulator boot, with the locale
-   set by a full `adb reboot` after `setprop persist.sys.locale en-XA` (no zygote restart; `-prop` is verified rejected: "only 'qemu.*' properties are supported", CI run 50527547723; the emulator docs list no `-change-locale`). Un-quarantine it after 10 clean runs, with qa-lead approval. Then Google sign-in with
-   the stand-in OIDC provider in CI (OD-019), invite-only sign-up, app lock and consent screens. Follow the
-   docs/team/TEAM_LEAD.md loop: qa-lead tests first, protect them, delegate, review, merge.
+## Open PRs, in merge order
+Merge rule: one migration PR at a time, in timestamp order, each with `main` merged in and every required check green.
+Migrations: A9 `20261222060000`, B7 `070000`, floors `080000`, consent texts `090000`. B8 and A11 carry copies of B7's
+and the floors' migrations (they are stacked); those copies must be identical when their base merges.
 
-**Deploys before the environment is locked** (owner's instruction, 19 Dec 2026, evening). The `production`
-environment has no required reviewer yet. Merging #8 therefore deployed straight away:
-[run 50517225631](https://github.com/rahuldawda/family-health-records/actions/runs/50517225631). It applied 1 migration
-(`20261219120000_ops_skeleton.sql`: `job_heartbeats`, `ping()`, the size function) and deployed 7 ops functions.
-The smoke check said `ok`. The code was the reviewed code, and there is no health data on the project yet. Until the
-owner locks the environment (docs/OWNER_SETUP.md section 0), any merge to `main` that touches `backend/supabase/**`
-or `deploy-backend.yml` deploys without approval. The owner said not to block on that, but to keep deploys to a
-minimum. So: batch backend changes into as few merges as possible, merge them only after a security review, and
-record each deploy here with its run link and what changed. Other PRs merge as normal.
-Deploys so far: 3. The third: PR #13 (slice 3) merged 20 Dec 2026; [run 50623385968](https://github.com/rahuldawda/family-health-records/actions/runs/50623385968)
-applied the 7 slice 3 migrations (`20261220100000` to `20261220160000`) and deployed the slice 3 functions, smoke `ok`. Invites
-need the `WEB_ORIGIN` function secret on hosted (OWNER_SETUP); joining limits are 30 an hour per address (OD-025).
-Earlier: 2. The second: PR #11 merged 20 Dec 2026, after the owner had looked at the screenshots and said to
-continue before locking the environment.
-[Run 50588631787](https://github.com/rahuldawda/family-health-records/actions/runs/50588631787) applied
-`20261219130000_slice2_accounts_invites_consent.sql` and `20261219130100_slice2_functions_policies.sql` and deployed
-the slice 2 functions, with smoke `ok`. No one can join yet: `RATE_LIMIT_HMAC_KEY` is unset, so the invite functions
-answer 503; the consent texts are not seeded on hosted (seed only), so `redeem_invite` refuses with `consent_missing`;
-and the Google provider and hosted Auth settings (G26) are the owner's steps.
+| # | PR | Branch @ head | Waits for | Next action |
+| --- | --- | --- | --- | --- |
+| 1 | [#121](https://github.com/rahuldawda/family-health-records/pull/121) S5-A9 duplicates (also carries S5-A8) | `feat/s5-a9-duplicates` @ 85e0cd4 | the S5-A8 flow fix below (Android fails on it here too, job 158246578574); PR body with evidence | Merge in the A8 fix once it is on `feat/s5-a8-suggestions`; when green, finish the body (it already has the local evidence on 0faed6d: lint, typecheck, i18n keys, `pnpm test:changed` 4084 passed; re-run on the final head), mark ready, merge. Security approved @109fc8a, design approved @d84d86b. Merging it also lands #100. |
+| 1a | [#100](https://github.com/rahuldawda/family-health-records/pull/100) S5-A8 suggestions | `feat/s5-a8-suggestions` @ dbed314 | `STORY-011-metadata-confirm` after-check | The saved row has 14 extra characters: lab field 24 long (edited string once, wanted 15), doctor 19 (wanted 14); no newline. Most likely `tapOn` puts the cursor inside the suggested text and `eraseText` deletes only backwards, so the suggested text's tail stays. Fix the flow (clear the field fully) with a fast-path amendment, then apply `amend-a8-suggestions-driver-ran` after the first green run. Security approved; design's last recorded verdict was changes requested @e9ad845 (re-check before merge). The PR title still says "docs(design): UI contract"; retitle it. |
+| 2 | [#105](https://github.com/rahuldawda/family-health-records/pull/105) S5-B7 trends | `feat/s5-b7-trends` @ fa0db84 | its turn (after #121) | **All required checks green on fa0db84** (23 Dec, 03:40 UTC). Security and design approved. Merge `main` in, write the PR body with evidence, mark ready. If #121 stays blocked, renumber A9's migration after `070000` so B7 can go first (the Supabase CLI refuses a migration older than the last one applied: docs/CI.md, "Database reset"). Follow-up: reset the Trends scroll position when the level changes (presets to all tests). Retitle the PR (it still says "docs(design)"). |
+| 3 | [#120](https://github.com/rahuldawda/family-health-records/pull/120) auto-accept floors | `feat/auto-accept-floors` @ e2d1300 | its turn (after #105); `main` merged in | All checks green on e2d1300 but behind `main`. Security approved (Low: no server-side `embedded_ocr` text source). |
+| 4 | [#119](https://github.com/rahuldawda/family-health-records/pull/119) consent-text publishing script | `fix/publish-consent-texts` @ 2623da2 | CI; its turn (after #120) | OD-030 is recorded on this branch as decided. The privacy text `privacy-841f8df9` has no `[OPEN]` left; "outside India, in Europe" is UNVERIFIED (provider sites unreachable). Publishing the texts on hosted stays blocked by the two missing features above. |
+| 5 | [#114](https://github.com/rahuldawda/family-health-records/pull/114) S5-B8 health summary | `feat/s5-b8-summary` @ 10696f7 (stacked on B7) | Android CI; #105 | Three STORY-028 fixes pushed (scroll time, label check, Calm read on Home), unverified on a device. Design and security approved. Merge `main` after #105 lands. |
+| 6 | [#125](https://github.com/rahuldawda/family-health-records/pull/125) S5-A11 values to check | `feat/s5-a11-values-to-check` @ 49b06c7 (contains the floors) | CI; #120 | Two app fixes (review-gone race; WebKit lazy crop image) pushed, WebKit unverified. Earlier Firefox items (hold on page close, review-gone) unverified. The builder said the Bigger/Smaller test needs a QA amendment; no unapplied A11 script was found on the branch, so check the latest CI first. Security approved (on condition #120 merges first), design approved. |
+| 7 | [#113](https://github.com/rahuldawda/family-health-records/pull/113) S5-B9 reports | `feat/s5-b9-reports` @ e26c708 | `STORY-025-timeline` on Android | After Back from a report the list keeps its scroll offset, so `reports-title` is above the window (job 158240403647). Needs a fast-path amendment: scroll UP to `reports-title` after `back`. Design approved @49d1f4e; web-qa's last verdict: minor changes requested. No migration. |
 
-Scheduled jobs, checked by hand after the deploy (19 Dec 2026): keep-alive
-[run 50524380317](https://github.com/rahuldawda/family-health-records/actions/runs/50524380317) printed `ok`, so
-`JOB_SECRET` works end to end. Purge
-[run 50524478276](https://github.com/rahuldawda/family-health-records/actions/runs/50524478276) passed; its
-functions are still stubs. Backup and usage skip until their B2/R2 variables exist. Restore-test runs on the 1st
-of the month.
+## Branches without a PR
+| Branch | What it is | Next action |
+| --- | --- | --- |
+| `wip/2026-12-23/*` (13 branches) | Work saved from the old session's worktrees on 23 Dec: uncommitted changes (one commit on top of the worktree's head) or commits that were never pushed. Not reviewed. | Read before reusing; most are superseded. Listed below. Delete when no longer needed (this session's GitHub access cannot delete branches). |
+| `feat/s5-b10-report-page` | S5-B10 (v1.1) plan-stage docs and QA prep | Leave until v1.1. |
+| `feat/slice-1-skeleton-jgttrt` | The old session's default branch: one hook commit, already on `main` through #108 | Delete. |
+| `test/001-csp-source` | Amendment script `amend-001-csp-source` (the same script is on `main`, not applied) | See "Unapplied amendments". Delete the branch. |
+| `test/s4-10-delete-account`, `test/s5-a5-android-engines`, `test/s5-artefact-markers` | Old amendment-script branches; their scripts are applied on `main` | Delete. |
+| `test/android-font-scale-proof` | "DO NOT MERGE" proof that the font-scale check fails when a button is pushed off-screen | Delete. |
+| `ci/e2e-storage-proof` | Old MinIO origin experiment (20 Dec), superseded | Delete. |
+| `dependabot/npm_and_yarn/npm-major-*`, `npm-minor-and-patch-*` | Dependabot updates (19 Dec) | Close; Expo pins the versions (ADR-001). |
 
-**Hard stops** (stop that line of work, write it up below for the morning, and carry on with another unblocked
-item): CI broken for reasons outside our control; a high or critical security finding; anything that needs a
-secret, an account or a setting change; a cloud environment that can't push, open PRs or merge. That includes no
-`gh` sign-in in the cloud (this laptop's `gh` login does not travel), and no network access to npm, Maven or Expo.
-Don't try workarounds for missing access.
+The 13 `wip/2026-12-23/*` branches: `a8dump` (a test probe edit), `agent-a9ee9626-en-xa-locale` (19 Dec locale fix, superseded),
+`agent-afa0f2be-affected-only` (20 Dec CI work, merged another way), `fhr-floors` and `fhr-floors-v2` (floors test edits),
+`fhr-s2-react` (size token refactor, OD-023 D4), `fhr-s3-sec` (slice 4 security review copies), `fhr-s5-a1-dict`
+(dictionary notes edit), `fhr-s5-b7-qa` (B7 QA commits, landed on the B7 branch as other commits), `fhr-spike-q2` (stand-in
+OIDC shim spike), `fhr-t-s4-9v` (a CSP storage test edit), `fhr-val-a5` and `fhr-val-csp` (validation checkouts).
 
-**Morning batch for the owner** (one list, most urgent first; each has options and a recommendation):
-1. **Lock the `production` environment** (docs/OWNER_SETUP.md section 0). The first deploy ran without approval
-   (see above). Settings → Environments → `production`: tick Required reviewers and add yourself; under
-   Deployment branches and tags choose Selected branches and tags and add `main`; untick "Allow administrators to
-   bypass configured protection rules". When you next renew the deploy token, use the narrower permission list in
-   OWNER_SETUP.
-2. **Slice 2 is merged and deployed (PR #11, 20 Dec 2026); the owner looked at the screenshots.** No one can join
-   until steps b) and c) are done and the texts are final.
-   b) **Set `RATE_LIMIT_HMAC_KEY`** as a Supabase function secret (`openssl rand -hex 32`; OWNER_SETUP section 1).
-      Without it, the invite functions answer 503 (fail closed).
-   c) **Hosted Auth settings (release gate G26, no waiver):** sign-ups allowed; Email, Phone and Anonymous off;
-      the Before User Created hook on and pointing at `public.hook_before_user_created`; Google the only provider,
-      with "Skip nonce checks" and "Allow users without an email" off; manual linking off. Keep a dated note with
-      screenshots (no keys) for the security engineer.
-   d) **Google OAuth (OD-019, G17):** create the web and Android client IDs. The web app uses Google's OIDC
-      redirect (`response_type=id_token`, no Google script), so its redirect URI must be registered. This is
-      unverified against Google's current docs, and your manual real-Google check each release is the only proof.
-3. **Consent texts: 5 decisions, then counsel.** Drafts are in `docs/compliance/consent-texts/` (not published on
-   hosted; joins answer `consent_missing` until they are):
-   - your grievance contact name and email;
-   - the Cloudflare R2 bucket region;
-   - the Backblaze bucket region;
-   - how long consent proof is kept after an account is deleted;
-   - how people are told about policy changes.
+## Unapplied test amendments
+Protected tests change only through scripts in `docs/testing/s*-protected-amendments/` (see docs/team/TEAM_LEAD.md).
+A script is applied when its record `.claude/protected-tests.d/<script>.txt` exists; older scripts have no record, so
+the list below comes from running each script with `--check` (its old text is still in the file).
+- **On `main`, old text still present** (never applied, or superseded by a later edit: read each before applying):
+  `s3-protected-amendments/amend-handover-email`, `amend-ui-contract-nav`, `amend-web-run-2`;
+  `s4-protected-amendments/amend-age-gate-live-consent`;
+  `s5-protected-amendments/amend-001-csp-source`, `amend-067-065-wait-for-signin-before-link`, `amend-a3-dist-scan-parser`,
+  `amend-b3-db-selfcheck-host`.
+- **On a PR branch:** `amend-a8-suggestions-driver-ran` (A8 and A9): apply after the first green A8 Android run.
+- **Needed, not written yet:** #100 field clearing, #113 scroll up after Back (both above).
 
-   Counsel should also review the DPDP reading in `docs/compliance/` (official sources were blocked from the cloud
-   session) and the points compliance listed: is "everyone sees everything, or leave" valid; is a parent's own
-   statement enough; who is the data fiduciary; and is storage outside India allowed.
-   Release gate G25 also blocks release until in-app deletion and data download (STORY-087 and STORY-088, slice 4)
-   exist, because the texts promise them.
-   **Release hold S4-4 (20 Dec 2026, compliance B1):** no build that contains the consent withdraw and undo screens
-   (STORY-101, PR #19) is released until S4-10 (the deletion job, STORY-101 AC12 and AC13) is merged and verified,
-   because those screens promise deletion by a date. Merging to main is allowed; nothing deploys the web app on merge.
-   The undo deadline now shows the date and the time in India time (compliance M3, done in this PR). Still before that
-   release: the owner and counsel decide what record of a withdrawal is kept after deletion (compliance H2; recommendation:
-   a minimal pseudonymised record for a fixed period), and S4-10 picks profiles to delete by their withdrawn consent.
-   S4-10 condition (security M6, re-review of PR #19): consent records cascade away with the recorder's account, so a
-   withdrawn profile could later look "never withdrawn". Before S4-10 or STORY-088 account deletion, store the withdrawal
-   on the profile (e.g. `profiles.consent_withdrawn_at`, set by withdraw, cleared by undo), use it in
-   `app.managed_consent_live` and the S4-10 selection, and add the pgTAP cell from docs/security/reviews/slice-4-s4-4.md.
-4. **Doctor Mode when the app lock is off** (touches OD-004). Security recommends that leaving Doctor Mode always
-   asks for the phone's screen lock, even with the app lock off. Recommendation: yes. The test currently pins
-   "leaving is immediate"; changing it is a small slice 7 change.
-5. **Android minimum version.** Fingerprint unlock on Android 7 to 8.1 needs `USE_FINGERPRINT`, which stays
-   blocked, so those phones fall back to PIN or pattern (safe). Options: keep that, or raise minSdk to 28
-   (Android 9), which drops older phones. Recommendation: keep the fallback unless a family member's phone is
-   below Android 9.
-6. **For confirmation:** the release APK now allows `USE_BIOMETRIC` as well as `INTERNET` (app lock; compliance
-   approved; DATA_INVENTORY updated).
-7. **CI budget: warm `android` is 22.4 min, over the 20-minute target** (ADR-008; PR #9, run 50524982072). Options:
-   A) affected-only jobs, so `android` builds and tests only when mobile code, shared packages or CI change
-   (planned);
-   B) on PRs, build only the x86_64 ABI the emulator runs, and arm64-v8a with its 16 KB check on `main` and nightly;
-   C) accept about 22 to 27 min for PRs that touch mobile.
-   Recommendation: A, then B if still over. Slice 2's Maestro flows add time; measured on PR #11.
-8. **An agent is waiting for you:** the devops agent building the CI-speed change stopped at a permission prompt
-   after you logged off. Answer it, or tell the team lead to restart that work.
-9. **Network access for this environment, optional:** `dl.google.com` (to check the Credential Manager library
-   versions; they come from a community package and memory, and CI compiles them) and the Actions artefact host
-   (item 2a). Both are blocked by this cloud environment's allowlist.
-10. **Commit trailers:** several agent commits say "Claude Sonnet 5.5" because those agents run on Sonnet. That is
-    accurate. The earlier question about the qa-lead's slice 1 commit is the same.
-11. **Slice 3 scope question: may the owner cancel an unused invite?** The threat model assumes the owner can revoke
-    one (a link sent to the wrong person on WhatsApp); STORY-066 lists it as not in the PRD. Options: A) add it as a
-    small approved action, like OD-010; B) leave it out and record the risk. Recommendation: A. Until you answer it
-    stays out of slice 3.
-12. **A one-line check on hosted, when convenient (security L7):** in the Supabase SQL editor run
-    `select count(*) from public.invites where claim_profile_id is not null and used_at is null;`. It should be 0.
-    Only an admin script can create such a row, and slice 3 PR 5 closes the path.
-13. **Hosted Auth audit log, advisory (security H1, compliance):** Supabase Auth keeps its own sign-in audit rows
-    (email, Google name, IP). Slice 3 deletes them when an under-18 person is refused and in the orphan purge. If the
-    hosted project lets you stop Auth writing these rows to the database, consider it; neither the team nor compliance
-    has verified that the setting exists. Not a release blocker.
+## Open owner decisions
+- **OD-022:** app name and Android package id. Needed before the first signed APK (slice 10). Suggestion given:
+  `io.github.rahuldawda.familyhealth`; no answer yet.
+- **Counsel (from OD-030 and OD-031, not owner decisions):** the DPDP reading on transfers abroad (s.16, Rule 15) and the
+  12-month deletion-record retention are UNVERIFIED at the official sources.
+- **CI split (proposed 23 Dec 2026, no answer yet):** (a) web-first and Android PRs per feature; (b) the Android job only
+  when mobile or e2e-mobile files change, with core and backend covered on Android nightly; (c) Chromium-only web e2e on
+  PRs, with Firefox and WebKit nightly and before a release. Not started.
+- **The pre-guard's `>` rule:** narrowing it (so reviewers can redirect output while running protected specs) was refused
+  by the session's auto mode and is the owner's call. Until then, run protected specs by test name.
+- Not yet raised as a decision: on Android, Back on the review screen cancels the upload (A7 design) and discards edits
+  without asking; design was asked whether to add a "Discard this report?" question.
 
-For information, decisions the team lead made overnight. Details are in PR #11 and the slice 2 acceptance contract:
-- **Q1:** the slice 1 screen becomes the signed-in Home.
-- **Q3:** the first owner is created by a script, then joins through consent.
-- **Q4:** distinct invite codes only after a verified Google token.
-- **Q5:** consent is withdrawn by "Withdraw consent and delete my account", through one server function.
-- **Q6:** the Doctor Mode lock rules as the qa-lead read them.
-- **Sessions:** a refused refresh wipes the session.
-- **Orphans:** an orphan is a sign-in with no account, purged after 24 h.
-- **Invite claims:** bound to the Google account ID.
-- **App lock with no screen lock:** "Sign in again with Google", which never unlocks.
-- **Mobile Google sign-in:** our own Kotlin Credential Manager module (the free library has no nonce option).
-- **Web session:** stays in localStorage, with the strict CSP (ADR-006).
-- **Dependabot PRs #5 and #6:** closed (they broke the Android build and TypeScript linting; ADR-001 pins).
-- **Release-only placeholder checks:** they run only with `FHR_RELEASE_GATES=1`. No workflow sets it yet; the
-  release workflow (slice 10) must, or those gates never run.
+## Known traps
+- **Stale checkouts revert other people's work.** It happened 4 times (ab16dd1, 83a67e2, 92a1ffb, 79a192b;
+  79a192b reverted 153 files). CI now fails a PR that reverts `main` (`scripts/ci/check-stale-revert.mjs`, in the
+  `security` job, #133). Before every push: `git fetch origin <branch>` and `git diff --stat origin/<branch>..HEAD`
+  (CLAUDE.md, "Working on shared branches"). Many old worktrees on disk are such stale copies; never commit from one.
+- **Android CI is the long pole:** about 27 to 45 minutes; `adb: device offline` is routine and retried; a step over 40
+  minutes is cut off. Since #133 a PR's failing job no longer cancels the others (label `fail-fast` opts back in), and
+  `android-flows.yml` can run chosen flows only.
+- **Maestro:** elements below the fold need `scrollUntilVisible` (it wants 100% visibility, and lists keep their scroll
+  offset after Back or a level change, so scroll UP too); `hideKeyboard` sends Back, which cancels an upload (use
+  `pressKey: Enter`); scroll lists in a sheet with `swipe from: id`; a tap under the status bar does nothing; `maestro
+  hierarchy` lists views that TalkBack hides.
+- **WebKit:** `loading="lazy"` images can stay hidden at 0 size; WebKit catches real bugs that Chromium does not.
+- **Local database after a migration edit:** an existing local stack does not re-apply an edited migration; use
+  `pnpm test:local <suite> --fresh-stack` before reporting a database failure.
+- **The pre-guard hook** blocks any command that names a protected test together with a write-like token (`>`, `-i`,
+  heredocs, eslint `--fix`). Run protected specs by test name (`--grep "STORY-058"`), not by path.
+- **Cloud container:** it restarts often and Docker is stopped; start it with `nohup dockerd &`. The disk persists.
+  Official sites of Supabase, Cloudflare, Backblaze and the Indian government were unreachable from it, so facts from
+  those sources in these docs were last checked on 19 Dec 2026 or are marked UNVERIFIED.
 
-The remaining owner steps are in docs/OWNER_SETUP.md (checklist at the end).
-
-| Slice | State | PRs | Evidence |
-| --- | --- | --- | --- |
-| 0 Discovery | merged | [#1](https://github.com/rahuldawda/family-health-records/pull/1) | docs/DISCOVERY_SUMMARY.md; fixtures validated (36 fixtures, 188 values); 82 stories trace 36 of 36 MVP REQs |
-| 1 Walking skeleton | merged | [#2](https://github.com/rahuldawda/family-health-records/pull/2) | All 8 required checks green on the merged head `32da7a2`: [run 50510006509](https://github.com/rahuldawda/family-health-records/actions/runs/50510006509) (`android` re-run once after a Gradle plugin download failure; code unchanged). First all-green: [run 50493311206](https://github.com/rahuldawda/family-health-records/actions/runs/50493311206). On `main` after the merge (`911fa39`): [run 50513097732](https://github.com/rahuldawda/family-health-records/actions/runs/50513097732), 8 of 8 green |
-| Deploy backend (STORY-097) | merged, deployed | [#8](https://github.com/rahuldawda/family-health-records/pull/8) (replaces [#4](https://github.com/rahuldawda/family-health-records/pull/4)) | 8 of 8 green: [run 50514203729](https://github.com/rahuldawda/family-health-records/actions/runs/50514203729). Unit 244 (ops 173, i18n 49, mobile 18, core 2, web 2). Security (blocked, then approve with follow-ups) and devops (approve). The qa-lead changed the protected deploy test: `cancel-in-progress` false, plus a main-only test. Deploy [run 50517225631](https://github.com/rahuldawda/family-health-records/actions/runs/50517225631): smoke `ok` |
-| Docs: README and STATUS | merged | [#9](https://github.com/rahuldawda/family-health-records/pull/9) | 8 of 8 green: [run 50524982072](https://github.com/rahuldawda/family-health-records/actions/runs/50524982072) (the first warm-cache run: `android` 22.4 min). README rewritten; `check-repo-hygiene` now fails on a stale README |
-| Issue #3 fix (CI) | merged | [#10](https://github.com/rahuldawda/family-health-records/pull/10) | 8 of 8 green: [run 50529198207](https://github.com/rahuldawda/family-health-records/actions/runs/50529198207). The pseudo-locale flow now uses setprop plus a full `adb reboot` (the emulator rejects `-prop`); first clean run `QUARANTINED (issue #3): PASS`. Un-quarantine after 10 clean runs |
-| 2 Sign-in, invites, lock, consent | merged, deployed | [#11](https://github.com/rahuldawda/family-health-records/pull/11) | First all-green: [run 50565142289](https://github.com/rahuldawda/family-health-records/actions/runs/50565142289). pgTAP 225; integration 110 (all pass in CI); web e2e 270 passed with 99 intended skips (release-only and chromium-only), including an axe matrix of 3 viewports x 3 locales, keyboard and CSP checks; Android flows 095, 091, 067, 085 and 078, plus the quarantined 093 (PASS). Negative proofs: N1 (commit 616382d, job 156032157177) and N2 (commit 6bdcf44, job 156037451085) fail at the intended steps, and both are reverted. Reviews: security, compliance, web-qa and android-qa approve; design approves; the owner looked at the screenshots and chose option B sizes (OD-023), built and re-reviewed before the merge. Final [run 50587110482](https://github.com/rahuldawda/family-health-records/actions/runs/50587110482): 8 of 8 green, android 17.5 min |
-
-Slice 1 test counts (CI run 50493311206): unit 201 (ops 130, i18n 49, mobile 18, core 2, web 2); pgTAP 29
-in 2 files; Edge Function and ops integration 32 (5 files, local Supabase); web e2e 63 (21 tests in each of
-Chromium, Firefox, WebKit, with axe at 360/768/1280 px, en-US/en-IN/en-XA); Maestro 2 flows on an API 36
-emulator; 16 KB ELF alignment of 48 native libraries (with a self-test that a 4 KB library fails); golden 0 (harness only; the first golden tests come with the parser in slice 5); plus a real
-backup and restore run (pg_dump through the local session pooler, age, S3 stand-in, restore: `ok`, `PASS`).
-CI wall clock: the `android` job, 15.7 to 27.4 min with a cold Gradle cache; every other job is under 3 min. Every
-run so far was cold. That includes `main`'s first run (22.9 min, run 50513097732) and PR #8 (27.4 min, run
-50514203729), which started before `main` had saved any caches. **The 20-minute budget is not met cold.** Warm time
-is measured on the next PR that starts after a `main` run has finished; over 20 min goes to the owner with options
-(ADR-008).
-
-Spikes settled (ADR-001, 002, 005, 007, 008): Maestro drives API 36 (no API 34 fallback); KVM works on the free
-runner; Hermes has `Intl.PluralRules` for English (no polyfill); iOS prebuild runs on Linux; `pg_dump` works
-through a session pooler locally (the hosted Mumbai pooler waits for the owner's secrets); TypeScript is 6.0.3
-(typescript-eslint does not accept 7); Expo SDK 58 needs compileSdk 37 while the target stays API 36.
-
-Reviews: qa-lead, security-engineer (approve with follow-ups), design-manager, web-qa, android-qa, devops-release
-(fresh reviewer): all approve after two rounds of fixes. Acceptance tests: 30 files, protected
-(`.claude/protected-tests.txt`); 7 edited with the qa-lead's approval (type casts, the compileSdk floor, one
-flow comment; no assertion weakened). The 16 KB check covers both the zip and every native library's ELF segments.
-
-Known issues and follow-ups (next ops PR unless noted):
-- **Quarantined test, [issue #3](https://github.com/rahuldawda/family-health-records/issues/3):** the CI harness for the Android
-  pseudo-locale flow failed at the mid-run locale restart (runs 50501125931 and 50503191241; 3 of about 7 runs overall). The harness now boots a second time, sets the locale and does a full reboot.
-  With the qa-lead's approval, the flow still runs on every PR but no longer blocks; the job summary reports PASS,
-  FAIL (HARNESS) or FAIL (FLOW). Web en-XA tests still block. It expires when the fix (locale set at emulator boot,
-  no restart) has 10 clean runs, and no later than the start of slice 2. Releases still need it green
-  (RELEASE_GATES G1).
-- Security review M1, M5, M6: the usage keys and the backup key as specified could read documents or delete
-  dumps. Part 2 of DISCOVERY_SUMMARY holds those three keys until list-only and write-only keys replace them.
-- Security M4 (restore-test parity checks), L2 (DB password on the command line), L3 (watchdog silent when
-  Supabase is down), L6 (`allowBackup` check in the APK), L7 (check the `ops` branch rule).
-- STORY-098 AC6 "every table non-empty" must become a per-table list before the first legitimately empty table
-  (qa-lead, slice 3). Until then `scripts/ci/restore-fixture.sql` gives every slice 2 table one synthetic row in the `db` job, and every
-  new table needs a row added there. STORY-098 AC8-9 (deletion replay) wait for slice 9.
-- The migration and ops functions are deployed (#8), so the keep-alive now really runs `ping()` and records a
-  heartbeat every day.
-- Deploy follow-up (security F2): add a test that a `db push` cut off between two migration files recovers on a
-  re-run (local Supabase), before the first non-trivial migration. Still to confirm on a real run: the dashboard
-  labels for the token's permissions, and how a run waiting for approval behaves under concurrency (docs/CI.md).
-- Slice 2 follow-ups, not blocking (from the PR #11 reviews):
-  - android-qa:
-    - negative proofs N3 to N9;
-    - a hostname for the emulator's invite origin, so links skip Android's app chooser (`10.0.2.2` can't be
-      selected as an app link; this needs an E2E-only manifest change too);
-    - 067: Join absent on the problem screen, and `assert-joined` after the join;
-    - schedule the nightly 078 five-minute flow, which has never run;
-    - a decline-only Android flow (the gap is recorded in the slice 2 acceptance contract).
-  - web-qa: a real 200% zoom run, per-viewport projects, a check of the CSP headers Cloudflare actually serves,
-    and more keyboard flows.
-  - security:
-    - L2: check which client-address header the hosted gateway sets;
-    - L4: tie the app lock to the Android Keystore (v1.1, residual risk);
-    - L8: decide whether consent may use any published text version or only the current one (compliance);
-    - L11: the release workflow must scan the real APK and `dist/`, and set `FHR_RELEASE_GATES=1`;
-    - check the screen lock again when "Sign in again" is tapped;
-    - the full cache wipe on sign-out, once the offline cache exists.
-  - design: R2, replace the text symbols with Material Symbols before release.
-  - design (option B review, OD-023): D4, add `size.targetMain: 56` to `packages/ui/src/tokens.ts` and
-    `--size-target-main`, and replace the six 56 literals on Android and the web; D6, the comments in the protected
-    flows 067 and 091 still say "Calm sizes" (qa-lead).
-  - CI:
-    - cache the Supabase Docker images (one run hit the public registry's "Data limit exceeded");
-    - "port already in use": cause most likely our ports inside the kernel's ephemeral range; fixed by reserving
-      them and one bind-error retry (`scripts/ci/start-supabase.sh`); reservation confirmed on run 50585445446.
-  - Issue #3: clean runs of the setprop-and-reboot design so far are PR #10 run 50529198207 and PR #11 runs
-    50565142289 and later; count to 10 with no harness retries before the qa-lead decides.
-- Issue #3: the pseudo-locale flow failed again on the merged head (run 50510006509). "Emulator not ready" appeared
-  after both restarts even though the locale had changed both times, so the readiness probe is the likely fault.
-  The quarantine stays; the fix is slice 2 work.
-- Noto Sans is not bundled yet (system font); needed before Hindi in v1.1. Focus ring gap (tokens.md) comes
-  with the first buttons in slice 2.
-- Web tests: viewport projects, keyboard-only and 200% zoom runs, a CSP header test (web-qa).
-- Android tests (android-qa, slice 2): a 360 dp / font scale 1.3 profile and a large-phone profile with
-  assertions, 48 dp target checks, a TalkBack checklist, negative-control runs, a path filter for the
-  `android` job, and the AVD cache key tied to the system image revision.
-
-Owner actions (none blocks slice 2 code), all in docs/OWNER_SETUP.md with a checklist: add the 8 required checks
-to `protect-main`; fix `SUPABASE_PROJECT_REF` (it holds the URL, not the ref); add `JOB_SECRET` and
-`WATCHDOG_SECRET`; hold the three storage keys above. Quarterly restore checks: none yet (no backups until the secrets exist).
-Open owner decisions: OD-022 (app name and package id, needed by slice 10).
+More open follow-ups from the reviews: [team/OPEN_FOLLOWUPS.md](team/OPEN_FOLLOWUPS.md).

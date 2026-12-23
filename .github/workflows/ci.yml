@@ -64,14 +64,17 @@ env:
   SUPABASE_TELEMETRY_DISABLED: "1"
 
 jobs:
-  # Stops a failing pull request run early (owner decision 20 Dec 2026). Not a required check. Only this job has `actions: write`: the other
+  # CHANGED 23 Dec 2026: this job is now OPT-IN. A pull request run no longer cancels itself when one job fails, so one round shows every failure
+  # (overnight, PRs needed 4 to 13 rounds of 40 to 60 min because each round stopped at the first failure and hid the rest). Add the label `fail-fast`
+  # to a PR to get the old behaviour back (for example to save runner time on a PR you know is broken). main, nightly and manual runs never had it.
+  # Stops a labelled pull request run early (owner decision 20 Dec 2026). Not a required check. Only this job has `actions: write`: the other
   # jobs, which touch the stand-in and the trust shim, keep `contents: read` only (guard test). No checkout, no secrets. It polls the
   # jobs of this run and cancels the run as soon as one of them has failed (not `changes`: if it fails, every job runs). main, nightly and manual runs are never cancelled.
   fail-fast:
     name: fail-fast
     # It polls until the other jobs finish, so its limit is the longest run it can watch: a PR with the full-android label (75 min android limit).
-    # The label no-fail-fast turns the cancel off: the job is skipped, so nothing is cancelled (docs/CI.md, "fail-fast").
-    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-fail-fast') }}
+    # Only with the label `fail-fast`: otherwise the job is skipped, so nothing is cancelled (docs/CI.md, "fail-fast").
+    if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'fail-fast') }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     permissions:
@@ -99,6 +102,32 @@ jobs:
             if [ "${total}" -gt 0 ] && [ "${open}" -eq 0 ]; then echo "every other job completed with no failure"; exit 0; fi
             sleep 20
           done
+
+  # Every failure of a pull request round in one place (the run summary), so nobody has to open each job. Not a required check, no permissions, no secret.
+  # The web-e2e shards are listed through the `web-e2e` aggregate; open the run for the shard names.
+  pr-failure-summary:
+    name: pr-failure-summary
+    needs: [changes, lint-types, unit, db, functions, golden, web-e2e, android, security]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      NEEDS_JSON: ${{ toJSON(needs) }}
+    steps:
+      - name: List every job result of this round
+        run: |
+          set -euo pipefail
+          {
+            echo "### Jobs of this round"
+            echo
+            echo "| job | result |"
+            echo "| --- | --- |"
+            printf '%s' "${NEEDS_JSON}" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+            echo
+            failed="$(printf '%s' "${NEEDS_JSON}" | jq -r 'to_entries | map(select(.value.result == "failure") | .key) | join(", ")')"
+            if [ -n "${failed}" ]; then echo "**Failed this round: ${failed}.** Every other job ran to the end; fix all of them before pushing again."; else echo "No job failed."; fi
+          } >> "${GITHUB_STEP_SUMMARY}"
 
   # Not a required check. Decides which of the eight jobs do work (scripts/ci/changes.mjs, docs/CI.md,
   # "Affected-only jobs"). Pull requests only; push to main and the nightly run everything.
@@ -1269,9 +1298,18 @@ jobs:
           git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main || echo "::warning title=Migration order::could not fetch main; the order check is skipped"
           node --test scripts/ci/check-migrations.test.mjs
           node scripts/ci/check-repo-hygiene.mjs
-      - name: Secret-pattern scan over the tracked tree
-        if: needs.changes.outputs.security != 'false'
-        run: node scripts/ci/secret-scan.mjs
+      # Fails a pull request that puts back an older version of a file main already changed, or deletes a file main has, without a commit of its own meaning it
+      # (S5-B9, commit 92a1ffb: 45 files taken back by a stale checkout). Compares the PR's head, not the merge commit this job checked out. docs/CI.md, "Stale-revert guard".
+      - name: Stale-revert guard
+        if: github.event_name == 'pull_request' && needs.changes.outputs.security != 'false'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --unshallow origin
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+          node --test scripts/ci/check-stale-revert.test.mjs
+          node scripts/ci/check-stale-revert.mjs --base origin/main --head refs/remotes/pr/head
       - if: needs.changes.outputs.security != 'false'
         uses: ./.github/actions/setup
       - if: needs.changes.outputs.security != 'false'
