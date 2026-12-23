@@ -27,7 +27,7 @@ body {
   font-size: var(--type-headline-size);
   line-height: var(--type-headline-line);
   font-weight: var(--type-headline-weight);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .home-tagline {
@@ -61,7 +61,7 @@ body {
   font-size: var(--type-headline-size);
   line-height: var(--type-headline-line);
   font-weight: var(--type-headline-weight);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .page-title:focus { outline: none; }
 .page-title-error { color: var(--color-error); }
@@ -113,11 +113,15 @@ dd { margin-inline-start: 0; }
 
 .btn-back { width: auto; margin-top: 0; }
 .btn-back::before { content: '\2190\00a0' / ''; }
-.row-info::before { content: '\2139\00a0\00a0' / ''; }
-.row-download::before { content: '\2193\00a0\00a0' / ''; }
+.row-info::before { content: '\2139\0020' / ''; }
+.row-download::before { content: '\2193\0020' / ''; }
+/* The arrow is part of the line, not a column beside it, so a long word gets the whole row. */
+.row.row-download, .row.row-info { display: block; align-content: center; padding-block: var(--space-2); }
 
-/* Long words (and the en-XA padding) wrap instead of widening the page (WCAG 1.4.10 reflow). */
-body { overflow-wrap: anywhere; }
+/* A word is broken only when it cannot fit a line of its own (WCAG 1.4.10 reflow; also the en-XA padding). `break-word`, not `anywhere`: `anywhere` lets a flex or grid
+   item shrink below its longest word, which split words that had room on the next line. Buttons and tabs never break a word; their rows wrap. */
+body { overflow-wrap: break-word; }
+.btn, .appnav-item { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 .page > *, .home > *, .check-row > span, .banner, .row, .field { min-width: 0; max-width: 100%; }
 .btn { white-space: normal; }
 .field { box-sizing: border-box; }
@@ -151,8 +155,8 @@ body { overflow-wrap: anywhere; }
 .row-link { display: block; width: 100%; box-sizing: border-box; min-height: var(--size-target); text-align: start; font: inherit; background: transparent; border: 0; color: var(--color-primary); text-decoration: underline; padding: var(--space-3) 0; cursor: pointer; }
 
 /* App navigation (NAVIGATION section 4): a bottom bar below 768 px, a left rail from 768 px. Only the destinations that exist in this build. */
-.appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
-.appnav-item { flex: 1; min-height: 56px; font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; }
+.appnav { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; background: var(--color-surface-container); border-top: 1px solid var(--color-outline-variant); }
+.appnav-item { flex: 1; padding-inline: 0; min-height: 56px; font: inherit; font-weight: 500; color: var(--color-on-surface-variant); background: transparent; border: 0; cursor: pointer; }
 .appnav-item[aria-current='page'] { color: var(--color-primary); font-weight: 700; }
 .has-nav { padding-bottom: 64px; }
 @media (min-width: 48rem) {
@@ -291,17 +295,17 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 
 /* S5-B3: the Home entry "Emergency card" and the "Call <name>" link, 56 high in Standard and 64 in Calm (OD-023), from the tokens; they grow with the text, never a fixed height */
 .licences { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
-.ec-home, .ec-call { gap: var(--space-2); display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; }
+.ec-home, .ec-call { gap: var(--space-2); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: var(--size-target-main); padding: var(--space-3) var(--space-5); text-align: center; text-decoration: none; }
 .ec-home--calm, .ec-call--calm { min-height: var(--size-target-calm); }
 .ec-person { display: block; min-height: 72px; box-sizing: border-box; padding: var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline); border-radius: var(--radius-md); color: inherit; text-decoration: none; overflow-wrap: break-word; }
 .ec-person-name { display: block; font-size: var(--type-title-size, 1.375rem); font-weight: 500; }
 .ec-value { font-size: 2.25rem; line-height: 1.2; font-weight: 700; margin: 0 0 var(--space-2); }
 .ec-card--calm .ec-value { font-size: 2.75rem; }
 
-.ec-whose--calm .ec-person { display: flex; align-items: center; gap: var(--space-4); font-size: var(--text-calm-title-size, 1.5rem); min-height: var(--size-target-calm); }
+.ec-whose--calm .ec-person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); font-size: var(--text-calm-title-size, 1.5rem); min-height: var(--size-target-calm); }
 .ec-whose--calm .ec-person-name { font-size: var(--text-calm-title-size, 1.5rem); }
 .ec-initial { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: var(--color-primary-container, #e0e0ff); color: var(--color-on-primary-container, inherit); font-weight: 700; }
-.ec-person-text { display: flex; flex-direction: column; }
+.ec-person-text { display: flex; flex: 1 1 6em; flex-direction: column; min-width: 0; }
 /* S5-A6 "Add a report": level-2 pages with no app navigation; Standard buttons are the main size 56 and text buttons 48, Calm 64 (OD-023) */
 .upload-save { min-height: var(--size-target-main); }
 .upload-choose-another { min-height: var(--size-target-main); }
@@ -361,20 +365,20 @@ html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
 .whose-sheet { box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
 .whose-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
-.whose-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.whose-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .whose-head h2 { margin: 0; }
 .whose-close { width: auto; margin: 0; min-height: var(--size-target); }
 .whose-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
-.whose-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box; min-height: 56px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
+.whose-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box; min-height: 56px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
 html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-row[aria-current='true'] { background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .whose-row[aria-disabled='true'] { cursor: default; }
 .whose-row[aria-disabled='true'] .note, .whose-row .note { color: var(--color-on-surface-variant); }
 .whose-row[aria-current='true'] .note { color: inherit; }
 .whose-everyone-li { border-bottom: 2px solid var(--color-outline); }
-.whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
+.whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
 .whose-groups::before { content: '\2605'; content: '\2605' / ''; }
-.whose-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.whose-text { flex: 1 1 6em; min-width: 0; overflow-wrap: break-word; }
 .whose-text > .note, .whose-text > .whose-selected { display: block; }
 .whose-selected { font-weight: 700; }
 .whose-selected::before { content: '\2713\00a0'; content: '\2713\00a0' / ''; }
