@@ -28,7 +28,8 @@ The repository is public, so open findings are described only as far as the fix 
 | #155 combined app update | `02401df3`, `867e5082` (with #125), then `b1f75521` | Approved: every part and the merges. CQ1 and S1 are closed |
 | STORY-098 deletions replayed after a restore | `08f10328` | Approved with points: R1 before the first real restore, R2 with it. No High or Critical |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa` | Approved, no open point. A rule of the app, not of the server |
-| STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
+| STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
+| Removal on request, `docs/ops/REMOVAL.md` | `59d88f60` | Approved with points: RM1 before its first use on the hosted project |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
@@ -101,9 +102,17 @@ The repository is public, so open findings are described only as far as the fix 
   (withdrawn consents, under-18 refusals, removed members, revoked invites, items deleted from Trash) and how the app stays closed meanwhile.
 - **Accepted.** The marker key (`writeFiles`, that prefix only) and the backup key (the whole bucket) can both write under `tombstones/`, so whoever holds one could add a marker. Before a replay, look in the Backblaze console whether the number of markers is plausible.
 
-### STORY-014, before it merges
-- **F1, Medium.** The guard's number check accepts a no-break space around the number, but the conversion after it does not. The update is then refused with an error that quotes the value. Take only the digits:
-  `substring(old.value_original from '[+-]?[0-9]+(?:\.[0-9]+)?')::numeric`, the same for the new value, with a test for each. Its number is higher than the migrations of STORY-110: those go first or get higher numbers.
+### Removal on request, before its first use
+- **RM1, Medium.** Each block commits before the operator sees how many rows changed, and only one pasted id decides. Name the person's profile id as well, and stop inside the block unless exactly one report or value matches
+  (for B also the number of values from step 2). Tried on a local database: a wrong person, a wrong count or an id not filled in changes nothing.
+- **RM2, Low.** Running A again on a report already in the Trash writes a `restore` entry and takes the "source deleted" label off until the purge. Add `and deleted_at is null`.
+- **RM3, Low.** The row left by C keeps the date of the test: also set `taken_on = null` (`page_no` must stay, a constraint needs it).
+- **RM4, Low.** A block that was changed by hand and breaks a constraint makes the database print the whole row in its error. Say: never edit a block, and never copy an error message anywhere.
+- Emptying a value is enough for v1. A server-only `erase_reading` can come with STORY-113.
+
+### Overflow store, before the first family report
+- **OV1, Medium.** The purge jobs delete a file by name, without a version. Backblaze's documentation (read as search summaries, the pages could not be opened) says that this only hides the file, and no lifecycle rule is asked for on `documents-overflow`.
+  Files go there only after about 9 GB on R2. Fix: the rule "Keep only the last version of the file" in the set-up guides, and a nightly check that no hidden version is older than 3 days.
 
 ### Emergency card on the web, before the family release
 - **W2, Medium, older than this fix, fixed in `bc0b6957`.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
@@ -165,6 +174,7 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 ### Later, all Low
 - **H1, Low (#114, web, Calm).** When the session has ended elsewhere, `summaryRead` in `apps/web/src/App.tsx` reports a missing token as `failed`, and a failed read behind a drawn summary keeps the values on screen until the page is loaded again.
   Answer `forbidden` when `s.manager.state()` is not `signed_in`, as the Trends page already does; keep `failed` for a lost connection.
+- **F1, Medium (STORY-014), fixed in `4deefe51`.** A no-break space around a corrected number no longer gives an error that quotes the value. Tried with 23 kinds of Unicode space.
 - **S1, Low (#155), fixed in `b1f75521`.** `endOffline` in `apps/mobile/src/AppRoot.tsx` now clears what was typed on an emergency card first, before it waits for a held answer.
 - **CQ1, Low (two CodeQL alerts on #155), fixed in `ab202337`.** A slow pattern in `packages/core/src/api-fetch.ts` and the encoding of the contact address in `packages/core/src/privacy-contact.ts`.
 - Late answers that change only a dialog or a notice, never a write: child approval (its actions in `approval-state.ts` carry no id), removing a member, leave requests and handing over the family (`FamilyFlow.tsx`, both apps). The report screen
