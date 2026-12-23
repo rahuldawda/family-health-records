@@ -136,6 +136,13 @@ export async function tombstoneLink(objectKey: string, ttl: number): Promise<str
   });
 }
 
+/** Stores a tombstone. True only when the bucket took it. */
+export async function putTombstone(objectKey: string, body: string): Promise<boolean> {
+  const res = await fetch(await tombstoneLink(objectKey, 60), { method: 'PUT', body, headers: { 'content-type': 'application/json' } });
+  await res.body?.cancel();
+  return res.ok;
+}
+
 /** How many rows a read as the caller matches, without reading them (PostgREST caps a list at max_rows, so a length would stop at 1000). Null when the count cannot be read. */
 export async function countAsUser(token: string, path: string): Promise<number | null> {
   const res = await fetch(`${baseUrl()}/rest/v1/${path}`, {

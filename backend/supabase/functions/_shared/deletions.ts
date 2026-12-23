@@ -1,5 +1,6 @@
-// STORY-088 AC4-AC6 and STORY-101 AC12: the nightly deletion of accounts whose request is 7 days old and of withdrawn managed profiles, as pure logic with its steps injected, so the failure cases can be
-// tested with fakes. No Deno global and no console here. Order for every subject: delete ALL its files in storage, then (accounts only) write the tombstone, then purge the database rows. Any failure keeps
+// STORY-088 AC4-AC6, STORY-101 AC12, STORY-098 AC8: the nightly deletion of accounts whose request is 7 days old, of withdrawn managed profiles and of unfinished under-18 refusals, as pure logic with its
+// steps injected, so the failure cases can be tested with fakes. No Deno global and no console here. Order: an account: ALL its files in storage, then the tombstone, then the database rows. A profile: the
+// claim (the undo ends there), the tombstone, the files, the rows. A refusal (claimed when it was given): the tombstone, the rows. Any failure keeps
 // the subject for the next run and counts as one failure; the other subjects go on; each subject is tried once per run. The overdue count is read last. Nothing identifying leaves this module:
 // log events carry an event word and counts and codes only, never an id, a key or an error message.
 
@@ -15,6 +16,10 @@ export interface DeletionDeps {
   /** True when the tombstone is stored. May throw. */
   writeTombstone: (key: string, body: string) => Promise<boolean>;
   purgeAccount: (id: string) => Promise<boolean>;
+  /** True when the profile is (now) claimed for deletion: from then on the withdrawal cannot be undone. */
+  claimProfile: (id: string) => Promise<boolean>;
+  listRefusalsDue: () => Promise<string[]>;
+  completeRefusal: (id: string) => Promise<boolean>;
   purgeProfile: (id: string) => Promise<boolean>;
   overdue: () => Promise<number>;
   now: () => Date;
@@ -25,10 +30,18 @@ export interface DeletionOutcome { processed: number; failures: number; overdue:
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** The marker that stops a restored backup from bringing a deleted account back: the account id and the time, nothing else (STORY-088 AC6). */
-export function tombstoneFor(accountId: string, at: Date): { key: string; body: string } {
-  if (typeof accountId !== 'string' || !UUID.test(accountId)) throw new Error('not_a_uuid');
-  return { key: `tombstones/${accountId}.json`, body: JSON.stringify({ account_id: accountId, at: at.toISOString() }) };
+export type MarkerKind = 'account' | 'profile' | 'refused';
+
+/**
+ * The marker that stops a restored backup from bringing a deleted person back: an id and the time, nothing else (STORY-088 AC6, STORY-098 AC8).
+ * Keys: tombstones/<account id>.json, tombstones/profile-<profile id>.json, tombstones/refused-<account id>.json.
+ */
+export function tombstoneFor(id: string, at: Date, kind: MarkerKind = 'account'): { key: string; body: string } {
+  if (typeof id !== 'string' || !UUID.test(id)) throw new Error('not_a_uuid');
+  return {
+    key: `tombstones/${kind === 'account' ? '' : `${kind}-`}${id}.json`,
+    body: JSON.stringify({ ...(kind === 'profile' ? { profile_id: id } : { account_id: id }), at: at.toISOString() }),
+  };
 }
 
 async function filesGone(objects: StoredObject[], deps: DeletionDeps): Promise<boolean> {
@@ -45,6 +58,7 @@ export async function processDeletions(deps: DeletionDeps): Promise<DeletionOutc
   const started = Date.now();
   const accounts = await deps.listAccountsDue(); // a list that cannot be read is the caller's error: nothing is touched
   const profiles = await deps.listProfilesDue();
+  const refusals = await deps.listRefusalsDue();
   let processed = 0;
   let failures = 0;
   for (const id of accounts) {
@@ -57,8 +71,18 @@ export async function processDeletions(deps: DeletionDeps): Promise<DeletionOutc
   }
   for (const id of profiles) {
     try {
+      if (!(await deps.claimProfile(id))) continue; // undone in the meantime
+      const t = tombstoneFor(id, deps.now(), 'profile'); // written again on every try, so it is never older than a dump that still holds the person
+      if (!(await deps.writeTombstone(t.key, t.body))) { failures++; continue; }
       if (!(await filesGone(await deps.objectsOfProfile(id), deps))) { failures++; continue; }
       if (await deps.purgeProfile(id)) processed++;
+    } catch { failures++; }
+  }
+  for (const id of refusals) {
+    try {
+      const t = tombstoneFor(id, deps.now(), 'refused');
+      if (!(await deps.writeTombstone(t.key, t.body))) { failures++; continue; }
+      if (await deps.completeRefusal(id)) processed++;
     } catch { failures++; }
   }
   let overdue: number;

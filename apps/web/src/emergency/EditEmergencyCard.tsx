@@ -145,7 +145,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               {conflicts.map((f) => (
                 <section key={f} data-testid={`ec-changed-${f}`} style={{ background: 'var(--color-surface-container)', borderRadius: 'var(--radius-md)', padding: 'var(--space-4)', marginInline: 'calc(var(--space-1) - var(--space-4))', overflowWrap: 'anywhere' }}>
                   <h3 className="ec-label">{t('emergency.changedNowField', { field: names[f] })}</h3>
-                  {(lines(f).length > 0 ? lines(f) : [notRecorded]).map((x, n) => <p key={`${n}-${x}`}>{x}</p>)}
+                  {(lines(f).length > 0 ? lines(f) : [notRecorded]).map((x, n) => <p key={`${n}-${x}`} className={f === 'contact' && x === newer.contact.phone ? 'ec-number' : undefined}>{x}</p>)}
                 </section>
               ))}
               {failure}
