@@ -57,7 +57,7 @@
     },
     "personNeedsConsent": "Consent needed first",
     "savedNotRead": "The app did not read values from this file. If it has test results, check them on your own copy.",
-    "savedEarlier": "This report was already saved with your first answers. Your later changes were not used, and nothing was added twice.",
+    "savedEarlier": "This report was saved the first time you tried. What you changed after that was not saved.",
     "values": {
       "read_one": "The app read {{count}} value from this report.",
       "read_other": "The app read {{count}} values from this report.",
