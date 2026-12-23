@@ -61,9 +61,39 @@ tags:
     timeout: 15000
 - assertVisible: ".*Second Lab.*"
 - assertVisible: "14 Mar 2026"
-# v1 (OD-026): the report page is not built, so there is no button that would lead nowhere
-- assertNotVisible:
-    text: "See on report"
+# S5-B10 (STORY-015 AC3): each live value has "See on report". It opens that report's page and Back returns to the details. These seeded reports have one page and no stored file, so the
+# title and the report line are checked here (the picture and the framed row: e2e/mobile/STORY-015-source-link.yaml). Both values are of 14 Mar 2026, so either button gives the same words.
+- scrollUntilVisible:
+    element:
+      id: "trend-see-.*"
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: "trend-see-.*"
+    text: "See on report.*"
+- tapOn:
+    id: "trend-see-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: report-page-title
+    timeout: 30000
+- assertVisible:
+    id: report-page-title
+    text: "Page 1 of 1"
+- extendedWaitUntil:
+    visible:
+      id: report-page-report
+    timeout: 30000
+- assertVisible:
+    id: report-page-report
+    text: "Lab report, 14 Mar 2026\\. For Olive Owner.*"
+- tapOn:
+    id: report-page-back
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
 - scrollUntilVisible:
     element:
       id: trend-details-close

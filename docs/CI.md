@@ -947,7 +947,8 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 | Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
 | `core` | sign_in, about_you, error_boundary, whose_reports, account_rights, values_to_check, (nightly_lock5), (design) | about 30, not measured |
-| `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows) | about 22, not measured |
+| `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows), update_check | about 27 (job 158992959894) |
+| `source` | source_links (STORY-015, STORY-084 "See on report"; the owner's flows at both font sizes) | about 36, from the flow times of job 158992959894 |
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
 | `suggestions` | a8_suggestions | 29 |
 | `duplicates` | a9_duplicates, (nightly_slice3), family_exits (STORY-068, 101) | 22 plus family_exits, not measured |
@@ -959,7 +960,7 @@ Groups in brackets do nothing on an ordinary pull request. Each group seeds what
 
 ### Time and runner minutes (estimates until a run measures them)
 - **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 29) = about 41 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
-- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; six parts and the build are about 195 runner minutes, estimated.
+- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; seven parts and the build are about 230 runner minutes, estimated.
 - **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 6 parts after, so two busy pull requests fill the limit and further runs queue.
 - If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
 

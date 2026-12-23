@@ -36,7 +36,7 @@ export interface TrendChartProps {
   onSelect: (code: string) => void; onOpen: (ids: string[]) => void; onToggleView: () => void;
   /** After the toggle button (the host's "Add a test"). */
   actions?: ReactNode;
-  online?: boolean; onSee?: (pointId: string) => void;
+  online?: boolean; onSee?: (pointId: string, node?: unknown) => void;
   printed?: Record<string, { text: string; unit: string; approx?: string | null }>;
 }
 
@@ -124,6 +124,7 @@ export function TrendChart(p: TrendChartProps) {
   const scrolls = layout.years.length > 0 && fullWidth > available + 0.5;
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const pos = useRef(0);
+  const seeNodes = useRef(new Map<string, unknown>()); // the pressed "See on report", for TalkBack focus on the way back
   // opens at the latest results
   useEffect(() => { if (scrolls) ref.current?.scrollToEnd({ animated: false }); }, [scrolls, fullWidth, p.view]);
   const move = (dir: -1 | 1) => { const next = Math.max(0, pos.current + dir * Math.max(slot, available - pad)); pos.current = next; ref.current?.scrollTo({ x: next, animated: false }); };
@@ -208,7 +209,7 @@ export function TrendChart(p: TrendChartProps) {
               <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
               {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
-              {pt.sourceDeleted ? null : p.onSee ? <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} onPress={() => p.onSee?.(pt.id)} /> : null}
+              {pt.sourceDeleted ? null : p.onSee ? <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
             </View>
           ))}
         </View>

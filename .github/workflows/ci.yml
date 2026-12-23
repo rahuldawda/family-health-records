@@ -239,6 +239,7 @@ jobs:
           bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flow-env.test.mjs
+          node --test scripts/ci/assert-secure-windows.test.mjs
           node --test scripts/ci/changes.test.mjs
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs scripts/ci/run-maestro.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
@@ -1022,7 +1023,7 @@ jobs:
       fail-fast: false
       matrix:
         # the parts of scripts/ci/android-parts.sh (scripts/ci/android-parts.test.mjs keeps the two lists equal)
-        part: [core, records, upload, suggestions, duplicates, device]
+        part: [core, records, source, upload, suggestions, duplicates, device]
     permissions:
       contents: read
     env:
