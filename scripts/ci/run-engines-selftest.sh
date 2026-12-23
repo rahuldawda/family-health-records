@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside android-emulator-runner once the emulator has booted (the `android` CI job), S5-A5 gate 3. Needs on the environment: APK_PATH, ENGINES_REPORT (where to put the report).
-# Installs the E2E APK, runs the Maestro flow e2e/mobile/STORY-006-android-engines.yaml (it opens the CI-only self-test screen and waits for it to finish), then pulls files/engines-report.json
-# from the app's folder. The report is checked afterwards by scripts/ci/check-engines-report.mjs. The fixtures are inside the E2E build (the flow starts with clearState, which would remove pushed files).
+# Installs the E2E APK, runs the Maestro flow e2e/mobile/STORY-006-android-engines.yaml (it only starts the app and opens the CI-only self-test link),
+# waits over adb for the finished report (engines-wait.sh: the driver is not used while the test runs), then pulls files/engines-report.json from the app's folder. The report is checked afterwards by scripts/ci/check-engines-report.mjs. The fixtures are inside the E2E build (the flow starts with clearState, which would remove pushed files).
 # UNVERIFIED: `adb root` works on this emulator image (google_apis, not a Play image). If it does not, the pull fails and so does this step: no report, no pass.
 set -euo pipefail
 
@@ -10,6 +10,16 @@ APP_ID="dev.fhr.app"
 mkdir -p "$(dirname "${ENGINES_REPORT}")"
 
 adb install -r "${APK_PATH}"
+# The report is in the app's private folder. Root is taken before the flow and the log streams, because `adb root` restarts adbd: the device is "not found" for a few seconds (run 50737840485), so wait until a root shell answers.
+adb root || true
+rooted=0
+for _ in $(seq 1 30); do
+  if [ "$(adb shell id -u 2> /dev/null | tr -d '\r')" = "0" ]; then rooted=1; break; fi
+  sleep 2
+done
+[ "${rooted}" = "1" ] || { echo "::error::no root shell on the emulator after adb root"; exit 1; }
+# A report left from before could not be told from this run's.
+adb shell rm -f "/data/data/${APP_ID}/files/engines-report.json"
 
 # Maestro's own polling fills the log buffer within minutes, so the lines that matter (the link, the app's JavaScript log, a crash) are copied out as they happen.
 LIVE_LOG="${RUNNER_TEMP:-/tmp}/engines-selftest-logcat.txt"
@@ -44,12 +54,16 @@ if [ "${rc}" -ne 0 ] && grep -q "Unknown error" "${JUNIT}" 2> /dev/null; then
   sleep 5; timeout 60 maestro hierarchy > /dev/null 2>&1 || true; sleep 5
   rc=0; run_flow || rc=$?
 fi
+if [ "${rc}" -eq 0 ]; then
+  source "$(dirname "${BASH_SOURCE[0]}")/engines-wait.sh"
+  engines_wait "${APP_ID}" 600 || rc=$?
+fi
 if [ "${rc}" -ne 0 ]; then
   # Synthetic files only, no real data: say why the flow failed (what Maestro reports, whether the link resolves, what the app logged as fatal).
   echo "--- maestro junit"; head -c 4000 "${JUNIT}" 2> /dev/null || true
   echo "--- which activity the self-test link resolves to"
   adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "fhr-e2e://engines-selftest" 2>&1 | tr -d '\r' || true
-  echo "--- last stage the self-test reached (files/engines-report.json while it runs)"; adb root > /dev/null 2>&1 || true; adb wait-for-device; adb shell cat "/data/data/${APP_ID}/files/engines-report.json" 2>&1 | head -c 1500 || true; echo
+  echo "--- last stage the self-test reached (files/engines-report.json while it runs)"; adb shell cat "/data/data/${APP_ID}/files/engines-report.json" 2>&1 | head -c 1500 || true; echo
   diag_report
   echo "--- is the app running, and what is on the screen (ids and texts of the view hierarchy)"
   adb shell pidof "${APP_ID}" 2>&1 | tr -d '\r' || true
@@ -61,14 +75,6 @@ if [ "${rc}" -ne 0 ]; then
 fi
 
 kill "${LOGCAT_PID}" 2> /dev/null || true
-# `adb root` restarts adbd: the device is "not found" for a few seconds (run 50737840485), so wait until a root shell answers.
-adb root || true
-rooted=0
-for _ in $(seq 1 30); do
-  if [ "$(adb shell id -u 2> /dev/null | tr -d '\r')" = "0" ]; then rooted=1; break; fi
-  sleep 2
-done
-[ "${rooted}" = "1" ] || { echo "::error::no root shell on the emulator after adb root"; exit 1; }
 adb pull "/data/data/${APP_ID}/files/engines-report.json" "${ENGINES_REPORT}"
 test -s "${ENGINES_REPORT}"
 echo "engines report pulled: $(wc -c < "${ENGINES_REPORT}") bytes"
