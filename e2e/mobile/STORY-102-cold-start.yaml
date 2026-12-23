@@ -1,0 +1,16 @@
+# STORY-102 AC15 (API 31 and newer), AC6: cold start with a saved choice. UNRUN. Env: EXPECT, for example "warm dark". The choice is saved and the night mode set by STORY-102-appearance.sh.
+appId: dev.fhr.app
+name: STORY-102 the first screen has the saved colours
+tags:
+  - slice5
+  - nightly
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: appearance-state
+    timeout: 30000
+- assertVisible:
+    id: appearance-state
+    text: "${EXPECT}"

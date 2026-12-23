@@ -1,0 +1,8 @@
+# STORY-102 AC6: the app is already open; only reads the state. UNRUN.
+appId: dev.fhr.app
+---
+- extendedWaitUntil:
+    visible:
+      id: appearance-state
+      text: "${EXPECT}"
+    timeout: 15000
