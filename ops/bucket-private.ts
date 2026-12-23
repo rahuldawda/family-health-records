@@ -1,5 +1,6 @@
-// Daily check that the three buckets answer an unsigned GET with 401/403. A 2xx raises one GitHub issue that
-// names only the bucket. Only node: built-ins. STORY-099 AC8.
+// Daily check that the buckets answer an unsigned GET with 401/403. A 2xx raises one GitHub issue that names only the
+// bucket. The two Backblaze buckets are always checked (list-only key); R2 only when its usage settings are set, with a
+// warning otherwise (security HV2). Only node: built-ins. STORY-099 AC8.
 import { raiseIssue, type GithubTarget } from './github.ts';
 import { listCurrent, type S3Config } from './s3.ts';
 
@@ -35,39 +36,46 @@ export async function runBucketCheck(o: { fetch: typeof globalThis.fetch; target
 const PROBE_KEY = '__privacy-probe__';
 
 /** An existing key makes a 404 meaningful; for an empty bucket a missing key must still answer 401/403. */
-function probeKey(cfg: S3Config): string {
+function probeKey(cfg: S3Config, unlisted: Set<string>): string {
   try {
     return listCurrent(cfg)[0]?.key ?? PROBE_KEY;
   } catch {
-    return PROBE_KEY; // listing failed: the unsigned probe still runs against the probe key
+    unlisted.add(cfg.bucket); // the unsigned probe still runs against the probe key, but the run is not reported as fine
+    return PROBE_KEY;
   }
 }
 const encodeKey = (key: string) => key.split('/').map(encodeURIComponent).join('/');
-const bucketUrl = (cfg: S3Config) => `${cfg.endpoint.replace(/\/+$/, '')}/${cfg.bucket}/${encodeKey(probeKey(cfg))}`;
 
 async function main(): Promise<number> {
   const need = (k: string) => process.env[k] ?? '';
-  const required = ['GITHUB_TOKEN', 'GITHUB_REPOSITORY', 'B2_S3_ENDPOINT', 'B2_USAGE_KEY_ID', 'B2_USAGE_APPLICATION_KEY', 'R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_USAGE_ACCESS_KEY_ID', 'R2_USAGE_SECRET_ACCESS_KEY'];
-  if (required.some((k) => !need(k))) {
+  const required = ['GITHUB_TOKEN', 'GITHUB_REPOSITORY', 'B2_S3_ENDPOINT', 'B2_USAGE_KEY_ID', 'B2_USAGE_APPLICATION_KEY'];
+  const r2Required = ['R2_ACCOUNT_ID', 'R2_BUCKET', 'R2_USAGE_ACCESS_KEY_ID', 'R2_USAGE_SECRET_ACCESS_KEY'];
+  // R2 is all or nothing: half-set settings are a mistake, not a reason to leave the check out.
+  const withR2 = [...r2Required, 'R2_PUBLIC_BASE_URL'].some((k) => need(k));
+  if ([...required, ...(withR2 ? r2Required : [])].some((k) => !need(k))) {
     process.stdout.write('error:config\n');
     return 1;
   }
+  const unlisted = new Set<string>();
+  const url = (cfg: S3Config) => `${cfg.endpoint.replace(/\/+$/, '')}/${cfg.bucket}/${encodeKey(probeKey(cfg, unlisted))}`;
   const b2 = (bucket: string): S3Config => ({ endpoint: need('B2_S3_ENDPOINT'), bucket, accessKeyId: need('B2_USAGE_KEY_ID'), secretAccessKey: need('B2_USAGE_APPLICATION_KEY'), ...(process.env.B2_REGION ? { region: process.env.B2_REGION } : {}) });
-  const r2: S3Config = { endpoint: `https://${need('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`, bucket: need('R2_BUCKET'), accessKeyId: need('R2_USAGE_ACCESS_KEY_ID'), secretAccessKey: need('R2_USAGE_SECRET_ACCESS_KEY'), region: 'auto' };
-  const docs = b2(need('B2_DOCS_BUCKET') || 'documents-overflow');
-  const backups = b2(need('B2_BACKUP_BUCKET') || 'db-backups');
-  const targets: Target[] = [
-    { name: 'documents', url: bucketUrl(r2) },
-    { name: 'documents-overflow', url: bucketUrl(docs) },
-    { name: 'db-backups', url: bucketUrl(backups) },
-  ];
-  // R2 public access is through an r2.dev or custom domain, not the S3 endpoint: probe it too when the owner sets it.
-  const publicBase = need('R2_PUBLIC_BASE_URL').replace(/\/+$/, '');
-  if (publicBase) targets.push({ name: 'documents', url: `${publicBase}/${encodeKey(probeKey(r2))}` });
+  const targets: Target[] = [];
+  if (withR2) {
+    const r2: S3Config = { endpoint: `https://${need('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`, bucket: need('R2_BUCKET'), accessKeyId: need('R2_USAGE_ACCESS_KEY_ID'), secretAccessKey: need('R2_USAGE_SECRET_ACCESS_KEY'), region: 'auto' };
+    targets.push({ name: 'documents', url: url(r2) });
+    // R2 public access is through an r2.dev or custom domain, not the S3 endpoint: probe it too when the owner sets it.
+    const publicBase = need('R2_PUBLIC_BASE_URL').replace(/\/+$/, '');
+    if (publicBase) targets.push({ name: 'documents', url: `${publicBase}/${encodeKey(probeKey(r2, unlisted))}` });
+  } else {
+    process.stdout.write('::warning title=R2 not checked::The R2 bucket was not checked for public access: its usage settings are not set. Only Backblaze was checked.\n');
+  }
+  targets.push({ name: 'documents-overflow', url: url(b2(need('B2_DOCS_BUCKET') || 'documents-overflow')) });
+  targets.push({ name: 'db-backups', url: url(b2(need('B2_BACKUP_BUCKET') || 'db-backups')) });
   try {
     const r = await runBucketCheck({ fetch: globalThis.fetch, targets, github: { repo: need('GITHUB_REPOSITORY'), token: need('GITHUB_TOKEN') } });
-    process.stdout.write(r.ok ? 'ok\n' : `error:buckets_not_private:exposed=${r.exposed.length},inconclusive=${r.inconclusive.length}\n`);
-    return r.ok ? 0 : 1;
+    if (!r.ok) process.stdout.write(`error:buckets_not_private:exposed=${r.exposed.length},inconclusive=${r.inconclusive.length}\n`);
+    else process.stdout.write(unlisted.size > 0 ? 'error:listing_failed\n' : 'ok\n');
+    return r.ok && unlisted.size === 0 ? 0 : 1;
   } catch {
     process.stdout.write('error:check_failed\n');
     return 1;

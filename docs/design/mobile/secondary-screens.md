@@ -30,7 +30,7 @@ Read-only list, newest first, grouped by day: "<Name> added a report for Asha", 
 - Lock the app: switch with On/Off words; turning off needs unlock first; "Your phone needs a screen lock first" with "Open phone settings".
 - About and disclaimer: app name, version, update status, the full disclaimer CN-4 text, open-source licences (the font licence text must ship, tokens 5.1).
 - Update: banner and "Check for updates" row; opens the release download page; no health data sent.
-- Sign out: immediate; sub-line "Removes the saved copy from this phone".
+- Sign out: the last row of Settings in both looks (NAVIGATION, Home region order); immediate; sub-line "Removes the saved copy from this phone".
 States as CM-5 (see `calm-mode.md`). No permission: all rows exist for every role; Leave the family is hidden for the Owner.
 
 ## SC-6 Export everything I can see (Owner only; OD-003, decided 19 Dec 2026)
@@ -39,6 +39,7 @@ Purpose: the owner makes an offline copy of the family's data every quarter (doc
 ## Interim (slice 5-6) (added 20 Dec 2026)
 
 ### SC-1 Trash: full spec (S6-B5; backend from S4-8)
+**v1.1 (OD-039, 23 Dec 2026): not built in v1.** When built (OD-037), five changes (values are listed too, the reason on each row, the intro, no Undo after Restore, "too late"), and the disclaimer footer is drawn. `../contracts/CORRECTIONS.md` section 9 wins where it differs.
 Purpose: bring back a report moved to Trash by mistake. One main action per row: Restore.
 Where: Standard: More, Trash. Calm: Settings, Trash (level 3). Title "Trash". Not shown anywhere before this PR (NAVIGATION 11.1); "Move to Trash" on DF-3 and "Open Trash" in the repeat warning arrive with it.
 Regions:

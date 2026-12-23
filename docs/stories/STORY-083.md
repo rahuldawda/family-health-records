@@ -7,7 +7,7 @@
 - **Size:** one PR (data rules on `lab_values` and related rows; pgTAP).
 
 ## Acceptance criteria (pgTAP: `backend/supabase/tests/STORY-083_source_deleted.test.sql`)
-1. **Given** a document with confirmed values or `auto_accepted` values (team-lead decision 19 Dec 2026: they survive like confirmed ones), **when** it is moved to Trash, **then** those confirmed and `auto_accepted` values get `source_deleted` = true and stay readable by every group member. (Timing - at trash or at purge - pending Q12; this criterion follows the working assumption "at trash".)
+1. **Given** a document with confirmed values or `auto_accepted` values (team-lead decision 19 Dec 2026: they survive like confirmed ones), **when** it is moved to Trash, **then** those confirmed and `auto_accepted` values get `source_deleted` = true and stay readable by every group member. They stay in the charts (OD-038, owner, 23 Dec 2026). (Timing of the label - at trash or at purge - pending Q12; this criterion follows the working assumption "at trash".)
 2. **Given** the document is restored, **then** `source_deleted` returns to false.
 3. **Given** the document is purged (STORY-082), **then** the confirmed and `auto_accepted` values still exist with `source_deleted` = true, their page link set to null, and raw text, marker, original value and unit, normalised value, printed range, confidence and verification status unchanged.
 4. **Given** a pending or rejected value on a trashed document, **then** it is hidden from trends while trashed and deleted at purge.
@@ -24,4 +24,4 @@
 - Older user / Doctor: display in STORY-084.
 
 ## Out of scope
-- Re-linking kept values to a new document automatically.
+- Re-linking kept values to a new document automatically. Correcting or deleting a kept value: STORY-114 AC11, STORY-115 AC12 and AC13.

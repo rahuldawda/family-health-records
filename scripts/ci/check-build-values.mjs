@@ -9,6 +9,9 @@ export const REQUIRED = {
     VITE_STORAGE_ORIGINS: 'variable VITE_STORAGE_ORIGINS',
     VITE_PRIVACY_CONTACT_NAME: 'secret PRIVACY_CONTACT_NAME',
     VITE_PRIVACY_CONTACT_EMAIL: 'secret PRIVACY_CONTACT_EMAIL',
+    // Not build inputs: the deploy job needs them, and a run without them must fail by name, not skip (STORY-112 AC3).
+    PAGES_PROJECT_NAME: 'variable PAGES_PROJECT_NAME',
+    CLOUDFLARE_ACCOUNT_ID: 'variable CLOUDFLARE_ACCOUNT_ID',
   },
   mobile: {
     EXPO_PUBLIC_SUPABASE_URL: 'variable SUPABASE_URL',
