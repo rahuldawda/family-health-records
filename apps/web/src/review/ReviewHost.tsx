@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { choosablePeople, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
 import { navigate, reviewValueIdOf } from '../router.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -39,6 +39,16 @@ export interface ReviewHostProps {
   onSeeTrends: () => void; onClose: () => void;
 }
 
+/**
+ * Every screen of the review opens at its top: the picture of the paper is above the answers, and a kept scroll position would hide it.
+ * The browser's own restoring is off while the review shows, or Back would put the list part-way down again. The titles and the progress line
+ * take focus without scrolling.
+ */
+function useOpensAtTop(view: ReviewState['view'], valueId: string | null): void {
+  useEffect(() => { history.scrollRestoration = 'manual'; return () => { history.scrollRestoration = 'auto'; }; }, []);
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [view, valueId]);
+}
+
 /** The review's route: VR-1 to VR-5 for the chosen person, one value per screen. The address holds `/values-to-check` and a value id only. */
 export function ReviewHost(p: ReviewHostProps) {
   return <main className="review-main" tabIndex={-1}><ReviewBody {...p} /></main>;
@@ -52,6 +62,7 @@ function ReviewBody(p: ReviewHostProps) {
 
 function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewState }) {
   const { store, state } = p;
+  useOpensAtTop(state.view, state.currentId);
   // the held answer is written before the next screen reads the counts (the Home card)
   const leaveThen = (go: () => void) => () => { void store.leave().then(go, go); };
   const pc = useOptionalPersonChoice(p.choice);
