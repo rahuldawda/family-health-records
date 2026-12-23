@@ -175,14 +175,15 @@ describe('STORY-091 publish-consent-texts: compliance sign-off (no sign-off, no 
     writeFileSync(join(root, 'package.json'), '{ "type": "module" }\n');
     const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: root, stdio: 'pipe' });
     const commit = () => { git('add', '.'); git('commit', '-q', '-m', 'x'); };
+    const onMain = () => git('update-ref', 'refs/remotes/origin/main', 'HEAD');
     git('init', '-q');
     commit();
     const run = (...args: string[]) => spawnSync('node', [join(root, 'backend/supabase/scripts/publish-consent-texts.ts'), '--kinds', 'privacy_notice', ...args], { cwd: root, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } });
-    const sign = () => {
+    const sign = (note = '') => {
       mkdirSync(join(root, 'docs/compliance'), { recursive: true });
-      writeFileSync(join(root, SIGNOFF_FILE), `signed-off ${versions.privacy_notice} compliance-reviewer 2026-12-23\n`);
+      writeFileSync(join(root, SIGNOFF_FILE), `${note}signed-off ${versions.privacy_notice} compliance-reviewer 2026-12-23\n`);
     };
-    return { version: versions.privacy_notice!, run, sign, commit };
+    return { version: versions.privacy_notice!, run, sign, commit, onMain };
   }
 
   it('STORY-091 CLI: the dry run names the missing sign-off and --apply refuses, until the sign-off line is committed', () => {
@@ -201,10 +202,28 @@ describe('STORY-091 publish-consent-texts: compliance sign-off (no sign-off, no 
     expect(r.run('--apply').status).toBe(1);
 
     r.commit();
+    r.onMain();
     const signedDry = r.run();
     expect(signedDry.stdout).not.toMatch(/NO SIGN-OFF/);
     const past = r.run('--apply'); // past the guard: it now stops only because there is no database
     expect(past.status).toBe(2);
     expect(past.stderr).toMatch(/SUPABASE_DB_URL is not set/);
+  });
+
+  it('STORY-091 CLI: --apply refuses a signed, committed state that is not in origin/main', () => {
+    const r = scriptRepo();
+    r.sign();
+    r.commit();
+    const noRef = r.run('--apply'); // no origin/main at all: cannot tell, so refused
+    expect(noRef.status).toBe(1);
+    expect(noRef.stderr).toMatch(/not in origin\/main.*Nothing was written\./);
+    r.onMain();
+    expect(r.run('--apply').status).toBe(2); // past the guard: no database
+    r.sign('# one more commit, not yet merged\n');
+    r.commit();
+    const ahead = r.run('--apply');
+    expect(ahead.status).toBe(1);
+    expect(ahead.stderr).toMatch(/not in origin\/main/);
+    expect(r.run().status).toBe(0); // a dry run is not refused
   });
 });
