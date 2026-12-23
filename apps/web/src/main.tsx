@@ -13,6 +13,7 @@ import { createAckQueueStore } from './disclaimer-store.ts';
 import { keepPlaceOnBack } from './router.ts';
 import { createSessionStore } from './session-store.ts';
 import { applyTokens } from './tokens-css.ts';
+import { endReportVisit } from './reports/visit.ts';
 import './styles.css';
 import { stopDownloads } from './reports/save-report.ts';
 
@@ -51,8 +52,8 @@ const manager = createSessionManager({
   revoke: async () => { const token = await manager.getAccessToken(); if (token) await backend.logout(token); },
   revokeLate: (s) => backend.logout(s.accessToken),
   now: () => Date.now(),
-  // The web keeps no health data in the browser (ADR-006 item 8): there is only a download still on its way to stop (sign-out, deletion, a refused session).
-  wipeCache: async () => { stopDownloads(); },
+  // The web keeps no health data in the browser (ADR-006 item 8): a download still on its way is stopped and a report held in memory is dropped (sign-out, deletion, a refused session).
+  wipeCache: async () => { stopDownloads(); endReportVisit(); },
 });
 // The disclaimer step (S5-B5): the acknowledgement is queued in localStorage (one key, removed with the session) and sent when there is a connection.
 const disclaimer = createDisclaimerAck({

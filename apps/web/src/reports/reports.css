@@ -96,7 +96,7 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
 .report-value-table .report-value-number { white-space: nowrap; }
 .report-value-table .report-see { width: auto; white-space: nowrap; margin: 0; padding-inline: var(--space-3); }
 .report-value-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.report-value-table .range-chip, .report-value-table .report-chip { white-space: nowrap; }
+.report-value-table .range-chip, .report-value-table .report-chip { flex-wrap: nowrap; white-space: nowrap; }
 /* the table is stacked where its own box is too narrow for it (200% text, a narrow column); rem follows the text size */
 .report-value-wrap { container-type: inline-size; }
 @container (max-width: 35.99rem) {
@@ -115,9 +115,11 @@ html[data-ui-mode='calm'] .report-see { min-height: 64px; }
 .page.report-page { max-width: 44rem; margin-inline: auto; }
 @media (min-width: 80rem) { .page.report-page { max-width: 60rem; } }
 .report-page-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
-.report-page-group { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--space-3); max-width: 100%; }
+.report-page-group { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-width: 100%; }
+/* one width for every size (100 to 300%), so a press moves no button */
+.report-page-group [role='status'] { flex: none; width: 5.5em; font-variant-numeric: tabular-nums; }
 /* a button keeps its words on one line and takes the next line whole; only alone and too wide does it wrap */
-.report-page-buttons .report-page-btn { flex: 1 0 auto; max-width: 100%; width: auto; margin: 0; min-height: 48px; }
+.report-page-buttons .report-page-btn { flex: 1 0 auto; max-width: 100%; width: auto; margin: 0; min-height: 48px; border-width: 1.5px; }
 html[data-ui-mode='calm'] .report-page-buttons .report-page-btn { min-height: 64px; }
 .report-page--calm .report-page-btn, .report-page--calm .btn-back { min-height: 64px; }
 .report-page-btn[aria-disabled='true'] { border-color: var(--color-outline-variant); }

@@ -80,6 +80,9 @@ tags:
       id: whose-button
     direction: UP
     timeout: 30000
+# one more swipe to the very top: a button only just in the window can sit under the status bar, where a tap does not reach the app
+- swipe:
+    direction: DOWN
 - tapOn:
     id: whose-button
 - extendedWaitUntil:
