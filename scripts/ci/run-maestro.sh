@@ -180,6 +180,8 @@ dump_diagnostics() { # $1: flow name
 . scripts/ci/s5a8-checks.sh
 # shellcheck source=scripts/ci/s5a9-checks.sh
 . scripts/ci/s5a9-checks.sh
+# shellcheck source=scripts/ci/s5a12-checks.sh
+. scripts/ci/s5a12-checks.sh
 # shellcheck source=scripts/ci/logcat-proof.sh
 . scripts/ci/logcat-proof.sh
 DRIVER_LOST_COUNT=0
@@ -719,6 +721,8 @@ if [ "${MODE}" = "english" ]; then
   s5a8_checks
   # S5-A9 (duplicates before saving on Android): the driver e2e/mobile/STORY-009-duplicate-file.sh, with its seed e2e/support/seed-duplicates.ts (scripts/ci/s5a9-checks.sh; skipped while the warning is absent).
   s5a9_checks
+  # S5-A12 (the values of a report are saved, STORY-108): the save-values driver (scripts/ci/s5a12-checks.sh).
+  s5a12_checks
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
   # (M-86-1). The buffer is cleared and enlarged first so only this flow's lines are in it. Owner: an account that has done FS-1.
   seed_s3 seed-owner-family

@@ -1,0 +1,77 @@
+# STORY-108 AC4 AC14 (S5-A12, Android; qa-lead): add a digital report with the real phone engines (PDFium, Hermes), see what UP-9 says of its values, then find one in Trends marked "Unverified".
+# The words are design contract S5-A12 section 3, written out. fx01: six results; five pass the confidence rules, non-HDL cholesterol waits (STORY-108-save-values.sh reads the rows back).
+# Run by STORY-108-save-values.sh in the Standard look at 1.0 and in Calm at font scale 2.0 (320x640), so every line is scrolled to before it is read. Env: WHO, PERSON_ID (the owner's own), FILE.
+# Never hideKeyboard here: on the upload screens it sends Back, which cancels the upload.
+appId: dev.fhr.app
+name: STORY-108 the values of a report are saved and shown (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PERSON_ID}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-save
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: upload-values-read
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: upload-values-read
+    text: "The app read 6 values from this report\\."
+- scrollUntilVisible:
+    element:
+      id: upload-values-trends
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: upload-values-trends
+    text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
+- scrollUntilVisible:
+    element:
+      id: upload-values-waiting
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: upload-values-waiting
+    text: "1 value is waiting to be checked\\. It shows in Trends only after it is checked\\."
+- assertNotVisible:
+    id: upload-values-no-date
+- assertNotVisible:
+    id: upload-check-values
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-done
+- tapOn:
+    id: upload-done
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 20000
+- runFlow:
+    file: subflows/open-trends.yaml
+- scrollUntilVisible:
+    element:
+      id: trends-row-CHOL_TOTAL
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: trends-row-CHOL_TOTAL
+    text: "(?s).*212.*Unverified.*"
