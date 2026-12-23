@@ -881,7 +881,7 @@ A sign-off is a line `signed-off <version> compliance-reviewer <yyyy-mm-dd>` in 
 |---|---|
 | `release.yml`, and `deploy-web.yml` for `production` | Every version in `CONSENT_VERSIONS` (all five kinds) has a line (`ops/test/STORY-091.release-signoffs.test.ts`, run with the placeholder gate) |
 | `deploy-web.yml`, preview | Not blocked; the job summary lists what is not signed off |
-| `ci.yml`, `lint-types` | `scripts/ci/consent-signoffs.mjs check`: a migration that writes `consent_text_versions` needs a line for every version, as literal rows. One insert is listed as known (the disclaimer, `20261222045000`, from before the rule); compliance decides on it |
+| `ci.yml`, `lint-types` | `scripts/ci/consent-signoffs.mjs check`: a migration that writes `consent_text_versions` needs a line for every version, as literal rows. No insert is excused: `KNOWN_UNSIGNED` is empty, and the disclaimer (`20261222045000`) has its line since 23 Dec 2026 |
 | `publish-consent-texts.ts --apply` | Committed sign-off, and `HEAD` is in `origin/main` |
 
 SQL typed by hand in the Supabase dashboard is outside all of these.
