@@ -1,4 +1,4 @@
--- STORY-113 AC5, AC8, AC9, AC11; ADR-012 e78f0fec sections 1 and 2; PRD role matrix. Red until the migration exists.
+-- STORY-113 v1 part: AC5, AC8 (correct), AC9, AC11; ADR-012 b3298526 sections 1 and 2; PRD role matrix. Red until the migration exists. The Trash row of AC8 is v1.1 (branch qa/corrections-tests-v11).
 -- WAITS: H2 (a trigger that keeps the table append-only against the table owner too). AC11 is checked here by the foreign key rules; the walk through purge_account, purge_profile,
 -- decline_child_profile and the under-18 refusal is added with the build.
 begin;
@@ -8,7 +8,7 @@ select no_plan();
 \ir fixtures/trash_docs.psql
 \ir fixtures/corrections.psql
 
--- ---------- AC8: correct and move to Trash, per role (the cells of STORY-059 and STORY-060)
+-- ---------- AC8: correct, per role (the cells of STORY-059)
 create temp table cells (n int, who text, doc text, allowed boolean, label text);
 insert into cells values
   (1, 'a1', 'f1', true, 'Owner, own profile'), (2, 'a1', 'd3', true, 'Owner, managed person'), (3, 'a1', 'd1', true, 'Owner, the member'),
@@ -22,17 +22,6 @@ select is(r, case when allowed then 'ok' else 'not_allowed' end, 'STORY-113 AC8 
 select is(pg_temp.val(n) || ' ' || pg_temp.entries(n), 'confirmed|1820|1820 0', 'STORY-113 AC8 refused: value unchanged, no entry: ' || label) from got where not allowed order by n;
 -- the version is checked after the permission (security, Low): a stranger learns nothing from the answer
 select is(pg_temp.correct('a5', 9, 99, '182', 'read_wrong'), 'not_allowed', 'STORY-113 AC8 another family with a wrong version is told not_allowed, not changed_meanwhile');
--- Trash, one cell at a time so every cell starts from a report that is not in Trash
-create function pg_temp.trash_cell(p_who text, p_doc text) returns text language plpgsql as $f$
-declare r text; t boolean;
-begin
-  r := pg_temp.delrep(p_who, p_doc, 'mistake');
-  select deleted_at is not null into t from public.documents where id = pg_temp.id(p_doc);
-  if t then perform pg_temp.owner_untrash(p_doc); end if;
-  return r || '|' || t::text;
-end $f$;
-select is(pg_temp.trash_cell(who, doc), case when allowed then 'ok|true' else 'not_allowed|false' end, 'STORY-113 AC8 Trash: ' || label) from cells order by n;
-
 -- ---------- AC9: who reads
 delete from public.lab_values where id in (select pg_temp.vid(n) from cells);
 select pg_temp.mk(20, 'd3');

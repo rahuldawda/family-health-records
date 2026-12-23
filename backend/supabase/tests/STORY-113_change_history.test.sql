@@ -1,4 +1,5 @@
--- STORY-113 AC1 to 7, 10, 12 to 14, ADR-012 e78f0fec sections 1, 2, 3 and 5, security H1. Red until the migration exists.
+-- STORY-113 v1 part (OD-039; ADR-012 b3298526): AC1 to 7, 10, 12 to 14 for corrections and "Values to check", security H1. Red until the migration exists. Deleting, Trash and restore are v1.1
+-- and their cells are on branch qa/corrections-tests-v11.
 -- WAITS (not asserted here): H2 trigger on change_history, H3 removal of hidden rows, the version raised by system changes (Low), the codes of erase_change_entry (compliance chooses;
 -- 'wrong_person' is the ADR's proposal), edit_report (no signature in the ADR yet). The reason rule for a report's details is in STORY-113_report_details_reason.test.sql.
 begin;
@@ -75,19 +76,7 @@ select ok(pg_temp.refused_no_reason(pg_temp.call('a2', format($$select public.co
     update public.lab_values set value_original = '999', value_normalised = 999, verification_status = 'confirmed' where id = %L$$, pg_temp.vid(7), pg_temp.vid(8)))),
   'H1 one request: the function for value A and a direct write of value B is refused');
 select is(pg_temp.val(8) || ' ' || pg_temp.entries(8), 'confirmed|1820|1820 0', 'H1 value B is unchanged and nothing is logged for it with value A''s reason');
--- (an auto-accepted second value: a confirmed one can't be rejected directly anyway)
-select ok(pg_temp.refused_no_reason(pg_temp.call('a2', format($$select public.delete_reading(%L::uuid, 0, 'twice', null);
-    update public.lab_values set verification_status = 'rejected' where id = %L$$, pg_temp.vid(7), pg_temp.vid(11)))), 'H1 the same after a deletion with a reason');
-select is(pg_temp.val(11) || ' ' || pg_temp.entries(11), 'auto_accepted|1820|1820 0', 'H1 and the second value is unchanged');
-select ok(pg_temp.refused_no_reason(pg_temp.call('a2', format($$select public.delete_report(%L::uuid, 'twice', null);
-    update public.documents set deleted_at = now() where id = %L$$, pg_temp.id('d5'), pg_temp.id('d2')))), 'H1 the reason of one report does not trash a second one');
-select ok(pg_temp.refused_no_reason(pg_temp.call('a2', format($$select public.delete_report(%L::uuid, 'twice', null);
-    update public.lab_values set value_original = '999', value_normalised = 999, verification_status = 'confirmed' where id = %L$$, pg_temp.id('d5'), pg_temp.vid(8)))), 'H1 nor does a report''s reason change a value');
-
 -- ---------- AC3: no way around it
-select ok(pg_temp.refused_no_reason(pg_temp.patch('a1', 6, $$verification_status = 'rejected'$$)), 'STORY-113 AC3 a direct rejection of a value in the charts is refused');
-select ok(pg_temp.refused_no_reason(pg_temp.patch_trash('a1', 'd2')), 'STORY-113 AC3 a direct move to Trash is refused');
-select is(pg_temp.q(format('select (deleted_at is null) from public.documents where id = %L', pg_temp.id('d2'))), 'true', 'STORY-113 AC3 and the report is not in Trash');
 select is(pg_temp.patch('a2', 6, $$verification_status = 'confirmed'$$), 'ok', 'STORY-113 "Yes, it matches" on an auto-accepted value changes no value and asks no reason');
 select is(pg_temp.entries(6), '0', 'STORY-113 and writes no entry');
 -- R4 and R5: inside Values to check no reason, but a record
@@ -114,18 +103,6 @@ select is(pg_temp.val(6), 'confirmed|1820|1820', 'STORY-113 AC4 and the value is
 select is(pg_temp.patch('a2', 9, $$value_original = '182', value_normalised = 182, verification_status = 'confirmed'$$), 'history_write_failed', 'STORY-113 AC4 the same for a change that needs no reason');
 select is(pg_temp.run('drop trigger zz_history_fails on public.change_history'), 'ok', 'STORY-113 AC4 (cleanup)');
 
--- ---------- R3, R6: a report
-select is(pg_temp.delrep('a2', 'd3', null), 'reason_required', 'STORY-113 R3 moving a report to Trash needs a reason');
-select is(pg_temp.delrep('a2', 'd3', 'read_wrong'), 'invalid_reason', 'STORY-113 R3 a value code is not a report code');
-select is(pg_temp.delrep('a2', 'd3', 'other', 'ab'), 'invalid_reason', 'STORY-113 R3 too short');
-select is(pg_temp.delrep('a2', 'd3', 'other', 'CanaryReason two'), 'ok', 'STORY-113 R3 with a reason it moves');
-select is(pg_temp.q(format('select (deleted_at is not null and deleted_by = %L) from public.documents where id = %L', pg_temp.id('a2'), pg_temp.id('d3'))), 'true', 'STORY-113 R3 the report is in Trash, by the caller');
-select is(pg_temp.doc_entries('d3', 'delete_report'), '1', 'STORY-113 AC1 one entry for the report');
-select is(pg_temp.q($$select count(*) from public.change_history where action = 'correct_reading' and reason_code is null and actor_account_id is null$$), '0', 'STORY-113 AC13 the "source deleted" mark writes no entry');
-select is(pg_temp.q(format($$select reason from public.change_history where document_id = %L and action = 'delete_report'$$, pg_temp.id('d3'))), 'CanaryReason two', 'STORY-113 AC1 with the typed words');
-select is(pg_temp.call('a1', format('update public.documents set deleted_at = null where id = %L', pg_temp.id('d3'))), 'ok', 'STORY-113 R6 restoring asks no reason');
-select is(pg_temp.doc_entries('d3', 'restore_report'), '1', 'STORY-113 R6 and is recorded');
-
 -- ---------- AC10: neither text is anywhere else
 select is(pg_temp.q($$select count(*) from public.activity_log a where to_jsonb(a)::text ~* 'CanaryReason|1820|98765'$$), '0', 'STORY-113 AC10 nothing of the reason or the value in Activity');
 select pg_temp.mk(10, 'd1');
@@ -137,14 +114,15 @@ insert into refusals values
   ('viewer', pg_temp.correct('a4', 10, 0, '98765', 'other', 'CanaryReason'));
 select ok(got in ('invalid_reason', 'invalid_value', 'changed_meanwhile', 'not_allowed'), 'STORY-113 AC10 ' || label || ': the message is a fixed word with no value or reason (got ' || got || ')') from refusals;
 
--- ---------- AC12, AC13: the entries outlive the report
-select is(pg_temp.delrep('a1', 'd3', 'mistake'), 'ok', 'STORY-113 AC12 (setup) the report goes to Trash');
-update public.documents set deleted_at = now() - interval '31 days' where id = pg_temp.id('d3');
+-- ---------- AC12, AC13: the entries outlive the report (in v1 it goes when the administrator removes it: put in Trash by the owner of the database, purged 30 days later)
+update public.documents set doc_date = '2025-11-30' where id = pg_temp.id('d3'); -- a date no value of this file has
+select is(pg_temp.correct('a2', 2, 0, '182', 'read_wrong'), 'ok', 'STORY-113 AC12 (setup) a correction on the report');
+select pg_temp.owner_trash('d3', now() - interval '31 days');
 create temp table n_before as select pg_temp.q('select count(*) from public.change_history') as n;
 select is(pg_temp.purge_job('d3'), 'true', 'STORY-113 AC12 (setup) purged');
 select is(pg_temp.q('select count(*) from public.change_history'), (select n from n_before), 'STORY-113 AC12, AC13 the purge removes no entry and writes none');
-select matches(pg_temp.q(format($$select before::text from public.change_history where document_id = %L and action = 'delete_report' limit 1$$, pg_temp.id('d3'))), 'lab_report', 'STORY-113 AC12 the entry still holds the type');
-select matches(pg_temp.q(format($$select before::text from public.change_history where document_id = %L and action = 'delete_report' limit 1$$, pg_temp.id('d3'))), '2026-01-15', 'STORY-113 AC12 and the date');
+select matches(pg_temp.q(format($$select to_jsonb(h)::text from public.change_history h where lab_value_id = %L$$, pg_temp.vid(2))), 'lab_report', 'STORY-113 AC12 the entry of a correction still holds the report''s type');
+select matches(pg_temp.q(format($$select to_jsonb(h)::text from public.change_history h where lab_value_id = %L$$, pg_temp.vid(2))), '2025-11-30', 'STORY-113 AC12 and the report''s date');
 
 -- ---------- AC14: the administrator erases an entry
 create temp table e1 as select pg_temp.q(format('select id from public.change_history where lab_value_id = %L limit 1', pg_temp.vid(1))) as id;
