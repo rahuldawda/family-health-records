@@ -3,9 +3,9 @@
 - **Role:** a caregiver who deleted the wrong report.
 - **Goal:** delete a report with a reason, undo a mistake at once, or find the report in Trash and restore it within 30 days.
 - **Reason:** REQ-031 "30-day trash ... Restorable by the uploader or the owner"; UI rule "undo instead of are you sure" (`docs/design/NAVIGATION.md`). OD-037 (owner, 23 Dec 2026): a report can be deleted at any time, with a reason that is logged.
-- **Linked:** OD-037, OD-038, OD-011, REQ-031, REQ-023 (restore cells in STORY-061), REQ-032; STORY-113 (the reason and the history), STORY-115 (adds single values to Trash); `docs/design/contracts/CORRECTIONS.md` sections 4, 5 and 9
-- **Slice:** moved from S6-B5 (v1.1) to v1 by OD-037, 23 Dec 2026; after STORY-113, before STORY-115. **Release:** v1, web and Android.
-- **Size:** one PR (Move to Trash with the reason and undo, Trash screen on mobile and web). The database part is STORY-113.
+- **Linked:** OD-039, OD-037, OD-038, OD-011, REQ-031, REQ-023 (restore cells in STORY-061), REQ-032; STORY-113 (the reason and the history), STORY-115 (adds single values to Trash); `docs/design/contracts/CORRECTIONS.md` sections 4, 5 and 9
+- **Slice:** 6, S6-B5; after the v1.1 part of STORY-113 (R3 and R6), before STORY-115. **Release:** v1.1, web and Android (owner, 23 Dec 2026, OD-039; OD-037 had moved it to v1 the same day).
+- **Size:** one PR (Move to Trash with the reason and undo, Trash screen on mobile and web). The database part is the v1.1 part of STORY-113.
 
 User-facing copy uses "report", "person" and "family" (NAVIGATION.md terminology); code keeps `document`, `profile`, `group`.
 

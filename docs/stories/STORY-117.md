@@ -3,18 +3,20 @@
 - **Role:** a caregiver who adds a digital lab report and wants to see the trend at once.
 - **Goal:** values the app is sure of are in the charts right after saving; only doubtful ones wait.
 - **Reason:** OD-036, owner, 23 Dec 2026: "Confident values can go into charts from day 1." OD-027: doubtful values still go to a person.
-- **Linked:** OD-036, OD-027, OD-006; REQ-008, REQ-015; STORY-013, 108, 113 to 116; `docs/architecture/auto-accept-floors.md` section 6.
-- **Slice:** 5, last of the OD-037 group. **Release:** v1.
+- **Linked:** OD-036, OD-039, OD-027, OD-006; REQ-008, REQ-015; STORY-013, 108, 113, 114; `docs/architecture/auto-accept-floors.md` section 6.
+- **Slice:** 5, after STORY-114. **Release:** v1 (owner, 23 Dec 2026, OD-039: "Keep 14 in MVP").
 - **Size:** one small PR: a new migration that turns the server switch on, its tests, and the text of section 6.
 
 ## Before this PR may merge
 Merging applies the migration to the real database, so all of these come first. The PR links the evidence for each.
 1. Findings H-A, H-B and M-A to M-D of the S5-A12 security review are fixed and on `main`, and security confirms it.
-2. STORY-108 is on `main`: the apps read and save values.
-3. STORY-113, 114, 081, 115 and 116 are on `main` and work in both apps, because the owner's decision rests on people being able to correct a wrong value. OD-036 names only correcting (113, 114) as the least; the order after deleting a reading and the history is the team lead's (23 Dec 2026).
+2. STORY-108 is on `main`: the apps read and save values. The cases where a value belongs to another sample or another person (N1 to N7 of the S5-A12 security review) are fixed, and security confirms it (team lead, 23 Dec 2026). N6 is information only (a doctor's review of `possible-ranges.json` is open); security says whether it holds this up.
+3. The v1 part of STORY-113 and STORY-114 are on `main` and work in both apps, because the owner's decision rests on people being able to correct a wrong value. STORY-081, 115 and 116 are v1.1 and no condition (OD-039).
 4. The floors in `thresholds.json` are those of the golden run (OD-027) and are not lowered here (OD-006).
 
 The check on real reports (point 3 of section 6) is no longer a condition: OD-036 replaces it.
+
+**Known effect, told to the owner (OD-039):** until v1.1 a sure value that was misread can be corrected but not removed. It follows that a number that is no test result, or a result of someone else, also stays in the chart unless the administrator removes it by hand (analyst's reading, not said to the owner in these words).
 
 ## Acceptance criteria
 1. **On. Given** a database with all migrations and nothing else changed, **when** a signed-in person saves a value that passes every check of the server's gate, **then** it is stored as `auto_accepted`, and `chart_values` returns it. *(pgTAP: `backend/supabase/tests/STORY-117_auto_accept_on.test.sql`)*

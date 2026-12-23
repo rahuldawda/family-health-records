@@ -4,7 +4,7 @@
 - **Goal:** owner and caregiver add and edit records for any profile; member only for their own; viewer never.
 - **Reason:** owner decision in the role matrix ("Upload, edit ...": any / any / own profile only / no).
 - **Linked:** REQ-023, REQ-022
-- **Slice:** upload cells 1-8 and 18, and cell 20, in slice 4, PR S4-3: `create-upload` runs with the caller's JWT, so the insert policy decides (ADR-004 decision 2.1). S4-Q1 = A, team lead, 20 Dec 2026. The edit cells are in S5-A10 (merged). The UI controls for readings moved to v1 with OD-037 (23 Dec 2026): STORY-114 and STORY-115. Those for report details stay in S5-B10 (v1.1), except the date if the owner wants it (STORY-119).
+- **Slice:** upload cells 1-8 and 18, and cell 20, in slice 4, PR S4-3: `create-upload` runs with the caller's JWT, so the insert policy decides (ADR-004 decision 2.1). S4-Q1 = A, team lead, 20 Dec 2026. The edit cells are in S5-A10 (merged). The UI controls for readings moved to v1 with OD-037 (23 Dec 2026): STORY-114 (correcting); deleting a reading, STORY-115, is v1.1 (OD-039). Those for report details stay in S5-B10 (v1.1), except the date if the owner wants it (STORY-119).
 - **Size:** one PR (INSERT/UPDATE policies on T; pgTAP). Fixture: STORY-058.
 
 "Upload" = INSERT into `documents` and `document_pages` for the target profile. "Edit" = UPDATE of document metadata (type, date, lab, doctor, labels) and INSERT/UPDATE of `lab_values` (other than `verification_status`, see STORY-060), `medicines`, `insurance_policies`, `emergency_cards` for the target profile. Each cell is tested on each of those tables. "Other profile" is tested with both P_X (managed) and a profile with its own account.

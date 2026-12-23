@@ -3,8 +3,8 @@
 - **Role:** a caregiver who finds a number in the chart that is not a test result, or belongs to someone else.
 - **Goal:** remove that one reading at any time, with a reason, without losing the report or the other readings.
 - **Reason:** OD-037, owner, 23 Dec 2026: "So should the capability to delete a report or for that matter a specific reading at any point."
-- **Linked:** OD-037; `docs/design/contracts/CORRECTIONS.md` (sections 4, 5 and 9); REQ-008, REQ-023, REQ-026, REQ-032; STORY-113 (R2, R6), 114 (same place, same reason step), 081 (Trash), 026, 028, 082, 083, 087.
-- **Slice:** 5, after STORY-114 and STORY-081. **Release:** v1, web and Android.
+- **Linked:** OD-039, OD-037; `docs/design/contracts/CORRECTIONS.md` (sections 4, 5 and 9); REQ-008, REQ-023, REQ-026, REQ-032; STORY-113 (R2, R6), 114 (same place, same reason step), 081 (Trash), 026, 028, 082, 083, 087.
+- **Slice:** 6, after STORY-114, the v1.1 part of STORY-113 and STORY-081. **Release:** v1.1, web and Android (owner, 23 Dec 2026, OD-039).
 - **Size:** one PR: a small migration on top of STORY-113, shared logic, and the action on both apps.
 
 Today a `confirmed` value cannot be removed at all, and an `auto_accepted` one only becomes `rejected`, without a reason (migration 20261222050000). "Not a test result" inside "Values to check" stays as it is (STORY-113 R5).

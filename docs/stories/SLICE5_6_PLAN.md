@@ -17,9 +17,9 @@ later are marked **v1.1**.
 - **O1 closed (OD-027, option A):** values the app is confident about are auto-accepted, with floors set from the golden-run evidence
   (DOCUMENT_PIPELINE 9.5) and only ever raised (OD-006); doubtful values still go to manual confirmation.
 - **O2 stays B (OD-028):** no recompression of scans.
-- **Added to v1 on 23 Dec 2026 (OD-036 to OD-038):** correcting a value, deleting a value and deleting a report, each with a logged reason,
-  then auto-accept: see "Correct and delete" below. It takes the list of values, the page view and the edit controls for values out of S5-B10,
-  and all of S6-B5.
+- **Added to v1 on 23 Dec 2026 (OD-036 to OD-038):** correcting a value with a logged reason, then auto-accept: see "Correct and delete"
+  below. It takes the list of values, the page view and the edit controls for values out of S5-B10. Deleting a value, deleting a report and the
+  screen with the changes were v1 for some hours and are v1.1 since OD-039 (owner, 23 Dec 2026).
 - **Added to v1 on 23 Dec 2026 (team lead):** STORY-120, the order of Home and "nothing moves under a finger", web and Android, after S5-B8 (PR #114)
   and before the first family build.
 - **v1.1:** S5-B10 (what is left: editing report details and the summary's link to the page); S6-A1 (scans and photos with OCR), built right after v1 while the owner tests v1
@@ -117,17 +117,18 @@ feature branch is cut:
   and S5-A7 (Android), with its props fixed in the S5-A6 contract. Track B uses it from S5-B10 on and does not change it.
 - **Value screens** show `DisclaimerFooter` (STORY-090 AC3) and `RangeStatus` (STORY-074) from `packages/ui`; Track A imports them.
 
-## Correct and delete (OD-036 to OD-038, added 23 Dec 2026)
+## Correct and delete (OD-036 to OD-039, added 23 Dec 2026)
 PR ids, slots, dates and migration numbers are the team lead's. This is the order that the stories need. Design: `docs/design/contracts/CORRECTIONS.md`.
 | Order | Story | Needs | Parts |
 | --- | --- | --- | --- |
-| 1 | STORY-113 Change history with the reason | ADR-012 accepted | backend |
+| 1 | STORY-113, v1 part: corrections are recorded with the reason | ADR-012 accepted | backend |
 | 1 | From S5-B10: the list of values in a report, the page view and "See on report" for everyone (STORY-015 AC2, 3, 7; CD-Q10) | S5-B9, S5-A7 | web, Android |
 | 2 | STORY-114 Correct a value in the charts | 113, S5-A11 (PR #125), the row above | core, web, Android, small backend change (AC11) |
-| 2 | STORY-081 Delete a report, Trash screen (was S6-B5) | 113, S5-B9 | core, web, Android; beside 114 |
-| 3 | STORY-115 Delete one reading | 114, 081 | backend, core, web, Android |
-| 4 | STORY-116 Look up what was changed | 113, 115 | core, web, Android |
-| 5 | STORY-117 Auto-accept on | 108, all rows above, the S5-A12 security findings | backend, two flows |
+| 3 | STORY-117 Auto-accept on | 108 with the wrong-sample and wrong-person cases (N1 to N7) fixed, 113 (v1 part), 114, the S5-A12 security findings | backend, two flows |
+| v1.1 | STORY-113, v1.1 part: deleting and restoring are recorded | 113 v1 part | backend |
+| v1.1 | STORY-081 Delete a report, Trash screen (S6-B5) | the row above, S5-B9 | core, web, Android |
+| v1.1 | STORY-115 Delete one reading | 114, 081 | backend, core, web, Android |
+| v1.1 | STORY-116 Look up what was changed | 113, 115 | core, web, Android |
 | - | STORY-118 all values of a report; STORY-119 a report's date | the owner's yes | not v1 until then |
 
 ## Order (WIP: at most 2 feature PRs in build; one slot per track)
@@ -148,12 +149,12 @@ PR ids, slots, dates and migration numbers are the team lead's. This is the orde
 | 12a | S5-A12 (added 23 Dec 2026; needs S5-A2, S5-A6, S5-A7, S5-A9 and the auto-accept floors, not S5-A11) | |
 | 12b | | STORY-120 Home order (added 23 Dec 2026; needs S5-B8; also S5-A11 and PR #155 for the parts it places) |
 | 13 | S6-A1 (v1.1) | S5-B9 |
-| 14 | S6-A2 (v1.1) | S5-B10 (needs S5-A6, S5-A7, S5-A10): what correcting and deleting need is v1 (OD-037, see "Correct and delete"); the rest is v1.1 |
+| 14 | S6-A2 (v1.1) | S5-B10 (needs S5-A6, S5-A7, S5-A10): what correcting needs is v1 (OD-037, see "Correct and delete"); the rest is v1.1 |
 | 15 | S6-A3 (v1.1) | S6-B1 (v1.1) |
 | 16 | S6-A4 (v1.1) | S6-B2 (v1.1) |
 | 17 | S6-A5 (v1.1) | S6-B3 (v1.1) |
 | 18 | S6-A6 (v1.1) | S6-B4 (v1.1) |
-| 19 | | S6-B5 (moved to v1, see "Correct and delete") |
+| 19 | | S6-B5 (v1.1, OD-039, see "Correct and delete") |
 
 A step starts when the PR before it in the same slot has merged or is approved and waiting on CI, and its "needs" have merged. A slot that
 would wait for the other track takes its next PR with no unmerged dependency instead; the step numbers are an order, not dates.
@@ -240,7 +241,7 @@ Reviewers follow the review matrix in TEAM_LEAD.md; only additions are named.
 | **S6-B2** Leaving Doctor Mode (S) **v1.1** | STORY-029 AC8-10; STORY-078 AC8-12 | S6-B1 | `apps/*/src/doctor/**`, `packages/core/src/app-lock.ts` only through its existing API | none | the OD-004 exit and the 10-minute idle on both platforms | exit copy | O4 |
 | **S6-B3** Search (M) **v1.1** | STORY-021 AC1, 2, 4-7; STORY-022 AC1-7 | S5-B9 | migration, `insights/search.ts`, `reports/**` search box | `20261223030000`+: search function (SECURITY INVOKER) and its index over `document_pages.text` | **migration draft**; whether `pg_trgm` is available on the free plan and the index size against 0.5 GB are UNVERIFIED and must be checked; search terms never logged (AC7) | DF-1 search, no results | none |
 | **S6-B4** Filters and chips (M) **v1.1** | STORY-023 AC1-10; STORY-024 AC1-5 | S6-B3 | migration (extends S6-B3's function), `insights/filters.ts`, `reports/**` | `20261223040000`+ | **migration draft** | DF-2 sheet, chips | O5 (AC4), TL-6 (AC9, 10) |
-| **S6-B5** Trash screen (M) **moved to v1 (OD-037)** | STORY-081 AC1-8; STORY-096 AC3 (trash flow) | S5-B9, S4-8 (TL-1) | `apps/*/src/trash/**`, the More row, `trash.json` | none (S4-8 owns the backend) | none new | **SC-1 Trash needs a full spec and review** (secondary-screens review: placement only) | TL-1 |
+| **S6-B5** Trash screen (M) **v1.1 (OD-039)** | STORY-081 AC1-8; STORY-096 AC3 (trash flow) | S5-B9, S4-8 (TL-1) | `apps/*/src/trash/**`, the More row, `trash.json` | none (S4-8 owns the backend) | none new | **SC-1 Trash needs a full spec and review** (secondary-screens review: placement only) | TL-1 |
 
 ## Not placed by this plan
 Proposed for slice 7 (TL-2; v1.1 per OD-026): STORY-031, 032, 052, 053, 054, 055, 075, 076, 077, 079; STORY-080 AC1, 2, 4, 6; STORY-029 AC7; STORY-020 AC3;

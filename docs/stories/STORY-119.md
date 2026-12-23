@@ -30,4 +30,4 @@ Tests: database = `backend/supabase/tests/STORY-119_correct_report_date.test.sql
 Type, lab and doctor (S5-B10, v1.1); removing a date; a different date for one value; choosing which date on the paper counts.
 
 ## Question for the owner (through the team lead)
-- **CD-Q9 Can a report's date be corrected in v1?** A) yes, with a reason, as above. B) v1.1, with the other details; until then delete the report and its values and add it again. Recommendation: A, because a wrong date is as misleading in a chart as a wrong value.
+- **CD-Q9 Can a report's date be corrected in v1?** A) yes, with a reason, as above. B) v1.1, with the other details; until then a wrong date stays, because a report cannot be deleted in v1 either (OD-039). Recommendation: A, because a wrong date is as misleading in a chart as a wrong value.

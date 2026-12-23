@@ -6,7 +6,7 @@
 - **Goal:** take all its values off the charts in one step, with one reason.
 - **Reason:** values stay in the charts when their report is deleted (OD-038). Deleting 20 values one by one, each with a reason, is too much for an older person, and until it is done another person's results are in the wrong charts.
 - **Linked:** OD-037, OD-038; REQ-023, REQ-032; STORY-113, 115 (the same rules for each value), 081; `docs/design/contracts/CORRECTIONS.md` section 14, point 1.
-- **Slice:** after STORY-115. **Release:** the owner's answer decides.
+- **Slice:** after STORY-115. **Release:** the owner's answer decides, v1.1 at the earliest: it needs STORY-115 and 081, which are v1.1 (OD-039).
 - **Size:** one PR: one database function, one step on both apps. No design yet.
 
 ## Acceptance criteria
@@ -32,4 +32,4 @@ Tests: database = `backend/supabase/tests/STORY-118_delete_report_values.test.sq
 Moving a report and its values to the right person: it is added again for them. Deleting values of several reports at once.
 
 ## Question for the owner (through the team lead)
-- **CD-Q13 Should this exist?** A) yes, in v1. B) yes, in v1.1; until then one by one, with the warning in the contract. C) no. Recommendation: A, because a report added for the wrong person puts one person's results in another's charts.
+- **CD-Q13 Should this exist?** A) yes, in v1.1 with STORY-115. B) no: one by one, with the warning in the contract. (The choice "in v1" ended with OD-039.) Recommendation: A, because a report added for the wrong person puts one person's results in another's charts.

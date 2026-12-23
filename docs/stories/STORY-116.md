@@ -3,9 +3,12 @@
 - **Role:** a daughter who sees that a value differs from last month; an owner checking what happened to a report.
 - **Goal:** find every correction and deletion of a person's readings and reports, with the old value and the reason, and restore a deleted value from there while that is possible.
 - **Reason:** OD-037, owner, 23 Dec 2026: changes must "be logged so it can retrieved and reviewing in the future if required."
-- **Linked:** OD-037, OD-038; `docs/design/contracts/CORRECTIONS.md` section 6 (HC-1); REQ-026, REQ-035; STORY-113 (the record), 114, 115 (restore), 081 (Trash), 071 (Activity), 087 (Download my data).
-- **Slice:** 5, after STORY-115. **Release:** v1, web and Android.
+- **Linked:** OD-039, OD-037, OD-038; `docs/design/contracts/CORRECTIONS.md` section 6 (HC-1); REQ-026, REQ-035; STORY-113 (the record), 114, 115 (restore), 081 (Trash), 071 (Activity), 087 (Download my data).
+- **Slice:** 6, after STORY-115. **Release:** v1.1, web and Android (owner, 23 Dec 2026, OD-039). The entries of corrections made in v1 are stored from the start (STORY-113) and appear here once this is built.
 - **Size:** one PR: one list, "Restore" on it through STORY-115's route, the links to it, and the export file.
+
+## Question for the team lead
+- **OD039-Q1 Can anybody see the recorded corrections in v1?** The owner moved the screen; the file with the changes in "Download my data" (AC9) was not named. ADR-012 section 6 says the history is not done without that file, and compliance's words for v1 (`docs/compliance-corrections` f9dfdc57, rows 32 and 36) say that the family can see the history and download it. A) all of this story in v1.1: rows 32 and 36 must then say to ask the administrator. B) AC9 alone in v1, after STORY-114: row 36 is then true, and row 32 must say "in the download". Written as A until decided. Recommendation: B; it is small, needs no screen, and gives people the reason and the old value.
 
 ## Acceptance criteria
 Tests: core = `packages/core/test/STORY-116.changes.test.ts` (unit); web, Android = `apps/web/test/STORY-116.changes-screen.test.tsx`, `apps/mobile/test/STORY-116.changes-screen.test.tsx`; flows = `e2e/web/STORY-116-changes.spec.ts`, `e2e/mobile/STORY-116-changes.yaml`; export = `packages/core/test/STORY-116.export-changes.test.ts` (integration).
