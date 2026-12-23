@@ -157,8 +157,9 @@ Backups clear:  <done date + 8 days>
 Redone after restore: <date, or not needed>
 ```
 
-30 days after "Done", delete "Asked by", "Confirmed by", "Report id", "Object key" and "Value ids" from the note. Keep "Ref", the
-dates and "Action", and delete those 12 months after "Done".
+30 days after "Done", delete "Asked by", "Confirmed by" and "Object key". For B and C also delete "Report id" and "Value ids".
+For A keep them while those values are still in the app, and delete them when the values are erased or the person's account or
+profile is deleted. Keep "Ref", the dates and "Action", and delete those 12 months after "Done".
 
 ## After a database restore
 A restore brings back rows that existed when the copy was taken. The restore script replays **account deletions only**
