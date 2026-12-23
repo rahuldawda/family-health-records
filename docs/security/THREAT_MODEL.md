@@ -130,7 +130,7 @@ that is fixed.
 | D8 | R | User denies having deleted a document | Server-side activity log written by triggers, not by the client (REQ-026, SR-41) | Low |
 | D9 | I | Gemini Nano output leaks or is manipulated by document text (prompt injection) | On device only; structured output only; every AI value goes to review, never straight to charts (REQ-010); the model gets no tools and no network | Low |
 | D10 | S | A tampered or fake APK installed from elsewhere | Signed APK only from GitHub Releases; Android rejects updates with a different signer (ADR-009); package + cert registered in the Developer Console [S27]; install guide warns against other sources | Low-Med |
-| D11 | I | Removed or leaving member keeps cached data | Cache wiped on membership removal and 401 (ADR-006 item 6); cache only ever holds the member's own profile, which a leaver takes anyway (REQ-025) | Low |
+| D11 | I | Removed or leaving member keeps cached data | Cache wiped on membership removal and on a **confirmed** refusal (6.6; ADR-006 item 6). It holds the member's own emergency card, which a leaver takes anyway (REQ-025), and the emergency cards of people they manage (OD-007). The wipe needs the phone to reach the server: kept offline, the cards stay readable with no time limit (6.6) | Low; **Medium** for managed people's cards on a phone kept offline |
 
 ### B2 Supabase Auth + Postgres (RLS)
 
@@ -299,8 +299,8 @@ The web caches nothing.
 
 ### 6.6 Offline cache encryption and wipe (REQ-030)
 Agree with ADR-006: SQLCipher via `expo-sqlite` with the `cipher_version` check, AES-GCM file
-encryption with a non-exportable Keystore key, own profile only, wipe on sign-out, deletion, 401
-and removal. Android backup is off (`allowBackup=false`, SR-12, team-lead decision). Additions:
+encryption with a non-exportable Keystore key, own profile plus the emergency cards of managed
+people (OD-007), wipe on sign-out, deletion, a confirmed refusal and removal. Android backup is off (`allowBackup=false`, SR-12, team-lead decision). Additions:
 - Do not use `androidx.security:security-crypto` (EncryptedFile/EncryptedSharedPreferences): all
   its APIs are deprecated in favour of platform APIs and direct Android Keystore use [S23].
 - Keys are generated in the Keystore where possible so key material never enters the app process
@@ -308,8 +308,20 @@ and removal. Android backup is off (`allowBackup=false`, SR-12, team-lead decisi
   (Android notes it is slower and not needed for most apps [S22]).
 - Wipe must also run when the app starts and finds a cache for a different account ID than the
   signed-in one.
-- Residual: a phone that never comes online again keeps its cache until uninstall; it is
-  encrypted and behind the device lock (Low).
+- **What counts as a refusal (STORY-051, 23 Dec 2026; replaces "wipe on 401").** Wipe when Auth
+  refuses to renew the session with a code that says it is gone, or when the server answers 403 in
+  its own format. A 401 leads to one renewal and one second read; still 401 after a renewed session
+  is a server fault, not a refusal, because a revoked, banned or deleted account cannot renew. No
+  answer, 429, 5xx and a non-JSON page also keep the copy. Rule and cases:
+  `docs/security/STORY-051-offline-start.md`.
+- Residual: there is no remote wipe. Online, a removed member's copy goes at the next group read,
+  and a revoked session's copy when it next has to renew (access tokens last 1 hour). A phone kept
+  offline, or whose traffic to the server is blocked, can open the saved emergency cards with **no
+  time limit**, even after removal or theft. They are encrypted at rest, but whoever can unlock the
+  phone can read them unless the app lock is on, and the app lock is optional. No other record is
+  readable in this mode. Low for the own card, Medium for managed people's cards. A time limit would
+  hide the card in an emergency and can be avoided by setting the clock back; whether to accept
+  this is the owner's decision (open, 23 Dec 2026).
 
 ### 6.7 No health data in logs, errors, analytics or crash reports
 - No third-party crash or analytics SDK (CLAUDE.md). Crashes: Android's own reports only.
