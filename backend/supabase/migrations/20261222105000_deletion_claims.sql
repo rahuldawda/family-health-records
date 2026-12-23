@@ -204,3 +204,28 @@ as $$
         + (select count(*) from public.profiles p where app.profile_withdrawn_at(p.id) + interval '23 days' < p_now)
         + (select count(*) from app.deletion_claims c where c.claimed_at + interval '1 day' < p_now))::int
 $$;
+
+-- ---------- "Keep my account" closes 30 seconds before day 7. now() is the start of the transaction: a cancel that started just before day 7 and committed after the
+-- job had listed the request succeeded, the account lived, and the marker the job had written for it stayed: a restore would then have deleted a living account
+-- (security review, 23 Dec 2026). One request is capped by the statement timeout (8 s for a signed-in caller), well inside the margin. Otherwise as in 20261221160000.
+create or replace function public.cancel_my_deletion()
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := (select auth.uid());
+  v_req public.deletion_requests%rowtype;
+begin
+  if v_uid is null then raise exception 'not_allowed' using errcode = '42501'; end if;
+  select * into v_req from public.deletion_requests r where r.account_id = v_uid and r.completed_at is null and r.cancelled_at is null for update;
+  if not found then return false; end if;
+  if now() >= v_req.requested_at + interval '7 days' - interval '30 seconds' then raise exception 'cancel_window_closed' using errcode = 'P0001'; end if;
+  update public.deletion_requests set cancelled_at = now() where id = v_req.id;
+  return true;
+end
+$$;
+revoke all on function public.cancel_my_deletion() from public, anon;
+grant execute on function public.cancel_my_deletion() to authenticated;

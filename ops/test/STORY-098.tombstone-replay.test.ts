@@ -115,11 +115,19 @@ describe('STORY-098 AC8 the replay step', () => {
     expect(await replayDeletions(fake([MARK(1)], { fail: 'marker_conflict' }).deps, OPTIONS)).toEqual({ ok: false, code: 'marker_conflict' });
   });
 
-  it('STORY-098 AC8 the connection goes to psql in the environment, password included; nothing but a postgres URL is taken', () => {
-    expect(psqlEnv('postgresql://postgres.ref:p%40ss@db.example.test:5432/postgres?sslmode=require')).toEqual({
-      PGHOST: 'db.example.test', PGPORT: '5432', PGUSER: 'postgres.ref', PGPASSWORD: 'p@ss', PGDATABASE: 'postgres', PGSSLMODE: 'require',
+  it('STORY-098 AC8 the connection goes to psql in the environment, password and certificate file included; nothing but a postgres URL is taken', () => {
+    expect(psqlEnv('postgresql://postgres.ref:p%40ss@db.example.test:5432/postgres?sslmode=verify-full&sslrootcert=%2Ftmp%2Fca.crt')).toEqual({
+      PGHOST: 'db.example.test', PGPORT: '5432', PGUSER: 'postgres.ref', PGPASSWORD: 'p@ss', PGDATABASE: 'postgres', PGSSLMODE: 'verify-full', PGSSLROOTCERT: '/tmp/ca.crt',
     });
     expect(() => psqlEnv('')).toThrow();
     expect(() => psqlEnv('https://example.test')).toThrow();
+    expect(() => psqlEnv('postgresql:///postgres')).toThrow();
+  });
+
+  it('STORY-098 AC8 a database that is not on this computer is reached only with the certificate checked', () => {
+    for (const url of ['postgresql://u:p@db.example.test/postgres', 'postgresql://u:p@db.example.test/postgres?sslmode=require', 'postgresql://u:p@127.0.0.1.example.test/postgres']) {
+      expect(() => psqlEnv(url), url).toThrow();
+    }
+    for (const host of ['localhost', '127.0.0.1', '[::1]']) expect(psqlEnv(`postgresql://u:p@${host}:54322/postgres`).PGPORT).toBe('54322');
   });
 });

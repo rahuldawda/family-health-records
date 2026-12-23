@@ -177,14 +177,23 @@ export async function replayDeletions(deps: ReplayDeps, options: ReplayOptions):
   }
 }
 
-/** The connection goes to psql in its environment, so no password is on a command line. */
+/**
+ * The connection goes to psql in its environment, so no password is on a command line. A database that is not on this computer is reached only with the certificate
+ * checked (sslmode=verify-full): libpq's default would accept an unencrypted connection. The same rule as backend/supabase/scripts/consent-texts-lib.ts.
+ */
 export function psqlEnv(url: string): Record<string, string> {
   const u = new URL(url);
   if (u.protocol !== 'postgresql:' && u.protocol !== 'postgres:') throw new Error('not_postgres');
   const sslmode = u.searchParams.get('sslmode');
+  const rootCert = u.searchParams.get('sslrootcert');
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  if (host === '') throw new Error('no_host'); // psql would pick its own default
+  const isLocal = host === 'localhost' || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host);
+  if (!isLocal && sslmode !== 'verify-full') throw new Error('unverified_connection');
   return {
-    PGHOST: u.hostname, PGPORT: u.port || '5432', PGUSER: decodeURIComponent(u.username), PGPASSWORD: decodeURIComponent(u.password),
+    PGHOST: host, PGPORT: u.port || '5432', PGUSER: decodeURIComponent(u.username), PGPASSWORD: decodeURIComponent(u.password),
     PGDATABASE: decodeURIComponent(u.pathname.slice(1)) || 'postgres', ...(sslmode ? { PGSSLMODE: sslmode } : {}),
+    ...(rootCert ? { PGSSLROOTCERT: rootCert } : {}),
   };
 }
 
