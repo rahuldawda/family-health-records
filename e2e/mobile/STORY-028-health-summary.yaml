@@ -36,15 +36,38 @@ tags:
 - assertVisible:
     id: summary-out-title
     text: "Out of range"
-- assertVisible:
-    id: summary-status-${OUT_CODE}-word
-    text: "High|Low"
 # AC-5: the first out-of-range value is visible in full and equals the seeded number (assertVisible with text matches the whole text, so a cut value fails)
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: UP
+    timeout: 15000
 - assertVisible:
     id: summary-value-${OUT_CODE}
     text: ${OUT_VALUE}
 - assertVisible:
     id: summary-unit-${OUT_CODE}
+# AC-4 (word High or Low): read last, because the word is the lowest line of the card and may need a scroll
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: summary-status-${OUT_CODE}-word
+    text: "High|Low"
 # AC-1 and AC-5: the first Latest results card, and the card with the longest number, each visible in full after scrolling to it
 - scrollUntilVisible:
     element:
@@ -154,6 +177,17 @@ tags:
     visible:
       id: offline-banner
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-card-${MANY_LATEST_HIDDEN_CODE}
+    direction: UP
+    timeout: 15000
 - assertVisible:
     id: summary-card-${MANY_LATEST_HIDDEN_CODE}
 - assertNotVisible: ".*saved copy.*"
@@ -180,6 +214,18 @@ tags:
       id: whose-button
       text: "Showing: Olive Owner.*"
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: UP
+    timeout: 6000
+    optional: true
 - extendedWaitUntil:
     visible:
       id: summary-value-${OUT_CODE}

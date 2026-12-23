@@ -22,9 +22,31 @@ tags:
 - assertVisible:
     id: summary-out-title
     text: "Out of range"
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-value-${OUT_CODE}
+    direction: UP
+    timeout: 15000
 - assertVisible:
     id: summary-value-${OUT_CODE}
     text: ${OUT_VALUE}
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: summary-status-${OUT_CODE}-word
+    direction: UP
+    timeout: 15000
 - assertVisible:
     id: summary-status-${OUT_CODE}-word
     text: "High|Low"
