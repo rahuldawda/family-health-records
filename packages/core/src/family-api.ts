@@ -137,7 +137,10 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
   return {
     /** `get-about-you`: the saved name and date of birth (after a handover) or the empty profile; `confirmed` says whether FS-1 is still due. */
     async getAboutYou(accessToken: string): Promise<FamilyResult<{ about: AboutYou }>> {
-      const r = await bounded((signal) => post('get-about-you', accessToken, {}, signal));
+      const ask = () => bounded((signal) => post('get-about-you', accessToken, {}, signal));
+      let r = await ask();
+      // A read behind the sign-in gate: one server error is asked once more. The person would otherwise stop at "could not load".
+      if (r.status === 500) r = await ask();
       if (!r.ok) return fail(r);
       // "not confirmed" removes what the phone saved, so it is only ever the server saying so: a body that was cut or is not the answer is "could not be read"
       if (typeof r.json.confirmed !== 'boolean') return fail({ status: 0, json: {} });
