@@ -1,7 +1,7 @@
 # Release gates
 
-Owner: qa-lead. Status: discovery approved 19 Dec 2026; decisions cited as OD-xxx. A release is a version tag on `main`;
-the owner publishes it (devops-release only drafts). A gate is passed only with the evidence named
+Owner: qa-lead. Status: discovery approved 19 Dec 2026; decisions cited as OD-xxx. A release is started by hand from `main`, and its version tag is made when
+the owner publishes the draft (devops-release only drafts). A gate is passed only with the evidence named
 below, linked in the release checklist issue. Numbers marked "proposed after the first golden run" are not set.
 
 ## How to read this

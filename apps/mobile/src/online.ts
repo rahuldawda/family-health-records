@@ -9,10 +9,18 @@ export function isOnline(state: { isConnected?: boolean | null }): boolean {
   return state.isConnected !== false;
 }
 
-/** Calls `onChange` with the current value now and on every change; returns the stop function. Never throws. */
+// Once for the whole app: every call of configure() stops all the listeners added before it (the library's own words), so a second watcher would leave the first one deaf.
+let configured = false;
+function configureOnce(): void {
+  if (configured) return;
+  NetInfo.configure({ reachabilityShouldRun: () => false });
+  configured = true;
+}
+
+/** Calls `onChange` with the current value now and on every change; returns the stop function. Several may watch at the same time. Never throws. */
 export function watchOnline(onChange: (online: boolean) => void): () => void {
   try {
-    NetInfo.configure({ reachabilityShouldRun: () => false });
+    configureOnce();
     const stop = NetInfo.addEventListener((state) => onChange(isOnline(state)));
     return () => { try { stop(); } catch { /* nothing to undo */ } };
   } catch {
@@ -22,5 +30,5 @@ export function watchOnline(onChange: (online: boolean) => void): () => void {
 
 /** The phone's connection right now (one read, no request). Unknown or a failed read counts as online, as everywhere here. */
 export async function phoneOnline(): Promise<boolean> {
-  try { return isOnline(await NetInfo.fetch()); } catch { return true; }
+  try { configureOnce(); return isOnline(await NetInfo.fetch()); } catch { return true; }
 }

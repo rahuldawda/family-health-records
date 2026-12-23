@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
   type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
 import { FamilyFlow, clearKnownNames } from './FamilyFlow.tsx';
+import { webJoinPorts } from './join-ports.ts';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { CalmHost } from './CalmHost.tsx';
@@ -93,7 +94,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   const keeping = useRef(false);
@@ -153,7 +154,7 @@ export function App({ s }: { s: Services }) {
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setGate((g) => (g.k === 'form' ? { ...g, status: 'saving' } : g));
     const token = await s.manager.getAccessToken();
-    const r = token ? await s.family.saveAboutYou(token, v) : null;
+    const r = token ? await saveAboutReadBack(s.family, token, v) : null;
     if (r && r.ok && r.status === 'saved') { setGate({ k: 'ok' }); return; }
     if (r && r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in in the browser first, then draw the refusal (nothing typed is kept).
@@ -161,8 +162,10 @@ export function App({ s }: { s: Services }) {
       setGate({ k: 'under_18' }); setAuth('out'); setInvite(clearInvite);
       return;
     }
+    // the account no longer exists (a lost answer): signed out, with no claim why
+    if (r && !r.ok && r.code === 'gone') { await signOut(); setAuth('again'); setGate({ k: 'checking' }); return; }
     if (r && !r.ok && r.code === 'already_saved') { setGate({ k: 'ok' }); return; }
-    setGate((g) => (g.k === 'form' ? { ...g, status: 'failed' } : g));
+    setGate((g) => (g.k === 'form' ? { ...g, status: r && !r.ok && r.code === 'unread' ? 'unsure' : 'failed' } : g));
   }
 
   // The look of the app (STORY-072): one controller per sign-in; the layout is applied in place, with no reload, by setting data-ui-mode on <html>.
@@ -241,9 +244,7 @@ export function App({ s }: { s: Services }) {
     setJoinBusy(true); setJoinError(null);
     const r = await joinWithInvite({
       token, consent, google, auth: authPort,
-      prepareInvite: (i) => s.backend.prepareInvite(i),
-      redeemInvite: async (i) => s.backend.redeemInvite((await s.manager.getAccessToken()) ?? '', i),
-      discardSession: () => { clearKnownNames(); resetTrendHop(); return s.manager.signOut(); },
+      ...webJoinPorts({ backend: s.backend, manager: s.manager, forgetNames: () => { clearKnownNames(); resetTrendHop(); } }),
     });
     setJoinBusy(false); setResuming(false); setSavedConsent(consent);
     const st: JoinStatus = r.status;
@@ -303,7 +304,7 @@ export function App({ s }: { s: Services }) {
 
   const leaveInvite = () => { setSavedConsent(null); setInvite(clearInvite); setConsentOpen(false); setProblem(null); setJoinError(null); setJoinBusy(false); navigate('/', true); };
   const useInviteLink = (value: string): boolean => {
-    const p = parseInviteLink(value, { allowedOrigins: [s.origin] });
+    const p = parsePastedInvite(value, { allowedOrigins: [s.origin] });
     if (!p) return false;
     setInviteOnly(false); setInvite((cur) => openInvite(cur, p.token)); setProblem(null); setConsentOpen(false); navigate('/join');
     return true;
@@ -315,7 +316,7 @@ export function App({ s }: { s: Services }) {
     setGate((g) => (g.k === 'deletion' ? { ...g, keep: 'busy' } : g));
     try {
       const token = await s.manager.getAccessToken();
-      const r = token ? await s.family.cancelDeletion(token) : 'failed';
+      const r = token ? await keepDeletedAccount({ cancel: () => s.family.cancelDeletion(token), status: () => s.family.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
       const fam = await s.family.loadFamilyRows(token ?? '').catch(() => null);
       setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
@@ -325,7 +326,9 @@ export function App({ s }: { s: Services }) {
   async function reconsent(c: ConsentResult) {
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: true, error: null } : g));
     const token = await s.manager.getAccessToken();
-    const r = token ? await s.family.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    const r = token
+      ? await agreeAgain({ record: () => s.family.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }), consent: () => s.backend.myPrivacyConsent(token) }, c.privacy_notice.text_version)
+      : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
@@ -385,7 +388,7 @@ export function App({ s }: { s: Services }) {
     );
   }
   if (gate.k === 'reconsent') {
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} note={t('del.keptAgree')} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
+    return <ConsentFlowScreen key={gate.seq} again online={online} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} note={t('del.keptAgree')} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
   }
   if (gate.k === 'deletion') {
     return (
@@ -405,11 +408,11 @@ export function App({ s }: { s: Services }) {
   }
   const emergencyRoute = route === 'emergency' || route === 'emergencyPerson';
   const emergencyScreen = () => {
-    const flow = <EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />;
+    const flow = <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />;
     return look.mode === 'calm' ? flow : <AppNav route={route} online={online}>{flow}</AppNav>;
   };
   // The emergency card is never behind the step (S5-B5 Decision 2): it opens from the step and from the check, and Back returns to the step.
-  if (disc.k !== 'done' && emergencyRoute) return <EmergencyFlow api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />; // no app navigation while the step is due
+  if (disc.k !== 'done' && emergencyRoute) return <EmergencyFlow key={emergencyIdOf(location.pathname) ?? ''} api={s.family} token={getToken} online={online} look={look.mode} personId={emergencyIdOf(location.pathname)} />; // no app navigation while the step is due
   if (disc.k !== 'done') {
     const status = disc.k !== 'needed' || look.status === 'loading' ? 'checking' : disc.status === 'saving' ? 'saving' : disc.status === 'failed' ? 'error' : 'ready';
     return <DisclaimerStep status={status} look={look.mode} offline={!online} onUnderstand={() => void understand()} onSignOut={() => void signOut()} onEmergency={() => navigate('/emergency')} />;
@@ -455,7 +458,7 @@ export function App({ s }: { s: Services }) {
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
   if (route === 'settingsAbout') return <AboutPage s={s} look={look.mode} />;
   if (route === 'settingsDelete') {
-    return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={(r) => { clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }} />;
+    return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={(r) => { clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }} />;
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;

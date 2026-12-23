@@ -54,6 +54,7 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
       <div data-testid="invite-problem">
         <PageTitle className="page-title page-title-error">{title}</PageTitle>
         {kind === 'member' ? null : <p>{t('signin.problem.ask')}</p>}
+        {kind === 'used' ? <p data-testid="invite-problem-joined">{t('signin.problem.usedJoined')}</p> : null}
       </div>
       <button type="button" className="btn btn-primary" onClick={onBack}>{t('common.back')}</button>
     </main>

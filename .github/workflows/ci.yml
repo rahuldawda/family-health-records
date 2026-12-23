@@ -54,7 +54,7 @@ env:
   SUPABASE_CLI_VERSION: "3.7.0"
   # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
   # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
-  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54991"
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54992"
   # Local Supabase Auth (backend/supabase/config.toml reads both with env()). CI-only dummy values, not secrets: the local
   # stack is thrown away with the runner. The client id is the audience the stand-in provider puts in its tokens (OD-019).
   GOOGLE_WEB_CLIENT_ID: "fhr-standin-client"
@@ -295,7 +295,7 @@ jobs:
         run: bash scripts/ci/timing.sh summary
 
   # Pulls the Supabase images once per CLI version and config.toml, and caches them as a tarball (docs/CI.md, "Supabase image cache"), so the
-  # db, functions, web-e2e (nine shards) and android jobs do not each pull ten images from public.ecr.aws (run 50602616290: "Data limit exceeded").
+  # db, functions, web-e2e (twelve shards) and android jobs do not each pull ten images from public.ecr.aws (run 50602616290: "Data limit exceeded").
   # Not a required check, and it never fails the run: on any problem the other jobs pull for themselves, with the retry in start-supabase.sh.
   supabase-images:
     name: supabase-images
@@ -617,10 +617,10 @@ jobs:
       - if: always() && needs.changes.outputs.golden != 'false'
         run: bash scripts/ci/timing.sh summary
 
-  # The 849 Playwright tests share one database per job (workers: 1), so they are split over seven jobs, each with its own local stack
-  # (docs/CI.md, "web-e2e shards"). The required check `web-e2e` is the job below these, which needs all nine.
+  # The 849 Playwright tests share one database per job (workers: 1), so they are split over twelve jobs, each with its own local stack
+  # (docs/CI.md, "web-e2e shards"). The required check `web-e2e` is the job below these, which needs all twelve.
   web-e2e-shard:
-    name: web-e2e (shard ${{ matrix.shard }}/9)
+    name: web-e2e (shard ${{ matrix.shard }}/12)
     needs: [changes, supabase-images]
     # Run even if `changes` failed (its outputs are then empty, which means "run"). Not affected: skipped, no runner (the required check is `web-e2e` below).
     if: ${{ !cancelled() && needs.changes.outputs.web_e2e != 'false' }}
@@ -631,7 +631,7 @@ jobs:
       # One shard failing must not cancel the others by itself: the fail-fast job decides that on pull requests (it matches on job names).
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     permissions:
       contents: read
     steps:
@@ -723,6 +723,9 @@ jobs:
           VITE_E2E_STANDIN: "1"
           VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
+          # STORY-109: a made-up contact, the same words as apps/web/playwright.config.ts. check-build-values.mjs refuses it in a production build.
+          VITE_PRIVACY_CONTACT_NAME: "Example Contact Person With A Very Long Name To Wrap"
+          VITE_PRIVACY_CONTACT_EMAIL: "example-person-who-answers-privacy-questions@family-health-records.invalid"
         run: pnpm --filter @fhr/web build
       - name: Positive control, the E2E web build holds the test switch the release check looks for
         run: node scripts/ci/check-release-artefacts.mjs --expect-found --web apps/web/dist
@@ -1142,6 +1145,8 @@ jobs:
             echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
             echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
+            echo "EXPO_PUBLIC_PRIVACY_CONTACT_NAME=Example Contact Person With A Very Long Name To Wrap"
+            echo "EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL=example-person-who-answers-privacy-questions@family-health-records.invalid"
           } >> "${GITHUB_ENV}"
       - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, functions"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
