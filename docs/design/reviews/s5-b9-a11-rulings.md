@@ -49,3 +49,6 @@ Section 2, row "Done": replace the copy and notes with:
 The PR that merges second must check on Calm and Standard Home: with values waiting and none checked, the `summary-waiting` panel shows with "Check them", and exactly one of the panel, the cards and "No results yet" shows.
 
 **Fix in #125 (Medium, from the code).** `ReviewCard` keeps the previous person's counts (`counts0`). Go from A to B and back to A: A's counts are cached, so nothing is read again, the kept counts are B's, and A's card disappears. Use the cached counts of the current person when the kept ones are for someone else. Check web and Android.
+
+## 4. A checked value that Trends cannot draw
+A value with no known test, number or unit is left out of Trends, also after a person checks it. The sentences for the report screen, the Saved page and the done state of Values to check are in `docs/design/contracts/S5-A12.md`, rule 8 and sections 2, 3 and 5. The done-state table in part 2 follows it: `review.done.lineSome` replaces the line when it applies.
