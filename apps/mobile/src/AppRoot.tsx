@@ -705,7 +705,7 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'gate' && reconsent) {
-    body = <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={t('del.keptAgree')} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
+    body = <ConsentFlowScreen key={reconsent.seq} again online={online} textVersions={TEXT_VERSIONS} note={t('del.keptAgree')} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
