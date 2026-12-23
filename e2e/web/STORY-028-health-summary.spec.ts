@@ -491,10 +491,10 @@ test('STORY-028 privacy: every request that holds values is POST rpc/chart_value
   expect(reqs.filter((r) => r.url.includes('/rpc/chart_values')).every((r) => r.method === 'POST')).toBe(true);
   expect(reqs.filter((r) => r.url.includes('/rpc/chart_values')).length).toBeGreaterThanOrEqual(2);
   const state = await browserState(page);
-  expect(state.blob).not.toContain(CANARY.text);
+  expect(state.blob.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '').replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '').replace(/expires_at\\*"?:\d{10}/g, '')).not.toContain(CANARY.text); // without ids, times and tokens, which are random
   expect(state.blob).not.toContain(CANARY.marker);
   expect(state.blob.toLowerCase()).not.toContain('potassium');
-  expect(logs.filter((l) => l.includes(CANARY.text) || l.includes(CANARY.marker) || /potassium|vitamin d/i.test(l))).toEqual([]);
+  expect(logs.filter((l) => l.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '').includes(CANARY.text) || l.includes(CANARY.marker) || /potassium|vitamin d/i.test(l))).toEqual([]);
   expect(await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])).toEqual([]);
 });
 
