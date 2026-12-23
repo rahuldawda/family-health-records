@@ -3,7 +3,8 @@
 // Nothing here is stored or logged: `onCode` gets registered codes only, never a marker, value, name, id or date.
 import { accountIdFromToken } from '../account-id.ts';
 import config from './review-config.json' with { type: 'json' };
-import { afterRecheck, answerPatch, outcomeOf, validateChange, type AnswerBody, type ServerAnswer } from './answer.ts';
+import { splitSign, type ValueSign } from './sign.ts';
+import { afterRecheck, answerPatch, hasSign, outcomeOf, validateChange, type AnswerBody, type ServerAnswer } from './answer.ts';
 import type { CheckedCounts } from './done.ts';
 import { createAnswerHold, type FlushReason } from './held-answer.ts';
 import { buildQueue, isUnreadable, progressOf, skip as skipId, withSkipped, type Progress, type Queue } from './queue.ts';
@@ -215,14 +216,17 @@ export function createReview(deps: ReviewDeps) {
   }
 
   /** VR-3 and VR-4: written at once, never held. `fields.markerCode` is the test (VR-4: the one the person chose). */
-  async function change(fields: { value: string; unit: string; markerCode?: string | null }): Promise<boolean> {
+  async function change(fields: { value: string; unit: string; markerCode?: string | null; sign?: ValueSign }): Promise<boolean> {
     const v = find(state.currentId);
     if (!v || state.saving) return false;
     const unreadable = isUnreadable(v);
     const markerCode = fields.markerCode ?? v.markerCode;
+    // a result with a sign is never made a plain number by leaving the sign out
+    if (hasSign(fields.value) || (fields.sign === undefined && splitSign(v.valueOriginal ?? '').sign)) { set({ problem: 'field' }); return false; }
     const check = validateChange({ markerCode, value: fields.value, unit: fields.unit });
     if (!check.ok || !markerCode) { set({ problem: 'field' }); return false; }
-    const body = unreadable ? answerPatch('unreadable', { markerCode, value: check.value, unit: check.unit }) : answerPatch('change', { markerCode, value: check.value, unit: check.unit });
+    const typed = { markerCode, value: check.value, unit: check.unit, sign: fields.sign, printed: v.valueOriginal };
+    const body = unreadable ? answerPatch('unreadable', typed) : answerPatch('change', typed);
     if (!body) { set({ problem: 'field' }); return false; }
     const run = async (): Promise<boolean> => {
       set({ saving: true, problem: null });
@@ -231,7 +235,7 @@ export function createReview(deps: ReviewDeps) {
       if (!token) { set({ saving: false, problem: 'saveError' }); return false; }
       const r = await deps.api.answer(token, v.id, body, { timeoutMs: config.saveTimeoutMs });
       if (r.ok) {
-        values = values.map((x) => (x.id === v.id ? { ...x, status: 'confirmed', markerCode, valueOriginal: check.value, unitOriginal: check.unit } : x));
+        values = values.map((x) => (x.id === v.id ? { ...x, status: 'confirmed', markerCode, valueOriginal: body.value_original as string, unitOriginal: check.unit } : x));
         const seq = (state.snackbar?.seq ?? 0) + 1;
         apply({ snackbar: { kind: 'changed', valueId: v.id, undo: false, seq }, answered: state.answered + 1, saving: false, lastFailed: false });
         advance(v.documentId);

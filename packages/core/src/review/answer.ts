@@ -2,6 +2,7 @@
 // Business rules only: no I/O. The bodies hold exactly the columns S5-A10 grants; `raw_text`, `origin`, `confidence`, `bbox` and `page_no` are never sent.
 import config from './review-config.json' with { type: 'json' };
 import { entryOf, foldUnit, isPlainNumber, normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
+import { SIGN_TYPED, correctedValue, splitSign, type ValueSign } from './sign.ts';
 import type { AnswerKind } from './types.ts';
 
 export type ChangeInput = { markerCode: string | null; value: string; unit: string };
@@ -33,7 +34,11 @@ export function validateChange(input: ChangeInput): ChangeCheck {
 }
 
 export type AnswerBody = Record<string, string | number | null>;
-export interface ChangeFields { markerCode?: string | null; value: string; unit: string }
+/** `value` is the number only; `sign` the choice beside it (absent or "": none). `printed` is the value as it is stored, so that a sign keeps the form the paper gave it. */
+export interface ChangeFields { markerCode?: string | null; value: string; unit: string; sign?: ValueSign | undefined; printed?: string | null | undefined }
+
+/** A sign typed or pasted into the number belongs in the sign's own field. */
+export const hasSign = (value: string): boolean => SIGN_TYPED.test(value);
 
 /** The one PATCH body for an answer. A change or an unreadable row must have passed `validateChange`; a body that cannot be made is null. */
 export function answerPatch(kind: 'matches' | 'notResult'): AnswerBody;
@@ -44,9 +49,13 @@ export function answerPatch(kind: AnswerKind, fields?: ChangeFields): AnswerBody
   if (!fields || !fields.markerCode) return null;
   const check = validateChange({ markerCode: fields.markerCode, value: fields.value, unit: fields.unit });
   if (!check.ok) return null;
-  const n = normaliseValue({ markerCode: fields.markerCode, value: check.value, unit: check.unit });
-  if (n.value_normalised === null || n.unit_normalised === null) return null;
-  const body: AnswerBody = { value_original: check.value, unit_original: check.unit, value_normalised: sixDecimals(n.value_normalised), unit_normalised: n.unit_normalised, verification_status: 'confirmed' };
+  const sign = fields.sign ?? '';
+  const printed = fields.printed ?? '';
+  const value = sign || splitSign(printed).sign ? correctedValue(printed, { value: check.value, sign }) : check.value;
+  // a result with a sign has no number to draw or compute with (as the parser stores it)
+  const n = sign ? null : normaliseValue({ markerCode: fields.markerCode, value: check.value, unit: check.unit });
+  if (n && (n.value_normalised === null || n.unit_normalised === null)) return null;
+  const body: AnswerBody = { value_original: value, unit_original: check.unit, value_normalised: n ? sixDecimals(n.value_normalised!) : null, unit_normalised: n ? n.unit_normalised : null, verification_status: 'confirmed' };
   if (kind === 'unreadable') body.marker_code = fields.markerCode;
   return body;
 }

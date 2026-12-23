@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { allowedUnits, cleanTyped, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
+import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, markerDictionary, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
+import { signId, signWord } from '../corrections/words.ts';
 import { ValueFrame } from './Frame.tsx';
 import { SaveNotices, Snack } from './Notices.tsx';
 import { MoreMenu } from './parts.tsx';
@@ -23,9 +24,12 @@ export function UnreadableRow(p: {
   const [chosen, setChosen] = useState<Option | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [value, setValue] = useState(p.value.valueOriginal ?? '');
+  // the sign and the number are two fields (OD-037): the number field never holds the sign
+  const stored = p.value.valueOriginal ?? '';
+  const [value, setValue] = useState(() => splitSign(stored).number);
+  const [sign, setSign] = useState<ValueSign>(() => splitSign(stored).sign);
   const [unit, setUnit] = useState('');
-  const [error, setError] = useState<'number' | 'unit' | 'test' | null>(null);
+  const [error, setError] = useState<'number' | 'numberOnly' | 'unit' | 'test' | null>(null);
   const q = query.trim().toLowerCase();
   const matches = useMemo(() => (q === '' ? [] : OPTIONS.filter((o) => o.hay.includes(q)).slice(0, 30)), [q]);
   const units = allowedUnits(chosen?.code);
@@ -40,12 +44,13 @@ export function UnreadableRow(p: {
     else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); }
   };
   const save = async () => {
+    if (hasSign(value)) { setError('numberOnly'); return; }
     const check = validateChange({ markerCode: chosen?.code ?? null, value, unit });
     if (!check.ok) { setError(check.messageKey === 'review.change.number' ? 'number' : check.messageKey === 'review.change.test' ? 'test' : 'unit'); return; }
     setError(null);
-    await p.store.change({ value: check.value, unit: check.unit, markerCode: chosen?.code });
+    await p.store.change({ value: check.value, sign, unit: check.unit, markerCode: chosen?.code });
   };
-  const fieldError = error === 'number' || p.state.problem === 'field';
+  const fieldError = error === 'number' || error === 'numberOnly' || p.state.problem === 'field';
   return (
     <>
       <ValueFrame {...p} titleKey="unreadable" title={t('review.unread.title')} backId="review-check-back" titleId="unreadable-title" onPicture={setPic}>
@@ -68,8 +73,12 @@ export function UnreadableRow(p: {
             <label className="field-label" htmlFor="unreadable-value">{t('review.change.value')}</label>
             <input id="unreadable-value" data-testid="unreadable-value" className="field" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={value} aria-invalid={fieldError || undefined}
               onChange={(e) => { setValue(cleanTyped(e.target.value)); setError(null); }} />
-            {fieldError ? <p className="error-text" role="alert" data-testid="unreadable-value-error">{t('review.change.number')}</p> : null}
-            <label className="field-label" htmlFor="unreadable-unit">{t('review.change.unit')}</label>
+            {fieldError ? <p className="error-text" role="alert" data-testid="unreadable-value-error">{error === 'numberOnly' ? t('changes.numberOnly') : t('review.change.number')}</p> : null}
+            <label className="field-label" htmlFor="unreadable-sign">{t('changes.sign.label')}</label>
+      <select id="unreadable-sign" data-testid="unreadable-sign" className="field" value={sign} onChange={(e) => { setSign(e.target.value as ValueSign); setError(null); }}>
+        {signChoices(stored).map((s) => <option key={s} value={s} data-testid={`unreadable-sign-${signId(s)}`}>{signWord(t, s)}</option>)}
+      </select>
+      <label className="field-label" htmlFor="unreadable-unit">{t('review.change.unit')}</label>
             <select id="unreadable-unit" data-testid="unreadable-unit" className="field" value={unit} onChange={(e) => { setUnit(e.target.value); setError(null); }}>
               {units.map((u) => <option key={u} value={u}>{u}</option>)}
             </select>
