@@ -30,12 +30,11 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
   // At large text the shell's own scroll area holds the tab rows and this content, so it does not scroll on its own.
   const content = (
     <>
-      {p.tab === 'home' ? <UpdateSlot look="calm" at="top" /> : null}
+      {p.tab === 'home' ? <UpdateSlot look="calm" /> : null}
       {p.notices}
       <Text ref={titleRef} accessibilityRole="header" testID={p.tab === 'home' ? 'home-title' : p.tab === 'reports' ? 'reports-title' : undefined} style={{ color: c.onSurface, fontSize: typeCalm.headline.size, lineHeight: typeCalm.headline.lineHeight, fontWeight: '700', marginBottom: space[4] }}>{title}</Text>
       {p.tab === 'home' ? <EmergencySlot look="calm" onOpen={p.onOpenEmergency} /> : null}
       {p.personState}
-      {p.tab === 'home' ? <UpdateSlot look="calm" at="after-emergency" /> : null}
       {p.status === 'loading' ? <Text accessibilityLiveRegion="polite" style={body}>{t('common.loading')}</Text> : null}
       {p.status === 'error' ? (
         <>

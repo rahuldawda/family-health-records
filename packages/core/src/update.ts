@@ -17,8 +17,13 @@ export interface UpdateOffer {
 }
 
 export interface UpdateCheck {
-  /** Never rejects. Asks GitHub at most once in UPDATE_CHECK_INTERVAL_MS; between asks it answers with what it found. */
+  /**
+   * Never rejects. After GitHub has answered, it is not asked again for UPDATE_CHECK_INTERVAL_MS and the answer found then is given. A failed
+   * check (no answer to trust) saves nothing: the next call asks again.
+   */
   check(): Promise<UpdateOffer | null>;
+  /** The same, but it also gives an offer the person dismissed (the About screen). Calls made at the same moment share one request. */
+  latest(): Promise<UpdateOffer | null>;
   /** Hides the offer of this version (and of any older one). Never rejects. */
   dismiss(version: string): Promise<void>;
 }
@@ -52,10 +57,9 @@ function compare(a: Version, b: Version): number {
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 }
 
-/** True only for `<this repository>/releases/download/<the tag of this version>/<a plain .apk file name>`: no other host, repository, tag, path, query or fragment. */
-function isOwnDownload(url: unknown, tag: string): url is string {
-  const prefix = `${REPO_URL}/releases/download/${tag}/`;
-  return typeof url === 'string' && url.startsWith(prefix) && /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.apk$/.test(url.slice(prefix.length));
+/** True only for this repository's download of this tag's APK, under the name release.yml gives it: no other host, repository, tag, file, query or fragment. */
+function isOwnDownload(url: unknown, tag: string, version: string): url is string {
+  return url === `${REPO_URL}/releases/download/${tag}/family-health-records-${version}.apk`;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -68,7 +72,7 @@ function offerIn(release: Record<string, unknown>): UpdateOffer | null {
   if (!parse(version) || !Array.isArray(assets)) return null;
   for (const a of assets) {
     const url = isObject(a) ? a.browser_download_url : null;
-    if (isOwnDownload(url, tag)) return { version, downloadUrl: url };
+    if (isOwnDownload(url, tag, version)) return { version, downloadUrl: url };
   }
   return null;
 }
@@ -83,8 +87,9 @@ function restore(raw: string | null): State {
     if (typeof v.dismissed === 'string' && parse(v.dismissed)) state.dismissed = v.dismissed;
     const o = v.offer;
     if (isObject(o) && typeof o.version === 'string' && parse(o.version)) {
-      const url = [`v${o.version}`, o.version].some((tag) => isOwnDownload(o.downloadUrl, tag)) ? (o.downloadUrl as string) : null;
-      if (url) state.offer = { version: o.version, downloadUrl: url };
+      const { version, downloadUrl } = o;
+      const own = [`v${version}`, version].some((tag) => isOwnDownload(downloadUrl, tag, version));
+      if (own) state.offer = { version, downloadUrl: downloadUrl as string };
     }
   } catch { /* rubbish: ask again */ }
   return state;
@@ -110,6 +115,7 @@ export function createUpdateCheck(deps: UpdateCheckDeps): UpdateCheck {
         method: 'GET',
         headers: { accept: 'application/vnd.github+json', 'user-agent': `family-health-records/${deps.installedVersion}` },
         credentials: 'omit',
+        redirect: 'error', // the address is a constant: an answer from anywhere else is not trusted
         signal: abort.signal,
       });
       if (r.status === 404) return { offer: null }; // no published release
@@ -140,13 +146,18 @@ export function createUpdateCheck(deps: UpdateCheckDeps): UpdateCheck {
     }
     if (deps.online?.() === false) return null; // the connection went while asking
     const offered = parse(state.offer?.version);
-    if (!offered || compare(offered, installed) <= 0) return null;
-    const dismissed = parse(state.dismissed);
-    return dismissed && compare(offered, dismissed) <= 0 ? null : state.offer;
+    return offered && compare(offered, installed) > 0 ? state.offer : null;
   }
+  const latest = () => (running ??= run().catch(() => null).finally(() => { running = null; }));
 
   return {
-    check: () => (running ??= run().catch(() => null).finally(() => { running = null; })),
+    latest,
+    async check() {
+      const offer = await latest();
+      if (!offer) return null;
+      const dismissed = parse((await load()).dismissed);
+      return dismissed && compare(parse(offer.version)!, dismissed) <= 0 ? null : offer;
+    },
     async dismiss(version) {
       if (!parse(version)) return;
       const state = await load();

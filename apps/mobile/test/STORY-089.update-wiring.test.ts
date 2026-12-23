@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const native = vi.hoisted(() => ({ version: '2.3.4' as string | null, missing: false, saved: new Map<string, string>(), asked: [] as Array<{ url: string; agent: string | null }>, front: null as ((s: string) => void) | null, network: null as ((online: boolean) => void) | null, effects: [] as Array<() => unknown> }));
+const native = vi.hoisted(() => ({ version: '2.3.4' as string | null, missing: false, saved: new Map<string, string>(), asked: [] as Array<{ url: string; agent: string | null }>, front: null as ((s: string) => void) | null, network: null as ((online: boolean) => void) | null, effects: [] as Array<() => unknown>, said: [] as string[] }));
 vi.mock('expo', () => ({ requireNativeModule: () => { if (native.missing) throw new Error('no module'); return { versionName: () => native.version }; } }));
 vi.mock('expo-secure-store', () => ({ getItemAsync: async (k: string) => native.saved.get(k) ?? null, setItemAsync: async (k: string, v: string) => { native.saved.set(k, v); } }));
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useEffect: (f: () => unknown) => { native.effects.push(f); } }));
-vi.mock('react-native', () => ({ AppState: { addEventListener: (_: string, f: (s: string) => void) => { native.front = f; return { remove: () => { native.front = null; } }; } } }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('react-native', () => ({ AccessibilityInfo: { announceForAccessibility: (s: string) => { native.said.push(s); } }, AppState: { addEventListener: (_: string, f: (s: string) => void) => { native.front = f; return { remove: () => { native.front = null; } }; } } }));
 vi.mock('../src/online.ts', () => ({ watchOnline: (f: (online: boolean) => void) => { native.network = f; return () => {}; } }));
 
 const root = resolve(import.meta.dirname, '..');
@@ -45,13 +46,17 @@ describe('STORY-089 AC3 when the app asks', () => {
   it('STORY-089 AC3 on start and on return to the front, with one request a day, as the installed version', async () => {
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       native.asked.push({ url, agent: new Headers(init.headers).get('user-agent') });
-      return new Response(JSON.stringify({ tag_name: 'v9.0.0', assets: [{ browser_download_url: 'https://github.com/rahuldawda/family-health-records/releases/download/v9.0.0/app.apk' }] }));
+      return new Response(JSON.stringify({ tag_name: 'v9.0.0', assets: [{ browser_download_url: 'https://github.com/rahuldawda/family-health-records/releases/download/v9.0.0/family-health-records-9.0.0.apk' }] }));
     });
     const { useUpdateCheck } = await import('../src/update/useUpdateCheck.ts');
     const { updateStore } = await import('../src/update/store.ts');
     useUpdateCheck();
     const stop = native.effects.at(-1)!() as () => void;
-    await vi.waitFor(() => expect(updateStore.offer()?.version).toBe('9.0.0'));
+    await vi.waitFor(() => expect(updateStore.view().offer?.version).toBe('9.0.0'));
+    await updateStore.download('x', async () => {});
+    native.front!('active');
+    native.front!('active');
+    expect(native.said).toEqual(['update.next']);
     await updateStore.dismiss();
     native.front!('active');
     native.front!('background');
