@@ -64,6 +64,8 @@
     "changedDiscard": "Delete what I typed",
     "changedKeepWarn": "Only what you changed will be saved. Other changes on the new card stay.",
     "changedSave": "Save my changes",
+    "toChoices": "Go to the save choices",
+    "typedDeleted": "What you typed was deleted.",
     "changedBothWarn": "You and someone else both changed the parts below. Yours will take the place of what is shown here. To keep any of it, add it in the form first.",
     "changedReplace": "Replace these with mine",
     "changedNowField": "{{field}} on the new card",
