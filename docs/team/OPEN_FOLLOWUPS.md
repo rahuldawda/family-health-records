@@ -61,7 +61,7 @@ branches on 23 Dec 2026; fixed or already recorded items were left out. The PR-b
 | Owner gate: no ops script exists to measure optimised file sizes from the owner's local real reports, so the upload cap (TL-7) stays provisional. | backend | S5-A6, TL-7 |
 | Proposal waiting for the owner (asked 23 Dec 2026): split the CI so the web is not held up by Android: (a) web-first and Android feature PRs, (b) the Android job only when mobile or e2e-mobile files change (core and backend nightly), (c) Chromium-only web e2e on PRs (Firefox and WebKit nightly and before release). | ci | CI |
 | Owner decision pending: narrow the pre-guard rule that treats any `>` in a command naming a protected test as a write. Auto mode refused the change; it was to go to the owner. | ci | `.claude/hooks/pre-guard.mjs` |
-| Owner action: leftover remote branches (merged heads, `wip/2026-12-23/*`, `fix/http-cache-test-order`) cannot be deleted from the session (the proxy refuses). The owner deletes them in the GitHub UI; the list is in docs/STATUS.md, "Branches without a PR". | ci | repo hygiene |
+| Owner action: leftover remote branches (merged heads, `wip/2026-12-23/*`, `fix/http-cache-test-order`) cannot be deleted from the session (the proxy refuses). The owner deletes them in the GitHub UI; the list is in docs/STATUS.md, "Old branches". | ci | repo hygiene |
 
 ## Traps not written down elsewhere
 
