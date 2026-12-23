@@ -43,7 +43,7 @@ export function EmergencyFlow(p: Props) {
   const formScroll = useRef<ComponentRef<typeof ScrollView>>(null);
   /** How far the form is scrolled. */
   const formAt = useRef(0);
-  /** After "Undo" of a Cancel, TalkBack goes to the form's title when it is drawn. */
+  /** After "Undo" of a Cancel, or "Delete what I typed", TalkBack goes to the form's title when it is next drawn. */
   const titleNext = useRef(false);
   useEffect(() => { stepNow.current = step; });
   const c = useColors();
@@ -234,7 +234,7 @@ export function EmergencyFlow(p: Props) {
         <Text testID="ec-title" ref={(node) => { if (node && titleNext.current) { titleNext.current = false; AccessibilityInfo?.sendAccessibilityEvent?.(node, 'focus'); } }} accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
         <EditEmergencyCard key={`${draftKey}:${opened}`} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => { emergencyDrafts.update(draftKey, { on: false }); toCard(); }}
-          onDiscardTyped={() => emergencyDrafts.discardTyped(draftKey)} onShow={showField} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
+          onDiscardTyped={() => { titleNext.current = true; formScroll.current?.scrollTo?.({ y: 0, animated: false }); emergencyDrafts.discardTyped(draftKey); }} onShow={showField} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => emergencyDrafts.update(draftKey, { draft }, opened)} onTyping={(typing) => emergencyDrafts.update(draftKey, { typing }, opened)}
           onSave={(card) => { void save(card); }} onCancel={() => { emergencyDrafts.cancel(draftKey); toCard(); }} />
       </ScrollView>

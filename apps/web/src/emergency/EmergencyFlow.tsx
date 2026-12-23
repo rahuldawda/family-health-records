@@ -81,6 +81,12 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
   }, [profileId, editing]);
 
   const home = () => navigate('/');
+  // "Delete what I typed" takes away the button pressed: to the top of the form and its title (design review)
+  const toTop = () => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>('[data-testid="ec-title"]')?.focus();
+  };
   // after Cancel or "Delete what I typed", while there is something to give back (EMERGENCY-FORM-END section 3)
   const undo = (now?: { card: EmergencyCardInput | null; since: string | null }) => {
     if (!key || !drafts.undoable(key)) return null;
@@ -123,7 +129,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
         <PageTitle testId="ec-title">{person?.name ?? ''}</PageTitle>
         <EditEmergencyCard key={`${key}:${opened}`} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => drafts.update(key, { on: false })}
-          onDiscardTyped={() => drafts.discardTyped(key)} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
+          onDiscardTyped={() => { drafts.discardTyped(key); toTop(); }} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => drafts.update(key, { draft }, opened)} onTyping={(typing) => drafts.update(key, { typing }, opened)}
           onSave={(c) => { void save(c); }} onCancel={() => drafts.cancel(key)} />
       </main>

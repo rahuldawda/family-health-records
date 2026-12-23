@@ -323,7 +323,13 @@ describe('STORY-051 Cancel and "Delete what I typed" can be undone (web)', () =>
     (form(t.render())!.props.onSave as (c: EmergencyCardInput) => void)(card('typed'));
     const moved = await t.settle();
     expect(form(moved)!.props.changed).toBeDefined();
+    const seen: string[] = [];
+    vi.stubGlobal('window', { scrollTo: (x: number, y: number) => seen.push(`scroll ${x} ${y}`) });
+    vi.stubGlobal('document', { querySelector: (sel: string) => ({ focus: () => seen.push(sel) }) });
     press(moved, 'onDiscardTyped');
+    // the button pressed is gone: the person is taken to the top of the form and its title, not left in the middle of it
+    expect(seen).toEqual(['scroll 0 0', '[data-testid="ec-title"]']);
+    vi.unstubAllGlobals();
     const gone = await t.settle();
     expect(form(gone)!.props.changed).toBeUndefined();
     expect(snack(gone)).not.toBeNull();

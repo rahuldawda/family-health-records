@@ -455,8 +455,12 @@ describe('STORY-051 Cancel and "Delete what I typed" can be undone (Android)', (
     (await editor(w))!['onSave'](card('Penicillin'));
     await show(w); await later();
     expect((await editor(w))!['changed']).toBeDefined();
+    runner.focused.length = 0;
     (await editor(w))!['onDiscardTyped']();
     expect((await editor(w))!['changed']).toBeUndefined();
+    // TalkBack goes to the form's title: the button pressed is gone
+    (all(await show(w), 'Text').find((e) => e.props['testID'] === 'ec-title')!.props['ref'] as (node: string) => void)('the title');
+    expect(runner.focused).toEqual(['the title']);
     (await snack(w))!['onUndo']();
     expect(await editor(w)).toMatchObject({ draft: expect.objectContaining({ allergies: ['Penicillin'] }), changed: expect.anything() });
   });

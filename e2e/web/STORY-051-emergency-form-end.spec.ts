@@ -38,6 +38,8 @@ test('STORY-051 a wrong phone number: Save goes to the field and its message; "G
   await page.getByTestId('ec-to-choices').click();
   await expect(page.getByRole('heading', { name: 'This card was changed after you started typing.' })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'This card was changed after you started typing.' })).toBeInViewport();
+  // not flush with the top edge
+  expect((await page.getByRole('heading', { name: 'This card was changed after you started typing.' }).boundingBox())!.y).toBeGreaterThanOrEqual(8);
   await page.getByTestId('ec-input-contact-phone').fill('abc');
   await page.getByTestId('ec-save-over').click();
   await expect(page.getByTestId('ec-input-contact-phone')).toBeFocused();
@@ -67,6 +69,12 @@ test('STORY-051 Cancel and "Delete what I typed" act at once and can be undone (
   await page.getByTestId('ec-cancel').click();
   await expect(page.getByTestId('ec-form')).toHaveCount(0);
   await expect(page.getByTestId('ec-typed-undo')).toContainText('What you typed was deleted.');
+  // a wide window: the snackbar stands in the middle, as the others do
+  await page.setViewportSize({ width: 1280, height: 640 });
+  const bar = (await page.getByTestId('ec-typed-undo').boundingBox())!;
+  const main = (await page.locator('main').boundingBox())!;
+  expect(Math.abs((bar.x + bar.width / 2) - (main.x + main.width / 2))).toBeLessThan(2);
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.getByTestId('ec-typed-undo-button').click();
   await expect(page.getByTestId('ec-input-allergy')).toHaveValue('Not added yet');
   await expect(page.getByTestId('ec-title')).toBeFocused();
@@ -77,6 +85,8 @@ test('STORY-051 Cancel and "Delete what I typed" act at once and can be undone (
   await page.getByTestId('ec-discard').click();
   await expect(page.getByTestId('ec-changed')).toHaveCount(0);
   await expect(page.getByTestId('ec-typed-undo')).toBeVisible();
+  await expect(page.getByTestId('ec-title')).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByTestId('ec-typed-undo-button').click();
   await expect(page.getByTestId('ec-changed')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'This card was changed after you started typing.' })).toBeFocused();
