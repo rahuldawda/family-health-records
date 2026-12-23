@@ -36,6 +36,15 @@ function engine(): Worker {
   return w;
 }
 const opened = new Set<string>();
+/** Ends the worker and forgets every report and request it held (dispose, a step that timed out, sign-out): no page bytes stay in memory. */
+export function stopRasteriser(): void {
+  const w = worker;
+  worker = null;
+  w?.terminate();
+  for (const q of waiting.values()) q.reject(new PictureError('failed'));
+  waiting.clear();
+  opened.clear();
+}
 async function drawPdfPage(key: string, bytes: Uint8Array, pageNo: number, width: number): Promise<Page> {
   const w = engine();
   const id = ++nextId;
@@ -104,7 +113,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
         return await drawPdfPage(documentId, f.bytes, pageNo, REVIEW_CONFIG.pageRenderWidth);
       } catch { opened.delete(documentId); throw new PictureError('failed'); }
     })();
-    p = within(p, DRAW_MS);
+    p = within(p, DRAW_MS).catch((e: unknown) => { if (e instanceof PictureError) stopRasteriser(); throw e; }); // a hung step ends the worker, so a hung report cannot stay in memory
     pages.set(key, p);
     p.catch(() => { if (pages.get(key) === p) pages.delete(key); });
     // only a few page canvases are kept at a time
@@ -143,8 +152,7 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       disposed = true;
       for (const p of pages.values()) void p.then((x) => { x.canvas.width = 0; }, () => undefined);
       pages.clear(); files.clear();
-      for (const k of opened) worker?.postMessage({ type: 'close', key: k } satisfies RasteriseRequest);
-      opened.clear();
+      stopRasteriser();
     },
   };
 }

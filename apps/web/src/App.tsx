@@ -25,6 +25,7 @@ import { PageTitle } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
+import { clearReviewAccess } from './review/access.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
@@ -67,6 +68,8 @@ export function App({ s }: { s: Services }) {
   const route = useRoute();
   const online = useOnline();
   const [auth, setAuth] = useState<Auth>('loading');
+  // signed out (or the session ended): the review's worker, with any report it held, ends and the role is forgotten
+  useEffect(() => { if (auth !== 'in' && auth !== 'loading') clearReviewAccess(); }, [auth]);
   const [status, setStatus] = useState<SignInStatus>('idle');
   const [inviteOnly, setInviteOnly] = useState(false);
   // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
