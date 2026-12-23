@@ -124,8 +124,8 @@ create function pg_temp.undo_held(p_version text) returns text language sql as
 create temp table owner_before as select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null;
 select is(pg_temp.state_of('a5'), 'true/current true/current', 'STORY-110 AC16 (setup) the owner has not agreed to the newer texts');
 select is(pg_temp.err(format('select public.withdraw_managed_consent(%L, %L)', pg_temp.id('a5'), pg_temp.id('d5'))), null, 'STORY-110 AC16 the withdrawal is accepted from that owner');
-select is(pg_temp.undo_held('managed-985a8bdb'), 'consent_missing', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_missing, and nothing is written (the answer)');
-select is(pg_temp.held(), 'managed-985a8bdb withdrawn', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_missing, and nothing is written (the records)');
+select is(pg_temp.undo_held('managed-985a8bdb'), 'consent_outdated', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the answer)');
+select is(pg_temp.held(), 'managed-985a8bdb withdrawn', 'STORY-110 AC16 the same owner with an older text of that person is refused with consent_outdated, and nothing is written (the records)');
 select is(pg_temp.undo_held('managed-1100cccc'), 'ok', 'STORY-110 AC16 an owner who has not agreed to the newer texts can undo a withdrawal with the current text of that person, and nothing is recorded for the owner (the undo)');
 select is(pg_temp.held(), 'managed-985a8bdb withdrawn, managed-1100cccc live', 'STORY-110 AC16 the person holds up the deletion again, under the text that was shown');
 select results_eq($$select * from public.consent_records where account_id = pg_temp.id('a5') and subject_profile_id is null order by kind$$, $$select * from owner_before order by kind$$,

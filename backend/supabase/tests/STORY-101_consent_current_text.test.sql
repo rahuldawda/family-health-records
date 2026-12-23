@@ -46,7 +46,7 @@ select is(pg_temp.undo('managed-10100002'), 'forbidden', 'STORY-101 AC10 and the
 delete from public.activity_log;
 select is((select has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute') from pg_proc p where p.proname = 'list_withdrawn_managed_profiles'), false, 'STORY-101 only the server reads the list');
 
-select is(pg_temp.undo('managed-985a8bdb'), 'consent_missing', 'STORY-101 AC10 the older version, the one the withdrawn record has, is refused');
+select is(pg_temp.undo('managed-985a8bdb'), 'consent_outdated', 'STORY-101 AC10 the older version, the one the withdrawn record has, is refused');
 select is(pg_temp.undo(null), 'consent_missing', 'STORY-101 AC10 no version is refused');
 select is(pg_temp.undo('managed-10100003'), 'consent_missing', 'STORY-101 AC10 a version not published yet is refused');
 select is(pg_temp.undo('managed-deadbeef'), 'consent_missing', 'STORY-101 AC10 an unknown version is refused');
@@ -55,9 +55,9 @@ select is(pg_temp.records(), 'managed-985a8bdb withdrawn', 'STORY-101 AC10 and n
 select is(pg_temp.undo('managed-10100002'), 'ok', 'STORY-101 AC10 the current version is taken; the one dated tomorrow does not make it stale');
 select is(pg_temp.records(), 'managed-985a8bdb withdrawn, managed-10100002 live', 'STORY-101 AC10 the new record names what was shown; the old record keeps its version');
 
-select is(pg_temp.create_person('1950-01-01', 'managed-985a8bdb', 'oral'), 'consent_missing', 'STORY-064 a new adult needs the current text: an older published one is refused');
+select is(pg_temp.create_person('1950-01-01', 'managed-985a8bdb', 'oral'), 'consent_outdated', 'STORY-064 a new adult needs the current text: an older published one is refused');
 select is(pg_temp.create_person('1950-01-01', 'managed-10100003', 'oral'), 'consent_missing', 'STORY-064 and so is one not published yet');
-select is(pg_temp.create_person('2016-01-01', 'parental-2ce4c48d', 'button'), 'consent_missing', 'STORY-064 a new child needs the current parental text');
+select is(pg_temp.create_person('2016-01-01', 'parental-2ce4c48d', 'button'), 'consent_outdated', 'STORY-064 a new child needs the current parental text');
 select is((select count(*)::int from public.profiles where full_name = 'Nani New'), 0, 'STORY-064 nothing was written by a refused call');
 select is(pg_temp.create_person('1950-01-01', 'managed-10100002', 'oral'), 'ok', 'STORY-064 with the current text the person is added');
 select is(pg_temp.create_person('2016-01-01', 'parental-10100002', 'button'), 'ok', 'STORY-064 and so is a child');

@@ -16,17 +16,20 @@ beforeAll(async () => { requireEnv(); db = await openDb(); await db.exec(resetSq
 afterAll(async () => { if (db) await unpublish(); await db?.close(); });
 
 describe('STORY-101 AC10 the version the screen showed', () => {
-  it('STORY-101 AC10 no version and an older version are consent_missing and write nothing; the current one is recorded', async () => {
+  it('STORY-101 AC10 no version and an older version are refused and write nothing; the current one is recorded', async () => {
     const x = (await db.rows(`insert into public.profiles (group_id, full_name, date_of_birth, managed_by, relationship) values ('${w.g1}', 'Version Nani', '1950-03-12', '${w.C.userId}', 'parent') returning id`))[0]![0]!;
     await db.exec(`insert into public.consent_records (account_id, subject_profile_id, kind, capacity, text_version, method) values ('${w.C.userId}', '${x}', 'managed_adult', 'caregiver_on_behalf', '${OLD}', 'oral')`);
     expect((await call('withdraw-consent', w.O, { profile_id: x })).status).toBe(200);
     await db.exec(`insert into public.consent_text_versions (kind, text_version) values ('managed_adult', '${NEW}')`);
     const base = { profile_id: x, method: 'oral', attested: true };
-    for (const body of [base, { ...base, text_version: OLD }, { ...base, text_version: 7 }]) {
+    for (const body of [base, { ...base, text_version: 7 }]) {
       const res = await call('undo-consent-withdrawal', w.O, body);
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: 'consent_missing' });
     }
+    const replaced = await call('undo-consent-withdrawal', w.O, { ...base, text_version: OLD });
+    expect(replaced.status).toBe(409);
+    expect(await replaced.json()).toEqual({ error: 'consent_outdated' });
     const records = () => db.rows(`select text_version, (withdrawn_at is null)::int from public.consent_records where subject_profile_id = '${x}' order by 2, 1`);
     expect(await records()).toEqual([[OLD, '0']]);
     expect((await call('undo-consent-withdrawal', w.O, { ...base, text_version: NEW })).status).toBe(200);
