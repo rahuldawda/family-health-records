@@ -1,0 +1,40 @@
+# STORY-102 AC17: after a change of mode on the look screen, back to the form: the typed words are there. No launch. UNRUN.
+appId: dev.fhr.app
+---
+# Back until Home. Home is drawn afresh at the top, so its title shows; Back is never pressed once it does.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: home-title
+    commands:
+      - back
+- assertVisible:
+    id: home-title
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: home-emergency
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: ec-edit
+- tapOn:
+    id: ec-edit
+- extendedWaitUntil:
+    visible:
+      id: ec-form
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: ec-input-contact-name
+- assertVisible:
+    id: ec-input-contact-name
+    text: ".*Kept words.*"
