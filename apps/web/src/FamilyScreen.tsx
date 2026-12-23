@@ -58,19 +58,16 @@ export function FamilyScreen(p: FamilyScreenProps) {
           );
         })}
       </ul>
-      {/* What this role may do, one row each; a role never gets a row it may not use. */}
-      <ul className="rows">
-        {owner ? (
-          <>
-            <li><button type="button" className="row row-button" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}<RowChevron /></button></li>
-            <li><button type="button" className="row row-button" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}<RowChevron /></button></li>
-            <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li>
-          </>
-        ) : null}
-        {canAdd ? <li><button type="button" className="row row-button" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}<RowChevron /></button></li> : null}
-        {!owner ? <li><button type="button" className="row row-button" data-testid="family-leave" onClick={p.onLeave}>{t('family.list.leave.label')}<RowChevron /></button></li> : null}
-      </ul>
+      {owner ? (
+        <ul className="rows">
+          <li><button type="button" className="row row-button" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}<RowChevron /></button></li>
+          <li><button type="button" className="row row-button" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}<RowChevron /></button></li>
+          <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === undefined ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li>
+        </ul>
+      ) : null}
+      {canAdd ? <button type="button" className="btn btn-primary" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}</button> : null}
       {!online && (owner || canAdd) ? <p className="note">{t('family.needsConnection')}</p> : null}
+      {!owner ? <button type="button" className="btn btn-text" data-testid="family-leave" onClick={p.onLeave}>{t('family.list.leave.label')}</button> : null}
     </main>
   );
 }
