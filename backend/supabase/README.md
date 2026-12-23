@@ -93,7 +93,7 @@ SUPABASE_DB_URL=<admin connection> [SUPABASE_DB_CA_FILE=<ca.pem>] node backend/s
 ```
 Publishes the versions in `packages/core/src/consent-versions.ts` (default kinds: `privacy_notice`, `family_visibility`, `disclaimer`; `--kinds managed_adult,parental` or
 `--kinds all` for the others). A text with a placeholder, a wrong hash, a catalogue that differs from the file, or uncommitted changes blocks the whole run and nothing is
-written. Insert only, one transaction, safe to run again. Same TLS rule as the bootstrap script. Owner steps: `docs/PROD_SETUP.md` step 13a.
+written. `--apply` also refuses any version without a committed compliance sign-off line in `docs/compliance/consent-signoffs.txt`; the dry run names the missing ones. Insert only, one transaction, safe to run again. Same TLS rule as the bootstrap script. Owner steps: `docs/PROD_SETUP.md` step 13a.
 
 ## First family: `scripts/bootstrap-owner.ts`
 ```
