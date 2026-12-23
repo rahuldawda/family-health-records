@@ -85,7 +85,7 @@ values change with the palette and mode.
 
 Every text and boundary pair in all four sets is in Appendix A: 89 pairs x 4 sets = 356 contrast checks and 16 same-pattern series checks, 0 fail.
 Re-run `node docs/design/tools/check-palettes.mjs` after any change. Disabled controls are exempt from WCAG
-contrast. A disabled control keeps opacity 1 and uses the disabled
+contrast. A disabled control, **offline ones included, on every screen and row**, keeps opacity 1 (never 0.7 or any other fade) and uses the disabled
 colours (label onSurfaceVariant, fill surfaceContainerHigh, border outlineVariant). It ALWAYS has a visible reason line beneath it.
 
 ## 3. Status tokens (REQ-028)
@@ -102,10 +102,13 @@ readers (`contentDescription = null`) because the word is read out.
 | status.unverified | Unverified | help | Question mark = needs checking |
 | status.sourceDeleted | Source deleted | link_off | Broken link = original file is gone |
 | status.noRange | No range on report | remove | A dash = there is no range to compare with. Distinct from the tick (in range) and from the question mark (unverified). Never shown as in range |
+| status.unclear | Can't tell if High or Low | help_outline | A question mark in a ring: the printed range can't decide (only a result printed with "<" or ">", `contracts/SIGNED-VALUES.md`) |
 
 I did not fetch the icon catalogue; the names are from my knowledge of Material Symbols. UNVERIFIED:
-react-developer confirms each name exists at build time (https://fonts.google.com/icons). Icons are
-24 dp (Calm 32 dp, Doctor 40 dp), drawn in the status foreground colour, always next to the word, never alone.
+react-developer confirms each name exists at build time (https://fonts.google.com/icons). Icons in a status pill are
+the sizes of the pill table below, drawn in the status foreground colour, always next to the word, never alone.
+**The two question marks must look different on both apps:** Unverified (`help`) is a filled disc with the mark cut out;
+Can't tell (`help_outline`) is a ring with the mark inside. (Android draws both as a ring today.)
 
 Status colours are the same in Cool and Warm; they differ only by mode. fg = icon and word colour on a page
 surface; container = pill background; onContainer = text on a pill. In code: `statusHigh`,
@@ -132,6 +135,9 @@ surface; container = pill background; onContainer = text on a pill. In code: `st
 | status.noRange container | #F1EACB | #463B0C |
 | status.noRange onContainer | #2C2300 | #F5ECC4 |
 
+**Can't tell if High or Low** has no colours of its own: it uses `status.noRange` fg, container and onContainer, the
+same pill sizes, and **no range line** (the range text still shows).
+
 **Status pill** (layout C): `radius.full`, container fill, icon 18 dp (Calm 24) in fg, word in
 onContainer, `type.bodySmall` weight 700, padding 4 x 12. It wraps; it is never truncated. It sits at the
 end of the value row, or on its own line when it does not fit.
@@ -142,9 +148,13 @@ end of the value row, or on its own line when it does not fit.
 | Calm | 24 | type.calm.bodySmall, 20 | 6 x 14 |
 | Doctor | 40 | type.doctor.label, 24 | 8 x 16 |
 
-**Source deleted** on a confirmed value is **one pill with both words**, in the range state's colours: range icon
-and word, then `link_off` and "Source deleted" ("High, Source deleted"; "No range on report, Source deleted"). It
-wraps inside the pill. Unverified stays its own pill, as before.
+**Source deleted.** Where a value shows a range state (High, Low, In range, No range on report, Can't tell), there is
+**one pill with both words**, in that state's colours: the state's icon and word, then `link_off` and "Source deleted"
+("High, Source deleted"; "No range on report, Source deleted"). It wraps inside the pill; no second Source deleted
+pill is drawn, and a test id for "Source deleted" sits on those words inside the pill. A separate pill in the
+`status.sourceDeleted` colours is used **only where no range state is shown** (for example a report's own row).
+Unverified stays its own pill. In v1 "Source deleted" comes about only when the operator removes a report on request
+(no one can delete a report in the app), so tests make it with seeded data or that route.
 
 Contrast: fg at least 4.5:1 on all three page surfaces and on its own pill; onContainer at least 8.5:1 on
 the pill (Appendix A).
@@ -172,7 +182,7 @@ Two more consequences: pill container fills are not a cue at all, and the Unveri
 link on its own.
 
 The icon and word are never dropped wherever a status appears (pill, list, tooltip, accessibility label, Doctor
-Mode, print), and the six icon shapes stay distinct.
+Mode, print), and the seven icon shapes stay distinct.
 
 Full table in Appendix A. A review by a family member with colour-vision deficiency is still open (Q3).
 
@@ -264,8 +274,18 @@ A small picture of one value against **that report's own range**. It says which 
 on, never how far. It adds no advice and nothing the text does not already say. Clinical sign-off: given on
 22 Dec 2026 with the four rules marked (C1) to (C4) below (relayed by the team lead).
 
-Where: Home value rows, TR-1 test rows, VR-2 "Read as" block, DF-3 value rows. Not in Doctor Mode, print, the
-emergency card, the upload review (v1) or the TR-2 chart (the chart already shows the range).
+Where the line is: Home value rows, TR-1 test rows, VR-2 "Read as" block, DF-3 value rows. Not in Doctor Mode, print, the
+emergency card, the upload review (v1) or the TR-2 chart (the chart already shows the range). No line for
+"Can't tell if High or Low" or for any result printed with "<" or ">".
+
+**What a value row holds** (a line never shows without the range text):
+
+| Row | Status pill | Range line | Range text | Change since last time |
+|---|---|---|---|---|
+| Home | yes | yes | yes | yes |
+| TR-1 test row | yes | yes | yes | no |
+| VR-2 "Read as" | yes | yes | yes | no |
+| DF-3 report values | yes | yes | yes | no |
 
 | Part | Standard | Calm | Colour |
 |---|---|---|---|
@@ -343,7 +363,7 @@ Standard scale:
 | type.titleLarge | 26 | 1.625 | 34 | 500 | Dialog and sheet titles |
 | type.headline | 32 | 2.000 | 40 | 700 | Large screen title (layout C), big status words |
 | type.value | 36 | 2.250 | 44 | 700 | A lab value in a list or check screen |
-| type.hero | 56 | 3.500 | 60 | 700 | New. The latest value at the top of TR-2 only |
+| type.hero | 56 | 3.500 | 60 | 700 | New. The latest value at the top of TR-2 only (Calm `type.calm.hero`). "Values to check" keeps `type.value` |
 
 Which scale applies: every screen shown before a person has chosen a look (sign-in, invite, first-join consent, lock screen today) uses the Standard scale (body 18 sp, 56 dp main buttons). The Calm scale applies only once Calm is chosen at setup. Owner decision, 20 Dec 2026, option B.
 
@@ -378,6 +398,9 @@ far. To keep the same visual angle, text must be about 1.8 times as big: 18 sp x
 with little scrolling. To be tested at arm's length with a real doctor (Q4).
 
 Rules:
+- This table wins over STORY-103 AC11 where they differ: AC11 keeps heights, spacing, and the body, headline and value
+  sizes unchanged; the other styles (label and title among them) take the sizes here.
+- A large page title is never more than 16% of the window width, so a word is not split (STORY-104 AC1).
 - Android sizes are `sp`, so system font scaling applies. Doctor Mode caps the extra system scale at 1.3x
   so content still fits (Q5). Standard and Calm Mode are not capped.
 - Web body max line length about 60 characters (`max-width: 38rem`).
@@ -447,6 +470,18 @@ on web, and keep the bottom action bar out of scrolling content on Android.
   row edge).
 - **Buttons**: `radius.lg`. Filled, outlined (1.5 dp `outline`; VR-2 "No, change it" keeps its 2 dp `primary`
   border) and text, as in section 10.
+
+### 6.0b "Values to check": VR-2 layout
+
+- "Read as" is one card: test name, value (`type.value`, Calm `type.calm.value`, never `type.hero`) and unit, the status
+  pill, the range line, the range text. No change line.
+- "Yes, it matches" is filled. "No, change it" is outlined with a **2 dp `primary`** border, the same width and height.
+- **One column up to 1279 px, two columns from 1280 (web, Standard).** Below 1280: the row strip at the full content
+  width (from 768 at least 220 px high), then the card, the question and the buttons. From 768 up at normal text size,
+  "Yes, it matches" and "No, change it" **stand in one row** (STORY-014 AC-1); at larger text sizes, or below 768, they may
+  stack. From 1280: the whole page left (about 58%), card, question and buttons right (about 42%). Reading and focus order
+  are picture first in both layouts.
+- **Android: one column at every width in v1. Calm: one column everywhere.** 200% zoom gives the narrower layout.
 
 ### 6.1 Additional size tokens (web proposals T-4 and T-5, approved by design-manager)
 

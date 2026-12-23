@@ -22,5 +22,6 @@
 - Doctor: the card is readable without explanation; disclaimer from STORY-090 shown at the foot.
 
 ## Out of scope
+- The card's place among the other parts of Home: STORY-120.
 - Opening the card from the lock screen or without app unlock (open question Q10).
 - Doctor share link (REQ-103, v1.1).

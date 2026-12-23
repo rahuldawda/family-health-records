@@ -175,6 +175,16 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 .has-nav .snackbar { bottom: calc(var(--space-4) + clamp(56px, (20rem - 100vw) * 999, var(--nav-two-rows))); }
 @media (min-width: 48rem) { .has-nav .snackbar { bottom: calc(var(--space-4) + 56px); } }
 .snackbar-undo { flex: none; white-space: nowrap; width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
+.snackbar.snackbar-flow { position: sticky; box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); margin-block: var(--space-2); margin-inline: auto; flex-wrap: wrap; }
+/* a title or message the form goes to is not flush with the top edge */
+.ec-form .block-title, .ec-form .banner { scroll-margin-block-start: var(--space-4); }
+.snackbar-flow > span { flex: 1 1 10em; min-width: 0; }
+.snackbar-flow .snackbar-undo { margin-inline-start: auto; }
+/* the emergency form under the notice: the added end button follows its warning line (EMERGENCY-FORM-END section 4) */
+.ec-end { display: flex; flex-direction: column; gap: var(--space-4); }
+/* a field the form goes to stops above the bottom bar, not behind it */
+.has-nav .ec-form * { scroll-margin-block-end: calc(var(--space-4) + clamp(64px, (20rem - 100vw) * 999, var(--nav-two-rows) + 8px)); }
+@media (min-width: 48rem) { .has-nav .ec-form * { scroll-margin-block-end: var(--space-4); } }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
 
 /* FS-11 and FS-5 (STORY-101): the destructive action is in the error colour. */
@@ -404,7 +414,7 @@ html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 .whose-gone { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .whose-gone-dismiss { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
-.whose-sheet { box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
+.whose-sheet { container-type: inline-size; box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
 .whose-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 .whose-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 /* STORY-058: the title wraps, "Close" never does; the basis keeps "Close" beside the title at 320 px. */
@@ -425,6 +435,8 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-everyone-li { border-bottom: 2px solid var(--color-outline); }
 .whose-initials { flex: none; display: inline-flex; align-items: center; justify-content: center; width: max(40px, 1.9em); height: max(40px, 1.9em); white-space: nowrap; border-radius: var(--radius-full); background: var(--color-surface-container); color: var(--color-on-surface); font-weight: 700; }
 .whose-groups::before { content: '\2605'; content: '\2605' / ''; }
+/* Where the text is large for the width the initials took a line of their own above the name, and a person no longer fitted under the title and "Close" (320x568, 200%). They only repeat the name, so there they go. */
+@container (max-width: 14rem) { .whose-sheet .whose-initials { display: none; } }
 .whose-text { flex: 1 1 6em; min-width: 0; overflow-wrap: break-word; }
 .whose-text > .note, .whose-text > .whose-selected { display: block; }
 .whose-selected { font-weight: 700; }

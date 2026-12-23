@@ -25,5 +25,6 @@
 
 ## Out of scope
 - New settings or actions, other than the Colours and Mode groups that STORY-102 adds inside "How the app looks" (no new row).
+- Taking "Settings" and "Sign out" off Standard Home, and "Sign out" in Standard Settings: STORY-120.
 - Changing which role may do what (PRD role matrix; STORY-058 to STORY-063).
 - Screens still being built in slice 5 (S5-A7 to A11, S5-B4 to B9): each picks up the parts when it merges (c-layout-components.md, opening note).
