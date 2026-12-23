@@ -11,15 +11,11 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: owner
+# Standard look: Settings is under More (STORY-120 AC2)
 - tapOn:
-    id: tab-home
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
+    id: tab-more
 - tapOn:
-    id: settings-open
+    id: more-settings
 - scrollUntilVisible:
     element:
       id: settings-privacy

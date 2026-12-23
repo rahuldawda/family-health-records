@@ -170,7 +170,8 @@ describe('STORY-101 AC14 the entries and the logs', () => {
       ['consent_withdraw', w.O.userId, w.g1, x, 'true', '', '', '', '', ''],
       ['consent_undo', w.O.userId, w.g1, x, 'true', '', '', '', '', ''],
     ]);
-    const text = JSON.stringify(await db.rows(`select * from public.activity_log`));
+    // the ids and times of the entries are random and can spell "1950"
+    const text = JSON.stringify(await db.rows(`select * from public.activity_log`)).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '');
     for (const secret of ['Withdraw Nani', '1950', 'parent', 'oral']) expect(text.includes(secret), secret).toBe(false);
   });
 

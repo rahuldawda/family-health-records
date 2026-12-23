@@ -37,6 +37,7 @@ tags:
       id: update-download
     direction: DOWN
     timeout: 20000
+    centerElement: true # not on the edge of the screen, where the tap is lost
 - tapOn:
     id: update-download
 # the browser is in front now
@@ -55,6 +56,7 @@ tags:
       id: update-dismiss
     direction: DOWN
     timeout: 20000
+    centerElement: true # not on the edge of the screen, where the tap is lost
 - tapOn:
     id: update-dismiss
 - assertNotVisible:

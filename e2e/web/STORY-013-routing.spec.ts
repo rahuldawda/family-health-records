@@ -87,6 +87,7 @@ test('STORY-013 AC-8 with no value accepted (the floor not reached): every value
   await seedFamily(db(), ['member', 'viewer']);
   await seedReviewData(db(), { identity: 'owner', verifier: ownerId, profile: IDS.ownerProfile, rows: ROWS.map((r) => ({ ...r, status: 'pending' as const })) });
   await signInAs(page, 'owner');
+  await expect(T(page, 'summary')).toBeVisible(); // STORY-120: seen only once Home's results are drawn
   await expect(T(page, 'summary-loading')).toHaveCount(0);
   await expect(T(page, 'review-card')).toHaveCount(0); // state 3 is the waiting panel of S5-B8, never the card
   await openTrends(page);
@@ -106,6 +107,7 @@ test('STORY-013 AC-8 Calm: the card is full width with "Check them" at 64 dp for
   const viewer = await browser.newContext(baseURL ? { baseURL } : {});
   const vp = await viewer.newPage();
   await signInAs(vp, 'viewer');
+  await expect(T(vp, 'summary')).toBeVisible(); // STORY-120: seen only once Home's results are drawn
   await expect(T(vp, 'summary-loading')).toHaveCount(0);
   await expect(T(vp, 'review-card')).toHaveCount(0);
   await viewer.close();
@@ -113,6 +115,7 @@ test('STORY-013 AC-8 Calm: the card is full width with "Check them" at 64 dp for
 
 test('STORY-013 AC-8 a Member has no card for their own person (nothing of theirs waits) and none for the owner\'s person', async ({ page }) => {
   await signInAs(page, 'member');
+  await expect(T(page, 'summary')).toBeVisible(); // STORY-120: seen only once Home's results are drawn
   await expect(T(page, 'summary-loading')).toHaveCount(0);
   await expect(T(page, 'review-card')).toHaveCount(0);
 });
