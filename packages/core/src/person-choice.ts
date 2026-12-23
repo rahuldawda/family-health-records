@@ -28,6 +28,9 @@ export function choosablePeople<T extends ChoicePerson>(people: readonly T[]): T
   return [...ok.filter((p) => p.isYou), ...ok.filter((p) => !p.isYou)];
 }
 
+/** Whose reports "Everyone" lists: the choosable people whose status is known. Someone who may be withdrawn is left out until the list answers; they can still be picked alone, where the server decides. */
+export const everyonePeople = <T extends ChoicePerson>(people: readonly T[]): T[] => choosablePeople(people).filter((p) => !p.unconfirmed);
+
 /** At least two people can be chosen (a family of one, or one adult plus a waiting child, has nobody to switch to). */
 export const showPersonButton = (people: readonly ChoicePerson[]): boolean => choosablePeople(people).length >= 2;
 

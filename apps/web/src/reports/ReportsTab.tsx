@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { choosablePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
+import { everyonePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
@@ -39,8 +39,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const resolved = pc.status === 'ready' ? p.choice.resolve('reports') : null;
   const personId = resolved?.personId ?? null;
   const everyone = resolved?.everyone === true;
-  const choosable = choosablePeople(pc.people);
-  const ids = everyone ? choosable.map((x) => x.id) : personId ? [personId] : null;
+  const ids = everyone ? everyonePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).

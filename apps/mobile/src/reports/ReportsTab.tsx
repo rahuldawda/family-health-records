@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore, type Com
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { choosablePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
+import { everyonePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
@@ -63,7 +63,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const resolved = pc.status === 'ready' ? p.choice.resolve('reports') : null;
   const personId = resolved?.personId ?? null;
   const everyone = resolved?.everyone === true;
-  const ids = everyone ? choosablePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
+  const ids = everyone ? everyonePeople(pc.people).map((x) => x.id) : personId ? [personId] : null;
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
