@@ -1,5 +1,5 @@
 // S5-0b (mobile): Home is a fixed list of five slots, each in its own file, each drawing NOTHING until the PR that owns it (docs/stories/SLICE5_6_PLAN.md, "Home"). Covers the "no visible change" promise
-// of the seam (the Home smoke of STORY-093 stays as it is) and the region order of docs/design/NAVIGATION.md: Show Doctor, the values summary, "Values to check", the emergency card, the add-a-report button.
+// of the seam (the Home smoke of STORY-093 stays as it is) and the region order of docs/design/NAVIGATION.md: Show Doctor, the emergency card, the values summary, "Values to check", the add-a-report button (STORY-120).
 // Files: apps/mobile/src/home/{ShowDoctorSlot,SummarySlot,ValuesToCheckSlot,EmergencySlot,AddReportFab}.tsx, each exporting a component of its file name that takes only optional props.
 // HomeScreen keeps its props ({ onSignOut?, onOpenSettings? }). Contract: docs/testing/s5/S5-0b.md.
 import { renderToString } from 'react-dom/server';
@@ -11,7 +11,7 @@ vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reac
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 
 const SLOTS = [
-  ['ShowDoctorSlot', 'show-doctor'], ['SummarySlot', 'summary'], ['ValuesToCheckSlot', 'values-to-check'], ['EmergencySlot', 'emergency'], ['AddReportFab', 'add-report'],
+  ['ShowDoctorSlot', 'show-doctor'], ['EmergencySlot', 'emergency'], ['SummarySlot', 'summary'], ['ValuesToCheckSlot', 'values-to-check'], ['AddReportFab', 'add-report'],
 ] as const;
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const noop = () => {};
@@ -25,12 +25,13 @@ describe('S5-0b each slot draws nothing until its own PR', () => {
   });
 });
 
-describe('STORY-093 Home today: nothing visible changes', () => {
-  it('STORY-093 the Home smoke elements are all there and nothing new is on the page (the same four test ids (testID))', async () => {
+describe('STORY-093 Home: the title and the page count, no Settings and no "Sign out" (STORY-120 AC2)', () => {
+  it('STORY-093 STORY-120 AC2 Home draws no "Settings" and no "Sign out", even when handed their handlers', async () => {
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
-    const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);
+    const Home = HomeScreen as unknown as (p: Record<string, unknown>) => React.ReactNode;
+    const html = render(<Home onSignOut={noop} onOpenSettings={noop} />);
     const ids = [...html.matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1]).sort();
-    expect(ids).toEqual(['home-pages', 'home-title', 'settings-open', 'signout-button']);
+    expect(ids).toEqual(['home-pages', 'home-results', 'home-title']);
   });
   it('STORY-093 Home without handlers still draws the title and the page count, and no button', async () => {
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
@@ -41,7 +42,7 @@ describe('STORY-093 Home today: nothing visible changes', () => {
 });
 
 describe('S5-0b the slots sit in the order of NAVIGATION.md, after the heading', () => {
-  it('S5-0b a slot that draws something is shown in its place: Show Doctor, summary, Values to check, emergency card, add a report', async () => {
+  it('S5-0b a slot that draws something is shown in its place: Show Doctor, emergency card, summary, Values to check, add a report', async () => {
     for (const [name, id] of SLOTS) vi.doMock(`../src/home/${name}.tsx`, () => ({ [name]: () => <span data-slot={id} /> }));
     const { HomeScreen } = await import('../src/HomeScreen.tsx');
     const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);

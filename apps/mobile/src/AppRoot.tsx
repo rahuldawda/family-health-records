@@ -8,12 +8,14 @@ import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { emergencyDrafts, clearEmergencyDrafts,
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
-  type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain,
+  type AppLock, type AuthPort, type SummaryRead, type ConsentRecord, type ConsentResult, type LockExplain, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
 import { sweepEngineTemps, sweepSettledWithin } from './engine-temps.ts';
 import { purgeHttpCache } from '../modules/fhr-http-cache/index.ts';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
+import { UpdateNeededScreen } from './UpdateNeededScreen.tsx';
+import { JoinOutdatedScreen } from './JoinOutdatedScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
@@ -69,6 +71,8 @@ import { createLinkInbox } from './link-inbox.ts';
 import { mobileJoinPorts } from './join-ports.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
+import type { DataRow } from './YourData.tsx';
+import { OwnerExit } from './OwnerExit.tsx';
 import { shownVersion } from './update/installed-version.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
@@ -120,7 +124,7 @@ export function AppRoot() {
   const reviewBack = useRef<(() => boolean) | null>(null);
   const reviewOpen = useRef<ScreenName>('home');
   useEffect(() => {
-    registerReviewOpener(() => { if (screen !== 'valuesToCheck' && screen !== 'checkValue' && screen !== 'unreadableRow' && screen !== 'reportChecked') reviewOpen.current = screen; setScreen('valuesToCheck'); });
+    registerReviewOpener((fromHome) => { if (fromHome) reviewOpen.current = 'home'; else if (screen !== 'valuesToCheck' && screen !== 'checkValue' && screen !== 'unreadableRow' && screen !== 'reportChecked') reviewOpen.current = screen; setScreen('valuesToCheck'); });
     return () => registerReviewOpener(null);
   }, [screen]);
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
@@ -208,7 +212,21 @@ export function AppRoot() {
   // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleted, setDeleted] = useState<DeleteResult | null>(null);
-  const [reconsent, setReconsent] = useState<{ memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | null>(null);
+  const [reconsent, setReconsent] = useState<{ isOwner: boolean; memberCount: number; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | null>(null);
+  // STORY-110: the app does not hold the current text; a check that failed at start and has an answer now waits here for Home with nothing unfinished.
+  const [updateNeeded, setUpdateNeeded] = useState<{ familyCanSee: boolean; isOwner: boolean } | null>(null);
+  const agreeCheck = useRef<AgreeAgainCheck | null>(null);
+  const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
+  // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
+  const [aside, setAside] = useState<'download' | 'delete' | 'download-first' | 'transfer' | 'people' | null>(null);
+  const [dataRow, setDataRow] = useState<DataRow | null>(null);
+  const clearDataRow = useCallback(() => setDataRow(null), []);
+  const closeAside = useCallback((row: DataRow) => { setAside(null); setDataRow(row); }, []);
+  // AC15, AC16: what the person did from here on the way to deleting, said on the screen they come back to.
+  const [newOwner, setNewOwner] = useState<string | null>(null);
+  const [canDelete, setCanDelete] = useState(false);
+  const ownerBack = useRef<(() => void) | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [deletion, setDeletion] = useState<{ keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
   const [consentTry, setConsentTry] = useState(0);
   const [windowSecure, setWindowSecure] = useState(false);
@@ -322,9 +340,21 @@ export function AppRoot() {
     if (u.state().needsSetup) { setPick(null); setLookSetup(true); setScreen('gate'); } else { setLookSetup(false); setScreen('home'); }
   }, []);
 
+  const showAgreeAgain = useCallback(async (c: AgreeAgainResult, u: ReturnType<typeof newUiMode>) => {
+    const check = agreeCheck.current;
+    await u.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
+    const tk = await accessToken();
+    const fam = tk ? await familyApi.loadFamilyRows(tk).catch(() => null) : null;
+    if (!signedInRef.current || agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
+    const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(tk ?? ''))?.role === 'owner');
+    if (c.decision === 'update') setUpdateNeeded({ familyCanSee: c.familyCanSee, isOwner });
+    else setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
+    setScreen('gate');
+  }, []);
+
   const enterApp = useCallback(async () => {
     setLookSetup(false); setLookOpen(false); setPick(null);
-    setGate({ failed: false }); setDeletion(null); setScreen('gate');
+    setGate({ failed: false }); setDeletion(null); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); setScreen('gate');
     // the generation of the saved copy when this sign-in began: a sign-out (a wipe) meanwhile makes this start stale, so it opens nothing and sets no account (STORY-080)
     const rt0 = await offlineRuntime; const seen = rt0?.session.generation();
     const token = await accessToken();
@@ -349,14 +379,38 @@ export function AppRoot() {
     const r = token ? await familyApi.getAboutYou(token) : null;
     if (!signedInRef.current) return;
     if (!r || !r.ok) { if (!(await reachHomeOffline())) setGate({ failed: true }); return; }
-    if (r.about.confirmed) { await afterAbout(uiRef.current); void syncGroup(); return; }
+    if (r.about.confirmed) {
+      // STORY-110 AC1: asked before Home. A check that fails (an error, or no answer in time) opens the app as it does offline; it records nothing and is made again later.
+      const check = createAgreeAgainCheck({ read: async () => { const tk = await accessToken(); return tk ? familyApi.consentState(tk) : null; } });
+      agreeCheck.current = check;
+      const c = await check.start();
+      if (!signedInRef.current) return;
+      if (c && c.decision !== 'none') await showAgreeAgain(c, uiRef.current); else await afterAbout(uiRef.current);
+      void syncGroup(); return;
+    }
     const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
     setAbout({
       name: r.about.fullName, handover: parts !== null, status: 'idle',
       date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined,
     });
     setScreen('aboutYou');
-  }, [afterAbout, syncGroup]);
+  }, [afterAbout, showAgreeAgain, syncGroup]);
+
+  // After a failed check: again when the app comes back to the front or the connection returns (at most once a minute, core).
+  const recheckConsent = useCallback(() => { if (signedInRef.current) void agreeCheck.current?.recheck().then((c) => { if (c && c.decision !== 'none') setAskLater(c); }); }, []);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') recheckConsent(); });
+    return () => sub.remove();
+  }, [recheckConsent]);
+  useEffect(() => { if (online) recheckConsent(); }, [online, recheckConsent]);
+  // Never over an unfinished upload or form (AC1): it waits for Home with no report being added.
+  useEffect(() => {
+    if (!askLater || !signedIn || screen !== 'home' || uploading) return;
+    setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
+    void showAgreeAgain(askLater, uiRef.current);
+  }, [askLater, signedIn, screen, uploading, showAgreeAgain]);
+  // The emergency card opened from these screens leads back to them, never past them.
+  const fromCard = () => setScreen(reconsent || updateNeeded ? 'gate' : 'home');
 
   // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
   useEffect(() => {
@@ -564,24 +618,31 @@ export function AppRoot() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
-      if (screen === 'emergencyWho') { if (!emergencyBack.current?.()) setScreen('home'); return true; }
+      if (screen === 'emergencyWho') { if (!emergencyBack.current?.()) fromCard(); return true; }
+      if (screen === 'gate' && aside && (reconsent || updateNeeded)) { // STORY-110 AC12: Back leads to the screen the person came from
+        if (aside === 'delete') closeAside('delete');
+        else if (aside === 'transfer' || aside === 'people') ownerBack.current?.();
+        else if (!exportBack.current?.()) { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }
+        return true;
+      }
+      if (screen === 'gate' && reconsent && consentBack.current) { consentBack.current(); return true; }
       if (screen === 'settingsPrivacy' && deleteOpen) { setDeleteOpen(false); return true; }
       if (screen === 'settingsPrivacy' && exportScope) { if (!exportBack.current?.()) setExportScope(null); return true; } // a running export asks "Stop making your file?" first
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settingsAbout') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
-      if (screen === 'settings') { setScreen('home'); return true; }
+      if (screen === 'settings') { setScreen(look.mode === 'calm' ? 'home' : 'more'); return true; }
       if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') { if (!reviewBack.current?.()) setScreen(reviewOpen.current); return true; }
       if (screen === 'more' || screen === 'trends') { setScreen('home'); return true; }
       if (screen === 'report') { setReturning(true); setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
       if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
       if (screen === 'consent') { if (!joinBusy) consentBack.current?.(); return true; } // no step back while the join runs (design R1)
-      if (['useInvite', 'inviteOnly', 'invite', 'problem'].includes(screen)) { leaveInvite(); return true; }
+      if (['useInvite', 'inviteOnly', 'invite', 'problem', 'joining'].includes(screen)) { leaveInvite(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen, report]);
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen, reconsent, updateNeeded, report, aside, closeAside]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function doSignIn() {
     setStatus('busy');
@@ -607,6 +668,7 @@ export function AppRoot() {
     else if (r.status === 'member') { setIn(true); setProblem('member'); setScreen('problem'); }
     else if (r.status === 'unknown' || r.status === 'used' || r.status === 'expired') { setProblem(r.status); setScreen('problem'); }
     else if (r.status === 'offline' || r.status === 'failed') { setJoinError(r.status); setScreen('consent'); }
+    else if (r.status === 'outdated') setScreen('joining'); // STORY-110 2b: in place of the joining step
   }
 
   // "Keep my account": the request is cancelled; consent is not restored, so the consent screens follow (afterKeep). The gate is checked again.
@@ -619,18 +681,25 @@ export function AppRoot() {
       const r = token ? await keepDeletedAccount({ cancel: () => familyApi.cancelDeletion(token), status: () => familyApi.deletionStatus(token) }) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
       const fam = await familyApi.loadFamilyRows(token).catch(() => null);
-      setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+      const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(token ?? ''))?.role === 'owner');
+      setDeletion(null); setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
-  // The person agrees again (CN-1 to CN-4); the server records both consents, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
-  async function recordAgain(c: ConsentResult) {
+  // The person agrees again (CN-1 to CN-3); the server records both consents, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
+  async function recordAgain() {
     setReconsent((g) => (g ? { ...g, busy: true, error: null } : g));
-    const token = await accessToken();
+    const token = await accessToken().catch(() => '');
     const r = token
-      ? await agreeAgain({ record: () => familyApi.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }), consent: () => backend.myPrivacyConsent(token) }, c.privacy_notice.text_version)
+      ? await agreeAgain({ record: () => familyApi.recordConsentAgain(token, { privacyTextVersion: TEXT_VERSIONS.privacy_notice, familyTextVersion: TEXT_VERSIONS.family_visibility }), consent: () => backend.myPrivacyConsent(token) }, TEXT_VERSIONS.privacy_notice)
       : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setReconsent(null); void enterApp(); return; }
-    setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
+    if (r.code === 'consent_missing' || r.code === 'consent_outdated') {
+      const c = await agreeCheck.current?.recheckNow();
+      // `consent_outdated`: a newer text replaced this app's, whether or not the check gets an answer.
+      if (c?.decision === 'update' || r.code === 'consent_outdated') { const familyCanSee = c ? c.familyCanSee : reconsent?.familyCanSee ?? false; setReconsent(null); setUpdateNeeded({ familyCanSee, isOwner: reconsent?.isOwner ?? false }); return; }
+    }
+    // No answer: nothing is claimed about what was saved.
+    setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
 
   async function signOut() {
@@ -640,7 +709,7 @@ export function AppRoot() {
     await sweepSettledWithin(); // the copies of a report in hand are gone before the sign-in screen draws (security L-A7-1)
     purgeHttpCache(); // the network client keeps no disk cache; this removes any http-cache folder an older build left (STORY-080)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
-    setOfflineOnly(null); setIn(false); setStatus('idle'); setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
+    setOfflineOnly(null); setIn(false); setStatus('idle'); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); agreeCheck.current = null; setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }
 
   async function unlock() {
@@ -683,6 +752,8 @@ export function AppRoot() {
   if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && crash) throw crash;
   if (screen === 'boot' || !lock) return null;
   if (isSecureScreen(effective) && !windowSecure) return null;
+  const deletionParts = { family: familyApi, token: accessToken, calm: look.mode === 'calm', signOutHere: async () => { await supabase.auth.signOut({ scope: 'local' }); }, wipeCache: async () => { await groupStore.clear(); await endOffline('deletion_requested'); } };
+  const deletedHere = (r: DeleteResult) => { setOfflineOnly(null); setIn(false); setInvite(clearInvite); setStatus('idle'); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setNewOwner(null); setCanDelete(false); agreeCheck.current = null; setUi(newUiMode()); setDeleted(r); };
 
   let body;
   if (deleted) {
@@ -691,7 +762,7 @@ export function AppRoot() {
   } else if (locked) {
     body = <LockScreen onUnlock={() => void unlock()} problem={lockProblem} onOpenSystemSettings={() => void NativeLinking.openSettings()} onSignInAgain={() => void signInAgain()} />;
   } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'emergency') {
-    body = <EmergencyFlow key="ec-offline" api={familyApi} token={accessToken} store={emergencyStore} online={false} look={offlineOnly?.look ?? 'standard'} offlineOwn={offlineOnly?.own ?? null} canOpen={(url) => NativeLinking.canOpenURL(url)} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
+    body = <EmergencyFlow key="ec-offline" api={familyApi} token={accessToken} store={emergencyStore} online={false} look={offlineOnly?.look ?? 'standard'} offlineOwn={offlineOnly?.own ?? null} canOpen={(url) => NativeLinking.canOpenURL(url)} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={fromCard} />;
   } else if (stepNow && disc.k !== 'done') {
     // The step (or the check before it): Home is not drawn. The card is reachable from both, and Back from the card returns here.
     const status = disc.k !== 'needed' || (offlineOnly === null && ui.state().status === 'loading') ? 'checking' : disc.status;
@@ -712,7 +783,9 @@ export function AppRoot() {
   } else if (screen === 'useInvite') {
     body = <UseInviteScreen allowedOrigins={inviteOrigins} onBack={() => setScreen('signin')} onToken={(tok) => { setInvite((cur) => openInvite(cur, tok)); setScreen('invite'); }} />;
   } else if (screen === 'problem' || unusable) {
-    body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? setScreen('home') : leaveInvite())} />;
+    body = <InviteProblemScreen kind={unusable ? 'unknown' : problem} onBack={() => (signedIn ? fromCard() : leaveInvite())} />;
+  } else if (screen === 'joining') {
+    body = <JoinOutdatedScreen online={online} onBack={leaveInvite} />;
   } else if (screen === 'invite') {
     body = (
       <InviteScreen
@@ -734,8 +807,20 @@ export function AppRoot() {
         onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); setLookSetup(false); setScreen('home'); } }}
       />
     );
-  } else if (screen === 'gate' && reconsent) {
-    body = <ConsentFlowScreen key={reconsent.seq} again online={online} textVersions={TEXT_VERSIONS} note={t('del.keptAgree')} memberCount={reconsent.memberCount} busy={reconsent.busy} error={reconsent.error} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={(c) => void recordAgain(c)} onOpenPolicy={() => setPolicyOpen(true)} />;
+  } else if (screen === 'gate' && (updateNeeded || reconsent)) {
+    // The line about the new owner goes when the person leaves the screen (3a).
+    const leave = (to: 'download' | 'delete') => () => { setNewOwner(null); setCanDelete(false); setAside(to); };
+    const data = { online, newOwner, canDelete, focusRow: dataRow, onFocused: clearDataRow, onDownload: leave('download'), onDelete: leave('delete') };
+    const other = aside === 'delete' ? (
+      <DeleteFlow {...deletionParts} onDeleted={(r) => { setReconsent(null); setUpdateNeeded(null); setAside(null); deletedHere(r); }} onDownloadFirst={() => setAside('download-first')} onTransfer={() => setAside('transfer')} onOpenPeople={() => setAside('people')} onBack={() => closeAside('delete')} />
+    ) : aside === 'transfer' || aside === 'people' ? (
+      <OwnerExit key={aside} api={familyApi} token={accessToken} kind={aside} online={online} fromUpdate={updateNeeded !== null} backRef={ownerBack} onBack={() => closeAside('delete')} onDone={() => { setCanDelete(true); closeAside('delete'); }} onTransferred={(name) => { setNewOwner(name); closeAside('delete'); }} />
+    ) : aside ? (
+      <ExportFlow scope="mine" source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }} />
+    ) : null;
+    body = <ScaleProvider scale={look.mode}>{updateNeeded
+      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} isOwner={updateNeeded.isOwner} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} />
+      : reconsent ? <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept || reconsent.withdrewBefore ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ ...data, aside: other, familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /> : null}</ScaleProvider>;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
@@ -757,11 +842,11 @@ export function AppRoot() {
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen} online={online}><MoreScreen onFamily={() => { setTransferFirst(false); setScreen('family'); }} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
-    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else setScreen('more'); }} />;
+    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else if (look.mode === 'calm') { setScreen('settingsPrivacy'); setDeleteOpen(true); } else setScreen('more'); }} />;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -772,20 +857,20 @@ export function AppRoot() {
     );
   } else if (screen === 'settings') {
     body = (
-      <SettingsScreen uiMode={look.mode} onSignOut={look.mode === 'calm' ? () => void signOut() : undefined} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
+      <SettingsScreen uiMode={look.mode} onSignOut={() => void signOut()} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
-        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen('home')}
+        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen(look.mode === 'calm' ? 'home' : 'more')}
       />
     );
   } else if (screen === 'settingsAbout') {
     body = <AboutScreen agreedOn={agreedAt} version={shownVersion(Constants.expoConfig?.version)} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
   } else if (screen === 'emergencyWho') {
-    body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
+    body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={fromCard} />;
   } else if (screen === 'settingsPrivacy') {
     body = deleteOpen ? (
       <DeleteFlow
-        family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={async () => { await groupStore.clear(); await endOffline('deletion_requested'); }}
-        onDeleted={(r) => { setDeleteOpen(false); setOfflineOnly(null); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
+        {...deletionParts}
+        onDeleted={(r) => { setDeleteOpen(false); deletedHere(r); }}
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setTransferFirst(true); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setTransferFirst(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (
@@ -800,12 +885,12 @@ export function AppRoot() {
     const withSummary = (node: ReactNode) => <SummaryProvider choice={choice} read={summaryRead} family={familyApi} getToken={async () => (await accessToken()) || null} online={online} onOpenTrend={(_person, code) => { openTrendFromHome(code); if (look.mode === 'calm') setCalmTab('trends'); else setScreen('trends'); }}>{node}</SummaryProvider>;
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
-      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>
+      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; setUploading(a); }}>
         {(entry) => look.mode === 'calm'
           ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />)
           : screen === 'trends'
             ? <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onSignOut={() => void signOut()} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>}
+            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={() => setScreen('emergencyWho')} />)}</WithTabs>}
       </UploadHost>
     );
   }
@@ -816,7 +901,7 @@ export function AppRoot() {
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
       <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
         {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
-        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || (screen === 'family' && leaveFromSettings)) ? 'calm' : 'standard'}>{body}</ScaleProvider>
+        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || screen === 'family') ? 'calm' : 'standard'}>{body}</ScaleProvider>
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
       {dropped && !locked && screen === 'home' ? <DroppedNote unsure={droppedUnsure} onDismiss={() => setDropped(false)} /> : null}

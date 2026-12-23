@@ -55,7 +55,7 @@ const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
 const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
 const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control|last visit|(?:last|past|prior|earlier) results?)\b/i;
 /** Old, historical or QC results said in any line, however long (security N3). "previous reports" alone is a footer's advice and is not one of them. */
-const RE_OLD_RESULTS = /\b(?:(?:previous|old|past|prior|earlier) (?:results?|values?|data)|result history|historical|results? dated|internal qc)\b/i;
+const RE_OLD_RESULTS = /\b(?:(?:previous|old|past|prior|earlier) (?:results?|values?|data)|result history|historical|results? dated|internal qc|trends? (?:analysis|report|chart|graph)|cumulative (?:report|results?))\b/i;
 /** A short line that opens an explanation: a row below it on the same page may be an example or a limit, not a result (in v1 a wrong row cannot be removed from a chart, so it waits). */
 const RE_EXPLAINING = /^(?:interpretation|interpretive|interpretative|guidelines?)\b/i;
 /** Words that introduce a specimen in any wording (security N1): a line naming another specimen with one of them also holds what follows on later pages. */

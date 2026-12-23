@@ -75,3 +75,26 @@ describe('STORY-108 UP-7 on the web', () => {
     expect(h).not.toContain('upload-save-failed');
   });
 });
+
+describe('STORY-108 AC14 UP-9 "Check them" on the web', () => {
+  const offered = (values: Record<string, unknown> = {}) => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" onDone={noop} onCheck={noop} />);
+  const button = (h: string, id: string) => new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`).exec(h)?.[0] ?? '';
+  it.each([{}, { dated: false }, { undrawable: true }])('STORY-108 AC14 values wait and the person may check them (%o): an outlined "Check them" before "Done", which stays the main button', (values) => {
+    const h = offered(values);
+    expect(text(h, 'upload-check-values')).toBe('Check them');
+    expect(button(h, 'upload-check-values')).toContain('btn-outlined');
+    expect(button(h, 'upload-done')).toContain('btn-primary');
+    expect(h.indexOf('upload-check-values')).toBeLessThan(h.indexOf('upload-done'));
+  });
+  it('STORY-108 AC14 a person who may not check gets no button, and the waiting line stays', () => {
+    const h = saved();
+    expect(h).not.toContain('upload-check-values');
+    expect(text(h, 'upload-values-waiting')).toBeDefined();
+  });
+  it.each([{ toCheck: 0 }, { state: 'none', count: 0, toCheck: 0 }, { state: 'unreadable', count: 0, toCheck: 0 }, { state: 'not_saved', count: 0, toCheck: 0 }, { state: 'not_read', count: 0, toCheck: 0 }])(
+    'STORY-108 AC14 nothing waits (%o): no button, also for a person who may check', (values) => {
+      const h = offered(values);
+      expect(h).toContain('upload-done');
+      expect(h).not.toContain('upload-check-values');
+    });
+});

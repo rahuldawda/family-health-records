@@ -13,6 +13,8 @@ export interface InviteCreateScreenProps {
   onBack?: () => void;
   role?: InviteRole | null;
   handover?: boolean;
+  /** The person is already chosen (STORY-110 AC16): neither the "for a person" switch nor the list is drawn. */
+  fixedPerson?: boolean;
   forPersonId?: string | null;
   adultTicked?: boolean;
   /** Managed people with no account. The screen offers only those 18 or older (a child cannot be handed over, STORY-065 AC9). */
@@ -58,12 +60,12 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
         </>
       )}
     >
-      <Title testID="invite-title">{t('signin.new.title')}</Title>
+      <Title testID="invite-title" focus>{t('signin.new.title')}</Title>
       {p.status === 'failed' ? <Banner testID="invite-banner" error>{t('signin.new.failed')}</Banner> : null}
       <Heading>{t('signin.new.role')}</Heading>
       {ROLES.map((r) => <RadioRow key={r} testID={`invite-role-${r}`} title={t(roleNameKey[r])} meaning={t(roleMeaningKey[r])} checked={p.role === r} onPress={() => p.onRole(r)} />)}
-      {adults.length > 0 ? <CheckRow kind="switch" testID="invite-for-switch" label={t('signin.new.forPerson')} checked={p.handover ?? false} onPress={() => p.onHandover?.(!p.handover)} /> : null}
-      {p.handover && adults.length > 0 ? adults.map((x) => <RadioRow key={x.id} testID={`invite-for-${x.id}`} title={x.name} checked={p.forPersonId === x.id} onPress={() => p.onForPerson(x.id)} />) : null}
+      {adults.length > 0 && !p.fixedPerson ? <CheckRow kind="switch" testID="invite-for-switch" label={t('signin.new.forPerson')} checked={p.handover ?? false} onPress={() => p.onHandover?.(!p.handover)} /> : null}
+      {p.handover && adults.length > 0 && !p.fixedPerson ? adults.map((x) => <RadioRow key={x.id} testID={`invite-for-${x.id}`} title={x.name} checked={p.forPersonId === x.id} onPress={() => p.onForPerson(x.id)} />) : null}
       {person ? (
         <>
           <Field testID="invite-email" label={t('signin.new.email.label')} value={p.email ?? ''} onChangeText={(v) => p.onEmail?.(v)} keyboardType="email-address" autoComplete="off" invalid={touched && emailProblem !== null} onBlur={() => setTouched(true)} />

@@ -12,6 +12,7 @@ vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).r
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
 const { LookChoiceScreen } = await import('../src/LookChoiceScreen.tsx');
 const { SettingsScreen } = await import('../src/SettingsScreen.tsx');
+const { CalmShell } = await import('../src/CalmShell.tsx');
 const { HomeScreen } = await import('../src/HomeScreen.tsx');
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
@@ -102,8 +103,8 @@ describe('STORY-072 AC3 AC5 Settings and the way back from Calm Home (mobile)', 
     }
   });
 
-  it('STORY-072 AC5 Home has a Settings button with the word "Settings" (tap 1) and Settings has the row (tap 2): two taps from Home', () => {
-    const home = render(<HomeScreen onOpenSettings={noop} />);
+  it('STORY-072 AC5 STORY-120 Calm Home has a Settings button with the word "Settings" (tap 1) and Settings has the row (tap 2): two taps from Home', () => {
+    const home = render(<CalmShell tab="home" onTab={noop} onSettings={noop}><HomeScreen /></CalmShell>);
     expect(text(byId(home, 'settings-open'))).toMatch(/Settings/);
     const settings = render(<SettingsScreen {...lock} uiMode="calm" onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} />);
     expect(byId(settings, 'settings-look')).not.toBeNull();

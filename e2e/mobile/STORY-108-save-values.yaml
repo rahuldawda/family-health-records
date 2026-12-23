@@ -71,14 +71,27 @@ tags:
           id: upload-values-trends
 - assertNotVisible:
     id: upload-values-no-date
-- assertNotVisible:
-    id: upload-check-values
+# STORY-108 AC14: values wait, so "Check them" is offered above "Done"; it opens Values to check, and Back from there is Home
 - runFlow:
     file: subflows/scroll-to.yaml
     env:
       ID: upload-done
-- tapOn:
+- assertVisible:
     id: upload-done
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-check-values
+- assertVisible:
+    id: upload-check-values
+    text: "Check them"
+- tapOn:
+    id: upload-check-values
+- extendedWaitUntil:
+    visible:
+      id: review-title
+    timeout: 20000
+- back
 - extendedWaitUntil:
     visible:
       id: home-title

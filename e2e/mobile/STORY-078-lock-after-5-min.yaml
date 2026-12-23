@@ -12,13 +12,7 @@ tags:
 - openLink: "fhr-e2e://identity?name=sister"
 - tapOn:
     id: signin-google
-- scrollUntilVisible:
-    element:
-      id: settings-open
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: settings-open
+- runFlow: subflows/open-settings.yaml
 - scrollUntilVisible:
     element:
       id: lock-toggle
@@ -28,6 +22,9 @@ tags:
     id: lock-toggle
 - tapOn:
     id: settings-back
+# Back from Settings is More
+- tapOn:
+    id: tab-home
 - assertVisible:
     id: home-title
 # away for longer than the lock time, with a margin: locked, and no record is drawn

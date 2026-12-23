@@ -23,6 +23,7 @@ export const DB_STATUS: Record<string, number> = {
   invalid_date: 400,
   invalid_relationship: 400,
   consent_missing: 400,
+  consent_outdated: 409,   // the text shown has been replaced: the app needs an update (STORY-110)
   rate_limited: 429,
   too_many_open_invites: 409,
   too_many_profiles: 409,

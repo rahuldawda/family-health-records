@@ -4,7 +4,7 @@ import { ValueLines } from './ValueLines.tsx';
 import type { UploadResult } from './UploadReview.tsx';
 
 /** UP-9 Saved (addendum A-5): the h1 takes focus; the removed-pages line again, because those pages are gone for good; the neutral "Not optimised" chip when the file could not be made smaller. */
-export function UploadSaved({ result, personName, look, onDone }: { result: UploadResult; /** Whose reports it was saved to: how a person notices a report saved for the wrong person. */ personName?: string; look?: 'standard' | 'calm'; onDone: () => void }) {
+export function UploadSaved({ result, personName, look, onDone, onCheck }: { result: UploadResult; /** Whose reports it was saved to: how a person notices a report saved for the wrong person. */ personName?: string; look?: 'standard' | 'calm'; onDone: () => void; /** Given only to a person who may check values. */ onCheck?: () => void }) {
   const { t } = useTranslation();
   const calm = look === 'calm';
   return (
@@ -14,6 +14,7 @@ export function UploadSaved({ result, personName, look, onDone }: { result: Uplo
       <ValueLines result={result} />
       {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.removedPages', { count: result.removedPages })}</p> : null}
       {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}
+      {onCheck && (result.values?.toCheck ?? 0) > 0 ? <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-check-values" onClick={onCheck}>{t('review.card.check')}</button> : null}
       <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-done" onClick={onDone}>{t('upload.done')}</button>
     </main>
   );

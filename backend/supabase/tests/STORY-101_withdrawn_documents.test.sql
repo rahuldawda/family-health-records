@@ -15,7 +15,7 @@ begin set local role service_role; r := public.withdraw_managed_consent(p_actor,
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.undo(p_actor uuid, p_profile uuid, p_now timestamptz) returns text language plpgsql as $$
 declare m text;
-begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'oral', true, p_now); reset role; return 'no error';
+begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, 'oral', true, 'managed-985a8bdb', p_now); reset role; return 'no error';
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.as_try(p_account uuid, q text) returns text language plpgsql as $$
 declare s text;

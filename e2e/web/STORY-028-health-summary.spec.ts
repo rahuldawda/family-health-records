@@ -225,7 +225,7 @@ test('STORY-028 offline after the summary is drawn: the cards stay and the offli
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ one person
-test('STORY-028 switching the Home person: the button shows the new name at once, summary-loading reappears and not one card of the previous person remains while the new read is held; the canary appears only for its person', async ({ page }) => {
+test('STORY-028 switching the Home person: the button shows the new name at once, the loading line comes back and not one card of the previous person remains while the new read is held; the canary appears only for its person', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['other'] });
   const gate = await holdChartReads(page, { passFirst: 1 });
   await open(page, 'owner');
@@ -233,7 +233,9 @@ test('STORY-028 switching the Home person: the button shows the new name at once
   await openSheet(page);
   await page.getByTestId(`whose-row-${w.people.other}`).click();
   await expect(T(page, 'whose-button')).toContainText(`Showing: ${NAMES.other}`);
-  await expect(T(page, 'summary-loading')).toBeVisible();
+  await expect(T(page, 'home-results-loading')).toBeVisible(); // STORY-120 AC6: the one line of Home
+  await expect(T(page, 'summary-loading'), 'one loading line, not two').toBeHidden();
+  await expect(T(page, 'summary'), 'the results stay out of sight while the new read is held').toBeHidden();
   expect(await cardIds(page), 'no card of the previous person while the new read is held').toEqual([]);
   expect(await textOf(T(page, 'summary'))).not.toContain('Potassium');
   gate.release();
@@ -250,7 +252,9 @@ test('STORY-028 nothing of a person is drawn before the Home person is known: no
   const gate = await holdChartReads(page);
   await beginSignIn(page, 'owner');
   await expect(page.getByTestId('home-title')).toBeVisible({ timeout: 45_000 });
-  await expect(T(page, 'summary-loading')).toBeVisible();
+  await expect(T(page, 'home-results-loading')).toBeVisible(); // STORY-120 AC6: the one line of Home
+  await expect(T(page, 'summary-loading'), 'one loading line, not two').toBeHidden();
+  await expect(T(page, 'summary')).toBeHidden();
   expect(await cardIds(page)).toEqual([]);
   gate.release();
   await expectSummaryState(page, 'content');
@@ -487,10 +491,10 @@ test('STORY-028 privacy: every request that holds values is POST rpc/chart_value
   expect(reqs.filter((r) => r.url.includes('/rpc/chart_values')).every((r) => r.method === 'POST')).toBe(true);
   expect(reqs.filter((r) => r.url.includes('/rpc/chart_values')).length).toBeGreaterThanOrEqual(2);
   const state = await browserState(page);
-  expect(state.blob).not.toContain(CANARY.text);
+  expect(state.blob.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '').replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '').replace(/expires_at\\*"?:\d{10}/g, '')).not.toContain(CANARY.text); // without ids, times and tokens, which are random
   expect(state.blob).not.toContain(CANARY.marker);
   expect(state.blob.toLowerCase()).not.toContain('potassium');
-  expect(logs.filter((l) => l.includes(CANARY.text) || l.includes(CANARY.marker) || /potassium|vitamin d/i.test(l))).toEqual([]);
+  expect(logs.filter((l) => l.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/20[2-9]\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d(:?\d\d)?)?/g, '').includes(CANARY.text) || l.includes(CANARY.marker) || /potassium|vitamin d/i.test(l))).toEqual([]);
   expect(await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])).toEqual([]);
 });
 

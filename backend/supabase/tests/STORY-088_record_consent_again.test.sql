@@ -52,8 +52,8 @@ select is(pg_temp.sees('a3'), 0, 'STORY-088 AC12 and the family stays hidden');
 -- ---------- refusals with nothing written
 select is(pg_temp.as_call('a7', $$select public.record_my_consent_again('privacy-aaaaaaaa', 'family-bbbbbbbb')$$), 'err:42501:not_allowed', 'STORY-088 AC12 an account that belongs to no family is refused: not_allowed');
 select is((select count(*)::int from public.consent_records where account_id = pg_temp.id('a7')), 0, 'STORY-088 AC12 and gets no record');
-select is(pg_temp.as_call('a3', $$select public.record_my_consent_again('privacy-0a1b2c3d', 'family-bbbbbbbb')$$), 'err:P0001:consent_missing', 'STORY-088 AC12 an older published privacy text is not the current one: consent_missing');
-select is(pg_temp.as_call('a3', $$select public.record_my_consent_again('privacy-aaaaaaaa', 'family-4e5f6a7b')$$), 'err:P0001:consent_missing', 'STORY-088 AC12 nor an older family text');
+select is(pg_temp.as_call('a3', $$select public.record_my_consent_again('privacy-0a1b2c3d', 'family-bbbbbbbb')$$), 'err:P0001:consent_outdated', 'STORY-088 AC12 an older published privacy text is not the current one: consent_outdated');
+select is(pg_temp.as_call('a3', $$select public.record_my_consent_again('privacy-aaaaaaaa', 'family-4e5f6a7b')$$), 'err:P0001:consent_outdated', 'STORY-088 AC12 nor an older family text');
 select is(pg_temp.as_call('a3', $$select public.record_my_consent_again('privacy-cccccccc', 'family-dddddddd')$$), 'err:P0001:consent_missing', 'STORY-088 AC12 nor texts dated in the future: not published yet, so not current (the published ones are still accepted below)');
 select is(pg_temp.as_call('a3', $$select public.record_my_consent_again('privacy-deadbeef', 'family-bbbbbbbb')$$), 'err:P0001:consent_missing', 'STORY-088 AC12 nor a text that was never published');
 select is(pg_temp.as_call('a3', $$select public.record_my_consent_again('family-bbbbbbbb', 'privacy-aaaaaaaa')$$), 'err:P0001:consent_missing', 'STORY-088 AC12 nor the two kinds swapped');

@@ -10,7 +10,7 @@ begin set local role service_role; r := public.withdraw_managed_consent(p_actor,
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.undo(p_actor uuid, p_profile uuid, p_method text default 'oral') returns text language plpgsql as $$
 declare m text;
-begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, true, '2026-12-20 12:00:00+00'); reset role; return 'ok';
+begin set local role service_role; perform public.undo_managed_consent_withdrawal(p_actor, p_profile, p_method, true, case when p_profile::text like '%c9' or p_profile::text like '%ca' then 'parental-2ce4c48d' else 'managed-985a8bdb' end, '2026-12-20 12:00:00+00'); reset role; return 'ok';
 exception when others then get stacked diagnostics m = message_text; reset role; return m; end $$;
 create function pg_temp.lst(p_actor uuid) returns text language plpgsql as $$
 declare r text; begin set local role service_role; select coalesce(string_agg(right(profile_id::text, 2) || ':' || kind || ':' || coalesce(first_name, '-'), ',' order by profile_id), 'none') into r from public.list_my_consents_elsewhere(p_actor); reset role; return r; end $$;

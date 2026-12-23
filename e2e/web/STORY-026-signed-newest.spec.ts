@@ -96,13 +96,14 @@ test('STORY-027 in the wide list with two tests, a signed value stands on the li
   await expectTabState(page, 'content');
   await openPreset(page, 'cholesterol');
   await T(page, 'trend-list-toggle-1').click();
-  for (const width of [768, 1280]) {
+  for (const width of [768, 800, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const cell = T(page, `trend-row-${idOf('new')}`).locator('td').nth(1);
     const name = (await cell.locator(':scope > span.note').boundingBox())!;
     const shown = (await cell.locator('.trend-signed [aria-hidden="true"]').boundingBox())!;
     const note = (await T(page, `trend-row-nochart-${idOf('new')}`).boundingBox())!;
-    expect(Math.abs(name.y + name.height - (shown.y + shown.height)), `${width}: name and value on one line`).toBeLessThan(6);
+    // tops, not bottoms: in card rows the name's box is as tall as the value with the note under it
+    expect(Math.abs(name.y - shown.y), `${width}: name and value on one line`).toBeLessThan(6);
     expect(note.y, `${width}: the note is under them`).toBeGreaterThanOrEqual(shown.y + shown.height - 2);
   }
 });

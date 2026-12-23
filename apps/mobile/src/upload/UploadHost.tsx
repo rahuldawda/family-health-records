@@ -18,6 +18,7 @@ import { UploadPersonScreen } from './UploadPersonScreen.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
 import { UploadReview, type UploadResult } from './UploadReview.tsx';
 import { UploadSaved } from './UploadSaved.tsx';
+import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
 
 
 import { UploadSourceSheet } from './UploadSourceSheet.tsx';
@@ -32,7 +33,7 @@ type Phase =
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable', empty: 'unreadable' };
 
-export interface AddReportEntry { canAdd: boolean; /** The family list has never loaded (offline at the start): the button is drawn disabled, with its reason, instead of vanishing. */ unavailable?: boolean; onOpen: () => void; /** Changes each time the flow closes: the button takes TalkBack focus back. */ focusKey: number }
+export interface AddReportEntry { canAdd: boolean; /** The family list has never loaded (offline at the start): the button is drawn disabled, with its reason, instead of vanishing. */ unavailable?: boolean; onOpen: () => void; /** Changes each time the flow closes: the button takes TalkBack focus back. */ focusKey: number; /** False until "who may add" has answered or failed (STORY-120: Calm Home waits for it before it draws its results). */ answered?: boolean }
 export interface UploadHostProps {
   api: FamilyApi;
   token: () => Promise<string | null>;
@@ -57,6 +58,7 @@ function Page({ render, entry }: { render: (e: AddReportEntry) => ReactNode; ent
 export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<UploadFamily | null>(null);
+  const [asked, setAsked] = useState(false); // the first answer to "who may add" has come, whatever it was
   const fam = loaded?.fam ?? null;
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [copies, setCopies] = useState<Copy[]>([]);
@@ -83,8 +85,8 @@ export function UploadHost(p: UploadHostProps) {
       // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
       const u = t0 ? await loadUploadFamily(api, t0) : null;
       // a reload that fails (the connection changed) keeps the last good list: the name on UP-7 and UP-9 and the button on Home never go blank
-      if (live) setLoaded((prev) => keepLastGood(prev, u));
-    })().catch(() => undefined);
+      if (live) { setLoaded((prev) => keepLastGood(prev, u)); setAsked(true); }
+    })().catch(() => { if (live) setAsked(true); });
     return () => { live = false; };
   }, [api, token, online]);
 
@@ -92,6 +94,8 @@ export function UploadHost(p: UploadHostProps) {
   const cleanup = useCallback(async () => { if (!native) return; await native.intake.endJob(); await native.sweepEngineTemps(); }, [native]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cancelled.current = true; void cleanup(); void native?.stopEngines().catch(() => undefined); }; }, [cleanup, native]);
   const flowOpen = phase.k !== 'closed' && phase.k !== 'saved' && phase.k !== 'refused';
+  // who may check values is read only when Saved is on screen; until it is known there is no "Check them"
+  const role = useReviewAccess(api, token, phase.k === 'saved');
   const maybeSaved = phase.k === 'review' && (phase.saving || phase.unsure === true);
   useEffect(() => { onActive?.(flowOpen, maybeSaved); }, [flowOpen, maybeSaved, onActive]); // no call on unmount: the lock reads the last value
   useEffect(() => { const k = PHASE_OF[phase.k]; onScreen?.(k ? uploadScreenFor(k) : null); }, [phase.k, onScreen]);
@@ -215,7 +219,7 @@ export function UploadHost(p: UploadHostProps) {
     setMoved((m) => ({ n: to, key: (m?.key ?? 0) + 1 }));
     void AccessibilityInfo.announceForAccessibility(t('upload.pageMoved', { n, to }));
   };
-  const entry: AddReportEntry = { canAdd, unavailable: native !== null && fam === null, onOpen: openSheet, focusKey };
+  const entry: AddReportEntry = { canAdd, unavailable: native !== null && fam === null, onOpen: openSheet, focusKey, answered: asked };
   const who = people.find((x) => x.id === chosen)?.name ?? '';
 
   if (phase.k === 'pages') {
@@ -270,7 +274,9 @@ export function UploadHost(p: UploadHostProps) {
       />
     );
   }
-  if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close} />;
+  if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close}
+    // the flow is told closed before the screen changes, so a later lock does not report a dropped report; Back from the list goes Home
+    onCheck={chosen && role && role !== 'loading' && mayAnswer(chosen) ? () => { onActive?.(false, false); close(false); openValuesToCheck(chosen, undefined, true); } : undefined} />;
   if (phase.k === 'refused') return <UploadRefused reason={phase.reason} look={p.look} onChooseAnother={() => { setPhase({ k: 'sheet' }); }} onCancel={close} />;
   return (
     <>
