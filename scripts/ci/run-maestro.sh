@@ -174,6 +174,8 @@ dump_diagnostics() { # $1: flow name
 
 # shellcheck source=scripts/ci/maestro-start-failure.sh
 . scripts/ci/maestro-start-failure.sh
+# shellcheck source=scripts/ci/s5a7-checks.sh
+. scripts/ci/s5a7-checks.sh
 # shellcheck source=scripts/ci/logcat-proof.sh
 . scripts/ci/logcat-proof.sh
 DRIVER_LOST_COUNT=0
@@ -189,7 +191,29 @@ ensure_device_online() {
     adb reconnect offline > /dev/null 2>&1 || true
     sleep 2
   done
-  echo "::warning title=adb device not online::adb get-state still '${state:-none}' after 30 s; running the flow anyway"
+  echo "::warning title=adb device not online::adb get-state still '${state:-none}' after 30 s; recovering, then running the flow anyway"
+  adb_recover "adb get-state '${state:-none}' before a flow"
+  return 0
+}
+# Bounded recovery of an offline emulator (22 Dec 2026). Maestro got gRPC UNAVAILABLE because emulator-5554 went "device offline" during launchApp (PR #94 job
+# 157685628273 at 13:53:54Z, PR #113 job 157709044459 at 14:29:00Z; in the second the one retry passed, in the first the retry ran too early). `adb reconnect offline`
+# re-attaches an offline device, `wait-for-device` waits for it, and sys.boot_completed proves the system answers. Every step has a time limit (the adb shim in
+# adb-bounded.sh also bounds each call), the whole recovery is at most about 2 min, and it never fails the job: the caller retries the flow once (or not at all).
+# The ::warning titles are read by scripts/ci/flake-ledger.mjs, so a recovery shows in the ledger as infrastructure.
+adb_recover() { # $1: why
+  local t0=$SECONDS up=0 i
+  timeout 20 adb reconnect offline > /dev/null 2>&1 || true
+  timeout 20 adb reconnect > /dev/null 2>&1 || true
+  timeout 60 adb wait-for-device > /dev/null 2>&1 || true
+  for i in $(seq 1 20); do
+    if [ "$(timeout 20 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; then up=1; break; fi
+    sleep 2
+  done
+  if [ "${up}" = "1" ]; then
+    echo "::warning title=adb device recovered::${1} (${MODE} boot): reconnect and wait-for-device brought emulator-5554 back in $((SECONDS - t0)) s"
+  else
+    echo "::warning title=adb device not recovered::${1} (${MODE} boot): the device did not answer within $((SECONDS - t0)) s of reconnect and wait-for-device"
+  fi
   return 0
 }
 START_RETRIES="" # flows that were run a second time because Maestro never started (issue #3: such a run is not a clean run)
@@ -226,7 +250,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
       fi
       rm -rf "${dbg}"
       rm -f "${attempt_marker}"
-      adb wait-for-device
+      adb_recover "Maestro did not start for ${name}"
       continue
     fi
     # Second kind of retry: the connection between Maestro and the device dropped (gRPC UNAVAILABLE caused by an adb transport error, "device offline"
@@ -243,6 +267,7 @@ run_flow() { # $1: flow name, then any extra maestro arguments (for example -e I
         printf '\n**Maestro lost its device connection during %s (%s boot): retried once. Not a clean run for the issue #3 count.**\n' "${name}" "${MODE}" >> "${GITHUB_STEP_SUMMARY}"
       fi
       rm -rf "${dbg}"
+      adb_recover "device offline during ${name}"
       warm_up_driver
       continue
     fi
@@ -597,6 +622,40 @@ relaunch() {
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
 }
 
+# Fast loop (android-flows.yml, docs/CI.md "Fast Android loop"): only the flows named in FLOWS_ONLY, after one seed group, then exit. Nothing else of the english boot runs.
+#   FLOWS_ONLY  space-separated flow names (files in e2e/mobile, without .yaml); each is checked against ^[A-Za-z0-9._-]+$ and for existence
+#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts)
+#   IDENTITY    stand-in identity to set after the seed (sister, owner, ...); `joined` and `invites` set sister themselves
+#   FLOW_ENV    space-separated KEY=VALUE pairs passed to every flow with -e (WHO and PERSON_ID of a seed are passed automatically when the seed printed them)
+# The seed runs once, before the first flow (the state is not reset between flows, as in a real run order); list one flow per run when a flow changes its own data.
+if [ -n "${FLOWS_ONLY:-}" ]; then
+  echo "fast loop: flows '${FLOWS_ONLY}', seed group '${SEED_GROUP:-none}'"
+  extra=()
+  case "${SEED_GROUP:-none}" in
+    none) ;;
+    joined) seed_joined; set_identity sister ;;
+    invites) seed_invites; set_identity sister; extra+=(-e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}") ;;
+    s3:*) seed_s3 "${SEED_GROUP#s3:}" ;;
+    person:*) seed_person_choice "${SEED_GROUP#person:}" ;;
+    b:*) seed_b "${SEED_GROUP#b:}"; for v in MANAGED_ID OTHER_ID OTHER_NAME PERSON_ID WHO_A NAME_A WHO_B; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
+    s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
+    *) echo "::error::unknown SEED_GROUP '${SEED_GROUP}'"; exit 2 ;;
+  esac
+  [ -z "${IDENTITY:-}" ] || set_identity "${IDENTITY}"
+  for kv in ${FLOW_ENV:-}; do
+    case "${kv}" in [A-Za-z_][A-Za-z0-9_]*=*) extra+=(-e "${kv}") ;; *) echo "::error::FLOW_ENV entry '${kv}' is not KEY=VALUE"; exit 2 ;; esac
+  done
+  export FLOW_TIMEOUT="${FLOW_TIMEOUT:-240}"
+  failed_flows=""
+  for f in ${FLOWS_ONLY}; do
+    if ! printf '%s' "${f}" | grep -Eq '^[A-Za-z0-9._-]+$' || [ ! -f "${FLOW_DIR}/${f}.yaml" ]; then echo "::error::no flow '${f}' in ${FLOW_DIR}"; failed_flows="${failed_flows} ${f}"; continue; fi
+    if run_flow "${f}" "${extra[@]}"; then echo "PASS ${f}"; else echo "FAIL ${f}"; failed_flows="${failed_flows} ${f}"; fi
+  done
+  if [ -n "${failed_flows}" ]; then echo "::error title=Flows failed::${failed_flows}"; exit 1; fi
+  echo "all flows passed"
+  exit 0
+fi
+
 if [ "${MODE}" = "english" ]; then
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
   # The smoke flow signs in first (Q1 = A), as member "sister": she must already be a joined member, or the hook answers invite_only.
@@ -631,6 +690,8 @@ if [ "${MODE}" = "english" ]; then
   seed_s3 seed-unconfirmed # the first flow confirmed her age: this one needs the gate closed again
   set_identity sister
   run_flow "STORY-100-under-18"
+  # S5-A7 (add a report on Android): the upload flows, device checks, the kill mid-job and the lock across the picker (scripts/ci/s5a7-checks.sh; skipped while apps/mobile/src/upload is absent).
+  s5a7_checks
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
   # (M-86-1). The buffer is cleared and enlarged first so only this flow's lines are in it. Owner: an account that has done FS-1.
   seed_s3 seed-owner-family

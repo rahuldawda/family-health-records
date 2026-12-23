@@ -26,6 +26,23 @@ About 15 family members in India, invite-only. Infrastructure budget: strictly $
   real output; README.md is updated when setup, layout or commands change. Small PRs,
   conventional commits, no direct pushes to `main`.
 
+## Working on shared branches (several agents push to the same branches)
+- Start each task from a fresh fetch (`git fetch origin <branch>`); work in your own worktree.
+  Never commit from a checkout you haven't updated: stale checkouts have silently reverted other work.
+- Commit only the files you changed, by name (never `git add -A` or `commit -a`). Before every push,
+  `git diff --stat origin/<branch>..HEAD` must list only your files. Never force-push; bring main
+  in by merge, not rebase.
+- Protected tests (`.claude/protected-tests.txt`, `.claude/protected-tests.d/`) change only through an
+  amendment script in `docs/testing/s5-protected-amendments/` (with `--check`), pushed unapplied. The
+  team lead applies it. A wait, scroll or test-data fix is fast path; a changed assertion needs the qa-lead.
+  Fix the product, not the test, unless the test is wrong.
+- A migration still on an open branch can be edited in place, and an existing local stack won't
+  re-apply it: re-run with `pnpm test:local <part> --fresh-stack` before reporting a database failure.
+- Android flows (Maestro) run only in CI, not in a cloud session. Before the first CI run, read your
+  flows for 320x640, 200% font and Calm: `scrollUntilVisible` before anything that may be off screen
+  (both directions), and never `hideKeyboard` on upload screens (it sends Back, which cancels the upload).
+- Report a CI failure with its job id, the first failing step or test, and the exact error line.
+
 ## If you are a subagent
 You can't ask the owner questions and you don't delegate further. If something blocks you,
 finish everything that isn't blocked, then put the question, the options and your
@@ -42,6 +59,7 @@ repo root. CI runs the same commands (docs/CI.md).
 - Unit tests (no network, no Docker): `pnpm test`; only what changed since `origin/main`: `pnpm test:changed`
 - Golden tests: `pnpm test:golden`
 - Web: `pnpm --filter @fhr/web dev`; e2e (builds, then Chromium, Firefox, WebKit): `pnpm e2e:web`
+- Local fast loop (own stack, one suite or a `--grep`): `pnpm test:local <part> [--grep <text>] [--fresh-stack]` (docs/CI.md)
 - Database (needs Docker): `supabase start --workdir backend`, then `pnpm db:test` (pgTAP);
   Edge Function and ops integration tests: `pnpm test:int` (needs `supabase functions serve`, see
   backend/supabase/README.md)

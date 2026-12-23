@@ -1,0 +1,19 @@
+# STORY-001 AC8 on Android (S5-A7): a viewer has no way in: no "Add a report" on Home, on Reports, in Calm or in Standard, and nothing to reach by TalkBack. UNRUN until the screens exist.
+# Env: WHO = a stand-in identity whose role is viewer (the harness seed `seed-upload-roles`).
+appId: dev.fhr.app
+name: STORY-001 viewer has no upload control (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- assertNotVisible:
+    id: add-report
+- assertNotVisible: "Add a report"
+- tapOn:
+    id: tab-more
+- assertNotVisible:
+    id: add-report

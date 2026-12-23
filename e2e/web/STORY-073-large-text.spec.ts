@@ -94,6 +94,7 @@ test.describe('STORY-073 AC3 large text (web)', () => {
 
   test('STORY-073 W-2 a tab change sets the page title and moves focus to the new h1, without reloading the family data', async ({ page }) => {
     await calmAs(page, 360, 800, 100);
+    await page.waitForLoadState('networkidle'); // the first load's reads (family, profiles, account) finish before the counter starts
     let reads = 0;
     page.on('request', (r) => { if (r.url().includes('/rest/v1/') && r.method() === 'GET') reads++; });
     await page.getByTestId('calm-tab-trends').click();

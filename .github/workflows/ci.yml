@@ -64,14 +64,17 @@ env:
   SUPABASE_TELEMETRY_DISABLED: "1"
 
 jobs:
-  # Stops a failing pull request run early (owner decision 20 Dec 2026). Not a required check. Only this job has `actions: write`: the other
+  # CHANGED 23 Dec 2026: this job is now OPT-IN. A pull request run no longer cancels itself when one job fails, so one round shows every failure
+  # (overnight, PRs needed 4 to 13 rounds of 40 to 60 min because each round stopped at the first failure and hid the rest). Add the label `fail-fast`
+  # to a PR to get the old behaviour back (for example to save runner time on a PR you know is broken). main, nightly and manual runs never had it.
+  # Stops a labelled pull request run early (owner decision 20 Dec 2026). Not a required check. Only this job has `actions: write`: the other
   # jobs, which touch the stand-in and the trust shim, keep `contents: read` only (guard test). No checkout, no secrets. It polls the
   # jobs of this run and cancels the run as soon as one of them has failed (not `changes`: if it fails, every job runs). main, nightly and manual runs are never cancelled.
   fail-fast:
     name: fail-fast
     # It polls until the other jobs finish, so its limit is the longest run it can watch: a PR with the full-android label (75 min android limit).
-    # The label no-fail-fast turns the cancel off: the job is skipped, so nothing is cancelled (docs/CI.md, "fail-fast").
-    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-fail-fast') }}
+    # Only with the label `fail-fast`: otherwise the job is skipped, so nothing is cancelled (docs/CI.md, "fail-fast").
+    if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'fail-fast') }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     permissions:
@@ -99,6 +102,32 @@ jobs:
             if [ "${total}" -gt 0 ] && [ "${open}" -eq 0 ]; then echo "every other job completed with no failure"; exit 0; fi
             sleep 20
           done
+
+  # Every failure of a pull request round in one place (the run summary), so nobody has to open each job. Not a required check, no permissions, no secret.
+  # The web-e2e shards are listed through the `web-e2e` aggregate; open the run for the shard names.
+  pr-failure-summary:
+    name: pr-failure-summary
+    needs: [changes, lint-types, unit, db, functions, golden, web-e2e, android, security]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      NEEDS_JSON: ${{ toJSON(needs) }}
+    steps:
+      - name: List every job result of this round
+        run: |
+          set -euo pipefail
+          {
+            echo "### Jobs of this round"
+            echo
+            echo "| job | result |"
+            echo "| --- | --- |"
+            printf '%s' "${NEEDS_JSON}" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+            echo
+            failed="$(printf '%s' "${NEEDS_JSON}" | jq -r 'to_entries | map(select(.value.result == "failure") | .key) | join(", ")')"
+            if [ -n "${failed}" ]; then echo "**Failed this round: ${failed}.** Every other job ran to the end; fix all of them before pushing again."; else echo "No job failed."; fi
+          } >> "${GITHUB_STEP_SUMMARY}"
 
   # Not a required check. Decides which of the eight jobs do work (scripts/ci/changes.mjs, docs/CI.md,
   # "Affected-only jobs"). Pull requests only; push to main and the nightly run everything.
@@ -580,7 +609,8 @@ jobs:
     # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave a shard unreported.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 25 min: setup about 3 min plus the 16-minute Playwright step below, with room for the logs and the report upload.
+    timeout-minutes: 25
     strategy:
       # One shard failing must not cancel the others by itself: the fail-fast job decides that on pull requests (it matches on job names).
       fail-fast: false
@@ -775,8 +805,10 @@ jobs:
       - if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/timing.sh mark "playwright install"
       # workers: 1 in the config: every spec shares the one local database and resets it.
+      # 16 min (was 12, 22 Dec 2026): 25 green shards of five recent main runs took 5.4 to 10.0 min (docs/CI.md, "web-e2e shards"), but two shards
+      # (PR #113 job 157692087311, PR #121 job 157716680617) ran 733 and 732 s and were cut off with 378 of 380 passed and no failing test.
       - name: Playwright (Chromium, Firefox, WebKit) and axe, this shard
-        timeout-minutes: 12
+        timeout-minutes: 16
         if: needs.changes.outputs.web_e2e != 'false'
         run: pnpm --filter @fhr/web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - if: needs.changes.outputs.web_e2e != 'false'
@@ -829,7 +861,7 @@ jobs:
     # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots, the 5-minute lock flow (about
     # 10 min) and the six slice 3 flows (about 18 min). A PR with the label full-android runs the same flows (x86_64 only): about 50 min
     # estimated from run 50599074402, so it gets the same 75 min limit as the other runs. Unlabelled PRs keep 30.
-    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 45 || 75 }}
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 60 || 75 }}
     permissions:
       contents: read
     env:
@@ -940,11 +972,25 @@ jobs:
         timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         run: bash scripts/ci/wait-for-auth.sh
+      # S5-A7: the S3 stand-in (same action and script as web-e2e). Adding a report PUTs to the signed URL the functions make from its endpoint, so without it the save fails. The test build
+      # may use plain HTTP to its address (E2E_STORAGE_HOST, read by plugins/with-e2e-network.ts at prebuild). UNVERIFIED: that the emulator can open a connection to the Docker gateway address.
+      - if: needs.changes.outputs.android != 'false'
+        uses: ./.github/actions/minio-image
+      - name: Start MinIO (S3 stand-in for R2 and B2)
+        timeout-minutes: 3
+        if: needs.changes.outputs.android != 'false'
+        run: |
+          set -euo pipefail
+          bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
+          cat "${RUNNER_TEMP}/minio-test.env" >> "${GITHUB_ENV}"
+          gateway="$(docker network inspect supabase_network_family-health-records -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+          echo "E2E_STORAGE_HOST=${gateway}" >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
         timeout-minutes: 4
         if: needs.changes.outputs.android != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
+          MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
         run: |
           set -euo pipefail
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
@@ -955,6 +1001,7 @@ jobs:
           set -euo pipefail
           {
             echo "EXPO_PUBLIC_E2E_STANDIN=1"
+            echo 'EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}'
             echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321"
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
           } >> "${GITHUB_ENV}"
@@ -1110,7 +1157,8 @@ jobs:
         if: needs.changes.outputs.android != 'false'
         # 15 min covers the PR set (smoke, slice 2, the two STORY-100 flows). With RUN_NIGHTLY the six slice 3 flows and the 10.5-min lock
         # flow add about 22 min (PR #13 run 50616944869 ran out at 15 with only the lock flow left), so the nightly set gets 45.
-        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 45 || (env.DESIGN_SCREENS == '1' && 35 || 28) }}
+        # #94 (S5-A7) adds the add-a-report flows, MinIO, the androidTest step and the canary flow; an earlier run hit the 40-minute flows limit, so the PR job gets 60 and the flows 45 or 40 (not 45 and 35 or 28).
+        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 45 || (env.DESIGN_SCREENS == '1' && 45 || 40) }}
         env:
           # The emulator reaches the host as 10.0.2.2; the harness (run-maestro.sh) talks to the stand-in and the database on the host.
           INVITE_ORIGIN: http://10.0.2.2:4173
@@ -1226,9 +1274,18 @@ jobs:
           git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main || echo "::warning title=Migration order::could not fetch main; the order check is skipped"
           node --test scripts/ci/check-migrations.test.mjs
           node scripts/ci/check-repo-hygiene.mjs
-      - name: Secret-pattern scan over the tracked tree
-        if: needs.changes.outputs.security != 'false'
-        run: node scripts/ci/secret-scan.mjs
+      # Fails a pull request that puts back an older version of a file main already changed, or deletes a file main has, without a commit of its own meaning it
+      # (S5-B9, commit 92a1ffb: 45 files taken back by a stale checkout). Compares the PR's head, not the merge commit this job checked out. docs/CI.md, "Stale-revert guard".
+      - name: Stale-revert guard
+        if: github.event_name == 'pull_request' && needs.changes.outputs.security != 'false'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --unshallow origin
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+          node --test scripts/ci/check-stale-revert.test.mjs
+          node scripts/ci/check-stale-revert.mjs --base origin/main --head refs/remotes/pr/head
       - if: needs.changes.outputs.security != 'false'
         uses: ./.github/actions/setup
       - if: needs.changes.outputs.security != 'false'
