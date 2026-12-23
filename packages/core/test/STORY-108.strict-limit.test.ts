@@ -15,3 +15,16 @@ describe('STORY-108 a value on a strict limit', () => {
     expect(one('Total Cholesterol', value, range).hold).not.toBe('on_strict_limit');
   });
 });
+
+describe('STORY-108 a range that goes on to a second line', () => {
+  it('STORY-108 the row is held whatever the score (floor 0) and has no bound', () => {
+    const v = extractValues([pageOf([cells('HDL Cholesterol', '48', 'mg/dL', '> 40'), cells('', '', '', 'Female: > 50')])], { thresholds: open, source: 'digital' })[0]!;
+    expect(v).toMatchObject({ verification_status: 'pending', hold: 'range_second_line', ref_low: null, ref_high: null });
+  });
+});
+
+describe('STORY-108 a range in words', () => {
+  it.each([['182', 'below 200'], ['182', 'Less than 200'], ['182', 'up to 200']])('STORY-108 %s with "%s" waits whatever the score (floor 0)', (value, range) => {
+    expect(one('Total Cholesterol', value, range)).toMatchObject({ verification_status: 'pending', hold: 'range_in_words', ref_high: 200 });
+  });
+});
