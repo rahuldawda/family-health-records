@@ -912,8 +912,8 @@ s102_choose() { run_flow "STORY-102-live-look" -e "MODE=$1" -e "EXPECT=$2"; }
 s102_live() {
   local s102_failed="" scale
   if [ ! -f apps/mobile/src/appearance.tsx ] || [ ! -f e2e/mobile/STORY-102-live-form.yaml ]; then
-    echo "::notice title=STORY-102 live checks skipped::apps/mobile/src/appearance.tsx or the STORY-102 flows are not in this tree; nothing to run."
-    return 0
+    echo "::error title=STORY-102 live checks cannot run::apps/mobile/src/appearance.tsx or e2e/mobile/STORY-102-live-form.yaml is missing."
+    return 1
   fi
   for scale in 1.0 2.0; do
     seed_b seed-emergency-alone
