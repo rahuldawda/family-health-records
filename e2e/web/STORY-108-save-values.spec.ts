@@ -187,3 +187,26 @@ test('STORY-108 permissions (STORY-059): a viewer, and a member for another pers
   expect(await stored()).toEqual([]);
   expect((await write(owner)).status).toBe(201);
 });
+
+test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens Values to check for the person the report was saved for', async ({ page }) => {
+  const member = fam.members.member!;
+  await signInAs(page, 'owner');
+  expect(await startUpload(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' })), member.profileId)).toBe('review');
+  await save(page);
+  expect((await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length).toBeGreaterThan(0);
+  await expect(T(page, 'upload-done')).toBeVisible();
+  await expect(T(page, 'upload-check-values')).toHaveText('Check them');
+  await T(page, 'upload-check-values').click();
+  await expect(T(page, 'review-title')).toBeVisible();
+  await expect(T(page, 'review-person')).toContainText(member.name);
+  await expect(T(page, 'review-start')).toBeVisible();
+});
+
+test('STORY-108 AC-14 web: a member is offered "Check them" for their own report', async ({ page }) => {
+  await signInAs(page, 'member');
+  expect(await startUpload(page, tempFile('synthetic.pdf', valuesPdf([{ rows: CBC }], { date: '12 Mar 2026' })), fam.members.member!.profileId)).toBe('review');
+  await save(page);
+  await T(page, 'upload-check-values').click();
+  await expect(T(page, 'review-title')).toBeVisible();
+  await expect(T(page, 'review-start')).toBeVisible();
+});
