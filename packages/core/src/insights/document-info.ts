@@ -1,5 +1,6 @@
 // S5-B7 (contract TR-3 "Lab", plan D3): the lab or hospital and the date of the report a value came from, for the point details. One small read of `documents` with the caller's own rights (RLS):
 // only the document ids go in the URL (never a marker code, a value or a profile id), only two columns come back, and nothing is cached or logged here. Same style as chart-api.ts.
+import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 
 export interface DocumentInfo { id: string; docDate: string | null; lab: string | null }
@@ -15,7 +16,7 @@ export function createDocumentInfoApi(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const doFetch = apiFetch(o);
   return {
     /** `POST rpc/trends_counts` with the profile in the body. POST only: PostgREST would also answer a GET, which would put the profile id in a URL. No `cache` option (React Native's fetch adds `_=` to the address with one). */
     async waitingCount(accessToken: string, profileId: string): Promise<WaitingResult> {

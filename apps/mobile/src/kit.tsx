@@ -45,6 +45,7 @@ const weight = (w: number) => String(w) as TextStyle['fontWeight'];
  * The screen frame. The text scrolls; the action buttons (`footer`) stay fixed under it, so the main action is always on screen, even on a small
  * phone or at 200% text. `header` is the same for Back: fixed above the text, so Back never scrolls away and sits in the same place on every screen. The footer keeps the bottom safe-area inset and scrolls on its own only if it ever outgrows 45% of the screen.
  */
+// keyboardShouldPersistTaps: with the keyboard open, the first press on a button does what it says instead of only closing the keyboard.
 export function Screen({ children, footer, header }: { children: ReactNode; footer?: ReactNode; header?: ReactNode }) {
   const c = useColors();
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
@@ -54,6 +55,7 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
     <View style={{ flex: 1, backgroundColor: c.surface }}>
       {header ? <View style={{ paddingTop: insets.top + space[2], ...side }}>{header}</View> : null}
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: header ? space[2] : insets.top + space[6], paddingBottom: footer ? space[3] : insets.bottom + space[4], ...side }}
       >
@@ -61,6 +63,7 @@ export function Screen({ children, footer, header }: { children: ReactNode; foot
       </ScrollView>
       {footer ? (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0, maxHeight: '45%', backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}
           contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}
         >
@@ -91,19 +94,22 @@ export function Body({ children, testID, muted, live }: { children: ReactNode; t
   return <Text testID={testID} accessibilityLiveRegion={live ? 'polite' : undefined} style={[styles.body, sc.body, { color: muted ? c.onSurfaceVariant : c.onSurface }]}>{children}</Text>;
 }
 
-export function Heading({ children, testID }: { children: ReactNode; testID?: string }) {
+export function Heading({ children, testID, focus }: { children: ReactNode; testID?: string; /** Put TalkBack focus on this heading when it appears. */ focus?: boolean }) {
   const c = useColors();
   const sc = useScale();
-  return <Text accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
+  const ref = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
+  return <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
-export function Banner({ children, testID, error, icon }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode }) {
+export function Banner({ children, testID, error, icon, title }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
   const c = useColors();
+  const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : icon ?? null}
-      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{children}</Text>
+      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
   );
 }
@@ -294,11 +300,12 @@ export function NavRow({ label, onPress, testID }: { label: string; onPress: () 
 }
 
 /** A settings sub-screen waiting for its data, with a labelled Back. */
-export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string }) {
+export function SettingsLoading(p: { onBack: () => void; failed: boolean; onRetry: () => void; title: string; retry: string; loading: string; children?: ReactNode }) {
   return (
     <Screen header={<BackButton testID="settings-back" onPress={p.onBack} />}>
       <Title>{p.title}</Title>
       {p.failed ? <Button kind="primary" onPress={p.onRetry} label={p.retry} /> : <Body>{p.loading}</Body>}
+      {p.children}
     </Screen>
   );
 }

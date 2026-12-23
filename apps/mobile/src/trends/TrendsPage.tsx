@@ -110,7 +110,7 @@ export function TrendsPage(p: TrendsPageProps) {
         {content}
       </>
     );
-    return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{inner}</View> : <ScrollView testID="trends-scroll" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{inner}</ScrollView>;
+    return inShell ? <View style={{ padding: space[4], flexGrow: 1 }}>{inner}</View> : <ScrollView testID="trends-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space[4], flexGrow: 1 }}>{inner}</ScrollView>;
   };
 
   if (p.choice && pc?.status === 'error') return wrap(<><Title testID="trends-title">{t('trends.title')}</Title><PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);

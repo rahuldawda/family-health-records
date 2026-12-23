@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
+import { PrivacyContact } from './PrivacyContact.tsx';
 import { BackButton, Body, Button, Heading, Screen, Title } from './kit.tsx';
 
 export interface ConsentSettingsProps {
@@ -27,6 +28,7 @@ export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine,
       <Button kind="outlined" testID="consent-delete-account" onPress={onDeleteAccount} label={t('privacy.delete')} />
       <Heading>{t('privacy.complain')}</Heading>
       <Body>{t('privacy.complainBody')}</Body>
+      <PrivacyContact />
       <Body muted>{t('privacy.correct')}</Body>
     </Screen>
   );
