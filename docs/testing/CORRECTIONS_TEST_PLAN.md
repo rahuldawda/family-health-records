@@ -1,7 +1,7 @@
 # Test plan: correct and delete, with a reason (OD-036 to OD-038)
 
-Owner: qa-lead. Written 23 Dec 2026, before any code. Sources: STORY-113 to 117 and 081 (`docs/stories-corrections` f2b82942), ADR-012 (`docs/adr-012-change-history`
-90b5cad4), team lead decisions of 23 Dec 2026 (below), `docs/design/contracts/CORRECTIONS.md` (`docs/design-corrections` 9b347f48, final for v1), security review of ADR-012 (`docs/security-dec23` f366b316: H1 to H3), clinical
+Owner: qa-lead. Written 23 Dec 2026, before any code. Sources: STORY-113 to 117, 081 and 087 AC10 (`docs/stories-corrections` ba606839), ADR-012 (`docs/adr-012-change-history`
+b3298526), team lead decisions of 23 Dec 2026 (below), `docs/design/contracts/CORRECTIONS.md` (`docs/design-corrections` 9b347f48, final for v1), security review of ADR-012 (`docs/security-dec23` f366b316: H1 to H3), clinical
 ruling on High/Low after a correction (23 Dec 2026). STORY-118 (delete all values of a report) and STORY-119 (correct a report's date) wait for the owner: named here, no tests.
 
 Levels: db = pgTAP; int = against the local stack through PostgREST and Edge Functions; unit = `packages/core`; web = Vitest component; and = Jest component; e2e-web = Playwright; e2e-and = Maestro (CI only).
@@ -15,16 +15,24 @@ No real report, name or number anywhere.
 
 ## 2. What exists now (red)
 
-| File | Covers | On the default branch today |
-| --- | --- | --- |
-| `backend/supabase/tests/STORY-113_change_history.test.sql` | 113 AC1-4, 6, 7, 10, 12-14; H1 | 78 of 90 fail |
-| `backend/supabase/tests/STORY-113_history_rls.test.sql` | 113 AC5, 8, 9, 11 | 68 of 68 fail |
-| `backend/supabase/tests/STORY-113_report_details_reason.test.sql` | 113 AC2, 3 and H1 for a report's type, date, lab, doctor | NOT RUN yet (no free local stack on 23 Dec) |
-| `backend/supabase/tests/STORY-114_source_deleted.test.sql` | 114 AC11, 115 AC12 | 11 of 17 fail |
-| `backend/supabase/tests/STORY-115_delete_reading.test.sql` | 115 AC3-14 (server) | 119 of 134 fail |
+Split on 23 Dec 2026 (OD-039): v1 is "correct a value with a reason, recorded" (STORY-113 v1 part, 114, 087 AC10). Deleting a reading (115), deleting a report and Trash (081) and the Changes screen (116) are v1.1. Sections 3 to 5 below
+list both; only the v1 files are on this branch. The v1.1 database cells are on `qa/corrections-tests-v11` (built on this branch, nothing skipped or marked todo).
 
-The assertions that pass today are set-up steps and "nothing changed" checks. All 309 of the first four files pass against a throw-away reference migration (not committed), and three planted faults are each caught: a reason that counts for a second row (H1),
-a history readable by every family, and a restore that ignores who added the report.
+| File (v1) | Covers |
+| --- | --- |
+| `backend/supabase/tests/STORY-113_change_history.test.sql` | 113 AC1-4, 6, 7, 10, 12-14 for corrections and "Values to check"; H1 |
+| `backend/supabase/tests/STORY-113_history_rls.test.sql` | 113 AC5, 8 (correct), 9, 11 |
+| `backend/supabase/tests/STORY-113_report_details_reason.test.sql` | ADR-012 "Reports too": a report's type, date, lab, doctor after the first check (not in the story's v1 table; team lead's decision) |
+| `backend/supabase/tests/STORY-114_source_deleted.test.sql` | 114 AC11 |
+| `packages/core/test/STORY-087.export-corrections.test.ts` | 087 AC10: `corrections.json` in both downloads, and the real source's read. 14 of 14 fail today |
+
+| File (v1.1, other branch) | Covers |
+| --- | --- |
+| `STORY-113_v11_change_history.test.sql`, `STORY-113_v11_history_rls.test.sql` | 113 R3, R6, AC3 (direct rejection and Trash), AC8 (Trash), H1 for deletions |
+| `STORY-115_delete_reading.test.sql`, `STORY-115_source_deleted_delete.test.sql` | 115 AC2-14 (server) |
+
+The database files have NOT been run since the split. Before it, the four first files (309 assertions) were red on main and all passed against a throw-away reference migration.
+Not written: the app-level `STORY-087.export-corrections.test.tsx` of both apps (both spread the source into `runExport` unchanged).
 
 Contract these tests fix beyond the ADR, for the builder: the trigger that forbids the way back to `pending` is named `lab_values_never_back_to_pending`; refusals by the functions carry the fixed word as the message;
 a reason made only of zero-width characters is refused (the edit guard's list must gain U+200B); deleting an already deleted value is refused.
