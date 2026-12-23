@@ -2,6 +2,11 @@
 # flows read the fields straight after this. Wait for state, never for time: the 60 s is a ceiling for reading the file on the emulator, not a delay. Env: FILE = the file name in the picker, PERSON_ID = the person.
 appId: dev.fhr.app
 ---
+- scrollUntilVisible:
+    element:
+      id: add-report
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: add-report
 - extendedWaitUntil:

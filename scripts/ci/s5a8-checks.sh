@@ -33,10 +33,11 @@ s5a8_checks() {
   echo "--- STORY-011-suggestions.sh (STORY-008 document type, STORY-011 suggestions: cancel, confirm, date error, name banner and change, empty, offline, font scale 1.3 and 2.0, Calm, photo)"
   PATH="${ashim}:${mshim}:${PATH}" a7_run "${A8_SCRIPT_TIMEOUT:-2400}" "STORY-011-suggestions.sh (all suggestion flows)" bash e2e/mobile/STORY-011-suggestions.sh || failed="${failed} suggestions-script"
   if [ -n "${failed}" ]; then a8_lifecycle_dump; a8_row_shape; fi
-  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   if [ -r "${MAESTRO_OUT}/a7-driver-failed.txt" ]; then
     while read -r dname; do [ -z "${dname}" ] || dump_diagnostics "${dname}"; done < "${MAESTRO_OUT}/a7-driver-failed.txt"
   fi
+  # after the dumps: changing the font scale recreates the activity (fontScale is not in its configChanges), so a dump taken after it shows Home, not the screen the flow failed on
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   export FLOW_TIMEOUT=120
   bash scripts/ci/timing.sh mark "S5-A8 suggestion flows"
   if [ -n "${failed}" ]; then
