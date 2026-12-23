@@ -6,6 +6,7 @@ import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
 import plausibility from './plausibility.json' with { type: 'json' };
+import possibleRanges from './possible-ranges.json' with { type: 'json' };
 import { entryOf, foldUnit, normaliseValue, parseUnit } from './units.ts';
 
 export interface ExtractedValue {
@@ -41,6 +42,15 @@ function sameFamily(markerCode: string, unitA: string, unitB: string): boolean {
 const implausibleByRule = (row: ParsedRow): boolean => row.marker_code !== null && row.value !== null && row.unit_text !== null
   && PLAUSIBILITY.some((r) => { const c = r.marker === row.marker_code ? cutOff(r.marker) : null; return c !== null && row.value! < c && sameFamily(r.marker, row.unit_text!, r.unitFamilyOf); });
 
+// security M-D (possible-ranges.json, clinical data): a value is accepted on its own only inside its marker's possible range, in the range's unit. No range, another unit or no number:
+// it waits. A range never changes or refuses a value.
+const RANGES = possibleRanges.ranges as unknown as Record<string, { unit: string; low: number; high: number }>;
+function rangeHold(code: string | null, value: number | null | undefined, unit: string | null | undefined): 'no_possible_range' | 'outside_possible_range' | null {
+  const r = code === null ? undefined : RANGES[code];
+  if (!r || value === null || value === undefined || unit !== r.unit) return 'no_possible_range';
+  return value < r.low || value > r.high ? 'outside_possible_range' : null;
+}
+
 function unitFeature(row: ParsedRow): ConfidenceFeatures['unit'] {
   const e = row.marker_code ? entryOf(row.marker_code) : undefined;
   if (!e) return row.unit_text === null ? 'missing' : 'unrecognised';
@@ -62,7 +72,7 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const slip = implausibleByRule(row);
   const implausible = slip || row.value_unreadable || row.range_reversed;
   const unit = unitFeature(row);
-  const hold = row.held ? 'row_context' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, match: row.match });
+  const hold = row.held ? 'row_context' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, match: row.match }) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
   const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';
