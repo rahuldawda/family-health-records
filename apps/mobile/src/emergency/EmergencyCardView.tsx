@@ -11,6 +11,8 @@ export type CardStatus = 'online' | 'offline_saved' | 'not_saved' | 'damaged' | 
 export interface EmergencyCardViewProps {
   name: string; age: number | null; look: 'standard' | 'calm'; entry: 'direct' | 'list';
   card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed?: boolean;
+  /** The last save from a form that has been left failed, or got no answer. */
+  saveProblem?: 'failed' | 'unsure';
   /** Calm, no card: the person who can add one ("Ask <name> or switch to Standard"). */
   ownerName?: string;
   canEdit: boolean; canDial: boolean;
@@ -59,6 +61,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
         <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={title.maxFontSizeMultiplier} style={{ color: c.onSurface, ...title.style, fontWeight: '500' }}>{p.name}</Text>
         {p.age !== null ? <Text style={note}>{t('family.list.age', { age: p.age })}</Text> : null}
         {card && p.updatedAt ? <Text testID="ec-last-updated" style={note}>{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</Text> : null}
+        {p.saveProblem && p.look === 'standard' ? <Text testID="ec-save-problem" accessibilityLiveRegion="polite" style={note}>{t(p.saveProblem === 'failed' ? 'emergency.saveFailed' : 'emergency.saveUnsure')}</Text> : null}
         {p.status === 'online' && p.copyFailed ? (
           <View>
             <Text testID="ec-copy-failed" style={note}>{t('emergency.couldNotSave')}</Text>

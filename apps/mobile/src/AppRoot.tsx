@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { AppState, BackHandler, Linking as NativeLinking, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
-import { clearEmergencyDrafts,
+import { emergencyDrafts, clearEmergencyDrafts,
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
@@ -93,8 +93,9 @@ const foregroundSync = createForegroundSync({
   run: async () => {
     const rt = await offlineRuntime; const token = await accessToken();
     if (!rt || !token) return;
+    const mark = emergencyDrafts.mark();
     const r = await familyApi.offlineEmergencyCards(token);
-    if (r.ok) await rt.store.sync(toServerCards(r.cards));
+    if (r.ok && await rt.store.sync(toServerCards(r.cards))) emergencyDrafts.copied(mark);
   },
 });
 const authPort: AuthPort = {

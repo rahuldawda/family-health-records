@@ -63,6 +63,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       const token = await p.token();
       const r = token ? await p.api.emergencyCard(token, profileId) : ({ ok: false } as const);
       if (!live) return;
+      if (r.ok && key && !drafts.get(key)?.on) drafts.confirmed(key, r.row ? rowToCard(r.row) : null);
       setShown({ id: profileId, saved, v: r.ok ? { card: r.row ? rowToCard(r.row) : null, updatedAt: r.row?.updated_at ?? null, status: 'online' } : { card: null, updatedAt: null, status: 'failed' } });
     })().catch(() => { if (live) setShown({ id: profileId, saved, v: { card: null, updatedAt: null, status: 'failed' } }); });
     return () => { live = false; };
@@ -115,7 +116,7 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
     );
   }
   return (
-    <EmergencyCardView name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card); }}
+    <EmergencyCardView saveProblem={edit && (edit.status === 'failed' || edit.status === 'unsure') ? edit.status : undefined} name={person?.name ?? ''} age={person?.age ?? null} look={p.look} entry={step.entry} card={v.card} updatedAt={v.updatedAt} status={v.status} canEdit={canEdit} ownerName={people?.asks.get(step.profileId) ?? undefined} onEdit={() => { if (key) drafts.open(key, v.card); }}
       onRetry={() => setTick((n) => n + 1)} onBack={() => (step.entry === 'list' ? navigate('/emergency') : home())} />
   );
 }
