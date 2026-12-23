@@ -207,6 +207,25 @@ The "visible gap" in section 4 (chip "Consent not recorded" plus a tick before e
 - **Third-party processors (Supabase, Cloudflare, Backblaze, GitHub):** after withdrawal, we delete from them; Rule 6(1)(f) requires processor contracts with security terms. Their standard terms are used; DPDP-specific terms are NOT verified. Owner action: have counsel confirm.
 - **Providers' own retention** (logs) cannot be cleared by us; disclosed in C4's longer privacy text.
 
+### 5.1 A consent recorded before a handover, after the person deletes their account (23 Dec 2026)
+
+Compliance guidance, not legal advice. Found by the backend-engineer with a throwaway database probe (not committed): a relative records consent for a managed person, the person later takes over the profile, then deletes their account. The relative's record stays.
+
+**What is left** (`consent_records`): the row id; `account_id` = the relative; `subject_profile_id` empty; `kind` (`managed_adult`, or `parental` if the person was a child when it was recorded); `capacity`; `text_version`; `method`; `evidence_document_id` (empty in what the app writes today); `granted_at`; `withdrawn_at`. If the relative's account was purged first, `account_id` is empty too and nothing ever removes the row (read in code, not reproduced).
+
+**Is it still about the deleted person?** It holds no name and no id of theirs. It still says that this relative recorded the agreement of one particular adult or child, how (spoken, signed form, or a parent's tick) and when. In a family of about 15, the relative, who can read the row (and so can the family owner), can tell who that was. We treat it as still about the deleted person. Whether it is personal data in law is unverified (counsel).
+
+**What the texts promise.** The privacy text proposed in PR 119 (`privacy-841f8df9`, `policy.keep.p6`) says: "What you agreed to is deleted with your account." A managed adult's recorded agreement is what they agreed to, so the row breaks that sentence. The older draft on main does not have the sentence. No privacy text is published yet, as far as the repository shows (the hosted database was not queried).
+
+**What should happen: delete it with the person.** OD-031 covers this, so no new owner decision is needed: "Kept after deletion: only the deletion-request row" and "What a person agreed to is deleted with the account". Waiting for the relative's account to go, or keeping the row, would both contradict it. The team-lead decision that records made BY a deleted account for other people stay is a different case: those are about people who are still there.
+
+For the fix (backend-engineer):
+1. When an account is purged, delete every consent record whose subject is that person's own profile, whoever recorded it, before the profile is deleted.
+2. Remove rows already orphaned (`kind` `managed_adult` or `parental`, empty `subject_profile_id`), after checking that no other path leaves such a row on purpose.
+3. Database test: handover then deletion leaves no row, also with the relative's account purged first. Records the deleted person made for others still stay.
+
+Backups keep the row for up to 7 more days, like any other. If counsel says proof of consent must outlive deletion (Act s.6(10) burden of proof, or any retention duty: not re-read, unverified), that changes OD-031 and goes to the owner.
+
 ## 6. Keeping consent records (to prove notice and consent)
 
 Table `consent_records` is the single canonical table (ADR-003). Fields:
