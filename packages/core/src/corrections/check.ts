@@ -1,6 +1,6 @@
 // STORY-114: the rules of the correct and reason steps, shared by both apps. Pure: no I/O, nothing logged.
 import { markerDictionary } from '../markers/index.ts';
-import { normaliseValue, parseUnit } from '../extraction/units.ts';
+import { normaliseValue, parseUnit, sixDecimals } from '../extraction/units.ts';
 import { allowedUnits, validateChange } from '../review/answer.ts';
 
 export const REASON_CODES = ['read_wrong', 'typed_wrong', 'lab_corrected', 'other'] as const;
@@ -61,7 +61,7 @@ export function checkCorrection(now: Content, f: CorrectionFields): CorrectionCh
   const unit = sameUnit ? now.unit : checked.unit;
   const n = normaliseValue({ markerCode, value: checked.value, unit: checked.unit });
   if (n.value_normalised === null || n.unit_normalised === null) return { ok: false, issue: 'unit' };
-  return { ok: true, body: { p_value_original: sameNumber ? now.value : checked.value, p_unit_original: unit, p_value_normalised: Number(n.value_normalised.toPrecision(12)), p_unit_normalised: n.unit_normalised, p_marker_code: markerCode } };
+  return { ok: true, body: { p_value_original: sameNumber ? now.value : checked.value, p_unit_original: unit, p_value_normalised: sixDecimals(n.value_normalised), p_unit_normalised: n.unit_normalised, p_marker_code: markerCode } };
 }
 
 export interface TestOption { code: string; name: string }
