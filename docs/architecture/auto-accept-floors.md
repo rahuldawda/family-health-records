@@ -106,11 +106,18 @@ is therefore taken from the model: 0.99 sits inside the gap, away from both neig
 
 ## 6. The switch, and how to turn it off
 
-The device decides with `thresholds.json` (`routeValue`). The server has its own switch, `app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`): off by default, and while it is off the
-insert policy refuses every `auto_accepted` row. Migration `20261222080000_slice5_auto_accept_on.sql` turns it on, as a one-row data update. A migration is the right home here: it is reviewed in
-the PR, it is the same in CI, local and production, and the pgTAP tests prove the policy both ways. The cost is that every environment, including a fresh local database, starts with it on. If the team
-lead prefers the first switch-on to be a deliberate production act, drop the migration and run `update app.settings set auto_accept_enabled = true;` as the service role instead (the floors in
-`thresholds.json` still ship, and the server refuses their values until the switch is on).
+The device decides with `thresholds.json` (`routeValue`). The server has its own switch, `app.settings.auto_accept_enabled` (S5-A10, migration `20261222050000`), and **it is off**. Migration
+`20261222080000_slice5_auto_accept_on.sql` adds the server's gate and floor checks but no longer turns the switch on: merging a migration applies it to the hosted project, and security (review of
+PR #125, C1) found open ways for a wrong value to be accepted without a person. While it is off, a signed-in client's `auto_accepted` insert is stored as `pending` (reason `switch_off`).
+
+Before it goes on, all of these must be true:
+
+1. The security findings H-A, H-B and M-A to M-D of the S5-A12 review are fixed.
+2. The owner has decided to turn it on.
+3. The owner has checked it on real reports, kept locally.
+
+It is then turned on by a new migration holding `update app.settings set auto_accept_enabled = true;`, reviewed in its own PR. The pgTAP tests prove the gate with the switch both ways; the "on"
+cases turn it on inside the test.
 
 To turn auto-accept off in production without a deploy: the service role runs `update app.settings set auto_accept_enabled = false;`. Values already stored as `auto_accepted` stay, drawn as
 unverified; a person can confirm or reject each.
@@ -121,6 +128,7 @@ unverified; a person can confirm or reject each.
 - Three core assertions pinned the null file and one pgTAP assertion pinned "off by default". They are protected, so they are not edited here; amendment scripts
   `docs/testing/s5-protected-amendments/amend-o1-auto-accept-thresholds.mjs` (two core test files, five edits) and `amend-o1-auto-accept-switch-on.mjs` (one pgTAP file, one edit) carry the change
   for the qa-lead and the team lead to apply. Until they are applied, these fail on this branch: two in the routing test, one golden calibration test, one pgTAP group, and nothing else does.
+- The switch staying off (section 6) needs `amend-a120-switch-off-stored.mjs` (two protected pgTAP files), which also waits for the qa-lead and the team lead.
 - Holds: `packages/core/src/extraction/auto-accept-gate.ts`, wired in `extract.ts` (`hold` field) and `route.ts` (`hold` input).
 - Security review of PR #120: with no source named (or an unknown one) `extractValues` now reads the strictest source, `ocr`, never auto-accepted; a caller that read a digital text layer says `{ source: 'digital' }`. `hold` is a required input of `routeValue`. Five protected test lines name the source or `hold` and are changed by `amend-o1-source-and-hold-required.mjs`.
 - Embedded OCR layers (security Low): see section 8. `text-source.ts` fails closed. `amend-o1-pages-report-images.mjs` (two protected test helpers, one edit each: `images: []` on the pages they build) carries the test data.

@@ -50,13 +50,27 @@ tags:
 - assertVisible:
     id: upload-save
     enabled: false
+# from the title down, so the control does not stop under the status bar
 - scrollUntilVisible:
     element:
-      id: upload-name-keep
+      id: upload-review-title
     direction: UP
     timeout: 15000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-keep
 - tapOn:
     id: upload-name-keep
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-kept
 - extendedWaitUntil:
     visible:
       id: upload-name-kept
