@@ -20,6 +20,11 @@ The repository is public, so open findings are described only as far as the fix 
 | #120, automatic acceptance stays off | `39a82cc1` | Approved. Closes C1 for #125, with the merge order below |
 | #125 values to check (S5-A11) | `b60dcc08` | **Changes required: C1.** Closed once `39a82cc1` is on main first |
 | #125, leaving a review stops its work | `26e4892e`, then `ea401793` | Approved, no open point |
+| #125, the printed number against the printed range | `4ebe368d` | Approved, no open point |
+| STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799` | Approved. Closes P1; its browser test must be green first. W2 below goes into the next commit |
+| Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
+| STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
+| ADR-012 change history (design) | `90b5cad4` | The build may start, with the five conditions below |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
@@ -80,6 +85,21 @@ The repository is public, so open findings are described only as far as the fix 
   before the join that uses it. This is a change to a protected test, so it needs the qa-lead.
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
+
+### STORY-014, before it merges
+- **F1, Medium.** The guard's number check accepts a no-break space around the number, but the conversion after it does not. The update is then refused with an error that quotes the value. Take only the digits:
+  `substring(old.value_original from '[+-]?[0-9]+(?:\.[0-9]+)?')::numeric`, the same for the new value, with a test for each. Its number is higher than the migrations of STORY-110: those go first or get higher numbers.
+
+### Emergency card on the web, before the family release
+- **W2, Medium, older than this fix.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
+  as Android does (`apps/web/src/emergency/EmergencyFlow.tsx`).
+
+### Conditions for building ADR-012 (read at `90b5cad4`; H1 to H3 below are in the design)
+1. Take the UPDATE grant on the whole table away from the service role and give back single columns; taking away single columns alone does nothing.
+2. `verification_status` is still needed for confirming: a function for that too, or the guard refuses a direct change of a chart value to `rejected` without a reason. Test it.
+3. `details_checked_at` is set by the server only, never goes back to null, and is filled for all existing reports.
+4. No conversion or constraint may quote a value; test errors and the local log with a marker text and a no-break space.
+5. The hosted checks (pg_graphql, log settings) before the release; security reviews the migration before it merges.
 
 ### Before ADR-012 is built
 - **H1, High for this design.** The reason is a setting for the whole transaction, so it also counts for any other change in the same request. Shown on a local database with a made-up table: one request that calls the function for value 1 and
