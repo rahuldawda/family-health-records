@@ -1,9 +1,9 @@
 // Self-test for scripts/ci/changes.mjs. Run: node --test scripts/ci/changes.test.mjs
 // The `changes` CI job runs it before trusting the script.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { decide, JOBS } from './changes.mjs';
+import { decide, DOC_INPUTS, JOBS } from './changes.mjs';
 
 const packages = [
   { name: '@fhr/backend', path: 'backend/supabase' },
@@ -92,8 +92,8 @@ test('backend change runs unit: the core and ops tests read backend files', () =
   assert.equal(r.run.unit, true);
 });
 
-test('compliance texts run unit, although they are under docs/: tests compare the shown text with them', () => {
-  const r = decide(['docs/compliance/consent-texts/disclaimer-ca2e694a.md'], packages, [], protectedTests);
+test('compliance documents run unit, although they are under docs/: tests compare with them', () => {
+  const r = decide(['docs/compliance/DISCLAIMER.md'], packages, [], protectedTests);
   assert.deepEqual(ran(r), ['lint-types', 'unit', 'security']);
 });
 
@@ -108,5 +108,26 @@ test('no task that gives a pass or fail verdict is cached', () => {
   const { tasks } = JSON.parse(readFileSync(new URL('../../turbo.json', import.meta.url), 'utf8'));
   for (const name of Object.keys(tasks).filter((n) => n !== 'build' && n !== 'dev')) {
     assert.equal(tasks[name].cache, false, `turbo.json task "${name}" must set "cache": false`);
+  }
+});
+
+test('a document that a test reads runs the job of that test, although the change is documentation only', () => {
+  const guide = decide(['docs/INSTALL_GUIDE.md'], packages, [], protectedTests);
+  assert.deepEqual(ran(guide), ['lint-types', 'unit', 'security']);
+  assert.match(guide.reason, /tests read docs\/INSTALL_GUIDE\.md/);
+  assert.deepEqual(ran(decide(['docs/compliance/consent-texts/x.md', 'docs/a.md'], packages, [], protectedTests)), ['lint-types', 'unit', 'web-e2e', 'security']);
+});
+
+test('every document an ops test names is in DOC_INPUTS', () => {
+  // docs/STATUS.md is read by a release-only test of STORY-091 alone, so a pull request has nothing to run for it.
+  const releaseOnly = new Set(['docs/STATUS.md']);
+  const dir = new URL('../../ops/test/', import.meta.url);
+  const named = readdirSync(dir).filter((f) => f.endsWith('.ts'))
+    .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/['"](docs\/[A-Za-z0-9_./-]+)['"]/g)].map((m) => m[1]));
+  assert.ok(named.includes('docs/compliance/consent-texts'), String(named));
+  for (const path of named) {
+    if (releaseOnly.has(path)) continue;
+    const probe = /\.[a-z]+$/.test(path) ? path : `${path}/x.md`;
+    assert.ok(DOC_INPUTS.some(([re]) => re.test(probe)), `${path} is read by an ops test and is not in DOC_INPUTS (scripts/ci/changes.mjs)`);
   }
 });

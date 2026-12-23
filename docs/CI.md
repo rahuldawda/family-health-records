@@ -74,7 +74,7 @@ is enough to run everything:
 | 3 | the protected-test lists (`.claude/protected-tests.txt` and `.claude/protected-tests.d/*.txt`), or any file named in them | **All 8 jobs** |
 | 4 | anything under `scripts/ci/` | **All 8 jobs** |
 | 5 | test harnesses: `vitest*.config.*` anywhere, `playwright*.config.*` anywhere, `test/helpers/**` anywhere, `e2e/package.json` | **All 8 jobs** |
-| 5b | `docs/compliance/**` (unit tests compare the shown consent, privacy and disclaimer texts with these) | `unit` |
+| 5b | `DOC_INPUTS`: `docs/compliance/**` and `docs/INSTALL_GUIDE.md` (tests read them; see "Documents that tests read") | `unit` (the consent texts also `web-e2e`) |
 | 6 | documentation and agent configuration: `docs/**`, any `*.md`, `.claude/**` (except rule 3), `LICENSE*` | counts as docs (see below) |
 | 7 | `fixtures/**` | `unit`, `golden` |
 | 8 | `e2e/web/**` | `web-e2e` |
@@ -879,6 +879,10 @@ Each part keeps what the one job had: the redacted diagnostics of a failed flow,
 
 ### Driver mode of the fast loop
 `android-flows.yml` takes `groups` (for example `a8_suggestions a9_duplicates`): the groups run as in CI, with their fixtures, seeds, drivers, database checks and exit status (up to 75 min). `flows` is the old mode; give one of the two. The `boot_*` groups are boots of their own and are not run there.
+
+## Documents that tests read (devops-release, 23 Dec 2026)
+
+A pull request that changes only documentation runs `lint-types` and `security`. The exceptions are `DOC_INPUTS` in `scripts/ci/changes.mjs`: `docs/INSTALL_GUIDE.md` also runs `unit` (STORY-111), `docs/compliance/consent-texts/` also runs `unit` and `web-e2e`, and the rest of `docs/compliance/` also runs `unit`. No test result is replayed: `turbo.json` caches none (see "Turborepo results are not reused"). A new test that reads a document on every pull request adds it to `DOC_INPUTS`; `scripts/ci/changes.test.mjs` fails for an `ops/test` file that does not.
 
 ## Migration versions (devops-release, 20 Dec 2026)
 
