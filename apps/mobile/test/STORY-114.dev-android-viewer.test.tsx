@@ -15,6 +15,7 @@ vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));
 vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: 'View', PersonLoadState: 'View' }));
 vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready', people: [] }) }));
 vi.mock('../src/corrections/CorrectionSheet.tsx', () => ({ CorrectionSheet: 'View' }));
+vi.mock('../src/reports/SeeOnReport.tsx', () => ({ SeeOnReport: 'View' }));
 vi.mock('../src/corrections/api.ts', () => ({ correctionsApi: { correctedIds: async () => new Set<string>() } }));
 vi.mock('../src/trends/TrendsTab.tsx', () => ({ TrendsTab: 'TrendsTab', TestList: 'View' }));
 const row: ChartRow = { id: 'v-1', profile_id: 'p-1', document_id: 'd-1', page_no: 1, marker_code: 'LDL_C', value_normalised: 142, unit_normalised: 'mg/dL', value_original: '142', unit_original: 'mg/dL', ref_low: null, ref_high: 100, ref_range_text: '< 100', flag: 'H', taken_on: '2026-06-14', verification_status: 'confirmed', source_deleted: false };

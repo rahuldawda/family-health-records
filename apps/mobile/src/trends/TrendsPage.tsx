@@ -14,6 +14,7 @@ import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.
 import { useCorrectedIds } from '../corrections/useCorrected.ts';
 import { TestList, TrendsTab, type TrendsAddReport, type WaitingInfo } from './TrendsTab.tsx';
 import { TrendScreen, type TrendPlan } from './TrendScreen.tsx';
+import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 
 export interface TrendsPageProps {
   look: 'standard' | 'calm';
@@ -29,6 +30,8 @@ export interface TrendsPageProps {
   /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
   notices?: ReactNode;
   onSee?: (p: PointInfo) => void;
+  /** What "See on report" reads the report with (S5-B10); Standard passes `family`, which serves the same. */
+  reportApi?: FamilyApi;
   /** Leaves Trends for Home; used when the trend was opened from a Home card (S5-B8) and Back is pressed on it. */
   onLeave?: () => void;
 }
@@ -77,6 +80,11 @@ export function TrendsPage(p: TrendsPageProps) {
   const go = (n: Nav) => setStack((s) => [...s, n]);
   const back = () => { if (stack.length === 1 && fromHome && p.onLeave) p.onLeave(); else setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)); };
   const [query, setQuery] = useState('');
+  // "See on report" (S5-B10): the page view lies over the chart and its details; a host that brings its own way (`onSee`) keeps it.
+  const reportApi = p.reportApi ?? p.family;
+  const [seeing, setSeeing] = useState<PointInfo | null>(null);
+  const [returnTo, setReturnTo] = useState<unknown>(null); // the pressed "See on report"
+  const onSee = p.onSee ?? (reportApi ? (point: PointInfo, node?: unknown) => { setReturnTo(() => node); setSeeing(point); } : undefined);
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
   const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
   // system Back goes one step up inside Trends before it leaves the tab
@@ -126,13 +134,16 @@ export function TrendsPage(p: TrendsPageProps) {
   if (p.choice && pc?.status === 'error') return wrap(<><Title testID="trends-title">{t('trends.title')}</Title><PersonLoadState choice={p.choice} online={p.online} calm={calm} /></>);
   if (nav.k === 'trend' && data) {
     return wrap(
+      <>
       <TrendScreen
         key={nav.plan.kind === 'test' ? nav.plan.code : nav.plan.key} plan={nav.plan} series={data.series} rows={data.rows} personId={data.personId} person={person} calm={calm}
-        online={p.online} onBack={back} onSee={p.onSee}
+        online={p.online} onBack={back} onSee={onSee}
         correct={{ may: role !== 'loading' && role !== null && mayAnswer(data.personId) && refusedFor !== data.personId, corrected: corrected.ids, token: getToken, personName: me?.name ?? '', onSaved: () => { corrected.reload(); void store.refresh(); }, onRefused: () => setRefusedFor(data.personId) }}
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code } }])}
-      />,
+      />
+      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} onClose={() => setSeeing(null)} returnTo={returnTo} /> : null}
+      </>,
     );
   }
   const list = (() => {

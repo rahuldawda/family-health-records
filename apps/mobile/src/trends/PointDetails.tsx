@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { dayMonthYear, type Point } from '@fhr/core';
@@ -16,7 +17,8 @@ export interface DetailCard {
 }
 
 /** TR-3: a bottom sheet over the trend. System Back and "Close" close it; "See on report" (v1.1, only when the host passes `onSee`: no button leads nowhere) is the main action unless the source is deleted. */
-export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: boolean; onClose: () => void; onSee?: (pointId: string) => void; /** STORY-114: given only to a person who may correct. */ onCorrect?: (pointId: string) => void }) {
+export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: boolean; onClose: () => void; onSee?: (pointId: string, node?: unknown) => void; /** STORY-114: given only to a person who may correct. */ onCorrect?: (pointId: string) => void }) {
+  const nodes = useRef(new Map<string, unknown>()); // the pressed button, for TalkBack focus on the way back
   const { t } = useTranslation();
   const c = useColors();
   const ts = p.calm ? typeCalm : type;
@@ -57,7 +59,7 @@ export function PointDetails(p: { cards: DetailCard[]; calm?: boolean; online: b
                   </View>
                   {pt.sourceDeleted
                     ? <Text testID={`trend-deleted-note-${pt.id}`} style={body}>{t('trends.details.deletedNote')}</Text>
-                    : p.onSee ? <Button kind="primary" label={p.online ? t('trends.details.see') : t('trends.offline')} disabled={!p.online} testID={`trend-see-${pt.id}`} onPress={() => p.onSee?.(pt.id)} /> : null}
+                    : p.onSee ? <Button kind="primary" label={p.online ? t('trends.details.see') : t('trends.offline')} disabled={!p.online} testID={`trend-see-${pt.id}`} focusRef={(node) => { nodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, nodes.current.get(pt.id))} /> : null}
                   {/* also for a deleted source (AC11): the value can still be corrected */}
                   {p.onCorrect ? <CorrectButton id={pt.id} testID={`trend-change-${pt.id}`} test={cd.markerName} value={`${cd.valueText} ${cd.unit}`} date={dayMonthYear(pt.date)} online={p.online} onPress={p.onCorrect} /> : null}
                 </View>
