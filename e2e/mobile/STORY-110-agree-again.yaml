@@ -20,6 +20,16 @@ tags:
     visible:
       id: consent-again-title
     timeout: 30000
+# design contract: Android Back on the first screen leaves the app and does not sign out
+- pressKey: back
+- assertNotVisible:
+    id: consent-again-title
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: consent-again-title
+    timeout: 30000
 - assertVisible:
     id: consent-again-family
 - assertNotVisible:
