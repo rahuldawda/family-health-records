@@ -1,0 +1,29 @@
+# Bring an element of Home on screen. The "Values to check" card arrives after Home does (its counts are read from the server), and with the health summary above it (PR #114) it can start below the fold,
+# so one downward search can run past the place before the card is there. Look down and then up, again, until it is there; the last step fails the flow when it never is. Env: ID.
+appId: dev.fhr.app
+---
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: ${ID}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: ${ID}
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: ${ID}
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: ${ID}
+                direction: UP
+                timeout: 8000
+                optional: true
+- assertVisible:
+    id: ${ID}
