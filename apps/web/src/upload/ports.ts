@@ -1,6 +1,6 @@
 // S5-A6: the browser's ports for the upload job (packages/core/src/extraction/upload-job.ts): the engine workers of S5-A3, the lossless photo clean, the family API and the one PUT to the storage origin.
 // Nothing here holds a file name, logs a value, or makes a blob URL.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { sha256Hex } from '../engines/hasher.ts';
 import { analyseFile, optimiseFile, processFile, readTexts } from '../engines/pipeline.ts';
@@ -53,13 +53,28 @@ function logFailure(code: string): void {
   }
 }
 
-export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts {
+
+/** The suggesters say only the code `suggest.failed`, with no data, when they fail or hit a limit (security MUST 2.3); this writes that one registered line. Registered once. */
+let registered = false;
+export function registerSuggestLogging(): void {
+  if (registered) return;
+  registered = true;
+  onSuggestFailure(() => { log('suggest.failed'); });
+}
+
+/** `takeTexts()` hands over, once, the text of the kept pages for the on-device suggestions of UP-7 (S5-A8) and forgets it; the text is never stored, logged or sent from here. */
+export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | null> }): UploadPorts & { takeTexts(): string[]; forget(): void } {
+  registerSuggestLogging();
+  let held: string[] = [];
+  let seen: { bytes: Uint8Array; layouts: Awaited<ReturnType<typeof analyseFile>> } | null = null; // the layouts of the last optimise step, reused when no page was removed
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
     const token = await o.token();
     if (!token) throw new Error('no session');
     return fn(token);
   };
   return {
+    takeTexts: () => { const x = held; held = []; return x; },
+    forget: () => { held = []; seen = null; }, // a stopped or cancelled job keeps no page text in memory
     limits: { maxUploadBytes: uploadCap() },
     engines: {
       async strip(bytes) {
@@ -69,6 +84,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
       async optimise(cleaned) {
         // which pages hold nothing (S5-A4's classifier, on the text and shapes of each page); with none to take out the cleaned copy is the one stored
         const layouts = await analyseFile(cleaned);
+        seen = { bytes: cleaned, layouts };
         if (!layouts) return { ok: false };
         const hasText = layouts.some((p) => p.items.length > 0);
         const evidence = layouts.map((p) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little' }));
@@ -88,11 +104,19 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         }
         return { ok: true, bytes: lossless.bytes };
       },
-      pageTexts: (finalBytes) => readTexts(finalBytes),
+      async pageTexts(finalBytes) {
+        const texts = await readTexts(finalBytes);
+        const layouts = seen !== null && seen.bytes === finalBytes ? seen.layouts : await analyseFile(finalBytes).catch(() => null);
+        seen = null;
+        held = layouts ? await pageTextsOfYielding(layouts.map((l) => ({ page: l.page, width: l.width, height: l.height, items: l.items }))) : []; // yields between pages
+        return texts;
+      },
     },
     hash: (bytes) => sha256Hex(bytes),
     api: {
       createUpload: (body) => withToken((t) => o.api.createUpload(t, body)),
+      // S5-A9: the hashes go in the POST body to our own backend and nowhere else; a failure is "could not check", never "no match"
+      findDuplicateDocuments: (hashes) => withToken((t) => o.api.findDuplicateDocuments(t, hashes)).catch(() => ({ ok: false as const })),
       savePages: (id, pages) => withToken((t) => o.api.savePages(t, id, pages)),
       async put(url, headers, bytes) {
         const res = await fetch(url, { method: 'PUT', headers, body: bytes as Uint8Array<ArrayBuffer>, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
