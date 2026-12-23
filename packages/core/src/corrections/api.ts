@@ -20,7 +20,7 @@ export type CorrectionRead = { ok: true; value: CorrectionValue } | { ok: false;
 /** `no_answer`: it may or may not have been saved. Every other refusal is the server's: nothing was changed. */
 export type CorrectionAnswer =
   | { ok: true; version: number }
-  | { ok: false; kind: 'changed_meanwhile' | 'not_allowed' | 'invalid_value' | 'invalid_reason' | 'reason_required' | 'invalid_transition' | 'rate_limited' | 'no_answer' };
+  | { ok: false; kind: 'changed_meanwhile' | 'not_allowed' | 'invalid_value' | 'invalid_reason' | 'reason_required' | 'invalid_transition' | 'rate_limited' | 'signed_out' | 'no_answer' };
 
 export interface CorrectionRequest extends CorrectionBody { p_value_id: string; p_expected_version: number; p_reason_code: ReasonCode; p_reason: string | null }
 
@@ -79,7 +79,8 @@ export function createCorrectionsApi(o: BackendOptions) {
       if (res.ok) return typeof json === 'number' ? { ok: true, version: json } : { ok: false, kind: 'no_answer' };
       const message = isRecord(json) && typeof json.message === 'string' ? json.message : '';
       if (FIXED.has(message)) return { ok: false, kind: message as Exclude<CorrectionAnswer, { ok: true }>['kind'] };
-      if (res.status === 401 || res.status === 403) return { ok: false, kind: 'not_allowed' };
+      if (res.status === 401) return { ok: false, kind: 'signed_out' }; // the sign-in was refused: nothing was changed, and nothing is said about rights
+      if (res.status === 403) return { ok: false, kind: 'not_allowed' };
       // a gateway or server error says nothing about whether the change was made
       return { ok: false, kind: 'no_answer' };
     },
