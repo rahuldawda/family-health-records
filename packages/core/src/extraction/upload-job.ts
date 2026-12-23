@@ -60,7 +60,7 @@ export interface UploadPorts {
   };
   log(event: string, fields?: { errorCode: string }): void;
 }
-export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | StripFailure;
+export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | 'unconfirmed' | StripFailure;
 export type UploadOutcome =
   | { ok: true; documentId: string; pageCount: number; removedPages: number; sizes: { before: number; after: number }; notOptimised: boolean; photosAsIs: boolean; duplicate: boolean }
   | { ok: false; code: UploadCode };
@@ -80,20 +80,23 @@ const failure = (e: unknown): Stop => (e instanceof Stop ? e : new Stop(e instan
 export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean }
 export type Prepared = { ok: true; preview: UploadPreview; commit(): Promise<UploadOutcome> } | { ok: false; code: UploadCode };
 
-const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.log('upload_failed', { errorCode: code }); } catch { /* logging never breaks the answer */ } };
+const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.log('upload_failed', { errorCode: code === 'unconfirmed' ? 'offline' : code }); } catch { /* logging never breaks the answer */ } };
 
 /**
  * The first half of an upload, up to the check screen: type and cap, strip, optimise or clean, the text of the kept pages, the hashes. Nothing is created or stored yet. `commit()` is the second half: it creates the
  * document, writes the pages, PUTs the one copy and completes. A failed `commit()` may be run again (a half-made document stays `uploading` and the nightly expiry removes it).
+ * A `complete` that gets no answer may have been saved, so it is asked again with the same id; while the answer is not known the code is `unconfirmed` (never say that nothing was added) and the next
+ * `commit()` asks about that same document before anything new is made.
  */
 export async function prepareUpload(input: UploadInput, ports: UploadPorts): Promise<Prepared> {
   try {
     const p = await prepare(input, ports);
     const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== '') };
+    const sent: Sent = { created: null };
     return {
       ok: true, preview,
       async commit(): Promise<UploadOutcome> {
-        try { return await commit(input, ports, p); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
+        try { return await commit(input, ports, p, sent); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
       },
     };
   } catch (e) {
@@ -146,7 +149,23 @@ async function prepare(input: UploadInput, ports: UploadPorts): Promise<Prepared
   return { picked, stored, pageCount, removedPages, notOptimised, photosAsIs: kind !== 'pdf', texts, sha256, sourceSha256 };
 }
 
-async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState): Promise<UploadOutcome> {
+/** The document whose `complete` got no answer: it may be saved. */
+interface Sent { created: { documentId: string; duplicate: boolean } | null }
+
+const saved = (p: PreparedState, c: { documentId: string; duplicate?: boolean }): UploadOutcome =>
+  ({ ok: true, documentId: c.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: c.duplicate === true });
+/** `complete`, or null when no answer came. */
+const complete = (ports: UploadPorts, documentId: string) => ports.api.complete(documentId).catch(() => null);
+
+async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, sent: Sent): Promise<UploadOutcome> {
+  if (sent.created) {
+    const again = await complete(ports, sent.created.documentId);
+    if (again === 'ready') return saved(p, sent.created);
+    if (again === null) throw new Stop('unconfirmed');
+    // an answer, long after the first request ended: not saved. A refused object is given up; anything else is asked about again next time.
+    if (again === 'invalid') sent.created = null;
+    throw new Stop('save_failed');
+  }
   // create the document, the pages while it is `uploading`, the one object, then complete (security R4)
   let created: Awaited<ReturnType<UploadPorts['api']['createUpload']>>;
   try {
@@ -160,7 +179,13 @@ async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState):
   try {
     if (pages.length > 0 && !(await ports.api.savePages(created.documentId, pages))) throw new Stop('save_failed');
     if (!(await ports.api.put(created.url, created.headers, p.stored))) throw new Stop('save_failed');
-    if ((await ports.api.complete(created.documentId)) !== 'ready') throw new Stop('save_failed');
   } catch (e) { throw failure(e); }
-  return { ok: true, documentId: created.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: created.duplicate === true };
+  let answer = await complete(ports, created.documentId);
+  if (answer === null) {
+    answer = await complete(ports, created.documentId);
+    // the first request may still be running: only "ready" or a refused object says what happened
+    if (answer === null || answer === 'failed') { sent.created = { documentId: created.documentId, duplicate: created.duplicate }; throw new Stop('unconfirmed'); }
+  }
+  if (answer !== 'ready') throw new Stop('save_failed');
+  return saved(p, created);
 }

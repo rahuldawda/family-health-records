@@ -96,7 +96,8 @@ export function UploadHost(p: UploadHostProps) {
       if (cancelled.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }
-      setPhase({ ...cur, saving: false, failed: true });
+      // `unconfirmed`: it may be saved, so no sentence says it is not; Save asks about the same report again
+      setPhase({ ...cur, saving: false, failed: o.code !== 'unconfirmed' });
     });
   };
 

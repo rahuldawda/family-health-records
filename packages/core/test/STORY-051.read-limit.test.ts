@@ -147,7 +147,7 @@ describe('STORY-051 which writes are limited', () => {
   });
   it('STORY-051 every other write still waits for its answer', async () => {
     const a = createFamilyApi(silent().options);
-    const writes = [a.completeUpload(TOKEN, ID), a.changeRole(TOKEN, { accountId: ID, role: 'member' } as never), a.removeMember(TOKEN, { accountId: ID }), a.requestDeletion(TOKEN, 'app')];
+    const writes = [a.changeRole(TOKEN, { accountId: ID, role: 'member' } as never), a.removeMember(TOKEN, { accountId: ID }), a.requestDeletion(TOKEN, 'app')];
     for (const w of writes) expect(await settles(w.catch(() => undefined), 10 * PAGES_TIMEOUT_MS)).toBe(false);
   });
 });

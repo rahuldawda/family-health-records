@@ -13,6 +13,8 @@ export const WRITE_ENDPOINTS: ReadonlySet<string> = new Set([
   'set_my_ui_mode', 'set_my_person_choice', 'set_my_reports_everyone', 'clear_my_unavailable_choices', 'record_export', 'cancel_my_deletion', 'record_my_consent_again', 'record_my_disclaimer_ack',
 ]);
 
+/** `complete-upload` hashes the whole stored file before it answers; asking again with the same id is safe. */
+export const COMPLETE_TIMEOUT_MS = 60_000;
 /** Page text is the one large body of a write. */
 export const PAGES_TIMEOUT_MS = 60_000;
 
@@ -25,6 +27,7 @@ export const PAGES_TIMEOUT_MS = 60_000;
 const WRITE_LIMITS: ReadonlyMap<string, number | null> = new Map([
   ['functions/create-upload', null], ['rest/document_pages', PAGES_TIMEOUT_MS], ['rest/rpc/record_export', null], ['rest/rpc/set_my_ui_mode', null], ['rest/rpc/clear_my_unavailable_choices', null],
   ['auth/logout', null],
+  ['functions/complete-upload', COMPLETE_TIMEOUT_MS],
 ]);
 
 const API_PATH = /\/(rest|functions|auth)\/v1\/([^?#]*)/;
