@@ -42,7 +42,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
-| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, then `f1834807` | Approved with automatic acceptance **off on the server**; the device switch is on since this head. Conditions before the server switch goes on, see the decision note |
+| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, `f1834807`, then `09d5b255` | Approved with automatic acceptance **off on the server**; the device switch is on since `f1834807`. Merge STORY-110 first, see V1. Conditions before the server switch goes on, see the decision note |
 | STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
 | STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
 | STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
@@ -76,7 +76,8 @@ The repository is public, so open findings are described only as far as the fix 
 | Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
 | ADR-012, change history with reasons (design only) | `e78f0fec` | Direction approved. H1 to H3 must be in the design before the build |
 | S5-B10 web, a report's values, the page view and "See on report" | `0463c0af`, then `912867fb` | Approved, SR1 to SR3 are closed. SR4 stays open: two faults in the new browser test, below. No CI run was found for this commit |
-| S5-B10 Android, the same three | `97bd3868` | Approved, SA1 and SA2 below are Low. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
+| S5-B10 Android, the same three | `97bd3868`, then `fbc4ac59` | Approved, SA1 and SA2 are closed. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
+| Layout C, colours and mode (C1, C2): native module, start-up plugin, web start-up script | `4f9bc622` | Approved for these parts, LC1 and LC2 below are Low. Read in the code; the Kotlin code was not compiled. No CI run was found for this commit |
 
 ## To do
 
@@ -97,7 +98,7 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-087 contains "writes whose answer is lost"** since `f689e732`; the one conflict between them is solved right (both notes over Home are kept).
 - **Web "Download file": #121 merges first.** Since `599e0606` this branch contains #121 with its migration `20261222075000`, S5-A8 and design changes for the charts, so merging it earlier would release those too. The migration is the
   approved one, byte for byte.
-- **V1, solved.** S5-A12 used the same migration version as the consent records; `feat/s5-a12-save-values` now has `20261222098000`. Merge in the order of the numbers: #119, consent records with CR1, S5-A12, STORY-110.
+- **V1, solved.** S5-A12 used the same migration version as the consent records; `feat/s5-a12-save-values` now has `20261222098000`. Merge in the order of the numbers: #119, consent records with CR1, then STORY-110 (`20261222106100` to `106300`), S5-A12 (now `20261222107000`), STORY-113 (`20261222108000`).
   Another order needs new numbers, because the deploy refuses a migration older than the newest one on main.
 - **T1 (STORY-110), test fault, fixed in `994360be`.** `STORY-110_join_current_text.test.sql` stops before its first check: `pg_temp.join_with` is created before `pg_temp.err`, which it uses. Swap the two. Run with that change: 9 of 9 pass.
 - **T2 (STORY-110), test fault, fixed in `994360be`.** With `amend-110-join-current-text.mjs` applied, `STORY-091_consent_record.test.sql` fails: the first person joins with a text that the amendment has just made an older one. Make each pair of texts the current one
@@ -172,9 +173,18 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 
 ### S5-B10 Android
 
-- **SA1, Low.** Drawing a page has no time limit in the app (`apps/mobile/src/review/pictures.ts`, `page()`); the native call gives up only after 10 minutes, and later pages wait for it. Uploads already have a limit. Give the drawing one too, and stop the native call when it passes or when the page is left.
-- **SA2, Low.** When the session cannot be read, the held file is dropped, which is right, but the visit stays closed: "Try again" keeps failing until the person leaves the report (`apps/mobile/src/reports/ReportPageHost.tsx`). Make a new `createPictures` for the next try.
+- **SA1, Low, closed in `fbc4ac59`** (30 seconds, and the native call stops when the page is left). Drawing a page has no time limit in the app (`apps/mobile/src/review/pictures.ts`, `page()`); the native call gives up only after 10 minutes, and later pages wait for it. Uploads already have a limit. Give the drawing one too, and stop the native call when it passes or when the page is left.
+- **SA2, Low, closed in `fbc4ac59`** ("Try again" makes a new one). When the session cannot be read, the held file is dropped, which is right, but the visit stays closed: "Try again" keeps failing until the person leaves the report (`apps/mobile/src/reports/ReportPageHost.tsx`). Make a new `createPictures` for the next try.
 - **To check on the emulator.** With the page open over a chart and over a report, the window list must show the secure flag on both windows. In the code of React Native 0.88.2 the window copies the flag from the app window when it opens.
+
+### Layout C, colours and mode
+
+Read at `4f9bc622`. The choice is two fixed words in the app's own preferences file or under one browser key; it holds no account, person or health data, is not sent or logged, and stays after sign-out on purpose. Anything else found there
+is read as the default. The phone's file is left out of backup and device transfer by the existing rules. The module asks for no permission and exports nothing. The web script is a file of our own, so the content security policy is unchanged.
+The test-only text `appearance-state` is written only in the test build, and the release scan fails when it finds the word.
+
+- **LC1, Low.** The choice that stays after sign-out is not in the list of what the apps keep on a device. Add colours and mode (`fhr.appearance` on the web, `fhr_appearance` on Android) to row 19 of `docs/compliance/DATA_INVENTORY.md`. The notice needs no change: it promises to wipe records and cards, not settings.
+- **LC2, Low.** The Kotlin module and the lines the plugin adds to `MainActivity.kt` run before anything else at start and were never compiled. A green Android build and one cold start on Android 12 or newer are needed before the merge.
 
 ### S5-B10 web
 - **SR1, Low, fixed in `e61a10ec`, before the merge** (plan R4.3). `apps/web/src/reports/ReportPageHost.tsx`: a page number past the end is not checked. The file is asked for and the last page is shown under the wrong number. Fix: when the report is read and the number is above its page count, show "not available" and ask for no
@@ -306,6 +316,15 @@ The **server switch stays off** until all of this is done:
 4. Correcting a value works (OD-037), and section 6 of `docs/architecture/auto-accept-floors.md` is met.
 5. **SV1 (`2a522bb6`).** A range printed in words ("below 200") now counts as read, so the device accepts such a value by itself where it waited before (score 0.85 before, 1.0 now, limit 0.99). While the server switch is off it is still stored as waiting. Measure these
    rows again for the floors document. A value exactly on a strict limit without a printed flag (200 against "below 200" or "< 200") is accepted too, although the app shows it as High: let it wait.
+
+### Read again at `09d5b255`: other samples and persons wait, server switch off
+
+- Database: with all migrations of this head in a throwaway database the switch is off, the checks and rights are those approved before, and 18 pgTAP files (755 tests) pass.
+- Upload: when sending the file fails, the document never becomes ready, so its values are shown nowhere and go with the nightly cleanup. Values are read from the file as it is stored, so nothing of a removed page is sent.
+- The holds asked for earlier, and SV1, are in with tests. In my own trials other samples, earlier results and a labelled second person wait. **Still accepted on the device, so point 1 above stays open:** a second person named without a
+  colon after the label or without a label, a page headed as a trend, and two different dates printed without a colon. Let the labels in `metadata.ts` match without a colon and add the heading in `parse.ts`, or let the page wait as a whole.
+- **CV1, Medium,** applies here too: `packages/core/src/review/answer.ts` keeps 12 significant digits, the database takes six decimals. Some converted values can't be changed by a person. Use one shared rounding to six decimals.
+- Not run: integration tests, browser and Android flows, a phone, the hosted project. No CI run was found for this commit.
 
 ## Decision note: consent records go with the person
 
