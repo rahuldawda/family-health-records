@@ -251,7 +251,7 @@ that as unverified); the first run answers it.
 | Cache | How | Key |
 | --- | --- | --- |
 | pnpm store | `actions/setup-node` with `cache: pnpm` | lockfile hash |
-| Turborepo | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
+| Turborepo (typecheck and build only; tests are never replayed from the cache, `turbo.json`: a package's hash does not see changes in the packages it tests with) | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
