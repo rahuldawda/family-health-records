@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { choosablePeople, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
+import { choosablePeople, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
@@ -31,7 +31,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const { t } = useTranslation();
   const pc = usePersonChoice(p.choice);
   const list: ReportsListController = useReportsList(p.api, p.token, p.choice);
-  const st = useSyncExternalStore(list.subscribe, list.state, list.state);
+  const kept = useSyncExternalStore(list.subscribe, list.state, list.state);
   const wide = useMinWidth(48) && p.look === 'standard';
   const [sheet, setSheet] = useState(false);
 
@@ -42,6 +42,7 @@ export function ReportsContent(p: ReportsContentProps) {
   const choosable = choosablePeople(pc.people);
   const ids = everyone ? choosable.map((x) => x.id) : personId ? [personId] : null;
   const scopeKey = resolved ? (everyone ? `everyone:${ids?.join(',')}` : `person:${personId}`) : null;
+  const st = stateFor(kept, scopeKey);
   const { load } = list;
   // The kept list is used only when the person comes Back from a report they opened from it; every other way into the tab reads the reports again (a report added meanwhile shows).
   const keep = useRef(pendingFocusIs('reports-row-'));

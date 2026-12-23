@@ -18,6 +18,8 @@ export interface ReportsPort {
 }
 
 export interface ReportsListState {
+  /** The scope (`ReportsScope.key`) these rows were read for. A screen draws rows only when it is the scope it wants now. */
+  scopeKey?: string;
   /** `loading` until the first page has loaded; then exactly one of ready (a list), empty, error, offline. */
   status: 'loading' | 'ready' | 'empty' | 'error' | 'offline';
   rows: ReportRowView[];
@@ -30,6 +32,14 @@ export interface ReportsListState {
   older: 'idle' | 'loading' | 'error' | 'offline';
   /** Where focus goes after a load that the person asked for; `seq` changes each time so a screen can act once. */
   focus: { seq: number; target: { kind: 'row'; id: string } | { kind: 'year'; year: string } | null };
+}
+
+/**
+ * The state a screen may draw for the person it wants now. Rows read for another scope are "loading": the person can change without a tap (the people are read again), and the new list starts
+ * only after the screen has drawn once.
+ */
+export function stateFor(state: ReportsListState, scopeKey: string | null): ReportsListState {
+  return scopeKey !== null && state.scopeKey !== undefined && state.scopeKey !== scopeKey ? { ...state, status: 'loading' } : state;
 }
 
 const EMPTY: ReportsListState = { status: 'loading', rows: [], groups: [], count: null, years: [], hasMore: false, older: 'idle', focus: { seq: 0, target: null } };
@@ -74,7 +84,7 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
     const mine = ++seq;
     scope = next;
     total = 0;
-    set({ ...EMPTY, focus: state.focus });
+    set({ ...EMPTY, focus: state.focus, scopeKey: next.key });
     const [page, years] = await Promise.all([readPage(mine, undefined), safe(() => port.years({ profileIds: next.profileIds }))]);
     if (mine !== seq) return;
     if (!page.ok || !years.ok) { set({ status: (!page.ok ? page.offline : false) || (!years.ok && years.offline) ? 'offline' : 'error' }); return; }
