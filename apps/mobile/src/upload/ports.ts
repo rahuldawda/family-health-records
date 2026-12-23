@@ -1,7 +1,7 @@
 // S5-A7: the phone's ports for the upload job (packages/core/src/extraction/upload-job.ts), over the S5-A5 engines. The strip and the page removal run on the app's own temporary copy of the bytes (`engine-*`, removed at once);
 // the clean of a photo is the web's `cleanImageBytes`; the one PUT goes from the app to the storage origin with no SDK. Plain TypeScript: everything native is given in `deps`. Nothing here holds a name or a URI, and a
 // failure is one registered line with a code.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
 import { graphicsAreaFractions, pageImages, pdfMetadata } from '@fhr/core/pdf/graphics';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
@@ -133,9 +133,9 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
           const cfg = activeThresholds();
           const area = cfg.minSignals === null ? null : await graphicsAreaFractions(cleaned); // nothing can be removed without thresholds: the measurement is not run
           const fractions = area !== null && area.ok && area.fractions.length === pages.length ? area.fractions : null;
-          // a page with a picture is never removed, nor is one that cannot be told apart. When the file cannot be walked at all nothing is claimed about pictures, as with the graphics figure above
+          // a page with a picture is never removed, nor is one that cannot be told (too much work, out of time). Only bytes that are not a PDF at all claim nothing: the strip never gives such a file
           const seenImages = cfg.minSignals === null ? null : await pageImages(cleaned);
-          const pictures = (i: number): boolean | null | undefined => { if (seenImages === null || !seenImages.ok || seenImages.pages.length !== pages.length) return undefined; const p = seenImages.pages[i]; return p ? p.images.length > 0 : null; };
+          const pictures = (i: number): boolean | null | undefined => { if (seenImages === null) return null; if (!seenImages.ok) return seenImages.reason === 'unreadable' ? undefined : null; return paintsPicture(seenImages.pages[i]); };
           const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i) }));
           const plan = planRemoval(classifyPages(evidence, cfg), cfg);
           if (plan.remove.length === 0) return { ok: false as const };

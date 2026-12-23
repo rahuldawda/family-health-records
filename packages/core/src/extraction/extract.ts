@@ -1,6 +1,6 @@
 // S5-A2 (STORY-012): text-layer pages in, values out: parse, match (S5-A1), normalise (S5-A1), score and route. Pure; nothing is logged (a log line here could carry a name or a value).
 // A page that cannot be read yields no values and is listed in `unreadable`; the others continue.
-import { onPicture, pageSource, type DocumentMetadata } from './text-source.ts';
+import { onPicture, pageSource, type DocumentMetadata, tooMuchToLayOver } from './text-source.ts';
 import { holdReason, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
@@ -94,7 +94,7 @@ function reader(opts: ExtractOptions) {
     state = read.state;
     // a digital claim is made stricter per page (text-source.ts): page pictures, invisible text, a scanner in the metadata, or a row lying on a picture mean an OCR layer, for every row of the page
     let src = pageSource(source, page, opts.metadata);
-    if (src === 'digital' && read.rows.some((row) => onPicture(page, row.bbox) || onPicture(page, row.value_bbox))) src = 'embedded-ocr';
+    if (src === 'digital' && (tooMuchToLayOver(page, read.rows.length) || read.rows.some((row) => onPicture(page, row.bbox) || onPicture(page, row.value_bbox)))) src = 'embedded-ocr';
     sources.push(src);
     for (const row of read.rows) values.push(valueOf(row, src, thresholds));
   };

@@ -1,6 +1,6 @@
 // S5-A6: the browser's ports for the upload job (packages/core/src/extraction/upload-job.ts): the engine workers of S5-A3, the lossless photo clean, the family API and the one PUT to the storage origin.
 // Nothing here holds a file name, logs a value, or makes a blob URL.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { sha256Hex } from '../engines/hasher.ts';
 import { analyseFile, optimiseFile, processFile, readImages, readTexts } from '../engines/pipeline.ts';
@@ -91,7 +91,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         // a page with a picture is never removed; a page that cannot be looked at counts as holding one. Nothing can be removed without thresholds, so then the walk is not run
         const cfg = thresholds();
         const seenImages = cfg.minSignals === null ? null : await readImages(cleaned, cleaned);
-        const pictures = (i: number): boolean | null => { const p = seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null; return p ? p.images.length > 0 : null; };
+        const pictures = (i: number): boolean | null => { const p = seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null; return paintsPicture(p); };
         const evidence = layouts.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i) }));
         const plan = planRemoval(classifyPages(evidence, cfg), cfg);
         if (plan.remove.length === 0) return { ok: false };
