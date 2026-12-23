@@ -70,7 +70,7 @@
         "body": "Your reports are read on your own phone. They are never sent to an AI company. On some phones, the phone's own built-in AI (Gemini Nano) helps read messy reports. It runs inside the phone. Anything it suggests is shown to you to check before it is saved."
       },
       "noAiWeb": "Your reports are read in this browser. They are never sent to an AI company.",
-      "regions": "Where the storage companies keep your files: Cloudflare, [OPEN: owner to fill in: the region of the Cloudflare storage bucket, and whether it is in India]. Backblaze, [OPEN: owner to fill in: the region of the Backblaze bucket, and whether it is in India]."
+      "regions": "Where the storage companies keep your files: Cloudflare, outside India, in Europe. Backblaze, outside India, in Europe."
     },
     "read": {
       "title": "Please read",
@@ -114,7 +114,7 @@
     "exportFamily": "Export everything I can see",
     "delete": "Delete my account",
     "complain": "How to complain",
-    "complainBody": "Write to [OPEN: owner to fill in: grievance contact name and email]. We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
+    "complainBody": "Write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.",
     "correct": "Correct anything wrong: edit it in the app."
   }
 }
