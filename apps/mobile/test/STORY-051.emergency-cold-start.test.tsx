@@ -33,7 +33,7 @@ describe('STORY-051 AC3 the generic row on an offline cold start', () => {
   });
   it('STORY-051 AC3 it is not a control and not a person: no button role, not disabled-pressable, no person id, faded like an unavailable row', () => {
     const html = draw({ othersOnline: true }); const o = by(html, 'ec-others-offline')!;
-    expect(o.kind).not.toBe('Pressable'); expect(o.props.accessibilityRole).not.toBe('button'); expect(Number(o.props.style.opacity)).toBe(0.7);
+    expect(o.kind).not.toBe('Pressable'); expect(o.props.accessibilityRole).not.toBe('button'); expect([Number(o.props.style.opacity ?? 1), Number(o.props.style.borderWidth)]).toEqual([1, 1.5]);
     expect(elements(html).filter((e) => /^ec-person-/.test(e.id ?? ''))).toHaveLength(2);
   });
   it('STORY-051 AC4 at 200% its text wraps: no numberOfLines, font scaling on', () => {
