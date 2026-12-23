@@ -84,7 +84,7 @@ export function PersonSheet(p: PersonSheetProps) {
   };
 
   return (
-    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onFocus={onFocus} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
+    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onFocus={onFocus} onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
       <div className="whose-head">
         <h2 id="whose-title" data-testid="whose-title">{t('person.sheet.title')}</h2>
         <button type="button" className="btn btn-text whose-close" data-testid="whose-close" onClick={p.onClose}>{t('person.sheet.close')}</button>

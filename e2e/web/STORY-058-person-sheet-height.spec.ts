@@ -99,4 +99,17 @@ for (const look of ['standard', 'calm'] as const) {
       await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
     });
   }
+
+  test(`STORY-058 a thin line shows under the head that stays, only while the list is scrolled, ${look} (web)`, async ({ page }) => {
+    await db().exec(chooseLookSql(fam.owner.userId, look));
+    await page.setViewportSize({ width: 320, height: 568 });
+    await signInAs(page, 'owner');
+    await openSheet(page);
+    const line = () => page.locator('.whose-head').evaluate((h) => getComputedStyle(h).boxShadow);
+    expect(await line()).toBe('none');
+    await page.getByTestId('whose-sheet').evaluate((d) => { d.scrollTop = d.scrollHeight; });
+    await expect.poll(line).toContain('0px 1px 0px 0px');
+    await page.getByTestId('whose-sheet').evaluate((d) => { d.scrollTop = 0; });
+    await expect.poll(line).toBe('none');
+  });
 }
