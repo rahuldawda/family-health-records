@@ -36,6 +36,34 @@ diag_report() {
   echo "--- the driver and the app still running (no maestro line: the driver is gone)"; adb shell ps -A 2> /dev/null | tr -d '\r' | grep -iE 'maestro|dev\.fhr' || true
 }
 
+# One line of the device's state, printed before each attempt: seconds since its boot, its load, free memory and what is in front.
+diag_state() {
+  echo "device before attempt ${1}: uptime_load=$(adb shell 'cat /proc/uptime /proc/loadavg' 2> /dev/null | tr -d '\r' | tr '\n' ' ' || true)| $(diag_meminfo | grep MemAvailable | tr -s ' ' || true) | front=$(adb shell dumpsys activity activities 2> /dev/null | tr -d '\r' | grep -m1 -oE 'topResumedActivity=.*' | cut -c1-160 || true)"
+}
+
+# Why a flow attempt failed, printed right after it (the next attempt overwrites the JUnit file). $1: attempt number, $2: a file made before the attempt, $3: Maestro's debug folder.
+# Screen dumps are dropped; the screens hold synthetic data only.
+diag_attempt() {
+  local dirs=("${3}") f
+  [ -d "${HOME}/.maestro/tests" ] && dirs+=("${HOME}/.maestro/tests")
+  echo "=== attempt ${1} failed: Maestro's files"
+  find "${dirs[@]}" -type f -newer "${2}" -printf '%s %p\n' 2> /dev/null | head -20 || true
+  echo "--- attempt ${1}: errors and stack in maestro.log"
+  f="$(find "${dirs[@]}" -type f -name maestro.log -newer "${2}" 2> /dev/null | head -n 1 || true)"
+  if [ -n "${f}" ]; then
+    tr -d '\r' < "${f}" | grep -v -E '"attributes"|"children"|TreeNode\(|<node |eyJ|Bearer' \
+      | awk '/ERROR|Exception|Error:|Caused by/ { on = 1 } on && n < 90 { print; n++ }' | cut -c1-300 || true
+  else
+    echo "(no maestro.log written by this attempt)"
+  fi
+  echo "--- attempt ${1}: command status (commands-*.json)"
+  find "${dirs[@]}" -type f -name 'commands-*.json' -newer "${2}" 2> /dev/null | head -n 1 | while read -r f; do
+    jq -r '.[] | "\(.metadata.status // "?") \((.command | keys[0]) // "?") \(.metadata.error.message // "" | .[0:300])"' "${f}" 2> /dev/null | tail -n 20 || true
+  done
+  echo "--- attempt ${1}: what the device logged as a warning or error about the driver, the launch or a package (last 40)"
+  adb logcat -d -v time 2> /dev/null | tr -d '\r' | grep -E ' [EW]/(Maestro|ActivityManager|ActivityTaskManager|PackageManager|AndroidRuntime)|Exception' | grep -v '<node ' | tail -40 | cut -c1-260 || true
+}
+
 diag_stop() {
   if [ -n "${DIAG_MEM_PID:-}" ]; then pkill -P "${DIAG_MEM_PID}" 2> /dev/null || true; kill "${DIAG_MEM_PID}" 2> /dev/null || true; fi
   if [ -n "${DIAG_LOG_PID:-}" ]; then pkill -P "${DIAG_LOG_PID}" 2> /dev/null || true; kill "${DIAG_LOG_PID}" 2> /dev/null || true; fi

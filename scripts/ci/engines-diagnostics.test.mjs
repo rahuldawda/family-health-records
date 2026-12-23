@@ -1,7 +1,7 @@
 // Self-test for scripts/ci/engines-diagnostics.sh (docs/CI.md, "Engine self-test: what ended the driver"). Run: node --test scripts/ci/engines-diagnostics.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -42,6 +42,25 @@ test('start, report and stop end with status 0 and leave nothing running, also w
       assert.equal(r.status, 0, r.stderr); // a hang would be a timeout: the sampler holds the output open until diag_stop
       assert.match(r.stdout, seen);
     }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('after a failed attempt the exception and stack of maestro.log are printed, without screen dumps, and only of this attempt', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fhr-diag-'));
+  try {
+    writeFileSync(join(dir, 'adb'), '#!/bin/sh\nexit 0\n');
+    chmodSync(join(dir, 'adb'), 0o755);
+    mkdirSync(join(dir, 'dbg/.maestro/tests/t'), { recursive: true });
+    writeFileSync(join(dir, 'marker'), '');
+    const log = 'INFO start\n[ERROR] maestro.MaestroException$UnableToClearState: no\n\tat maestro.drivers.AndroidDriver.clearAppState(AndroidDriver.kt:1)\n{"attributes":{"text":"x"}}\nCaused by: java.io.IOException: closed\n';
+    const r = bash(`sleep 1; printf '%s' "$LOG" > '${dir}/dbg/.maestro/tests/t/maestro.log'; diag_attempt 2 '${dir}/marker' '${dir}/dbg'`, { PATH: `${dir}:${process.env.PATH}`, HOME: dir, LOG: log });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /attempt 2 failed/);
+    assert.match(r.stdout, /UnableToClearState: no\n\tat maestro\.drivers/);
+    assert.match(r.stdout, /Caused by: java\.io\.IOException/);
+    assert.doesNotMatch(r.stdout, /attributes|INFO start/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

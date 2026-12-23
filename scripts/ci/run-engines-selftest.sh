@@ -24,7 +24,17 @@ JUNIT="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml"
 rc=0
 # The Maestro driver sometimes fails to start within seconds ("Unknown error" after 2 s, run 50746399863; scripts/ci/run-maestro.sh warms it up for the same reason). A flow that ends with that message
 # never reached the app, so it is started once more after a warm-up; any other failure is a real result and is not repeated.
-run_flow() { timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug" e2e/mobile/STORY-006-android-engines.yaml; }
+DEBUG_DIR="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-debug"
+attempt=0
+run_flow() {
+  local marker rc=0
+  attempt=$((attempt + 1))
+  marker="$(mktemp)"
+  diag_state "${attempt}"
+  timeout 900 maestro test --format junit --output "${JUNIT}" --debug-output "${DEBUG_DIR}" e2e/mobile/STORY-006-android-engines.yaml || rc=$?
+  [ "${rc}" -eq 0 ] || diag_attempt "${attempt}" "${marker}" "${DEBUG_DIR}"
+  return "${rc}"
+}
 started=${SECONDS}
 run_flow || rc=$?
 if [ "${rc}" -ne 0 ] && grep -q "Unknown error" "${JUNIT}" 2> /dev/null; then
