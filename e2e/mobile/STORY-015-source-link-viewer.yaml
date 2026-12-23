@@ -1,0 +1,94 @@
+# STORY-015 AC-7 on Android: a viewer may open the source page too. Seed: `node e2e/support/seed-review-viewer.ts` (sister is a viewer of the owner's person). Env: HDL_ID. UNRUN when written.
+appId: dev.fhr.app
+name: STORY-015 a viewer sees the source page
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: sister
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: whose-button
+- tapOn:
+    id: whose-button
+- extendedWaitUntil:
+    visible:
+      id: whose-list
+    timeout: 15000
+- tapOn: "Olive Owner.*"
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+      text: "Showing: Olive Owner.*"
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-HDL_C
+- tapOn:
+    id: trends-row-HDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-see-${HDL_ID}
+- assertVisible:
+    id: trend-see-${HDL_ID}
+    text: "See on report.*"
+- tapOn:
+    id: trend-see-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-page-back
+    timeout: 30000
+# the picture is in: its spoken words name the framed row (the frame itself is hidden from accessibility, so Maestro cannot see it)
+- extendedWaitUntil:
+    visible: ".*Page 1 of 2 .*14 Jun 2026; the highlighted row is HDL cholesterol.*"
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-title
+- assertVisible:
+    id: report-page-title
+    text: "Page 1 of 2"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-report
+- assertVisible:
+    id: report-page-report
+    text: "Lab report, 14 Jun 2026\\. For Olive Owner.*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-page-row
+- assertVisible:
+    id: report-page-row
+    text: ".*Row for HDL cholesterol.*"
+- back
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- assertNotVisible:
+    id: report-page-title
