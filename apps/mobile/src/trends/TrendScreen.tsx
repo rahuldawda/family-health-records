@@ -95,7 +95,8 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
     if (need.length === 0 || !p.loadDocs) return;
     void p.loadDocs(need).then((list) => { if (list.length > 0) setDocs((d) => ({ ...d, ...Object.fromEntries(list.map((x) => [x.id, x])) })); });
   };
-  const see = (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); };
+  // without a host that can open the report there is no "See on report" anywhere
+  const see = p.onSee ? (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); } : undefined;
   const addTest = (code: string) => {
     const target = current[0]; const s = p.series.find((x) => x.markerCode === code);
     if (target && s) { const r = addSeries(target, s); if (r.ok) setCharts((cs) => [r.chart, ...cs.slice(1)]); }

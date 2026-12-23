@@ -134,7 +134,7 @@ describe('STORY-006 AC4 and STORY-007 AC7 UP-7 check before saving', () => {
   });
   it('STORY-001 edge offline: Save stays focusable but disabled with the phone sentence read with it, and the same sentence directly above Save', () => {
     const h = draw({ online: false }); const s = by(h, 'upload-save')!; expect((s.props.accessibilityState as { disabled?: boolean }).disabled).toBe(true); expect(s.props.disabled).toBeUndefined(); expect(s.props.accessibilityHint).toBe(cat.offlineSavePhone);
-    expect(by(h, 'upload-offline-reason')!.text).toBe(cat.offlineSavePhone); expect(by(h, 'upload-offline-reason')!.at).toBeLessThan(s.at); expect(Number(s.props.style.opacity)).toBe(0.7); expect(by(draw(), 'upload-offline-reason')).toBeUndefined();
+    expect(by(h, 'upload-offline-reason')!.text).toBe(cat.offlineSavePhone); expect(by(h, 'upload-offline-reason')!.at).toBeLessThan(s.at); expect([Number(s.props.style.opacity ?? 1), Number(s.props.style.borderWidth)]).toEqual([1, 1.5]); expect(by(draw(), 'upload-offline-reason')).toBeUndefined();
   });
   it('STORY-001 edge: while saving "Saving..." and a second press does nothing; a failed save says nothing was added, keeps the person and leaves Save live', () => {
     const sv = by(draw({ saving: true }), 'upload-save')!; expect((sv.props.accessibilityState as { disabled?: boolean; busy?: boolean }).disabled).toBe(true); expect(sv.text).toBe(cat.saving);

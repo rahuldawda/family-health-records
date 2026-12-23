@@ -101,6 +101,12 @@ const scrollArea = () => one((n) => n.type === 'ScrollView' && find(id('calm-tab
 /** CalmTab's content container: the direct child of the shell's scroll area that reports where it starts. */
 const content = () => scrollArea().children.find((n) => typeof n.props.onLayout === 'function')!;
 
+/** The list moves TalkBack 100 ms after it scrolls. Waited for here, or on a slow machine it lands in the next test. */
+const focusedOn = async (row: string) => {
+  await vi.waitFor(() => expect(h.focused).toHaveLength(1), { timeout: 5000 });
+  expect((h.focused[0] as { path: string }).path).toMatch(new RegExp(`\\.${row}[>/]`));
+};
+
 beforeEach(() => { h.cells.clear(); h.ctx.clear(); h.effects.length = 0; handles.clear(); h.focused.length = 0; h.listState = listState(); h.fontScale = 2; scrolls = []; });
 
 describe('STORY-073 AC3 large text: where the person button is (Android, Calm)', () => {
@@ -135,6 +141,7 @@ describe('STORY-073 AC3 large text: the list still scrolls to the right place be
     layout(one(id('reports-group-2016')), 400, 46);
     h.listState = listState({ seq: 1, target: { kind: 'year', year: '2016' } }); draw();
     expect(scrolls).toEqual([500 + 120 + 400]);
+    await focusedOn('h-2016');
   });
   it('STORY-025 AC-5 STORY-073 AC3 Back: the button is there from the first commit, and the row is scrolled to from the content start below it', async () => {
     await mount();
@@ -146,6 +153,7 @@ describe('STORY-073 AC3 large text: the list still scrolls to the right place be
     layout(one(id('reports-list')), 120, 900);
     layout(one(id('reports-group-2016')), 80, 46);
     expect(scrolls).toEqual([500 + 120 + 460 - 46 - 8]);
+    await focusedOn('b');
   });
 });
 

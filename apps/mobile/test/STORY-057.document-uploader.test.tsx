@@ -51,11 +51,11 @@ describe('STORY-057 AC-6 header, labels, values line (Android)', () => {
 
 describe('STORY-057 AC-6 Android has no Open file until S5-B10, and nothing else that opens something not built yet', () => {
   it('STORY-057 AC-6 none of the open-file ids is rendered, in any state, online or offline', () => {
-    const gone = ['report-open', 'report-opening', 'report-open-note', 'report-open-error', 'report-open-limit', 'report-open-offline'];
-    for (const o of [{}, { online: false }, { status: 'openError' }, { status: 'openLimit' }, { status: 'opening' }] as Array<Partial<Props>>) {
+    const gone = ['report-open', 'report-opening', 'report-open-copy', 'report-open-started', 'report-open-note', 'report-open-error', 'report-open-limit', 'report-open-offline'];
+    for (const o of [{}, { online: false }, { status: 'openError' }, { status: 'openLimit' }, { status: 'opening' }, { status: 'openStarted' }] as Array<Partial<Props>>) {
       expect(all(screen({}, o), (e) => gone.includes(e.attrs['data-testid'] ?? '')), JSON.stringify(o)).toHaveLength(0);
     }
-    expect(pageText(screen())).not.toMatch(/Open file|Opening a report is saved/);
+    expect(pageText(screen())).not.toMatch(/Open file|Download file|Opening a report is saved|Activity will show|saves a copy/);
   });
   it('STORY-057 AC-6 the only control on the screen is Back; no thumbnails, value list, edit, "See on report", "Check values"', () => {
     const html = screen({ values: { read: 3, checked: 0, waiting: 3 } });
