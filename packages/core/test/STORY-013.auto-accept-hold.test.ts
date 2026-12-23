@@ -94,7 +94,7 @@ describe('STORY-013 hold d (narrowed, docs/clinical/auto-accept-hold-d.md): only
     for (const label of ['Glucose PP 2 hr', 'Post Prandial Glucose (120 min)', 'PPBS', 'Glucose Post Prandial']) expect(h('GLU_PP', label, 'mg/dL'), label).toBeNull();
   });
   it('STORY-013 read from a page: a TLC row is pending at a floor of 0; TGL, and the markers under their cited names, are accepted', () => {
-    expect(one(cells('TGL', '150', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'auto_accepted', hold: null });
+    expect(one(cells('TGL', '140', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'auto_accepted', hold: null });
     expect(one(cells('TLC', '7500', '/cumm'))).toMatchObject({ marker_code: 'WBC', verification_status: 'pending', hold: 'unverified_label' });
     expect(one(cells('Triglycerides', '150', 'mg/dL', '< 150'))).toMatchObject({ marker_code: 'TG', verification_status: 'auto_accepted', hold: null });
     expect(one(cells('Total WBC Count', '7500', '/cumm'))).toMatchObject({ marker_code: 'WBC', verification_status: 'auto_accepted', hold: null });
