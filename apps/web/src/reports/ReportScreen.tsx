@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { valuesLine, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
@@ -15,11 +16,13 @@ export interface ReportScreenProps {
   /** "Download file": saves a copy from this page. */
   onOpen: () => void;
   onRetry: () => void;
+  /** "Values in this report" (S5-B10): drawn around the values line; left out, the line stands alone. */
+  values?: (line: ReactNode) => ReactNode;
 }
 
 /**
- * DF-3 Report (S5-B9): the header, "Added by", labels, pages, the values line and, on the web, "Download file". Only `report-back` and `report-open` can take focus. No edit, no page strip,
- * no value list: each arrives in the PR that builds what it opens (S5-B10, S5-A11, S6-B5). The data comes from core (`createReportScreen`); this draws it.
+ * DF-3 Report (S5-B9, S5-B10): the header, "Added by", labels, pages, the values and, on the web, "Download file". No edit and no page strip: each arrives in the PR that builds what it
+ * opens (S5-A11, S6-B5). The data comes from core (`createReportScreen`); this draws it.
  */
 export function ReportScreen(p: ReportScreenProps) {
   const { t } = useTranslation();
@@ -49,6 +52,7 @@ export function ReportScreen(p: ReportScreenProps) {
     noneReadPdf: t('reports.report.valuesNonePdf'),
     notRead: t('reports.report.valuesNotRead'),
   }[line.key];
+  const valuesLineEl = <p className="report-values" data-testid="report-values-line">{lineText}</p>;
   const opening = status === 'opening';
   const disabled = !online || opening;
   return (
@@ -67,8 +71,8 @@ export function ReportScreen(p: ReportScreenProps) {
         {r.handwritten ? <p><span className="chip report-chip report-chip--handwritten" data-testid="report-chip-handwritten">{t('reports.report.handwritten')}</span></p> : null}
         {r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null}
         {r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null}
-        <p className="report-values" data-testid="report-values-line">{lineText}</p>
       </div>
+      {p.values ? p.values(valuesLineEl) : valuesLineEl}
       {r.inTrash ? <p className="report-trash" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p> : (
         <>
           <button

@@ -18,8 +18,16 @@
     "olderLoading": "Loading older reports...",
     "someMissing": "Some people's reports are not shown. Try again.",
     "someMissingOffline": "Some people's reports are not shown. Needs a connection.",
-    "group": { "undated": "Undated" },
-    "table": { "date": "Date", "type": "Type", "lab": "Lab or hospital", "person": "Person", "status": "Status" },
+    "group": {
+      "undated": "Undated"
+    },
+    "table": {
+      "date": "Date",
+      "type": "Type",
+      "lab": "Lab or hospital",
+      "person": "Person",
+      "status": "Status"
+    },
     "row": {
       "noDate": "No date",
       "waiting": "Values waiting",
@@ -95,6 +103,28 @@
         "insurance_policy": "an insurance policy",
         "other": "a report"
       }
+    },
+    "values": {
+      "title": "Values in this report",
+      "loading": "Loading values...",
+      "test": "Test",
+      "toCheck": "To check",
+      "seeName": "See on report: {{test}}, {{date}}",
+      "seeNameUndated": "See on report: {{test}}"
+    },
+    "page": {
+      "title": "Page {{n}} of {{total}}",
+      "titleOnly": "Page {{n}}",
+      "report": "{{type}}, {{date}}. For {{name}}",
+      "reportUndated": "{{type}}, undated. For {{name}}",
+      "row": "Row for {{test}}",
+      "nobox": "The row is not marked on this page.",
+      "size": "Size: {{percent}}%",
+      "loading": "Loading the page...",
+      "failed": "We could not open this page. Try again.",
+      "altLab": "Page {{n}} of {{total}} of a lab report from {{date}}",
+      "altOther": "Page {{n}} of {{total}} of the report from {{date}}",
+      "altRow": "{{page}}; the highlighted row is {{test}}"
     }
   }
 }

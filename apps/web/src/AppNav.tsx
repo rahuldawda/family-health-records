@@ -5,7 +5,7 @@ import { navigate, type RouteName } from './router.ts';
 /** The app frame: Home, Reports, Trends and More (the order of docs/design/NAVIGATION.md), as a bottom bar or a left rail. */
 export function AppNav({ route, online = true, children }: { route: RouteName; online?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
-  const reportsActive = route === 'reports' || route === 'report';
+  const reportsActive = route === 'reports' || route === 'report' || route === 'reportPage';
   const moreActive = route !== 'home' && route !== 'trends' && route !== 'emergency' && route !== 'emergencyPerson' && !reportsActive;
   return (
     <div className="has-nav">

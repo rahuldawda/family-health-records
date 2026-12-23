@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 export type RouteName = 'home' | 'join' | 'privacy' | 'deleteAccount' | 'settings' | 'settingsPrivacy' | 'exportMine' | 'exportFamily' | 'settingsDelete' | 'settingsLook' | 'settingsAbout' | 'reports' | 'trends'
-  | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson' | 'emergency' | 'emergencyPerson' | 'report' | 'review';
+  | 'more' | 'family' | 'familyAdd' | 'familyRoles' | 'familyTransfer' | 'familyInvite' | 'familyInvites' | 'familyLeave' | 'familyRequests' | 'activity' | 'familyPerson' | 'emergency' | 'emergencyPerson' | 'report' | 'reportPage' | 'review';
 const PATHS: Record<string, RouteName> = {
   '/': 'home', '/join': 'join', '/privacy': 'privacy', '/delete-account': 'deleteAccount', '/settings': 'settings', '/settings/privacy': 'settingsPrivacy', '/settings/privacy/download': 'exportMine', '/settings/privacy/export-family': 'exportFamily', '/settings/privacy/delete': 'settingsDelete', '/settings/look': 'settingsLook', '/settings/about': 'settingsAbout', '/reports': 'reports', '/trends': 'trends',
   '/more': 'more', '/family': 'family', '/family/add': 'familyAdd', '/family/roles': 'familyRoles', '/family/transfer': 'familyTransfer',
@@ -22,7 +22,10 @@ export const reviewValueIdOf = (pathname: string): string | null => REVIEW_VALUE
 const REPORT = /^\/reports\/([A-Za-z0-9-]{1,64})\/?$/;
 /** The report id in /reports/<id>, or null. */
 export const reportIdOf = (pathname: string): string | null => REPORT.exec(pathname)?.[1] ?? null;
-export const routeOf = (pathname: string): RouteName => (REVIEW_VALUE.test(pathname) ? 'review' : REPORT.test(pathname) ? 'report' : PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
+const REPORT_PAGE = /^\/reports\/([A-Za-z0-9-]{1,64})\/page\/([1-9][0-9]{0,3})\/?$/;
+/** The report id and page number in /reports/<id>/page/<n>, or null. */
+export const reportPageOf = (pathname: string): { documentId: string; pageNo: number } | null => { const m = REPORT_PAGE.exec(pathname); return m ? { documentId: m[1]!, pageNo: Number(m[2]) } : null; };
+export const routeOf = (pathname: string): RouteName => (REVIEW_VALUE.test(pathname) ? 'review' : REPORT.test(pathname) ? 'report' : REPORT_PAGE.test(pathname) ? 'reportPage' : PERSON.test(pathname) ? 'familyPerson' : EC_PERSON.test(pathname) ? 'emergencyPerson' : PATHS[pathname.replace(/(.)\/+$/, '$1')] ?? 'home');
 
 const EVENT = 'fhr:navigate';
 let pushed = false;
