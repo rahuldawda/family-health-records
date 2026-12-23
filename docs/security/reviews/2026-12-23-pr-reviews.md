@@ -23,13 +23,13 @@ The repository is public, so open findings are described only as far as the fix 
 | #125, the printed number against the printed range | `4ebe368d` | Approved, no open point |
 | STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799`, then `bc0b6957` | Approved. Closes P1 and W2; its browser test must be green first |
 | Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
-| The same branch, drafts shared with the web | `f360816e` | **Changes required: A1** |
+| The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
-| ADR-012 change history (design) | `90b5cad4` | The build may start, with the five conditions below |
+| ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
-| S5-A12 saving read values | `edd70b2e`, then `437fbfc6` | Approved with automatic acceptance **off** on both sides. Conditions before it is ever switched on, see the decision note |
+| S5-A12 saving read values | `edd70b2e`, `437fbfc6`, then `f1834807` | Approved with automatic acceptance **off on the server**; the device switch is on since this head. Conditions before the server switch goes on, see the decision note |
 | STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
 | STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
 | STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
@@ -95,8 +95,8 @@ The repository is public, so open findings are described only as far as the fix 
 - **W2, Medium, older than this fix, fixed in `bc0b6957`.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
   as Android does (`apps/web/src/emergency/EmergencyFlow.tsx`).
 
-### Emergency card on Android, before `f360816e` merges
-- **A1, Medium.** "Edit card" is offered on the copy saved on the phone, while the server has not answered yet or without a connection. The form keeps that copy, so saving replaces a newer card of the same person. Offer Edit only on a card
+### Emergency card on Android
+- **A1, Medium, fixed in `cb468275`.** "Edit card" is offered on the copy saved on the phone, while the server has not answered yet or without a connection. The form keeps that copy, so saving replaces a newer card of the same person. Offer Edit only on a card
   the server has just sent (`apps/mobile/src/emergency/EmergencyFlow.tsx`, `asSaved` and `fallBack`: `canEdit: false`), with a test for each case.
 
 ### Conditions for building ADR-012 (read at `90b5cad4`; H1 to H3 below are in the design)
@@ -105,6 +105,9 @@ The repository is public, so open findings are described only as far as the fix 
 3. `details_checked_at` is set by the server only, never goes back to null, and is filled for all existing reports.
 4. No conversion or constraint may quote a value; test errors and the local log with a marker text and a no-break space.
 5. The hosted checks (pg_graphql, log settings) before the release; security reviews the migration before it merges.
+
+Read again at `b3298526`: the five conditions stand. Single and bulk PATCH, upsert and GraphQL changes all pass the BEFORE UPDATE row trigger, and signed-in users have no DELETE on these tables and no way to set the reason themselves, so the
+guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, and in one transaction, after the function, a direct change of the same row and of a second row. All are refused.
 
 ### Before ADR-012 is built
 - **H1, High for this design.** The reason is a setting for the whole transaction, so it also counts for any other change in the same request. Shown on a local database with a made-up table: one request that calls the function for value 1 and
@@ -149,7 +152,8 @@ The repository is public, so open findings are described only as far as the fix 
 - Late answers that change only a dialog or a notice, never a write: child approval (its actions in `approval-state.ts` carry no id), removing a member, leave requests and handing over the family (`FamilyFlow.tsx`, both apps). The report screen
   and Trends are safe: both number their requests and drop an answer for another report or person.
 - #149: give the test build its own package id (`63ccaca1`).
-- S5-A12: a missing `autoAcceptOn` in `thresholds.json` must mean off (`packages/core/src/extraction/route.ts`).
+- S5-A12: `STORY-108.server-off.int.test.ts` leaves pending rows out before it compares the chart with an empty list, so it would not notice a chart that returns them. Assert that none of the report's value ids is in the chart.
+- S5-A12: the head comment of `20261222098000_slice5_a12_value_checks.sql` still says the device switch is off.
 - Android: `withToken` in `FamilyFlow.tsx`, the emergency card save and the deletion request still send a request without a token. The server refuses it, and nobody is signed out or wiped. Better: treat no token as "no connection" there too.
 - Upload: when the report is gone or may no longer be finished by this person (404 or 403), the page says "may not be saved yet" at every try. Give that its own ending, for example "Look in Reports" (`upload-job.ts`, `completeUpload`).
 - STORY-087: a person who was removed from the family while an export ran, and whose half file could not be deleted, is told only after the next sign-in. Say it on the "removed" screen too (`ExportLeftoverNotice` in `AppRoot.tsx`).
@@ -185,6 +189,22 @@ Question: can a value read from a report be stored as accepted without a person 
 - Not run: integration tests, browser and Android flows, a phone, the hosted project.
 
 Before either switch is turned on, on top of section 6 of `docs/architecture/auto-accept-floors.md`: the team lead has a list of further report layouts that must also wait, each with a test; and a doctor has reviewed the possible ranges.
+
+### Read again at `f1834807`: device switch on, server switch off (OD-036)
+
+Can a value be stored as accepted or drawn in a chart without a person while the server switch is off? No, shown in a throwaway database with all migrations of this head:
+
+- As a signed-in writer, with a row that passes every other check: an insert as `auto_accepted` is stored as `pending`; a single change, a bulk change and an upsert to `auto_accepted` are refused; the switch can't be read or changed. The
+  chart returns nothing for that report. Control: a row stored as accepted by the database owner does appear, so the check can fail. All pgTAP tests pass (102 files, 3,916 tests).
+- Only a caller without a signed-in person (service role, owner SQL) skips the check, and no function or script writes this status. Values accepted while the switch was on stay accepted when it goes off.
+- Not run: integration tests, browser and Android flows, a phone, the hosted project.
+
+The **server switch stays off** until all of this is done:
+
+1. The further report layouts on the team lead's list wait for a person, each with a test. Better than adding words one by one: a page that names another sample, person or date anywhere waits as a whole.
+2. Installed apps keep the rules they shipped with. So the first release with the device switch on already has the fixes of point 1, or the app sends the version of its rules and the server accepts only from a minimum version.
+3. A doctor has reviewed the possible ranges. They are wider now, so they no longer catch another kind of sample.
+4. Correcting a value works (OD-037), and section 6 of `docs/architecture/auto-accept-floors.md` is met.
 
 ## Decision note: consent records go with the person
 
