@@ -103,17 +103,38 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     }
   });
 
-  test('STORY-057 AC-6 no control that opens something that does not exist yet: no search, filter, edit, change type, check values, thumbnails, value list, "See on report", Move to Trash', async ({ page }) => {
+  test('STORY-057 AC-6 no control that opens something that does not exist yet (no search, filter, edit, change type, check values, thumbnails, Move to Trash); the values are listed with "See on report", which opens the value\'s page (STORY-015 AC3)', async ({ page }) => {
     await signInAs(page, 'owner');
-    await openSeeded(page, 'a6', { values: [{ status: 'pending' }] });
-    for (const name of [/edit/i, /change type/i, /check (values|them)/i, /see on report/i, /move to trash/i, /^search/i, /filter/i]) await expect(page.getByRole('button', { name }), String(name)).toHaveCount(0);
+    const signed: unknown[] = [];
+    page.on('request', (r) => { if (r.url().includes('/functions/v1/sign-download') && r.method() === 'POST') signed.push(r.postDataJSON()); });
+    await openSeeded(page, 'a6', { pages: 3, values: [{ status: 'pending' }] });
+    // the one value of this report is on page 2 of 3
+    await db().exec(`update public.lab_values set page_no = 2 where document_id = '${reportId('a6')}'`);
+    const valueId = (await db().rows(`select id from public.lab_values where document_id = '${reportId('a6')}'`))[0]![0]!;
+    await page.reload();
+    for (const name of [/edit/i, /change type/i, /check (values|them)/i, /move to trash/i, /^search/i, /filter/i]) await expect(page.getByRole('button', { name }), String(name)).toHaveCount(0);
+    await expect(page.getByTestId('report-values-title')).toHaveText('Values in this report');
+    const see = page.getByTestId(`report-value-see-${valueId}`);
+    await expect(see).toHaveText('See on report');
+    await expect(see).toHaveAccessibleName(/^See on report: .+, 14 Jun 2026$/);
+    await expect(page.getByRole('button', { name: /see on report/i })).toHaveCount(1);
     await expect(page.locator('img, canvas')).toHaveCount(0);
+    expect(signed, 'reading the report opens no file').toEqual([]);
     const stops: string[] = [];
     for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); stops.push(await page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '')); }
     const interactive = stops.filter((s) => s.startsWith('report-'));
-    expect(new Set(interactive)).toEqual(new Set(['report-back', 'report-open']));
+    expect(new Set(interactive)).toEqual(new Set(['report-back', 'report-open', `report-value-see-${valueId}`]));
     expect(await page.getByTestId('disclaimer-footer').count()).toBe(1);
     expect(await page.evaluate(() => { const f = document.querySelector('[data-testid="disclaimer-footer"]')!; const main = f.closest('main') ?? document.body; const all = [...main.querySelectorAll('*')]; return all[all.length - 1] === f || f.contains(all[all.length - 1]!); }), 'the footer is the last element').toBe(true);
+    await see.click();
+    await expect(page.getByTestId('report-page-title')).toHaveText('Page 2 of 3');
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`/reports/${reportId('a6')}/page/2?row=${valueId}`);
+    await expect(page.getByTestId('report-page-report')).toHaveText(`Lab report, 14 Jun 2026. For ${fam.owner.name}`);
+    await expect.poll(() => signed, { message: 'one opening, of this report' }).toEqual([{ document_id: reportId('a6') }]);
+    await page.getByTestId('report-page-back').click();
+    await expect(page.getByTestId('report-title')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? '')).toBe(`report-value-see-${valueId}`);
+    expect(new URL(page.url()).pathname).toBe(`/reports/${reportId('a6')}`);
   });
 
   test('STORY-057 AC-6 states: a report gone shows report-gone with Back; offline: the loaded report stays and Download file says it needs a connection', async ({ page, context }) => {
