@@ -97,6 +97,25 @@ describe('STORY-089 AC6 network events', () => {
   });
 });
 
+describe('STORY-089 AC3 the return to the front shows what was kept back', () => {
+  it('STORY-089 AC3 reveals before it asks', async () => {
+    vi.resetModules();
+    native.saved.clear(); native.effects.length = 0;
+    vi.stubGlobal('fetch', async () => new Response('', { status: 429 }));
+    const { useUpdateCheck } = await import('../src/update/useUpdateCheck.ts');
+    const { updateStore } = await import('../src/update/store.ts');
+    const reveal = vi.spyOn(updateStore, 'reveal');
+    useUpdateCheck();
+    const stop = native.effects.at(-1)!() as () => void;
+    native.front!('background');
+    expect(reveal).not.toHaveBeenCalled();
+    native.front!('active');
+    expect(reveal).toHaveBeenCalledTimes(1);
+    stop();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('STORY-089 no install permission', () => {
   it('STORY-089 AC3 the app never asks to install packages itself (ADR-009 4.3)', () => {
     expect(source('app.config.ts')).not.toContain('REQUEST_INSTALL_PACKAGES');

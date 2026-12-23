@@ -65,3 +65,17 @@ describe('STORY-089 the request and the offered file', () => {
     expect(await d.latest()).toEqual({ version: '1.4.0', downloadUrl: URL });
   });
 });
+
+describe('STORY-089 the saved answer, without asking', () => {
+  const offer = { version: '1.4.0', downloadUrl: URL };
+  const never = (async () => { throw new Error('asked'); }) as typeof fetch;
+  it('STORY-089 AC3 saved() gives the stored offer at once, also when a new check is due', async () => {
+    const c = check({ checkedAt: 0, offer }, { now: () => 10 ** 12, fetchFn: never });
+    expect(await c.saved()).toEqual({ offer, available: offer });
+  });
+  it('STORY-089 AC4 AC8 saved() keeps a dismissed offer for About only, and gives nothing that is not newer or while offline', async () => {
+    expect(await check({ checkedAt: 0, offer, dismissed: '1.4.0' }, { fetchFn: never }).saved()).toEqual({ offer: null, available: offer });
+    expect(await check({ checkedAt: 0, offer }, { installedVersion: '1.4.0', fetchFn: never }).saved()).toEqual({ offer: null, available: null });
+    expect(await check({ checkedAt: 0, offer }, { online: () => false, fetchFn: never }).saved()).toEqual({ offer: null, available: null });
+  });
+});
