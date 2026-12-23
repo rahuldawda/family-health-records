@@ -94,6 +94,17 @@ tags:
       id: review-crop-loading
     timeout: 60000
 # the AI value: the chip says so in words (and the icon), above the block, and the value is still to be checked like any other
+# opens at the top, the answers not on screen (design, 320x640)
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+- assertVisible:
+    id: review-check-title
+- assertVisible:
+    id: review-crop
+- assertNotVisible:
+    id: review-yes
 - scrollUntilVisible:
     element:
       id: review-ai

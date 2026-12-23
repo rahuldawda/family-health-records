@@ -101,6 +101,17 @@ tags:
     visible:
       id: review-check-title
     timeout: 30000
+# opens at the top, the answers not on screen (design, 320x640)
+- extendedWaitUntil:
+    notVisible:
+      id: review-crop-loading
+    timeout: 60000
+- assertVisible:
+    id: review-check-title
+- assertVisible:
+    id: review-crop
+- assertNotVisible:
+    id: review-yes
 - tapOn:
     id: review-check-back
 - runFlow:
