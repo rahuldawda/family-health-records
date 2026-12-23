@@ -11,7 +11,7 @@
 Merging applies the migration to the real database, so all of these come first. The PR links the evidence for each.
 1. Findings H-A, H-B and M-A to M-D of the S5-A12 security review are fixed and on `main`, and security confirms it.
 2. STORY-108 is on `main`: the apps read and save values.
-3. STORY-113 to 116 are on `main` and work in both apps, because the owner's decision rests on people being able to correct a wrong value. OD-036 names only correcting (113, 114) as the least; the order after deleting a reading and the history is the team lead's (23 Dec 2026). STORY-081 is not a condition.
+3. STORY-113, 114, 081, 115 and 116 are on `main` and work in both apps, because the owner's decision rests on people being able to correct a wrong value. OD-036 names only correcting (113, 114) as the least; the order after deleting a reading and the history is the team lead's (23 Dec 2026).
 4. The floors in `thresholds.json` are those of the golden run (OD-027) and are not lowered here (OD-006).
 
 The check on real reports (point 3 of section 6) is no longer a condition: OD-036 replaces it.
