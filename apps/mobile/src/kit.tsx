@@ -264,7 +264,7 @@ export function useSnackbarMs(): number {
   useEffect(() => { let live = true; void AccessibilityInfo.isScreenReaderEnabled().then((on) => { if (live) setReader(on); }).catch(() => undefined); return () => { live = false; }; }, []);
   return reader ? 15000 : 8000;
 }
-export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durationMs = 8000, inline, lift = 0 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; durationMs?: number; /** Extra distance from the bottom edge, to clear a bar and a button. */ lift?: number; /** Drawn in the flow of its parent (above a pinned button) instead of floating over the screen. */ inline?: boolean }) {
+export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, undoTestID, wraps, durationMs = 8000, inline, lift = 0 }: { message: string; undoLabel?: string; onUndo?: () => void; onDismiss: () => void; testID?: string; undoTestID?: string; /** At large text the words take the full width and Undo goes under them. */ wraps?: boolean; durationMs?: number; /** Extra distance from the bottom edge, to clear a bar and a button. */ lift?: number; /** Drawn in the flow of its parent (above a pinned button) instead of floating over the screen. */ inline?: boolean }) {
   const c = useColors();
   const done = useRef(onDismiss);
   useEffect(() => { done.current = onDismiss; });
@@ -273,10 +273,10 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durati
     return () => clearTimeout(id);
   }, [message, durationMs]);
   return (
-    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
-      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
+    <View style={{ ...(inline ? { marginTop: space[2] } : { position: 'absolute', left: space[4], right: space[4], bottom: space[4] + lift }), flexDirection: 'row', flexWrap: wraps ? 'wrap' : 'nowrap', justifyContent: 'flex-end', alignItems: 'center', padding: space[3], borderRadius: radius.md, backgroundColor: c.onSurface }}>
+      <Text testID={testID} accessibilityLiveRegion="polite" style={[styles.body, styles.flex, wraps ? { flexBasis: type.body.size * 10 } : null, { color: c.surface, marginBottom: 0 }]}>{message}</Text>
       {onUndo && undoLabel ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={testID ? `${testID}-undo` : undefined} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={undoLabel} testID={undoTestID ?? (testID ? `${testID}-undo` : undefined)} onPress={onUndo} style={{ minHeight: size.target, justifyContent: 'center', paddingHorizontal: space[3] }}>
           <Text style={[styles.buttonText, { color: c.surface }]}>{undoLabel}</Text>
         </Pressable>
       ) : null}
