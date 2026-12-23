@@ -12,6 +12,11 @@ vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reac
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 const { UploadReview } = await import('../src/upload/UploadReview.tsx');
 const { ReviewField, TypeRows } = await import('../src/upload/ReviewParts.tsx');
+const { color } = await import('@fhr/ui');
+const c = color.light;
+/** STORY-103 AC11 as the buttons draw it: pale 1.5px border, the grey fill when filled, never faded. */
+const offBox = (filled: boolean) => ({ backgroundColor: filled ? c.surfaceContainerHigh : 'transparent', borderColor: c.outlineVariant, borderWidth: 1.5 });
+const styleOf = (e: El) => Object.assign({}, ...[e.props['style']].flat());
 
 type El = { type: any; props: Record<string, any> };
 /** Every element in the tree, through children and footers. */
@@ -76,5 +81,23 @@ describe('STORY-006 the check screen is read-only until the outcome is known', (
     expect(rows).toHaveLength(2);
     for (const r of rows) { const drawn = r.type(r.props) as El; expect(drawn.props['accessibilityState']).toMatchObject({ disabled: true }); expect(drawn.props['onPress']).toBeUndefined(); }
     expect(pick).not.toHaveBeenCalled();
+  });
+  it('STORY-103 AC11 a field that is off looks off: pale border, words in onSurfaceVariant, full strength', () => {
+    const field = (locked: boolean) => styleOf(walk(ReviewField({ label: 'Lab', value: 'Lab A', onChangeText: () => {}, testID: 'f', suggestedId: 's', suggestedWord: null, locked })).find((e) => e.props['testID'] === 'f')!);
+    expect(field(true)).toMatchObject({ ...offBox(false), color: c.onSurfaceVariant });
+    expect(field(true)['opacity']).toBeUndefined();
+    expect(field(false)).toMatchObject({ color: c.onSurface, borderColor: c.outline, borderWidth: 2 });
+  });
+  it('STORY-103 AC11 a type row that is off looks off, in Calm too, and still shows which one is chosen', () => {
+    const rows = walk(TypeRows({ types: ['bill', 'other'], chosen: 'bill', onPick: () => {}, off: true, icons: true })).filter((e) => typeof e.type === 'function');
+    for (const [i, chosen] of [[0, true], [1, false]] as const) {
+      const drawn = rows[i]!.type(rows[i]!.props) as El;
+      expect(styleOf(drawn)).toMatchObject(offBox(chosen));
+      expect(styleOf(drawn)['opacity']).toBeUndefined();
+      const inside = walk(drawn.props['children']);
+      expect(inside.filter((e) => e.props['children'] !== undefined).map((e) => styleOf(e)['color'])).toEqual([c.onSurfaceVariant, c.onSurfaceVariant]);
+      const mark = inside.find((e) => e.props['children'] === undefined)!;
+      expect(styleOf(mark)).toMatchObject({ borderColor: c.onSurfaceVariant, backgroundColor: chosen ? c.onSurfaceVariant : 'transparent' });
+    }
   });
 });

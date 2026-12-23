@@ -1,4 +1,5 @@
 // STORY-006 (LOST-ANSWERS section 4): while a save runs or got no answer, what was sent stays on the check screen: every field shows its value and stays reachable, and an edit attempt changes nothing on screen or in what Save sends.
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({ runner: null as null | ReturnType<typeof import('./helpers/flow-runner.ts').flowRunner> }));
@@ -84,3 +85,21 @@ describe('STORY-006 the check screen is read-only until the outcome is known', (
     expect(pick).not.toHaveBeenCalled();
   });
 });
+
+describe('STORY-103 AC11 what is off on the check screen looks off (web stylesheet)', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1]!.split(',').map((x) => x.trim()), body: m[2]! }));
+  const decls = (selector: string): Record<string, string> => Object.assign({}, ...rules.filter((r) => r.selectors.includes(selector)).map((r) => Object.fromEntries(r.body.split(';').map((d) => d.split(/:(.*)/s).map((x) => x.trim())).filter((d) => d[0]))));
+  const pale = { 'border-color': 'var(--color-outline-variant)', 'border-width': '1.5px' };
+  it('STORY-103 AC11 a read-only field: pale border and words in the on-surface-variant colour, not faded', () => {
+    expect(decls('.upload-page .field[readonly]')).toMatchObject({ ...pale, color: 'var(--color-on-surface-variant)' });
+    expect(decls('.upload-page .field[readonly]')['opacity']).toBeUndefined();
+  });
+  it('STORY-103 AC11 a type row that is off, Calm included: the same colours, the chosen one on the grey fill with a grey mark', () => {
+    expect(decls(".upload-row[aria-disabled='true']")).toMatchObject({ ...pale, color: 'var(--color-on-surface-variant)', background: 'transparent' });
+    expect(decls(".upload-row--on[aria-disabled='true']")).toMatchObject({ background: 'var(--color-surface-container-high)' });
+    expect(decls(".upload-row[aria-disabled='true'] .upload-radio")).toMatchObject({ 'border-color': 'var(--color-on-surface-variant)' });
+    expect(decls(".upload-row[aria-disabled='true'] .upload-radio--on")).toMatchObject({ background: 'var(--color-on-surface-variant)' });
+  });
+});
+

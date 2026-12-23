@@ -447,3 +447,9 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .btn-primary[aria-disabled='true'] { background: var(--color-surface-container-high); border-color: var(--color-outline-variant); border-width: 1.5px; }
 .btn-outlined[aria-disabled='true'] { background: transparent; border-color: var(--color-outline-variant); border-width: 1.5px; }
 .btn-text[aria-disabled='true'] { background: transparent; border-color: transparent; }
+/* The same look for a field or a type row that is off (the check screen while a save runs or got no answer). */
+.upload-page .field[readonly] { color: var(--color-on-surface-variant); border-color: var(--color-outline-variant); border-width: 1.5px; }
+.upload-row[aria-disabled='true'] { color: var(--color-on-surface-variant); background: transparent; border-color: var(--color-outline-variant); border-width: 1.5px; }
+.upload-row--on[aria-disabled='true'] { background: var(--color-surface-container-high); }
+.upload-row[aria-disabled='true'] .upload-radio { border-color: var(--color-on-surface-variant); }
+.upload-row[aria-disabled='true'] .upload-radio--on { background: var(--color-on-surface-variant); }
