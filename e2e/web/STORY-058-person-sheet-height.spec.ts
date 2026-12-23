@@ -52,6 +52,18 @@ for (const look of ['standard', 'calm'] as const) {
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
     }
+    // keys that arrive faster than the screen is drawn (a held arrow key on a busy computer): 13 in one frame, after one real key so that the focus counts as keyboard focus
+    await openSheet(page);
+    await page.locator('[data-testid^="whose-row-"]').first().focus();
+    await page.keyboard.press('ArrowDown');
+    await page.evaluate(() => new Promise<void>((done) => {
+      for (let i = 0; i < 13; i++) document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    }));
+    await expect(lastRow(page)).toBeFocused();
+    await expect.soft(lastRow(page), '13 keys in one frame').toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
     // the window gets shorter while the sheet is open
     await page.setViewportSize(SIZES[0]);
     await openSheet(page);
