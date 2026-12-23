@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc23-hgb-g-l-same-scale",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Hemoglobin",
+    "value_text": "132",
+    "unit": "g/L",
+    "flag": null,
+    "ref_range_text": "130 - 170",
+    "marker_code": "HGB",
+    "ref_low": 130,
+    "ref_high": 170,
+    "status": "in_range",
+    "routing": "auto_accepted"
+  }
+}

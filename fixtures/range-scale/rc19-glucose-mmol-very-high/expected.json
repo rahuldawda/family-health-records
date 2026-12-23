@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc19-glucose-mmol-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "Fasting Blood Sugar",
+    "value_text": "28",
+    "unit": "mmol/L",
+    "flag": "H",
+    "ref_range_text": "3.9 - 5.5",
+    "marker_code": "GLU_FASTING",
+    "ref_low": 3.9,
+    "ref_high": 5.5,
+    "status": "high",
+    "routing": "pending"
+  }
+}

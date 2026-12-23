@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs28-uric-acid-mg-dl-range-umol",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Uric Acid",
+    "value_text": "9.0",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "< 420",
+    "marker_code": "URIC_ACID",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

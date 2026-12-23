@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs25-hgb-g-l-range-g-dl",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Hemoglobin",
+    "value_text": "132",
+    "unit": "g/L",
+    "flag": null,
+    "ref_range_text": "13 - 17",
+    "marker_code": "HGB",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

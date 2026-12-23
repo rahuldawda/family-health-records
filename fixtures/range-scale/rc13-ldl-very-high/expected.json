@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rc13-ldl-very-high",
+  "synthetic": true,
+  "control": true,
+  "value": {
+    "printed_name": "LDL Cholesterol",
+    "value_text": "390",
+    "unit": "mg/dL",
+    "flag": "H",
+    "ref_range_text": "< 100",
+    "marker_code": "LDL_C",
+    "ref_low": null,
+    "ref_high": 100,
+    "status": "high",
+    "routing": "auto_accepted"
+  }
+}
