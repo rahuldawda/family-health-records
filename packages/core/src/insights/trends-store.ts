@@ -44,6 +44,17 @@ export function createTrends(deps: TrendsDeps) {
     state: (): TrendsState => state,
     subscribe(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; },
     load,
+    /** STORY-114: read the same person again after a change. What is drawn stays until the new rows are there; a failed read keeps it. */
+    async refresh(): Promise<void> {
+      if (state.status !== 'ready') return;
+      const personId = state.personId;
+      const mine = ++ticket;
+      let r: ChartReadResult;
+      try { r = await deps.read(personId); } catch { return; }
+      if (mine !== ticket || !r.ok) return;
+      const own = r.rows.filter((x) => x.profile_id === personId);
+      set({ status: 'ready', personId, rows: own, series: buildSeries(own), dropped: r.rows.length - own.length });
+    },
     /** Same person again (Try again). */
     retry(): Promise<void> { return state.status === 'idle' ? Promise.resolve() : load(state.personId); },
     /** Forgets everything (sign out, or the person choice is not known). */

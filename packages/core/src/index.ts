@@ -90,3 +90,4 @@ export type { ReportRow, SignResult } from './review/index.ts';
 export { CROP_MARGIN, boxFromStored, cropBox, cropView } from './extraction/crop.ts';
 export { firstReadableStep, padHighlight } from './review/geometry.ts';
 export type { CropView, PageSize } from './extraction/crop.ts';
+export * from './corrections/index.ts';
