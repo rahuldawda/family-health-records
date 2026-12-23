@@ -12,7 +12,7 @@ create function pg_temp.dup(p_who text, p_profile text, p_hashes text[]) returns
 declare r text;
 begin
   if p_who = 'anon' then set local role anon; else perform pg_temp.act(pg_temp.id(p_who)); end if;
-  select public.find_duplicates(pg_temp.id(p_profile), p_hashes)::text into r; reset role; perform set_config('request.jwt.claims', '', true); return coalesce(r, 'null');
+  select public.find_duplicates(pg_temp.id(p_profile), array_to_json(p_hashes)::text)::text into r; reset role; perform set_config('request.jwt.claims', '', true); return coalesce(r, 'null');
 exception when others then reset role; perform set_config('request.jwt.claims', '', true); return 'err:' || sqlstate; end $f$;
 
 -- c1 (owner) has a document saved as repeat('1',64) from a source repeat('a',64); c3 (member) has one saved as repeat('2',64); the other family's c5 has repeat('3',64); c3 also has a trashed one, repeat('4',64)
@@ -23,12 +23,12 @@ insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mi
 insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes, status, deleted_at, deleted_by) values
   (pg_temp.id('c3'), pg_temp.id('a3'), repeat('4', 64), repeat('d', 64), 'application/pdf', 10, 'ready', now(), pg_temp.id('a3'));
 
-select has_function('public', 'find_duplicates', array['uuid', 'text[]'], 'STORY-001 R6 public.find_duplicates(uuid, text[]) exists');
-select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicates(uuid, text[])'::regprocedure), 'boolean', 'STORY-001 R6 it returns a boolean and no id');
-select is((select prosecdef from pg_proc where oid = 'public.find_duplicates(uuid, text[])'::regprocedure), false, 'STORY-001 R6 it is SECURITY INVOKER: row-level security decides what the caller can see');
-select ok(exists (select 1 from pg_proc p, unnest(coalesce(p.proconfig, '{}')) c where p.oid = 'public.find_duplicates(uuid, text[])'::regprocedure and c ~ '^search_path=("")?$'), 'STORY-001 R6 it fixes an empty search_path');
-select is(has_function_privilege('anon', 'public.find_duplicates(uuid, text[])', 'execute'), false, 'STORY-001 R6 anon cannot run it');
-select is(has_function_privilege('authenticated', 'public.find_duplicates(uuid, text[])', 'execute'), true, 'STORY-001 R6 a signed-in account can');
+select has_function('public', 'find_duplicates', array['uuid', 'text'], 'STORY-001 R6 public.find_duplicates(uuid, text) exists');
+select is((select prorettype::regtype::text from pg_proc where oid = 'public.find_duplicates(uuid, text)'::regprocedure), 'boolean', 'STORY-001 R6 it returns a boolean and no id');
+select is((select prosecdef from pg_proc where oid = 'public.find_duplicates(uuid, text)'::regprocedure), false, 'STORY-001 R6 it is SECURITY INVOKER: row-level security decides what the caller can see');
+select ok(exists (select 1 from pg_proc p, unnest(coalesce(p.proconfig, '{}')) c where p.oid = 'public.find_duplicates(uuid, text)'::regprocedure and c ~ '^search_path=("")?$'), 'STORY-001 R6 it fixes an empty search_path');
+select is(has_function_privilege('anon', 'public.find_duplicates(uuid, text)', 'execute'), false, 'STORY-001 R6 anon cannot run it');
+select is(has_function_privilege('authenticated', 'public.find_duplicates(uuid, text)', 'execute'), true, 'STORY-001 R6 a signed-in account can');
 
 select is(pg_temp.dup('a1', 'c1', array[repeat('1', 64)]), 'true', 'STORY-001 R6 the stored file''s hash is found');
 select is(pg_temp.dup('a1', 'c1', array[repeat('a', 64)]), 'true', 'STORY-001 R6 the hash of the file as picked (source_sha256) is found');
