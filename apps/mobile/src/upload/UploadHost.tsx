@@ -24,7 +24,7 @@ interface Copy { id: string; file: IntakeFile; src: string | null; discard: () =
 type Phase =
   | { k: 'closed' } | { k: 'sheet' } | { k: 'picking' }
   | { k: 'pages'; open: number | null } | { k: 'person' } | { k: 'working' }
-  | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean; unsure?: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string };
 
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
@@ -37,8 +37,8 @@ export interface UploadHostProps {
   online: boolean;
   look?: Scale;
   /** Called with the name of the screen the flow is on (for FLAG_SECURE: all of them are secure), or null when the flow is closed. */
-  /** True while a report is being added (the lock uses it to tell Home that one was dropped). */
-  onActive?: (active: boolean) => void;
+  /** True while a report is being added (the lock uses it to tell Home that one was dropped); `maybeSaved`: a save is running or got no answer, so "not saved" may be untrue. */
+  onActive?: (active: boolean, maybeSaved: boolean) => void;
   onScreen?: (name: ReturnType<typeof uploadScreenFor> | null) => void;
   /** The native side; given only by tests. */
   native?: () => PhoneNative;
@@ -87,7 +87,8 @@ export function UploadHost(p: UploadHostProps) {
   const cleanup = useCallback(async () => { if (!native) return; await native.intake.endJob(); await native.sweepEngineTemps(); }, [native]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; cancelled.current = true; void cleanup(); void native?.stopEngines().catch(() => undefined); }; }, [cleanup, native]);
   const flowOpen = phase.k !== 'closed' && phase.k !== 'saved' && phase.k !== 'refused';
-  useEffect(() => { onActive?.(flowOpen); }, [flowOpen, onActive]); // no call on unmount: the lock reads the last value
+  const maybeSaved = phase.k === 'review' && (phase.saving || phase.unsure === true);
+  useEffect(() => { onActive?.(flowOpen, maybeSaved); }, [flowOpen, maybeSaved, onActive]); // no call on unmount: the lock reads the last value
   useEffect(() => { const k = PHASE_OF[phase.k]; onScreen?.(k ? uploadScreenFor(k) : null); }, [phase.k, onScreen]);
 
   const close = useCallback(() => {
@@ -164,13 +165,13 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const save = (cur: Extract<Phase, { k: 'review' }>) => {
-    setPhase({ ...cur, saving: true, failed: false });
+    setPhase({ ...cur, saving: true, failed: false, unsure: false });
     void cur.commit().then((o) => {
       if (cancelled.current || !alive.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { refuse(o.code); return; }
       // `unconfirmed`: it may be saved, so no sentence says it is not; Save asks about the same report again
-      setPhase({ ...cur, saving: false, failed: o.code !== 'unconfirmed' });
+      setPhase({ ...cur, saving: false, failed: o.code !== 'unconfirmed', unsure: o.code === 'unconfirmed' });
     });
   };
 
@@ -228,7 +229,7 @@ export function UploadHost(p: UploadHostProps) {
   }
   if (phase.k === 'review') {
     const cur = phase;
-    return <UploadReview person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={() => save(cur)} onCancel={close} />;
+    return <UploadReview person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} look={p.look} onSave={() => save(cur)} onCancel={close} />;
   }
   if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close} />;
   if (phase.k === 'refused') return <UploadRefused reason={phase.reason} look={p.look} onChooseAnother={() => { setPhase({ k: 'sheet' }); }} onCancel={close} />;

@@ -65,8 +65,8 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
       <input id="about-name-input" data-testid="about-name" className="field" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
       <DateFields prefix="about" value={date} onChange={setDate} invalid={invalid} errorId="about-error-text" />
       {showError ? <p id="about-error-text" className="error-text" role="alert" data-testid="about-error">{errorText}</p> : null}
-      {reason ? <p id="about-reason-text" className="note" data-testid="about-reason">{reason}</p> : null}
       {status === 'unsure' ? <p className="banner" role="status" data-testid="about-unsure">{t('family.about.unsure')}</p> : null}
+      {reason ? <p id="about-reason-text" className="note" data-testid="about-reason">{reason}</p> : null}
       {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="about-banner">{t('family.about.failed')}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="about-continue" aria-disabled={disabled} aria-describedby={reason ? 'about-reason-text' : undefined} onClick={press}>
         {busy ? t('family.saving') : t('common.continue')}

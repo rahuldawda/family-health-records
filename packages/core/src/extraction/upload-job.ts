@@ -162,8 +162,9 @@ async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, 
     const again = await complete(ports, sent.created.documentId);
     if (again === 'ready') return saved(p, sent.created);
     if (again === null) throw new Stop('unconfirmed');
-    // an answer, long after the first request ended: not saved. A refused object is given up; anything else is asked about again next time.
-    if (again === 'invalid') sent.created = null;
+    // only a refused object is a definite "not saved": it is given up. A server error says nothing about it, so it is asked about again next time.
+    if (again !== 'invalid') throw new Stop('unconfirmed');
+    sent.created = null;
     throw new Stop('save_failed');
   }
   // create the document, the pages while it is `uploading`, the one object, then complete (security R4)

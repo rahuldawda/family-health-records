@@ -165,6 +165,8 @@ export function AppRoot() {
   const [lockProblem, setLockProblem] = useState<'no_screen_lock' | 'failed' | null>(null);
   const [dropped, setDropped] = useState(false); // the lock ended a report being added: Home says so once
   const flowActive = useRef(false);
+  const flowMaybeSaved = useRef(false);
+  const [droppedUnsure, setDroppedUnsure] = useState(false);
   const [explain, setExplain] = useState<LockExplain>(null);
   const [consentRec, setConsentRec] = useState<ConsentRecord | null | 'failed'>(null);
   // STORY-087: the role comes from the server (the membership row); unknown means no family export is offered. `exportScope` is the export screen under Your privacy.
@@ -195,7 +197,7 @@ export function AppRoot() {
   const snap = lock?.snapshot();
   const locked = signedIn && (snap?.locked ?? true);
   // The lock ends a report that was being added (the host goes, every copy goes with it): after unlock Home says it was not saved, once.
-  useEffect(() => { if (locked && flowActive.current) { flowActive.current = false; setDropped(true); } }, [locked]);
+  useEffect(() => { if (locked && flowActive.current) { flowActive.current = false; setDroppedUnsure(flowMaybeSaved.current); setDropped(true); } }, [locked]);
   const unusable = screen === 'invite' && preview?.kind === 'unusable';
   const effective: ScreenName = locked ? 'lock' : unusable ? 'problem' : screen;
 
@@ -718,7 +720,7 @@ export function AppRoot() {
   } else if (screen === 'more') {
     body = <WithTabs current="more" go={setScreen}><MoreScreen onFamily={() => setScreen('family')} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
-    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a) => { flowActive.current = a; }}>{(entry) => <WithTabs current="reports" go={setScreen}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
@@ -760,7 +762,7 @@ export function AppRoot() {
   } else {
     // "Add a report" (S5-A7): the host owns the whole flow (picker, copies, screens) and hands the page its way in; a viewer gets none. The flow replaces the page while it is open.
     body = (
-      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a) => { flowActive.current = a; }}>
+      <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>
         {(entry) => look.mode === 'calm'
           ? <CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={() => setScreen('emergencyWho')} addReport={entry} />
           : screen === 'trends'
@@ -779,7 +781,7 @@ export function AppRoot() {
         <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || (screen === 'family' && leaveFromSettings)) ? 'calm' : 'standard'}>{body}</ScaleProvider>
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
-      {dropped && !locked && screen === 'home' ? <DroppedNote onDismiss={() => setDropped(false)} /> : null}
+      {dropped && !locked && screen === 'home' ? <DroppedNote unsure={droppedUnsure} onDismiss={() => setDropped(false)} /> : null}
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );

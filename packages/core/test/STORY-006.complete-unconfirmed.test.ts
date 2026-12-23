@@ -42,10 +42,10 @@ describe('STORY-006 complete with no answer', () => {
     expect(await b.run()).toMatchObject({ ok: true, documentId: 'doc-1' });
     expect(b.createUpload).toHaveBeenCalledTimes(1);
   });
-  it('STORY-006 when the next Save is told "failed" nothing was added, and the Save after it still completes the same report', async () => {
+  it('STORY-006 when the next Save is told "failed" (a server error) it is still "unconfirmed", never "nothing was added", and the Save after it completes the same report', async () => {
     const b = await commit(['silent', 'silent', 'failed', 'ready']);
     await b.run();
-    expect(await b.run()).toEqual({ ok: false, code: 'save_failed' });
+    expect(await b.run()).toEqual({ ok: false, code: 'unconfirmed' });
     expect(await b.run()).toMatchObject({ ok: true, documentId: 'doc-1' });
     expect(b.createUpload).toHaveBeenCalledTimes(1);
   });
