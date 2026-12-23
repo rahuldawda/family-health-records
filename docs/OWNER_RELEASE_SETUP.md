@@ -56,6 +56,10 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 5. Deletion rules (backups gone after 7 days, deletion markers after 31). Paste as one line:
    `.\b2.exe bucket update --lifecycle-rule '{"daysFromUploadingToHiding":5,"daysFromHidingToDeleting":1,"fileNamePrefix":"db-"}' --lifecycle-rule '{"daysFromUploadingToHiding":30,"daysFromHidingToDeleting":1,"fileNamePrefix":"tombstones/"}' db-backups`
    Do not use one rule with an empty prefix: it would delete the markers after 6 days.
+   Then, for `documents-overflow`, so that deleted reports really leave (before the first family report is uploaded):
+   `.\b2.exe bucket update --lifecycle-rule '{"daysFromUploadingToHiding":null,"daysFromHidingToDeleting":1,"fileNamePrefix":""}' documents-overflow`
+   **`daysFromUploadingToHiding` must stay `null` here: a number would delete live reports.** Menu steps and what is not verified:
+   OWNER_SETUP.md, "Backblaze: keep only the last version".
 6. Web uploads rule, one line with your address:
    `.\b2.exe bucket update --cors-rules '[{"corsRuleName":"web","allowedOrigins":["WEB_ORIGIN"],"allowedOperations":["s3_put","s3_get"],"allowedHeaders":["content-type"],"maxAgeSeconds":3600}]' documents-overflow`
    (`s3_put`, `s3_get` are not verified. If refused, send the team lead the error.)
@@ -105,7 +109,7 @@ the repository. Run the commands below in PowerShell 7, in the repository folder
 5. **Waits for your answer:** `gh secret set PRIVACY_CONTACT_NAME --repo $R` and the same for `PRIVACY_CONTACT_EMAIL` (no `--env`).
    Both are visible to anyone who opens the web app or the APK.
 6. Do **not** set yet: variables `R2_ACCOUNT_ID`, `R2_BUCKET`, `B2_DOCS_BUCKET`, `R2_PUBLIC_BASE_URL`; secrets `R2_USAGE_ACCESS_KEY_ID`,
-   `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the daily usage check stays off. Release gate G19 asks
+   `R2_USAGE_SECRET_ACCESS_KEY`. An R2 read key could download every document. So the storage-size part of the daily usage check stays off and R2 is not checked for public access (its Backblaze checks still run). Release gate G19 asks
    for its report: releasing without it needs your written waiver in docs/OWNER_DECISIONS.md. Until then, look at storage sizes on the two sites.
 7. Check: `gh variable list --repo $R`, `gh secret list --repo $R`, and the same with `--env ops` and `--env production` show the names.
 

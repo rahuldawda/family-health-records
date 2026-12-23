@@ -71,15 +71,40 @@ Secrets → Add new secret** (*unverified label*). Type the name exactly as show
 | `B2_REGION` | the middle part of your endpoint | Read it from `B2_S3_ENDPOINT`; a name that starts with `us-` is not in Europe | Slice 4 |
 | `R2_ROUTING_THRESHOLD_BYTES` | `9000000000` | You type it exactly: new documents go to R2 until about 9 GB is used, then to the B2 bucket. It must be at most 10000000000 (the R2 free tier). **Until it and the eight R2 and B2 values above are set, every upload and download answers 503 "try again later"** (the functions refuse to run on a guess). Optional, leave unset for now: `MAX_UPLOAD_BYTES` (largest file allowed; unset means no limit) | Slice 4 |
 
-**Deleted-account markers (slice 4, `process-deletions`).** When an account is deleted for good, the nightly job writes a tiny marker, `tombstones/<account id>.json` (the account id and the time, nothing else), to the **`db-backups`** bucket, so that a restored backup can be cleaned again. Three more Supabase secrets:
+**Deletion markers (`process-deletions` and `save-about-you`).** Before a person is removed for good, the app writes a tiny marker (an id and the time, nothing else) to the **`db-backups`** bucket, so that a restored backup can be cleaned again: `tombstones/<account id>.json` for a deleted account, `tombstones/profile-<profile id>.json` for a withdrawn managed profile, `tombstones/refused-<account id>.json` for a sign-up refused as under 18. Three more Supabase secrets:
 - `B2_TOMBSTONE_BUCKET`: `db-backups` (or with your prefix), the same bucket as the backups.
 - `B2_TOMBSTONE_KEY_ID` and `B2_TOMBSTONE_APPLICATION_KEY`: a Backblaze application key for the `db-backups` bucket with the **name prefix `tombstones/`** (so it can touch nothing but the markers) and the capability **`writeFiles` only**: no read, no list of files, no delete. Add `listBuckets` only if the first marker write is refused without it. It must not be the backup key, and it must not be able to write a "backup": the dumps are encrypted to the owner's public key, so anyone who could write into the bucket could plant a fake one that the quarterly restore would accept. The key lives in the Supabase secrets, a more exposed place than the GitHub `ops` environment that holds the backup key. The capability names and `--name-prefix` were checked on 23 Dec 2026 in github.com/Backblaze/B2_Command_Line_Tool (commit 3c134a4) and b2-sdk-python (ab0b187). If the console offers only "Read and Write", use the command in OWNER_RELEASE_SETUP.md group 2.
-- A lifecycle rule that deletes `tombstones/` objects 30 days after they are written, so a marker lives at least as long as the backups it protects. The nightly purge (`purge.yml`, 04:27 UTC) runs about two hours after the backup (`backup.yml`, 02:05 UTC): the marker is written after the dump of that night, never before it. B2 lifecycle rules can be limited to a prefix (`fileNamePrefix`, same two repositories, 23 Dec 2026): use the command in OWNER_RELEASE_SETUP.md group 2.
-Until these three are set, the job cannot write a marker and so deletes no account (it answers 500 `deletion_incomplete` and keeps the account for the next night).
+- A lifecycle rule that deletes `tombstones/` objects 30 days after they are written, so a marker lives at least as long as the backups it protects. The nightly purge (`purge.yml`, 04:27 UTC) runs about two hours after the backup (`backup.yml`, 02:05 UTC): the nightly job writes its markers after that night's dump; a refusal marker is written at once. B2 lifecycle rules can be limited to a prefix (`fileNamePrefix`, same two repositories, 23 Dec 2026): use the command in OWNER_RELEASE_SETUP.md group 2.
+Until these three are set, the job cannot write a marker and so deletes no account or profile, and cannot finish an under-18 refusal (it answers 500 `deletion_incomplete` and keeps the account for the next night).
 **The nightly purge deletes files with these same keys (slice 4, `purge-trash`).** Deleting a document that has been in the Trash for 30 days needs a key that can delete objects:
 - **B2:** the `B2_DOCS_KEY_ID` key made above is **Read and Write** on `documents-overflow`, which includes delete (ADR-004 decision 7).
 - **R2:** the token made above is **Object Read & Write** on the documents bucket, which Cloudflare lists as covering delete as well (**UNVERIFIED**: the R2 token-permission page could not be opened on 21 Dec 2026; if the first purge answers 500 `purge_incomplete` with failures, check this first).
 - A separate delete-only key for the purge job is not set up: the job would need its own secret names and a code change, and the same storage secrets already carry the delete right. The purge runs as an Edge Function, with the Supabase secrets only; no storage key goes into GitHub.
+
+### Backblaze: keep only the last version (`documents-overflow`)
+
+**Do this before the first family report is uploaded.** Backblaze keeps old versions of files. When the app deletes a report's
+file, Backblaze only hides it; without this setting the file stays there for good.
+
+1. Sign in at backblaze.com, open **Buckets** (under B2 Cloud Storage).
+2. On the bucket `documents-overflow` (your `B2_DOCS_BUCKET`), click **Lifecycle Settings**.
+3. Choose **Keep only the last version of the file**.
+4. Click **Update Bucket**.
+
+The same with the command-line tool (paste as one line):
+`.\b2.exe bucket update --lifecycle-rule '{"daysFromUploadingToHiding":null,"daysFromHidingToDeleting":1,"fileNamePrefix":""}' documents-overflow`
+
+**Warning: `daysFromUploadingToHiding` must stay empty (`null`) on this bucket.** A number there hides live reports that many
+days after upload and then deletes them for good. Do not copy the `db-backups` rules to this bucket. The empty `fileNamePrefix`
+(every file) is right here and wrong on `db-backups`. The command replaces any rules already on the bucket.
+
+A deleted file is then gone about 2 days later. The daily `usage` job checks this: it goes red with `warning:hidden_versions` when a
+hidden version is older than 3 days.
+
+Not verified on a live bucket: the menu labels (from search summaries of Backblaze's pages, which could not be opened, 23 Dec
+2026: https://www.backblaze.com/docs/cloud-storage-lifecycle-rules), the command (form checked in Backblaze's command-line tool
+source, not run), and that the list-only usage key (`listFiles`) may list file versions. Check once after setting it: upload a
+made-up file in the console, delete it by name, and look 2 days later with all versions shown; it must be gone.
 
 ### 1a. Bucket CORS rule (both document buckets; slice 4)
 

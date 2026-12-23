@@ -42,7 +42,7 @@ No question is asked (NAVIGATION rule 3, and both emergency-card specs). Both co
 | `ec-cancel` | on the screen the person returns to | opens the form again with everything typed, list boxes included, and the notice if it showed | web: the form's title; Android: accessibility focus on it |
 | `ec-discard` | on the form, which now shows the new card | puts the typed draft and the notice back | the notice title |
 
-- Times as tokens section 10 (the same as other Undo snackbars); on the web it pauses while it has hover or focus. It is announced politely; it does not take focus when it appears (focus goes where it goes today).
+- Times as tokens section 10 (the same as other Undo snackbars); on the web it pauses while it has hover or focus. It is announced politely; it does not take focus when it appears. After `ec-cancel` focus goes where it goes today; after `ec-discard` the page goes to the top and the form's title (`ec-title`) takes focus (design review of 960bd391).
 - Until it goes, the dropped draft is held in memory only. It is forgotten when the snackbar ends, and at once on sign-out, lock, a change of person, or when the person types in the form again or saves (so Undo never overwrites newer typing).
 - Nothing typed: no snackbar.
 - While "Saving..." shows, and after `ec-save-unsure`, no snackbar shows: the save may already be on the card, so "deleted" could be untrue. Both controls act as today.
