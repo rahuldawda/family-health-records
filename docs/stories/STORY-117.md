@@ -10,13 +10,13 @@
 ## Before this PR may merge
 Merging applies the migration to the real database, so all of these come first. The PR links the evidence for each.
 1. Findings H-A, H-B and M-A to M-D of the S5-A12 security review are fixed and on `main`, and security confirms it.
-2. STORY-108 is on `main`: the apps read and save values. The cases where a value belongs to another sample or another person (N1 to N7 of the S5-A12 security review) are fixed, and security confirms it (team lead, 23 Dec 2026). N6 is information only (a doctor's review of `possible-ranges.json` is open); security says whether it holds this up.
+2. STORY-108 is on `main`: the apps read and save values. The cases where a value belongs to another sample or another person (N1 to N5 and N7 of the S5-A12 security review) are fixed, and security confirms it. N6, a doctor's review of `possible-ranges.json`, is an open question for the owner and no condition (team lead, 23 Dec 2026).
 3. The v1 part of STORY-113 and STORY-114 are on `main` and work in both apps, because the owner's decision rests on people being able to correct a wrong value. STORY-081, 115 and 116 are v1.1 and no condition (OD-039).
 4. The floors in `thresholds.json` are those of the golden run (OD-027) and are not lowered here (OD-006).
 
 The check on real reports (point 3 of section 6) is no longer a condition: OD-036 replaces it.
 
-**Known effect, told to the owner (OD-039):** until v1.1 a sure value that was misread can be corrected but not removed. It follows that a number that is no test result, or a result of someone else, also stays in the chart unless the administrator removes it by hand (analyst's reading, not said to the owner in these words).
+**Known effect, told to the owner (OD-039):** until v1.1 a sure value that was misread can be corrected but not removed. It follows that a number that is no test result, or a result of someone else, also stays in the chart unless the administrator removes it on request (STORY-112 AC7). The team lead tells the owner about another person's result.
 
 ## Acceptance criteria
 1. **On. Given** a database with all migrations and nothing else changed, **when** a signed-in person saves a value that passes every check of the server's gate, **then** it is stored as `auto_accepted`, and `chart_values` returns it. *(pgTAP: `backend/supabase/tests/STORY-117_auto_accept_on.test.sql`)*

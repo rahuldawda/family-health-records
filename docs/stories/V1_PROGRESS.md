@@ -70,7 +70,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 084 M T -
 085 M M M
 086 - - M
-087 M N M
+087 N N M
 088 N N M
 089 - N N
 090 M M M
@@ -112,20 +112,21 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 **v1 as it is now, 76 stories:** with correcting and auto-accept (OD-036, OD-037), without deleting and the screen of changes (OD-039), with STORY-120.
 | Platform | Cells | Merged | In an open PR | Test missing | Not built or not met | Done | Reachable |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Web | 57 | 29 | 2 | 0 | 26 | **51%** | 54% |
+| Web | 57 | 28 | 2 | 0 | 27 | **49%** | 53% |
 | Android | 63 | 29 | 2 | 1 | 31 | **46%** | 49% |
 | Backend | 50 | 40 | 0 | 0 | 10 | **80%** | 80% |
 
-**What OD-039 changed** (owner, 23 Dec 2026: STORY-081, 115 and 116 to v1.1). No work was finished by it; the total got smaller.
+**What OD-039 changed** (owner, 23 Dec 2026: STORY-081, 115 and 116 to v1.1), with the two criteria added for it (team lead). No work was finished by it; the total got smaller.
 | Platform | Before: cells, merged, done, reachable | After |
 | --- | --- | --- |
-| Web | 60, 29, 48%, 50% | 57, 29, 51%, 54% |
+| Web | 60, 29, 48%, 50% | 57, 28, 49%, 53% |
 | Android | 66, 29, 44%, 45% | 63, 29, 46%, 49% |
 | Backend | 51, 40, 78%, 78% | 50, 40, 80%, 80% |
 
 STORY-096 on web and Android went from `N` to `P125`: what was not built was its check of the Trash flow, which goes with STORY-081.
+STORY-087 on the web went from `M` to `N`: the corrections in the download (AC10) are new. STORY-112 has a new criterion too (AC7, removal on request) and was `N` already.
 
-**The scope before OD-036 and OD-037, 72 stories,** to compare with the first reports. Without rows 113, 114, 117 and 120; 059 has a backend cell only, 084 Android is `M`, and 096 web and Android wait for PR #125.
+**The scope before OD-036 and OD-037, 72 stories,** to compare with the first reports. Without rows 113, 114, 117 and 120; 059 has a backend cell only, 084 Android and 087 web are `M`, and 096 web and Android wait for PR #125.
 | Platform | Cells | Merged | In an open PR | Test missing | Not built or not met | Done | Reachable |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Web | 53 | 29 | 2 | 0 | 22 | **55%** | 58% |
@@ -163,14 +164,14 @@ STORY-096 on web and Android went from `N` to `P125`: what was not built was its
 | 113 (v1 part), 114, 117 correct, record, auto-accept on | as in the table | Written on 23 Dec 2026 (OD-036 to OD-039). Not started |
 | 084 source deleted | Android | `T`: AC2 is in v1 now and its Android flow is not written; the component test exists |
 | 120 Home order | web, Android | Written on 23 Dec 2026, not started. After PR #114, before the first family build |
-| 087 export | Android | The export can never save its file. Fix in PR #155, by its description |
+| 087 export | web, Android | AC10 (new, 23 Dec): the corrections in the download, after STORY-113. Android also: the export can never save its file. Fix in PR #155, by its description |
 | 088 delete account | web, Android | AC13, AC14 (added 23 Dec): the buttons of the owner's screen do not end at "Transfer ownership" everywhere: Calm on the web goes to Home, Android to the family list. A fix for AC13 on Android is on `feat/story-110-agree-again-ui`. The Android flows are on the branch of 087 |
 | 101 consent and withdrawal | all | AC10 (new, 23 Dec): undoing a withdrawal does not check that the text agreed to is the current one. Comes with STORY-110 |
 | 089 release and update | Android, backend | Update check (AC3 to 8), APK for `main` (AC2), all planned tests |
 | 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in |
 | 098 backups | backend | AC8, 9: replaying deletions after a restore. PR #138 repaired the first run of backup and restore |
 | 102 to 107 layout C | web, Android | Not started |
-| 108 to 112 | as in the table | Written on 23 Dec 2026, not merged. 108, 109 and 110 are being built. 112: the checks of AC1 to 3 are on `main`; AC4 is not built and the planned test is missing |
+| 108 to 112 | as in the table | Written on 23 Dec 2026, not merged. 108, 109 and 110 are being built. 112: the checks of AC1 to 3 are on `main`; AC4 is not built and the planned test is missing; AC7 (removal on request, new) waits for STORY-113 |
 
 
 **Checked and left as `M`:** shared functions that no app calls, where the app does the same job with other tested code (for example

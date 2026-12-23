@@ -10,7 +10,7 @@
 "Change history" is the new record. It is not the Activity list: Activity holds ids only (STORY-070 AC8) and is kept 12 months (OD-021), so it cannot hold a value or a reason. Activity goes on as it is.
 
 ## What is v1 and what is v1.1 (OD-039, owner, 23 Dec 2026)
-In v1 a value can be corrected; a report or a reading cannot be deleted in the app, and there is no screen that shows the changes.
+In v1 a value can be corrected; a report or a reading cannot be deleted in the app, and there is no screen that shows the changes. They can be looked up in "Download my data" (STORY-087 AC10).
 
 | Release | Part |
 | --- | --- |
@@ -18,7 +18,7 @@ In v1 a value can be corrected; a report or a reading cannot be deleted in the a
 | v1.1 | R2, R3 and R6. AC3 for R3 and the exception for a restore. AC6 when A moved the report to Trash. AC8, the row "Move to Trash" |
 
 - The v1 table must have room for the kinds of change of v1.1, so that no stored entry has to be changed later.
-- AC9 to AC14 are v1 although nobody can look the entries up in the app yet: they decide who could read them, and that they end with the person.
+- AC9 to AC14 are v1 although no screen shows the entries yet: they decide who can read them, also for the download (STORY-087 AC10), and that they end with the person.
 
 ## The reason rule
 "Reading" here is "value" on the screens. Every row is one line that the tests read as a table. The answer to CD-Q2 changes only the "Reason" cell of R6.
@@ -69,7 +69,7 @@ pgTAP: `backend/supabase/tests/STORY-113_change_history.test.sql` (AC1 to 7, 10,
 - **Existing tests.** Protected pgTAP tests correct a `confirmed` or `auto_accepted` value, or move a report to Trash, with a plain UPDATE and no reason (STORY-059, 060, 061, 070, 083 and others). R1 makes the first kind fail by design in v1; R3 the second kind in v1.1, so the tests for moving to Trash stay as they are until then. The qa-lead decides how the tests give a reason; the criteria they check do not change.
 - **Until v1.1** the database still accepts two changes without a reason and without an entry that no app offers: moving a report to Trash, and setting an `auto_accepted` value to `rejected`, both sent directly to the API by someone who may edit.
 - **PR #125** (S5-A11) sends R4 and R5 as a plain update. No reason is needed there (OD-038), so it goes on working unchanged; the database adds the history entry.
-- **Compliance** has the inventory row and the privacy wording in `docs/compliance-corrections`; the texts must be published before the first release and must fit v1: corrections are recorded, nothing can be deleted one by one, and no screen shows the record (OD-039).
+- **Compliance** has the inventory row and the privacy wording in `docs/compliance-corrections`; the texts must be published before the first release and must fit v1: corrections are recorded, nothing can be deleted one by one in the app, and the record is seen in the download, not on a screen (OD-039).
 - The longest reason is 200 characters (team lead, 23 Dec 2026), in ADR-012 and in the contract. A fixed choice is stored as its code, with no text needed.
 - **Fixed words** (ADR-012 section 5): AC2 `reason_required` or `invalid_reason`; AC6 `changed_meanwhile`; AC8 `not_allowed`.
 
