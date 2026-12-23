@@ -191,7 +191,7 @@ Gradle and AVD caches.
 | `functions` | `supabase start`, random masked `JOB_SECRET` and `WATCHDOG_SECRET` in a temp env file outside the repo, `supabase functions serve --env-file` in the background, wait until it answers, export `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_URL` from `supabase status -o env`, then `pnpm --filter @fhr/backend test:int` and `pnpm --filter @fhr/ops test:int` | 1.8 to 2.9 min |
 | `golden` | `pnpm test:golden` (`@fhr/core`, `vitest.golden.config.ts`). Slice 1 has no golden tests: the config sets `passWithNoTests` so the job passes; remove that flag when the first golden test lands | about 0.4 min |
 | `web-e2e` | (slice 2: local Supabase, stand-in, shim and functions first, see "Slice 2" below) build `@fhr/web` with the E2E flag, install Playwright Chromium, Firefox and WebKit with `--with-deps`, `playwright test --shard=i/5` (Playwright config in `apps/web`, tests in `e2e/web`, axe included). Five shard jobs `web-e2e (shard i/5)` plus the required `web-e2e` job that needs them (see "web-e2e shards"). Report uploaded only on failure, one per shard | about 13 min per shard (estimate, see below) |
-| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), throwaway-key signing if the APK is unsigned, Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
+| `android` | (slice 2: local backend, stand-in and shim, E2E build flags, slice 2 flows in the English boot; the backend stays up for the pseudo boot; see "Slice 2" below) JDK 17, Android platform and build tools, KVM udev rule, `prebuild:android`, `build:apk` (Gradle release), `zipalign -c -P 16 -v 4` (16 KB), `check:apk` (aapt2: target SDK 36 and permission allowlist), signature check (the APK is already signed with the Expo template's public debug key; a throwaway key is only the fallback for an unsigned build), Maestro 2.14.0, emulator API 36 (AVD snapshot cache), flows STORY-095-api36-smoke, STORY-091, 067, 085 and 078 on the first emulator boot (then design screenshots), then STORY-093-pseudo-locale (quarantined, issue #3) on a second emulator boot (snapshot load, `-no-snapshot-save`) where the script sets `persist.sys.locale` to en-XA as root and does a full `adb reboot`, then waits for `sys.boot_completed` (no zygote restart; `-prop` is rejected by the emulator, run 50527547723) (a per-app locale does not survive the flow's clearState). Maestro output and the screenshots of the synthetic screen are uploaded on every run and kept 7 days | Cold Gradle cache 15.7 to 27.4 min (Gradle 11.6 to 16.4 min). Warm 15.3 min (PR #12, run 50589123910) and 17.5 min (PR #11), both measured with the caches hit; the earlier 22.4 min (PR #9, run 50524982072) is stale. The two always-on STORY-100 flows add about 2.5 min, so a PR should stay under 20 min: check it on the first green slice 3 run and record the number here. The long pole; see "Budget risk" |
 | `security` | `check-repo-hygiene.mjs` (protected tests present, no private or key files, synthetic fixtures, migration file names, and README.md names every package and isn't the starter-kit text), `secret-scan.mjs`, `pnpm audit --audit-level high --prod`, `check-licenses.mjs`, CodeQL `javascript-typescript` | 1 to 1.3 min |
 
 ### Why these choices in `security`
@@ -251,7 +251,7 @@ that as unverified); the first run answers it.
 | Cache | How | Key |
 | --- | --- | --- |
 | pnpm store | `actions/setup-node` with `cache: pnpm` | lockfile hash |
-| Turborepo | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
+| Turborepo (typecheck and build only; tests are never replayed from the cache, `turbo.json`: a package's hash does not see changes in the packages it tests with) | `actions/cache` on `.turbo` | `turbo-<os>-<job>-<sha>`, restore by job prefix |
 | Gradle | `gradle/actions/setup-gradle` | managed by the action; read-write on `main`, read-only on PRs |
 | AVD snapshot | `actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, built by a first emulator run on a miss | `avd-<os>-api<level>-google_apis-x86_64-v1` (bump `v1` to force a rebuild) |
 | Playwright browsers | `actions/cache` on `~/.cache/ms-playwright` | Playwright version from `pnpm-lock.yaml` plus the browser list (see "Playwright browser cache") |
@@ -449,7 +449,7 @@ the seeded owner is the stand-in's `owner` (email `owner@example.test`, confirme
 are swapped and no trigger is bypassed. It assumes the slice 2 amendment (`docs/testing/s3-protected-amendments/amend.mjs`: every joined member confirms their
 age), which lands with PR 3, so the slice 3 flows are green only once it is in.
 
-**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waits 4 min and then 5 min 5 s, so it needs about 10.5 min.
+**Job limit and the lock flow.** The 5-minute lock flow (`STORY-078-lock-after-5-min`) waited 4 min and then 5 min 5 s, so it needed about 10.5 min. Since 23 Dec 2026 it waits 8 s, because the E2E build locks after 5 s; the 5-minute rule is proved by the core lock-timer unit test. The times below are from before that change.
 Run 50599074402 (PR #13, `full-android`) killed it at its old 420 s limit (exit 124) and the slice 3 flows after it never ran. It now runs **last**,
 with `FLOW_TIMEOUT=720`, after its own seed and PIN, so it cannot starve the slice 3 flows. Labelled-PR worst case, estimated from that run (job start to
 emulator ready 9.6 min, the slice 2 flows 4.5 min, slice 3 always-on flows 2.5 min, six nightly slice 3 flows about 18 min, lock flow 10.5 min, the pseudo boot and
@@ -575,8 +575,8 @@ The `expo*` wildcard in `dependency-name` is from memory of Dependabot's option 
 confirm on the first Monday run that no `expo-*` major PR appears.
 
 ## Not here yet
-**Release task (security, slice 3 review I15): third-party licence notices.** Neither app ships them yet. Before the first release, generate a notices
-file from `pnpm licenses list --prod` and link it from Settings > Privacy. Not built; `check-licenses.mjs` only checks the allowed licences in CI.
+**Third-party licence notices (security, slice 3 review I15): built** in #104. `ops/gen-licences.ts` writes `licences.generated.ts` for each app, and
+Settings, "About and disclaimer" shows it. `check-licenses.mjs` checks only the allowed licences.
 `release.yml` and `deploy-web.yml` now exist ("Release and web deploy" below). A CI-only-key APK from `main` (`main.yml`, STORY-089 AC2) is not built. The hosted-pooler run of
 `backup.yml` waits for the owner's secrets ("End-to-end proof" below).
 
@@ -777,17 +777,32 @@ Owner steps: docs/PROD_SETUP.md steps 6, 8 and 10. Both workflows have `permissi
 - **Start:** `workflow_dispatch` only (input `version`, `MAJOR.MINOR.PATCH`), from `main`. There is **no tag trigger**: the draft release is created with `--target <sha>` and GitHub creates the tag `v<version>` when the owner publishes. Guards on `build`: `github.ref == refs/heads/main`, `github.actor == github.repository_owner`, the variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `WEB_ORIGIN` exist.
 - **Owner setting (cannot be set by an agent):** environment `production`, Deployment branches and tags = Selected branches, `main` only, no tag pattern. The signing job's protection rests on it, because the workflow file of any other ref could otherwise reach the secrets after one approval.
 - **Three jobs.**
-  1. `build` (contents: read, **no environment, no secret**): no pnpm, turbo or Gradle cache is restored (the setup action is not used; `setup-gradle` has `cache-disabled`; Gradle runs `--no-build-cache`); fails if a dotenv file exists in `apps/web` or `apps/mobile` (Vite and Expo load them, and a test flag in one turns the production checks off) or if any `EXPO_PUBLIC_E2E*` or `VITE_E2E*` variable is set; PDFium lock and archive checks; `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN`; `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`; `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64`. The APK is still signed with the template's public debug key. Checks, none optional: package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**); `check-release-artefacts.mjs --apk` and `check-no-standin-in-artefacts.ts` on the unpacked APK; `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`. Uploads `unsigned-<version>` (APK and `sbom.cdx.json`, 3 days) and outputs the APK's SHA-256.
+  1. `build` (contents: read, **no environment, no signing secret**): no pnpm, turbo or Gradle cache is restored (the setup action is not used; `setup-gradle` has `cache-disabled`; Gradle runs `--no-build-cache`); fails if a dotenv file exists in `apps/web` or `apps/mobile` (Vite and Expo load them, and a test flag in one turns the production checks off) or if any `EXPO_PUBLIC_E2E*` or `VITE_E2E*` variable is set; PDFium lock and archive checks; `expo prebuild` with `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_ORIGIN`; `sed` of `versionCode` (`MAJOR*10000 + MINOR*100 + PATCH`, ADR-009) and `versionName` in the generated `build.gradle`; `assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64`. The APK is still signed with the template's public debug key. Checks, none optional: package id is not the placeholder `dev.fhr.app` (OD-022); `aapt2 dump badging` shows the expected versionCode and versionName; `check:apk` in its default strict mode (target SDK 36, permission allowlist, **no cleartext**); `check-release-artefacts.mjs --apk` and `check-no-standin-in-artefacts.ts` on the unpacked APK; `check-apk-pdfium.mjs` against the full lock; `zipalign -c -P 16`; `check-elf-alignment.sh`. Uploads `unsigned-<version>` (APK and `sbom.cdx.json`, 3 days) and outputs the APK's SHA-256.
   2. `sign` (environment `production`, contents: read): **no checkout, no pnpm, no Gradle, no install step**. Downloads the artifact, compares the SHA-256, uses the newest Android build-tools already on the runner image (fails below 35, which `zipalign -P 16` needs), writes the keystore with umask 077, runs `apksigner sign` (passwords through `env:`, no `set -x`), removes the key file (and again in an `always()` step), then checks one signer, not the debug certificate, the versionCode, and `zipalign -c -P 16`. Uploads `release-<version>` (APK, `SHA256SUMS`, SBOM; 30 days). The four secrets are `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
   3. `draft-release` (contents: write, no environment, no signing secret): `gh release create v<version> --draft --target <sha>`. Never publishes.
 - The SBOM comes from `pnpm sbom --sbom-format cyclonedx --lockfile-only --prod` (pnpm 12.30.1 `--help` read 22 Dec 2026). An artifact of a public repository can be downloaded by anyone signed in to GitHub who finds it: the APK holds only public values and is signed, but do not treat the artifact as private.
-- **Not yet verified on a runner:** the signing step (apksigner replacing the template's debug signature), the build-tools found on the image, the version `sed`, and `gh release create`. Each is read back or fails loudly. Not done: third-party licence notices ("Not here yet" above).
+- **Not yet verified on a runner:** the signing step (apksigner replacing the template's debug signature), the build-tools found on the image, the version `sed`, and `gh release create`. Each is read back or fails loudly.
 - The STORY-085 guard test (in `ops/test`) forces every workflow with "deploy" or "release" in its name to contain `check-no-standin-in-artefacts` and to avoid the test-switch names, which is why these files test for `^(EXPO_PUBLIC|VITE)_E2E` by pattern.
+
+### Values a production build needs (23 Dec 2026)
+
+`scripts/ci/check-build-values.mjs` is the list; a missing or blank value fails the build and names it (never the value). `release.yml` no longer skips silently when a variable is unset.
+
+| Set in GitHub (repository level) | Android (`release.yml`) | Web (`deploy-web.yml`) |
+| --- | --- | --- |
+| variable `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | `EXPO_PUBLIC_SUPABASE_URL`, `..._PUBLISHABLE_KEY` | `VITE_SUPABASE_URL`, `..._PUBLISHABLE_KEY` |
+| variable `GOOGLE_WEB_CLIENT_ID` | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | `VITE_GOOGLE_WEB_CLIENT_ID` |
+| variable `WEB_ORIGIN` | `EXPO_PUBLIC_WEB_ORIGIN` | not read |
+| variable `VITE_STORAGE_ORIGINS` | not read | `VITE_STORAGE_ORIGINS` |
+| secret `PRIVACY_CONTACT_NAME`, `PRIVACY_CONTACT_EMAIL` | `EXPO_PUBLIC_PRIVACY_CONTACT_*` | `VITE_PRIVACY_CONTACT_*` |
+
+The contact values are secrets only to keep a name and email address out of the public log (OD-029); they are visible in the built app. The app does not show them yet (docs/STATUS.md). `release.yml` also runs the release-only text gates (`FHR_RELEASE_GATES=1`, RELEASE_GATES.md), so a release fails while a consent or policy text holds a placeholder or promises an unbuilt feature. The Playwright release-only check in `e2e/web/STORY-091-privacy-policy.spec.ts` is not run by any workflow.
 
 ### `deploy-web.yml` (changed 22 Dec 2026 after the security review of PR #118)
 - **Start:** a manual run from `main` only (`target` preview or production), by the owner. **No push trigger.** Needs the repository variables `PAGES_PROJECT_NAME` and `CLOUDFLARE_ACCOUNT_ID`; otherwise the workflow is skipped.
 - **Token:** `CLOUDFLARE_API_TOKEN` exists in environment **`production` only**; every deploy, preview or production, runs in `production` and waits for the owner. There is no token in `preview`: a Cloudflare Pages token cannot be limited to preview deployments (no such scope was found; developers.cloudflare.com was unreachable, so this is not verified against its page), so a token in an unapproved environment could deploy production. The token is read in the gate step (to see whether it exists) and the upload step only; not at job level, not during the install.
-- **`build` job** (contents: read, no environment, no secret, no cache restored): checks `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`, `VITE_STORAGE_ORIGINS` (repository variables, mapped to the `VITE_` names), fails on any dotenv file in `apps/web` or `apps/mobile` or any `VITE_E2E*` variable, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
+- **`build` job** (contents: read, no environment, no deploy token, no cache restored): checks the values below (`scripts/ci/check-build-values.mjs web`), fails on any dotenv file in `apps/web` or `apps/mobile` or any `VITE_E2E*` variable, runs `pnpm --filter @fhr/web build`, then `check-release-artefacts.mjs --web`, the standin scan and a check that `dist/_headers` holds the CSP; uploads `web-dist` (7 days). Run locally on 22 Dec 2026 with dummy values: build ok, scan "clean", `_headers` has the CSP with the Supabase and both storage origins; without `VITE_STORAGE_ORIGINS` the build fails with the documented message.
+- **Release-only text gates:** a `production` deploy runs `ops/test/STORY-091.release-texts.test.ts` and `STORY-091.release-signoffs.test.ts` with `FHR_RELEASE_GATES=1` before it builds, as `release.yml` does (RELEASE_GATES.md G25), so it fails while the privacy texts are unfinished. A preview deploy skips them.
 - **`deploy` job:** sparse checkout of `deploy/wrangler` only, then `npm ci --ignore-scripts` from the committed `deploy/wrangler/package-lock.json` (wrangler 4.176.2, written from the npm registry on 22 Dec 2026: published 2026-12-21, "MIT OR Apache-2.0", node >=22.19.0; lockfile integrity `sha512-3u1e4YVq...evaH0A==`), checks the installed version equals the pin, and runs `wrangler pages deploy dist --project-name --branch --commit-hash --commit-dirty=false` with telemetry off (`WRANGLER_SEND_METRICS=false`, a name present in the package's source). The command and the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` names were read from that version's `--help` and source. `cloudflare/wrangler-action` was not used: its releases could not be read here.
 - `deploy/wrangler` is not a pnpm workspace package and Dependabot does not watch it (add an npm entry for `/deploy/wrangler` to `.github/dependabot.yml` if the owner wants updates; not done here). To bump: edit `package.json`, run `npm install --package-lock-only --ignore-scripts` there, and read the new version's npm metadata.
 - **Not yet verified on a runner:** the whole deploy job. Whether Pages treats `--branch main` as production depends on the project's production-branch setting (PROD_SETUP step 6).
@@ -817,6 +832,59 @@ Why: overnight each feature PR took 4 to 13 rounds of 40 to 60 minutes, and most
 - **Output:** file names and the reason only, never content.
 - **Tested** on `feat/s5-b9-reports` against the current `origin/main` (23 Dec 2026): at `92a1ffb` it fails, naming commit `92a1ffb` and 44 files (its message says 45; the tool counts files whose parent held main's newest version); at `b756d23` (just before the restore) it fails the same way; at `2b8d34a` (the restore, which is `8ccd702^`) and at `8ccd702` it passes. Self-test on throwaway repositories: `scripts/ci/check-stale-revert.test.mjs` (a branch behind main passes; a file deleted only by a merge fails and is named; an intended deletion passes; five files taken back by one commit fail, and `allow-revert` lets it pass).
 - **Limits:** a revert of fewer than 5 files by a single commit that also touches them is not caught by rule 2; a stale commit on a branch that main later changes again (so the newest main commit is not yet in the branch) is not reported until the branch merges main, and is then reported if it is still wrong.
+
+## Android in parallel parts (devops-release, 23 Dec 2026)
+
+The flows no longer fitted one job (PR #94 to #121: A8 starts 26 min into the flows step, A8 and A9 add about 35 min). The `android` check is now three jobs:
+
+| Job | Check name | What it does |
+|---|---|---|
+| `android-build` | `android (build)` | The one E2E APK and every gate on it (PDFium lock and attestations, dependency audit, 16 KB, permissions). The APK is signed with the Expo template's public debug key. Uploads the artifact `android-e2e-apk` (APK, web engine decisions, the backend key and address built into it; 1 day) |
+| `android-part` (matrix) | `android (<part>)` | One emulator each, its own local backend, the flows of one part. Stops at once if its backend key or Docker gateway differs from the ones built into the APK |
+| `android` | `android` (required, name unchanged) | Passes only if the build and every part succeeded, or `changes` says Android is not affected. Runs with `always()`, so a cancelled run fails it instead of leaving it skipped |
+
+Not affected: the build and the parts are skipped (no runner is taken) and `android` passes.
+
+### Parts, and how to add a flow
+`scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. Six flows were run by no job before the split and still are not; they are listed as `NOT_RUN` in that test: STORY-068-leave-group, STORY-072-calm-mode-setup, STORY-073-calm-shell, STORY-090-disclaimer-offline, STORY-090-disclaimer-onboarding, STORY-101-withdraw-consent.
+
+| Part | Groups | Job, minutes (PR), estimated |
+|---|---|---|
+| `core` | sign_in, about_you, error_boundary, whose_reports, (nightly_lock5), (design) | 17 |
+| `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows) | about 22, not measured |
+| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
+| `suggestions` | a8_suggestions | 29 |
+| `duplicates` | a9_duplicates, (nightly_slice3) | 22 |
+| `device` | a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25, the least certain: the instrumented build ran after the release build until now |
+
+A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 and the values-to-check flows in `core` (about 26 min then), the health summary and the reports flows in `records` (about 28 min then).
+
+Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
+
+### Time and runner minutes (estimates until a run measures them)
+- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + the longest part (about 29) = about 41 min. In one job the flows step alone passed its 40 min limit with no failing test (job 158379287114).
+- **Runner minutes per pull request:** each part repeats about 6.5 min of setup and 2 min of boot; six parts and the build are about 195 runner minutes, estimated.
+- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 6 parts after, so two busy pull requests fill the limit and further runs queue.
+- If `suggestions` is over 30 min when measured, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
+
+### Failure output
+Each part keeps what the one job had: the redacted diagnostics of a failed flow, the functions log report, the `fhr-flake` and device annotations (the flake ledger reads every job), a timings table, and its own artifact `maestro-output-and-screens-<part>`.
+
+### Driver mode of the fast loop
+`android-flows.yml` takes `groups` (for example `a8_suggestions a9_duplicates`): the groups run as in CI, with their fixtures, seeds, drivers, database checks and exit status (up to 75 min). `flows` is the old mode; give one of the two. The `boot_*` groups are boots of their own and are not run there.
+
+## Compliance sign-off gates for consent texts (devops-release, 23 Dec 2026; security review of PR #119)
+
+A sign-off is a line `signed-off <version> compliance-reviewer <yyyy-mm-dd>` in `docs/compliance/consent-signoffs.txt`. The name in it is only text: the pull request that adds the line is the control.
+
+| Where | Rule |
+|---|---|
+| `release.yml`, and `deploy-web.yml` for `production` | Every version in `CONSENT_VERSIONS` (all five kinds) has a line (`ops/test/STORY-091.release-signoffs.test.ts`, run with the placeholder gate) |
+| `deploy-web.yml`, preview | Not blocked; the job summary lists what is not signed off |
+| `ci.yml`, `lint-types` | `scripts/ci/consent-signoffs.mjs check`: a migration that writes `consent_text_versions` needs a line for every version, as literal rows. One insert is listed as known (the disclaimer, `20261222045000`, from before the rule); compliance decides on it |
+| `publish-consent-texts.ts --apply` | Committed sign-off, and `HEAD` is in `origin/main` |
+
+SQL typed by hand in the Supabase dashboard is outside all of these.
 
 ## Migration versions (devops-release, 20 Dec 2026)
 
@@ -921,7 +989,16 @@ STORY-085 failed there with `WorkerAlreadyRetired` on `get-about-you` during a b
 
 **No other key.** The CLI 3.7.0 config schema (read from the binary) has under `[edge_runtime]` only `enabled`, `image`, `policy` (`per_worker` or `oneshot`), `deno_version`, `inspector_port` and `secrets`, and `functions serve` has no worker flag (its flags are no-verify-jwt, env-file, import-map and the inspect ones). A longer worker lifetime or a concurrency limit cannot be set.
 
-**What is left.** `WorkerAlreadyRetired` stays a rare race. A counted retry would have to sit between the client and the runtime (the tests are protected and the browser has no hook), for example a small proxy in front of `functions/v1`; that is more than this PR and is the team lead's decision. Until then the report script labels it, the flake ledger counts it (`edge-runtime-stall`), and a failure with `WorkerAlreadyRetired` in its log is a re-run, not a code change.
+**What is left: `WorkerAlreadyRetired`.** It stays a rare race: the CLI's main service retries it only for a request without a body, so a POST is answered by the runtime itself. On 23 Dec 2026 it failed a test's set-up (job 158323583078, `redeem-invite answered 500`). A probe on edge-runtime v1.82.0 with the CLI's served main service (12 POST loops, a 4 s wall clock) saw:
+
+| Answer | Body | Did the handler run? |
+|---|---|---|
+| 500 (`WorkerAlreadyRetired`) | `{"code":"Internal Server Error","message":"Request failed due to an internal server error"}` | No (0 of 35 traced) |
+| 503 (connection aborted) | empty | Yes (9 of 9) |
+
+The test **set-up** helpers therefore send through `sendSetup` (`e2e/support/setup-retry.ts`): one repeat, only for that exact 500 body, each one an `fhr-flake` annotation (`label=worker-retired-setup`, counted by the flake ledger). Our own 500 (`{"error":"server_error"}`), a 503 and every other answer fail at once. Assertions, the app's own requests and Playwright retry nothing. The four helpers are protected files, so they change through `docs/testing/s5-protected-amendments/amend-setup-worker-retired.mjs` (applied, approved by the qa-lead). The runtime writes the same body for any error it has no code for, so another such error after a handler had run cannot be told apart. A repeated `redeem-invite` would then fail loudly (an invite already used); a repeated `prepare-invite`, `create-upload` or `complete-upload` would pass. That is accepted for set-up only: each repeat is annotated, and the tests of those functions send their own requests, which are not wrapped.
+
+A failure with `WorkerAlreadyRetired` in its log **outside set-up** is still a re-run, not a code change; the report script labels it and the flake ledger counts it (`edge-runtime-stall`).
 
 ### Sandbox mode of the CI-only shim (approved by the security-engineer, 20 Dec 2026: docs/security/reviews/infra-sandbox-mode.md)
 
@@ -1183,3 +1260,7 @@ Every story branch appended to one file, so any two branches conflicted on it. T
 plist 5 is ESM-only and `simple-plist` 1.3.1 `require`s it (it calls `plist.parse` and `plist.build`, and `xcode` calls `simple-plist.readFileSync`); Node 22.12 and later load ESM with `require`, and the repository runs Node 26. Checked on 21 Dec 2026 with the real packages: a `simple-plist` XML and binary round trip returns the same object, `xcode` loads, `pnpm --filter @fhr/mobile run check:ios-prebuild` (which runs the iOS prebuild that uses them, in `lint-types`) and the Android prebuild finish. These packages run only in `expo prebuild`, never in the app.
 
 **Follow-up, not fixed:** `react-native-svg` (PR #106) brings `css-what` 6.2.2, with three moderate advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, patched in 8.1.0). They do not fail the audit (high and above only). No override: `css-what` 8 is ESM-only and `css-select` 5 loads it with `require`, with no tested path for React Native's bundler. The affected code is the SVG-with-CSS parser (`SvgCss`, `SvgCssUri`, `SvgXml` style handling); the app's own charts do not feed it external SVG or CSS. Revisit when `react-native-svg` moves to a `css-select` that takes css-what 8.
+
+**Limits (23 Dec 2026).** A8 needs about 23 min and A9 about 12 min (estimates; no complete run yet), and A8 starts 26 min into the flows step. The flows step therefore has 100 min on a PR (130 nightly), the job 125 (155), and the A8 driver 2400 s. This is a stopgap: the flows should be split over parallel jobs.
+
+Added 23 Dec 2026. `s5a8_checks` (`scripts/ci/s5a8-checks.sh`, sourced by `run-maestro.sh`, run right after `s5a7_checks`) runs the protected driver `e2e/mobile/STORY-011-suggestions.sh` (STORY-008 document type and the STORY-011 flows: cancel, confirm, date error, name banner and change, empty, offline, font scale 1.3 and 2.0, Calm, photo) through the same `adb` and `maestro` shims as the A7 step, under `a7_run` with a limit of `A8_SCRIPT_TIMEOUT` (default 1500 s). It adds about 10 flows of 30 to 60 s to the step that has a 40-minute limit: watch the step time.

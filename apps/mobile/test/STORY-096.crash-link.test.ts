@@ -30,7 +30,8 @@ describe('STORY-096 AC4 the crash link', () => {
     expect(crash).toBeGreaterThan(-1);
     expect(crash).toBeLessThan(t.indexOf('signedInRef.current) { setProblem'));
     expect(crash).toBeLessThan(t.indexOf('parseInviteLink(url'));
-    expect(t).toContain("Linking.addEventListener('url', (e) => handleUrl(e.url, 'event'))");
+    expect(t).toContain('subscribeLinks(');          // every link of the run comes from early-links.ts (STORY-067)
+    expect(t).toContain("else handleUrl(url, 'event');");
   });
   it('STORY-096 AC4 the E2E build declares the link\'s host, or Android does not deliver it', () => {
     const hosts = e2eIntentFilters().flatMap((f) => f.data.map((d) => `${d.$['android:scheme']}://${d.$['android:host']}`));

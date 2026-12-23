@@ -1,0 +1,158 @@
+// S5-B7 (STORY-026 AC8, STORY-084 AC3, STORY-094 AC2): the words of a chart, as plain strings. Pure: no I/O, no globals, nothing logged. The marker name, the value text and
+// the status word come from the caller (the dictionary, `displayValue`, the catalogue); this file only puts them in order. Both apps and the table view read these same strings,
+// so a screen reader gets, point by point, what the chart shows (contract S5-B7 "Point sentence").
+import chartConfig from './chart-config.json' with { type: 'json' };
+import type { Status } from './status.ts';
+
+/** The fixed words the sentences use. English; the app may pass its catalogue's words instead. */
+export interface PointWords {
+  high: string; low: string; inRange: string; noRange: string;
+  unverified: string; sourceDeleted: string;
+  reportRange: string; under: string; over: string; to: string;
+  result: string; results: string; latest: string;
+  converted: string; printed: string;
+  /** "under 2.6 mmol/L as printed" and "about 100 mg/dL" (clinical rule for a converted range, S5-B7 M3). */
+  asPrinted: string; about: string;
+}
+export const ENGLISH_WORDS: PointWords = {
+  high: 'High', low: 'Low', inRange: 'In range', noRange: 'No range on report',
+  unverified: 'unverified', sourceDeleted: 'source deleted',
+  reportRange: 'report range', under: 'under', over: 'over', to: 'to',
+  result: 'result', results: 'results', latest: 'latest',
+  converted: 'converted from the printed', printed: 'the printed',
+  asPrinted: 'as printed', about: 'about',
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+/** '2026-06-14' as "14 Jun 2026". Anything that is not a date is returned unchanged. */
+export function dayMonthYear(date: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!m) return date;
+  const month = MONTHS[Number(m[2]) - 1];
+  return month ? `${Number(m[3])} ${month} ${m[1]}` : date;
+}
+
+const UNIT_WORDS: Record<string, string> = {
+  'mg/dl': 'milligrams per decilitre', 'g/dl': 'grams per decilitre', 'ng/dl': 'nanograms per decilitre', 'ug/dl': 'micrograms per decilitre',
+  'mmol/l': 'millimoles per litre', 'ng/ml': 'nanograms per millilitre', 'pg/ml': 'picograms per millilitre', 'uiu/ml': 'micro international units per millilitre',
+  'u/l': 'units per litre', 'fl': 'femtolitres', 'pg': 'picograms', '%': 'percent', '/ul': 'per microlitre', 'million/ul': 'million per microlitre',
+  'mm/hr': 'millimetres per hour', '/hpf': 'per high power field',
+};
+/** The unit as words for a screen reader ("mg/dL" as "milligrams per decilitre"); a unit that is not listed is read as written. */
+export function unitWords(unit: string): string {
+  return UNIT_WORDS[unit.trim().toLowerCase()] ?? unit;
+}
+
+const num = (n: number): string => String(n);
+/** "under 100", "over 60" or "150 to 199"; null when the report printed no range. */
+export function rangeText(band: { low: number | null; high: number | null } | null, w: Pick<PointWords, 'under' | 'over' | 'to'> = ENGLISH_WORDS): string | null {
+  if (!band) return null;
+  const { low, high } = band;
+  if (low !== null && high !== null) return `${num(low)} ${w.to} ${num(high)}`;
+  if (high !== null) return `${w.under} ${num(high)}`;
+  if (low !== null) return `${w.over} ${num(low)}`;
+  return null;
+}
+
+export const statusWord = (status: Status, w: Pick<PointWords, 'high' | 'low' | 'inRange' | 'noRange'> = ENGLISH_WORDS): string =>
+  status === 'high' ? w.high : status === 'low' ? w.low : status === 'in_range' ? w.inRange : w.noRange;
+
+export interface SentencePoint {
+  date: string; value: number; unit: string; status: Status;
+  band: { low: number | null; high: number | null } | null;
+  verified: boolean; sourceDeleted: boolean;
+}
+export interface SentenceOptions {
+  /** Accepted so the caller can name the test in one place; the point sentence itself starts with the date (contract). */
+  markerName?: string;
+  /** "milligrams per decilitre"; default: from the unit. */
+  unitWords?: string;
+  /** The value as it is shown ("142"); default: the number. */
+  valueText?: string;
+  words?: PointWords;
+  /** The point was converted: its range is the report's own, in the unit the report printed it in; `approx` is our converted figure ("100 mg/dL"), marked as such. */
+  converted?: { printed: { text: string; unit: string }; approx: string | null };
+}
+
+/**
+ * "14 Jun 2026, 142 milligrams per decilitre, High, report range under 100", then ", unverified" and ", source deleted" when true. A point with no printed range says
+ * "No range on report" and no range. A source-deleted point says so in words (STORY-084 AC3).
+ */
+export function pointSentence(p: SentencePoint, o: SentenceOptions = {}): string {
+  const w = o.words ?? ENGLISH_WORDS;
+  const parts = [dayMonthYear(p.date), `${o.valueText ?? num(p.value)} ${o.unitWords ?? unitWords(p.unit)}`, statusWord(p.status, w)];
+  const range = p.status === 'no_range' ? null : rangeText(p.band, w);
+  if (o.converted && p.status !== 'no_range') parts.push(convertedClause(o.converted, w));
+  else if (range) parts.push(`${w.reportRange} ${range}`);
+  if (!p.verified) parts.push(w.unverified);
+  if (p.sourceDeleted) parts.push(w.sourceDeleted);
+  return parts.join(', ');
+}
+
+/** "report range under 2.6 mmol/L as printed, about 100 mg/dL": the printed range first, in its own unit; the converted figure is ours and says so. Never a rounded bound that looks printed. */
+export function convertedClause(c: { printed: { text: string; unit: string }; approx: string | null }, w: PointWords = ENGLISH_WORDS): string {
+  const head = `${w.reportRange} ${c.printed.text} ${c.printed.unit} ${w.asPrinted}`;
+  return c.approx ? `${head}, ${w.about} ${c.approx}` : head;
+}
+
+/** The band label of a converted point: "LDL cholesterol: report range under 2.6 mmol/L as printed, about 100 mg/dL". */
+export const convertedBandLabel = (i: { markerName: string; printed: { text: string; unit: string }; approx: string | null; words?: PointWords }): string =>
+  `${i.markerName}: ${convertedClause(i, i.words)}`;
+
+/**
+ * Significant figures of a bound exactly as the report printed it: every digit without the leading zeros, trailing zeros included, whether after a decimal point or in a whole number
+ * ("1.0" has 2, "2.60" has 3, "0.85" has 2, "100" has 3, "150" has 3), with a minimum of 2 (one figure would turn 3867 into "about 4000"). A whole number's trailing zeros count on purpose:
+ * dropping them would shrink the converted figure to a precision the report did not print.
+ */
+export function printedFigures(printed: string): number {
+  const digits = printed.trim().replace(/^[+-]/, '').replace('.', '').replace(/^0+/, '');
+  return Math.max(2, digits.length);
+}
+
+/** A converted bound with the significant figures of the printed bound text ("2.6" gives 100; "2.60" gives 101; "1.0" gives 39 for 38.67), rounded half away from zero. Pass the text as printed, never a parsed number. */
+export function approxBound(converted: number, printedText: string): number {
+  const sf = printedFigures(printedText);
+  if (converted === 0 || !Number.isFinite(converted)) return converted;
+  const mag = Math.floor(Math.log10(Math.abs(converted)));
+  const f = 10 ** (sf - 1 - mag);
+  const x = Math.abs(converted) * f;
+  return Math.sign(converted) * Math.floor(x + 0.5 + 1e-9) / f;
+}
+
+/** "Ravi, LDL cholesterol: 6 results, latest 142 mg/dL, High". The name starts it only when two or more people can be chosen (`personName` null otherwise). */
+export function summaryLine(i: { personName: string | null; markerName: string; count: number; latest: string; unit: string; statusWord: string; words?: PointWords }): string {
+  const w = i.words ?? ENGLISH_WORDS;
+  const head = i.personName ? `${i.personName}, ${i.markerName}` : i.markerName;
+  return `${head}: ${i.count} ${i.count === 1 ? w.result : w.results}, ${w.latest} ${i.latest} ${i.unit}, ${i.statusWord}`;
+}
+
+/**
+ * The band label. "LDL cholesterol: report range under 100 mg/dL"; with `printed` (the report's unit differed): "Report range under 100 mg/dL, converted from the printed under 2.6 mmol/L";
+ * no band: "LDL cholesterol: No range on report". `printed.text` is the printed range in words ("under 2.6").
+ */
+export function bandLabel(i: { markerName: string; band: { low: number | null; high: number | null } | null; unit: string; printed?: { text: string; unit: string } | null; words?: PointWords }): string {
+  const w = i.words ?? ENGLISH_WORDS;
+  const r = rangeText(i.band, w);
+  if (!r) return `${i.markerName}: ${w.noRange}`;
+  if (i.printed) { const head = `${w.reportRange} ${r} ${i.unit}`; return `${head.charAt(0).toUpperCase()}${head.slice(1)}, ${w.converted} ${i.printed.text} ${i.printed.unit}`; }
+  return `${i.markerName}: ${w.reportRange} ${r} ${i.unit}`;
+}
+
+/** The accessible name of a marker on a chart with more than one series: the test name first (plan D5). */
+export function pointLabel(p: SentencePoint, o: SentenceOptions & { markerName: string }): string {
+  return `${o.markerName}, ${pointSentence(p, o)}`;
+}
+
+/** "For Ravi"; your own person: "For Asha (you)". */
+export const personLine = (i: { name: string; isYou: boolean }): string => (i.isYou ? `For ${i.name} (you)` : `For ${i.name}`);
+
+/** The three texts of a Trends list row: "6 results", "142 mg/dL", "Last: 14 Jun 2026". */
+export function rowTexts(i: { count: number; latest: string; unit: string; lastDate: string }): { count: string; latest: string; last: string } {
+  return { count: `${i.count} ${i.count === 1 ? 'result' : 'results'}`, latest: `${i.latest} ${i.unit}`, last: `Last: ${dayMonthYear(i.lastDate)}` };
+}
+
+/** The series limit message (STORY-027 AC-7); the number is the configured one, never typed here. */
+export const limitMessage = (max: number = chartConfig.maxSeries): string => `You can show up to ${max} tests on one chart`;
+
+/** A "date" of a point id, for ids that must be valid in a test id or an element id: letters, digits, dash and underscore only. */
+export const safeKey = (s: string): string => s.replace(/[^A-Za-z0-9_-]/g, '_');

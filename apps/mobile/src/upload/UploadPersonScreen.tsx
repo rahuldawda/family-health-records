@@ -5,10 +5,10 @@ import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { Body, Button, Title, useColors, useScale, type Scale } from '../kit.tsx';
 
-export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean }
+export interface UploadPerson { id: string; name: string; isYou?: boolean; waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; onlyId: string | null; chosen: string | null; look?: Scale; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
 
-function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
+export function PersonRow({ person, chosen, off, reason, onChoose }: { person: UploadPerson; chosen: boolean; off: boolean; reason: string | null; onChoose: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();

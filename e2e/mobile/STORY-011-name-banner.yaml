@@ -1,0 +1,119 @@
+# STORY-011 AC-7 on Android (S5-A8): the person chosen in the share flow is Ravi Fixture, the report (fx01) names Test Patient A. The banner asks "The name on this report looks like Test Patient A. Is it for Ravi Fixture?";
+# the person line still says Ravi; Save is off with "Please answer the question above." until a button is pressed; neither button is pre-chosen; "Yes, keep Ravi Fixture" shows "Keeping Ravi Fixture." and turns Save on;
+# the saved document is Ravi's (the driver reads profile_id). The app never switches the person by itself. UNRUN until an emulator job runs it.
+# Env: WHO, RAVI, FILE, LINE_RAVI, BANNER_RE, KEEP_BUTTON, NAME_ANSWER, KEPT.
+appId: dev.fhr.app
+name: STORY-011 the name on the report is a question (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${RAVI}
+- assertVisible:
+    id: upload-person-line
+    text: ${LINE_RAVI}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-banner
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-text
+- assertVisible:
+    id: upload-name-text
+    text: ${BANNER_RE}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-keep
+- assertVisible:
+    id: upload-name-keep
+    text: ${KEEP_BUTTON}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-change
+- assertVisible:
+    id: upload-name-change
+# neither button is pre-chosen and the question is open: no "kept" line, Save is off and says why
+- assertNotVisible:
+    id: upload-name-kept
+- assertVisible:
+    id: upload-save
+    enabled: false
+- scrollUntilVisible:
+    element:
+      id: upload-save-reason
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-save-reason
+    text: ${NAME_ANSWER}
+- tapOn:
+    id: upload-save
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: upload-review-title
+- scrollUntilVisible:
+    element:
+      id: upload-name-banner
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-name-banner
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-keep
+- tapOn:
+    id: upload-name-keep
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-kept
+- extendedWaitUntil:
+    visible:
+      id: upload-name-kept
+    timeout: 10000
+- assertVisible:
+    id: upload-name-kept
+    text: ${KEPT}
+- assertNotVisible:
+    id: upload-name-banner
+- assertNotVisible:
+    id: upload-save-reason
+- scrollUntilVisible:
+    element:
+      id: upload-person-line
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: upload-person-line
+    text: ${LINE_RAVI}
+- assertVisible:
+    id: upload-save
+    enabled: true
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

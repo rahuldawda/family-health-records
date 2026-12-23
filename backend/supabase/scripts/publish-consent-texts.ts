@@ -8,7 +8,7 @@
 // family_visibility,disclaimer; the others are managed_adult and parental).
 // Safe by construction: every chosen text is checked first (hash, file format, no placeholder, catalogue equals file, committed;
 // see consent-texts-lib.ts) and if any fails, nothing is written. --apply also refuses, writing nothing, unless every chosen
-// version has a committed compliance sign-off line (docs/compliance/consent-signoffs.txt); the dry run says which are missing. The insert is idempotent (`on conflict do nothing`), runs in one
+// version has a committed compliance sign-off line (docs/compliance/consent-signoffs.txt) and HEAD is in origin/main; the dry run says which sign-offs are missing. The insert is idempotent (`on conflict do nothing`), runs in one
 // transaction, never updates or deletes a row, and a row once published is never changed. Never prints the database URL.
 // With no SUPABASE_DB_URL the dry run checks the files only.
 import { execFileSync } from 'node:child_process';
@@ -65,6 +65,16 @@ const committedSignoffs = ((): string | null => {
 const unsigned = missingSignoffs(checks, committedSignoffs);
 for (const u of unsigned) console.log(`NO SIGN-OFF  ${u.kind} ${u.version}\n           - ${SIGNOFF_FILE} needs the committed line "signed-off ${u.version} compliance-reviewer <yyyy-mm-dd>"`);
 if (apply && unsigned.length > 0) die(`${unsigned.length} text(s) have no committed compliance sign-off. Nothing was written.`);
+// A sign-off counts when it went through a pull request: HEAD must be in origin/main. The local ref is enough (main only moves forward), so this needs no network.
+const inMain = (): boolean => {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', 'HEAD', 'refs/remotes/origin/main'], { cwd: root, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false; // not an ancestor, no such ref, or cannot tell
+  }
+};
+if (apply && !inMain()) die('HEAD is not in origin/main: run "git fetch origin", check out main and try again. Nothing was written.');
 
 if (!process.env.SUPABASE_DB_URL) {
   if (apply) die('SUPABASE_DB_URL is not set', 2);

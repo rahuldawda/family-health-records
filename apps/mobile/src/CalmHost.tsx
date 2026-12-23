@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { accountIdFromToken, buildFamily, todayInIndia, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
+// loaded only when the Trends tab opens: the chart's drawing library (react-native-svg) is not read for the other tabs
+const TrendsPage = lazy(async () => ({ default: (await import('./trends/TrendsPage.tsx')).TrendsPage }));
 
 type HostState = { k: 'loading' } | { k: 'error' } | { k: 'ok'; role: RoleWord };
 
@@ -18,17 +20,28 @@ export function tabStatus(online: boolean | undefined, state: HostState): 'empty
   return state.k === 'error' && online === false ? 'offline' : state.k;
 }
 
+/** The role last read for each sign-in (its person choice), so that Back from a report draws the tab's content at once. Nothing is kept on the phone. */
+const roles = new WeakMap<object, RoleWord>();
+
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
-export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController; addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } }) {
+export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; /** Opens a report (S5-B9); `returnReport` is the one that was open, so focus goes back to its row. */ onOpenReport?: (documentId: string) => void; returnReport?: string | null; onReturned?: () => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController; addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } }) {
   const { api, token: getToken } = p;
-  const [state, setState] = useState<HostState>({ k: 'loading' });
+  // Back from a report starts from the role already read, so the list and its scroll area are mounted together. React Native sends `onLayout` and runs `scrollTo` before new views are
+  // mounted, and Android clamps a scroll to the content a ScrollView already has: a list added later to a scroll area that only held "Loading" lost the return to its row (STORY-025 AC-5).
+  const [state, setState] = useState<HostState>(() => {
+    const role = p.returnReport && p.choice ? roles.get(p.choice) : undefined;
+    return role ? { k: 'ok', role } : { k: 'loading' };
+  });
+  const { choice } = p;
   const load = useCallback(async () => {
     const token = await getToken();
     const me = token ? accountIdFromToken(token) : null;
     const r = token && me ? await api.loadFamilyRows(token) : null;
     const fam = r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null;
-    setState(fam ? { k: 'ok', role: fam.role } : { k: 'error' });
-  }, [api, getToken]);
+    if (fam && choice) roles.set(choice, fam.role);
+    // a read that fails after a Back keeps what is shown: the list says for itself when it cannot be read
+    setState((prev) => (fam ? { k: 'ok', role: fam.role } : prev.k === 'ok' ? prev : { k: 'error' }));
+  }, [api, getToken, choice]);
   // Loads once when the shell opens; the first state is "loading".
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
   // Back online after a failed load: load again by itself, so the person does not have to find Try again.
@@ -43,12 +56,22 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
   // Nothing is saved on the phone until STORY-080 builds the offline cache, so offline with nothing loaded says so (no load error, no Try again)
   // and the banner says the page needs a connection. When STORY-080 lands: drop `offlineWords="page"` (the banner returns to "Showing what is saved
   // on this phone.") and show the cached rows here instead of 'offline'.
+  if (p.tab === 'trends') {
+    return (
+      <CalmShell
+        tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
+        loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
+      >
+        <Suspense fallback={null}><TrendsPage look="calm" choice={p.choice} token={getToken} addReport={p.addReport} online={p.online !== false} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} /></Suspense>
+      </CalmShell>
+    );
+  }
   return (
     <CalmShell
       tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
-      loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
+      loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm everyone part="button" /> : undefined}
     >
-      <CalmTab tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
+      <CalmTab reports={p.choice && p.onOpenReport ? { api, token: getToken, online: p.online !== false, choice: p.choice, onOpenReport: p.onOpenReport, returnTo: p.returnReport ?? null, onReturned: p.onReturned } : undefined} tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
     </CalmShell>
   );
 }
