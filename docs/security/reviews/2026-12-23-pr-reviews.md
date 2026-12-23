@@ -11,17 +11,21 @@ The repository is public, so open findings are described only as far as the fix 
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
 | #114 health summary on Home (S5-B8) | `7f998487` | Approved. This is the first PR-stage security review on record for #114 |
+| #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
 | #120 auto-accept floors | `27f2d08a` | Approved for that commit, but see C1 |
 | #121 duplicate check (S5-A9) | `d88756b2` | Approved |
 | #120 and #121, merge of main | `3f9babea` | `post()` in `family-api.ts` only: right |
-| #125 values to check (S5-A11) | `b60dcc08` | **Changes required: C1** |
+| #120, automatic acceptance stays off | `39a82cc1` | Approved. Closes C1 for #125, with the merge order below |
+| #125 values to check (S5-A11) | `b60dcc08` | **Changes required: C1.** Closed once `39a82cc1` is on main first |
+| #125, leaving a review stops its work | `26e4892e`, then `ea401793` | Approved, no open point |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
 | S5-A12 saving read values | `edd70b2e` | **Changes required.** Findings are recorded here after they are fixed |
 | STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
-| STORY-058 people after an offline start | `d3f4a1df`, then `1f49c7c1` | Approved |
+| STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
+| STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
 | STORY-067 lost invite link | `5e5c8a69` | Approved |
 | STORY-067 lost join answer | `541a5f37` | Approved |
 | STORY-067 paste the whole message | `9ffb452e` | Approved |
@@ -32,32 +36,43 @@ The repository is public, so open findings are described only as far as the fix 
 | CI: Android flows in parallel | `9e4fec07` | Approved |
 | CI: own package id for the test build | `63ccaca1` | Approved |
 | CI: text gates on the web deploy | `c8febdc8` | Approved |
+| CI: sign-off gates for the consent texts | `2b5dff8d`, then `41b72723` | Approved, no open point |
 
 ## To do
 
 ### Before a merge
 - **C1, Medium (#120, #125, S5-A12).** The team lead decided on 23 Dec 2026 that automatic acceptance of read values ships switched off, on the device and on the server. Migration
-  `20261222080000_slice5_auto_accept_on.sql` switches it on, and a merge to main applies it to the hosted project. An applied migration never runs again, so editing it later changes nothing there.
-  Fix: change the line before the first of these branches merges; if one has already been deployed, add a new migration.
+  `20261222080000_slice5_auto_accept_on.sql` used to switch it on, and a merge to main applies it to the hosted project. An applied migration never runs again, so a later edit changes nothing there.
+  Fixed in `39a82cc1`: the migration adds only the server's checks. Order: that commit goes into #120, #120 merges first, then #125 takes main in. The older line is still on the branches of #125 and
+  S5-A12 until they do; the database test that expects "off" turns their CI red if it survives. Details: "Decision note: automatic acceptance is off".
 - **L1, Low (request time limits).** `loadGroupState` in `packages/core/src/family-api.ts` must read the memberships first and the leave requests after them, not both at once. Otherwise an approved leave
   can be mistaken for a removal in a very short window.
 
 ### Before a release to the family
 - **M1, Medium (#113).** "Open file" on the web saves the report on the computer, because the link sends it as a download (which is right). The page must say so, and say to delete the file on a shared computer;
   or the button stays hidden until the page view of S5-B10.
-- **M2, Medium (#119).** The script never publishes a text without a sign-off, and nobody can join without a published privacy and family text (run). The release and production web gates check
-  placeholders, not sign-offs. Fix: they also require a line in `docs/compliance/consent-signoffs.txt` for every current version. Also: refuse a new migration that publishes a text without a
-  sign-off, and accept only sign-offs that are on main.
+- **M2, Medium (#119), fixed in `2b5dff8d` and `41b72723`.** The release and production web gates checked placeholders, not sign-offs. They now need a line in `docs/compliance/consent-signoffs.txt`
+  for every current version (run: refused with four of five, passes with five). A migration that publishes a text needs one too, and the publish script accepts only a state that is on main.
 
 ### Later, all Low
-- #125: drop a report that finishes downloading after the check was closed (`apps/web/src/review/pictures.ts`). It stays in memory only. Best in the same change as C1.
 - #113: after Back from a report, read the list again quietly. A refused read, or an answer with no membership, must empty the list. Handle a blocked new tab.
-- #114: on the web, treat a session that the server refused as "forbidden", not as "failed".
-- STORY-058: show the "gone" message also when the person sheet finds that the shown person can no longer be chosen; leave people whose status is unknown out of "Everyone".
+- STORY-058: when "Everyone" leaves out people whose status could not be read, say so; today the list is shorter without a word.
+- #113: draw the list only when it belongs to the person now chosen. After a change that arrives by itself, the old rows can stay for one frame (read in the code, not seen).
 - STORY-058 and the time limits: a failed list of withdrawn people should keep the last known list on the Family screens.
 - Time limits: a caller's own abort signal must keep working in `api-fetch.ts`.
 - Join: accept only our own error codes as a refusal; offer sign-out when a join was interrupted; the "already used" text should tell a person who has joined to sign in.
 - Auth outage: a slightly shorter limit for the Auth check, and a test that no new function reads the token by itself.
+
+## Decision note: automatic acceptance is off
+
+Question: after #120 (with `39a82cc1`) and #125 are merged, and before S5-A12, can anything store a value as `auto_accepted` on the hosted project? No, as far as the code and a local database show.
+
+- Checked on a trial merge of `39a82cc1` and `b60dcc08`. The merged migration is the one from `39a82cc1`; the stored switch is off after all migrations.
+- App: neither app reads values from a report or inserts one yet. The only write is a person's answer, `confirmed` or `rejected`. There is no device switch yet; it comes with S5-A12 and must be off there.
+- Database, run as a signed-in writer: an insert that passes every other check is stored as `pending`. No update or upsert ends as `auto_accepted`. Refused are the visitor role, a caller without an account,
+  another origin, and turning the switch on. No database function inserts values or writes the switch.
+- Edge Functions: none touches the table. The service role and the database owner can still change the switch by hand; that is the intended way to turn it off.
+- Not verified: the hosted project itself. The migration was never on main, so the deploy workflow cannot have applied it.
 
 ## Decision note: a limit on the token refresh
 
