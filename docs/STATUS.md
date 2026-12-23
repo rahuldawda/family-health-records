@@ -90,12 +90,10 @@ Don't try workarounds for missing access.
    d) **Google OAuth (OD-019, G17):** create the web and Android client IDs. The web app uses Google's OIDC
       redirect (`response_type=id_token`, no Google script), so its redirect URI must be registered. This is
       unverified against Google's current docs, and your manual real-Google check each release is the only proof.
-3. **Consent texts: 1 decision left, then counsel.** Drafts are in `docs/compliance/consent-texts/` (not published on
+3. **Consent texts: two features to build, then counsel.** Drafts are in `docs/compliance/consent-texts/` (not published on
    hosted; joins answer `consent_missing` until they are). Answered 22 Dec 2026 (OD-029 to OD-033 in docs/OWNER_DECISIONS.md):
    grievance contact (the owner, shown in the app, not in git), consent-proof retention (deletion record 12 months, UNVERIFIED),
-   policy-change wording, deletion email (option A). **Still open (OD-030):** where the Cloudflare and Backblaze buckets are
-   (India is wanted, but neither provider offers it as the team lead read it). Also open: the "last updated" date, set at the
-   final edit. Two features the text promises must be built before publishing: the contact line in the app, and asking people
+   policy-change wording, deletion email (option A). **Decided 23 Dec 2026 (OD-030, option A):** files stay on R2 and B2 outside India (text says "outside India, in Europe"; the Europe options are UNVERIFIED), reviewed before any public or store release. The privacy text has no `[OPEN]` left (`privacy-841f8df9`, dated 23 Dec). Two features the text promises must be built before publishing: the contact line in the app, and asking people
    to agree again after a policy change. Publishing: `docs/PROD_SETUP.md` step 13a.
 
    Counsel should also review the DPDP reading in `docs/compliance/` (official sources were blocked from the cloud

@@ -68,13 +68,13 @@ Your reports are read on your own phone. They are never sent to an AI company. O
 Your reports are read in this browser. They are never sent to an AI company.
 
 ## consent.where.regions
-Where the storage companies keep your files: Cloudflare, [OPEN: owner to fill in: the region of the Cloudflare storage bucket, and whether it is in India]. Backblaze, [OPEN: owner to fill in: the region of the Backblaze bucket, and whether it is in India].
+Where the storage companies keep your files: Cloudflare, outside India, in Europe. Backblaze, outside India, in Europe.
 
 ## privacy.complainBody
 Write to the app administrator (the person who runs this app; their name and email are on the Privacy page and in Settings, Your privacy). We reply in 7 days and fix or explain within 30 days. You can also complain to the Data Protection Board of India.
 
 ## policy.updated
-Last updated: [OPEN: date, set by compliance when the owner's details are filled in]
+Last updated: 23 December 2026
 
 ## policy.short.title
 In short

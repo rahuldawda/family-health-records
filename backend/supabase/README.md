@@ -14,7 +14,7 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
   empty `search_path`; `anon` can execute only `public.ping()`. `consent_text_versions` is empty on purpose: the release step that
   publishes the consent texts (`docs/compliance/consent-texts/`) fills it, and until then `redeem_invite` answers `consent_missing`.
   **`consent_text_versions` is empty on hosted until the final texts are published; joins answer `consent_missing` until then.**
-  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-fc7ed083` and `family-2f7d3c75`.
+  `seed.sql` (local and CI only, never a migration) inserts compliance's draft versions `privacy-841f8df9` and `family-2f7d3c75`.
 - Rate-limit keys are HMACs made with the function secret `RATE_LIMIT_HMAC_KEY` (at least 32 characters; a random value in the local and CI
   env file, generated and set by the owner on hosted, `docs/OWNER_SETUP.md` section 1). Without it `invite-preview` and `prepare-invite` answer 503.
 - Slice 3 (PR 1): `profiles` loses `sex` and gains `relationship`, `approved_at`, `approved_by` (column list pinned by
