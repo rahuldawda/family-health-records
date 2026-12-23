@@ -72,7 +72,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-101 dates that arrive late | `62b581e4` | Approved, better than main, but it closes only the first of two answers: P2 below |
 | Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
 | ADR-012, change history with reasons (design only) | `e78f0fec` | Direction approved. H1 to H3 must be in the design before the build |
-| S5-B10 web, a report's values, the page view and "See on report" | `0463c0af` | Approved with two Low conditions before the merge, SR1 and SR2 below. No CI run was found for this commit |
+| S5-B10 web, a report's values, the page view and "See on report" | `0463c0af`, then `912867fb` | Approved, SR1 to SR3 are closed. SR4 stays open: two faults in the new browser test, below. No CI run was found for this commit |
 
 ## To do
 
@@ -161,12 +161,12 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
   with main: rows 30 and 31 from this branch, row 32 from main. (4) A CI run: none was found.
 
 ### S5-B10 web
-- **SR1, Low, before the merge** (plan R4.3). `apps/web/src/reports/ReportPageHost.tsx`: a page number past the end is not checked. The file is asked for and the last page is shown under the wrong number. Fix: when the report is read and the number is above its page count, show "not available" and ask for no
+- **SR1, Low, fixed in `e61a10ec`, before the merge** (plan R4.3). `apps/web/src/reports/ReportPageHost.tsx`: a page number past the end is not checked. The file is asked for and the last page is shown under the wrong number. Fix: when the report is read and the number is above its page count, show "not available" and ask for no
   file. Test: page 9999 of 3 makes no `sign-download` and shows no picture.
-- **SR2, Low, before the merge** (plan R3.1). The held file is dropped on leaving and on "Sign out", but not when the session is refused or ended in another tab: the app then stays on the screen, and other pages of that report can still be opened from memory. Fix: `apps/web/src/main.tsx`, `wipeCache`, also calls
+- **SR2, Low, fixed in `e61a10ec`, before the merge** (plan R3.1). The held file is dropped on leaving and on "Sign out", but not when the session is refused or ended in another tab: the app then stays on the screen, and other pages of that report can still be opened from memory. Fix: `apps/web/src/main.tsx`, `wipeCache`, also calls
   `endReportVisit()`; and `ReportPageHost` asks for the token before each page and, with none, ends the visit and shows the error. Test both.
-- **SR3, Low, can follow.** `apps/web/src/App.tsx`, the effect with no dependency list: when the app draws again while the page lies over a chart (for example the connection drops), the held file goes and the next page makes a second link and a second "viewed" entry. Read in the code, not run. It fails to the safe side.
-- **SR4, Low, can follow.** SEC-B10-10 and SEC-B10-11 of the plan are not in the repository for this page. I ran the same checks once.
+- **SR3, Low, fixed in `e61a10ec`, can follow.** `apps/web/src/App.tsx`, the effect with no dependency list: when the app draws again while the page lies over a chart (for example the connection drops), the held file goes and the next page makes a second link and a second "viewed" entry. Read in the code, not run. It fails to the safe side.
+- **SR4, Low, before CI can be green.** `e2e/web/STORY-015-report-page-privacy.spec.ts` is there, with two faults. (1) `/page/0` is not a page address: the app shows Home, and the test waits for "not available". (2) The prepared PDF is offered at an address our storage does not use (`/object/sign/`), so it is never opened and the test proves nothing. Match `X-Amz-Signature=`, also in the list of words looked for, and check that the prepared file was served once.
 - Run in Chromium on the production build with a stand-in server: one link and one download for a visit; address and history hold ids and a page number only; the tab title says "Page 3 of 3"; the signed link is nowhere in the page; session storage, cookies, history and the names of the other stores hold no link, name or value; no address asked of our server holds a name or value; no console line and no policy
   violation. A PDF with an open action and links opens nothing. Another family's id, an id that is not one, a report of an unknown version: no link is asked for. The role is not looked at in the app: the database decides who reads a value.
 
