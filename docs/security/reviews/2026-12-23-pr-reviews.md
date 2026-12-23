@@ -42,6 +42,7 @@ The repository is public, so open findings are described only as far as the fix 
 | CI: own package id for the test build | `63ccaca1` | Approved |
 | CI: text gates on the web deploy | `c8febdc8` | Approved |
 | CI: sign-off gates for the consent texts | `2b5dff8d`, then `41b72723` | Approved, no open point |
+| Consent records go with the person, on #119 | `7185e8f5` | Approved, with a new version number before the second merge (V1). CR1 is older and separate |
 
 ## To do
 
@@ -62,6 +63,8 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-087 contains "writes whose answer is lost"** since `f689e732`; the one conflict between them is solved right (both notes over Home are kept).
 - **Web "Download file": #121 merges first.** Since `599e0606` this branch contains #121 with its migration `20261222075000`, S5-A8 and design changes for the charts, so merging it earlier would release those too. The migration is the
   approved one, byte for byte.
+- **V1 (consent records go with the person, S5-A12).** Both branches have a migration with the version `20261222095000`. Together they fail (run: duplicate version). Whichever merges second gets a new number, later than
+  everything on main at that moment, because the deploy refuses an older one. The repository check in CI finds both cases, but only after the branch has taken main in. Order: #119, then this one, then S5-A12 and STORY-110.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### Before a release to the family
@@ -74,6 +77,11 @@ The repository is public, so open findings are described only as far as the fix 
 
 - **E1, Medium (STORY-087, Android), fixed in `a16483b0`.** When the unfinished file can't be deleted, the screen must say that part of it may still be in the chosen folder and ask the person to delete it (`export-sink.ts`, `ExportFlow.tsx`). The same after "Stop".
 - **E2, Medium (STORY-087, Android), fixed in `a16483b0`.** "Stop" must also end an export that has not opened the folder picker yet: check it before and after the picker (`ExportFlow.tsx`).
+
+- **CR1, Medium (already on main, found with the consent records).** `save_about_you` decides by `managed_by` whether a refused under-18 person's profile goes back to the family or is deleted. When the caregiver has left before the
+  handover, that field is empty. Then the refusal deletes the managed person's profile and leaves the consent record about them behind; if the profile has reports, the refusal fails with an error and the account stays (it still
+  sees nothing, because the age step is not done). Fix, in a new migration: also give the profile back when a `managed_adult` or `parental` record about it exists. Tested in a throwaway database: both cases are right and the tests of
+  STORY-065 and STORY-100 stay green. Add a test for each case, and run `app.delete_orphaned_consent_rows()` once more in that migration.
 
 ### Later, all Low
 - #149: give the test build its own package id (`63ccaca1`).
@@ -110,6 +118,24 @@ Question: can a value read from a report be stored as accepted without a person 
 - Not run: integration tests, browser and Android flows, a phone, the hosted project.
 
 Before either switch is turned on, on top of section 6 of `docs/architecture/auto-accept-floors.md`: the team lead has a list of further report layouts that must also wait, each with a test; and a doctor has reviewed the possible ranges.
+
+## Decision note: consent records go with the person
+
+Reviewed at `7185e8f5` against OD-031, `docs/compliance/CONSENT.md` section 5.1 and `docs/compliance/DATA_INVENTORY.md`. Run on a local database: the whole pgTAP suite (93 files, 3,663 tests) and extra cases.
+
+| Record | When the account is deleted |
+| --- | --- |
+| The person's own agreements (privacy, family, disclaimer) | Deleted, as before |
+| Made by anyone about this person, before they took their profile over, also withdrawn ones | Deleted (new) |
+| Made by this person about somebody else | Stays, without their account id |
+| About or by anyone else | Unchanged |
+
+- Nobody can trigger it for somebody else: only the server's job can run the deletion, for an account that asked for it itself at least 7 days ago. Signed-in callers are refused on both functions and can't change or delete a record.
+- Undo: nothing is deleted before day 7, and an undone request is never carried out, also not 30 days later.
+- The one-time clean-up matches only managed records without a person. The app never writes one like that, so proof for people who stay is not touched.
+- The new test fails without the fix (5 of 14 fail with the old deletion function).
+- `DATA_INVENTORY.md` still calls this record "OPEN, a gap" on `docs/data-inventory-consent`. Change it when this merges. Backups keep a deleted record for up to 7 more days.
+- Not run: integration tests and the hosted project.
 
 ## Decision note: a limit on the token refresh
 
