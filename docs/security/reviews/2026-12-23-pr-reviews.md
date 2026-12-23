@@ -30,7 +30,7 @@ The repository is public, so open findings are described only as far as the fix 
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
-| Overflow store: lifecycle rule in the guides, daily check of hidden versions | `b53bd037` | Approved with points: HV1 before the merge, HV2 before the first family report. No CI was found for this commit |
+| Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
@@ -109,10 +109,8 @@ The repository is public, so open findings are described only as far as the fix 
 
 ### Overflow store, before the first family report
 - **OV1, Medium, fixed in the guides of `b53bd037`; the owner still has to set the rule.** The purge jobs delete a file by name, and Backblaze then only hides it (read as search summaries, the pages could not be opened). The guides ask for "Keep only the last version of the file" on `documents-overflow`.
-- **HV1, Medium, before the merge.** `ops/hidden-versions.ts`, `hasStaleHidden`: a hidden version whose hiding time is not known counts as fine, so the check says `ok`. This happens when the listing has no delete marker for it, a marker without a time, or a marker of the same second as the upload.
-  How Backblaze lists hidden files has not been seen on a live bucket. Fix: `o.hidden === true && !(now - Date.parse(o.hiddenSince ?? o.lastModified) <= MAX_HIDDEN_MS)`, with a test for each case. Tried: the three cases then warn and the present tests pass.
-- **HV2, Medium.** Without `R2_ACCOUNT_ID`, which the guides say not to set, "Buckets are private" is skipped and the job is green, so nothing checks `documents-overflow` and `db-backups` for public access. Let `ops/bucket-private.ts` check these two with the list-only key it already has, and R2 only when it is set.
-  Until then, show a warning in the run that the storage sizes and the public access were not checked.
+- **HV1, Medium, fixed in `fa761a01`.** A hidden version whose hiding time is not known (no delete marker, a marker without a time, or one of the same second as the upload) now warns. How Backblaze lists hidden files has still not been seen on a live bucket: look at the first real run.
+- **HV2, Medium, fixed in `fa761a01`.** `documents-overflow` and `db-backups` are checked for public access every day without any R2 key. A listing that fails, a missing key or half-set R2 settings make the run red; storage sizes and R2 left out show a warning. R2 itself is not checked by a job: look at its public access setting by hand before the release.
 
 ### Emergency card on the web, before the family release
 - **W2, Medium, older than this fix, fixed in `bc0b6957`.** With the form open and nothing typed yet, a lost connection and a failed new read leave the form empty, and saving would replace the real card of the same person. Keep the card the form was opened with,
