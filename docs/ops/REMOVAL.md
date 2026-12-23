@@ -75,8 +75,13 @@ value by position: see "What today's functions cannot do".
 Choose by what was asked. If the request does not say whether the values should go too, ask. The default for a removed report is
 that values already in the charts **stay**, labelled "source deleted" (OD-038).
 
-Each block stops with `nothing changed: ...` and changes nothing unless the ids match. If it does, check what you pasted; don't
-alter the block.
+Each block stops with `nothing changed: ...` or `not_found` and changes nothing unless the ids match. If it does, check what you
+pasted; don't alter the block.
+
+**`<CODE>`** (in A, B and C) says why, and is kept in place of what is erased: `wrong_person`, `data_request` or `legal`.
+
+**The change history.** The app keeps the old and new content of every correction, with the typed reason. B and C erase it for
+what they remove; who changed something and when stays. A erases it for results that were set aside as "Not a test result".
 
 **Before A or B**, run the value query of step 2 and put every value id with its `page_no` and `from_top` in the note (step 6):
 after the purge they cannot be told apart.
@@ -89,12 +94,15 @@ do $$
 declare
   v_report  uuid := '<REPORT ID>';
   v_profile uuid := '<PROFILE ID>';
+  v_code    text := '<CODE>';
   n integer;
 begin
   update public.documents set deleted_at = now() - interval '30 days 1 hour'
    where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
+  perform public.erase_reading(id, v_profile, v_code) from public.lab_values
+   where document_id = v_report and profile_id = v_profile and verification_status = 'rejected';
 end $$;
 commit;
 ```
@@ -111,42 +119,31 @@ declare
   v_report  uuid := '<REPORT ID>';
   v_profile uuid := '<PROFILE ID>';
   v_values  integer := <NUMBER OF VALUES IN STEP 2>;
+  v_code    text := '<CODE>';
   n integer;
 begin
   update public.documents set deleted_at = now() - interval '30 days 1 hour'
    where id = v_report and profile_id = v_profile and status = 'ready' and deleted_at is null;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
-  update public.lab_values set verification_status = 'rejected' where document_id = v_report and profile_id = v_profile;
-  get diagnostics n = row_count;
+  n := public.erase_report_readings(v_report, v_profile, v_code);
   if n <> v_values then raise exception 'nothing changed: another number of values'; end if;
 end $$;
 commit;
 ```
-`<NUMBER OF VALUES IN STEP 2>` is the number of rows the value query returned. The purge deletes `rejected` values, so the rows go, not only the file. Then run the purge (step 4).
+`<NUMBER OF VALUES IN STEP 2>` is the number of rows the value query returned. `erase_report_readings` empties every value of the
+report and erases its change history. The purge then deletes the emptied (`rejected`) rows with the file. Run the purge (step 4).
 
 ### C. Erase one value (the report stays)
 ```sql
 begin;
 set local role service_role;
-do $$
-declare
-  v_value   uuid := '<VALUE ID>';
-  v_profile uuid := '<PROFILE ID>';
-  n integer;
-begin
-  update public.lab_values
-     set verification_status = 'rejected', value_original = null, unit_original = null, value_normalised = null,
-         unit_normalised = null, marker_code = null, ref_low = null, ref_high = null, ref_range_text = null, flag = null,
-         confidence = null, bbox = null, raw_text = '', source_summary = null, taken_on = null
-   where id = v_value and profile_id = v_profile;
-  get diagnostics n = row_count;
-  if n <> 1 then raise exception 'nothing changed: check the ids'; end if;
-end $$;
+select public.erase_reading('<VALUE ID>', '<PROFILE ID>', '<CODE>') as emptied;
 commit;
 ```
-It must end without an error. The value leaves charts and counts at once and its content is gone. The empty row stays (ids and page number), and
-the value is still printed in the report file and its stored page text: to remove that too, remove the report (A or B).
+It must end without an error. `emptied` 1: the value has left charts and counts, its content and its change history are erased. The
+empty row stays (ids and page number). `emptied` 0: the row was already purged and only its history was left, which is now erased.
+The value is still printed in the report file and its stored page text: to remove that too, remove the report (A or B).
 
 ## 4. Run the purge (A and B only)
 GitHub → Actions → **purge** → Run workflow, branch `main`. It is the nightly job; it also does its usual other clean-ups. It must
@@ -161,7 +158,14 @@ select id, verification_status, source_deleted, (document_id is null) as report_
 ```
 - A: `report` 0, `pages` 0; each noted value: `confirmed` or `auto_accepted`, `source_deleted` true, `report_gone` true.
 - B: `report` 0, `pages` 0; the second query returns no rows.
-- C: one row, `rejected`.
+- C: one row, `rejected` (none if `emptied` was 0).
+- **The history** (B and C): the query below counts entries that still hold content. It must say 0. It shows no content; keep it so.
+  ```sql
+  select count(*) from public.change_history
+   where (lab_value_id in ('<VALUE ID>', '<VALUE ID>') or document_id = '<REPORT ID>')
+     and (before is not null or after is not null or reason is not null or reason_code is not null);
+  ```
+  For B, list every noted value id. For C, leave out `or document_id = ...` (other values of the report keep their history).
 - **The file** (A and B): in Cloudflare R2 (`r2`) or Backblaze (`b2`), search the documents bucket for the `object_key`. It must not
   be there. In Backblaze also switch on the display of **all file versions**: the file may be listed as hidden for up to 2 days.
   For a removal on request, delete all its versions by hand, or look again after 2 days.
@@ -211,17 +215,13 @@ copy was taken between the removal and the purge: run the purge (step 4) and che
 
 ## What today's functions cannot do
 Don't work around these as the database owner; ask the team lead.
-1. **Delete the row of one value.** Nobody has delete rights on `lab_values`, the server included. C empties it instead. Missing: a
-   server-only `erase_reading(value id)`.
+1. **Delete the row of one value.** Nobody has delete rights on `lab_values`, the server included. C empties it instead; the row
+   goes when its report is purged.
 2. **Remove a report that is still uploading** (`status` `uploading`): the nightly `expire-uploads` removes it; wait and check again.
 3. **Pick a value of an already purged report** by position, if it was erased or has no position. Missing: an operator list of a
    profile's source-less values that shows nothing but ids and upload times. Use the ids in the note; without them, tell the
    person and ask the team lead.
 4. **Replay after a restore by itself.** Missing: a removal marker like the account-deletion tombstones.
-
-When corrections with history ship (STORY-113), the history holds old and new values too. Add `public.erase_change_entry` for the
-report or value (its AC14) as the **last** step of B and C (the change made by B or C may itself write an entry with the old
-content; not verified), and rehearse again. This must be done before the family uses a build that records corrections.
 
 ## Rehearsal record
 
