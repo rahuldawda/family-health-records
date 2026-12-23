@@ -113,7 +113,7 @@ create trigger lab_values_never_back_to_pending before update of verification_st
   for each row execute function app.lab_values_never_back_to_pending();
 
 -- the function of 20261222097000 with: a reason for a changed value that is in a chart; a correction through the function also where the report is in Trash or gone;
--- and the version. A rejection asks no reason yet: deleting with a reason is v1.1.
+-- and the version. A value in the charts cannot be rejected: deleting with a reason is v1.1.
 create or replace function app.lab_values_review_guard()
 returns trigger
 language plpgsql
@@ -176,7 +176,9 @@ begin
      or (new.taken_on is not null and (new.taken_on < date '1900-01-01' or new.taken_on > current_date + 1)) then
     raise exception 'invalid_value' using errcode = 'P0001';
   end if;
-  if v_vals and v_chart and not v_bound then
+  -- security condition 2: taking a value out of the charts needs a reason too, and v1 has no route that carries one (`delete_reading` is v1.1), so it is refused.
+  -- A waiting value is still set aside with no reason ("Not a test result").
+  if v_chart and (new.verification_status = 'rejected' or (v_vals and not v_bound)) then
     raise exception 'reason_required' using errcode = 'P0001';
   end if;
   if not public.rate_limit_hit(sha256(convert_to('doc_edit:' || v_uid::text, 'UTF8')), 600, 3600) then
