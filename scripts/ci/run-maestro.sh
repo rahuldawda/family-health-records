@@ -622,6 +622,40 @@ relaunch() {
   adb shell monkey -p "${APP_ID}" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1 || true
 }
 
+# Fast loop (android-flows.yml, docs/CI.md "Fast Android loop"): only the flows named in FLOWS_ONLY, after one seed group, then exit. Nothing else of the english boot runs.
+#   FLOWS_ONLY  space-separated flow names (files in e2e/mobile, without .yaml); each is checked against ^[A-Za-z0-9._-]+$ and for existence
+#   SEED_GROUP  none | joined | invites | s3:<cmd> | person:<cmd> | b:<cmd> | s5a:<cmd> (<cmd> is a seed command of e2e/support/seed-slice3.ts, seed-person-choice.ts, seed-s5b.ts, seed-s5a.ts)
+#   IDENTITY    stand-in identity to set after the seed (sister, owner, ...); `joined` and `invites` set sister themselves
+#   FLOW_ENV    space-separated KEY=VALUE pairs passed to every flow with -e (WHO and PERSON_ID of a seed are passed automatically when the seed printed them)
+# The seed runs once, before the first flow (the state is not reset between flows, as in a real run order); list one flow per run when a flow changes its own data.
+if [ -n "${FLOWS_ONLY:-}" ]; then
+  echo "fast loop: flows '${FLOWS_ONLY}', seed group '${SEED_GROUP:-none}'"
+  extra=()
+  case "${SEED_GROUP:-none}" in
+    none) ;;
+    joined) seed_joined; set_identity sister ;;
+    invites) seed_invites; set_identity sister; extra+=(-e "INVITE_LINK=${INVITE_LINK}" -e "USED_INVITE_LINK=${USED_INVITE_LINK}") ;;
+    s3:*) seed_s3 "${SEED_GROUP#s3:}" ;;
+    person:*) seed_person_choice "${SEED_GROUP#person:}" ;;
+    b:*) seed_b "${SEED_GROUP#b:}"; for v in MANAGED_ID OTHER_ID OTHER_NAME PERSON_ID WHO_A NAME_A WHO_B; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
+    s5a:*) a7_seed "${SEED_GROUP#s5a:}"; for v in WHO VIEWER PERSON_ID OWNER_PROFILE; do [ -z "${!v:-}" ] || extra+=(-e "${v}=${!v}"); done ;;
+    *) echo "::error::unknown SEED_GROUP '${SEED_GROUP}'"; exit 2 ;;
+  esac
+  [ -z "${IDENTITY:-}" ] || set_identity "${IDENTITY}"
+  for kv in ${FLOW_ENV:-}; do
+    case "${kv}" in [A-Za-z_][A-Za-z0-9_]*=*) extra+=(-e "${kv}") ;; *) echo "::error::FLOW_ENV entry '${kv}' is not KEY=VALUE"; exit 2 ;; esac
+  done
+  export FLOW_TIMEOUT="${FLOW_TIMEOUT:-240}"
+  failed_flows=""
+  for f in ${FLOWS_ONLY}; do
+    if ! printf '%s' "${f}" | grep -Eq '^[A-Za-z0-9._-]+$' || [ ! -f "${FLOW_DIR}/${f}.yaml" ]; then echo "::error::no flow '${f}' in ${FLOW_DIR}"; failed_flows="${failed_flows} ${f}"; continue; fi
+    if run_flow "${f}" "${extra[@]}"; then echo "PASS ${f}"; else echo "FAIL ${f}"; failed_flows="${failed_flows} ${f}"; fi
+  done
+  if [ -n "${failed_flows}" ]; then echo "::error title=Flows failed::${failed_flows}"; exit 1; fi
+  echo "all flows passed"
+  exit 0
+fi
+
 if [ "${MODE}" = "english" ]; then
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
   # The smoke flow signs in first (Q1 = A), as member "sister": she must already be a joined member, or the hook answers invite_only.
