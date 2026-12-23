@@ -81,7 +81,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; familyCanSee: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | { k: 'update'; familyCanSee: boolean } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | { k: 'update'; familyCanSee: boolean } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   const keeping = useRef(false);
@@ -125,7 +125,7 @@ export function App({ s }: { s: Services }) {
     if (c.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
     const tk = await s.manager.getAccessToken();
     const fam = tk ? await s.family.loadFamilyRows(tk).catch(() => null) : null;
-    setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, kept: false, busy: false, error: null, seq: 0 });
+    setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
   }
   // After a failed check: again when the page comes back to the front or the connection returns (at most once a minute, core).
   useEffect(() => {
@@ -334,7 +334,7 @@ export function App({ s }: { s: Services }) {
       const r = token ? await s.family.cancelDeletion(token) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
       const fam = await s.family.loadFamilyRows(token ?? '').catch(() => null);
-      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, kept: true, busy: false, error: null, seq: 0 });
+      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-3); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
@@ -406,7 +406,7 @@ export function App({ s }: { s: Services }) {
     );
   }
   if (gate.k === 'reconsent') {
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ familyCanSee: gate.familyCanSee, saving: gate.busy, error: gate.error, online, onAgree: () => void reconsent() }} />;
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, online, onAgree: () => void reconsent() }} />;
   }
   if (gate.k === 'update') {
     return <UpdateNeededScreen familyCanSee={gate.familyCanSee} onReload={() => location.reload()} onSignOut={() => void signOut()} />;

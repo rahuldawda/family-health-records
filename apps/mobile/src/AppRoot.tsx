@@ -173,7 +173,7 @@ export function AppRoot() {
   // STORY-088: the delete screen under Your privacy; the confirmation shown after the request (the person is signed out by then); a request under way met at sign-in.
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleted, setDeleted] = useState<DeleteResult | null>(null);
-  const [reconsent, setReconsent] = useState<{ memberCount: number; familyCanSee: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | null>(null);
+  const [reconsent, setReconsent] = useState<{ memberCount: number; familyCanSee: boolean; withdrewBefore: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | null>(null);
   // STORY-110: the app does not hold the current text; a check that failed at start and has an answer now waits here for Home with nothing unfinished.
   const [updateNeeded, setUpdateNeeded] = useState<{ familyCanSee: boolean } | null>(null);
   const agreeCheck = useRef<AgreeAgainCheck | null>(null);
@@ -290,7 +290,7 @@ export function AppRoot() {
     const fam = tk ? await familyApi.loadFamilyRows(tk).catch(() => null) : null;
     if (!signedInRef.current) return;
     if (c.decision === 'update') setUpdateNeeded({ familyCanSee: c.familyCanSee });
-    else setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, kept: false, busy: false, error: null, seq: 0 });
+    else setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
     setScreen('gate');
   }, []);
 
@@ -611,7 +611,7 @@ export function AppRoot() {
       const r = token ? await familyApi.cancelDeletion(token) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setDeletion((d) => (d ? { ...d, keep: r === 'offline' ? 'offline' : 'failed' } : d)); return; }
       const fam = await familyApi.loadFamilyRows(token).catch(() => null);
-      setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, kept: true, busy: false, error: null, seq: 0 });
+      setDeletion(null); setReconsent({ memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, withdrewBefore: true, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
   // The person agrees again (CN-1 to CN-3); the server records both consents, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
@@ -732,7 +732,7 @@ export function AppRoot() {
   } else if (screen === 'gate' && updateNeeded) {
     body = <ScaleProvider scale={look.mode}><UpdateNeededScreen familyCanSee={updateNeeded.familyCanSee} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} /></ScaleProvider>;
   } else if (screen === 'gate' && reconsent) {
-    body = <ScaleProvider scale={look.mode}><ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ familyCanSee: reconsent.familyCanSee, saving: reconsent.busy, error: reconsent.error, online, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /></ScaleProvider>;
+    body = <ScaleProvider scale={look.mode}><ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, online, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /></ScaleProvider>;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {

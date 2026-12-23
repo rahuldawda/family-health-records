@@ -2,9 +2,10 @@
 // the apps follow with that answer, and when they ask again after a check that failed (AC1 "Check fails"). Nothing here records anything.
 
 export interface ConsentTextState { needsAgreement: boolean; appText: 'current' | 'older' | 'unpublished' }
-export interface ConsentState { familyCanSee: boolean; privacyNotice: ConsentTextState; familyVisibility: ConsentTextState }
+/** `withdrewBefore`: the person's earlier agreement was withdrawn ("Keep my account"), so nothing "changed" for them (design contract STORY-110, 5). Not the same as `familyCanSee` being false. */
+export interface ConsentState { familyCanSee: boolean; withdrewBefore: boolean; privacyNotice: ConsentTextState; familyVisibility: ConsentTextState }
 export type AgreeAgain = 'none' | 'ask' | 'update';
-export interface AgreeAgainResult { decision: AgreeAgain; familyCanSee: boolean }
+export interface AgreeAgainResult { decision: AgreeAgain; familyCanSee: boolean; withdrewBefore: boolean }
 
 function textState(j: unknown): ConsentTextState | null {
   if (typeof j !== 'object' || j === null) return null;
@@ -17,7 +18,7 @@ export function parseConsentState(j: unknown): ConsentState | null {
   const o = j as Record<string, unknown>;
   const privacyNotice = textState(o.privacy_notice);
   const familyVisibility = textState(o.family_visibility);
-  return privacyNotice && familyVisibility ? { familyCanSee: o.family_can_see === true, privacyNotice, familyVisibility } : null;
+  return privacyNotice && familyVisibility ? { familyCanSee: o.family_can_see === true, withdrewBefore: o.withdrew_before === true, privacyNotice, familyVisibility } : null;
 }
 
 /** AC6 to AC8: nothing to agree to, nothing is shown; both texts current, ask; an older text in the app, it needs an update; a text that is not published yet, wait. */
@@ -50,7 +51,7 @@ export function createAgreeAgainCheck(o: { read: () => Promise<ConsentState | nu
     ]);
     clearTimeout(timer);
     running = false; failed = state === null;
-    return state ? { decision: agreeAgainDecision(state), familyCanSee: state.familyCanSee } : null;
+    return state ? { decision: agreeAgainDecision(state), familyCanSee: state.familyCanSee, withdrewBefore: state.withdrewBefore } : null;
   }
   return {
     start: check,

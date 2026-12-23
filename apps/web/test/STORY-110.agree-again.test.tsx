@@ -10,7 +10,7 @@ import { byId, text } from './helpers/html.ts';
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const noop = () => {};
-const again = (familyCanSee: boolean, note?: string) => render(<ConsentFlowScreen textVersions={CONSENT_VERSIONS} memberCount={3} note={note} onClosed={noop} onAcknowledged={noop} again={{ familyCanSee, saving: false, error: null, online: true, onAgree: noop }} />);
+const again = (familyCanSee: boolean, note?: string, withdrewBefore = false) => render(<ConsentFlowScreen textVersions={CONSENT_VERSIONS} memberCount={3} note={note} onClosed={noop} onAcknowledged={noop} again={{ familyCanSee, withdrewBefore, saving: false, error: null, online: true, onAgree: noop }} />);
 const id = (html: string, testId: string) => { const el = byId(html, testId); return el ? text(el) : null; };
 
 describe('STORY-110 agree again, CN-1 (web)', () => {
@@ -25,8 +25,13 @@ describe('STORY-110 agree again, CN-1 (web)', () => {
     expect(id(html, 'consent-again-not-now-line')).toBe('You are signed out, and we ask again when you sign in.');
     expect(byId(html, 'consent-decline')).toBeNull();
   });
-  it('STORY-110 AC17 with no earlier agreement (after "Keep my account") neither the title nor the family sentence is shown', () => {
-    const html = again(false, 'Your account is kept.');
+  it('STORY-110 AC17 when the family cannot see, only the family sentence is left out: the title stays', () => {
+    const html = again(false);
+    expect(byId(html, 'consent-again-title')).not.toBeNull();
+    expect(byId(html, 'consent-again-family')).toBeNull();
+  });
+  it('STORY-110 AC17 for a person who withdrew before ("Keep my account") neither the title nor the two lines are shown', () => {
+    const html = again(false, 'Your account is kept.', true);
     expect(byId(html, 'consent-again-title')).toBeNull();
     expect(byId(html, 'consent-again-family')).toBeNull();
     expect(byId(html, 'consent-again-why')).toBeNull();

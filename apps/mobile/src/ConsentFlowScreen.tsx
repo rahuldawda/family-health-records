@@ -18,8 +18,8 @@ export interface ConsentFlowScreenProps {
   onOpenPolicy: () => void;
   /** Filled in with what system Back does on this screen: CN-2 to CN-4 go one step back, CN-1 is "Not now". */
   backRef?: { current: (() => void) | null };
-  /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. `familyCanSee` also says that there is an earlier agreement. */
-  again?: { familyCanSee: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; onEmergency: () => void };
+  /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. The title says "We changed" unless the person withdrew before; the family sentence shows only while the family can see (AC17). */
+  again?: { familyCanSee: boolean; withdrewBefore: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; onEmergency: () => void };
 }
 
 /** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
@@ -44,7 +44,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
   const ticked = flow.understood();
   const again = p.again;
-  const changed = again?.familyCanSee === true && step === 'what_we_keep';
+  const changed = again !== undefined && !again.withdrewBefore && step === 'what_we_keep';
   const notNow = (kind: 'text' | 'outlined') => again ? (
     <>
       <Button kind={kind} testID="consent-not-now" disabled={again.saving} onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />
@@ -111,7 +111,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       {changed ? (
         <>
           <Title testID="consent-again-title">{t('consent.again.title')}</Title>
-          <Body testID="consent-again-family">{t('consent.again.family')}</Body>
+          {again?.familyCanSee ? <Body testID="consent-again-family">{t('consent.again.family')}</Body> : null}
           <Body testID="consent-again-why">{t('consent.again.why')}</Body>
           <Heading>{t('consent.what.title')}</Heading>
         </>

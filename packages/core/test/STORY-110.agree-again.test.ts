@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { agreeAgainDecision, createAgreeAgainCheck, createConsentFlow, createFamilyApi, parseConsentState, CONSENT_VERSIONS, type ConsentState, type ConsentTextState } from '../src/index.ts';
 
 const t = (needsAgreement: boolean, appText: ConsentTextState['appText'] = 'current'): ConsentTextState => ({ needsAgreement, appText });
-const state = (privacyNotice: ConsentTextState, familyVisibility: ConsentTextState, familyCanSee = true): ConsentState => ({ privacyNotice, familyVisibility, familyCanSee });
+const state = (privacyNotice: ConsentTextState, familyVisibility: ConsentTextState, familyCanSee = true): ConsentState => ({ privacyNotice, familyVisibility, familyCanSee, withdrewBefore: false });
 const WIRE = { family_can_see: true, privacy_notice: { needs_agreement: true, app_text: 'current' }, family_visibility: { needs_agreement: false, app_text: 'current' } };
 
 describe('STORY-110 the rule', () => {
@@ -24,6 +24,7 @@ describe('STORY-110 the rule', () => {
   it('STORY-110 AC17 the answer is read as sent; a missing family_can_see is false; anything else is a failed check', () => {
     expect(parseConsentState(WIRE)).toEqual(state(t(true), t(false)));
     expect(parseConsentState({ ...WIRE, family_can_see: undefined })?.familyCanSee).toBe(false);
+    expect(parseConsentState({ ...WIRE, withdrew_before: true })?.withdrewBefore).toBe(true);
     for (const bad of [null, {}, { ...WIRE, privacy_notice: { needs_agreement: true } }, { message: 'error' }]) expect(parseConsentState(bad)).toBeNull();
   });
   it('STORY-110 AC4 "Not now" on each of the three screens closes without a result', () => {
@@ -57,7 +58,7 @@ describe('STORY-110 AC1 the check fails', () => {
     await check.start();
     clock = 59_999; expect(await check.recheck()).toBeNull(); expect(read).toHaveBeenCalledTimes(1);
     clock = 60_000; expect(await check.recheck()).toBeNull(); expect(read).toHaveBeenCalledTimes(2);
-    clock = 120_000; expect(await check.recheck()).toEqual({ decision: 'ask', familyCanSee: true });
+    clock = 120_000; expect(await check.recheck()).toEqual({ decision: 'ask', familyCanSee: true, withdrewBefore: false });
     clock = 600_000; expect(await check.recheck()).toBeNull(); expect(read).toHaveBeenCalledTimes(3);
   });
   it('STORY-110 AC1 a check that succeeded is not made again when the app returns: a text published meanwhile waits for the next start', async () => {
