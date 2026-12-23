@@ -1,6 +1,7 @@
 # STORY-051 AC2 on Android (docs/security/STORY-051-offline-start.md): an hour or more after the last use, in flight mode, after a cold start, the saved card opens; the app does not ask to sign in.
+# Signing out there, still in flight mode, leaves no card and no name, also after a restart (run-maestro.sh then checks the disk).
 # `fhr-e2e://expire-session` (E2E build only) marks the stored access token expired, so the flow does not wait for jwt_expiry. UNRUN until CI (no emulator in a cloud session).
-# Env: WHO, MANAGED_ID as STORY-051-emergency-card-offline (seed `seed-emergency-offline`).
+# Env: WHO, MANAGED_ID as STORY-051-emergency-card-offline (seed `seed-emergency-offline`; the managed person is "Raj Rao").
 # Not covered by a flow: a phone that reports a network but gets no data (the flows cannot put the emulator in that state); unit tests STORY-051.offline-start-rule and STORY-051.gate-answers cover it.
 appId: dev.fhr.app
 name: STORY-051 emergency card with an expired session
@@ -12,9 +13,19 @@ tags:
     file: subflows/sign-in-as.yaml
     env:
       WHO: ${WHO}
-# open a card once, online: this is what saves the copy
+# open a card once, online: this is what saves the copy. Every tap below the fold scrolls first (320x640, 200% font)
+- scrollUntilVisible:
+    element:
+      id: home-emergency
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: home-emergency
+- scrollUntilVisible:
+    element:
+      id: ec-person-${MANAGED_ID}
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: ec-person-${MANAGED_ID}
 - extendedWaitUntil:
@@ -33,22 +44,68 @@ tags:
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: home-emergency
+      id: home-title
     timeout: 30000
 - assertNotVisible:
     id: signin-google
+- scrollUntilVisible:
+    element:
+      id: home-emergency
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: home-emergency
 - extendedWaitUntil:
     visible:
       id: ec-whose
     timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: ec-person-${MANAGED_ID}
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: ec-person-${MANAGED_ID}
 - extendedWaitUntil:
     visible:
       id: ec-card
     timeout: 15000
-- assertVisible:
-    id: ec-offline-saved
+- scrollUntilVisible:
+    element:
+      id: ec-offline-saved
+    direction: DOWN
+    timeout: 20000
+# sign out, still in flight mode: back to the list, back to Home
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: signout-button
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: signout-button
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 15000
+- assertNotVisible: ".*Raj Rao.*"
+# a cold start afterwards, still in flight mode: sign-in, no way to a card, no card and no name
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: signin-google
+    timeout: 30000
+- assertNotVisible:
+    id: home-emergency
+- assertNotVisible:
+    id: ec-card
+- assertNotVisible:
+    id: ec-person-${MANAGED_ID}
+- assertNotVisible: ".*Raj Rao.*"
 - setAirplaneMode: disabled

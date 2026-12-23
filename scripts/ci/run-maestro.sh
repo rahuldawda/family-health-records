@@ -533,6 +533,9 @@ s5b3_checks() {
   seed_b seed-emergency-offline
   run_flow "STORY-051-emergency-card-expired-session" -e "WHO=sister" -e "MANAGED_ID=${MANAGED_ID}" || failed="${failed} expired-session-flow"
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  # that flow ends signed out from the saved copy, offline: nothing of the feature may be left on disk
+  echo "--- STORY-051-device-checks.sh wiped (after the expired-session flow)"
+  sh e2e/mobile/STORY-051-device-checks.sh wiped || failed="${failed} expired-session-wiped"
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
   seed_b seed-emergency-two-accounts
   echo "--- STORY-080-signout-wipe.sh"
