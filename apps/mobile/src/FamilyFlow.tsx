@@ -5,7 +5,7 @@ import { BackHandler, Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildActivity, buildFamily, buildLeave, consentKindForNewProfile, todayInIndia,
-  personPage, isDenied, undoFailureReason, noteUndone, noteWithdrawn, withdrawnAfterRead, type ActivityEntryView, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
+  personPage, isDenied, undoFailureReason, noteUndone, noteWithdrawn, withdrawnAfterRead, writeOutcome, type ActivityEntryView, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
 } from '@fhr/core';
 import { ActivityScreen } from './ActivityScreen.tsx';
 import { AddPersonScreen, type Relationship } from './AddPersonScreen.tsx';
@@ -51,6 +51,8 @@ export interface FamilyFlowProps {
 }
 
 const PAGE = 50;
+/** What one read of the family gave. `fresh`: the withdrawn list is the server's answer now, not the last one kept. */
+interface Read { view: FamilyView; leave: LeaveView | null; withdrawn: WithdrawnProfile[]; fresh: boolean }
 
 export function FamilyFlow(p: FamilyFlowProps) {
   const { t } = useTranslation();
@@ -87,24 +89,30 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const [activity, setActivity] = useState<{ entries: ActivityEntryView[]; hasMore: boolean; status: 'idle' | 'loading' | 'error' | 'offline'; last?: string }>({ entries: [], hasMore: false, status: 'loading' });
   const online = p.online ?? true;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (onRead?: (now: Read) => void): Promise<Read | null> => {
     const token = await getToken();
     const me = accountIdFromToken(token);
     const r = await api.loadFamilyRows(token);
-    if (!r.ok || !me) { setLoadOffline(!r.ok && r.code === 'offline'); setFam('failed'); return; }
+    if (!r.ok || !me) { setLoadOffline(!r.ok && r.code === 'offline'); setFam('failed'); return null; }
     const built = buildFamily(r, me, todayInIndia(new Date()));
     // The withdrawn list is a POST to the server. Ask only when a managed person (no sign-in, not waiting) is in the family: no one else can have been withdrawn, so a plain load stays read-only.
     const mayHaveWithdrawn = (built?.people ?? []).some((x) => !x.hasSignIn && !x.waiting);
     const [mine, gone] = await Promise.all([api.recordedProfiles(token), mayHaveWithdrawn ? api.listWithdrawn(token) : Promise.resolve(null)]);
     // A list that cannot be read is never "nobody": the last one read stands in, and with none the screen says it could not load.
     const list = gone ? withdrawnAfterRead(api, me, gone) : [];
-    if (!list) { setLoadOffline(!!gone && !gone.ok && gone.code === 'offline'); setFam('failed'); return; }
+    if (!list) { setLoadOffline(!!gone && !gone.ok && gone.code === 'offline'); setFam('failed'); return null; }
     setRecorded(new Set(mine)); setWithdrawn(list);
     onFamilyRows?.(r, me, list.map((w) => w.profileId));
+    const fresh = !gone || gone.ok;
+    // in the same render as the new family, so what follows from it is never drawn without it
+    if (built) onRead?.({ view: built, leave: null, withdrawn: list, fresh });
     setFam(built ? { ...built, people: built.people.map((x) => (list.some((w) => w.profileId === x.id) ? { ...x, withdrawn: true } : x)) } : built);
     // The leave requests and the report counts behind them. A failure here never hides the family: the leave screens say so themselves.
     const lr = built ? await api.loadLeaveRows(token) : null;
-    setLeave(built && lr && lr.ok ? buildLeave(lr, built) : built ? 'failed' : null);
+    const left = built && lr && lr.ok ? buildLeave(lr, built) : null;
+    setLeave(left ?? (built ? 'failed' : null));
+    if (!built) return null;
+    return { view: built, leave: left, withdrawn: list, fresh };
   }, [api, getToken, onFamilyRows]);
   // Loads once on mount (the data comes from the server; the first state is 'loading').
   useEffect(() => { void load(); }, [load]); // eslint-disable-line react-hooks/set-state-in-effect
@@ -168,11 +176,22 @@ export function FamilyFlow(p: FamilyFlowProps) {
   if (addStep && !canAdd) return <NotAllowedNotice onBack={toList} />;
 
   const withToken = async <T,>(fn: (token: string) => Promise<T>): Promise<T> => fn(await getToken());
+  // A write with no answer may have been saved: the family is read again and the screen shows what is there. When it cannot be read, nothing is said about the write: the failed state with "Try again".
+  const outcome = async (r: { ok: boolean; code?: string } | null, isDone: (now: Read) => boolean | null, onRead?: (now: Read) => void) => {
+    const o = await writeOutcome(r, () => load(onRead), isDone);
+    if (o === 'unread') setFam('failed');
+    return o;
+  };
+  const hasRole = (accountId: string, role: string) => (now: Read) => now.view.members.some((m) => m.id === accountId && m.role === role);
+  const isWithdrawn = (id: string) => (now: Read) => (now.fresh ? now.withdrawn.some((w) => w.profileId === id) : null);
+  const isWaiting = (id: string) => (now: Read) => now.view.people.some((x) => x.id === id && x.waiting);
+  const added = (before: FamilyView, name: string) => (now: Read) => now.view.people.some((x) => x.name === name.trim() && !before.people.some((y) => y.id === x.id));
   const toPerson = (id: string) => { void load(); go({ k: 'person', id }); };
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
     setBusy('working');
     const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
-    if (r.ok) toList(); else setBusy('failed');
+    const o = await outcome(r, added(f, d.full_name));
+    if (o === 'done') toList(); else setBusy(o === 'failed' ? 'failed' : 'idle');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
   // Shows the screen at once ("Loading...") and fills in the server's dates; a failure shows "Try again" on the screen, a refusal the not-allowed notice.
@@ -184,6 +203,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
     setBusy('working');
     const u = await withToken((tk) => api.undoWithdrawal(tk, { profileId: id, method: undoMethod, attested: true }));
     if (u.ok) { noteUndone(api, f.accountId, id); toPerson(id); return; }
+    if (u.code === 'offline') {
+      const o = await outcome(u, (now) => (now.fresh ? !now.withdrawn.some((w) => w.profileId === id) : null));
+      if (o === 'done') toPerson(id); else setBusy(o === 'failed' ? 'failed' : 'idle');
+      return;
+    }
     // The server's reason, in plain words: too late, not allowed, or already undone. Anything else is "Nothing was saved. Try again."
     const why = undoFailureReason(u);
     if (why) setUndoNotice({ reason: why, id }); else setBusy('failed');
@@ -244,8 +268,13 @@ export function FamilyFlow(p: FamilyFlowProps) {
           onCancel={() => setWd(null)} onDone={wd.status === 'done' ? () => toPerson(person.id) : toList}
           onConfirm={() => {
             setWd({ ...wd, status: 'saving' });
-            void withToken((tk) => api.withdrawConsent(tk, person.id)).then((r) => {
-              if (r.ok) { noteWithdrawn(api, f.accountId, person.id, r.dates); setWd({ preview: { ...r.dates, hasOpenInvite: wd.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); } else setWd({ preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' });
+            void withToken((tk) => api.withdrawConsent(tk, person.id)).then(async (r) => {
+              const hasOpenInvite = wd.preview?.hasOpenInvite ?? false;
+              if (r.ok) { noteWithdrawn(api, f.accountId, person.id, r.dates); setWd({ preview: { ...r.dates, hasOpenInvite }, status: 'done' }); void load(); return; }
+              if (r.code !== 'offline') { setWd({ preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' }); return; }
+              let listed: WithdrawnProfile | undefined;
+              const o = await outcome(r, isWithdrawn(person.id), (now) => { listed = now.withdrawn.find((w) => w.profileId === person.id); });
+              setWd(o === 'done' && listed ? { preview: { ...listed, hasOpenInvite }, status: 'done' } : o === 'failed' ? { preview: wd.preview, status: 'error' } : null);
             });
           }}
         />
@@ -276,13 +305,17 @@ export function FamilyFlow(p: FamilyFlowProps) {
           setAsking('working');
           // not_pending: it was decided or is gone; the reload shows what is true now.
           void withToken((tk) => api.cancelLeave(tk)).then(async (r) => {
-            if (r.ok || r.code === 'not_pending') { setAsking('idle'); await load(); } else setAsking('failed');
+            if (r.ok || r.code === 'not_pending') { setAsking('idle'); await load(); return; }
+            const o = await outcome(r, (now) => (now.leave ? now.leave.mine.status !== 'pending' : null));
+            setAsking(o === 'failed' ? 'failed' : 'idle');
           }, () => setAsking('failed'));
         }}
         onConfirm={() => {
           setAsking('working');
           void withToken((tk) => api.requestLeave(tk)).then(async (r) => {
-            if (r.ok || r.code === 'owner_must_transfer') { setAsking('idle'); await load(); } else setAsking('failed');
+            if (r.ok || r.code === 'owner_must_transfer') { setAsking('idle'); await load(); return; }
+            const o = await outcome(r, (now) => (now.leave ? now.leave.mine.status === 'pending' : null));
+            setAsking(o === 'failed' ? 'failed' : 'idle');
           }, () => setAsking('failed'));
         }}
       />
@@ -294,7 +327,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
       setDeciding((d) => ({ ...d, busy: 'working', declined: false, id, action: approve ? 'approve' : 'decline' }));
       void withToken((tk) => api.decideLeave(tk, { requestId: id, approve })).then(async (r) => {
         // A request that is no longer waiting (decided elsewhere, or the person left) is simply gone from the list after the reload.
-        if (r.ok || r.code === 'not_pending' || r.code === 'not_found') { setDeciding({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); } else setDeciding((d) => ({ ...d, busy: 'failed' }));
+        if (r.ok || r.code === 'not_pending' || r.code === 'not_found') { setDeciding({ confirmId: null, busy: 'idle', declined: r.ok && !approve }); await load(); return; }
+        const asker = leave.forOwner.find((x) => x.id === id)?.accountId;
+        let stayed = false;
+        const o = await outcome(r, (now) => (now.leave ? !now.leave.forOwner.some((x) => x.id === id) : null), (now) => { stayed = now.view.members.some((m) => m.id === asker); });
+        // gone from the list: "declined" only when the person is still in the family
+        setDeciding((d) => (o === 'failed' ? { ...d, busy: 'failed' } : { confirmId: null, busy: 'idle', declined: o === 'done' && !approve && stayed }));
       }, () => setDeciding((d) => ({ ...d, busy: 'failed' })));
     };
     return (
@@ -315,7 +353,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
           <RoleSheet
             name={target.name} current={target.role as ChangeableRole} online={online} onClose={() => setStep({ k: 'roles' })}
             onRemove={() => { setStep({ k: 'roles' }); setRemoving({ id: target.id, status: 'idle' }); }}
-            onPick={(role) => { setRolesFailed(false); setStep({ k: 'roles' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void withToken((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then((r) => { if (r.ok) setSnack({ id: target.id, name: target.name, role, prev }); else setRolesFailed(true); return load(); }); }}
+            onPick={(role) => { setRolesFailed(false); setStep({ k: 'roles' }); if (role === target.role) return; const prev = target.role as ChangeableRole; void withToken((tk) => api.changeRole(tk, { targetAccountId: target.id, role })).then(async (r) => {
+              const o = await outcome(r, hasRole(target.id, role));
+              if (o === 'done') setSnack({ id: target.id, name: target.name, role, prev }); else if (o === 'failed') setRolesFailed(true);
+              if (r.ok || r.code !== 'offline') await load();
+            }); }}
           />
         ) : null}
         {removeTarget && removing ? (
@@ -325,7 +367,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
               setRemoving({ id: removeTarget.id, status: 'working' });
               // Already gone (not_found) is the answer the owner wanted: the reload shows the list as it is.
               void withToken((tk) => api.removeMember(tk, { accountId: removeTarget.id })).then(async (r) => {
-                if (r.ok || r.code === 'not_found') { setRemoving(null); await load(); } else setRemoving({ id: removeTarget.id, status: 'failed' });
+                if (r.ok || r.code === 'not_found') { setRemoving(null); await load(); return; }
+                const o = await outcome(r, (now) => !now.view.members.some((m) => m.id === removeTarget.id));
+                setRemoving(o === 'failed' ? { id: removeTarget.id, status: 'failed' } : null);
               }, () => setRemoving({ id: removeTarget.id, status: 'failed' }));
             }}
           />
@@ -350,8 +394,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
           const target = candidates.find((c) => c.id === picked);
           if (!target) return;
           setBusy('working');
-          void withToken((tk) => api.transferOwnership(tk, { targetAccountId: target.id })).then((r) => {
-            if (r.ok) { setDoneName(target.name); setConfirming(false); setBusy('idle'); void load(); } else setBusy('failed');
+          void withToken((tk) => api.transferOwnership(tk, { targetAccountId: target.id })).then(async (r) => {
+            const finish = () => { setDoneName(target.name); setConfirming(false); setBusy('idle'); };
+            if (r.ok) { finish(); void load(); return; }
+            // `finish` runs with the new family, so the owner-only notice is never drawn in between
+            const o = await outcome(r, hasRole(target.id, 'owner'), (now) => { if (hasRole(target.id, 'owner')(now)) finish(); });
+            if (o !== 'done') setBusy(o === 'failed' ? 'failed' : 'idle');
           });
         }}
       />
@@ -368,7 +416,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
           if (!invite.role) return;
           setBusy('working');
           void withToken((tk) => api.createInvite(tk, { groupId: f.groupId, role: invite.role as InviteRole, claimProfileId: invite.handover && invite.forId ? invite.forId : undefined, handoverEmail: invite.handover && invite.forId ? invite.email : undefined })).then((r) => {
-            if (r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false, email: '', rejected: false }); go({ k: 'inviteReady', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else if (r.code === 'invalid_email') { setInvite((x) => ({ ...x, rejected: true })); setBusy('idle'); } else setBusy('failed');
+            if (r.ok) { setInvite({ role: null, handover: false, forId: null, adult: false, email: '', rejected: false }); go({ k: 'inviteReady', link: r.invite.link, expiresOn: r.invite.expiresOn }); } else if (r.code === 'invalid_email') { setInvite((x) => ({ ...x, rejected: true })); setBusy('idle'); } else if (r.code === 'offline') {
+              // the link is given once and is lost: the open invites say whether one was made
+              setBusy('idle'); setInvites(null); setInvitesFailed(null); setInvitesTry((n) => n + 1); go({ k: 'invites' });
+            } else setBusy('failed');
           });
         }}
       />
@@ -411,10 +462,10 @@ export function FamilyFlow(p: FamilyFlowProps) {
         name={waitingChild?.name ?? ''} age={waitingChild?.age ?? 0} addedBy={waitingChild ? f.addedByName(waitingChild.id) : ''} online={online} confirming={appr.confirming}
         result={appr.declined ? 'declined' : null}
         status={appr.busy === 'working' ? (appr.confirming ? 'declining' : 'approving') : appr.busy === 'failed' ? 'failed' : 'idle'}
-        onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.approveChild(tk, waitingChild.id)).then((r) => { if (r.ok) { dispatch({ t: 'approved' }); void load(); } else dispatch({ t: 'fail' }); }); }}
+        onApprove={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.approveChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !isWaiting(waitingChild.id)(now)); dispatch({ t: o === 'done' ? 'approved' : o === 'failed' ? 'fail' : 'dismiss' }); if (r.ok) await load(); }); }}
         onDecline={() => dispatch({ t: 'askDecline' })}
         onCancel={() => dispatch({ t: 'cancel' })}
-        onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.declineChild(tk, waitingChild.id)).then((r) => { if (r.ok) { dispatch({ t: 'declined' }); void load(); } else dispatch({ t: 'fail' }); }); }}
+        onConfirmDecline={() => { if (!waitingChild) return; dispatch({ t: 'start' }); void withToken((tk) => api.declineChild(tk, waitingChild.id)).then(async (r) => { const o = await outcome(r, (now) => !now.view.people.some((x) => x.id === waitingChild.id)); dispatch({ t: o === 'done' ? 'declined' : o === 'failed' ? 'fail' : 'dismiss' }); if (r.ok) await load(); }); }}
       />
     ) : null}
     </>

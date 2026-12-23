@@ -37,7 +37,10 @@ function fakeApi() {
   return api;
 }
 type Api = ReturnType<typeof fakeApi>;
-const show = (api: Api, online = true) => runner.current!.settle(FamilyFlow, { api: api as never, token: async () => TOKEN, online, start: 'family', onExit: () => {} });
+// the same functions on every render, as the app passes them: a new one would load the family again
+const getToken = async () => TOKEN;
+const onExit = () => {};
+const show = (api: Api, online = true) => runner.current!.settle(FamilyFlow, { api: api as never, token: getToken, online, start: 'family', onExit });
 const people = (tree: unknown): { id: string; withdrawn?: boolean }[] | null => all(tree, 'FamilyScreen')[0]?.props['people'] ?? null;
 const texts = (tree: unknown) => all(tree, 'Body').map((b) => b.props['children']);
 const tryAgain = (tree: unknown) => all(tree, 'Button').find((b) => b.props['label'] === 'common.tryAgain');

@@ -19,6 +19,9 @@ export const COMPLETE_TIMEOUT_MS = 60_000;
 export const REFRESH_TIMEOUT_MS = 15_000;
 const isRefresh = (url: string, method: string | undefined): boolean => method?.toUpperCase() === 'POST' && /\/auth\/v1\/token\?(?:[^#]*&)?grant_type=refresh_token(?:[&#]|$)/.test(url);
 
+/** A write whose screen reads the state again afterwards (write-outcome.ts). Longer than a read: giving up on a write that is still running would show the old state. */
+export const WRITE_TIMEOUT_MS = 30_000;
+const READ_BACK = ['change-role', 'transfer-ownership', 'create-invite', 'create-profile', 'approve-child-profile', 'decline-child-profile', 'request-leave', 'cancel-leave', 'decide-leave', 'remove-member', 'withdraw-consent', 'undo-consent-withdrawal'];
 /** Page text is the one large body of a write. */
 export const PAGES_TIMEOUT_MS = 60_000;
 
@@ -26,12 +29,13 @@ export const PAGES_TIMEOUT_MS = 60_000;
  * The POSTs that change something and still get a limit: what the screen says when they fail stays true if the change was in fact saved. Add one only when that holds.
  * `record_export`: "Nothing was saved" (no file is made). The look, the unavailable choices and sign-out's revoke fail silently (sign-out
  * goes on and wipes the device). `create-upload` and the page text: "Nothing was added" (no report is finished; an
- * unfinished one is removed by the nightly job). Each keeps the read limit unless it says otherwise.
+ * unfinished one is removed by the nightly job). A screen that reads the state again after no answer says nothing false either. Each keeps the read limit unless it says otherwise.
  */
 const WRITE_LIMITS: ReadonlyMap<string, number | null> = new Map([
   ['functions/create-upload', null], ['rest/document_pages', PAGES_TIMEOUT_MS], ['rest/rpc/record_export', null], ['rest/rpc/set_my_ui_mode', null], ['rest/rpc/clear_my_unavailable_choices', null],
   ['auth/logout', null],
   ['functions/complete-upload', COMPLETE_TIMEOUT_MS],
+  ...READ_BACK.map((name): [string, number] => [`functions/${name}`, WRITE_TIMEOUT_MS]),
 ]);
 
 const API_PATH = /\/(rest|functions|auth)\/v1\/([^?#]*)/;

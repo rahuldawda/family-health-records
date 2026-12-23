@@ -3,7 +3,7 @@
 // said is a read or a write.
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch, isApiRead, READ_TIMEOUT_MS, WRITE_ENDPOINTS, PAGES_TIMEOUT_MS } from '../src/api-fetch.ts';
+import { apiFetch, isApiRead, READ_TIMEOUT_MS, WRITE_ENDPOINTS, PAGES_TIMEOUT_MS, WRITE_TIMEOUT_MS } from '../src/api-fetch.ts';
 import { createBackend } from '../src/backend-api.ts';
 import { createExportSource, EXPORT_READ_TIMEOUT_MS } from '../src/export/sources.ts';
 import { createFamilyApi } from '../src/family-api.ts';
@@ -145,9 +145,16 @@ describe('STORY-051 which writes are limited', () => {
     expect(await settles(done, READ_TIMEOUT_MS)).toBe(true);
     expect(wiped).toBe(true);
   });
+  it('STORY-051 a family write ends as "offline" after its longer limit, and the screen then reads the state again', async () => {
+    const a = createFamilyApi(silent().options);
+    const writes = [a.changeRole(TOKEN, { targetAccountId: ID, role: 'member' }), a.removeMember(TOKEN, { accountId: ID }), a.requestLeave(TOKEN), a.withdrawConsent(TOKEN, ID)];
+    expect(await settles(writes[0]!, WRITE_TIMEOUT_MS - 1)).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    for (const w of writes) expect(await w).toMatchObject({ ok: false, code: 'offline' });
+  });
   it('STORY-051 every other write still waits for its answer', async () => {
     const a = createFamilyApi(silent().options);
-    const writes = [a.changeRole(TOKEN, { accountId: ID, role: 'member' } as never), a.removeMember(TOKEN, { accountId: ID }), a.requestDeletion(TOKEN, 'app')];
+    const writes = [a.requestDeletion(TOKEN, 'app'), a.saveAboutYou(TOKEN, { full_name: 'x', date_of_birth: '1950-01-01' })];
     for (const w of writes) expect(await settles(w.catch(() => undefined), 10 * PAGES_TIMEOUT_MS)).toBe(false);
   });
 });
