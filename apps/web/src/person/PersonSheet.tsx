@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 
@@ -23,6 +23,21 @@ const initialsOf = (name: string): string => {
   const w = name.trim().split(/\s+/).filter(Boolean);
   return ((w[0]?.[0] ?? '') + (w.length > 1 ? (w[w.length - 1]?.[0] ?? '') : '')).toUpperCase();
 };
+
+/**
+ * STORY-058: the head stays in view, so a row reached by keyboard is scrolled clear of it, with 8 px for the focus ring. It runs at once, in the handler that moved the focus:
+ * a later frame could run after the person has scrolled and pull the list back, and ":focus-visible" is not a safe way to know that a key was used.
+ */
+function reveal(sheet: HTMLElement, row: HTMLElement): void {
+  const head = sheet.querySelector('.whose-head');
+  if (!head) return;
+  const box = sheet.getBoundingClientRect();
+  const below = row.getBoundingClientRect().bottom + 8 - Math.min(box.bottom, window.innerHeight);
+  if (below > 0) sheet.scrollTop += Math.ceil(below);
+  // after the bottom, so that a row taller than the room left shows its start
+  const under = Math.max(box.top, head.getBoundingClientRect().bottom) + 8 - row.getBoundingClientRect().top;
+  if (under > 0) sheet.scrollTop -= Math.ceil(under);
+}
 
 function Selected({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -58,7 +73,9 @@ export function PersonSheet(p: PersonSheetProps) {
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    (d.querySelector<HTMLElement>('[aria-current="true"]') ?? d.querySelector<HTMLElement>('[data-whose-row]') ?? d.querySelector<HTMLElement>('[data-testid="whose-close"]'))?.focus();
+    const first = d.querySelector<HTMLElement>('[aria-current="true"]') ?? d.querySelector<HTMLElement>('[data-whose-row]') ?? d.querySelector<HTMLElement>('[data-testid="whose-close"]');
+    first?.focus();
+    if (first?.matches('[data-whose-row]')) reveal(d, first);
   }, [status]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
@@ -67,26 +84,18 @@ export function PersonSheet(p: PersonSheetProps) {
     const at = rows.indexOf(document.activeElement as HTMLElement);
     const next = rows[Math.min(rows.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)))];
     e.preventDefault();
-    next?.focus();
+    if (!next) return;
+    next.focus({ preventScroll: true });
+    reveal(e.currentTarget.closest('dialog')!, next);
   };
   const disabledOffline = (selected: boolean) => !online && !selected;
-  // STORY-058: the head stays in view, so a row reached by keyboard is moved out from under it. Next frame: the browser scrolls after the focus event.
-  // Several keys can arrive before that frame: only the row that has the focus by then may scroll the list, or an earlier row would pull it back up.
-  const onFocus = (e: FocusEvent<HTMLDialogElement>) => {
-    const d = e.currentTarget;
-    const row = e.target as Element;
-    if (!row.matches('[data-whose-row]:focus-visible')) return;
-    requestAnimationFrame(() => {
-      const head = d.querySelector('.whose-head');
-      if (!head || document.activeElement !== row) return;
-      row.scrollIntoView({ block: 'nearest' }); // Firefox does not scroll to a focused row that is already partly visible
-      const under = head.getBoundingClientRect().bottom + 8 - row.getBoundingClientRect().top; // 8: room for the focus ring
-      if (under > 0) d.scrollTop -= Math.ceil(under);
-    });
+  // Tab: the browser has moved the focus and done its own scrolling by the time the key comes up.
+  const onKeyUp = (e: KeyboardEvent<HTMLDialogElement>) => {
+    if (e.key === 'Tab' && (e.target as Element).matches('[data-whose-row]')) reveal(e.currentTarget, e.target as HTMLElement);
   };
 
   return (
-    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onFocus={onFocus} onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
+    <dialog ref={ref} className="whose-sheet" data-testid="whose-sheet" role="dialog" aria-modal="true" aria-labelledby="whose-title" onKeyUp={onKeyUp} onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)} onCancel={(e) => { e.preventDefault(); closeRef.current(); }} onClick={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
       <div className="whose-head">
         <h2 id="whose-title" data-testid="whose-title">{t('person.sheet.title')}</h2>
         <button type="button" className="btn btn-text whose-close" data-testid="whose-close" onClick={p.onClose}>{t('person.sheet.close')}</button>
