@@ -280,7 +280,9 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     async listWithdrawn(accessToken: string): Promise<FamilyResult<{ withdrawn: WithdrawnProfile[] }>> {
       const r = await post('list-withdrawn-profiles', accessToken, {});
       if (!r.ok) return fail(r);
-      const rows = Array.isArray(r.json.profiles) ? r.json.profiles : [];
+      // an unreadable answer is a failure, never "nobody is withdrawn"
+      const rows = r.json.profiles;
+      if (!Array.isArray(rows)) return fail({ status: 0, json: {} });
       return { ok: true, withdrawn: rows.filter(isRecord).map((x) => ({ profileId: str(x.profile_id), canUndo: x.can_undo === true, ...datesOf(x) })) };
     },
     /** The profile ids this account recorded a managed consent for (RLS shows a person only their own consent rows): the recorder may withdraw whatever their role is now. */
