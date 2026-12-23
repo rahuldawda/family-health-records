@@ -4,9 +4,10 @@ import { ZOOM_STEPS } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { DocumentUpdateApp } from '../upload/DocumentUpdateApp.tsx';
 import './reports.css';
 
-export type PageState = { k: 'loading' } | { k: 'ready'; src: string } | { k: 'error' | 'offline' | 'limit' | 'gone' };
+export type PageState = { k: 'loading' } | { k: 'ready'; src: string } | { k: 'error' | 'offline' | 'limit' | 'gone' | 'update' };
 
 export interface ReportPageProps {
   pageNo: number;
@@ -51,6 +52,16 @@ export function ReportPage(p: ReportPageProps) {
     r.scrollTo({ top: r.scrollTop + (b.top - a.top) - (r.clientHeight - b.height) / 2, left: r.scrollLeft + (b.left - a.left) - (r.clientWidth - b.width) / 2 });
   };
   useEffect(showRow, [src, scale]);
+  // STORY-057 AC5: a file of a version this build cannot read. The message, with its own Back, takes the page's place (as on the report).
+  if (p.state.k === 'update') {
+    return (
+      <main className={`page report-page report-page--${p.look}`} data-testid="report-page">
+        <PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle>
+        <DocumentUpdateApp onBack={p.onBack} look={p.look} />
+        <DisclaimerFooter mode={p.look} />
+      </main>
+    );
+  }
   const size = `btn btn-outlined report-page-btn`;
   const atFirst = p.pageNo <= 1;
   const atLast = total !== null && p.pageNo >= total;

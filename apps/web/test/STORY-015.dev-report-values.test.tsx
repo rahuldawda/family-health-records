@@ -90,6 +90,12 @@ describe('STORY-015 AC3 the page view', () => {
     expect(byId(html, 'report-page-retry') !== null).toBe(retry);
     expect(pageText(html)).toContain('Back');
   });
+  it('STORY-057 AC-5 a file of a version this build cannot read: "update the app" and no page, no page buttons', () => {
+    const html = page({ state: { k: 'update' } });
+    expect(byId(html, 'document-update-app')).not.toBeNull();
+    expect(byId(html, 'document-back')).not.toBeNull();
+    for (const id of ['report-page-region', 'report-page-bigger', 'report-page-retry', 'report-page-row']) expect(byId(html, id)).toBeNull();
+  });
 });
 
 describe('STORY-015 AC3 the address of a page holds ids and a page number only', () => {

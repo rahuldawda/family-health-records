@@ -37,8 +37,12 @@ export function ReportPageHost(p: ReportPageHostProps) {
   const { load } = ctl;
   const { documentId, rowId, token: getToken } = p;
   useEffect(() => { void load(documentId); }, [load, documentId, attempt]);
+  const view = st.view;
+  // Only a report this account can read, not in Trash, has its file asked for.
+  const unknown = !!view?.report.unknownVersion;
+  const ready = st.status === 'ready' && view !== null && view.trashDays === null && !unknown;
   useEffect(() => {
-    if (!rowId) return;
+    if (!rowId || !ready) return;
     let live = true;
     void (async () => {
       const tk = await getToken();
@@ -46,10 +50,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
       if (live) setRow(r && r.ok ? listReportValues(r.values).find((v) => v.id === rowId) ?? null : null);
     })().catch(() => { if (live) setRow(null); });
     return () => { live = false; };
-  }, [documentId, rowId, getToken, attempt]);
-  const view = st.view;
-  // Only a report this account can read, not in Trash, has its file asked for.
-  const ready = st.status === 'ready' && view !== null && view.trashDays === null;
+  }, [documentId, rowId, getToken, ready, attempt]);
   const rowRead = row !== 'loading';
   useEffect(() => {
     if (!ready || !rowRead) return;
@@ -70,7 +71,7 @@ export function ReportPageHost(p: ReportPageHostProps) {
     typeWord: t(REPORT_TYPE_WORD_KEY[data.type as keyof typeof REPORT_TYPE_WORD_KEY] ?? REPORT_TYPE_WORD_KEY.other),
     isLab: data.type === 'lab_report', date: data.documentDate ? formatDate(data.documentDate) : null, person: data.personName,
   } : null;
-  const state: PageState = st.status === 'gone' || (view !== null && view.trashDays !== null) ? { k: 'gone' }
+  const state: PageState = unknown ? { k: 'update' } : st.status === 'gone' || (view !== null && view.trashDays !== null) ? { k: 'gone' }
     : st.status === 'offline' ? { k: 'offline' }
       : st.status === 'error' ? { k: 'error' }
         : !ready || drawn.key !== key ? { k: 'loading' } : drawn.state;
