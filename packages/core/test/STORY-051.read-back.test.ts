@@ -65,7 +65,7 @@ describe('STORY-051 the person choice with no answer', () => {
     const c = createPersonChoice({ ...real, readPeople: async () => [{ id: 'a', name: 'A', age: 70, isYou: true }], readChoice: async () => ({ person: null, reports: null, reportsEveryone: false }) });
     await c.load();
     await (how === 'person' ? c.pick('a') : c.pickEveryone());
-    return c.state().notSaved;
+    return c.state().unsure ? 'unsure' : c.state().notSaved;
   }
   it('STORY-051 says nothing when the choice reads back as sent', async () => {
     expect(await pick({ person: 'a', reports: 'a', reportsEveryone: false }, 'person')).toBe(false);
@@ -75,9 +75,9 @@ describe('STORY-051 the person choice with no answer', () => {
     expect(await pick({ person: null, reports: null, reportsEveryone: false }, 'person')).toBe(true);
     expect(await pick({ person: null, reports: null, reportsEveryone: false }, 'everyone')).toBe(true);
   });
-  it('STORY-051 says nothing when the choice cannot be read', async () => {
-    expect(await pick(null, 'person')).toBe(false);
-    expect(await pick(null, 'everyone')).toBe(false);
+  it('STORY-051 says only that the app may not remember it when the choice cannot be read', async () => {
+    expect(await pick(null, 'person')).toBe('unsure');
+    expect(await pick(null, 'everyone')).toBe('unsure');
   });
 });
 
