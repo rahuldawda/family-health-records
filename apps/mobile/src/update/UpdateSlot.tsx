@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { radius, size, space, type, typeCalm } from '@fhr/ui';
@@ -10,6 +10,7 @@ export function UpdateSlot({ look = 'standard', place = 'home' }: { look?: 'stan
   const { t } = useTranslation();
   const c = useColors();
   const view = useSyncExternalStore(updateStore.subscribe, updateStore.view, updateStore.view);
+  useEffect(() => (place === 'home' ? updateStore.homeShown() : undefined), [place]);
   const offer = place === 'about' ? view.available : view.offer;
   if (!offer) return null;
   const calm = look === 'calm';

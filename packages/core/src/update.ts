@@ -24,6 +24,8 @@ export interface UpdateCheck {
   check(): Promise<UpdateOffer | null>;
   /** The same, but it also gives an offer the person dismissed (the About screen). Calls made at the same moment share one request. */
   latest(): Promise<UpdateOffer | null>;
+  /** What check() (`offer`) and latest() (`available`) would give from what is saved, without asking GitHub: there at once, also when a new check is due. */
+  saved(): Promise<{ offer: UpdateOffer | null; available: UpdateOffer | null }>;
   /** Hides the offer of this version (and of any older one). Never rejects. */
   dismiss(version: string): Promise<void>;
 }
@@ -145,18 +147,25 @@ export function createUpdateCheck(deps: UpdateCheckDeps): UpdateCheck {
       }
     }
     if (deps.online?.() === false) return null; // the connection went while asking
+    return newer(state);
+  }
+  function newer(state: State): UpdateOffer | null {
     const offered = parse(state.offer?.version);
-    return offered && compare(offered, installed) > 0 ? state.offer : null;
+    return installed && offered && compare(offered, installed) > 0 ? state.offer : null;
+  }
+  async function undismissed(offer: UpdateOffer | null): Promise<UpdateOffer | null> {
+    if (!offer) return null;
+    const dismissed = parse((await load()).dismissed);
+    return dismissed && compare(parse(offer.version)!, dismissed) <= 0 ? null : offer;
   }
   const latest = () => (running ??= run().catch(() => null).finally(() => { running = null; }));
 
   return {
     latest,
-    async check() {
-      const offer = await latest();
-      if (!offer) return null;
-      const dismissed = parse((await load()).dismissed);
-      return dismissed && compare(parse(offer.version)!, dismissed) <= 0 ? null : offer;
+    check: async () => undismissed(await latest()),
+    async saved() {
+      const available = installed && deps.online?.() !== false ? newer(await load()) : null;
+      return { offer: await undismissed(available), available };
     },
     async dismiss(version) {
       if (!parse(version)) return;

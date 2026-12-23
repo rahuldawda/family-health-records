@@ -30,7 +30,7 @@ const NEXT = 'Your browser downloads a file. Open it to update. If your phone as
 const URL = 'https://github.com/rahuldawda/family-health-records/releases/download/v1.4.0/family-health-records-1.4.0.apk';
 const dismissed: string[] = [];
 type Offer = Awaited<ReturnType<UpdateCheck['check']>>;
-const fake = (offer: Offer): UpdateCheck => ({ check: async () => (offer && dismissed.includes(offer.version) ? null : offer), latest: async () => offer, dismiss: async (v) => { dismissed.push(v); } });
+const fake = (offer: Offer): UpdateCheck => ({ saved: async () => ({ offer: null, available: null }), check: async () => (offer && dismissed.includes(offer.version) ? null : offer), latest: async () => offer, dismiss: async (v) => { dismissed.push(v); } });
 const render = (el: ReactNode) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>).replace(/<!-- -->/g, '');
 const source = (f: string) => readFileSync(new globalThis.URL(f, import.meta.url), 'utf8');
 const order = (html: string) => [...html.matchAll(/data-testid="(update-banner|home-title|home-emergency)"/g)].map((m) => m[1]);

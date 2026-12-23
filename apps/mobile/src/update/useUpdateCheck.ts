@@ -34,6 +34,7 @@ export function useUpdateCheck(): void {
     const stopOnline = watchOnline((online) => { if (online === connected) return; connected = online; void updateStore.refresh(); });
     const front = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
+      updateStore.reveal(); // an answer that came while Home was on screen
       void updateStore.refresh();
       // the browser was in front when the words appeared: TalkBack hears them once on the way back
       if (!told && updateStore.view().download === 'started') { told = true; AccessibilityInfo.announceForAccessibility(t('update.next')); }
