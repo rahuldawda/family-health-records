@@ -158,7 +158,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
     const rawLow = finite(r.ref_low) ? r.ref_low : null;
     const rawHigh = finite(r.ref_high) ? r.ref_high : null;
-    const status = statusOf({ flag: r.flag, value: printed?.value ?? null, bound: printed?.bound ?? null, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text }, onCode);
+    const status = statusOf({ flag: r.flag, value: printed?.value ?? null, bound: printed?.bound ?? null, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text, unit: r.unit_original }, onCode);
     const verified = r.verification_status === 'confirmed';
     if (printed?.bound) {
       of(r.marker_code).signed.push({

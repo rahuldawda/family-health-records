@@ -19,6 +19,8 @@ export interface StatusInput {
   refHigh: number | null;
   /** The range as printed ("< 200", "> 40", "13 - 17"): a strict "<" or ">" makes that bound exclusive (200 against "< 200" is high). Optional. */
   refText?: string | null;
+  /** The row's own unit as printed. A range that ends in it ("below 11000 cells/cu mm") reads as the limit alone, spaces in the unit and all. */
+  unit?: string | null;
 }
 
 /** Registered in packages/core/src/log-codes.json (events). */
@@ -43,7 +45,7 @@ export function statusOf(i: StatusInput, onCode?: (code: string) => void): Statu
   const hasLow = finite(i.refLow);
   const hasHigh = finite(i.refHigh);
   if (!hasLow && !hasHigh) return 'no_range';
-  const text = oneLine(i.refText);
+  const text = limitText(i.refText, i.unit);
   const strictHigh = hasHigh && !hasLow && (SIGN_STRICT_UPPER.test(text) || WORDS_UPPER.test(text));
   const strictLow = hasLow && !hasHigh && (SIGN_STRICT_LOWER.test(text) || WORDS_LOWER.test(text));
   if (hasHigh && (strictHigh ? i.value >= (i.refHigh as number) : i.value > (i.refHigh as number))) return 'high';
@@ -53,6 +55,16 @@ export function statusOf(i: StatusInput, onCode?: (code: string) => void): Statu
 
 // The range text is trimmed and its runs of spaces made one before any pattern reads it, so no pattern runs over a long stretch of spaces.
 const oneLine = (text: string | null | undefined): string => (typeof text === 'string' ? text.trim().replace(/\s+/g, ' ') : '');
+// units compared without case or spaces, micro and mu as "u" (this module imports no unit or dictionary module)
+const squash = (s: string): string => s.toLowerCase().replace(/[\u00b5\u03bc]/g, 'u').replace(/\s+/g, '');
+/** The range text without the row's own unit at its end; a range is short, so a longer text is left as it is. */
+function limitText(refText: string | null | undefined, unit: string | null | undefined): string {
+  const text = oneLine(refText);
+  const own = typeof unit === 'string' ? squash(unit) : '';
+  if (own === '' || text.length > 80) return text;
+  for (let at = text.indexOf(' '); at >= 0; at = text.indexOf(' ', at + 1)) if (squash(text.slice(at + 1)) === own) return text.slice(0, at);
+  return text;
+}
 // the whole text is one limit: "< 100", "<= 5 mg/dL", "Up to 40", "below 40 mg/dL". Anything else (a two-sided range, other words) does not say there is no other limit
 const ONLY_UPPER = /^(?:(?:<=?|≤|up ?to) ?|(?:below|less than) )[\d.]+(?: [^ ]{1,12}|[^ \d.-][^ ]{0,11})?$/i;
 const ONLY_LOWER = /^(?:(?:>=?|≥) ?|(?:above|more than) )[\d.]+(?: [^ ]{1,12}|[^ \d.-][^ ]{0,11})?$/i;
@@ -67,7 +79,7 @@ const STRICT_UPPER = /^<(?!=)/;
 function boundedStatus(x: number, bound: Bound, i: StatusInput): Status {
   const low = finite(i.refLow) && i.refLow !== 0 ? i.refLow : null;
   const high = finite(i.refHigh) ? i.refHigh : null;
-  const text = oneLine(i.refText);
+  const text = limitText(i.refText, i.unit);
   const bothPrinted = finite(i.refLow) && high !== null;
   const strictHigh = !finite(i.refLow) && (STRICT_UPPER.test(text) || WORDS_UPPER.test(text));
   const strictLow = high === null && WORDS_LOWER.test(text);

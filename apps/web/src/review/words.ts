@@ -18,7 +18,7 @@ export interface ReadModel { name: string; value: string; unit: string; range: s
 export function readModel(t: TFunction, v: ReviewValue): ReadModel {
   const unit = v.unitOriginal ?? v.unitNormalised ?? '';
   // the range is stored as printed, so it is compared with the printed number and named with the printed unit
-  const state = printedStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText });
+  const state = printedStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal });
   const both = v.refLow !== null && v.refHigh !== null;
   const range = both ? t('review.read.rangeBetween', { low: v.refLow, high: v.refHigh, unit }).trim() : v.refRangeText ? t('review.read.rangeText', { text: v.refRangeText }) : null;
   return { name: testName(v), value: v.valueOriginal ?? '', unit, range, state, low: v.refLow === null ? null : String(v.refLow), high: v.refHigh === null ? null : String(v.refHigh) };

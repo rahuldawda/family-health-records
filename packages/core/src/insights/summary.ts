@@ -172,7 +172,7 @@ function statusAndBand(row: ChartRow, onCode?: (code: string) => void): { status
   if (p) return { status: p.status, low: p.band?.low ?? null, high: p.band?.high ?? null, unit: p.unit };
   // no stored normalised value: the report's own flag and range decide, in the printed unit
   const refLow = finite(row.ref_low) ? row.ref_low : null; const refHigh = finite(row.ref_high) ? row.ref_high : null;
-  return { status: printedStatus({ flag: row.flag, valueOriginal: row.value_original, refLow, refHigh, refText: row.ref_range_text }, onCode), low: null, high: null, unit: null };
+  return { status: printedStatus({ flag: row.flag, valueOriginal: row.value_original, refLow, refHigh, refText: row.ref_range_text, unit: row.unit_original }, onCode), low: null, high: null, unit: null };
 }
 
 /** Behind a High or Low that stays: the newest result of the test, when its date is later than the card's. */
