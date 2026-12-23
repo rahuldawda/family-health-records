@@ -27,5 +27,3 @@ export { readDocument } from './document.ts';
 export type { Document, ReadDocument } from './document.ts';
 export { cleanImageBytes, cleanJpeg, cleanPng, cleanWebp, jpegOrientation } from './image-clean.ts';
 export type { CleanedImage } from './image-clean.ts';
-export { assemblePhotos } from './photo-document.ts';
-export type { PhotoCode, PhotoDocument, PhotoFile, PhotoPorts } from './photo-document.ts';

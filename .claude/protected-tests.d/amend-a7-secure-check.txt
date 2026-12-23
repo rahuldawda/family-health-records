@@ -1,2 +1,0 @@
-# amendment script amend-a7-secure-check.mjs
-docs/testing/s5-protected-amendments/amend-a7-secure-check.mjs

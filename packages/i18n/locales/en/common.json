@@ -25,7 +25,6 @@
     "offlineBanner": "Offline. This page needs a connection.",
     "loadFailed": "We could not load this. Try again.",
     "offlineBannerPhone": "Offline. Showing what is saved on this phone.",
-    "iconAdd": "+",
     "dismiss": "Dismiss"
   },
   "document": {

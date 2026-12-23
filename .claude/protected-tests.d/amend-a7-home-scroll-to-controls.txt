@@ -1,2 +1,0 @@
-# amendment script amend-a7-home-scroll-to-controls.mjs
-docs/testing/s5-protected-amendments/amend-a7-home-scroll-to-controls.mjs

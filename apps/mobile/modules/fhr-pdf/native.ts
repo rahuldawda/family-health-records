@@ -5,7 +5,6 @@ import * as Crypto from 'expo-crypto';
 import { decodeBase64Async, encodeBase64Async } from './base64.ts';
 import { createAndroidEngines, type AndroidEngines, type EngineDeps, type PdfService, type TempFile } from './index.ts';
 import { parseInspect } from './inspect-format.ts';
-import { fhrIntake } from '../fhr-intake/index.ts';
 
 export interface RenderResult { isolated: boolean; width: number; height: number; nonBlank: boolean; path: string }
 interface Native {
@@ -51,8 +50,7 @@ export function createNativeEngines(timeoutMs?: number): AndroidEngines {
   return createAndroidEngines({ ...nativeDeps(), timeoutMs });
 }
 
-/** Removes leftover temporary copies of files and every picked-file copy of files/inbox (sign-out, app start). Never throws: with no native module there is nothing to sweep. */
+/** Removes leftover temporary copies of files (sign-out). Never throws: with no native module there is nothing to sweep. */
 export async function sweepEngineTemps(): Promise<void> {
   try { await native().sweepTemps(); } catch { /* nothing to sweep, or no module */ }
-  try { await fhrIntake.sweepInbox(); } catch { /* the intake folder is not there, or no module */ }
 }

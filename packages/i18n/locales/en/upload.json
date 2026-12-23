@@ -25,7 +25,7 @@
     "notOptimised": "It will be saved as it was. We could not make this file smaller.",
     "notOptimisedChip": "Not optimised",
     "photosAsIs": "Saved at its original size.",
-    "noOcrYet": "The app cannot read photos and scans yet. It will be saved.",
+    "noOcrYet": "The app cannot read photos and scans yet. It will be saved, and you can open it from Reports.",
     "saveReport": "Save report",
     "saving": "Saving...",
     "saved": "Saved",
@@ -52,29 +52,9 @@
       "too_large": "This file is too big. Choose a smaller file.",
       "timeout": "This file took too long to read. Choose another file.",
       "verification_failed": "We could not open this file. Choose another file, or ask for a new copy of the report.",
-      "bad_pages": "We could not open this file. Choose another file, or ask for a new copy of the report.",
-      "encryptedPhone": "This PDF is locked with a password, and the app cannot open it. Ask whoever sent it for a copy without a password."
+      "bad_pages": "We could not open this file. Choose another file, or ask for a new copy of the report."
     },
     "personNeedsConsent": "Consent needed first",
-    "savedNotRead": "The app has not read the values in this file yet.",
-    "chooseHintPhone": "A PDF from your phone or WhatsApp.",
-    "choosePhotosHintPhone": "Photos of a report. They are saved, but the app does not read them yet.",
-    "pagesTitle": "Your pages",
-    "pageLabel": "Page {{n}}",
-    "pageLoading": "Loading page {{n}}",
-    "pageOf": "Page {{n}} of {{total}}",
-    "pageMoved": "Page {{n}} is now page {{to}}",
-    "addPage": "Add another page",
-    "earlier": "Move earlier",
-    "later": "Move later",
-    "deletePage": "Delete page",
-    "savedTo": "Saved to {{name}}'s reports.",
-    "heicPhone": "This photo is in a format the app cannot add (HEIC). Take a screenshot of the photo, then add the screenshot.",
-    "offlineSavePhone": "Needs a connection to save. If you leave this screen, you will need to choose the file again.",
-    "chooseFirst": "Choose a person to continue.",
-    "pageRemoved": "Page {{n}} removed.",
-    "droppedByLock": "The report you were adding was not saved. Add it again.",
-    "entryOffline": "Needs a connection. Try again when you are online.",
-    "personOnlyOwner": "Only the owner or a caregiver can add reports for {{name}}."
+    "savedNotRead": "The app has not read the values in this file yet."
   }
 }

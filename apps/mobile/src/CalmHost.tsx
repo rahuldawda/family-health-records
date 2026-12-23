@@ -19,7 +19,7 @@ export function tabStatus(online: boolean | undefined, state: HostState): 'empty
 }
 
 /** The Calm shell with its three tabs for a signed-in person. It reads only the person's role (a Viewer is told to ask the family); the tabs hold their empty states until slice 5. */
-export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; /** Opens a report (S5-B9); `returnReport` is the one that was open, so focus goes back to its row. */ onOpenReport?: (documentId: string) => void; returnReport?: string | null; onReturned?: () => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController; addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number } }) {
+export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab: CalmTabName; onTab: (t: CalmTabName) => void; /** Opens a report (S5-B9); `returnReport` is the one that was open, so focus goes back to its row. */ onOpenReport?: (documentId: string) => void; returnReport?: string | null; onReturned?: () => void; onSettings: () => void; online?: boolean; onOpenEmergency?: () => void; /** "Whose reports?" (S5-B4): the session's person choice. Without it the tabs draw no person button. */ choice?: PersonChoiceController }) {
   const { api, token: getToken } = p;
   const [state, setState] = useState<HostState>({ k: 'loading' });
   const load = useCallback(async () => {
@@ -48,7 +48,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
       tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
       loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm everyone part="button" /> : undefined}
     >
-      <CalmTab reports={p.choice && p.onOpenReport ? { api, token: getToken, online: p.online !== false, choice: p.choice, onOpenReport: p.onOpenReport, returnTo: p.returnReport ?? null, onReturned: p.onReturned } : undefined} tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
+      <CalmTab reports={p.choice && p.onOpenReport ? { api, token: getToken, online: p.online !== false, choice: p.choice, onOpenReport: p.onOpenReport, returnTo: p.returnReport ?? null, onReturned: p.onReturned } : undefined} tab={p.tab} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} />
     </CalmShell>
   );
 }

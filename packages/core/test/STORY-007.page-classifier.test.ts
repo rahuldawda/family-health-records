@@ -84,20 +84,8 @@ describe('STORY-007 AC3 and section 4.3 the removable kinds need two independent
   it('STORY-007 AC4 a graph needs its area signal: title words and few text items alone do not make one', () => {
     expect(kinds([ev(1, { graphicsAreaFraction: 0.01, textItems: 3, titleWords: ['chart'], axisNumbersOnly: true })])).toEqual(['unknown']);
   });
-  it('STORY-007 AC4 two REMOVABLE kinds that both qualify: the page is removable either way, so it takes the first kind in the order blank, cover, graph, summary, disclaimer (a summary that is also boilerplate is a summary)', () => {
-    expect(kinds([ev(2, { headings: ['summary'], prose: true, boilerplate: true })])).toEqual(['summary']);
-  });
-  it('STORY-007 AC4 fx18: a first page that is a letterhead cover AND blank (two signals each) is removed as blank; the golden fixture fx18 expects pages 1, 3 and 4 removed', () => {
-    const tie = ev(1, { letterheadOnly: true, isFirstPage: true, inkCoverage: 0.001, textItems: 5, graphicsAreaFraction: 0 });
-    expect(kinds([tie])).toEqual(['blank']);
-    expect(classifyPages([tie], CFG)[0]!.signals.length).toBeGreaterThanOrEqual(CFG.minSignals!);
-  });
-  it('STORY-007 AC4 a page that could hold values never reaches the tie: candidates decide first, so a summary-and-boilerplate page with a value candidate is kept as values', () => {
-    expect(kinds([ev(2, { candidates: 3, headings: ['summary'], prose: true, boilerplate: true })])).toEqual(['summary_with_values']);
-    expect(kinds([ev(2, { candidates: 3, boilerplate: true, prose: true, letterheadOnly: true })])).toEqual(['values']);
-  });
-  it('STORY-007 AC4 genuinely undecided is still kept: one signal for each of two kinds (neither reaches minSignals) is unknown', () => {
-    expect(kinds([ev(2, { headings: ['summary'], boilerplate: true })])).toEqual(['unknown']);
+  it('STORY-007 AC4 two kinds that both qualify conflict: the page is kept ("removal signals conflict: keep")', () => {
+    expect(kinds([ev(2, { headings: ['summary'], prose: true, boilerplate: true })])).toEqual(['unknown']);
   });
   it.each([
     ['ink exactly at blankInkMax is not "below" it', ev(1, { inkCoverage: 0.01, textItems: 5 })],

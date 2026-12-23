@@ -1,2 +1,0 @@
-# amendment script amend-a7-photos-confirm.mjs
-docs/testing/s5-protected-amendments/amend-a7-photos-confirm.mjs

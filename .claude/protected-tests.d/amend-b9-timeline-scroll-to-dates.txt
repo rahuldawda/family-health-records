@@ -1,2 +1,0 @@
-# amendment script amend-b9-timeline-scroll-to-dates.mjs
-docs/testing/s5-protected-amendments/amend-b9-timeline-scroll-to-dates.mjs

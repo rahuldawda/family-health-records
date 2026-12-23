@@ -29,11 +29,6 @@ tags:
 - back
 - assertVisible:
     id: home-title
-- scrollUntilVisible:
-    element:
-      id: signout-button
-    direction: DOWN
-    timeout: 20000
 - tapOn:
     id: signout-button
 - extendedWaitUntil:

@@ -1,2 +1,0 @@
-# amendment script amend-a7-picker-navigation.mjs
-docs/testing/s5-protected-amendments/amend-a7-picker-navigation.mjs

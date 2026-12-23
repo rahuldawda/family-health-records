@@ -1,2 +1,0 @@
-# amendment script amend-085-e2e-storage-host.mjs
-docs/testing/s5-protected-amendments/amend-085-e2e-storage-host.mjs

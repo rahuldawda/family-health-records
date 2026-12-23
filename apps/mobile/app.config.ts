@@ -24,8 +24,6 @@ const BLOCKED_PERMISSIONS = [
   'android.permission.READ_MEDIA_AUDIO',
   'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
   'android.permission.MANAGE_EXTERNAL_STORAGE',
-  // the document picker needs no permission, and a photo's GPS position is not wanted (security S5-A7 R1.2)
-  'android.permission.ACCESS_MEDIA_LOCATION',
   'android.permission.RECORD_AUDIO',
   'android.permission.CAMERA',
   'android.permission.USE_FINGERPRINT',

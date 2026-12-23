@@ -5,15 +5,17 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFObjectCopier, PDFPage, PDFRef, PDFStream, type PDFObject } from '@cantoo/pdf-lib';
 import { Unzlib } from 'fflate';
 import { DEFAULT_LIMITS, type Limits } from './limits.ts';
-import { makePace, type Pace, type StripPace } from './pace.ts';
 
 /** What the engine (PDF.js on the web) says about a file, supplied by the app: the strip function asks it about the source and about the exact bytes it returns. */
 export interface Inspected { pageCount: number; pageTexts: string[]; hasJSActions: boolean; attachments: number }
 export type Inspect = (bytes: Uint8Array) => Promise<Inspected>;
-export type { Limits, StripPace };
+export type { Limits };
 export { DEFAULT_LIMITS };
 export type StripReason = 'encrypted' | 'unreadable' | 'too_many_pages' | 'too_many_objects' | 'too_large' | 'timeout' | 'verification_failed' | 'bad_pages';
 export type StripResult = { ok: true; bytes: Uint8Array; pageCount: number; keptPages: number[] } | { ok: false; reason: StripReason };
+/** Cooperative scheduling: every step that works over the whole input hands control back to the event loop after `sliceMs` of work (default 25), by `yieldNow` (default: a zero-delay timer), so a phone's JS thread
+ * never blocks for seconds on a large file. Nothing about the result depends on it: `sliceMs: Infinity` never yields and gives the same bytes. */
+export interface StripPace { sliceMs?: number; yieldNow?: () => Promise<void> }
 export interface StripOptions { inspect: Inspect; keepPages?: number[]; limits?: Partial<Limits>; signal?: AbortSignal; pace?: StripPace }
 
 /** Names that must not be in an output (ADR-010 step 6b), and the page and catalog keys the allow-list drops. A key or a name value in either list is a failure. */
@@ -30,10 +32,18 @@ class Refuse extends Error {
   constructor(reason: StripReason) { super(reason); this.reason = reason; }
 }
 
+const SLICE_MS = 25; // work between two hand-backs
 const BYTES_PER_STEP = 16384; // bytes turned into text per call
 const INFLATE_STEP = 262144; // compressed bytes fed to the inflater per call
 const WINDOW = 1048576; // characters scanned for names per call
 const OVERLAP = 64; // longer than any forbidden name written with #xx escapes (13 letters of 3 characters) plus the look-ahead
+type Pace = () => Promise<void>;
+function makePace(p: StripPace | undefined, tick: () => void): Pace {
+  const slice = p?.sliceMs ?? SLICE_MS; const yieldNow = p?.yieldNow ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
+  let last = Date.now();
+  // every call checks the deadline and the abort signal, and so does every hand-back: on a phone this is the only limit on how long the strip may run
+  return async () => { tick(); if (Date.now() - last >= slice) { await yieldNow(); last = Date.now(); tick(); } };
+}
 /** Bytes as one character each. `apply` is several times faster than spreading the bytes, and the text is built a slice at a time with a hand-back between slices. */
 const latin1Sync = (b: Uint8Array): string => String.fromCharCode.apply(null, b as unknown as number[]);
 async function latin1(b: Uint8Array, pace: Pace): Promise<string> {

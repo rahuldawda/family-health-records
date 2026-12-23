@@ -174,8 +174,6 @@ dump_diagnostics() { # $1: flow name
 
 # shellcheck source=scripts/ci/maestro-start-failure.sh
 . scripts/ci/maestro-start-failure.sh
-# shellcheck source=scripts/ci/s5a7-checks.sh
-. scripts/ci/s5a7-checks.sh
 # shellcheck source=scripts/ci/logcat-proof.sh
 . scripts/ci/logcat-proof.sh
 DRIVER_LOST_COUNT=0
@@ -656,8 +654,6 @@ if [ "${MODE}" = "english" ]; then
   seed_s3 seed-unconfirmed # the first flow confirmed her age: this one needs the gate closed again
   set_identity sister
   run_flow "STORY-100-under-18"
-  # S5-A7 (add a report on Android): the upload flows, device checks, the kill mid-job and the lock across the picker (scripts/ci/s5a7-checks.sh; skipped while apps/mobile/src/upload is absent).
-  s5a7_checks
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
   # (M-86-1). The buffer is cleared and enlarged first so only this flow's lines are in it. Owner: an account that has done FS-1.
   seed_s3 seed-owner-family

@@ -1,2 +1,0 @@
-# amendment script amend-007-classifier-removable-tie.mjs
-docs/testing/s5-protected-amendments/amend-007-classifier-removable-tie.mjs

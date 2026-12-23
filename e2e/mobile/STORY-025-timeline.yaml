@@ -26,28 +26,13 @@ tags:
 # year headings newest first: the list is read top to bottom
 - assertVisible:
     id: reports-year-2026
-- scrollUntilVisible:
-    element:
-      text: "14 Jun 2026"
-    direction: DOWN
-    timeout: 20000
 - assertVisible: "14 Jun 2026"
 - scrollUntilVisible:
     element:
       id: reports-year-2024
     direction: DOWN
     timeout: 20000
-- scrollUntilVisible:
-    element:
-      text: "10 Jul 2024"
-    direction: DOWN
-    timeout: 20000
 - assertVisible: "10 Jul 2024"
-- scrollUntilVisible:
-    element:
-      text: "5 Jan 2024"
-    direction: DOWN
-    timeout: 20000
 - assertVisible: "5 Jan 2024"
 - scrollUntilVisible:
     element:
@@ -59,28 +44,13 @@ tags:
       id: reports-year-2016
     direction: DOWN
     timeout: 20000
-- scrollUntilVisible:
-    element:
-      text: "1 Mar 2016"
-    direction: DOWN
-    timeout: 20000
 - assertVisible: "1 Mar 2016"
 - scrollUntilVisible:
     element:
       id: reports-year-undated
     direction: DOWN
     timeout: 20000
-- scrollUntilVisible:
-    element:
-      text: "Undated"
-    direction: DOWN
-    timeout: 20000
 - assertVisible: "Undated"
-- scrollUntilVisible:
-    element:
-      text: "No date"
-    direction: DOWN
-    timeout: 20000
 - assertVisible: "No date"
 # only the chosen person's reports: sister's own report (2 Feb 2025) is not here, and the trashed one (5 May 2025) is never listed
 - assertNotVisible: ".*2 Feb 2025.*"
@@ -122,18 +92,8 @@ tags:
     id: report-open-note
 - assertNotVisible:
     id: report-open-offline
-- scrollUntilVisible:
-    element:
-      id: report-pages
-    direction: DOWN
-    timeout: 20000
 - assertVisible:
     id: report-pages
-- scrollUntilVisible:
-    element:
-      id: report-removed-pages
-    direction: DOWN
-    timeout: 20000
 - assertVisible:
     id: report-removed-pages
 - back
@@ -152,9 +112,4 @@ tags:
     timeout: 20000
 - assertVisible:
     id: "reports-row-person-.*"
-- scrollUntilVisible:
-    element:
-      text: ".*2 Feb 2025.*"
-    direction: DOWN
-    timeout: 20000
 - assertVisible: ".*2 Feb 2025.*"

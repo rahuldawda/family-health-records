@@ -1,2 +1,0 @@
-# amendment script amend-006-optimise-either.mjs
-docs/testing/s5-protected-amendments/amend-006-optimise-either.mjs

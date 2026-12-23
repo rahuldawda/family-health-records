@@ -1,4 +1,0 @@
-# S5-A7 Android text path golden STORY-012 STORY-001
-apps/mobile/test/STORY-012.STORY-001.android-text-path.test.ts
-apps/mobile/test/data/pdfium-chars-reports.json.gz
-apps/mobile/test/data/pdfium-chars-fx18.json
