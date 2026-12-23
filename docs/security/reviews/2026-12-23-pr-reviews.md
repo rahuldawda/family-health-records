@@ -37,6 +37,7 @@ The repository is public, so open findings are described only as far as the fix 
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
 | Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
 | STORY-113 and STORY-114 v1, corrections with a reason (server) | `10cc3983`, then `a7892572` | Approved. CH1 and CH2 are closed, CH3 is closed in the documents and its hosted checks stay open for the family release. Not ready to merge: see the state below |
+| STORY-114 v1, correct a value (web and shared code) | `2c6ffb96` | Approved for security. CV1 (Medium, a function fault) should be fixed before the family uses it; CV2 at the merge with `main`. No CI run was found for this commit |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
@@ -162,6 +163,12 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **CH3.** The steps are in `docs/OWNER_SETUP.md` 4a and the inventory row is as built. The checks on the hosted project itself are **not done**: before the family release.
 - **Before the merge.** (1) #158 first, or with it. (2) Database tests: 111 of 112 files green. The red one, `STORY-098_deletion_claims` (5, 6, 12), calls the undo without the text version; with it all 25 pass, so only the test is old. It needs its amendment. (3) `docs/compliance/DATA_INVENTORY.md` conflicts
   with main: rows 30 and 31 from this branch, row 32 from main. (4) A CI run: none was found.
+
+### STORY-114 web
+
+- **CV1, Medium, function, not a leak.** The database refuses a converted number with more than six decimals; the apps round to 12 digits, not to six decimals. Creatinine and uric acid in µmol/L then cannot be saved, and the person is told that the number is wrong. The same line is in the check of new values, already on `main` (`packages/core/src/corrections/check.ts`, `packages/core/src/review/answer.ts`). Round to six decimals in one shared function and test every test and unit.
+- **CV2, Low, at the merge.** `main` already shows the line "who can remove this report", with its own `mayChange` and `contactName`. The branch adds the line again. Keep one. Six files conflict, so the merged head needs a short second look.
+- **CV3, Low.** An expired session (401) is shown as "you may not change this any more". Say so only for the server's own `not_allowed`.
 
 ### S5-B10 Android
 
