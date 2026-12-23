@@ -1,0 +1,5 @@
+# Signed results STORY-026 STORY-028
+apps/mobile/test/STORY-026.signed-results.test.tsx
+apps/web/test/STORY-026.signed-results.test.tsx
+packages/core/test/STORY-026.signed-results.test.ts
+packages/core/test/STORY-028.signed-results.test.ts

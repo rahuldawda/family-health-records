@@ -99,7 +99,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
         <View testID="summary-out" style={{ marginBottom: space[3] }}>
           <Text accessibilityRole="header" testID="summary-out-title" style={{ color: c.onSurface, fontSize: (look === 'calm' ? typeCalm : type).title.size, lineHeight: (look === 'calm' ? typeCalm : type).title.lineHeight, fontWeight: weight((look === 'calm' ? typeCalm : type).title.weight), marginBottom: space[2] }}>{t('summary.outTitle')}</Text>
           {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
-          <Body testID="summary-out-none" look={look}>{t('summary.outNone')}</Body>
+          <Body testID="summary-out-none" look={look}>{summary.unclear > 0 ? t('summary.outNoneUnclear', { count: summary.unclear }) : t('summary.outNone')}</Body>
           {waitingLine}
         </View>
       ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}

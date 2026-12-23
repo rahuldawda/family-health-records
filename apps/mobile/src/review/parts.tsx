@@ -31,7 +31,7 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
   const c = useColors();
   const sc = useScale();
   const m = readModel(t, value);
-  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   const t2 = sc.calm ? typeCalm : type;
   const label = readLabel(t, m, word);
   const sizeName = sc.calm ? 'calm' : 'standard';

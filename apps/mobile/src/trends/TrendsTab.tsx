@@ -1,11 +1,12 @@
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { dayMonthYear, markerName, presetsWithResults, testGroups, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { dayMonthYear, isSigned, markerName, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { AddReportFab } from '../home/AddReportFab.tsx';
 import { RangeStatus } from '../RangeStatus.tsx';
 import { Body, Button, Heading, useColors, useScale } from '../kit.tsx';
 import { groupLabel, presetLabel } from './labels.ts';
+import { usePointWords } from './words.ts';
 
 /** What the host's "Add a report" flow hands a page (the same as the Home entry). */
 export interface TrendsAddReport { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number }
@@ -24,16 +25,19 @@ function Row({ e, calm, onOpen }: { e: TestEntry; calm: boolean; onOpen: () => v
   const line = { color: c.onSurface, fontSize: sc.body.fontSize, lineHeight: sc.body.lineHeight } as const;
   const dim = { ...line, color: c.onSurfaceVariant } as const;
   const name = markerName(e.code);
-  const word = e.status === 'high' ? t('status.high') : e.status === 'low' ? t('status.low') : e.status === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const word = e.status === 'high' ? t('status.high') : e.status === 'low' ? t('status.low') : e.status === 'in_range' ? t('status.inRange') : e.status === 'unclear' ? t('status.unclear') : t('status.noRange');
+  const words = usePointWords();
+  // a sign is said in words
+  const latestSaid = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : t('trends.row.latest', { value: e.latestText, unit: e.unit });
   return (
     <Pressable
       testID={`trends-row-${e.code}`} accessibilityRole="button" onPress={onOpen}
-      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), t('trends.row.latest', { value: e.latest.value, unit: e.unit }), word, ...(e.verified ? [] : [t('status.unverified')]), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
+      accessibilityLabel={[name, t('trends.row.count', { count: e.count }), latestSaid, word, ...(e.verified ? [] : [t('status.unverified')]), t('trends.row.last', { date: dayMonthYear(e.lastDate) })].join('. ')}
       style={{ minHeight: 72, paddingVertical: space[2], paddingHorizontal: space[3], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}
     >
       <Text style={{ ...line, fontWeight: '700' }}>{name}</Text>
       <Text testID={`trends-row-count-${e.code}`} style={dim}>{t('trends.row.count', { count: e.count })}</Text>
-      <Text testID={`trends-row-latest-${e.code}`} style={line}>{t('trends.row.latest', { value: e.latest.value, unit: e.unit })}</Text>
+      <Text testID={`trends-row-latest-${e.code}`} style={line}>{t('trends.row.latest', { value: e.latestText, unit: e.unit })}</Text>
       <RangeStatus state={e.status} size={calm ? 'calm' : 'standard'} testId={`trends-row-status-${e.code}`} />
       <Text testID={`trends-row-last-${e.code}`} style={dim}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</Text>
     </Pressable>
@@ -63,7 +67,7 @@ export function TestList({ series, query, calm, onOpenTest }: { series: Series[]
 export function TrendsTab(p: TrendsTabProps) {
   const { t } = useTranslation();
   const c = useColors();
-  const hasResults = p.series.some((s) => s.points.length > 0);
+  const hasResults = p.series.some((s) => s.points.length > 0 || signedOf(s).length > 0);
   const presets = presetsWithResults(p.series, p.calm);
   const waitingPanel = p.waiting && p.waiting.count > 0 ? (
     <View testID="trends-waiting" accessibilityLiveRegion="polite" style={{ backgroundColor: c.surfaceContainer, borderRadius: radius.md, padding: space[3], marginVertical: space[3] }}>

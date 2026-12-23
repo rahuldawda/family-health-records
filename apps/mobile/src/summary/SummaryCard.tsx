@@ -1,7 +1,7 @@
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, Text, View, type TextStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardLabel, changeSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
+import { cardLabel, changeSentence, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { radius, size as targets, space, summaryWords, type, typeCalm } from '@fhr/ui';
 import { useColors } from '../kit.tsx';
@@ -32,6 +32,7 @@ export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { car
   const range = rangeLine(card, env);
   const change = changeSentence(card, env);
   const label = cardLabel(card, env);
+  const newer = newerSentence(card, env);
   const small = { color: c.onSurface, fontSize: ts.bodySmall.size, lineHeight: ts.bodySmall.lineHeight, fontWeight: weight(ts.bodySmall.weight) } as const;
   const body = { color: c.onSurface, fontSize: ts.body.size, lineHeight: ts.body.lineHeight, fontWeight: weight(ts.body.weight) } as const;
   const mid = { color: c.onSurface, fontSize: ts.title.size, lineHeight: ts.title.lineHeight, fontWeight: weight(ts.title.weight) } as const;
@@ -56,6 +57,7 @@ export function SummaryCardView({ card, look, onOpen, cardRef, onLayout }: { car
           <Text testID={`summary-change-${k}`} style={[body, { flexShrink: 1 }]}>{change}</Text>
         </View>
       ) : null}
+      {newer !== null ? <Text testID={`summary-newer-${k}`} style={[body, { marginTop: space[1] }]}>{newer}</Text> : null}
     </View>
   );
   const style = { minHeight: calm ? 96 : targets.target, padding: calm ? space[5] : space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer, marginBottom: space[3] } as const;

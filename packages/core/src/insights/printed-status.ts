@@ -10,6 +10,8 @@ export interface PrintedRow {
   refLow: number | null;
   refHigh: number | null;
   refText?: string | null;
+  /** The unit as printed. */
+  unit?: string | null;
 }
 
 export function printedNumber(text: string | null): number | null {
@@ -30,5 +32,5 @@ export function printedValue(text: string | null): { value: number; bound: Bound
 
 export function printedStatus(r: PrintedRow, onCode?: (code: string) => void): Status {
   const v = printedValue(r.valueOriginal);
-  return statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null }, onCode);
+  return statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null }, onCode);
 }

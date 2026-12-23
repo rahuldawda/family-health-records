@@ -3,8 +3,8 @@
 import { getMarker } from '../markers/index.ts';
 import { addSeries, chartConfig, emptyChart, type Chart } from './chart.ts';
 import { displayValue } from './display-unit.ts';
-import { approxBound, rangeText, statusWord } from './point-text.ts';
-import type { ChartRow, Point, Series } from './series.ts';
+import { approxBound, rangeText, signedRange, statusWord } from './point-text.ts';
+import { isSigned, latestOf, resultsOf, signedOf, type ChartRow, type Point, type Result, type Series, type SignedResult } from './series.ts';
 import type { Status } from './status.ts';
 
 /** The plain group names of the list. A marker's group comes from its first dictionary panel that has one here; other panels keep their own name. */
@@ -39,17 +39,23 @@ export const PRESET_ORDER: readonly PresetKey[] = ['cholesterol', 'sugar', 'thyr
 /** Standard shows the first three; Calm adds Kidney (contract TR-1). */
 export const presetKeysFor = (calm: boolean): readonly PresetKey[] => (calm ? PRESET_ORDER : PRESET_ORDER.slice(0, 3));
 
-/** The last point of a series in date order (ties by id), the one a list row and a summary line show. */
-export const latestOf = (s: Series): Point => s.points[s.points.length - 1]!;
+export { latestOf };
 
 export interface TestEntry {
-  code: string; name: string; group: GroupKey; unit: string; count: number;
-  latest: Point; lastDate: string; status: Status; verified: boolean; sourceDeleted: boolean;
+  code: string; name: string; group: GroupKey;
+  /** The unit of the newest result: the printed one when it is signed. */
+  unit: string; count: number;
+  latest: Result; /** The newest result's value as the row shows it ("142", "<50"). */ latestText: string;
+  lastDate: string; status: Status; verified: boolean; sourceDeleted: boolean;
 }
+const hasResults = (s: Series): boolean => s.points.length > 0 || signedOf(s).length > 0;
 export function testEntry(s: Series): TestEntry | null {
-  if (s.points.length === 0) return null;
+  if (!hasResults(s)) return null;
   const latest = latestOf(s);
-  return { code: s.markerCode, name: markerName(s.markerCode), group: groupOf(s.markerCode), unit: s.unit, count: s.points.length, latest, lastDate: latest.date, status: latest.status, verified: latest.verified, sourceDeleted: latest.sourceDeleted };
+  return {
+    code: s.markerCode, name: markerName(s.markerCode), group: groupOf(s.markerCode), unit: isSigned(latest) ? latest.unit : s.unit, count: s.points.length + signedOf(s).length,
+    latest, latestText: isSigned(latest) ? latest.text : String(latest.value), lastDate: latest.date, status: latest.status, verified: latest.verified, sourceDeleted: latest.sourceDeleted,
+  };
 }
 
 export interface TestGroup { key: GroupKey; tests: TestEntry[] }
@@ -93,19 +99,23 @@ export function matchesQuery(code: string, folded: string): boolean {
 
 // ---- charts ----
 export interface ChartPlan { chart: Chart; codes: string[] }
+/** A test with nothing to draw stands alone on a chart with no unit, so no series can ever be added to it by a matching unit. */
+const listOnlyChart = (s: Series): Chart => ({ unit: null, series: [s], selectedBandOf: null });
 /** One chart of one test. */
 export function chartOfTest(code: string, series: readonly Series[]): Chart | null {
   const s = series.find((x) => x.markerCode === code);
-  if (!s || s.points.length === 0) return null;
+  if (!s || !hasResults(s)) return null;
+  if (s.points.length === 0) return listOnlyChart(s);
   const r = addSeries(emptyChart(), s);
   return r.ok ? { ...r.chart, selectedBandOf: s.markerCode } : null;
 }
-/** The charts of a preset: the tests that have results, in preset order, one chart per unit (the first of a unit starts its chart); at most `maxSeries` on one. */
+/** The charts of a preset: the tests that have results, in preset order, one chart per unit (the first of a unit starts its chart); at most `maxSeries` on one. A test with only signed results has its own. */
 export function chartsOfPreset(key: PresetKey, series: readonly Series[]): Chart[] {
   const charts: Chart[] = [];
   for (const code of PRESETS[key]) {
-    const s = series.find((x) => x.markerCode === code && x.points.length > 0);
+    const s = series.find((x) => x.markerCode === code && hasResults(x));
     if (!s) continue;
+    if (s.points.length === 0) { charts.push(listOnlyChart(s)); continue; }
     const i = charts.findIndex((c) => c.unit === s.unit);
     if (i < 0) { const r = addSeries(emptyChart(), s); if (r.ok) charts.push({ ...r.chart, selectedBandOf: s.markerCode }); continue; }
     const r = addSeries(charts[i]!, s);
@@ -115,15 +125,19 @@ export function chartsOfPreset(key: PresetKey, series: readonly Series[]): Chart
 }
 /** The presets that have at least one test with results. */
 export const presetsWithResults = (series: readonly Series[], calm: boolean): PresetKey[] =>
-  presetKeysFor(calm).filter((k) => PRESETS[k].some((code) => series.some((s) => s.markerCode === code && s.points.length > 0)));
+  presetKeysFor(calm).filter((k) => PRESETS[k].some((code) => series.some((s) => s.markerCode === code && hasResults(s))));
 
-export interface AddOption { code: string; name: string; reason: 'different_unit' | null; hasResults: boolean; /** Already a series of this chart: listed as chosen, and cannot be added twice. */ onChart: boolean }
+export interface AddOption { code: string; name: string; /** 'not_drawn': the test has only signed results, so there is nothing to draw. */ reason: 'different_unit' | 'not_drawn' | null; hasResults: boolean; /** Already a series of this chart: listed as chosen, and cannot be added twice. */ onChart: boolean }
 /** The tests the "Add a test" sheet lists: those with results for this person; one already on the chart is listed as chosen; another unit is listed with its reason (never hidden). */
 export function addOptions(chart: Chart, series: readonly Series[], query = ''): AddOption[] {
   const q = foldText(query);
   return series
-    .filter((s) => s.points.length > 0 && (q === '' || matchesQuery(s.markerCode, q)))
-    .map((s) => { const onChart = chart.series.some((c) => c.markerCode === s.markerCode); return { code: s.markerCode, name: markerName(s.markerCode), reason: !onChart && chart.unit !== null && chart.unit !== s.unit ? ('different_unit' as const) : null, hasResults: true, onChart }; })
+    .filter((s) => hasResults(s) && (q === '' || matchesQuery(s.markerCode, q)))
+    .map((s) => {
+      const onChart = chart.series.some((c) => c.markerCode === s.markerCode);
+      const reason: AddOption['reason'] = onChart ? null : s.points.length === 0 ? 'not_drawn' : chart.unit !== null && chart.unit !== s.unit ? 'different_unit' : null;
+      return { code: s.markerCode, name: markerName(s.markerCode), reason, hasResults: true, onChart };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -176,9 +190,37 @@ export function pointInfo(p: Point, row: ChartRow | undefined, markerCode: strin
     documentId: row?.document_id ?? null, pageNo: row?.page_no ?? null,
   };
 }
-/** Info for every point of a series, by point id. */
+/** A signed result as the same info: as printed, never converted, so there is no "Reported as". It has no point details; this serves "See on report". */
+function signedInfo(r: SignedResult, row: ChartRow | undefined, markerCode: string): PointInfo {
+  return {
+    id: r.id, seriesKey: markerCode, seriesName: markerName(markerCode), date: r.date, status: r.status, statusWord: statusWord(r.status),
+    valueText: r.text, unit: r.unit, rangeText: r.status === 'no_range' ? null : signedRange(r), verified: r.verified, sourceDeleted: r.sourceDeleted,
+    reported: null, printedRange: null, approxRange: null, documentId: row?.document_id ?? null, pageNo: row?.page_no ?? null,
+  };
+}
+/** Info for every result of a series, by id. */
 export function seriesInfo(s: Series, rowsById: ReadonlyMap<string, ChartRow>): Map<string, PointInfo> {
-  return new Map(s.points.map((p) => [p.id, pointInfo(p, rowsById.get(p.id), s.markerCode)] as const));
+  return new Map(resultsOf(s).map((r) => [r.id, isSigned(r) ? signedInfo(r, rowsById.get(r.id), s.markerCode) : pointInfo(r, rowsById.get(r.id), s.markerCode)] as const));
+}
+
+/** What one chart says about results it does not draw (SIGNED-VALUES.md section 3). */
+export interface ChartNotes {
+  /** No test of this chart has a point: there is no chart, only the sentence and the table. */
+  nothingDrawn: boolean;
+  /** The tests whose newest result is signed, in the chart's order. */
+  newest: Array<{ markerCode: string; result: SignedResult }>;
+  /** The signed results those lines do not name; `besides` when such a line is there ("other" results). Null when there is none. */
+  notDrawn: { count: number; besides: boolean } | null;
+}
+export function chartNotes(series: readonly Series[]): ChartNotes {
+  if (series.length > 0 && series.every((s) => s.points.length === 0)) return { nothingDrawn: true, newest: [], notDrawn: null };
+  const newest = series.flatMap((s) => {
+    if (signedOf(s).length === 0) return [];
+    const result = latestOf(s);
+    return isSigned(result) ? [{ markerCode: s.markerCode, result }] : [];
+  });
+  const count = series.reduce((n, s) => n + signedOf(s).length, 0) - newest.length;
+  return { nothingDrawn: false, newest, notDrawn: count > 0 ? { count, besides: newest.length > 0 } : null };
 }
 export const rowsById = (rows: readonly ChartRow[]): Map<string, ChartRow> => new Map(rows.map((r) => [r.id, r] as const));
 export const MAX_SERIES = chartConfig.maxSeries;

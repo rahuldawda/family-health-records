@@ -1,10 +1,11 @@
-// S5-B6 (STORY-074): the shared spec of the four range statuses. packages/ui has no React: the apps draw it (markup tests live in apps/web and apps/mobile).
+// S5-B6 (STORY-074): the shared spec of the five range statuses. packages/ui has no React: the apps draw it (markup tests live in apps/web and apps/mobile).
 // Icon, colour role and word key per status; the colour is never the only difference. Words come from the catalogue (status.*); no advice or interpretation word exists here.
 // The status itself is decided in @fhr/core (insights/status.ts), never here. Contract: docs/design/contracts/S5-B6.md.
 import type { ColorRole } from './tokens.ts';
 
-export type RangeState = 'high' | 'low' | 'in_range' | 'no_range';
-export const RANGE_STATES: readonly RangeState[] = ['high', 'low', 'in_range', 'no_range'];
+/** 'unclear' is only for a result printed with a sign (SIGNED-VALUES.md). */
+export type RangeState = 'high' | 'low' | 'in_range' | 'no_range' | 'unclear';
+export const RANGE_STATES: readonly RangeState[] = ['high', 'low', 'in_range', 'no_range', 'unclear'];
 
 export interface RangeStatusSpec { state: RangeState; icon: string; colorRole: ColorRole; wordKey: string }
 
@@ -13,6 +14,7 @@ const SPECS: Record<RangeState, RangeStatusSpec> = {
   low: { state: 'low', icon: 'arrow_downward', colorRole: 'statusLow', wordKey: 'status.low' },
   in_range: { state: 'in_range', icon: 'check_circle', colorRole: 'statusInRange', wordKey: 'status.inRange' },
   no_range: { state: 'no_range', icon: 'remove', colorRole: 'statusNoRange', wordKey: 'status.noRange' },
+  unclear: { state: 'unclear', icon: 'help_outline', colorRole: 'statusNoRange', wordKey: 'status.unclear' },
 };
 
 /** An unknown or missing state gives the no_range spec: it never renders as in range (STORY-074 edge "Error"). The screen logs the registered code, never the value. */

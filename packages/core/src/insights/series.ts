@@ -31,12 +31,13 @@ export const CHART_COLUMNS: readonly string[] = [
 ];
 
 export interface StatusMark { icon: string; wordKey: string; colorRole: string }
-/** Four states, four icons, four words (and a colour role each). Same names as packages/ui/src/range-status.ts (contract S5-B6). */
+/** Five states, five icons, five words (and a colour role each). Same names as packages/ui/src/range-status.ts (contract S5-B6). */
 export const STATUS_MARKS: Record<Status, StatusMark> = {
   high: { icon: 'arrow_upward', wordKey: 'status.high', colorRole: 'statusHigh' },
   low: { icon: 'arrow_downward', wordKey: 'status.low', colorRole: 'statusLow' },
   in_range: { icon: 'check_circle', wordKey: 'status.inRange', colorRole: 'statusInRange' },
   no_range: { icon: 'remove', wordKey: 'status.noRange', colorRole: 'statusNoRange' },
+  unclear: { icon: 'help_outline', wordKey: 'status.unclear', colorRole: 'statusNoRange' },
 };
 
 /** Point shapes (tokens.md section 4 names circle, hollow and the link-off badge): confirmed solid, unverified hollow. */
@@ -58,7 +59,52 @@ export interface Point {
   sourceDeleted: boolean;
 }
 export interface LegendEntry { kind: 'confirmed' | 'unverified' | 'source_deleted'; shape: string; /** The confirmed entry has no word: solid is the plain case (TL decision, 22 Dec 2026). */ wordKey?: string }
-export interface Series { markerCode: string; unit: string; points: Point[]; legend: LegendEntry[] }
+/** A result printed with a sign and a number ("<50", ">= 100"): listed, counted and possibly the newest, never plotted and never computed with (SIGNED-VALUES.md). */
+export interface SignedResult {
+  id: string;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  /** The sign and number as printed; a printed space between them is a no-break space, so the two never part. */
+  text: string;
+  /** The unit as printed ('' when none). Never converted. */
+  unit: string;
+  status: Status;
+  mark: StatusMark;
+  verified: boolean;
+  sourceDeleted: boolean;
+  /** The range of its own report, in the printed unit. */
+  refLow: number | null;
+  refHigh: number | null;
+  refText: string | null;
+}
+/** Anything of one test that is listed: a drawn point or a signed result. */
+export type Result = Point | SignedResult;
+export interface Series {
+  markerCode: string;
+  /** The unit of the points; with none, the printed unit of the newest signed result. */
+  unit: string;
+  points: Point[];
+  /** Always set by `buildSeries`; read it with `signedOf`. */
+  signed?: SignedResult[];
+  legend: LegendEntry[];
+}
+export const isSigned = (r: Result): r is SignedResult => 'text' in r;
+export const signedOf = (s: Series): SignedResult[] => s.signed ?? [];
+const byDateThenId = (a: { date: string; id: string }, b: { date: string; id: string }): number => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Every result of a test, drawn and signed together, by date of report then id. */
+export const resultsOf = (s: Series): Result[] => [...s.points, ...signedOf(s)].sort(byDateThenId);
+const flagged = (status: Status): boolean => status === 'high' || status === 'low';
+/** The newest result by date of report. On one day a High or Low is chosen first, else the later id: a row id never drops a High or Low. */
+export function newestOf<T extends { date: string; id: string; status: Status }>(list: readonly T[]): T | undefined {
+  let best: T | undefined;
+  for (const r of list) {
+    if (!best || r.date > best.date) best = r;
+    else if (r.date === best.date && (flagged(r.status) === flagged(best.status) ? r.id > best.id : flagged(r.status))) best = r;
+  }
+  return best;
+}
+/** The newest result of a test; a series always holds at least one. */
+export const latestOf = (s: Series): Result => newestOf(resultsOf(s))!;
 
 const LEGEND: Record<LegendEntry['kind'], LegendEntry> = {
   confirmed: { kind: 'confirmed', shape: SHAPE_CONFIRMED },
@@ -86,38 +132,57 @@ function bandOf(r: ChartRow, low: number | null, high: number | null): Point['ba
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** "< 50" as printed, with the space between sign and number made a no-break one. Trimmed first and split at the sign: no pattern runs over a stretch of spaces. */
+function signedText(printed: string): string {
+  const s = printed.trim();
+  const sign = /^(?:<=|>=|[≤≥<>])/.exec(s)?.[0] ?? '';
+  const rest = s.slice(sign.length);
+  return `${sign}${rest === rest.trimStart() ? '' : '\u00a0'}${rest.trimStart()}`;
+}
+
 /**
- * One series per marker, in order of first appearance. Only `auto_accepted` and `confirmed` rows are drawn, whatever the caller passed in; a row without a marker, value,
- * unit or date is left out. Points are ordered by date then id; values of one day all stay. Never throws; the rows are not changed.
+ * One series per marker, in order of first appearance. Only `auto_accepted` and `confirmed` rows are used, whatever the caller passed in; a row without a marker or date is
+ * left out. A sign and a number goes to `signed`, whatever normalised number was stored for it; any other row needs a stored value and unit to become a point, else it is
+ * left out (a result in words). Both lists are ordered by date then id; values of one day all stay. Never throws; the rows are not changed.
  * `onCode` receives registered log codes (an unknown printed flag), never a value.
  */
 export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) => void): Series[] {
-  const byMarker = new Map<string, Point[]>();
+  const byMarker = new Map<string, { points: Point[]; signed: SignedResult[] }>();
+  const of = (code: string) => { let e = byMarker.get(code); if (!e) byMarker.set(code, (e = { points: [], signed: [] })); return e; };
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
-    if (!r.marker_code || !finite(r.value_normalised) || !r.unit_normalised || !r.taken_on || !DATE.test(r.taken_on)) continue;
+    if (!r.marker_code || !r.taken_on || !DATE.test(r.taken_on)) continue;
+    const printed = printedValue(r.value_original);
+    if (!printed?.bound && (!finite(r.value_normalised) || !r.unit_normalised)) continue;
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
-    const printed = printedValue(r.value_original);
     const rawLow = finite(r.ref_low) ? r.ref_low : null;
     const rawHigh = finite(r.ref_high) ? r.ref_high : null;
-    const status = statusOf({ flag: r.flag, value: printed?.value ?? null, bound: printed?.bound ?? null, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text }, onCode);
+    const status = statusOf({ flag: r.flag, value: printed?.value ?? null, bound: printed?.bound ?? null, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text, unit: r.unit_original }, onCode);
     const verified = r.verification_status === 'confirmed';
+    if (printed?.bound) {
+      of(r.marker_code).signed.push({
+        id: r.id, date: r.taken_on.slice(0, 10), text: signedText(r.value_original!), unit: r.unit_original ?? '', status, mark: STATUS_MARKS[status],
+        verified, sourceDeleted: r.source_deleted === true, refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text,
+      });
+      continue;
+    }
     const band = bandOf(r, rawLow, rawHigh);
     const point: Point = {
-      id: r.id, date: r.taken_on.slice(0, 10), value: r.value_normalised, unit: r.unit_normalised, band,
+      id: r.id, date: r.taken_on.slice(0, 10), value: r.value_normalised!, unit: r.unit_normalised!, band,
       status, mark: STATUS_MARKS[status], shape: verified ? SHAPE_CONFIRMED : SHAPE_UNVERIFIED, verified, sourceDeleted: r.source_deleted === true,
     };
-    const list = byMarker.get(r.marker_code);
+    const list = of(r.marker_code).points;
     // all points of a series share one unit (the first seen): a point in another unit is dropped, never plotted on the same axis
-    if (list) { if (list[0]!.unit === point.unit) list.push(point); } else byMarker.set(r.marker_code, [point]);
+    if (list.length === 0 || list[0]!.unit === point.unit) list.push(point);
   }
-  return [...byMarker.entries()].map(([markerCode, points]) => {
-    points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return [...byMarker.entries()].map(([markerCode, { points, signed }]) => {
+    points.sort(byDateThenId);
+    signed.sort(byDateThenId);
     const legend: LegendEntry[] = [];
     if (points.some((p) => p.verified)) legend.push(LEGEND.confirmed);
     if (points.some((p) => !p.verified)) legend.push(LEGEND.unverified);
     if (points.some((p) => p.sourceDeleted)) legend.push(LEGEND.source_deleted);
-    return { markerCode, unit: points[0]!.unit, points, legend };
+    return { markerCode, unit: points[0]?.unit ?? signed[signed.length - 1]!.unit, points, signed, legend };
   });
 }
