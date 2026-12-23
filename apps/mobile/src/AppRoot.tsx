@@ -413,7 +413,7 @@ export function AppRoot() {
     const { data: auth } = supabase.auth.onAuthStateChange((event) => {
       // Every way out ends here (the button, a removed member, account deletion, sign in again): the engine temporary copies of reports go with the session (STORY-080, THREAT_MODEL P-M5),
       // then the saved cards are wiped, and only then is the next screen drawn.
-      if (event === 'SIGNED_OUT') { clearEmergencyDrafts(); sweepEngineTemps(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
+      if (event === 'SIGNED_OUT') { sweepEngineTemps(); clearEmergencyDrafts(); if (ends.endedByServer()) setStatus('signed_out'); purgeHttpCache(); void endOffline('unauthorized', () => { void sweepSettledWithin().then(() => { setOfflineOnly(null); setLookSetup(false); setLookOpen(false); setPick(null); setIn(false); setUi(newUiMode()); setScreen((s) => screenAfterSignedOut(s, refusedRef.current, removedRef.current)); }); }); }
     });
     return () => { live = false; unsubscribeLinks(); auth.subscription.unsubscribe(); };
   }, [inbox, handleUrl, setIn, enterApp, endOffline]);

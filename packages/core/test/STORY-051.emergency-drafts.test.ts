@@ -26,10 +26,14 @@ describe('STORY-051 emergency card drafts', () => {
     clearEmergencyDrafts();
     expect(d.get('me:a')).toBeUndefined();
   });
-  it('STORY-051 a save ends that draft and counts; the saved values are kept until the card is read', () => {
-    d.open('me:a');
+  it('STORY-051 a save is pending until it is answered; it ends that draft, and the saved values are kept until the card is read', () => {
+    d.open('me:a', card('Old'));
+    expect(d.get('me:a')!.from).toEqual(card('Old'));
+    d.sent('me:a');
+    expect([d.pending('me:a'), d.saved('me:a')]).toEqual([true, 0]);
     d.done('me:a', openedOf('me:a'), card('Peanuts'));
-    expect([d.get('me:a'), d.saved('me:a'), d.unread('me:a')]).toEqual([undefined, 1, card('Peanuts')]);
+    d.answered('me:a');
+    expect([d.get('me:a'), d.pending('me:a'), d.saved('me:a'), d.unread('me:a')]).toEqual([undefined, false, 1, card('Peanuts')]);
     d.read('me:a');
     expect(d.unread('me:a')).toBeUndefined();
   });

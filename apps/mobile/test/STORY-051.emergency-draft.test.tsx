@@ -1,7 +1,7 @@
 // STORY-051 (EC-3) on Android: leaving keeps what was typed, in memory only and for that person; after Save the old saved card is never shown again.
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cardToRow, clearEmergencyDrafts } from '@fhr/core';
+import { cardToRow, clearEmergencyDrafts, emptyCard } from '@fhr/core';
 import { all } from './helpers/flow-runner.ts';
 
 const runner = vi.hoisted(() => ({ current: null as null | ReturnType<typeof import('./helpers/flow-runner.ts').flowRunner> }));
@@ -92,7 +92,7 @@ describe('STORY-051 leaving keeps the draft (EC-3)', () => {
   it('STORY-051 sign-out, and every session that ends, clears the drafts', () => {
     const app = readFileSync(new URL('../src/AppRoot.tsx', import.meta.url), 'utf8');
     expect(app).toMatch(/const endOffline = useCallback\(async [^\n]*\n[^\n]*\n\s*clearEmergencyDrafts\(\);/);
-    expect(app).toMatch(/event === 'SIGNED_OUT'\) \{ clearEmergencyDrafts\(\);/);
+    expect(app).toMatch(/event === 'SIGNED_OUT'\) \{ sweepEngineTemps\(\); clearEmergencyDrafts\(\);/);
   });
 });
 
@@ -124,10 +124,17 @@ describe('STORY-051 after Save the old saved card is not shown', () => {
     w.down = true; await answer(w);
     expect(await view(w)).toMatchObject({ card: card('New'), updatedAt: null, status: 'online' });
   });
-  it('STORY-051 Edit while it still loads starts from the values just saved', async () => {
-    const w = world(); await saveWithReadHeld(w);
-    w.saves[0]!(); await later();
-    await edit(w);
-    expect((await editor(w))?.['card']).toEqual(card('New'));
+  it('STORY-051 while a save is under way the card says Loading, so no form is opened on the old values', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](card('New'));
+    await back(w);
+    expect(await view(w)).toMatchObject({ card: null, status: 'loading' });
+  });
+  it('STORY-051 an untouched empty form writes nothing', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](emptyCard());
+    await show(w);
+    expect(w.saves).toHaveLength(0);
+    expect(await editor(w)).toBeNull();
   });
 });
