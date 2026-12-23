@@ -2,7 +2,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PersonChoiceController } from '@fhr/core';
-import { size, space as gap } from '@fhr/ui';
+import { space as gap } from '@fhr/ui';
 
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useState: (v: unknown) => [v, () => {}], useRef: (v: unknown) => ({ current: v }), useSyncExternalStore: (_s: unknown, get: () => unknown) => get() }));
 const win = vi.hoisted(() => ({ width: 360, fontScale: 1 }));
@@ -35,7 +35,7 @@ describe('STORY-058 the person button\'s room (Android)', () => {
         const s = room(bar(choice(status), part, calm));
         expect(s, `${part} calm=${calm}`).not.toBeNull();
         expect(s!.props).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' });
-        expect((s!.props.style as { minHeight: number }).minHeight).toBe(size.targetMain);
+        expect((s!.props.style as { minHeight: number }).minHeight).toBe(calm ? 78 : 70); // STORY-120: two lines of the name at 360, as the button (STORY-120.person-room)
         expect(((s!.props.children as El).props.style as { lineHeight: number }).lineHeight).toBe(calm ? 30 : 26);
       }
       expect(bar(choice(status), 'notices', calm)).toBeNull();
