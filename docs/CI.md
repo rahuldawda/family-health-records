@@ -143,11 +143,13 @@ ran "849 tests using 1 worker" and got through 300 of them in 17.3 min of test t
 job limit at 08:18:14). Chromium alone, 283 tests, took 16.4 min (08:00:40 to 08:17:03), so about 17 tests per minute, 3.5 s a test, with 58 failing tests
 that wait out 6 s timeouts. The whole suite would take about 49 min. Setup before the first test was 2.6 min.
 
-**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5]`, `fail-fast: false`, named `web-e2e (shard i/5)`. Each shard has its own runner, its own
+**Layout.** `ci.yml` job `web-e2e-shard` is a matrix `shard: [1, 2, 3, 4, 5, 6, 7]`, `fail-fast: false`, named `web-e2e (shard i/7)`. Each shard has its own runner, its own
 local Supabase stack, stand-in, shim and functions (the same steps as before; workers stay at 1 per database) and runs
-`pnpm --filter @fhr/web exec playwright test --shard=i/5`. A final job named exactly **`web-e2e`** needs all five and fails unless their combined result is
+`pnpm --filter @fhr/web exec playwright test --shard=i/7`. A final job named exactly **`web-e2e`** needs all seven and fails unless their combined result is
 `success`; it is the required status check, so the ruleset does not change (only the owner could change it). The shard names are different strings, so they
 are not required checks and a renamed shard never blocks a merge.
+
+**Seven shards, 23 Dec 2026.** The suite grew with S5-A9, S5-B7, S5-B8 and S5-B9. The Playwright step of 15 shards in three runs with five shards (51293822813, 51291892552, 51297504560) took 460 to 904 s, and shard 4 of #149 (run 51290445234, job 158442742266) was cut off at the 16-minute limit with no failing test. Seven shards bring the expected time to about five sevenths of that (not measured yet: read it from the first runs). The limits stay at 16 and 25 min. This replaces the choice of five shards below.
 
 **Shard time budget, 22 Dec 2026.** The Playwright step limit was 12 min and the job limit 20. Measured from the step timings of five recent green `main` runs (51073837720, 51066655772, 51060018881, 51029718387, 51004104100; `gh api .../actions/runs/<id>/jobs`): 25 shard runs, the Playwright step took 325 to 599 s (median about 430 s; shard 4 was the slowest in four of five runs, about 590 s). Two failed shards, with 378 of 380 tests passed and no failing test, were cut off by the limit: PR #113 job 157692087311 (run 51068347481, shard 4/5, step 733 s, job 909 s) and PR #121 job 157716680617 (run 51076988409, shard 1/5, step 732 s, job 921 s). The same shard on a slower runner took about 1.2 to 2 times the green time, so the limit sat 20 percent above the slowest failures' work. **Chosen: keep five shards, step limit 16 min, job limit 25 min.** A sixth shard was not chosen: every shard repeats about 3 min of setup (the supabase-images step alone is 85 to 90 s), Playwright splits by file so the slowest shard would stay near 590 s, and it would not remove the slow-runner case that caused both failures. Worst case with the new limits is about 3 + 16 + 1 = 20 min. If a shard needs more than 16 min, rebalance by file before raising it again.
 
