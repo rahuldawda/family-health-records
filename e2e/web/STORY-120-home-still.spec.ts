@@ -9,8 +9,9 @@ import { T, expectSummaryState, seedSummaryWorld } from './support/summary.ts';
 test.beforeEach(() => { requireEnv(); });
 test.setTimeout(90_000);
 
-for (const look of ['standard', 'calm'] as const) {
-  test(`STORY-120 AC3 AC4 AC6 ${look} Home: a held answer moves nothing when it arrives`, async ({ page }) => {
+for (const [look, width] of [['standard', 360], ['standard', 1280], ['calm', 360], ['calm', 1280]] as const) {
+  test(`STORY-120 AC3 AC4 AC6 ${look} Home at ${width}: a held answer moves nothing when it arrives`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
     const w = await seedSummaryWorld(db());
     if (look === 'calm') await db().exec(chooseLookSql(w.fam.owner.userId, 'calm'));
     let release = () => {};
@@ -27,10 +28,15 @@ for (const look of ['standard', 'calm'] as const) {
     await expectSummaryState(page, 'content');
     await expect(T(page, 'home-results-loading')).toHaveCount(0);
     expect(await card.boundingBox()).toEqual(before);
+    // AC1: the card ends above the summary; on the wide Standard page "Values to check" stands beside the summary
+    const summary = (await T(page, 'summary').boundingBox())!;
+    expect(before!.y + before!.height).toBeLessThanOrEqual(summary.y);
+    if (look === 'standard' && width === 1280) expect((await T(page, 'review-card').boundingBox())!.x).toBeGreaterThanOrEqual(summary.x + summary.width);
   });
 
   // "Add a report" is late when the family's people are: who may add is read from the same rows. The drop area comes with the button.
-  test(`STORY-120 AC3 AC6 ${look} Home: a late "Add a report" comes with the results and moves nothing above it`, async ({ page }) => {
+  test(`STORY-120 AC3 AC6 ${look} Home at ${width}: a late "Add a report" comes with the results and moves nothing above it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
     const w = await seedSummaryWorld(db());
     if (look === 'calm') await db().exec(chooseLookSql(w.fam.owner.userId, 'calm'));
     let release = () => {};
