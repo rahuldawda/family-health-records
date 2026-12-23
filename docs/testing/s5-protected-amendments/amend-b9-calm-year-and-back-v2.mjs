@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Amendment to a PROTECTED flow (S5-B9, e2e/mobile/STORY-025-timeline.yaml), proposed by react-developer, 23 Dec 2026, design review of PR #113. NEEDS THE QA-LEAD: it ADDS assertions (the flow had no Calm part). On Android Calm "Go to year"
-// and Back from a report did not scroll. The new part switches to Calm, jumps to 2016, opens that report, goes Back, and switches to Standard again. UNRUN: Maestro runs only in CI.
+// and Back from a report did not scroll.
+// v2 (qa-lead, 23 Dec 2026): scrollUntilVisible before the two look cards and the year option (CLAUDE.md, Maestro rules), and the switch back to Standard is now checked (tab-home). No assertion of v1 removed. The new part switches to Calm, jumps to 2016, opens that report, goes Back, and switches to Standard again. UNRUN: Maestro runs only in CI.
 //
-//   node docs/testing/s5-protected-amendments/amend-b9-calm-year-and-back.mjs --check
-//   node docs/testing/s5-protected-amendments/amend-b9-calm-year-and-back.mjs
+//   node docs/testing/s5-protected-amendments/amend-b9-calm-year-and-back-v2.mjs --check
+//   node docs/testing/s5-protected-amendments/amend-b9-calm-year-and-back-v2.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -34,6 +35,11 @@ const added = `# Calm: "Go to year" moves the list, and Back from a report retur
     timeout: 20000
 - tapOn:
     id: settings-look
+- scrollUntilVisible:
+    element:
+      id: look-choice-calm
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: look-choice-calm
 - tapOn:
@@ -55,6 +61,11 @@ const added = `# Calm: "Go to year" moves the list, and Back from a report retur
     timeout: 20000
 - tapOn:
     id: reports-go-year
+- scrollUntilVisible:
+    element:
+      id: reports-years-option-2016
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: reports-years-option-2016
 # no scrolling here: the choice itself must have moved the list
@@ -87,10 +98,19 @@ const added = `# Calm: "Go to year" moves the list, and Back from a report retur
     timeout: 20000
 - tapOn:
     id: settings-look
+- scrollUntilVisible:
+    element:
+      id: look-choice-standard
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: look-choice-standard
 - tapOn:
     id: look-submit
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 30000
 `;
 const text = readFileSync(resolve(root, file), 'utf8');
 const n = text.split(old).length - 1;
