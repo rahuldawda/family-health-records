@@ -5,6 +5,8 @@ begin;
 select plan(13);
 \ir fixtures/rls_fixture.psql
 \ir fixtures/rls_documents.psql
+-- the server switch is off after the migrations; the floor is proved with it on, inside this transaction
+update app.settings set auto_accept_enabled = true;
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
 
 -- one signed-in statement as the owner: its result, or the SQLSTATE
