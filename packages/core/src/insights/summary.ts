@@ -37,6 +37,8 @@ export interface SummaryCard {
   printedRange: { low: number | null; high: number | null; unit: string } | null;
   /** Null when the latest and the previous value have no common unit (no change line at all). */
   change: SummaryChange | null;
+  /** Set when Trends can draw none of this test's values (no stored number or unit): the card is then plain text, never a way to an empty trend. */
+  noTrend?: true;
 }
 
 export interface SummaryOptions {
@@ -137,6 +139,7 @@ function cardOf(code: string, list: Prepared[], onCode?: (code: string) => void)
     low: sameUnit ? sb.low : null, high: sameUnit ? sb.high : null,
     printedRange: shown.converted && hasPrinted && row.unit_original ? { low: finite(row.ref_low) ? row.ref_low : null, high: finite(row.ref_high) ? row.ref_high : null, unit: row.unit_original } : null,
     change,
+    ...(list.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),
   };
 }
 
