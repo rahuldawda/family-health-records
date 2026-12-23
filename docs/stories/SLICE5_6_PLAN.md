@@ -125,6 +125,7 @@ PR ids, slots, dates and migration numbers are the team lead's. This is the orde
 | 1 | From S5-B10: the list of values in a report, the page view and "See on report" for everyone (STORY-015 AC2, 3, 7; CD-Q10) | S5-B9, S5-A7 | web, Android |
 | 2 | STORY-114 Correct a value in the charts | 113, S5-A11 (PR #125), the row above | core, web, Android, small backend change (AC11) |
 | 2 | STORY-087 AC10 The corrections in the download | 113 (v1 part), the Android export fix (PR #155) | core, web, Android |
+| 2 | STORY-114 AC15 The line "ask to remove" on the report page | S5-B9, STORY-109; before the first family build, together with 112 AC7 | web, Android |
 | 2 | STORY-112 AC7 Removal on request: the page, its test, one rehearsal | 113 (v1 part) | devops |
 | 3 | STORY-117 Auto-accept on | 108 with the wrong-sample and wrong-person cases (N1 to N5 and N7) fixed, 113 (v1 part), 114, the S5-A12 security findings | backend, two flows |
 | v1.1 | STORY-113, v1.1 part: deleting and restoring are recorded | 113 v1 part | backend |

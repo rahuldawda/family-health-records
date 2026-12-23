@@ -161,7 +161,7 @@ STORY-087 on the web went from `M` to `N`: the corrections in the download (AC10
 | 057 encryption version | web, Android | AC5: the "update the app" screen (`DocumentUpdateApp`) is not mounted. Done on `feat/s5-b9-followups`, no PR yet |
 | 067 join | Android | AC10: App Link and the scanner inside the app |
 | 069 remove a member | Android | AC2: someone who was removed while offline is sent to sign-in instead of the "removed" screen. Fix in PR #155, by its description |
-| 113 (v1 part), 114, 117 correct, record, auto-accept on | as in the table | Written on 23 Dec 2026 (OD-036 to OD-039). Not started |
+| 113 (v1 part), 114, 117 correct, record, auto-accept on | as in the table | Written on 23 Dec 2026 (OD-036 to OD-039). Not started. 114 also has the line "ask to remove" on the report page (AC15, new) |
 | 084 source deleted | Android | `T`: AC2 is in v1 now and its Android flow is not written; the component test exists |
 | 120 Home order | web, Android | Written on 23 Dec 2026, not started. After PR #114, before the first family build |
 | 087 export | web, Android | AC10 (new, 23 Dec): the corrections in the download, after STORY-113. Android also: the export can never save its file. Fix in PR #155, by its description |

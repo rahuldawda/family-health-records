@@ -3,7 +3,7 @@
 - **Role:** the owner who presses "Run workflow"; a parent who installs the result and taps "Continue with Google".
 - **Goal:** the released app and web site have every setting they need, and a release that lacks one stops with a clear message.
 - **Reason:** read in the code on 23 Dec 2026: `release.yml` does not pass the Google client ID, and the Android sign-in module refuses to start without it (`apps/mobile/modules/fhr-google-signin/index.ts`), so nobody could sign in to the released APK. RELEASE_GATES.md says that the workflow sets `FHR_RELEASE_GATES=1`; it does not, so gate G25 would be skipped. AC7: in v1 nobody can delete one report or one result in the app (OD-039), and the privacy text says that the administrator does it on request.
-- **Linked:** REQ-036, REQ-033; G9, G17, G25; OD-029, OD-039; STORY-113 AC14, STORY-114 AC11, STORY-089 AC1, STORY-085, STORY-091 AC9, STORY-109, STORY-111 AC7.
+- **Linked:** REQ-036, REQ-033; G9, G17, G25; OD-029, OD-039; STORY-113 AC14, STORY-114 AC1, AC11 and AC15 (the lines in the app that send people to the administrator), STORY-089 AC1, STORY-085, STORY-091 AC9, STORY-109, STORY-111 AC7.
 - **Slice:** 10 (release), proposed; the team lead places it. AC1 to AC6 need nothing and can start now; AC7 needs the v1 part of STORY-113 and is owned by the devops-engineer. **Release:** v1.
 - **Size:** two PRs: `release.yml`, `deploy-web.yml`, the artefact check and their tests; then AC7.
 
