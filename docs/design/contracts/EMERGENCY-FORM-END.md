@@ -45,6 +45,8 @@ No question is asked (NAVIGATION rule 3, and both emergency-card specs). Both co
 - Times as tokens section 10 (the same as other Undo snackbars); on the web it pauses while it has hover or focus. It is announced politely; it does not take focus when it appears (focus goes where it goes today).
 - Until it goes, the dropped draft is held in memory only. It is forgotten when the snackbar ends, and at once on sign-out, lock, a change of person, or when the person types in the form again or saves (so Undo never overwrites newer typing).
 - Nothing typed: no snackbar.
+- While "Saving..." shows, and after `ec-save-unsure`, no snackbar shows: the save may already be on the card, so "deleted" could be untrue. Both controls act as today.
+- Undo opens the form through the same newer-card check as "Edit card", so a card changed meanwhile brings the "This card was changed..." notice.
 - Back (browser, system) is unchanged: it leaves the form and **keeps** what was typed.
 
 ## 4. 320x640 at 200% text
