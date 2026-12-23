@@ -24,8 +24,8 @@ function fake(keys: string[] | Error, answers: Partial<{ schema: string; said: s
       scripts.push(s);
       if (s.includes('schema_migrations')) return answers.schema ?? '1\n';
       if (answers.fail) throw new Error(answers.fail);
-      if (s.includes('decided_without_marker')) return answers.undecided ?? '';
-      return answers.said ?? '';
+      // the replay and the check of unconfirmed deletions are one script; with no marker the check is the whole script
+      return `${s.startsWith('begin;') ? answers.said ?? '' : ''}${answers.undecided ?? ''}`;
     },
   };
   return { deps, scripts };
@@ -110,6 +110,15 @@ describe('STORY-098 AC8 the replay step', () => {
       const f = fake(keys, { undecided: 'decided_without_marker\n' });
       expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: true, notes: ['decided_without_marker'] });
     }
+  });
+
+  it('STORY-098 AC9 the unconfirmed deletions are looked for before the commit, so a failure there keeps nothing', async () => {
+    const f = fake([MARK(1)]);
+    await replayDeletions(f.deps, { ...OPTIONS, apply: true });
+    expect(f.scripts).toHaveLength(2);
+    const [script] = replayed(f.scripts);
+    expect(script!.indexOf('decided_without_marker')).toBeGreaterThan(0);
+    expect(script!.indexOf('decided_without_marker')).toBeLessThan(script!.indexOf('commit;'));
   });
 
   it('STORY-098 AC9 a copy more than 30 days old is refused and nothing is read; 30 days passes', async () => {
