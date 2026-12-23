@@ -1,0 +1,16 @@
+{
+  "fixture_id": "ha11-control-serum",
+  "synthetic": true,
+  "finding": "H-A",
+  "control": true,
+  "heading": "Sample Type: Serum",
+  "values": [
+    {
+      "printed_name": "Creatinine",
+      "value_text": "80",
+      "unit": "mg/dL",
+      "marker_code": "CREAT",
+      "outcome": "ok"
+    }
+  ]
+}

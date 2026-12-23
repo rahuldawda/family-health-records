@@ -1,0 +1,17 @@
+{
+  "fixture_id": "hb04-hdl-above-cholesterol",
+  "synthetic": true,
+  "finding": "H-B",
+  "control": false,
+  "lone_line": "HDL",
+  "lone_place": "above",
+  "values": [
+    {
+      "printed_name": "Cholesterol",
+      "value_text": "48",
+      "unit": "mg/dL",
+      "marker_code": null,
+      "outcome": "wait"
+    }
+  ]
+}
