@@ -52,7 +52,8 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
     // No row, or a person the reader cannot see: the same words, so neither reveals which it was.
     const name = r.report ? fam.family.personName(r.report.profileId) : null;
     if (!r.report || name === null) { set({ status: 'gone' }); return; }
-    const v = await safe(() => port.values([documentId]));
+    // a report of a version this build cannot read: nothing more of it is read
+    const v = r.report.unknownVersion ? ({ ok: true, rows: [] as ValueRow[] } as const) : await safe(() => port.values([documentId]));
     if (mine !== seq) return;
     if (!v.ok) { set({ status: v.offline ? 'offline' : 'error' }); return; }
     const counts = valueCounts(v.rows).get(documentId) ?? NO_VALUES;
@@ -70,7 +71,8 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
     /** "Download file" (web): one at a time, until `save` has handed the file to the browser; a second press is ignored. A report in Trash is never fetched. */
     async saveFile(online: boolean, save: (url: string) => Promise<void>): Promise<void> {
       const v = state.view;
-      if (!v || v.trashDays !== null || state.open === 'opening') return;
+      // never a signed link for a file this build cannot read (STORY-057 AC5)
+      if (!v || v.trashDays !== null || v.report.unknownVersion || state.open === 'opening') return;
       if (!online) { set({ open: 'offline' }); return; }
       const mine = seq;
       set({ open: 'opening' });
@@ -89,12 +91,14 @@ export interface ReportScreenData {
   id: string; type: string; documentDate: string | null; lab: string | null; doctor: string | null; personName: string;
   adder: AddedBy['adder']; addedOn: string; pages: number | null; removedPages: number; labels: string[]; handwritten: boolean;
   values: { read: number; checked: number; waiting: number }; photo?: boolean; inTrash?: { daysLeft: number };
+  /** STORY-057 AC5: the screen shows "update the app" in place of the report. */
+  updateApp?: true;
 }
 export function reportScreenData(v: ReportScreenView): ReportScreenData {
   const r = v.report;
   return {
     id: r.id, type: r.typeKey, documentDate: r.documentDate, lab: r.lab, doctor: r.doctor, personName: v.person, adder: v.added.adder, addedOn: v.added.on,
     pages: r.pageCount, removedPages: r.removedPageCount, labels: r.notOptimised ? ['not_optimised'] : [], handwritten: r.handwritten,
-    values: { read: v.counts.read, checked: v.counts.checked, waiting: v.counts.waiting }, ...(r.isPdf ? {} : { photo: true }), ...(v.trashDays !== null ? { inTrash: { daysLeft: v.trashDays } } : {}),
+    values: { read: v.counts.read, checked: v.counts.checked, waiting: v.counts.waiting }, ...(r.unknownVersion ? { updateApp: true as const } : {}), ...(r.isPdf ? {} : { photo: true }), ...(v.trashDays !== null ? { inTrash: { daysLeft: v.trashDays } } : {}),
   };
 }
