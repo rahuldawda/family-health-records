@@ -54,22 +54,38 @@ tags:
     id: upload-doctor-suggested
     text: ${SUGGESTED}
 # editing a field removes its own word, and only that
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-lab
 - tapOn:
     id: upload-lab
+    point: "95%,50%"
 - eraseText: 100
 - inputText: ${EDITED_LAB}
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
 - pressKey: Enter
+- assertVisible:
+    id: upload-lab
+    text: ${EDITED_LAB}
 - assertNotVisible:
     id: upload-lab-suggested
 - assertVisible:
     id: upload-doctor-suggested
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-doctor
 - tapOn:
     id: upload-doctor
+    point: "95%,50%"
 - eraseText: 100
 - inputText: ${EDITED_DOCTOR}
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
 - pressKey: Enter
+- assertVisible:
+    id: upload-doctor
+    text: ${EDITED_DOCTOR}
 - assertNotVisible:
     id: upload-doctor-suggested
 - scrollUntilVisible:
@@ -77,12 +93,20 @@ tags:
       id: upload-date
     direction: UP
     timeout: 15000
+- runFlow:
+    file: subflows/clear-field.yaml
+    env:
+      ID: upload-date
 - tapOn:
     id: upload-date
+    point: "95%,50%"
 - eraseText: 20
 - inputText: ${EDITED_DATE}
 # Enter submits and blurs a single-line field, so the keyboard closes without Back (Back on the review step is Cancel)
 - pressKey: Enter
+- assertVisible:
+    id: upload-date
+    text: ${EDITED_DATE}
 - assertNotVisible:
     id: upload-date-suggested
 - assertVisible:
