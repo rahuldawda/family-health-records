@@ -12,15 +12,13 @@ export const KNOWN_UNSIGNED = { '20261222045000_slice5_disclaimer_ack.sql': ['di
 const VERSION_LITERAL = /'([a-z][a-z0-9_]*-[0-9a-f]{8})'/;
 const TABLE = String.raw`(?:"?public"?\s*\.\s*)?"?consent_text_versions"?`;
 
-/** SQL without comments. A `--` inside a string (an odd number of quotes before it on the line) is kept. */
-function withoutComments(sql) {
-  return sql.replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map((line) => {
-    for (let i = line.indexOf('--'); i >= 0; i = line.indexOf('--', i + 2)) if ((line.slice(0, i).split("'").length - 1) % 2 === 0) return line.slice(0, i);
-    return line;
-  }).join('\n');
-}
+/** SQL without comments. One pass that keeps strings, so a comment sign inside a string starts nothing. */
+const withoutComments = (sql) => sql.replace(/'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m[0] === "'" ? m : ' '));
 
-/** The top-level `(...)` rows after VALUES, or null when what follows is not a plain list of rows. */
+/** All that may follow the last row: the end of the statement, "on conflict ... do nothing" or "returning". */
+const AFTER_ROWS = /^\s*(?:;|$|returning\b|on\s+conflict\s*(?:\([^()]*\)\s*|on\s+constraint\s+\w+\s+)?do\s+nothing\s*(?:;|$|returning\b))/i;
+
+/** The top-level `(...)` rows after VALUES, or null when this is not a plain list of rows with nothing else of weight after it. */
 function rows(text) {
   const head = /^\s*(?:\([^()]*\)\s*)?values\s*/i.exec(text);
   if (!head) return null;
@@ -37,11 +35,11 @@ function rows(text) {
     }
     if (depth !== 0) return null;
     out.push(text.slice(start + 1, i));
-    const next = /^\s*,\s*/.exec(text.slice(i + 1));
-    if (!next) break;
+    const next = /^\s*,\s*(?=\()/.exec(text.slice(i + 1));
+    if (!next) return AFTER_ROWS.test(text.slice(i + 1)) ? out : null;
     i += 1 + next[0].length;
   }
-  return out.length ? out : null;
+  return null;
 }
 
 /** Every write to the table in one migration: the versions it names, or `null` for a write whose version cannot be read from the text. */
