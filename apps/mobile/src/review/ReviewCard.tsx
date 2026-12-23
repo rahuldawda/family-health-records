@@ -9,9 +9,11 @@ import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAcces
 import { reviewApi } from './api.ts';
 
 type Counts = { personId: string; waiting: number; checked: number } | 'failed' | null;
+/** What the counts say about the Home person: no value at all, some (waiting or checked), or not known (loading, failed, no person yet). */
+export type HomeResults = 'none' | 'some' | 'unknown';
 
 /** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
-export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi }) {
+export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; onResults?: (r: HomeResults) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -35,6 +37,9 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
     })().catch(() => { if (live) setCounts('failed'); });
     return () => { live = false; };
   }, [personId, getToken, p.online, again]);
+  const results: HomeResults = !counts || counts === 'failed' || counts.personId !== personId ? 'unknown' : counts.waiting + counts.checked > 0 ? 'some' : 'none';
+  const { onResults } = p;
+  useEffect(() => { onResults?.(results); }, [results, onResults]);
   if (!personId || role === 'loading' || role === null || !mayAnswer(personId)) return null;
   const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
   if (counts === 'failed') {

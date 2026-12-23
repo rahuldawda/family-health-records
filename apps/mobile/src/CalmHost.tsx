@@ -4,6 +4,7 @@ import { CalmShell, type CalmTabName } from './CalmShell.tsx';
 import { CalmTab } from './CalmTab.tsx';
 import { setReviewAccess } from './review/access.ts';
 import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
+import type { HomeResults } from './review/ReviewCard.tsx';
 import { PersonBar, PersonLoadState, WhoseLoaded } from './person/PersonBar.tsx';
 import { useOptionalPersonChoice } from './person/usePersonChoice.ts';
 // loaded only when the Trends tab opens: the chart's drawing library (react-native-svg) is not read for the other tabs
@@ -43,6 +44,8 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
     wasOnline.current = p.online !== false;
   }, [p.online, state, load]);
   const pc = useOptionalPersonChoice(p.choice);
+  // what the Values to check card's counts say: "No results yet" is true only when there is no value at all
+  const [homeResults, setHomeResults] = useState<HomeResults>('unknown');
   // No person content until the people and the stored choice have loaded (never the own person first and then a switch).
   const status = tabStatus(p.online, state) === 'empty' && pc?.status === 'loading' ? 'loading' : tabStatus(p.online, state);
   // Nothing is saved on the phone until STORY-080 builds the offline cache, so offline with nothing loaded says so (no load error, no Try again)
@@ -63,7 +66,7 @@ export function CalmHost(p: { api: FamilyApi; token: () => Promise<string>; tab:
       tab={p.tab} onTab={p.onTab} onSettings={p.onSettings} online={p.online} offlineWords="page"
       loaded={p.choice ? <WhoseLoaded choice={p.choice} /> : undefined} personBar={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="button" /> : undefined}
     >
-      <CalmTab tab={p.tab} review={<ValuesToCheckSlot look="calm" choice={p.choice} token={p.token} online={p.online !== false} />} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
+      <CalmTab tab={p.tab} review={<ValuesToCheckSlot look="calm" choice={p.choice} token={p.token} online={p.online !== false} onResults={setHomeResults} />} homeEmpty={!p.choice || homeResults === 'none'} onOpenEmergency={p.onOpenEmergency} notices={p.choice ? <PersonBar choice={p.choice} tab={p.tab} online={p.online !== false} calm part="notices" /> : undefined} status={status} personState={p.choice && pc?.status === 'error' && state.k === 'ok' ? <PersonLoadState choice={p.choice} online={p.online !== false} calm /> : undefined} role={state.k === 'ok' ? state.role : 'member'} viewing="own" online={p.online} onRetry={() => { setState({ k: 'loading' }); void load(); }} addReport={p.addReport} />
     </CalmShell>
   );
 }
