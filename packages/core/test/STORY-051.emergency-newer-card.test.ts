@@ -1,6 +1,6 @@
 // STORY-051 (security low on bc0b6957): a draft kept on a device must not write over a card that was changed since the draft began. The server decides, by the card's updated_at. Synthetic data only.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearEmergencyDrafts, createFamilyApi, emergencyDrafts as d, emptyCard, saveDraftCard, type EmergencyCardInput } from '../src/index.ts';
+import { clearEmergencyDrafts, createFamilyApi, emergencyDrafts as d, emptyCard, mergeCard, saveDraftCard, type EmergencyCardInput } from '../src/index.ts';
 
 const card = (x: string): EmergencyCardInput => ({ ...emptyCard(), allergies: [x] });
 const row = (x: string, updated_at: string) => ({ blood_group: null as string | null, allergies: [x], conditions: [], medicines: [], contact_name: null, contact_relationship: null, contact_phone: null, contact_told_at: null, updated_at });
@@ -84,12 +84,12 @@ describe('STORY-051 a kept draft knows which card it began from', () => {
   it('STORY-051 typed, left, reopened on a changed card: the draft stays, with the newer card to choose against', () => {
     keep(card('Old'), T1, 'Mine');
     d.open('me:a', card('Theirs'), T2);
-    expect(entry()).toMatchObject({ draft: card('Mine'), since: T1, newer: { card: card('Theirs'), since: T2 } });
+    expect(entry()).toMatchObject({ draft: card('Mine'), since: T2, newer: { card: card('Theirs'), since: T2, conflicts: ['allergies'] } });
     d.open('me:a', card('Third'), T3);
-    expect(entry().newer).toEqual({ card: card('Third'), since: T3 });
+    expect(entry().newer).toEqual({ card: card('Third'), since: T3, conflicts: ['allergies'] });
     // a screen still holding the old card says nothing about the newer one
     d.open('me:a', card('Old'), T1);
-    expect(entry().newer).toEqual({ card: card('Third'), since: T3 });
+    expect(entry()).toMatchObject({ draft: card('Mine'), since: T3, newer: { card: card('Third'), since: T3 } });
   });
   it('STORY-051 text typed but not yet added counts as typed', () => {
     d.open('me:a', card('Old'), T1);
@@ -113,6 +113,53 @@ describe('STORY-051 a kept draft knows which card it began from', () => {
   it('STORY-051 a card made while a draft for a new one was kept counts as changed', () => {
     keep(null, null, 'Mine');
     d.open('me:a', card('Theirs'), T2);
-    expect(entry().newer).toEqual({ card: card('Theirs'), since: T2 });
+    expect(entry().newer).toEqual({ card: card('Theirs'), since: T2, conflicts: ['allergies'] });
+  });
+});
+
+const full = (o: Partial<EmergencyCardInput> = {}): EmergencyCardInput => ({ bloodGroup: 'O+', allergies: ['Old allergy'], conditions: ['Old condition'], medicines: ['Old medicine'], contact: { name: 'Ravi', relationship: 'son', phone: '5550100', told: true }, ...o });
+const newPhone = { name: 'Ravi', relationship: 'son', phone: '5550199', told: true };
+
+describe('STORY-051 only what the person changed is saved over a newer card', () => {
+  it('STORY-051 untouched fields take the newer values; changed fields stay; nothing both changed', () => {
+    const r = mergeCard(full(), full({ medicines: ['Mine'] }), full({ allergies: [], contact: newPhone }));
+    expect(r.card).toEqual(full({ medicines: ['Mine'], allergies: [], contact: newPhone }));
+    expect(r.conflicts).toEqual([]);
+  });
+  it('STORY-051 a field both changed keeps the person\'s value and is named; the same change by both is not', () => {
+    const r = mergeCard(full(), full({ allergies: ['Mine'], bloodGroup: 'A+', contact: { ...newPhone, phone: '5550111' } }), full({ allergies: ['Theirs'], bloodGroup: 'A+', contact: newPhone }));
+    expect(r.card.allergies).toEqual(['Mine']);
+    expect(r.card.contact.phone).toBe('5550111');
+    expect(r.conflicts).toEqual(['allergies', 'contact']);
+  });
+  it('STORY-051 the contact is one: a new name of mine never gets the other change\'s phone', () => {
+    const r = mergeCard(full(), full({ contact: { name: 'Asha', relationship: 'daughter', phone: '5550100', told: true } }), full({ contact: newPhone }));
+    expect(r.card.contact).toEqual({ name: 'Asha', relationship: 'daughter', phone: '5550100', told: true });
+    expect(r.conflicts).toEqual(['contact']);
+  });
+
+  describe('in the kept draft', () => {
+    beforeEach(() => clearEmergencyDrafts());
+    const entry = () => d.get('me:a')!;
+    const keep = (mine: EmergencyCardInput) => { d.open('me:a', full(), T1); d.update('me:a', { draft: mine, on: false }); };
+    it('STORY-051 on reopen the draft takes the newer values where the person changed nothing, and begins at the newer version', () => {
+      keep(full({ medicines: ['Mine'] }));
+      d.open('me:a', full({ contact: newPhone }), T2);
+      expect(entry()).toMatchObject({ draft: full({ medicines: ['Mine'], contact: newPhone }), since: T2, base: full({ contact: newPhone }), newer: { conflicts: [] } });
+    });
+    it('STORY-051 found by Save: the same, and a third change is merged on top, keeping what is still in conflict', () => {
+      keep(full({ allergies: ['Mine'] }));
+      d.update('me:a', { on: true, status: 'saving' });
+      d.moved('me:a', { card: full({ allergies: ['Theirs'] }), since: T2 }, entry().opened);
+      expect(entry()).toMatchObject({ draft: full({ allergies: ['Mine'] }), since: T2, status: 'idle', newer: { conflicts: ['allergies'] } });
+      d.moved('me:a', { card: full({ allergies: ['Theirs'], conditions: ['Third'] }), since: T3 }, entry().opened);
+      expect(entry()).toMatchObject({ draft: full({ allergies: ['Mine'], conditions: ['Third'] }), since: T3, newer: { conflicts: ['allergies'] } });
+    });
+    it('STORY-051 only text not yet added: the form shows the newer card', () => {
+      d.open('me:a', full(), T1);
+      d.update('me:a', { typing: { allergies: 'half', conditions: '', medicines: '' } });
+      d.moved('me:a', { card: full({ allergies: ['Theirs'] }), since: T2 }, entry().opened);
+      expect(entry()).toMatchObject({ draft: undefined, from: full({ allergies: ['Theirs'] }), newer: { conflicts: [] } });
+    });
   });
 });

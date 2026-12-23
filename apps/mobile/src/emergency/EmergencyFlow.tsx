@@ -182,8 +182,8 @@ export function EmergencyFlow(p: Props) {
       if (!edit.draft && JSON.stringify(card) === JSON.stringify(emptyCard())) { emergencyDrafts.drop(draftKey); toCard(); return; }
       emergencyDrafts.update(draftKey, { status: 'saving', errors: undefined }, opened);
       emergencyDrafts.sent(draftKey);
-      // the card the draft began from, or, once it was seen to have changed, the newer one the person chose to save over
-      const over = edit.newer ? { since: edit.newer.since, base: edit.newer.card } : { since: edit.since, base: edit.base };
+      // the card the draft began from, or, once it was seen to have changed, the newer one that the draft was carried over to and that was shown
+      const over = { since: edit.since, base: edit.base };
       try {
         const r = await p.token().then((token) => saveDraftCard(p.api, token, pid, card, over)).catch(() => ({ ok: false as const, code: 'failed' as const }));
         if (r.ok) {
@@ -194,7 +194,7 @@ export function EmergencyFlow(p: Props) {
           return;
         }
         if (r.code === 'changed') {
-          emergencyDrafts.update(draftKey, { status: 'idle', errors: undefined, newer: r.newer }, opened);
+          emergencyDrafts.moved(draftKey, r.newer, opened);
           formScroll.current?.scrollTo?.({ y: 0, animated: false }); // the notice is at the top of the form
           return;
         }
@@ -207,7 +207,7 @@ export function EmergencyFlow(p: Props) {
       <ScrollView ref={formScroll} style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled">
         {/* whose card this is, always above its form (as EC-2's title) */}
         <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
-        <EditEmergencyCard key={`${draftKey}:${opened}`} card={edit.from ?? null} changed={!!edit.newer}
+        <EditEmergencyCard key={`${draftKey}:${opened}`} card={edit.from ?? null} changed={edit.newer}
           onSeeNew={() => { emergencyDrafts.update(draftKey, { on: false }); toCard(); }}
           onDiscardTyped={() => { const n = edit.newer!; emergencyDrafts.drop(draftKey); emergencyDrafts.open(draftKey, n.card, n.since); }} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
           onAdd={() => {}} onEdit={() => {}} onChange={(draft) => emergencyDrafts.update(draftKey, { draft }, opened)} onTyping={(typing) => emergencyDrafts.update(draftKey, { typing }, opened)}

@@ -26,6 +26,7 @@ test('STORY-051 the card changed while the form was open: Save writes nothing; t
   await expect(page.getByTestId('ec-allergies')).toContainText('Changed elsewhere');
   await expect(page.getByTestId('ec-save-problem')).toBeVisible();
   await page.getByTestId('ec-edit').click();
+  await expect(page.getByRole('heading', { name: 'This card was changed after you started typing.' }), 'reopened: the notice has focus, not the name').toBeFocused();
   await page.getByTestId('ec-save-over').click();
   await expect(page.getByTestId('ec-allergies')).toContainText('Typed here');
   expect(await saved()).toBe('At the start,Typed here');
@@ -53,4 +54,24 @@ test('STORY-051 a card added by someone else while a first one was being typed i
   await page.getByTestId('ec-discard').click();
   await expect(page.getByTestId('ec-form')).toContainText('Added elsewhere');
   await expect(page.locator('body')).not.toContainText('Typed here');
+});
+
+test('STORY-051 "Save my changes" writes only what was typed here: the newer blood group and allergy stay (web)', async ({ page }) => {
+  const fam = await seedFamily(db(), ['member']);
+  const a = fam.owner.profileId;
+  await db().exec(`insert into public.emergency_cards (profile_id, blood_group, allergies) values ('${a}', 'A+', '{"At the start"}');`);
+  await signInAs(page, 'owner');
+  await page.getByTestId('home-emergency').click();
+  await page.getByTestId(`ec-person-${a}`).click();
+  await page.getByTestId('ec-edit').click();
+  await page.getByTestId('ec-input-medicine').fill('Typed here');
+  await page.getByTestId('ec-add-medicine').click();
+  await db().exec(`update public.emergency_cards set blood_group = 'B+', allergies = '{"Changed elsewhere"}', updated_at = now() where profile_id = '${a}';`);
+  await page.getByTestId('ec-save').click();
+  await expect(page.getByTestId('ec-changed')).toBeVisible();
+  await expect(page.getByTestId('ec-form')).toContainText('Changed elsewhere');
+  await page.getByTestId('ec-save-mine').click();
+  await expect(page.getByTestId('ec-allergies')).toContainText('Changed elsewhere');
+  const rows = await db().rows(`select blood_group, array_to_string(allergies, ','), array_to_string(medicines, ',') from public.emergency_cards where profile_id = '${a}';`);
+  expect(rows).toEqual([['B+', 'Changed elsewhere', 'Typed here']]);
 });

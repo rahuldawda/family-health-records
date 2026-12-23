@@ -261,15 +261,15 @@ describe('STORY-051 one person\'s typing never reaches another person', () => {
     (form(t.render())!.props.onSave as (c: EmergencyCardInput) => void)(card('mine'));
     const out = await t.settle();
     expect(t.writes).toEqual([]);
-    expect(form(out)!.props).toMatchObject({ changed: true, draft: card('mine'), status: 'idle' });
+    expect(form(out)!.props).toMatchObject({ changed: { conflicts: ['allergies'] }, draft: card('mine'), status: 'idle' });
     (form(out)!.props.onSeeNew as () => void)();
     const seen = await t.settle();
     expect(view(seen)!.props.saveProblem).toBe('changed');
     const again = await t.edit();
-    expect(form(again)!.props.changed).toBe(true);
+    expect(form(again)!.props.changed).toMatchObject({ conflicts: ['allergies'] });
     (form(again)!.props.onDiscardTyped as () => void)();
     const fresh = await t.settle();
-    expect(form(fresh)!.props).toMatchObject({ changed: false, draft: undefined });
+    expect(form(fresh)!.props).toMatchObject({ changed: undefined, draft: undefined });
     expect((form(fresh)!.props.card as EmergencyCardInput).allergies).toEqual(['theirs']);
   });
 });
