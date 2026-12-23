@@ -36,3 +36,20 @@ describe('STORY-051 adding the first card (web)', () => {
     expect(view({ card: null, canEdit: false })).not.toContain('ec-add'); expect(view({ card: null, canEdit: true, look: 'calm' })).not.toContain('ec-add'); expect(view({ canEdit: true })).not.toContain('ec-add');
   });
 });
+
+describe('STORY-051 the save line names "Edit card" only when that button is drawn (web)', () => {
+  const line = (o: Record<string, unknown>) => /data-testid="ec-save-problem">([^<]*)</.exec(view(o))?.[1];
+  it('STORY-051 with the button: the sentence says to press it', () => {
+    expect(line({ saveProblem: 'failed', canEdit: true })).toBe('Your last changes were not saved. Press Edit card, then Save.');
+    expect(line({ saveProblem: 'unsure', canEdit: true })).toBe('Your last changes may not be saved. When you have internet, press Edit card, then Save.');
+  });
+  it('STORY-051 without it (loading, load failed, no card yet, no right to edit): the sentence names no button', () => {
+    for (const o of [{ status: 'loading', canEdit: true }, { status: 'failed', canEdit: true }, { card: null, canEdit: true }, { canEdit: false }]) {
+      expect(line({ saveProblem: 'failed', ...o })).toBe('Your last changes were not saved.');
+      expect(line({ saveProblem: 'unsure', ...o })).toBe('Your last changes may not be saved.');
+    }
+  });
+  it('STORY-051 a load that failed says so about this card, not about the family', () => {
+    expect(view({ status: 'failed' })).toContain('We could not load this. Try again.');
+  });
+});

@@ -262,6 +262,30 @@ describe('STORY-051 a server error that is not "offline" keeps the card saved on
     await show(w); await later();
     expect(await view(w)).toMatchObject({ card: card('Newer'), status: 'online', canEdit: true });
   });
+  it('STORY-051 the save line names "Edit card" only when that button is drawn', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](card('New'));
+    await back(w);
+    w.saves[0]!({ code: '42501' }); await later();
+    const line = async () => { const d = await drawn(w); return [d.of('ec-save-problem'), d.ids.includes('ec-edit')]; };
+    expect(await line()).toEqual(['emergency.saveFailedOnCard', true]);
+    // the card cannot be checked: the saved copy, Try again and no "Edit card"
+    w.answerWith = 'failed'; remount(); await open(w, 'p-a');
+    expect(await line()).toEqual(['emergency.saveFailedNoEdit', false]);
+    w.saved = false; remount(); await open(w, 'p-a');
+    expect(await line()).toEqual(['emergency.saveFailedNoEdit', false]);
+    w.saved = true; w.online = false; remount(); await show(w);
+    expect(await line()).toEqual(['emergency.saveFailedNoEdit', false]);
+  });
+  it('STORY-051 the same for a save that may not be saved', async () => {
+    const w = world(); w.getDown = true; await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](card('New'));
+    await back(w);
+    w.saves[0]!('lost'); await later();
+    expect((await drawn(w)).of('ec-save-problem')).toBe('emergency.saveUnsureOnCard');
+    w.answerWith = 'failed'; remount(); await open(w, 'p-a');
+    expect((await drawn(w)).of('ec-save-problem')).toBe('emergency.saveUnsureNoEdit');
+  });
   for (const saved of [false, 'damaged'] as const) {
     it(`STORY-051 ${saved ? 'a damaged' : 'no'} copy: the error with Try again`, async () => {
       const w = world(); w.saved = saved; w.answerWith = 'failed';

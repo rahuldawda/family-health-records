@@ -55,6 +55,8 @@
     "saveUnsure": "This may not be saved. Check your internet, then press Save again.",
     "uncheckedSaved": "This is the card saved on your phone. We could not check for a newer one.",
     "saveFailedOnCard": "Your last changes were not saved. Press Edit card, then Save.",
-    "saveUnsureOnCard": "Your last changes may not be saved. When you have internet, press Edit card, then Save."
+    "saveUnsureOnCard": "Your last changes may not be saved. When you have internet, press Edit card, then Save.",
+    "saveFailedNoEdit": "Your last changes were not saved.",
+    "saveUnsureNoEdit": "Your last changes may not be saved."
   }
 }
