@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, createCorrection, markerName, printedStatus, reasonLength, testOptions,
-  type CorrectionState, type CorrectionStore, type CorrectionValue,
+  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, correctedValue, createCorrection, markerName, printedStatus, reasonLength, testOptions,
+  type CorrectionState, type CorrectionStore, type CorrectionValue, type ValueSign,
 } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { RadioRows } from '../RadioRows.tsx';
@@ -12,7 +12,9 @@ import { reviewApi } from '../review/api.ts';
 import { correctionsApi } from './api.ts';
 import { Picture } from './Picture.tsx';
 import { RemoveLine } from './RemoveLine.tsx';
-import { reasonWord, reportOf, testOf } from './words.ts';
+import { Spoken } from '../Spoken.tsx';
+import { usePointWords } from '../trends/words.ts';
+import { reasonWord, reportOf, saidValue, signId, signWord, testOf, tidy } from './words.ts';
 import './corrections.css';
 
 export interface ValueSheetProps {
@@ -45,24 +47,27 @@ function Title({ id, children }: { id: string; children: string }) {
 /** Announced once, with the icon and words of an error or a plain line. Nothing here repeats a value that the screen does not already show. */
 function Problem({ state, value }: { state: CorrectionState; value: CorrectionValue }) {
   const { t } = useTranslation();
-  const now = { test: testOf(value), value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' };
+  const v = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
+  const now = { test: testOf(value), ...v.shown };
+  const heard = { test: testOf(value), ...v.said };
   // on "Why?" focus stays on "Save" and the words are a live alert; where the step changes they take focus instead, which reads them once
   const props = { role: state.step === 'why' ? 'alert' : undefined, tabIndex: -1, 'data-sheet-message': true };
   switch (state.problem) {
     case 'failed': return <p {...props} className="error-text" data-testid="reason-failed">{t('changes.failed')}</p>;
     case 'unsure': return <p {...props} className="error-text" data-testid="reason-unsure">{t('changes.unsure')}</p>;
-    case 'conflict': return <p {...props} className="error-text" data-testid="reason-conflict">{t('changes.conflict', now)}</p>;
-    case 'earlier': return <p {...props} data-testid="reason-earlier">{t('changes.earlier', now)}</p>;
+    case 'conflict': return <p {...props} className="error-text" data-testid="reason-conflict"><Spoken spoken={v.signed ? tidy(t('changes.conflict', heard)) : null}>{t('changes.conflict', now)}</Spoken></p>;
+    case 'earlier': return <p {...props} data-testid="reason-earlier"><Spoken spoken={v.signed ? tidy(t('changes.earlier', heard)) : null}>{t('changes.earlier', now)}</Spoken></p>;
     case 'limit': return <p {...props} className="error-text" data-testid="reason-limit">{t('changes.limit')}</p>;
     case 'refused': return <p {...props} className="error-text" data-testid="reason-refused">{t('changes.refused')}</p>;
     default: return null;
   }
 }
 
-function ValueStep({ state, store, value, online, calm, corrected, personName, picture }: StepProps & { corrected: boolean; picture: React.ReactNode }) {
+export function ValueStep({ state, store, value, online, calm, corrected, personName, picture }: StepProps & { corrected: boolean; picture: React.ReactNode }) {
   const { t } = useTranslation();
   const size = calm ? 'calm' : 'standard';
-  const status = printedStatus({ flag: value.flag, valueOriginal: value.valueOriginal, refLow: value.refLow, refHigh: value.refHigh, refText: value.refRangeText });
+  const status = printedStatus({ flag: value.flag, valueOriginal: value.valueOriginal, refLow: value.refLow, refHigh: value.refHigh, refText: value.refRangeText, unit: value.unitOriginal });
+  const v = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
   const refused = state.problem === 'refused';
   return (
     <>
@@ -70,7 +75,8 @@ function ValueStep({ state, store, value, online, calm, corrected, personName, p
       <p className="note" data-testid="value-report">{t('changes.report', { report: reportOf(t, value), name: personName })}</p>
       {picture}
       <div className="value-read" data-testid="value-read">
-        <p><span className={calm ? 'review-read-value review-read-value--calm' : 'review-read-value'}>{value.valueOriginal}</span><span className="review-read-unit">{value.unitOriginal}</span></p>
+        <p><Spoken spoken={v.signed ? v.said.value : null}><span className={calm ? 'review-read-value review-read-value--calm' : 'review-read-value'}>{v.shown.value}</span><span className="review-read-unit">{value.unitOriginal}</span></Spoken></p>
+        {v.signed ? <p className="note" data-testid="value-nochart">{t('trends.table.notDrawn')}</p> : null}
         <p>{rangeLine(t, value)}</p>
         <p className="value-chips">
           <RangeStatus state={status} size={size} testId="value-status" />
@@ -92,24 +98,29 @@ function ValueStep({ state, store, value, online, calm, corrected, personName, p
   );
 }
 
-function EditStep({ state, store, value, personName, online, picture }: StepProps & { picture: React.ReactNode }) {
+export function EditStep({ state, store, value, personName, online, picture }: StepProps & { picture: React.ReactNode }) {
   const { t } = useTranslation();
   const f = state.fields;
   const units = allowedUnits(f.markerCode);
   const test = f.markerCode ? markerName(f.markerCode) : value.rawText;
   const issue = state.fieldIssue;
-  const words = issue === 'number' ? t('review.change.number') : issue === 'nothing' ? t('changes.nothingChanged') : issue === 'test' ? t('review.change.test') : null;
+  const now = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', usePointWords());
+  const words = issue === 'number' ? t('review.change.number') : issue === 'numberOnly' ? t('changes.numberOnly') : issue === 'nothing' ? t('changes.nothingChanged') : issue === 'test' ? t('review.change.test') : null;
   return (
     <>
       <Title id="correct-title">{t('changes.correctThis')}</Title>
       <p className="note" data-testid="correct-about">{t('changes.about', { test: testOf(value), report: reportOf(t, value), name: personName })}</p>
       {value.noReport ? null : picture}
-      <p data-testid="correct-now">{t('changes.appHas', { value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' })}<br />{rangeLine(t, value)}</p>
+      <p data-testid="correct-now"><Spoken spoken={now.signed ? tidy(t('changes.appHas', now.said)) : null}>{t('changes.appHas', now.shown)}</Spoken><br />{rangeLine(t, value)}</p>
       <Problem state={state} value={value} />
       <label className="field-label" htmlFor="correct-field">{t('changes.field')}</label>
       <input id="correct-field" data-testid="correct-field" className="field" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={f.value}
         aria-invalid={words ? true : undefined} aria-describedby={words ? 'correct-field-error' : undefined} onChange={(e) => store.setValue(cleanTyped(e.target.value))} />
       {words ? <p role="alert" id="correct-field-error" data-sheet-message className="error-text" data-testid="correct-field-error">{words}</p> : null}
+      <label className="field-label" htmlFor="correct-sign">{t('changes.sign.label')}</label>
+      <select id="correct-sign" data-testid="correct-sign" className="field" value={f.sign ?? ''} onChange={(e) => store.setSign(e.target.value as ValueSign)}>
+        {state.signs.map((s) => <option key={s} value={s} data-testid={`correct-sign-${signId(s)}`}>{signWord(t, s)}</option>)}
+      </select>
       <label className="field-label" htmlFor="correct-unit">{t('changes.unit')}</label>
       <select id="correct-unit" data-testid="correct-unit" className="field" value={f.unit ?? '\u0000'} aria-invalid={issue === 'unit' ? true : undefined} aria-describedby={issue === 'unit' ? 'correct-unit-error' : undefined}
         onChange={(e) => store.setUnit(e.target.value)}>
@@ -145,11 +156,16 @@ function TestStep({ store }: { store: CorrectionStore }) {
   );
 }
 
-function WhyStep({ state, store, value, personName, online }: StepProps) {
+export function WhyStep({ state, store, value, personName, online }: StepProps) {
   const { t } = useTranslation();
   const f = state.fields;
-  const from = [value.valueOriginal, value.unitOriginal].filter(Boolean).join(' ');
-  const to = [f.value.trim(), f.unit].filter(Boolean).join(' ');
+  const point = usePointWords();
+  const was = saidValue(value.valueOriginal ?? '', value.unitOriginal ?? '', point);
+  const next = saidValue(correctedValue(value.valueOriginal ?? '', f), f.unit ?? '', point);
+  const line = (x: { value: string; unit: string }) => [x.value, x.unit].filter(Boolean).join(' ');
+  const from = line(was.shown);
+  const to = line(next.shown);
+  const what = { test: testOf(value), report: reportOf(t, value), name: personName };
   const n = reasonLength(state.reasonText);
   const issue = state.reasonIssue;
   const textError = issue?.kind === 'short' ? t('changes.reasonShort') : issue?.kind === 'long' ? t('changes.reasonLong', { count: issue.over }) : n > REASON_MAX ? t('changes.reasonLong', { count: n - REASON_MAX }) : null;
@@ -160,9 +176,9 @@ function WhyStep({ state, store, value, personName, online }: StepProps) {
   return (
     <>
       <Title id="reason-title">{t('changes.why')}</Title>
-      <p className="note" data-testid="reason-what">{t('changes.what', { test: testOf(value), value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '', report: reportOf(t, value), name: personName })}</p>
+      <p className="note" data-testid="reason-what"><Spoken spoken={was.signed ? tidy(t('changes.what', { ...what, ...was.said })) : null}>{t('changes.what', { ...what, ...was.shown })}</Spoken></p>
       <div data-testid="reason-effect">
-        {from !== to ? <p>{t('changes.fromTo', { from, to })}</p> : null}
+        {from !== to ? <p><Spoken spoken={was.signed || next.signed ? t('changes.fromTo', { from: line(was.said), to: line(next.said) }) : null}>{t('changes.fromTo', { from, to })}</Spoken></p> : null}
         {f.markerCode && f.markerCode !== value.markerCode ? <p>{t('changes.fromToTest', { from: testOf(value), to: markerName(f.markerCode) })}</p> : null}
         <p data-testid="reason-kept">{t('changes.keptNote')}</p>
       </div>

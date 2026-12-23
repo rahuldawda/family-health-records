@@ -3,7 +3,7 @@
 import { boxFromStored } from '../extraction/crop.ts';
 import { getMarker } from '../markers/index.ts';
 import type { ReviewValue } from '../review/types.ts';
-import { printedStatus } from './printed-status.ts';
+import { printedStatus, shownValue } from './printed-status.ts';
 import type { Status } from './status.ts';
 
 export type ListedRange = { kind: 'between'; low: number; high: number; unit: string } | { kind: 'text'; text: string } | null;
@@ -11,7 +11,7 @@ export interface ListedValue {
   id: string;
   /** The dictionary's name, else what the paper printed. */
   name: string;
-  /** As printed. */
+  /** As printed; a sign and its number are kept on one line. */
   value: string;
   unit: string;
   range: ListedRange;
@@ -31,9 +31,9 @@ function listed(v: ReviewValue): ListedValue {
   const unit = v.unitOriginal ?? v.unitNormalised ?? '';
   const b = boxFromStored(v.bbox);
   return {
-    id: v.id, name: (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.rawText, value: v.valueOriginal ?? '', unit,
+    id: v.id, name: (v.markerCode ? getMarker(v.markerCode)?.name : undefined) ?? v.rawText, value: shownValue(v.valueOriginal ?? ''), unit,
     range: v.refLow !== null && v.refHigh !== null ? { kind: 'between', low: v.refLow, high: v.refHigh, unit } : v.refRangeText ? { kind: 'text', text: v.refRangeText } : null,
-    state: waiting ? null : printedStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText }),
+    state: waiting ? null : printedStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal }),
     unverified: v.status === 'auto_accepted', waiting, pageNo: v.pageNo, box: b ? { x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] } : null,
   };
 }
@@ -55,16 +55,19 @@ export function createReportValues(read: ReportValuesLoad) {
   let seq = 0;
   const listeners = new Set<() => void>();
   const set = (next: ReportValuesState) => { state = next; for (const l of [...listeners]) l(); };
+  async function fetch(documentId: string, quiet: boolean): Promise<void> {
+    const mine = ++seq;
+    if (!quiet) set({ status: 'loading', values: [] });
+    const r = await read(documentId).catch(() => ({ ok: false as const }));
+    if (mine !== seq) return;
+    set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
+  }
   return {
     state: (): ReportValuesState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
-    async load(documentId: string): Promise<void> {
-      const mine = ++seq;
-      set({ status: 'loading', values: [] });
-      const r = await read(documentId).catch(() => ({ ok: false as const }));
-      if (mine !== seq) return;
-      set(r.ok ? { status: 'ready', values: listReportValues(r.values) } : { status: 'error', values: [] });
-    },
+    load: (documentId: string): Promise<void> => fetch(documentId, false),
+    /** STORY-114 AC6: after a correction, what is listed stays until the new values are there. */
+    refresh: (documentId: string): Promise<void> => fetch(documentId, true),
   };
 }
 export type ReportValuesController = ReturnType<typeof createReportValues>;

@@ -52,6 +52,20 @@
     "gone": "This value is not here any more.",
     "limit": "You have made many changes in the last hour. Try again later.",
     "refused": "You can't change this person's records",
-    "offline": "Needs a connection"
+    "offline": "Needs a connection",
+    "correctLabelUndated": "Correct {{test}}, {{value}}",
+    "numberOnly": "Enter only the number. Choose the sign below.",
+    "sign": {
+      "label": "Sign before the number",
+      "none": "No sign",
+      "lt": "Less than (<)",
+      "lte": "Less than or equal to (≤)",
+      "gt": "More than (>)",
+      "gte": "More than or equal to (≥)",
+      "ltSpoken": "Less than",
+      "lteSpoken": "Less than or equal to",
+      "gtSpoken": "More than",
+      "gteSpoken": "More than or equal to"
+    }
   }
 }

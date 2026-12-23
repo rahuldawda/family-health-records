@@ -135,7 +135,7 @@ export function TrendChart(p: TrendChartProps) {
   const sentenceOf = (id: string): string => {
     const e = pointById.get(id);
     if (!e) return '';
-    if (isSigned(e.pt)) return signedSentence(e.pt, { unitWords: unitW(e.pt.unit), words, ...(many ? { markerName: p.names[e.s.markerCode] ?? e.s.markerCode } : {}) });
+    if (isSigned(e.pt)) return signedSentence({ ...e.pt, corrected: p.corrected?.has(id) === true }, { unitWords: unitW(e.pt.unit), words, ...(many ? { markerName: p.names[e.s.markerCode] ?? e.s.markerCode } : {}) });
     const pr = p.printed?.[e.pt.id];
     const o = { valueText: valueOf(e.pt), unitWords: unitW(e.pt.unit), words, ...(pr ? { converted: { printed: { text: pr.text, unit: pr.unit }, approx: pr.approx ?? null } } : {}) };
     const pt = { ...e.pt, corrected: p.corrected?.has(id) === true };

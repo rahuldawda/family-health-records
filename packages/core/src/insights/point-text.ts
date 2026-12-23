@@ -88,7 +88,7 @@ export function signedRange(r: { refLow: number | null; refHigh: number | null; 
  * The row of a signed result, read aloud: "14 Jun 2026, under 50 milligrams per decilitre, In range, report range under 100, not on the chart", then ", unverified" and
  * ", source deleted" when true.
  */
-export function signedSentence(r: { date: string; text: string; unit: string; status: Status; refLow: number | null; refHigh: number | null; refText: string | null; verified: boolean; sourceDeleted: boolean }, o: { unitWords?: string; words?: PointWords; markerName?: string } = {}): string {
+export function signedSentence(r: { date: string; text: string; unit: string; status: Status; refLow: number | null; refHigh: number | null; refText: string | null; verified: boolean; sourceDeleted: boolean; corrected?: boolean }, o: { unitWords?: string; words?: PointWords; markerName?: string } = {}): string {
   const w = o.words ?? ENGLISH_WORDS;
   const range = r.status === 'no_range' ? null : signedRange(r, w);
   const parts = [...(o.markerName ? [o.markerName] : []), dayMonthYear(r.date), spokenSigned(r.text, w, o.unitWords ?? unitWords(r.unit)), statusWord(r.status, w)];
@@ -96,6 +96,7 @@ export function signedSentence(r: { date: string; text: string; unit: string; st
   parts.push(w.notDrawn ?? ENGLISH_WORDS.notDrawn!);
   if (!r.verified) parts.push(w.unverified);
   if (r.sourceDeleted) parts.push(w.sourceDeleted);
+  if (r.corrected) parts.push(w.corrected ?? 'corrected');
   return parts.join(', ');
 }
 

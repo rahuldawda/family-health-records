@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
+import { PRESETS, addSeries, log, buildSeries, chartOfTest, chartsOfPreset, dayMonthYear, markerName, rowsById, selectBand, seriesInfo, unitWords, isSigned, resultsOf, type Chart, type ChartReadResult, type ChartRow, type DocumentInfo, type PointInfo, type PresetKey, type Series } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { invalidateCounts } from '../review/access.ts';
 import { ValueSheet } from '../corrections/ValueSheet.tsx';
+import { useValueSheet } from '../corrections/useValueSheet.ts';
+import { saidValue } from '../corrections/words.ts';
+import { usePointWords } from './words.ts';
 import { AddTest } from './AddTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
@@ -59,29 +62,9 @@ export function TrendScreen(p: TrendScreenProps) {
     setData({ k: 'ready', series: buildSeries(own), rows: own });
   }, [read, markers, personId, online, loadCorrected]);
   useEffect(() => { void run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  // the sheet of one value: it lives here, so reading the values again does not close it. Its own history entry makes the browser's Back close it; nothing about it is in the address.
-  const [sheet, setSheet] = useState<{ valueId: string; from: string } | null>(null);
+  // the sheet of one value: it lives here, so reading the values again does not close it. When the value is not in this chart any more, focus goes to the chart's title.
+  const { sheet, open: openSheet, close: closeSheet } = useValueSheet('[data-testid="trend-title"]');
   const [refused, setRefused] = useState(false);
-  const openSheet = useCallback((valueId: string, from: string) => {
-    history.pushState({ ...(history.state as object | null), fhrValue: true }, '');
-    setSheet({ valueId, from });
-  }, []);
-  const closeSheet = useCallback(() => {
-    if ((history.state as { fhrValue?: boolean } | null)?.fhrValue) history.back(); else setSheet(null);
-  }, []);
-  useEffect(() => {
-    const on = () => { if (!(history.state as { fhrValue?: boolean } | null)?.fhrValue) setSheet(null); };
-    window.addEventListener('popstate', on);
-    return () => window.removeEventListener('popstate', on);
-  }, []);
-  // focus goes back to what opened the sheet; when the value is not in this chart any more, to the chart's title
-  const openedFrom = useRef<string | null>(null);
-  useEffect(() => {
-    if (sheet) { openedFrom.current = sheet.from; return; }
-    if (!openedFrom.current) return;
-    (document.querySelector<HTMLElement | SVGElement>(openedFrom.current) ?? document.querySelector<HTMLElement>('[data-testid="trend-title"]'))?.focus();
-    openedFrom.current = null;
-  }, [sheet]);
   const saved = useCallback(() => { invalidateCounts(); void run(true); p.onChanged?.(); }, [run, p.onChanged]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
@@ -118,6 +101,7 @@ function chartsNow(charts: readonly Chart[], fresh: readonly Series[], tab: read
 
 function TrendCharts(p: ChartsProps) {
   const { t } = useTranslation();
+  const words = usePointWords();
   const initial = useMemo<Chart[]>(() => (p.plan.kind === 'preset' ? chartsOfPreset(p.plan.key, p.fresh) : [chartOfTest(p.plan.code, p.fresh)].filter((c): c is Chart => c !== null)), [p.plan, p.fresh]);
   const [charts, setCharts] = useState<Chart[]>(initial);
   const [table, setTable] = useState<Record<number, boolean>>({});
@@ -130,10 +114,12 @@ function TrendCharts(p: ChartsProps) {
   const byId = useMemo(() => rowsById([...p.rows, ...p.freshRows]), [p.rows, p.freshRows]);
   // the charts follow the data when it is read again (Try again)
   const current = useMemo(() => chartsNow(charts, p.fresh, p.series, p.markers), [charts, p.series, p.fresh, p.markers]);
-  const empty = current.every((c) => c.series.every((s) => s.points.length === 0));
+  const empty = current.every((c) => c.series.every((s) => resultsOf(s).length === 0));
   const correctLabel = (id: string): string => {
-    const i = infoById.get(id); const pt = pointOf(id);
-    return i && pt ? t('changes.correctLabel', { test: i.seriesName, value: `${i.valueText} ${i.unit}`, date: dayMonthYear(pt.date) }) : t('changes.correct');
+    const i = infoById.get(id); const r = current.flatMap((c) => c.series).flatMap((s) => resultsOf(s)).find((x) => x.id === id);
+    if (!i || !r) return t('changes.correct');
+    const said = isSigned(r) ? saidValue(r.text, r.unit, words).said.value : `${i.valueText} ${i.unit}`;
+    return t('changes.correctLabel', { test: i.seriesName, value: said, date: dayMonthYear(r.date) });
   };
   const title = p.title;
   const infoById = (() => { const m = new Map<string, PointInfo>(); for (const c of current) for (const s of c.series) for (const [k, v] of seriesInfo(s, byId)) m.set(k, v); return m; })();
@@ -177,7 +163,8 @@ function TrendCharts(p: ChartsProps) {
       {empty ? <p data-testid="trend-empty">{t('trends.chart.empty', { test: title })}</p> : null}
       {current.map((chart, idx) => {
         const n = idx + 1;
-        if (chart.series.every((s) => s.points.length === 0)) return null;
+        // a test corrected to another test leaves nothing here; a test whose results all have a sign is a list, and stays
+        if (chart.series.every((s) => resultsOf(s).length === 0)) return null;
         const names: Record<string, string> = {}; const valueTexts: Record<string, string> = {}; const uw: Record<string, string> = {}; const printed: Record<string, { text: string; unit: string; approx: string | null }> = {};
         for (const s of chart.series) {
           names[s.markerCode] = markerName(s.markerCode); uw[s.unit] = unitWords(s.unit);

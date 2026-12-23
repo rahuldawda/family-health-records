@@ -30,6 +30,16 @@ export function printedValue(text: string | null): { value: number; bound: Bound
   return value === null ? null : { value, bound: sign ? SIGNS[sign]! : null };
 }
 
+/** A signed result as printed ("< 50"), with the space between sign and number made a no-break one, so the two never part over two lines. Any other text is unchanged. */
+export function shownValue(text: string): string {
+  // trimmed first and split at the sign: no pattern runs over a stretch of spaces
+  const s = text.trim();
+  const sign = /^(?:<=|>=|[≤≥<>])/.exec(s)?.[0] ?? '';
+  if (!sign) return text;
+  const rest = s.slice(sign.length);
+  return `${sign}${rest === rest.trimStart() ? '' : '\u00a0'}${rest.trimStart()}`;
+}
+
 export function printedStatus(r: PrintedRow, onCode?: (code: string) => void): Status {
   const v = printedValue(r.valueOriginal);
   return statusOf({ flag: r.flag, value: v?.value ?? null, bound: v?.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null }, onCode);

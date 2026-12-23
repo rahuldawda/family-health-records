@@ -42,7 +42,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
       <ReportScreen
         report={report} status={st.status === 'ready' ? 'idle' : st.status} online={p.online} onBack={p.onBack} onRetry={() => void load(p.documentId)}
         onPage={(n, node) => open(n, null, node)}
-        values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} onSee={(v, node) => open(v.pageNo ?? 1, v.id, node)} />}
+        values={(line) => <ReportValuesHost documentId={p.documentId} api={p.api} personId={st.view?.report.profileId ?? null} personName={report.personName} online={p.online} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} onSee={(v, node) => open(v.pageNo ?? 1, v.id, node)} />}
       />
       {page ? <SeeOnReport documentId={p.documentId} pageNo={page.pageNo} valueId={page.valueId} api={p.api} token={p.token} pictures={pictures} renew={() => setVisit((v) => v + 1)} online={p.online} onClose={close} /> : null}
     </>

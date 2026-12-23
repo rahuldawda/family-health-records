@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Compon
 import { AccessibilityInfo, findNodeHandle, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, createCorrection, markerName, reasonLength, testOptions, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
+import { REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, correctedValue, createCorrection, markerName, reasonLength, testOptions, type CorrectionState, type CorrectionStore, type CorrectionValue, type ReasonCode } from '@fhr/core';
 import { radius, size, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
@@ -17,7 +17,9 @@ import { CropPicture, useCrop, type CropState } from '../review/parts.tsx';
 import { createPictures } from '../review/pictures.ts';
 import { readModel, reportTitle, testName } from '../review/words.ts';
 import { focusNode } from '../upload/focus.ts';
+import { usePointWords } from '../trends/words.ts';
 import { correctionsApi } from './api.ts';
+import { saidValue, signId, signSpoken, signWord, tidy } from './words.ts';
 
 export interface CorrectionSheetProps {
   valueId: string;
@@ -93,8 +95,11 @@ function Steps(p: StepProps) {
   return <Value {...p} v={v} />;
 }
 
-/** The test, value and unit as they are stored. */
-const now = (v: CorrectionValue) => ({ test: testName(v), value: v.valueOriginal ?? '', unit: v.unitOriginal ?? '' });
+/** The test, value and unit as they are stored: as written, and as said. */
+function useNow(v: CorrectionValue) {
+  const s = saidValue(v.valueOriginal ?? '', v.unitOriginal ?? '', usePointWords());
+  return { signed: s.signed, shown: { test: testName(v), ...s.shown }, said: { test: testName(v), ...s.said } };
+}
 const useReportLine = (v: CorrectionValue) => { const { t } = useTranslation(); return reportTitle(t, v.docDate); };
 
 function Picture(p: StepProps & { v: CorrectionValue; testID: string }) {
@@ -125,7 +130,8 @@ function Value(p: StepProps & { v: CorrectionValue }) {
   const name = process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME?.trim();
   const done = t('changes.done');
   useEffect(() => { if (st.done) AccessibilityInfo.announceForAccessibility(done); }, [st.done, done]);
-  const spoken = [`${m.value} ${m.unit}`, word, m.range, unverified ? t('status.unverified') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
+  const stored = useNow(v);
+  const spoken = [`${stored.said.value} ${stored.said.unit}`.trim(), word, m.range, unverified ? t('status.unverified') : null, corrected ? t('changes.corrected') : null].filter(Boolean).join(', ');
   return (
     <View>
       <Title testID="value-title" focus>{m.name}</Title>
@@ -134,9 +140,10 @@ function Value(p: StepProps & { v: CorrectionValue }) {
       <Picture {...p} testID="value-crop" />
       <View testID="value-read" accessible accessibilityLabel={spoken} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
-          <Text testID="value-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', color: c.onSurface }}>{m.value}</Text>
+          <Text testID="value-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', color: c.onSurface }}>{stored.shown.value}</Text>
           <Text testID="value-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
         </View>
+        {stored.signed ? <Text testID="value-nochart" style={[sc.body, { color: c.onSurfaceVariant }]}>{t('trends.table.notDrawn')}</Text> : null}
         {m.range ? <Text testID="value-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginTop: space[2] }}>
           <RangeStatus state={m.state} testId="value-read-status" size={chipSize} />
@@ -162,10 +169,10 @@ function Value(p: StepProps & { v: CorrectionValue }) {
 /** What became of the last save, on the step the person is on. */
 function Problem({ st, v }: { st: CorrectionState; v: CorrectionValue }) {
   const { t } = useTranslation();
-  const n = now(v);
+  const n = useNow(v);
   switch (st.problem) {
-    case 'conflict': return <Banner error testID="reason-conflict">{t('changes.conflict', n)}</Banner>;
-    case 'earlier': return <Banner testID="reason-earlier">{t('changes.earlier', n)}</Banner>;
+    case 'conflict': return <Banner error testID="reason-conflict" spoken={n.signed ? tidy(t('changes.conflict', n.said)) : undefined}>{t('changes.conflict', n.shown)}</Banner>;
+    case 'earlier': return <Banner testID="reason-earlier" spoken={n.signed ? tidy(t('changes.earlier', n.said)) : undefined}>{t('changes.earlier', n.shown)}</Banner>;
     case 'failed': return <Banner error testID="reason-failed">{t('changes.failed')}</Banner>;
     case 'unsure': return <Banner error testID="reason-unsure">{t('changes.unsure')}</Banner>;
     case 'limit': return <Banner error testID="reason-limit">{t('changes.limit')}</Banner>;
@@ -184,17 +191,24 @@ function Edit(p: StepProps & { v: CorrectionValue }) {
   const units = allowedUnits(st.fields.markerCode ?? undefined);
   const test = st.fields.markerCode ? markerName(st.fields.markerCode) : testName(v);
   const label = { color: c.onSurface, marginTop: space[3], fontWeight: '600' } as const;
-  const error = st.fieldIssue === 'number' ? t('review.change.number') : st.fieldIssue === 'nothing' ? t('changes.nothingChanged') : st.fieldIssue === 'test' ? t('review.change.test') : st.fieldIssue === 'unit' ? t('review.change.unitMismatch', { test }) : null;
+  const stored = useNow(v);
+  const range = m.range ?? t('status.noRange');
+  const appHas = [t('changes.appHas', stored.shown), range].join('\n');
+  const error = st.fieldIssue === 'number' ? t('review.change.number') : st.fieldIssue === 'numberOnly' ? t('changes.numberOnly') : st.fieldIssue === 'nothing' ? t('changes.nothingChanged') : st.fieldIssue === 'test' ? t('review.change.test') : st.fieldIssue === 'unit' ? t('review.change.unitMismatch', { test }) : null;
   return (
     <View>
       <Title testID="correct-title" focus>{t('changes.correctThis')}</Title>
       <Problem st={st} v={v} />
       <Body testID="correct-about">{t('changes.about', { test: testName(v), report, name: p.personName })}</Body>
       {v.noReport ? null : <Picture {...p} testID="correct-crop" />}
-      <Body testID="correct-now">{[t('changes.appHas', { value: m.value, unit: m.unit }), m.range ?? t('status.noRange')].join('\n')}</Body>
+      <Body testID="correct-now" spoken={stored.signed ? [tidy(t('changes.appHas', stored.said)), range].join('\n') : undefined}>{appHas}</Body>
       {/* no autoFocus: the keyboard would cover the picture (contract section 3) */}
-      <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric invalid={st.fieldIssue === 'number'} onChangeText={(x) => store.setValue(x)} />
+      <ReviewField label={t('changes.field')} value={st.fields.value} testID="correct-field" numeric invalid={st.fieldIssue === 'number' || st.fieldIssue === 'numberOnly'} onChangeText={(x) => store.setValue(x)} />
       {error ? <FocusedError testID="correct-field-error" seq={st.focusSeq}>{error}</FocusedError> : null}
+      <Text style={[sc.body, label]}>{t('changes.sign.label')}</Text>
+      <View testID="correct-sign" accessibilityRole="radiogroup" accessibilityLabel={t('changes.sign.label')}>
+        {st.signs.map((s) => <ChoiceRow key={s} label={signWord(t, s)} spoken={signSpoken(t, s)} selected={s === (st.fields.sign ?? '')} testID={`correct-sign-${signId(s)}`} onPress={() => store.setSign(s)} />)}
+      </View>
       <Text style={[sc.body, label]}>{t('changes.unit')}</Text>
       <View testID="correct-unit" accessibilityRole="radiogroup" accessibilityLabel={t('changes.unit')}>
         {st.fields.unit === null && units.length > 0 ? <Body muted testID="correct-unit-choose">{t('changes.chooseUnit')}</Body> : null}
@@ -242,10 +256,14 @@ function Why(p: StepProps & { v: CorrectionValue }) {
   const sc = useScale();
   const { v, st, store } = p;
   const report = useReportLine(v);
-  const n = now(v);
+  const n = useNow(v);
+  const point = usePointWords();
   const words: Record<ReasonCode, string> = { read_wrong: t('changes.reason.read_wrong'), typed_wrong: t('changes.reason.typed_wrong'), lab_corrected: t('changes.reason.lab_corrected'), other: t('changes.reason.other') };
-  const from = `${n.value} ${n.unit}`;
-  const to = `${st.fields.value.trim()} ${st.fields.unit ?? ''}`;
+  const next = saidValue(correctedValue(v.valueOriginal ?? '', st.fields), st.fields.unit ?? '', point);
+  const line = (x: { value: string; unit: string }) => `${x.value} ${x.unit}`.trim();
+  const from = line(n.shown);
+  const to = line(next.shown);
+  const what = { report, name: p.personName };
   const issue = st.reasonIssue;
   const error = !issue ? null : issue.kind === 'missing' ? t('changes.reasonMissing') : issue.kind === 'short' ? t('changes.reasonShort') : t('changes.reasonLong', { count: issue.over });
   const length = reasonLength(st.reasonText);
@@ -258,10 +276,10 @@ function Why(p: StepProps & { v: CorrectionValue }) {
     <View>
       <Title testID="reason-title" focus>{t('changes.why')}</Title>
       <Problem st={st} v={v} />
-      <Body testID="reason-what">{t('changes.what', { ...n, report, name: p.personName })}</Body>
+      <Body testID="reason-what" spoken={n.signed ? tidy(t('changes.what', { ...n.said, ...what })) : undefined}>{t('changes.what', { ...n.shown, ...what })}</Body>
       <View testID="reason-effect" accessibilityLiveRegion="polite">
-        {from !== to ? <Body>{t('changes.fromTo', { from, to })}</Body> : null}
-        {st.fields.markerCode && st.fields.markerCode !== v.markerCode ? <Body>{t('changes.fromToTest', { from: n.test, to: markerName(st.fields.markerCode) })}</Body> : null}
+        {from !== to ? <Body spoken={n.signed || next.signed ? t('changes.fromTo', { from: line(n.said), to: line(next.said) }) : undefined}>{t('changes.fromTo', { from, to })}</Body> : null}
+        {st.fields.markerCode && st.fields.markerCode !== v.markerCode ? <Body>{t('changes.fromToTest', { from: n.shown.test, to: markerName(st.fields.markerCode) })}</Body> : null}
         <Body testID="reason-kept">{t('changes.keptNote')}</Body>
       </View>
       {error && issue?.kind === 'missing' ? <FocusedError testID="reason-error" seq={st.focusSeq}>{error}</FocusedError> : null}

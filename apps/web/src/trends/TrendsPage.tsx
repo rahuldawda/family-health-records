@@ -44,7 +44,9 @@ export function TrendsPage(p: TrendsPageProps) {
   const [sizeRef, , win] = useWidth<HTMLDivElement>();
   const resolved = p.choice && pc?.status === 'ready' ? p.choice.resolve('trends') : null;
   const personId = resolved?.personId ?? null;
-  const role = useReviewAccess(p.family, p.token, !!p.family);
+  // Calm brings its family reads as `reportApi`: the role that decides who may correct is read from either
+  const family = p.family ?? p.reportApi;
+  const role = useReviewAccess(family, p.token, !!family);
   const getToken = p.token;
   const store = useMemo(() => createTrends({
     read: async (pid) => {

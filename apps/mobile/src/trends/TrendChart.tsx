@@ -217,8 +217,7 @@ export function TrendChart(p: TrendChartProps) {
             {headers.map((h) => <Text key={h} style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{h}</Text>)}
           </View>
           {/* with a button in a row, the row is not one stop for TalkBack: its words are, and the button is the next */}
-          {/* a result with a sign ("< 5") is listed but not charted, so it has no "Correct" (STORY-114 is about charted values) */}
-          {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s, offer: isSigned(pt) ? undefined : p.onCorrect }))).map(({ pt, s, offer }) => (
+          {p.series.flatMap((s) => resultsOf(s).map((pt) => ({ pt, s, offer: p.onCorrect }))).map(({ pt, s, offer }) => (
             <View key={pt.id} testID={`trend-row-${pt.id}`} accessible={!offer} accessibilityLabel={offer ? undefined : sentenceOf(pt.id)} style={{ paddingVertical: space[2], borderBottomWidth: 1, borderBottomColor: c.outlineVariant }}>
               <View ref={keep(pt.id)} collapsable={false} accessible={!!offer} accessibilityLabel={offer ? sentenceOf(pt.id) : undefined}>
               <Text style={{ ...body, fontWeight: '700', marginBottom: 0 }}>{dayMonthYear(pt.date)}</Text>
@@ -228,12 +227,12 @@ export function TrendChart(p: TrendChartProps) {
               <RangeStatus state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} />
               {pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
-              {!isSigned(pt) && isCorrected(pt) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
+              {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
               </View>
               {pt.sourceDeleted
                 ? <StatusChip kind="sourceDeleted" size={kind} testId={`trend-table-source-${pt.id}`} />
                 : p.onSee ? <Button kind="text" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
-              {offer && !isSigned(pt) ? <CorrectButton id={pt.id} testID={`trend-row-change-${pt.id}`} test={p.names[s.markerCode] ?? s.markerCode} value={`${valueOf(pt)} ${pt.unit}`} date={dayMonthYear(pt.date)} online={p.online !== false} onPress={offer} /> : null}
+              {offer ? <CorrectButton id={pt.id} testID={`trend-row-change-${pt.id}`} test={p.names[s.markerCode] ?? s.markerCode} value={isSigned(pt) ? spokenSigned(pt.text, words, unitW(pt.unit)) : `${valueOf(pt)} ${pt.unit}`} date={dayMonthYear(pt.date)} online={p.online !== false} onPress={offer} /> : null}
             </View>
           ))}
         </View>

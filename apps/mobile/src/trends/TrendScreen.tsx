@@ -102,7 +102,8 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   const marked = p.correct?.corrected;
   const current = useMemo(() => {
     const inPlan = (code: string) => (p.plan.kind === 'test' ? code === p.plan.code : (PRESETS[p.plan.key] as readonly string[]).includes(code));
-    const mark = (s: Series): Series => (marked && marked.size > 0 ? { ...s, points: s.points.map((pt) => (marked.has(pt.id) ? { ...pt, corrected: true } : pt)) } : s);
+    const flag = <T extends { id: string }>(x: T): T => (marked?.has(x.id) ? { ...x, corrected: true } : x);
+    const mark = (s: Series): Series => (marked && marked.size > 0 ? { ...s, points: s.points.map(flag), ...(s.signed ? { signed: s.signed.map(flag) } : {}) } : s);
     return charts
       .map((ch) => ({ ...ch, series: ch.series.flatMap((s) => { const now = p.fresh.find((x) => x.markerCode === s.markerCode); if (!now && p.changed && inPlan(s.markerCode)) return []; return [mark(now ?? p.series.find((x) => x.markerCode === s.markerCode) ?? s)]; }) }))
       .filter((ch) => ch.series.length > 0);
