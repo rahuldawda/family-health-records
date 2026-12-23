@@ -172,7 +172,7 @@ export function WhoseGone({ onDismiss, ms = goneDismissMs(false), live = true }:
 }
 
 /** "We could not remember your choice." under the button when a pick could not be saved (the tab switched for this session anyway). */
-export function WhoseNotSaved({ live = true }: { live?: boolean } = {}) {
+export function WhoseNotSaved({ live = true, unsure }: { live?: boolean; /** No answer and the choice could not be read: it only may not be remembered. */ unsure?: boolean } = {}) {
   const { t } = useTranslation();
-  return <p className="note whose-not-saved" role={live ? 'status' : undefined} data-testid="whose-not-saved">{t('person.notSaved')}</p>;
+  return <p className="note whose-not-saved" role={live ? 'status' : undefined} data-testid="whose-not-saved">{unsure ? t('person.unsure') : t('person.notSaved')}</p>;
 }

@@ -1,6 +1,7 @@
 // S5-A11: the reads and writes of the review, with the caller's own session (RLS and S5-A10's guard decide). Same style as insights/document-info.ts: plain fetch, our own origin, no cookie,
 // no referrer. Only ids and column names are in an address: never a marker, value, unit, raw text, name or date. A write is one PATCH of one row (`lab_values?id=eq.<uuid>`). Nothing is
 // cached, stored or logged here, and the server's own words are never passed on: an answer is one of a closed set of kinds.
+import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import type { AnswerBody, ServerAnswer } from './answer.ts';
 import type { ReviewDoc, ReviewValue, ValueStatus } from './types.ts';
@@ -35,7 +36,7 @@ export function createReviewApi(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const doFetch = apiFetch(o); // reads end at the app's read limit; a save has its own (saveTimeoutMs)
   const auth = (token: string) => ({ apikey: o.publishableKey, authorization: `Bearer ${token}` });
 
   async function get(token: string, path: string): Promise<Array<Record<string, unknown>> | 'offline' | 'failed'> {

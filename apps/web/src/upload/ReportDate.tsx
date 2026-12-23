@@ -17,8 +17,8 @@ export function useDateError() {
 }
 
 /** The date of the report as three numeric text boxes in one fieldset (never the native date input), as FS-1. Ids: `upload-date-day`, `-month`, `-year`; the error line is `upload-date-error`. */
-export function ReportDate({ value, onChange, onBlur, issue, suggestedId, suggested, hideLegend, showError = true, helpId }: {
-  value: DateText; onChange: (v: DateText) => void; onBlur?: () => void; issue: DateIssue | null; /** The id of the "Suggested" word to tie to the fieldset, when it is shown. */ suggestedId?: string; /** The "Suggested" word, drawn beside the legend. */ suggested?: ReactNode; /** The legend is only for screen readers (a dialog titled the same). */ hideLegend?: boolean; showError?: boolean; /** A help line under the fields, read with them. */ helpId?: string;
+export function ReportDate({ value, onChange, onBlur, issue, suggestedId, suggested, hideLegend, showError = true, readOnly, describedBy, helpId }: {
+  value: DateText; onChange: (v: DateText) => void; onBlur?: () => void; issue: DateIssue | null; /** The id of the "Suggested" word to tie to the fieldset, when it is shown. */ suggestedId?: string; /** The "Suggested" word, drawn beside the legend. */ suggested?: ReactNode; /** The legend is only for screen readers (a dialog titled the same). */ hideLegend?: boolean; showError?: boolean; readOnly?: boolean; /** Why the boxes cannot be changed: the id of the sentence. */ describedBy?: string; /** A help line under the fields, read with them. */ helpId?: string;
 }) {
   const { t } = useTranslation();
   const message = useDateError();
@@ -28,8 +28,8 @@ export function ReportDate({ value, onChange, onBlur, issue, suggestedId, sugges
     <div className={`date-part date-${f}`}>
       <label className="field-label" htmlFor={`upload-date-${f}-input`}>{label}</label>
       <input
-        id={`upload-date-${f}-input`} data-testid={`upload-date-${f}`} className="field" type="text" inputMode="numeric" maxLength={len} autoComplete="off"
-        value={value[f]} aria-invalid={bad && field(f) ? true : undefined} aria-describedby={bad && field(f) ? 'upload-date-error' : undefined}
+        id={`upload-date-${f}-input`} data-testid={`upload-date-${f}`} className="field" type="text" inputMode="numeric" maxLength={len} autoComplete="off" readOnly={readOnly}
+        value={value[f]} aria-invalid={bad && field(f) ? true : undefined} aria-describedby={[bad && field(f) ? 'upload-date-error' : null, describedBy].filter(Boolean).join(' ') || undefined}
         onChange={(e) => onChange({ ...value, [f]: e.target.value.replace(/\D/g, '') })} onBlur={onBlur}
       />
     </div>

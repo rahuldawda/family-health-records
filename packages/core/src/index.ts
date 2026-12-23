@@ -1,3 +1,4 @@
+export * from './update.ts'; // STORY-089
 export { keyboardOverlap, type KeyboardOverlapEvent } from './keyboard-overlap.ts'; // STORY-014
 export { markerDictionary, getMarker, markerCodes } from './markers/index.ts';
 export type { MarkerEntry, MarkerDictionary } from './markers/index.ts';
@@ -11,13 +12,18 @@ export { signInWithGoogle } from './signin.ts';
 export type { AuthPort, AuthResult, GooglePort, GoogleResult, SignInStatus } from './signin.ts';
 export { createConsentFlow } from './consent-flow.ts';
 export type { ConsentFlow, ConsentResult, ConsentStep, ConsentTextVersions } from './consent-flow.ts';
-export { parseInviteLink } from './invite-link.ts';
+export { parseInviteLink, parsePastedInvite } from './invite-link.ts';
 export { base64url, getGoogleIdToken, newNonce } from './google-nonce.ts';
 export type { GoogleIdTokenOptions, NonceDeps, RandomBytes, Sha256Hex } from './google-nonce.ts';
 export { createBackend } from './backend-api.ts';
 export type { Backend, BackendOptions, ConsentRecord, PreviewResult } from './backend-api.ts';
 export { CONSENT_VERSIONS } from './consent-versions.ts';
 export { createFamilyApi } from './family-api.ts';
+export { noteUndone, noteWithdrawn, withdrawnAfterRead } from './withdrawn-known.ts';
+export { limitRefresh } from './api-fetch.ts';
+export { createPlace, type Place } from './still-here.ts';
+export { clearEmergencyDrafts, emergencyDrafts, sameOnCard, type EmergencyEditState } from './emergency-drafts.ts';
+export { saveAboutReadBack, saveCardReadBack, writeOutcome, type WriteOutcome } from './write-outcome.ts';
 export type { OfflineCardRow, AboutYou, AgreementMethod, NewProfile, CreatedInvite, FamilyApi, InviteRoleWord, OpenInviteRow, FamilyFailure, FamilyResult, SaveAboutYouResult } from './family-api.ts';
 export { joinWithInvite } from './join-invite.ts';
 export type { BackendResult, JoinPorts, JoinStatus } from './join-invite.ts';
@@ -56,7 +62,7 @@ export type { TrashAction, TrashRole } from './trash.ts';
 export { ALLOWED_LOG_FIELDS, createLogger, formatLogLine, log, logRenderFailure } from './logger.ts';
 export * from './extraction/index.ts';
 export * from './insights/index.ts';
-export { LAST_CHECK_HOLD_MS, afterKeep, afterSignIn, pressAllowed, requestAccountDeletion } from './account-deletion.ts';
+export { LAST_CHECK_HOLD_MS, afterKeep, afterSignIn, agreeAgain, keepDeletedAccount, pressAllowed, requestAccountDeletion } from './account-deletion.ts';
 export type { DeleteChannel, DeletionPorts, DeletionStatus, RequestOutcome } from './account-deletion.ts';
 
 export { createZipArchive, ExportError, ownerExportOffered, runExport, ZipError } from './export/index.ts';
@@ -74,6 +80,7 @@ export { offlineLog } from './offline-log.ts';
 
 export { DISCLAIMER_QUEUE_KEY, agreedOnDate, createDisclaimerAck, flushQueued, needsDisclaimerStep, parseQueued, queueAck } from './disclaimer-ack.ts';
 export type { AckRows, AckSendResult, DisclaimerAck, DisclaimerAckPorts, QueuedAck, StepCheck } from './disclaimer-ack.ts';
+export * from './privacy-contact.ts';
 export * from './review/index.ts';
 // insights (the report screens, S5-B9) has other types with these two names: the plain names stay the review's (both `export *` would hide them).
 export type { ReportRow, SignResult } from './review/index.ts';

@@ -140,7 +140,6 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         return res.ok;
       },
       complete: (id) => withToken((t) => o.api.completeUpload(t, id)),
-      uploadState: (id) => withToken((t) => o.api.uploadState(t, id)).catch(() => 'unknown' as const),
       abandonUpload: (id) => withToken((t) => o.api.abandonUpload(t, id)).catch(() => false),
     },
     log: (_event, fields) => { logFailure(fields?.errorCode ?? 'save_failed'); },

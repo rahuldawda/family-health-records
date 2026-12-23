@@ -27,7 +27,6 @@ export function ValueLines({ result }: { result: UploadResult }) {
   };
   return (
     <>
-      {result.savedEarlier ? line('upload-saved-earlier', t('upload.savedEarlier')) : null}
       {valueLines(result).map(of)}
     </>
   );

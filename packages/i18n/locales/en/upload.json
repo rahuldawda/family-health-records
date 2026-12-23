@@ -57,7 +57,6 @@
     },
     "personNeedsConsent": "Consent needed first",
     "savedNotRead": "The app did not read values from this file. If it has test results, check them on your own copy.",
-    "savedEarlier": "This report was saved the first time you tried. What you changed after that was not saved.",
     "values": {
       "read_one": "The app read {{count}} value from this report.",
       "read_other": "The app read {{count}} values from this report.",
@@ -82,7 +81,6 @@
       "dateHelp": "Without a date, the values cannot show in Trends."
     },
     "saveLimit": "You have made many changes in the last hour. Nothing was added. Try again later.",
-    "saveUnknown": "We are not sure the report was saved. Try again, or look for it in Reports.",
     "chooseHintPhone": "A PDF from your phone or WhatsApp.",
     "choosePhotosHintPhone": "Photos of a report. They are saved, but the app does not read them yet.",
     "pagesTitle": "Your pages",
@@ -148,6 +146,8 @@
     },
     "entryOffline": "Needs a connection. Try again when you are online.",
     "personOnlyOwner": "Only the owner or a caregiver can add reports for {{name}}.",
+    "saveUnsure": "This report may not be saved yet. Stay on this screen, check your internet, then press Save report again.",
+    "droppedUnsure": "The report you were adding may not be saved. Look in Reports before you add it again.",
     "typeIcon": {
       "lab_report": "⚗",
       "prescription": "℞",

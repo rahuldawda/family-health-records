@@ -69,8 +69,6 @@ export interface UploadPorts {
     saveValues?(rows: ValueRow[]): Promise<{ ok: true; pending: number } | { ok: false; retry: boolean; /** The server's hourly limit. */ limit?: boolean }>;
     put(url: string, headers: Record<string, string>, bytes: Uint8Array): Promise<boolean>;
     complete(documentId: string): Promise<'ready' | 'invalid' | 'failed'>;
-    /** S5-A12: a read that changes nothing: did an upload whose answer was lost finish? `gone`: no such document any more. `unknown`: the read failed. */
-    uploadState?(documentId: string): Promise<'ready' | 'uploading' | 'gone' | 'unknown'>;
     /** S5-A12 (security L-c): gives up an upload that is still `uploading`, so it can never become ready (`abandon_upload`). True when it was given up. */
     abandonUpload?(documentId: string): Promise<boolean>;
     /** S5-A9: the group-wide same-file read, by POST (`find_duplicate_documents`), given the hashes as picked and as stored. It never throws; a failed or offline read is `{ ok: false }`. Missing: no check is made. */
@@ -78,7 +76,7 @@ export interface UploadPorts {
   };
   log(event: string, fields?: { errorCode: string }): void;
 }
-export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | /** The last step had no answer: the report may or may not be saved, so no screen may say that nothing was added. */ 'save_unknown' | StripFailure;
+export type UploadCode = 'too_large' | 'unsupported_type' | 'page_too_long' | 'forbidden' | 'not_found' | 'rate_limited' | 'try_again_later' | 'offline' | 'save_failed' | 'unconfirmed' | StripFailure;
 /** What became of the values of the report, for UP-9. `not_read`: by design (photo, scan, bill, handwritten). `none`: read, no lab values. `unreadable`: reading failed. `not_saved`: the server would not take them. */
 export interface ValuesOutcome { state: 'not_read' | 'none' | 'saved' | 'unreadable' | 'not_saved'; count: number; toCheck: number; unreadPages: number; unreadRows: number; /** The report was saved with a date. Trends draws no value without one. */ dated: boolean; /** A waiting value cannot be drawn as read (`canBeDrawn`), so no sentence may promise it a place in Trends. */ undrawable?: boolean }
 const noValues = (state: ValuesOutcome['state'], dated: boolean, unreadPages = 0, unreadRows = 0): ValuesOutcome => ({ state, count: 0, toCheck: 0, unreadPages, unreadRows, dated });
@@ -87,7 +85,7 @@ const NOT_READ_TYPES = new Set(['bill', 'insurance_policy']);
 /** False for a type whose values are never read, so a screen does not speak of its values. */
 export const readsValues = (docType: string): boolean => !NOT_READ_TYPES.has(docType);
 export type UploadOutcome =
-  | { ok: true; documentId: string; pageCount: number; removedPages: number; sizes: { before: number; after: number }; notOptimised: boolean; photosAsIs: boolean; duplicate: boolean; values: ValuesOutcome; /** Set when an earlier Save turned out to have worked: the report is stored under those first answers (for `profileId`), and the later ones were not applied. */ savedEarlier?: { profileId: string } }
+  | { ok: true; documentId: string; pageCount: number; removedPages: number; sizes: { before: number; after: number }; notOptimised: boolean; photosAsIs: boolean; duplicate: boolean; values: ValuesOutcome }
   | { ok: false; code: UploadCode };
 
 export { MAX_PAGE_TEXT };
@@ -104,13 +102,15 @@ const failure = (e: unknown): Stop => (e instanceof Stop ? e : new Stop(e instan
 export interface UploadPreview { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** False for a photo and for a PDF with no text layer: the app has not read values from it. */ hasText: boolean; /** Set when lab values were read from the file (they are saved unless the type chosen is one that is not read). */ hasValues?: boolean }
 /** What the person confirmed on the check screen. When given to `commit`, it replaces the person, type, date, lab and doctor of the input. */
 export interface ConfirmedValues { personId: string; docType: string; docDate: string | null; lab: string | null; doctor: string | null }
-export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck> } | { ok: false; code: UploadCode };
+export type Prepared = { ok: true; preview: UploadPreview; commit(values?: ConfirmedValues): Promise<UploadOutcome>; /** The same-file check made before anything is created (S5-A9); `{ ok: false }` when it could not run or there is no port. */ duplicates: DuplicateCheck; /** Runs the same check again (the connection came back on UP-7). Never throws. */ recheck(): Promise<DuplicateCheck>; /** The person has left the check screen: an upload whose answer is unknown is given up, now or when its last request ends. Never throws. */ leave?(): void } | { ok: false; code: UploadCode };
 
-const quietLog = (ports: UploadPorts, code: UploadCode): void => { try { ports.log('upload_failed', { errorCode: code }); } catch { /* logging never breaks the answer */ } };
+const quietLog = (ports: UploadPorts, code: UploadCode): void => { const errorCode = code === 'unconfirmed' ? 'offline' : code; try { ports.log('upload_failed', { errorCode: errorCode }); } catch { /* logging never breaks the answer */ } };
 
 /**
  * The first half of an upload, up to the check screen: type and cap, strip, optimise or clean, the text of the kept pages, the hashes. Nothing is created or stored yet. `commit()` is the second half: it creates the
  * document, writes the pages, PUTs the one copy and completes. A failed `commit()` may be run again (a half-made document stays `uploading` and the nightly expiry removes it).
+ * A `complete` that gets no answer may have been saved, so it is asked again with the same id; while the answer is not known the code is `unconfirmed` (never say that nothing was added) and the next
+ * `commit()` asks about that same document before anything new is made.
  */
 export async function prepareUpload(input: UploadInput, ports: UploadPorts, hooks?: { /** Called when the same-file check starts, so UP-6 can say "Checking for repeats". */ onChecking?: () => void }): Promise<Prepared> {
   try {
@@ -125,13 +125,14 @@ export async function prepareUpload(input: UploadInput, ports: UploadPorts, hook
     try { hooks?.onChecking?.(); } catch { /* a screen's callback never breaks the job */ }
     const duplicates = await check();
     const preview: UploadPreview = { kind: p.photosAsIs ? 'photo' : p.notOptimised ? 'not_optimised' : 'made_smaller', beforeBytes: p.picked.length, afterBytes: p.stored.length, keptPages: p.pageCount, removedPages: p.removedPages, hasText: p.texts.some((x) => typeof x === 'string' && x.trim() !== ''), ...(p.read !== null && p.read !== 'unreadable' && p.read.values.length > 0 ? { hasValues: true } : {}) };
-    // the document whose file is stored but whose `complete` had no answer: a second Save asks about it first, so one report and one set of values are never made twice
-    const unanswered: Unanswered = { last: null };
+    const sent: Sent = { created: null, unsure: false, left: false, busy: false };
     return {
       ok: true, preview, duplicates, recheck: check,
+      leave(): void { sent.left = true; void giveUp(ports, sent); },
       async commit(values?: ConfirmedValues): Promise<UploadOutcome> {
         const final: UploadInput = values ? { ...input, profileId: values.personId, docType: values.docType, docDate: values.docDate, labOrHospital: values.lab, doctor: values.doctor } : input;
-        try { return await commit(final, ports, p, unanswered); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; }
+        sent.busy = true;
+        try { return await commit(final, ports, p, sent); } catch (e) { const code = failure(e).code; quietLog(ports, code); return { ok: false, code }; } finally { sent.busy = false; await giveUp(ports, sent); }
       },
     };
   } catch (e) {
@@ -149,7 +150,6 @@ export async function runUpload(input: UploadInput, ports: UploadPorts): Promise
 
 /** `read`: null when values are not read by design; `'unreadable'` when reading failed. */
 interface PreparedState { picked: Uint8Array; stored: Uint8Array; pageCount: number; removedPages: number; notOptimised: boolean; photosAsIs: boolean; texts: string[]; read: ReadResult | 'unreadable' | null; sha256: string; sourceSha256: string }
-interface Unanswered { last: { key: string; profileId: string; outcome: Extract<UploadOutcome, { ok: true }> } | null }
 
 async function prepare(input: UploadInput, ports: UploadPorts): Promise<PreparedState> {
   const { file } = input;
@@ -213,52 +213,29 @@ async function saveValues(input: UploadInput, ports: UploadPorts, p: PreparedSta
   return noValues('not_saved', dated, p.read.unreadPages, leftOut);
 }
 
-/** Whether the document is ready, as the server has it now; `unknown` when that cannot be read or there is no port for it. Never throws. */
-async function stateOf(ports: UploadPorts, id: string): Promise<'ready' | 'uploading' | 'gone' | 'unknown'> {
-  try { return ports.api.uploadState ? await ports.api.uploadState(id) : 'unknown'; } catch { return 'unknown'; }
+/** The document whose `complete` got no answer: it may be saved. Its values are already in it, so asking again writes none. `left`: the person has left the screen. */
+interface Sent { created: { documentId: string; duplicate: boolean; values: ValuesOutcome } | null; /** `created` has no answer yet: false once it is known to be ready. */ unsure: boolean; left: boolean; busy: boolean }
+
+/** After the person has left, an upload whose answer is still unknown is given up, so that it cannot become ready later (security L-c). A ready one is not touched by the server. Best effort: the nightly expiry removes what stays. */
+async function giveUp(ports: UploadPorts, sent: Sent): Promise<void> {
+  if (!sent.left || sent.busy || !sent.unsure || !sent.created) return;
+  try { await ports.api.abandonUpload?.(sent.created.documentId); } catch { /* it expires */ }
 }
 
-/** The last step. No answer at all is `save_unknown`: the request may have worked or still be running, so no screen may say that nothing was added (design contract S5-A12; STORY-108 AC11); the next Save settles it first.
- *  An error answer is read once from the document: ready means it worked. `invalid` is a plain failure, and so is an error answer when there is no way to read the state. */
-async function finish(ports: UploadPorts, id: string): Promise<void> {
-  let answer: 'ready' | 'invalid' | 'failed';
-  try { answer = await ports.api.complete(id); } catch { throw new Stop('save_unknown'); }
-  if (answer === 'ready') return;
-  if (answer === 'invalid' || !ports.api.uploadState) throw new Stop('save_failed');
-  const state = await stateOf(ports, id);
-  if (state === 'ready') return;
-  throw new Stop(state === 'unknown' ? 'save_unknown' : 'save_failed');
-}
+const saved = (p: PreparedState, c: { documentId: string; duplicate?: boolean; values: ValuesOutcome }): UploadOutcome =>
+  ({ ok: true, documentId: c.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: c.duplicate === true, values: c.values });
+/** `complete`, or null when no answer came. */
+const complete = (ports: UploadPorts, documentId: string) => ports.api.complete(documentId).catch(() => null);
 
-/** Before a second document is made: did the one whose `complete` had no clear answer become ready? Same answers: `complete` again (it answers `ready` for a ready document, and finishes one whose file is stored). Changed answers: only a read,
- *  so nothing is finished under the old answers; a ready one is reported as saved earlier, never made a second time. When that cannot be told the save stops as `save_unknown`. Null: that document will not show (it expires), so a new one may be made. */
-async function finishedEarlier(ports: UploadPorts, last: NonNullable<Unanswered['last']>, key: string): Promise<Extract<UploadOutcome, { ok: true }> | null> {
-  const id = last.outcome.documentId;
-  if (last.key === key) {
-    let answer: 'ready' | 'invalid' | 'failed';
-    try { answer = await ports.api.complete(id); } catch { throw new Stop('save_unknown'); }
-    if (answer === 'ready') return last.outcome;
-    if (answer === 'invalid' || !ports.api.uploadState) return null;
-  }
-  let state = await stateOf(ports, id);
-  // still open: its last step may be running. It is given up before another is made, then read once more (security L-c)
-  if (state === 'uploading') {
-    let given = false;
-    try { given = await ports.api.abandonUpload?.(id) ?? false; } catch { /* not given up */ }
-    state = await stateOf(ports, id);
-    if (state !== 'ready' && !given) throw new Stop('save_unknown');
-  }
-  if (state === 'unknown') throw new Stop('save_unknown');
-  if (state !== 'ready') return null;
-  return last.key === key ? last.outcome : { ...last.outcome, savedEarlier: { profileId: last.profileId } };
-}
-
-async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, unanswered: Unanswered): Promise<UploadOutcome> {
-  const key = JSON.stringify([input.profileId, input.docType, input.docDate, input.labOrHospital, input.doctor]);
-  if (unanswered.last) {
-    const earlier = await finishedEarlier(ports, unanswered.last, key);
-    if (earlier) return earlier;
-    unanswered.last = null;
+async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, sent: Sent): Promise<UploadOutcome> {
+  if (sent.created) {
+    const again = await complete(ports, sent.created.documentId);
+    if (again === 'ready') { sent.unsure = false; return saved(p, sent.created); }
+    if (again === null) throw new Stop('unconfirmed');
+    // only a refused object is a definite "not saved": it is given up. A server error says nothing about it, so it is asked about again next time.
+    if (again !== 'invalid') throw new Stop('unconfirmed');
+    sent.created = null; sent.unsure = false;
+    throw new Stop('save_failed');
   }
   // create the document, the pages while it is `uploading`, the one object, then complete (security R4)
   let created: Awaited<ReturnType<UploadPorts['api']['createUpload']>>;
@@ -270,14 +247,16 @@ async function commit(input: UploadInput, ports: UploadPorts, p: PreparedState, 
   } catch (e) { throw failure(e); }
   if (!created.ok) throw new Stop(PASS_ON.has(created.code) ? (created.code as UploadCode) : 'save_failed');
   const pages = p.texts.map((text, i) => ({ page_no: i + 1, text, text_source: sourceOf(p, ports, i) })).filter((x) => typeof x.text === 'string' && x.text.length > 0);
-  let outcome: Extract<UploadOutcome, { ok: true }>;
+  let values: ValuesOutcome;
   try {
     if (pages.length > 0 && !(await ports.api.savePages(created.documentId, pages))) throw new Stop('save_failed');
-    const values = await saveValues(input, ports, p, created.documentId);
-    outcome = { ok: true, documentId: created.documentId, pageCount: p.pageCount, removedPages: p.removedPages, sizes: { before: p.picked.length, after: p.stored.length }, notOptimised: p.notOptimised, photosAsIs: p.photosAsIs, duplicate: created.duplicate === true, values };
+    values = await saveValues(input, ports, p, created.documentId);
     if (!(await ports.api.put(created.url, created.headers, p.stored))) throw new Stop('save_failed');
-    unanswered.last = { key, profileId: input.profileId, outcome };
-    await finish(ports, created.documentId);
   } catch (e) { throw failure(e); }
-  return outcome;
+  let answer = await complete(ports, created.documentId);
+  if (answer === null) answer = await complete(ports, created.documentId);
+  // only "ready" or a refused object says what happened: the first request may still be running, and a server error can come after the report became ready
+  if (answer === null || answer === 'failed') { sent.created = { documentId: created.documentId, duplicate: created.duplicate, values }; sent.unsure = true; throw new Stop('unconfirmed'); }
+  if (answer !== 'ready') throw new Stop('save_failed');
+  return saved(p, { documentId: created.documentId, duplicate: created.duplicate, values });
 }

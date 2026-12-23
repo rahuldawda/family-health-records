@@ -1,7 +1,7 @@
 import { TextInput } from 'react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parseInviteLink } from '@fhr/core';
+import { parsePastedInvite } from '@fhr/core';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
 import { radius, space, type } from '@fhr/ui';
 
@@ -51,6 +51,7 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
     <Screen footer={<Button kind="primary" onPress={onBack} label={t('common.back')} />}>
       <Title testID="invite-problem" error>{title}</Title>
       {kind === 'member' ? null : <Body>{t('signin.problem.ask')}</Body>}
+      {kind === 'used' ? <Body testID="invite-problem-joined">{t('signin.problem.usedJoined')}</Body> : null}
     </Screen>
   );
 }
@@ -67,7 +68,7 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
       footer={(
         <Button
           kind="primary" testID="invite-link-use" label={t('signin.paste.cta')}
-          onPress={() => { const r = parseInviteLink(value, { allowedOrigins }); if (r) onToken(r.token); else setInvalid(true); }}
+          onPress={() => { const r = parsePastedInvite(value, { allowedOrigins }); if (r) onToken(r.token); else setInvalid(true); }}
         />
       )}
     >

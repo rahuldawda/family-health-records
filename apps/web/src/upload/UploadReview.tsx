@@ -9,9 +9,11 @@ import { RepeatWarning, sentenceOf } from './RepeatWarning.tsx';
 import { mayAddFor, pickWarning, warningView, type DuplicateCheck, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput, type ValuesOutcome, readsValues } from '@fhr/core';
 import type { UploadPerson } from './UploadPerson.tsx';
 
-export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; savedEarlier?: boolean; /** S5-A12: lab values were read from the file. */ hasValues?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
+export interface UploadResult { kind: 'made_smaller' | 'not_optimised' | 'photo'; beforeBytes: number; afterBytes: number; keptPages: number; removedPages: number; /** S5-A12: set once saved. */ values?: ValuesOutcome; /** S5-A12: lab values were read from the file. */ hasValues?: boolean; /** False when no text was read (a photo, a scanned PDF). Missing is read as true. */ hasText?: boolean }
 export interface UploadReviewProps {
-  person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean; /** S5-A12: why, when the plain "Nothing was added" is not the right thing to say. */ failure?: 'limit' | 'unknown'; look?: 'standard' | 'calm'; onSave: (values?: ReviewValues) => void; onCancel: () => void;
+  person: string; result: UploadResult; online: boolean; saving: boolean; failed: boolean;
+  /** The save got no answer: it may be saved. Stays set while it is asked about again. */
+  unsure?: boolean; /** S5-A12: why, when the plain sentence is not the right thing to say. */ failure?: 'limit'; look?: 'standard' | 'calm'; onSave: (values?: ReviewValues) => void; onCancel: () => void;
   /** S5-A8: what the suggesters found. Without it the screen is the plain "Check before saving" of S5-A6. */
   suggestions?: SuggestionInput;
   /** The people the user may add for, the person chosen on UP-2, and the one a member is limited to (null for owner and caregiver). */
@@ -60,11 +62,19 @@ export function UploadReview(p: UploadReviewProps) {
   const who = form ? personName(form.personId) : p.person;
   // S5-A9: the warning is for the person chosen now (they can change on this screen); while it is unanswered Save report waits (TL decision, 22 Dec 2026)
   const chosenId = form?.personId ?? p.personId ?? '';
-  const view = p.duplicates?.ok ? warningView(pickWarning(p.duplicates.matches, { chosenProfileId: chosenId, knownProfileIds: (p.people ?? []).map((x) => x.id) }), { chosenProfileId: chosenId, nameOf: personName, today }) : null;
-  const checkFailed = p.duplicates !== undefined && !p.duplicates.ok;
-  const checking = p.checking === true;
+  // after no answer the report sent may itself be the match, and "Skip" would say nothing was added: the warning is not asked again
+  const view = p.duplicates?.ok && !p.unsure ? warningView(pickWarning(p.duplicates.matches, { chosenProfileId: chosenId, knownProfileIds: (p.people ?? []).map((x) => x.id) }), { chosenProfileId: chosenId, nameOf: personName, today }) : null;
+  const checkFailed = p.duplicates !== undefined && !p.duplicates.ok && !p.unsure;
+  const checking = p.checking === true && !p.unsure;
+  const unsureShown = p.unsure === true && !p.saving;
   const blocked = reason !== null || view !== null || checking;
-  const update = (f: ReviewForm) => setForm(f);
+  // while the sentence shows, it is also the description of every control that is off, so a screen reader says why
+  const why = unsureShown ? 'upload-save-unsure' : undefined;
+  const described = (id?: string) => [id, why].filter(Boolean).join(' ') || undefined;
+  // while a save runs or got no answer, what was sent stays as it is shown: a change made now would be on screen and not in the record
+  const locked = p.saving || p.unsure === true;
+  const fixed = locked || undefined;
+  const update = (f: ReviewForm) => { if (!locked) setForm(f); };
   const values = () => (form ? valuesOf(form, today, !calm) : undefined);
   // only the warning is in the way: the pinned Save report takes the person to it (it may be far above), with the focus on "Skip"
   const toWarning = () => { const b = document.querySelector<HTMLElement>('[data-testid="upload-repeat-skip"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } };
@@ -84,7 +94,7 @@ export function UploadReview(p: UploadReviewProps) {
   }, [checking, sentence]);
 
   const pickPerson = (id: string) => {
-    if (!form) return;
+    if (!form || locked) return;
     skipReturn.current = true;
     const next = withPerson(form, id);
     const changed = id !== form.personId;
@@ -94,7 +104,7 @@ export function UploadReview(p: UploadReviewProps) {
     setSheet(null);
   };
 
-  const open = (s: NonNullable<typeof sheet>) => { skipReturn.current = false; setSheet(s); };
+  const open = (s: NonNullable<typeof sheet>) => { if (locked) return; skipReturn.current = false; setSheet(s); };
   const people = p.people ?? [];
   const types = p.types ?? DEFAULT_TYPES;
   const issue = form ? dateIssue(form.date, today) : null;
@@ -107,8 +117,8 @@ export function UploadReview(p: UploadReviewProps) {
   const banner = form && bannerOpen(form) ? (
     <section className="banner upload-name-banner" data-testid="upload-name-banner" tabIndex={-1} aria-labelledby="upload-name-text">
       <p id="upload-name-text"><span aria-hidden="true">{t('common.iconInfo')}</span> {t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who })}</p>
-      <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-keep" onClick={() => { update({ ...form, keptNamed: true }); setAnnounce(false); focusNext.current = 'upload-name-kept'; }}>{t('upload.nameKeep', { chosen: who })}</button>
-      <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-change" onClick={() => open({ k: 'people', from: 'upload-name-change' })}>{t('upload.nameChange')}</button>
+      <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-keep" aria-disabled={fixed} aria-describedby={why} onClick={() => { if (locked) return; update({ ...form, keptNamed: true }); setAnnounce(false); focusNext.current = 'upload-name-kept'; }}>{t('upload.nameKeep', { chosen: who })}</button>
+      <button type="button" className={calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save'} data-testid="upload-name-change" aria-disabled={fixed} aria-describedby={why} onClick={() => open({ k: 'people', from: 'upload-name-change' })}>{t('upload.nameChange')}</button>
     </section>
   ) : form && bannerKept(form) ? (
     <p className="upload-line" tabIndex={-1} data-testid="upload-name-kept">{t('upload.nameKept', { chosen: who })}</p>
@@ -127,15 +137,15 @@ export function UploadReview(p: UploadReviewProps) {
   const calmDate = form ? (
     <div className="upload-date-calm">
       {form.date.day === '' && form.date.month === '' && form.date.year === ''
-        ? <><p className="upload-line" data-testid="upload-date-line">{t('upload.date.notFound')}</p><button type="button" className="btn btn-outlined upload-text-button upload-text-button--calm" data-testid="upload-date-choose" aria-describedby={dateHelp ? 'upload-values-date-help' : undefined} onClick={() => open({ k: 'date', from: 'upload-date-choose' })}>{t('upload.date.choose')}</button>{dateHelp}</>
-        : <><p className="upload-line" data-testid="upload-date-line" aria-describedby={form.dateSuggested ? 'upload-date-suggested' : undefined}>{t('upload.date.calmLine', { date: calmDateText(form, today) })}</p>{form.dateSuggested ? suggestedWord('upload-date-suggested') : null}<button type="button" className="btn btn-outlined upload-text-button upload-text-button--calm" data-testid="upload-date-change" onClick={() => open({ k: 'date', from: 'upload-date-change' })}>{t('upload.date.change')}</button></>}
+        ? <><p className="upload-line" data-testid="upload-date-line">{t('upload.date.notFound')}</p><button type="button" className="btn btn-outlined upload-text-button upload-text-button--calm" data-testid="upload-date-choose" aria-disabled={fixed} aria-describedby={[why, dateHelp ? 'upload-values-date-help' : undefined].filter(Boolean).join(' ') || undefined} onClick={() => open({ k: 'date', from: 'upload-date-choose' })}>{t('upload.date.choose')}</button>{dateHelp}</>
+        : <><p className="upload-line" data-testid="upload-date-line" aria-describedby={form.dateSuggested ? 'upload-date-suggested' : undefined}>{t('upload.date.calmLine', { date: calmDateText(form, today) })}</p>{form.dateSuggested ? suggestedWord('upload-date-suggested') : null}<button type="button" className="btn btn-outlined upload-text-button upload-text-button--calm" data-testid="upload-date-change" aria-disabled={fixed} aria-describedby={why} onClick={() => open({ k: 'date', from: 'upload-date-change' })}>{t('upload.date.change')}</button></>}
     </div>
   ) : null;
 
   const personRow = (
     <div className="upload-person-row">
       <p data-testid="upload-person-line" tabIndex={-1}>{t('upload.personLine', { name: who })}</p>
-      {form ? <button type="button" className={calm ? 'btn btn-outlined upload-text-button upload-text-button--calm' : 'btn btn-outlined upload-text-button'} data-testid="upload-person-change" aria-label={t('upload.personChangeLabel')} onClick={() => open({ k: 'people', from: 'upload-person-change' })}>{t('upload.personChange')}</button> : null}
+      {form ? <button type="button" className={calm ? 'btn btn-outlined upload-text-button upload-text-button--calm' : 'btn btn-outlined upload-text-button'} data-testid="upload-person-change" aria-disabled={fixed} aria-describedby={why} aria-label={t('upload.personChangeLabel')} onClick={() => open({ k: 'people', from: 'upload-person-change' })}>{t('upload.personChange')}</button> : null}
     </div>
   );
 
@@ -149,18 +159,18 @@ export function UploadReview(p: UploadReviewProps) {
             <span id="upload-type-label" className="field-label">{t('upload.type.label')}</span>
             <span className="upload-type-chip" data-testid="upload-type-chip" aria-describedby={form.typeSuggested ? 'upload-type-help' : undefined}>{word(form.typeKey)}</span>
             {form.typeSuggested ? <>{suggestedWord('upload-type-suggested')}<p id="upload-type-help" className="note" data-testid="upload-type-help">{t('upload.suggestedHelp')}</p></> : null}
-            <button type="button" className="btn btn-outlined upload-text-button" data-testid="upload-type-change" onClick={() => open({ k: 'type' })}>{t('upload.type.change')}</button>
+            <button type="button" className="btn btn-outlined upload-text-button" data-testid="upload-type-change" aria-disabled={fixed} aria-describedby={why} onClick={() => open({ k: 'type' })}>{t('upload.type.change')}</button>
           </div>
           <section aria-labelledby="upload-suggest-title" data-testid="upload-suggest" className="upload-suggest">
             <h2 id="upload-suggest-title" className="visually-hidden">{t('upload.suggestTitle')}</h2>
-            <ReportDate value={form.date} onChange={(d) => update(withDate(form, d))} onBlur={() => setTouched(true)} issue={issue} showError={touched} suggestedId={form.dateSuggested ? 'upload-date-suggested' : undefined} suggested={form.dateSuggested ? suggestedWord('upload-date-suggested') : null} helpId={dateHelp ? 'upload-values-date-help' : undefined} />
+            <ReportDate describedBy={why} readOnly={locked} value={form.date} onChange={(d) => update(withDate(form, d))} onBlur={() => setTouched(true)} issue={issue} showError={touched} suggestedId={form.dateSuggested ? 'upload-date-suggested' : undefined} suggested={form.dateSuggested ? suggestedWord('upload-date-suggested') : null} helpId={dateHelp ? 'upload-values-date-help' : undefined} />
             {dateHelp}
             <label className="field-label" htmlFor="upload-lab">{t('upload.lab')}</label>
             {form.labSuggested ? suggestedWord('upload-lab-suggested') : null}
-            <input id="upload-lab" data-testid="upload-lab" className="field" type="text" maxLength={200} autoComplete="off" value={form.lab} aria-describedby={form.labSuggested ? 'upload-lab-suggested' : undefined} onChange={(e) => update(withLab(form, e.target.value))} />
+            <input id="upload-lab" data-testid="upload-lab" className="field" type="text" readOnly={locked} maxLength={200} autoComplete="off" value={form.lab} aria-describedby={described(form.labSuggested ? 'upload-lab-suggested' : undefined)} onChange={(e) => update(withLab(form, e.target.value))} />
             <label className="field-label" htmlFor="upload-doctor">{t('upload.doctor')}</label>
             {form.doctorSuggested ? suggestedWord('upload-doctor-suggested') : null}
-            <input id="upload-doctor" data-testid="upload-doctor" className="field" type="text" maxLength={200} autoComplete="off" value={form.doctor} aria-describedby={form.doctorSuggested ? 'upload-doctor-suggested' : undefined} onChange={(e) => update(withDoctor(form, e.target.value))} />
+            <input id="upload-doctor" data-testid="upload-doctor" className="field" type="text" readOnly={locked} maxLength={200} autoComplete="off" value={form.doctor} aria-describedby={described(form.doctorSuggested ? 'upload-doctor-suggested' : undefined)} onChange={(e) => update(withDoctor(form, e.target.value))} />
           </section>
           {banner}
           {lines}
@@ -172,7 +182,7 @@ export function UploadReview(p: UploadReviewProps) {
           {form.askType ? (
             <section className="upload-type-question" data-testid="upload-type-question" aria-labelledby="upload-type-question-title">
               <h2 id="upload-type-question-title">{t('upload.type.question')}</h2>
-              <TypeRows icons types={types} chosen={form.typeKey} onPick={(k) => update(withType(form, k))} />
+              <TypeRows icons describedBy={why} off={locked} types={types} chosen={form.typeKey} onPick={(k) => update(withType(form, k))} />
               {form.typeSuggested ? suggestedWord('upload-type-suggested') : null}
             </section>
           ) : null}
@@ -183,10 +193,12 @@ export function UploadReview(p: UploadReviewProps) {
       {!form ? lines : null}
       <RepeatWarning view={view} failed={checkFailed && !checking} checking={checking} who={who} saving={p.saving} pressed={pressed} blocked={reason !== null || checking || !p.online} describedBy={[!p.online ? 'upload-offline-reason' : null, reason !== null ? 'upload-save-reason' : null].filter(Boolean).join(' ') || undefined} look={p.look} onSkip={() => p.onSkip?.()} onSaveAnyway={clickAnyway} />
       <div role="status" aria-live="polite" className="visually-hidden">{repeatNote || (form && announce && bannerOpen(form) ? t('upload.nameMismatch', { named: personName(form.namedId!), chosen: who }) : '')}</div>
-      {p.failed ? <p className="banner banner-error" role="alert" data-testid="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : p.failure === 'unknown' ? t('upload.saveUnknown') : t('upload.saveFailed')}</p> : null}
-      {!p.online ? <p id="upload-offline-reason" className="note" data-testid="upload-offline-reason">{t('upload.offlineSave')}</p> : null}
+      {p.failed ? <p className="banner banner-error" role="alert" data-testid="upload-save-failed">{p.failure === 'limit' ? t('upload.saveLimit') : t('upload.saveFailed')}</p> : null}
+      {unsureShown ? <p id="upload-save-unsure" className="banner" role="status" data-testid="upload-save-unsure">{t('upload.saveUnsure')}</p> : null}
+      {/* not with the sentence above: choosing the file again could then make a second copy */}
+      {!p.online && !p.unsure ? <p id="upload-offline-reason" className="note" data-testid="upload-offline-reason">{t('upload.offlineSave')}</p> : null}
       {reasonText ? <p id="upload-save-reason" className="note" data-testid="upload-save-reason">{reasonText}</p> : null}
-      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving ? true : undefined} aria-describedby={describedBy} onClick={click}>
+      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-save" aria-disabled={off || blocked ? true : undefined} aria-busy={p.saving ? true : undefined} aria-describedby={unsureShown ? 'upload-save-unsure' : describedBy} onClick={click}>
         {p.saving ? t('upload.saving') : t('upload.saveReport')}
       </button>
       <button type="button" className={calm ? 'btn btn-text upload-text-button upload-text-button--calm' : 'btn btn-text upload-text-button'} data-testid="upload-cancel" onClick={p.onCancel}>{t('upload.cancel')}</button>

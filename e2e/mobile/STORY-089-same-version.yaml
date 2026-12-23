@@ -1,0 +1,38 @@
+# STORY-089 AC4 on Android: the mock offers the version that is installed: nothing is shown. The runner checks that the app did ask (so this cannot pass by not checking).
+# UNRUN when written; CI is the test.
+appId: dev.fhr.app
+name: STORY-089 same version shows nothing
+tags:
+  - slice10
+  - pr
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "signin-google"
+    timeout: 30000
+- openLink: "fhr-e2e://identity?name=owner"
+- tapOn:
+    id: signin-google
+- extendedWaitUntil:
+    visible:
+      id: "home-title|calm-tab-home"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: summary-loading
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: update-banner
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "home-title|calm-tab-home"
+    timeout: 30000
+- assertNotVisible:
+    id: update-banner

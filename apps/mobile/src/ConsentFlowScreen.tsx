@@ -10,6 +10,9 @@ export interface ConsentFlowScreenProps {
   memberCount: number;
   busy?: boolean;
   error?: 'offline' | 'failed' | null;
+  /** Agreeing again, signed in (after "Keep my account"): the save is said, not a sign-in. `offline` is then a save with no answer. */
+  again?: boolean;
+  online?: boolean;
   /** One line before step 1 (after "Keep my account": why the screens come again). */
   note?: string;
   onClosed: () => void;
@@ -72,13 +75,16 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       ) : null}
       {step === 'please_read' ? (
         <>
-          {p.error === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
-          {p.error === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
+          {p.error === 'offline' && !p.again ? <Banner error>{t('signin.status.offline')}</Banner> : null}
+          {p.error === 'failed' && !p.again ? <Banner error>{t('signin.status.failed')}</Banner> : null}
+          {p.error === 'offline' && p.again ? <Banner testID="consent-save-unsure">{t('consent.saveUnsure')}</Banner> : null}
+          {p.error === 'failed' && p.again ? <Banner testID="consent-save-failed" error>{t('disclaimer.saveFailed')}</Banner> : null}
+          {p.again && p.online === false ? <Body muted live>{t('family.needsConnection')}</Body> : null}
           <Button
-            kind="primary" testID="consent-acknowledge" disabled={p.busy ?? false} label={p.busy ? t('signin.status.loading') : t('consent.read.cta')}
+            kind="primary" testID="consent-acknowledge" disabled={(p.busy ?? false) || (p.again === true && p.online === false)} label={!p.busy ? t('consent.read.cta') : p.again ? t('disclaimer.saving') : t('signin.status.loading')}
             onPress={() => { flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}
           />
-          <Body muted>{t('consent.read.next')}</Body>
+          {p.again ? null : <Body muted>{t('consent.read.next')}</Body>}
         </>
       ) : null}
     </>}>
