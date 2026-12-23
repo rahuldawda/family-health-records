@@ -109,14 +109,14 @@ export function Heading({ children, testID, focus }: { children: ReactNode; test
   return <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { color: c.onSurface }]}>{children}</Text>;
 }
 
-export function Banner({ children, testID, error, icon, title }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
+export function Banner({ children, testID, error, icon, title, quiet }: { children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** TalkBack is moved to it instead: a live region as well would say it twice. */ quiet?: boolean; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
   const c = useColors();
   const sc = useScale();
   // The test id and the alert role are on the Text that holds the words (a UI test reads the text of the node with the id); the mark sits beside it.
   return (
     <View style={[styles.banner, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }]}>
       {error ? <ErrorIcon /> : icon ?? null}
-      <Text testID={testID} accessibilityRole={error ? 'alert' : undefined} accessibilityLiveRegion="polite" style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
+      <Text testID={testID} accessibilityRole={error && !quiet ? 'alert' : undefined} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
   );
 }
@@ -131,12 +131,12 @@ function ErrorIcon() {
 }
 
 /** Labelled Back: arrow icon plus the word, 56 dp (design-manager B3). */
-export function BackButton({ onPress, testID }: { onPress: () => void; testID?: string }) {
+export function BackButton({ onPress, testID, disabled }: { onPress: () => void; testID?: string; disabled?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} testID={testID} onPress={onPress} style={[styles.button, { minHeight: sc.buttonMin, borderColor: 'transparent', flexDirection: 'row', alignSelf: 'flex-start' }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={[styles.button, { minHeight: sc.buttonMin, borderColor: 'transparent', flexDirection: 'row', alignSelf: 'flex-start', opacity: disabled ? 0.5 : 1 }]}>
       <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: c.primary, marginRight: space[2] }]}>{t('common.iconBack')}</Text>
       <Text style={[styles.buttonText, sc.label, { color: c.primary }]}>{t('common.back')}</Text>
     </Pressable>

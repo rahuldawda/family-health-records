@@ -59,12 +59,14 @@ export function TrendScreen(p: TrendScreenProps) {
     setData({ k: 'ready', series: buildSeries(own), rows: own });
   }, [read, markers, personId]);
   const [sheet, setSheet] = useState<{ id: string; open: boolean; seq: number } | null>(null);
+  // a corrected value can leave this chart (another test): TalkBack then goes to the chart's title
+  const left = !!sheet && !sheet.open && data.k === 'ready' && !data.series.some((s) => s.points.some((pt) => pt.id === sheet.id));
   const title = p.plan.kind === 'preset' ? presetLabel(t, p.plan.key) : markerName(p.plan.code);
   const personLine = p.person ? (p.person.isYou ? t('trends.personYou', { name: p.person.name }) : t('trends.person', { name: p.person.name })) : null;
   return (
     <>
       <BackButton testID="trend-back" onPress={p.onBack} />
-      <Title testID="trend-title">{title}</Title>
+      <Title testID="trend-title" focusKey={left ? sheet.seq : 0}>{title}</Title>
       {personLine ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {data.k === 'loading' ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}
       {data.k === 'error' || data.k === 'offline' ? (
