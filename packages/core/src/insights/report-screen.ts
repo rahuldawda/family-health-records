@@ -31,7 +31,7 @@ export interface ReportScreenView {
 export interface ReportScreenState {
   status: 'loading' | 'ready' | 'error' | 'offline' | 'gone';
   view: ReportScreenView | null;
-  open: 'idle' | 'opening' | 'failed' | 'limit' | 'offline';
+  open: 'idle' | 'opening' | 'started' | 'failed' | 'limit' | 'offline';
 }
 const START: ReportScreenState = { status: 'loading', view: null, open: 'idle' };
 
@@ -67,9 +67,7 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
     state: (): ReportScreenState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
     load,
-    /** The browser did not let a tab open: no link is asked for, so nothing is written to Activity; the failure sentence shows. */
-    openBlocked(): void { if (state.view && state.open !== 'opening') set({ open: 'failed' }); },
-    /** "Open file" (web): one request at a time; the second press is ignored. Returns the signed link for the caller to open, or null. A report in Trash is never opened. */
+    /** "Download file" (web): one request at a time; the second press is ignored. Returns the signed link for the caller to save, or null. A report in Trash is never asked for. */
     async openFile(online: boolean): Promise<string | null> {
       const v = state.view;
       // never a signed link for a file this build cannot read (STORY-057 AC5)
@@ -77,7 +75,7 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
       if (!online) { set({ open: 'offline' }); return null; }
       set({ open: 'opening' });
       const r = await port.sign(v.report.id).catch((): SignResult => ({ ok: false, code: 'failed' }));
-      if (r.ok) { set({ open: 'idle' }); return r.url; }
+      if (r.ok) { set({ open: 'started' }); return r.url; }
       set({ open: r.code === 'rate_limited' ? 'limit' : r.code === 'offline' ? 'offline' : 'failed' });
       return null;
     },

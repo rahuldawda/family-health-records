@@ -1,4 +1,3 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { valuesParts, type ReportScreenData, type ValuesPartKey } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
@@ -10,17 +9,17 @@ import './reports.css';
 
 export interface ReportScreenProps {
   report: ReportScreenData;
-  status?: 'idle' | 'loading' | 'error' | 'offline' | 'gone' | 'opening' | 'openError' | 'openLimit';
+  status?: 'idle' | 'loading' | 'error' | 'offline' | 'gone' | 'opening' | 'openStarted' | 'openError' | 'openLimit';
   online?: boolean;
   look?: 'standard' | 'calm';
   onBack: () => void;
-  /** "Open file": called inside the press itself, so the browser lets it open a tab. */
+  /** "Download file". */
   onOpen: () => void;
   onRetry: () => void;
 }
 
 /**
- * DF-3 Report (S5-B9): the header, "Added by", labels, pages, the values line and, on the web, "Open file". Only `report-back` and `report-open` can take focus. No edit, no page strip,
+ * DF-3 Report (S5-B9): the header, "Added by", labels, pages, the values line and, on the web, "Download file". Only `report-back` and `report-open` can take focus. No edit, no page strip,
  * no value list: each arrives in the PR that builds what it opens (S5-B10, S5-A11, S6-B5). The data comes from core (`createReportScreen`); this draws it.
  */
 export function ReportScreen(p: ReportScreenProps) {
@@ -58,7 +57,7 @@ export function ReportScreen(p: ReportScreenProps) {
   const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
   const opening = status === 'opening';
   const disabled = !online || opening;
-  const open = (e: MouseEvent | KeyboardEvent) => { e.preventDefault(); if (!disabled) p.onOpen(); };
+  const describedBy = online ? 'report-open-copy' : 'report-open-offline report-open-copy';
   return (
     <main className="page report-screen">
       {back}
@@ -79,17 +78,19 @@ export function ReportScreen(p: ReportScreenProps) {
       </div>
       {r.inTrash ? <p className="report-trash" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p> : (
         <>
-          <a
-            href="#open" role="button" target="_blank" rel="noopener noreferrer" className="report-open" data-testid="report-open"
-            aria-disabled={disabled || undefined} aria-describedby={!online ? 'report-open-offline' : undefined}
-            onClick={open} onKeyDown={(e) => { if (e.key === ' ') open(e); }}
+          <button
+            type="button" className="report-open" data-testid="report-open"
+            aria-disabled={disabled || undefined} aria-describedby={describedBy}
+            onClick={() => { if (!disabled) p.onOpen(); }}
           >
-            {opening ? <span data-testid="report-opening" role="status">{t('reports.report.opening')}</span> : t('reports.report.openWeb')}
-          </a>
+            {opening ? <span data-testid="report-opening" role="status">{t('reports.report.gettingWeb')}</span> : t('reports.report.openWeb')}
+          </button>
           {!online ? <p className="note" id="report-open-offline" data-testid="report-open-offline">{t('family.needsConnection')}</p> : null}
-          {status === 'openError' ? <p role="alert" className="error-text" data-testid="report-open-error">{t('reports.report.openFailed')}</p> : null}
+          {status === 'openStarted' ? <p role="status" data-testid="report-open-started">{t('export.doneWhere')}</p> : null}
+          {status === 'openError' ? <p role="alert" className="error-text" data-testid="report-open-error">{t('reports.report.getFailedWeb')}</p> : null}
           {status === 'openLimit' ? <p role="alert" className="error-text" data-testid="report-open-limit">{t('reports.report.openLimit')}</p> : null}
-          <p className="note" data-testid="report-open-note">{t('reports.report.openNote')}</p>
+          <p className="note report-note" id="report-open-copy" data-testid="report-open-copy">{t('reports.report.copyNote')}</p>
+          <p className="note report-note" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p>
         </>
       )}
       <DisclaimerFooter mode={p.look ?? 'standard'} />

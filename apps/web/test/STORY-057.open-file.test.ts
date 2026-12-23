@@ -1,5 +1,5 @@
-// STORY-057 AC-6, security review of #113 (L3, M1): "Open file" on the web. A blocked new tab asks for no link; an answer after the screen closed is ignored; the file is saved from this page and the
-// empty tab is closed (the server sends it as an attachment, so the tab would stay blank). The real ReportHost and controller run; the app has no DOM in tests, so the hooks are plain cells. Synthetic data only.
+// STORY-057 AC-6, security review of #113 (L3, M1): "Download file" on the web. No tab is opened: the file is saved from this page; an answer after the screen closed is ignored.
+// The real ReportHost and controller run; the app has no DOM in tests, so the hooks are plain cells. Synthetic data only.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFamilyApi } from '@fhr/core';
 
@@ -17,14 +17,12 @@ vi.mock('react', async (original) => {
 const { ReportHost } = await import('../src/reports/ReportHost.tsx');
 
 const LINK = 'https://synthetic.invalid/signed-file';
-const tab = () => ({ opener: {} as unknown, closed: false, location: { replace: vi.fn() }, close() { this.closed = true; } });
-
-async function screen(opened: ReturnType<typeof tab> | null, gone = false) {
+async function screen(gone = false, sign = 200) {
   const requests: string[] = [];
   let release: () => void = () => {};
   const held = new Promise<void>((r) => { release = r; });
   const saved: { href: string; rel: string }[] = [];
-  const openWindow = vi.fn(() => opened);
+  const openWindow = vi.fn(() => null);
   vi.stubGlobal('window', { open: openWindow });
   vi.stubGlobal('document', { createElement: () => { const a = { href: '', rel: '', click: () => saved.push({ href: a.href, rel: a.rel }) }; return a; } });
   const tables: Record<string, unknown[]> = {
@@ -34,7 +32,7 @@ async function screen(opened: ReturnType<typeof tab> | null, gone = false) {
   const fetchFn = (async (input: string | URL | Request) => {
     const path = new URL(String(input)).pathname;
     requests.push(path);
-    if (path.endsWith('/sign-download')) { await held; return new Response(JSON.stringify({ url: LINK }), { status: 200 }); }
+    if (path.endsWith('/sign-download')) { await held; return new Response(JSON.stringify(sign === 200 ? { url: LINK } : {}), { status: sign }); }
     return new Response(JSON.stringify(tables[path.split('/').pop()!] ?? []), { status: 200 });
   }) as typeof fetch;
   const api = createFamilyApi({ url: 'https://synthetic.invalid', publishableKey: 'synthetic', fetchFn });
@@ -49,34 +47,32 @@ async function screen(opened: ReturnType<typeof tab> | null, gone = false) {
 }
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-describe('STORY-057 AC-6 "Open file" on the web', () => {
+describe('STORY-057 AC-6 "Download file" on the web', () => {
   beforeEach(() => { h.cells.length = 0; h.effects.length = 0; });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('STORY-057 AC-6 a blocked new tab: no signed link is asked for (nothing is written to Activity) and the failure sentence shows', async () => {
-    const t = await screen(null);
+  it('STORY-057 AC-6 the file is saved from this page with no tab, one link for two presses, and then "started" shows', async () => {
+    const t = await screen();
     t.render().onOpen();
-    await settle();
-    expect(t.signs()).toBe(0);
-    expect(t.render().status).toBe('openError');
+    t.render().onOpen();
+    expect(t.render().status).toBe('opening');
+    t.release();
+    await vi.waitFor(() => expect(t.render().status).toBe('openStarted'));
+    expect(t.saved).toEqual([{ href: LINK, rel: 'noreferrer' }]);
+    expect(t.signs()).toBe(1);
+    expect(t.openWindow).not.toHaveBeenCalled();
   });
 
-  it('STORY-057 AC-6 the file is saved from this page, never in the new tab, and the empty tab is closed', async () => {
-    const opened = tab();
-    const t = await screen(opened);
+  it('STORY-057 AC-6 a failed link saves nothing and shows the failure sentence', async () => {
+    const t = await screen(false, 500);
     t.render().onOpen();
-    expect(opened.opener).toBeNull();
-    vi.useFakeTimers();
     t.release();
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(t.saved).toEqual([{ href: LINK, rel: 'noreferrer' }]);
-    expect(opened.location.replace).not.toHaveBeenCalled();
-    expect(opened.closed).toBe(true);
+    await vi.waitFor(() => expect(t.render().status).toBe('openError'));
+    expect(t.saved).toEqual([]);
   });
 
   it('STORY-057 AC-6 an answer that arrives after the screen closed saves nothing', async () => {
-    const opened = tab();
-    const t = await screen(opened);
+    const t = await screen();
     t.render().onOpen();
     await settle();
     t.unmount();
@@ -84,11 +80,10 @@ describe('STORY-057 AC-6 "Open file" on the web', () => {
     await settle();
     await settle();
     expect(t.saved).toEqual([]);
-    expect(opened.closed).toBe(true);
   });
 
   it('STORY-025 AC-5 a report that is gone tells the app, which drops it from the kept list', async () => {
-    const t = await screen(tab(), true);
+    const t = await screen(true);
     t.render();
     expect(t.onGone).toHaveBeenCalledWith('d1');
   });
