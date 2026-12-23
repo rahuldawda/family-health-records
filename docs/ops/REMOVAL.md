@@ -1,0 +1,277 @@
+# Removing one report or one value on request (operator guide)
+
+Owner: team lead. Written by devops (23 Dec 2026) for OD-039: until v1.1 the app has no way to delete a report or a value, so a
+family member asks the privacy contact (STORY-109) and the operator does it. Background: compliance's view is that this is enough for
+v1; counsel to confirm. Rehearsed once on a local stack with made-up data (bottom of this page). Never run on the hosted project yet.
+
+Times our texts promise: reply within 7 days, fix or explain within 30. Backups keep a copy for 7 more days.
+
+## Rules
+- **Ids only.** Never search or filter by a name, a file name, a lab, a date of a result or a value. Never select the value, text,
+  marker, lab or doctor columns, and don't open the report. Every query below lists its columns; keep them that way.
+- Run SQL in Supabase → SQL Editor, each block exactly as written. `set local role service_role` makes the statements run with the
+  server's own rights and no more. Don't remove that line: without it you are the database owner and nothing limits a slip.
+  Don't save the query with a name.
+- No key or password is needed on your computer.
+- Nothing from this goes into GitHub (issues, pull requests, commits). The repository is public.
+
+## 1. Take the request, then confirm it with the person who decides
+The app tells anyone who may change a report (a caregiver too) to ask you, so take the request from anyone. **Remove nothing yet.**
+Only the person the records are about decides:
+
+| The records are about | Who decides |
+| --- | --- |
+| An adult with their own sign-in | that person |
+| A child | the parent |
+| An adult someone else manages | that adult, or whoever recorded their consent |
+
+Confirm with them **outside the app** (a call or in person), even if someone else asked. Ask only "remove this report (sent on
+<date>), yes or no, and should its values go too?"; don't discuss or write down results. No confirmation, no removal. Note who
+confirmed and when. Source: compliance, Part 0 (23 Dec 2026).
+
+## 2. Find the ids without reading health data
+**Report id.** Ask the person to open the report in the web app and send the address: it ends in `/reports/<report id>`. An Android
+user signs in to the web app for this. Don't ask for a screenshot or the value.
+
+```sql
+select id, status, storage_provider, object_key, profile_id, uploaded_by, created_at, page_count, deleted_at
+  from public.documents where id = '<REPORT ID>';
+```
+
+Write down `storage_provider` and `object_key` (a random id) now: they are gone after the purge. The same file uploaded twice is two
+reports; this lists the other copies, ids only:
+
+```sql
+select d.id, d.created_at, d.storage_provider, d.object_key
+  from public.documents d join public.documents x on x.id = '<REPORT ID>'
+   and d.profile_id = x.profile_id and d.source_sha256 = x.source_sha256 and d.id <> x.id;
+```
+
+**Value id** (one value, or the list you note before erasing all of a report's values). The person says where it is on the report:
+"page 2, third result from the top". `from_top` runs from 0 (top) to 1 (bottom).
+
+```sql
+select id, page_no, round(bbox[2]::numeric, 3) as from_top, round(bbox[1]::numeric, 3) as from_left, verification_status, source_deleted
+  from public.lab_values where document_id = '<REPORT ID>' order by page_no, bbox[2], bbox[1];
+```
+
+If two rows could be meant, ask again. For a report that was already purged (`document_id` is empty) there is no safe way to pick a
+value by position: see "What today's functions cannot do".
+
+## 3. Remove
+Choose by what was asked. If the request does not say whether the values should go too, ask. The default for a removed report is
+that values already in the charts **stay**, labelled "source deleted" (OD-038).
+
+### A. Remove a report, keep its confirmed values
+```sql
+begin;
+set local role service_role;
+update public.documents set deleted_at = now() - interval '30 days 1 hour'
+ where id = '<REPORT ID>' and status = 'ready';
+commit;
+```
+It must say 1 row. The back-dated time puts it past the 30-day Trash, so nobody can restore it and the next purge takes it.
+Then run the purge (step 4).
+
+### B. Remove a report and erase its values
+```sql
+begin;
+set local role service_role;
+update public.lab_values set verification_status = 'rejected' where document_id = '<REPORT ID>';
+update public.documents set deleted_at = now() - interval '30 days 1 hour'
+ where id = '<REPORT ID>' and status = 'ready';
+commit;
+```
+The purge deletes `rejected` values, so the rows go, not only the file. Then run the purge (step 4).
+
+### C. Erase one value (the report stays)
+```sql
+begin;
+set local role service_role;
+update public.lab_values
+   set verification_status = 'rejected', value_original = null, unit_original = null, value_normalised = null,
+       unit_normalised = null, marker_code = null, ref_low = null, ref_high = null, ref_range_text = null, flag = null,
+       confidence = null, bbox = null, raw_text = '', source_summary = null
+ where id = '<VALUE ID>';
+commit;
+```
+It must say 1 row. The value leaves charts and counts at once and its content is gone. The empty row stays (ids, page, date), and
+the value is still printed in the report file and its stored page text: to remove that too, remove the report (A or B).
+
+## 4. Run the purge (A and B only)
+GitHub → Actions → **purge** → Run workflow, branch `main`. It is the nightly job; it also does its usual other clean-ups. It must
+end green. If it is red, the report stays claimed and the job retries every night; tell the team lead.
+
+## 5. Check
+```sql
+select (select count(*) from public.documents where id = '<REPORT ID>') as report,
+       (select count(*) from public.document_pages where document_id = '<REPORT ID>') as pages;
+select id, verification_status, source_deleted, (document_id is null) as report_gone
+  from public.lab_values where id in ('<VALUE ID>', '<VALUE ID>');
+```
+- A: `report` 0, `pages` 0; each noted value: `confirmed` or `auto_accepted`, `source_deleted` true, `report_gone` true.
+- B: `report` 0, `pages` 0; the second query returns no rows.
+- C: one row, `rejected`.
+- **The file** (A and B): in Cloudflare R2 (`r2`) or Backblaze (`b2`), search the documents bucket for the `object_key`. It must not
+  be there. In Backblaze also switch on the display of **all file versions**: see the warning below.
+
+**Backblaze warning (not verified against the live account).** Backblaze buckets keep old versions by default, and the app's delete
+then only hides the file. The documents bucket `documents-overflow` therefore needs the lifecycle setting "Keep only the last version
+of the file"; docs/OWNER_SETUP.md does not yet ask for it. If the file is still listed as hidden, delete all its versions by hand and
+set the lifecycle. Source: search summaries of https://www.backblaze.com/docs/cloud-storage-file-versions and
+https://www.backblaze.com/docs/cloud-storage-lifecycle-rules, 23 Dec 2026 (the pages themselves could not be opened).
+
+## 6. Tell the person, and write the note
+Tell them it is done, that backups hold a copy for 7 more days, and that copies already downloaded ("Download my data", a saved or
+shared file) cannot be recalled. The family's Activity list will show that a report was deleted and purged (A and B), with no name of
+who did it.
+
+Keep the note with your private records (with the backup key's offline copies or in your password manager), **never in the
+repository**. No names, no values, no file names, no screenshots.
+
+```
+Ref:            R-<number>
+Received:       <date>        Done: <date>
+Asked by:       <account id>
+Confirmed by:   <account id of the person who decides>   on <date>   how: call | in person
+Action:         A | B | C
+Report id:      <id>          Storage: r2|b2   Object key: <id>
+Value ids:      <ids, or none>
+Checks:         passed | what failed
+Backups clear:  <done date + 8 days>
+Redone after restore: <date, or not needed>
+```
+
+## After a database restore
+A restore brings back rows that existed when the copy was taken. The restore script replays **account deletions only**
+(STORY-098 AC8), not these removals. Before the app is reopened, take every note whose "Done" date is on or after the date of the
+restored copy and do steps 3 to 5 again. After A or B the file is already gone from storage; the purge treats a missing file as done.
+
+## What today's functions cannot do
+Don't work around these as the database owner; ask the team lead.
+1. **Delete the row of one value.** Nobody has delete rights on `lab_values`, the server included. C empties it instead. Missing: a
+   server-only `erase_reading(value id)`.
+2. **Remove a report that is still uploading** (`status` `uploading`): the nightly `expire-uploads` removes it; wait and check again.
+3. **Pick a value of an already purged report** by position, if it was erased or has no position. Missing: an operator list of a
+   profile's source-less values that shows nothing but ids and upload times.
+4. **Replay after a restore by itself.** Missing: a removal marker like the account-deletion tombstones.
+
+When corrections with history ship (STORY-113), the history holds old and new values too. Before this guide is used after that:
+add `public.erase_change_entry` for the report or value (its AC14) as the first step of B and C, and rehearse again.
+
+## Rehearsal record
+
+23 Dec 2026, local stack, made-up data from the pgTAP fixtures plus a few extra values, MinIO standing in for R2 and B2. The SQL
+blocks above were run as written through `psql -U postgres` (what the SQL Editor connects as), with made-up ids put in.
+
+```
+supabase start --workdir <local workdir> -x studio,imgproxy,logflare,vector,realtime,storage-api,postgres-meta,mailpit,supavisor
+bash scripts/ci/minio.sh start --functions-env <file> --test-env <file>
+bash scripts/ci/serve-functions.sh
+```
+
+Ids are shortened to `..xxx`. `chart c3` is what `chart_values` returns to the owner for one made-up person.
+
+```
+chart c3: 0e1 0e2 f11 f12 f21
+$ step find_report R=..0d1
+id                  | status | storage_provider |              object_key              |              profile_id              |             uploaded_by              |          created_at           | page_count | deleted_at
+--------------------------------------+--------+------------------+--------------------------------------+--------------------------------------+--------------------------------------+-------------------------------+------------+------------
+ ..0d1 | ready  | r2               | 69c5884f-2d9b-4a82-b255-7c20f32acbaa | ..0c3 | ..0a3 | 2026-12-23 16:52:25.285178+00 |            |
+(1 row)
+$ step find_copies R=..0d1
+id | created_at | storage_provider | object_key
+----+------------+------------------+------------
+(0 rows)
+$ step find_values R=..0d1
+id                  | page_no | from_top | from_left | verification_status | source_deleted
+--------------------------------------+---------+----------+-----------+---------------------+----------------
+ ..0e1 |       1 |    0.200 |     0.100 | confirmed           | f
+ ..f12 |       1 |    0.400 |     0.100 | confirmed           | f
+ ..f11 |       1 |    0.400 |     0.100 | confirmed           | f
+ ..f13 |       1 |          |           | pending             | f
+(4 rows)
+$ delete one value as the server (expected to fail)
+BEGIN
+SET
+ERROR:  permission denied for table lab_values
+HINT:  Grant the required privileges to the current role with: GRANT DELETE ON public.lab_values TO service_role;
+ROLLBACK
+$ step C V=..f11
+BEGIN
+SET
+UPDATE 1
+COMMIT
+chart c3: 0e1 0e2 f12 f21
+$ step B R=..0d2
+BEGIN
+SET
+UPDATE 2
+UPDATE 1
+COMMIT
+$ step A R=..0d1
+BEGIN
+SET
+UPDATE 1
+COMMIT
+$ step A R=..0d5
+BEGIN
+SET
+UPDATE 1
+COMMIT
+chart c3: 0e1(source deleted) f12(source deleted)
+$ node ops/purge.ts (the purge workflow runs this)
+ok
+$ step check R=..0d1 V=..0e1,..f11,..f12,..f13
+report | pages
+--------+-------
+      0 |     0
+(1 row)
+
+                  id                  | verification_status | source_deleted | report_gone
+--------------------------------------+---------------------+----------------+-------------
+ ..0e1 | confirmed           | t              | t
+ ..f12 | confirmed           | t              | t
+(2 rows)
+$ step check R=..0d2 V=..0e2,..f21
+report | pages
+--------+-------
+      0 |     0
+(1 row)
+
+ id | verification_status | source_deleted | report_gone
+----+---------------------+----------------+-------------
+(0 rows)
+$ step check R=..0d5 V=..0e5
+report | pages
+--------+-------
+      0 |     0
+(1 row)
+
+                  id                  | verification_status | source_deleted | report_gone
+--------------------------------------+---------------------+----------------+-------------
+ ..0e5 | confirmed           | t              | t
+(1 row)
+file d1 r2: HEAD 404
+file d2 r2: HEAD 404
+file d5 b2: HEAD 404
+chart c3: 0e1(source deleted) f12(source deleted)
+$ run A again on a purged report
+$ step A R=..0d1
+BEGIN
+SET
+UPDATE 0
+COMMIT
+$ step C on a value whose report is already purged, then what is left in the row
+$ step C V=..0e5
+BEGIN
+SET
+UPDATE 1
+COMMIT
+rejected|t|t
+activity: delete=3 purge=3
+```
+
+**Not rehearsed:** the hosted SQL Editor and whether it allows `set local role service_role`; the Run workflow button (the same
+script, `node ops/purge.ts`, was run); real R2 and Backblaze (MinIO here keeps no old versions); doing a removal again after a
+restore. The row left by C was checked to hold no value, unit, marker, position or text.
