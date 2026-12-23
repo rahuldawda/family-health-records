@@ -76,7 +76,9 @@ describe('STORY-108 the device on and the server off', () => {
 
     const chart = await fetch(`${SUPABASE_URL}/rest/v1/rpc/chart_values`, { method: 'POST', headers: { apikey: PUBLISHABLE_KEY, 'content-type': 'application/json', authorization: `Bearer ${w.M.accessToken}` }, body: JSON.stringify({ p_profile: s.pM }) });
     expect(chart.status).toBe(200);
-    expect(((await chart.json()) as { verification_status: string }[]).filter((v) => v.verification_status !== 'pending')).toEqual([]);
+    // none of this document's values, whatever status it might be shown with (security N7)
+    const mine = new Set(stored.map((x) => x[0]));
+    expect(((await chart.json()) as { id: string; document_id: string }[]).filter((v) => v.document_id === r.documentId || mine.has(v.id))).toEqual([]);
 
     expect(r.values.toCheck).toBe(r.values.count);
     const kinds = valueLines({ kind: 'pdf', values: r.values }).map((l) => l.kind);

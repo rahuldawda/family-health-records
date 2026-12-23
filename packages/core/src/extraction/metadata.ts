@@ -167,6 +167,11 @@ function nameAfter(line: string, start: number, max: number, keepTitle: boolean)
 const lineIter = function* (pageTexts: string[]): Generator<string> { for (const p of pageTexts) for (const l of String(p).replace(/\n[ \t]+(?=\S)/g, ' ').replace(/[\u2028\u2029]/g, '\n').split('\n')) { const t = l.slice(0, limits.maxLineChars).replace(HIDDEN, ' ').replace(/\s+/g, ' ').trim(); if (t !== '') yield t; } };
 
 const RE_OTHER_NAME_LABEL = /(?:^\s*name|\bpt\.?\s*name)\s*[:-]\s*/giu;
+/** Other ways a report labels its patient (security N2). "Client Name" is often a clinic, and a bare "Name" can head a column, so both skip organisation and table words. */
+const RE_POSSESSIVE_LABEL = /\bpatient['\u2019]s\s+name\s*[:-]?\s*/giu;
+const RE_CLIENT_LABEL = /\bclient\s+name\s*[:-]?\s*/giu;
+const RE_BARE_NAME = /^\s*name\s+(?!of\b)/giu;
+const NOT_A_COLUMN = new Set(['result', 'results', 'unit', 'units', 'value', 'test', 'tests', 'reference', 'range', 'investigation', 'parameter']);
 /** "Mr. Asha Rao" with no label. A doctor's title is not one of them. */
 const RE_TITLED_LINE = /^\s*(?=(?:mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx)\b\.?\s)/giu;
 const NOT_A_PERSON = new Set([...data.orgWords, 'check', 'checkup', 'profile', 'package']);
@@ -177,7 +182,7 @@ function namesAfter(pageTexts: string[], labels: RegExp[]): string[] {
       const name = nameAfter(line, m.index + m[0].length, 6, false);
       if (name.length < 2 || !/\p{L}{2}/u.test(name.replace(/\b\p{L}\b/gu, ''))) continue;
       const words = name.split(' ').map(tokenOf);
-      if (re === RE_TITLED_LINE && words.some((w) => NOT_A_PERSON.has(w))) continue; // "Master Health Check" is no child
+      if ((re === RE_TITLED_LINE || re === RE_CLIENT_LABEL || re === RE_BARE_NAME) && words.some((w) => NOT_A_PERSON.has(w) || NOT_A_COLUMN.has(w))) continue; // "Master Health Check" is no child
       const key = [...words].sort().join(' ');
       if (!found.has(key)) found.set(key, clean(name));
     }
@@ -188,7 +193,22 @@ function namesAfter(pageTexts: string[], labels: RegExp[]): string[] {
 export const patientNames = (pageTexts: string[]): string[] => namesAfter(pageTexts, [PATIENT_RE]);
 /** Whom the file could be about, read more widely than the suggestion reads it (security M-A): also "Name:" at the start of a line, "Pt. Name:", and a line that starts with a title.
  *  Only ever a reason to wait. */
-export const namesThatHold = (pageTexts: string[]): string[] => namesAfter(pageTexts, [PATIENT_RE, RE_OTHER_NAME_LABEL, RE_TITLED_LINE]);
+export const namesThatHold = (pageTexts: string[]): string[] => namesAfter(pageTexts, [PATIENT_RE, RE_OTHER_NAME_LABEL, RE_TITLED_LINE, RE_POSSESSIVE_LABEL, RE_CLIENT_LABEL, RE_BARE_NAME]);
+const DATE_LABEL = /\b(?:(collect|report|regist|receiv|sampl)\w*(?:\s+(?:on|date|of))*|date of (report)|^(date))\s*[:-]\s*/giu;
+/** Whether the file carries two different dates under one label (collected, reported, registered, received, or a bare "Date"): results of two days in one file (security N3). Only a reason to wait. */
+export function twoDatesOfOneKind(pageTexts: string[]): boolean {
+  const seen = new Map<string, string>();
+  for (const line of lineIter(pageTexts)) {
+    for (const m of line.matchAll(DATE_LABEL)) {
+      const kind = (m[1] ?? m[2] ?? m[3])!.toLowerCase();
+      const date = parseDate(line.slice(m.index + m[0].length, m.index + m[0].length + 30));
+      if (date === null) continue;
+      if (seen.has(kind) && seen.get(kind) !== date) return true;
+      seen.set(kind, date);
+    }
+  }
+  return false;
+}
 /** The one patient named; empty when none, or when the file names two (security M-A: nobody is suggested). */
 function findPatient(pageTexts: string[]): string {
   const names = patientNames(pageTexts);

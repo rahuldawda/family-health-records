@@ -69,21 +69,28 @@ describe('STORY-108 H-A variants: a urine result is never accepted as a blood re
   });
   // decided strict by the team lead (23 Dec 2026): no panel heading ends a specimen hold, however specific
   it.each(['LIPID PROFILE', 'LIVER FUNCTION TEST', 'THYROID PROFILE', 'Lipid Profile'])('STORY-108 H-A5 "%s" on the page after a urine section does not end the hold', async (panel) => {
-    const r = await read([head, chol, { at: 'URINE BIOCHEMISTRY', gap: 40 }, { at: head, gap: 20 }, creat], [panel, head, ['Triglycerides', '120', 'mg/dL', '40 - 150']]);
+    const r = await read([head, chol], ['URINE BIOCHEMISTRY', head, creat], [panel, head, ['Triglycerides', '120', 'mg/dL', '40 - 150']]);
     expect(r.values.length).toBe(3);
     expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
   });
   it('STORY-108 H-A5 nor does a panel heading on the same page', async () => {
-    const r = await read([head, chol, { at: 'URINE BIOCHEMISTRY', gap: 40 }, { at: head, gap: 20 }, creat, { at: 'LIPID PROFILE', gap: 40 }, { at: head, gap: 20 }, ['Triglycerides', '120', 'mg/dL', '40 - 150']]);
+    const r = await read([head, chol], ['URINE BIOCHEMISTRY', head, creat, { at: 'LIPID PROFILE', gap: 40 }, { at: head, gap: 20 }, ['Triglycerides', '120', 'mg/dL', '40 - 150']]);
+    expect(r.values.length).toBe(3);
     expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
   });
   it('STORY-108 H-A control: a sample line that names blood ends it', async () => {
     const r = await read(['Sample Type: Urine', head, creat], ['Sample Type: Serum', head, chol]);
     expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
   });
-  it('STORY-108 H-A control: blood rows above a later urine section stay accepted', async () => {
-    const r = await read(['Sample Type: Serum', head, chol, { at: 'Sample Type: Urine', gap: 40 }, { at: head, gap: 20 }, creat]);
+  it('STORY-108 H-A control: a blood page before a urine page stays accepted', async () => {
+    const r = await read(['Sample Type: Serum', head, chol], ['Sample Type: Urine', head, creat]);
     expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+  });
+  // security N1: a page that names two specimens cannot be told apart for certain, so all of it waits
+  it('STORY-108 H-A blood rows above a urine section on the same page wait', async () => {
+    const r = await read(['Sample Type: Serum', head, chol, { at: 'Sample Type: Urine', gap: 40 }, { at: head, gap: 20 }, creat]);
+    expect(r.values.length).toBe(2);
+    expect(auto(r.values)).toEqual([]);
   });
 });
 

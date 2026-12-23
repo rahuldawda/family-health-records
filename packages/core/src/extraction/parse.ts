@@ -50,6 +50,10 @@ const HEADER_RESULT = /^(?:result|results|value|observed value)$/i;
 const RE_REF_LABEL = /^ref(?:erence)?\.?:?$/i;
 const RE_SAMPLE_LINE = /^(?:sample|specimen)(?:\s+type)?\s*[:-]?(?:\s|$)/i;
 const RE_PREVIOUS_OR_CONTROL = /\b(?:previous|control|last visit|(?:last|past|prior|earlier) results?)\b/i;
+/** Old, historical or QC results said in any line, however long (security N3). "previous reports" alone is a footer's advice and is not one of them. */
+const RE_OLD_RESULTS = /\b(?:(?:previous|old|past|prior|earlier) (?:results?|values?|data)|result history|historical|results? dated|internal qc)\b/i;
+/** Words that introduce a specimen in any wording (security N1): a line naming another specimen with one of them also holds what follows on later pages. */
+const RE_SPECIMEN_WORD = /\b(?:sample|specimen|material)\b/i;
 /** A sample label anywhere in a line, however long: "..., Sample Type: Urine, ...". */
 const RE_SAMPLE_LABEL = /\b(?:sample|specimen)(?:\s+type)?\s*[:-]/i;
 /** What a sample line says when the sample is blood; only this ends another specimen. */
@@ -272,15 +276,17 @@ interface Orphan { text: string; x: number; y: number }
 
 /** A line about one line above or below the row, in its name column, that may be the rest of its name (security H-B): 'split' when it shares a word with a test name, 'beside' otherwise.
  *  A known panel heading with a clear gap is only a heading. */
-function neighbour(r: RawRow, orphans: readonly Orphan[]): 'split' | 'beside' | null {
+function neighbour(r: RawRow, orphans: readonly Orphan[], headers: readonly HeaderLine[]): 'split' | 'beside' | null {
   if (r.virtual) return null;
   const name = r.s.items[0]!;
   const h = name.h > 0 ? name.h : 10;
   let found: 'beside' | null = null;
   for (const o of orphans) {
     const dy = Math.min(Math.abs(o.y - bottom(name)), Math.abs(o.y - r.lastY));
-    // about three text heights: the halves of a name are not always set close (security re-review, H-B)
-    if (Math.abs(o.x - name.x) > 25 || dy > 3 * h) continue;
+    // about three text heights: the halves of a name are not always set close (security re-review, H-B).
+    // Inside the same table, above the name, a little more (N4, 3.4 heights); below it, or above the column header, that far is a section's heading.
+    const sameTable = o.y < name.y && !headers.some((l) => l.y > o.y + 1 && l.y < name.y);
+    if (Math.abs(o.x - name.x) > 25 || dy > (sameTable ? 3.5 : 3) * h) continue;
     const heading = isPanelHeading(o.text);
     if (heading && dy >= 1.5 * h) continue;
     if (!heading && mayBePartOfName(o.text)) return 'split';
@@ -297,6 +303,8 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
     const orphans: Orphan[] = [];
     // a sample named below the table (H-A): the rows above it with no sample stated for them are of that sample
     let bloodStated = false; let namedLater: string | null = null;
+    // security N1: any line that is no result row and names another specimen, whatever its length or wording, holds every row of the page
+    let otherNamed = false;
     const unstated: RawRow[] = [];
     const items = page.items.map((i) => ({ ...i, text: i.text.trim() })).filter((i) => i.text !== '');
     const { lines: cards, used } = cardLines(items);
@@ -333,6 +341,11 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         const said = whole.slice(at);
         if (otherSpecimens(said).length > 0) { state.sample = said; namedLater ??= said; }
         else if (RE_BLOOD.test(said)) { state.sample = null; bloodStated = true; }
+      }
+      const loose = segs.filter((seg, s) => seg.length > 0 && !structures[s]).map((seg) => seg.map((i) => i.text).join(' '));
+      for (const text of structures.every((x) => x === null) ? [whole] : loose) {
+        if (otherSpecimens(text).length > 0) { otherNamed = true; if (RE_SPECIMEN_WORD.test(text) && !RE_BLOOD.test(text)) state.sample = text; }
+        if (RE_OLD_RESULTS.test(text)) state.held = true;
       }
       // what a line that is no row says about the rows below it: which specimen they are from, and whether they are old or control results
       if (structures.every((x) => x === null)) {
@@ -380,7 +393,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
     const rows: ParsedRow[] = [];
     for (const r of raws) {
       const s = r.s;
-      const beside = neighbour(r, orphans);
+      const beside = neighbour(r, orphans, headers);
       const matched = matchMarker(s.name, { section: r.section, unit: s.unit_text, reportNames: names, headings: r.headings });
       const m = beside === 'split' && matched.marker_code !== null ? { marker_code: null, review: true, suggestion: null, reason: 'split_name' } : matched;
       const code = m.marker_code;
@@ -403,7 +416,7 @@ export function readPage(page: unknown, carry?: PageState): { rows: ParsedRow[];
         unit_text: s.unit_text, ref_range_text: s.reversed ? null : s.ref_range_text, ref_low: low, ref_high: high, range_scale_mismatch: scaled, flag_printed: flag, value_unreadable: s.unreadable, range_reversed: s.reversed, page: page.page,
         bbox: toBox(s.rects, page), value_bbox: toBox(s.valueRects, page), panel: r.panel,
         match: { reason: m.reason, review: m.review, misspelling, suggestion: m.suggestion },
-        held: r.held || beside !== null,
+        held: r.held || otherNamed || beside !== null,
       });
     }
     rows.sort((a, b) => a.bbox[1] - b.bbox[1] || a.bbox[0] - b.bbox[0]);
