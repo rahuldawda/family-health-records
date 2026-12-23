@@ -33,8 +33,8 @@ The repository is public, so open findings are described only as far as the fix 
 | Auth outage answers 503 | `75a0fbbb` | Approved |
 | Request time limits | `f5b663bf`, then `6fb95c62` | Approved. The three Low points of the first look are fixed |
 | Token refresh limit, sign-out capped at 10 s on the web | `a33df297`, then `ec9c6340` | Approved, no open point. The merge with #113 loses nothing |
-| Writes whose answer is lost | `bef914a2`, `47c6dd9a`, then `6890ef5a` | Approved. LA1 is closed, Low points below |
-| STORY-087 export on Android | `36740dde`, `a16483b0`, then `f689e732` | Approved, no open point |
+| Writes whose answer is lost | `bef914a2`, `47c6dd9a`, `6890ef5a`, then `a5d2a74a` | Approved. LA1 is closed, Low points below. The last head also holds main and the web "Download file" work; what was sent can no longer be changed on the check screen while its answer is unknown |
+| STORY-087 export on Android | `36740dde`, `a16483b0`, `f689e732`, then `7344bc06` | Approved. The export code itself did not change since `f689e732`. One Low point below |
 | STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
 | CI: release build settings | `3160144d` | Approved |
 | CI: nightly flake ledger | `094c4a40` | Approved |
@@ -99,6 +99,7 @@ The repository is public, so open findings are described only as far as the fix 
 - S5-A12: a missing `autoAcceptOn` in `thresholds.json` must mean off (`packages/core/src/extraction/route.ts`).
 - Android: `withToken` in `FamilyFlow.tsx`, the emergency card save and the deletion request still send a request without a token. The server refuses it, and nobody is signed out or wiped. Better: treat no token as "no connection" there too.
 - Upload: when the report is gone or may no longer be finished by this person (404 or 403), the page says "may not be saved yet" at every try. Give that its own ending, for example "Look in Reports" (`upload-job.ts`, `completeUpload`).
+- STORY-087: a person who was removed from the family while an export ran, and whose half file could not be deleted, is told only after the next sign-in. Say it on the "removed" screen too (`ExportLeftoverNotice` in `AppRoot.tsx`).
 - Adding a person: an id made by the app would keep a repeated request from adding the same person twice.
 - Privacy contact: `check-build-values.mjs` should also refuse an address that is not in the form of an address.
 - #113: after Back from a report, read the list again quietly. A refused read, or an answer with no membership, must empty the list. Handle a blocked new tab.
