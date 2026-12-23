@@ -1,4 +1,5 @@
-// STORY-058 (developer tests; security L1): when the withdrawn list cannot be read, a stored choice of a person without a sign-in is not shown: the own person is, and the list is asked once more.
+// STORY-058 (developer tests; security L1): a stored person without a sign-in is shown only once the withdrawn list has been read. Until then nobody is shown (never somebody else's results in
+// between): the list is asked once more, then the load fails as it does when the people cannot be read. Everybody else is shown without delay.
 import { describe, expect, it } from 'vitest';
 import { createFamilyApi } from '../src/family-api.ts';
 import { createPersonChoice, personChoicePort, type ChoicePerson, type PersonChoicePort, type SaveResult, type Stored } from '../src/person-choice.ts';
@@ -7,7 +8,7 @@ const ME = '00000000-0000-4000-8000-000000000001';
 const TOKEN = `x.${btoa(JSON.stringify({ sub: ME }))}.x`;
 
 /** The server as the app sees it: `m` is a person without a sign-in, `a` one with; `list` says how list-withdrawn-profiles answers, one entry per call (the last repeats). */
-function server(list: Array<'fails' | 'none' | 'm'>) {
+function server(list: Array<'fails' | 'none' | 'm'>, stored: Partial<{ person: string; reports: string }> = {}) {
   let calls = 0;
   const profile = (id: string, account: string | null) => ({ id, full_name: `${id} Synthetic`, date_of_birth: '1960-01-01', account_id: account, managed_by: account ? null : ME, approved_at: '2026-01-01', relationship: null });
   const fetchFn = (async (url: string) => {
@@ -17,60 +18,94 @@ function server(list: Array<'fails' | 'none' | 'm'>) {
     }
     const body = url.includes('/memberships') ? [{ account_id: ME, group_id: 'g', role: 'owner', own_profile_id: 'me' }]
       : url.includes('/profiles') ? [profile('me', ME), profile('a', 'other-account'), profile('m', null)]
-        : [{ person_choice_profile_id: 'm', reports_choice_profile_id: 'm', reports_choice_everyone: false }];
+        : [{ person_choice_profile_id: stored.person ?? 'm', reports_choice_profile_id: stored.reports ?? stored.person ?? 'm', reports_choice_everyone: false }];
     return new Response(JSON.stringify(body), { status: 200 });
   }) as unknown as typeof fetch;
   const port = personChoicePort(createFamilyApi({ url: 'https://x.test', publishableKey: 'k', fetchFn }), async () => TOKEN);
   return { port: { ...port, setPerson: async (): Promise<SaveResult> => 'saved' }, calls: () => calls };
 }
 const settle = () => new Promise((r) => setTimeout(r, 20));
-const shown = (c: ReturnType<typeof createPersonChoice>) => (['home', 'trends', 'reports', 'doctor'] as const).map((t) => c.resolve(t).personId);
+type Choice = ReturnType<typeof createPersonChoice>;
+const shown = (c: Choice) => (['home', 'trends', 'reports', 'doctor'] as const).map((t) => c.resolve(t).personId);
+/** Every state a screen could have drawn: who Home and Reports would show (null while not ready) and whether anything of `m` was in it. */
+function record(c: Choice) {
+  const seen: Array<{ status: string; home: string | null; reports: string | null; m: boolean }> = [];
+  c.subscribe(() => { const s = c.state(); const ready = s.status === 'ready'; seen.push({ status: s.status, home: ready ? c.resolve('home').personId : null, reports: ready ? c.resolve('reports').personId : null, m: JSON.stringify(s.people).includes('m Synthetic') }); });
+  return seen;
+}
 
-describe('STORY-058 a stored person while the withdrawn list cannot be read', () => {
-  it('STORY-058 the own person is shown, with no "gone" message, and the list is asked once more only', async () => {
-    const s = server(['fails']);
-    const c = createPersonChoice(s.port);
-    await c.load();
-    expect(shown(c)).toEqual(['me', 'me', 'me', 'me']);
-    expect(c.state().goneNotice).toBe(false);
-    await settle();
-    expect(s.calls()).toBe(2);
-    expect(shown(c)[0]).toBe('me');
-    expect(c.state().stored.person).toBe('m'); // nothing is written over: the choice comes back with the list
-    c.dismissGone();
-    expect(c.state().stored.person).toBe('m');
+describe('STORY-058 the stored person needs the withdrawn list and it cannot be read', () => {
+  it('STORY-058 at no point does the resolved person change from own to the stored one without a loading state', async () => {
+    for (const answers of [['fails', 'none'], ['fails', 'fails']] as const) {
+      const c = createPersonChoice(server([...answers]).port);
+      const seen = record(c);
+      await c.load();
+      await settle();
+      expect(seen.map((x) => x.home).filter((x) => x !== null && x !== 'm'), answers.join()).toEqual([]);
+      expect(seen.map((x) => x.reports).filter((x) => x !== null && x !== 'm'), answers.join()).toEqual([]);
+    }
   });
-  it('STORY-058 the second ask answers "not withdrawn": the stored person is shown again', async () => {
-    const c = createPersonChoice(server(['fails', 'none']).port);
+  it('STORY-058 it stays loading, asks once more by itself, and then shows that person', async () => {
+    const s = server(['fails', 'none']);
+    const c = createPersonChoice(s.port);
+    const seen = record(c);
     await c.load();
-    await settle();
+    expect(s.calls()).toBe(2);
+    expect(seen.map((x) => x.status)).toEqual(['loading', 'ready']);
     expect(shown(c)).toEqual(['m', 'm', 'm', 'm']);
   });
-  it('STORY-058 the second ask answers "withdrawn": the own person, and the one "gone" message', async () => {
+  it('STORY-058 withdrawn on the second ask: "gone", with nothing of another person before it', async () => {
     const c = createPersonChoice(server(['fails', 'm']).port);
+    const seen = record(c);
     await c.load();
-    await settle();
+    expect(seen.map((x) => x.status)).toEqual(['loading', 'ready']);
     expect(shown(c)[0]).toBe('me');
     expect(c.state().goneNotice).toBe(true);
-    expect(c.state().people.find((p) => p.id === 'm')?.withdrawn).toBe(true);
   });
-  it('STORY-058 a pick made by the person is shown at once', async () => {
-    const c = createPersonChoice(server(['fails']).port);
-    await c.load();
-    await settle();
-    await c.pick('m');
-    expect(shown(c)[0]).toBe('m');
-  });
-  it('STORY-058 reading the people again (the sheet opened) has the same rule, and asks once more', async () => {
-    const s = server(['none', 'fails', 'none']);
+  it('STORY-058 failing twice is the same error as when the people cannot be read, with nothing of the held person, and "Try again" brings them', async () => {
+    const s = server(['fails', 'fails', 'none']);
     const c = createPersonChoice(s.port);
+    const seen = record(c);
+    await c.load();
+    await settle();
+    expect(s.calls()).toBe(2);
+    expect(c.state().status).toBe('error');
+    expect(c.state().people).toEqual([]);
+    expect(seen.some((x) => x.m)).toBe(false);
     await c.load();
     expect(shown(c)[0]).toBe('m');
-    await c.refreshPeople();
-    expect(shown(c)[0]).toBe('me');
+  });
+  it('STORY-058 the Reports person alone is held in the same way', async () => {
+    const c = createPersonChoice(server(['fails'], { person: 'me', reports: 'm' }).port);
+    await c.load();
+    expect(c.state().status).toBe('error');
+  });
+});
+
+describe('STORY-058 the stored person does not need the withdrawn list', () => {
+  it.each(['me', 'a'])('STORY-058 %s is shown without delay; the list is asked again in the background and then marks the sheet', async (id) => {
+    const s = server(['fails', 'm'], { person: id });
+    const c = createPersonChoice(s.port);
+    const seen = record(c);
+    await c.load();
+    expect(seen.map((x) => x.status).slice(0, 2)).toEqual(['loading', 'ready']);
+    expect(shown(c)[0]).toBe(id);
     await settle();
-    expect(s.calls()).toBe(3);
-    expect(shown(c)[0]).toBe('m');
+    expect(s.calls()).toBe(2);
+    expect(shown(c)[0]).toBe(id);
+    expect(c.state().people.find((p) => p.id === 'm')?.withdrawn).toBe(true);
+    expect(c.state().goneNotice).toBe(false);
+  });
+});
+
+describe('STORY-058 reading the people again, with a person on screen', () => {
+  it('STORY-058 a failed withdrawn list keeps them there', async () => {
+    const c = createPersonChoice(server(['none', 'fails']).port);
+    await c.load();
+    const seen = record(c);
+    await c.refreshPeople();
+    await settle();
+    expect(seen.every((x) => x.home === 'm' && x.status === 'ready')).toBe(true);
   });
   it('STORY-058 a failed list never un-withdraws a person already known as withdrawn', async () => {
     const c = createPersonChoice(server(['m', 'fails']).port);
@@ -80,41 +115,26 @@ describe('STORY-058 a stored person while the withdrawn list cannot be read', ()
     expect(c.state().people.find((p) => p.id === 'm')?.withdrawn).toBe(true);
     expect(shown(c)[0]).toBe('me');
   });
+  it('STORY-058 a pick made by the person is shown at once, list or no list', async () => {
+    const c = createPersonChoice(server(['fails'], { person: 'me' }).port);
+    await c.load();
+    await c.pick('m');
+    expect(shown(c)[0]).toBe('m');
+  });
 });
 
-describe('STORY-058 an answer that is older than what the person did since', () => {
-  const people = (unconfirmed: boolean): ChoicePerson[] => [{ id: 'me', name: 'Me', age: 40, isYou: true }, { id: 'm', name: 'M', age: 70, ...(unconfirmed ? { unconfirmed: true } : {}) }];
-  function held(setResult: SaveResult = 'saved') {
+describe('STORY-058 an answer that is older than a newer read', () => {
+  const me: ChoicePerson = { id: 'me', name: 'Me', age: 40, isYou: true };
+  const m = (unconfirmed: boolean): ChoicePerson => ({ id: 'm', name: 'M', age: 70, ...(unconfirmed ? { unconfirmed: true } : {}) });
+  it('STORY-058 a late second ask does not replace a newer read', async () => {
     const waits: Array<(p: ChoicePerson[]) => void> = [];
     const stored: Stored = { person: null, reports: null, reportsEveryone: false };
-    const port: PersonChoicePort = { readPeople: () => new Promise((r) => { waits.push(r); }), readChoice: async () => stored, setPerson: async () => setResult, setEveryone: async () => 'saved', clearUnavailable: async () => true };
-    return { port, waits };
-  }
-  async function loaded(setResult?: SaveResult) {
-    const h = held(setResult);
-    const c = createPersonChoice(h.port);
-    const done = c.load(); h.waits[0]!(people(false)); await done;
-    return { c, h };
-  }
-  it('STORY-058 a pick made while the people were being read again is not taken back by that read', async () => {
-    const { c, h } = await loaded();
-    const again = c.refreshPeople();
-    await c.pick('m');
-    h.waits[1]!(people(true)); await again;
-    expect(c.resolve('home').personId).toBe('m');
-  });
-  it('STORY-058 a late second ask does not replace a newer read', async () => {
-    const { c, h } = await loaded();
-    const first = c.refreshPeople(); h.waits[1]!(people(true)); await first;
-    const newer = c.refreshPeople(); h.waits[3]!([people(false)[0]!]); await newer;
-    h.waits[2]!(people(false)); await settle();
+    const port: PersonChoicePort = { readPeople: () => new Promise((r) => { waits.push(r); }), readChoice: async () => stored, setPerson: async () => 'saved', setEveryone: async () => 'saved', clearUnavailable: async () => true };
+    const c = createPersonChoice(port);
+    const done = c.load(); waits[0]!([me, m(false)]); await done;
+    const first = c.refreshPeople(); waits[1]!([me, m(true)]); await first;
+    const newer = c.refreshPeople(); waits[3]!([me]); await newer;
+    waits[2]!([me, m(false)]); await settle();
     expect(c.state().people.map((p) => p.id)).toEqual(['me']);
-  });
-  it('STORY-058 a pick the server refuses leaves the held person held', async () => {
-    const h = held('not_found');
-    const c = createPersonChoice({ ...h.port, readChoice: async () => ({ person: 'm', reports: 'm', reportsEveryone: false }) });
-    const done = c.load(); h.waits[0]!(people(true)); await done;
-    await c.pick('m');
-    expect(c.resolve('home').personId).toBe('me');
   });
 });
