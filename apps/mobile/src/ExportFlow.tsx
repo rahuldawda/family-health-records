@@ -94,7 +94,8 @@ export function ExportFlow({ scope, source, family, token, saf, note, online, ba
       if (scope === 'family') setLast(new Date().toISOString());
     } catch (e) {
       const leftover = out?.leftover() ? { file: out.fileName(), stopped: false } : undefined;
-      if (out && !leftover) await note.clear().catch(() => {});
+      // a stopped export leaves the note to `discard`: it can end late, when the note is already the next export's
+      if (out && !leftover && !stopped.current) await note.clear().catch(() => {});
       if (!stopped.current) setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed', ...(leftover ? { leftover } : {}) });
     } finally { running.current = false; made.current = null; }
   }, [scope, source, family, token, saf, note, discard]);

@@ -169,6 +169,16 @@ describe('STORY-087 E3 the screen goes away (app lock, sign-out)', () => {
     file.open(); for (let i = 0; i < 20; i++) await tick();
     expect(w.disk.note).toMatch(NAME);
   });
+  it('STORY-087 X1 a stopped export that ends late leaves the note of the next one alone', async () => {
+    const file = gate();
+    const w = world({ hold: { file } });
+    await w.draw(); await w.start();
+    runner.current!.unmount();
+    for (let i = 0; i < 5; i++) await tick();
+    await w.note.write('the-next-export.zip');
+    file.open(); for (let i = 0; i < 20; i++) await tick();
+    expect(w.disk.note).toBe('the-next-export.zip');
+  });
 });
 
 describe('STORY-087 E4 the file cannot be closed', () => {
