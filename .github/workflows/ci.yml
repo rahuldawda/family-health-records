@@ -1,9 +1,10 @@
 # Pull request, main and nightly CI (ADR-008, docs/CI.md). Eight required jobs (names fixed: they are the
 # required status checks in the repository ruleset): lint-types, unit, db, functions, golden,
-# web-e2e, android, security. Every job always starts and reports a status (no path filters, no job-level
-# skips). On a pull request the `changes` job decides which jobs do real work; a job that is not needed runs
-# one step that writes "not affected" to its summary and passes. Push to main and the nightly schedule run
-# everything. A failure on main or nightly opens or updates an issue (report-failure).
+# web-e2e, android, security. Each of the eight always reports a status (no path filters, no job-level skip of a
+# required job). On a pull request and on a push to main the `changes` job decides which do real work (on main:
+# compared with the last green run); one that is not needed writes "not affected" to its summary and passes. The
+# jobs behind web-e2e and android take no runner then. The nightly schedule and a manual run do everything. A
+# failure on main or nightly opens or updates an issue (report-failure).
 # No job uses a secret: none exists for CI, and pull_request runs from forks get none anyway.
 name: ci
 
@@ -19,21 +20,21 @@ on:
   workflow_dispatch:
     inputs:
       design_screens:
-        description: Take the Android design screenshots (adds about 2.5 min to the android job)
+        description: Take the Android design screenshots and font-scale checks (always on for a run on main)
         type: boolean
         default: false
       nightly_flows:
-        description: Run the nightly-tier Android flows too (slice 3 family-setup flows, the 5-minute lock flow); adds about 20 min to the android job
+        description: Run the nightly-tier Android flows too (family setup, 5-minute lock; always on for a run on main)
         type: boolean
         default: false
 
 permissions: {}
 
-# Pull requests: one run per PR, a newer push cancels the older run. Everything else (push to main, nightly, manual) gets its
-# own group per run, so a run on main is never cancelled and never replaces a queued run (a group holds one running and one
-# pending run; a newer pending run would cancel the older pending one).
+# Pull requests: one run per PR, a newer push cancels the older run. Pushes to main share one group and are not cancelled
+# once started: one runs, the newest waits, and a commit merged in between gets no run of its own (the waiting run covers
+# it, `changes` compares with the last green run). Nightly and manual runs have their own group each.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && 'main') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -43,6 +44,10 @@ env:
   ANDROID_COMPILE_SDK: "37"
   ANDROID_BUILD_TOOLS: "36.0.0"
   JAVA_VERSION: "17"
+  # Every boot that runs tests starts cold (-no-snapshot-load): after a snapshot load the adb link died in 22 of 55 boots, after a cold boot in 0 of 53
+  # (docs/CI.md, "Why the emulator boots cold"). -read-only: without a snapshot load the disk keeps what the last boot wrote (the en-XA locale too).
+  # scripts/ci/emulator-cold-boot.test.mjs holds every such boot to this value.
+  EMULATOR_BOOT_OPTIONS: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load -read-only"
   MAESTRO_VERSION: "2.14.0"
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
@@ -108,7 +113,8 @@ jobs:
   pr-failure-summary:
     name: pr-failure-summary
     needs: [changes, lint-types, unit, db, functions, golden, web-e2e, android, security]
-    if: ${{ always() && github.event_name == 'pull_request' }}
+    # only when something failed: a green round takes no runner for this
+    if: ${{ always() && github.event_name == 'pull_request' && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -126,11 +132,11 @@ jobs:
             printf '%s' "${NEEDS_JSON}" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
             echo
             failed="$(printf '%s' "${NEEDS_JSON}" | jq -r 'to_entries | map(select(.value.result == "failure") | .key) | join(", ")')"
-            if [ -n "${failed}" ]; then echo "**Failed this round: ${failed}.** Every other job ran to the end; fix all of them before pushing again."; else echo "No job failed."; fi
+            echo "**Failed this round: ${failed}.** Every other job ran to the end; fix all of them before pushing again."
           } >> "${GITHUB_STEP_SUMMARY}"
 
   # Not a required check. Decides which of the eight jobs do work (scripts/ci/changes.mjs, docs/CI.md,
-  # "Affected-only jobs"). Pull requests only; push to main and the nightly run everything.
+  # "Affected-only jobs"). Pull requests and pushes to main; the nightly and a manual run do everything.
   # If this job fails, its outputs are empty and every job below treats that as "run".
   changes:
     name: changes
@@ -138,6 +144,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read # the push to main looks up the last green run (scripts/ci/last-green.mjs)
     outputs:
       lint_types: ${{ steps.decide.outputs.lint_types }}
       unit: ${{ steps.decide.outputs.unit }}
@@ -150,10 +157,10 @@ jobs:
       reason: ${{ steps.decide.outputs.reason }}
     steps:
       # Depth 2: on a pull_request event HEAD is the merge commit of the PR into the current base,
-      # and HEAD^1 is the base tip, so HEAD^1..HEAD is exactly what this PR changes.
+      # and HEAD^1 is the base tip, so HEAD^1..HEAD is exactly what this PR changes. A push to main needs the history back to the last green run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
@@ -162,18 +169,19 @@ jobs:
       - name: Install turbo (root project only)
         run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile --filter family-health-records
       - name: Self-test of the decision script
-        run: node --test scripts/ci/changes.test.mjs scripts/ci/reserved-ports.test.mjs
+        run: node --test scripts/ci/changes.test.mjs scripts/ci/reserved-ports.test.mjs scripts/ci/last-green.test.mjs scripts/ci/ci-runners.test.mjs
       - name: Decide which jobs run
         id: decide
         env:
           EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
         run: |
           set -euo pipefail
-          if [ "${EVENT_NAME}" = "pull_request" ]; then
-            node scripts/ci/changes.mjs --base HEAD^1 --head HEAD
-          else
-            node scripts/ci/changes.mjs --all
-          fi
+          case "${EVENT_NAME}" in
+            pull_request) node scripts/ci/changes.mjs --base HEAD^1 --head HEAD ;;
+            push) node scripts/ci/changes.mjs --since-last-green ;;
+            *) node scripts/ci/changes.mjs --all ;;
+          esac
 
   lint-types:
     name: lint-types
@@ -231,8 +239,9 @@ jobs:
           bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/changes.test.mjs
-          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs
+          node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs scripts/ci/run-maestro.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
+          node --test scripts/ci/engines-diagnostics.test.mjs scripts/ci/emulator-cold-boot.test.mjs
           node --test scripts/ci/check-build-values.test.mjs scripts/ci/workflow-checkout-order.test.mjs
           node --test scripts/ci/consent-signoffs.test.mjs
           node scripts/ci/consent-signoffs.mjs check
@@ -612,8 +621,8 @@ jobs:
   web-e2e-shard:
     name: web-e2e (shard ${{ matrix.shard }}/7)
     needs: [changes, supabase-images]
-    # Run even if `changes` failed (its outputs are then empty, which means "run"), and never leave a shard unreported.
-    if: ${{ !cancelled() }}
+    # Run even if `changes` failed (its outputs are then empty, which means "run"). Not affected: skipped, no runner (the required check is `web-e2e` below).
+    if: ${{ !cancelled() && needs.changes.outputs.web_e2e != 'false' }}
     runs-on: ubuntu-latest
     # 25 min: setup about 3 min plus the 16-minute Playwright step below, with room for the logs and the report upload.
     timeout-minutes: 25
@@ -625,47 +634,31 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Not affected by this change
-        if: needs.changes.outputs.web_e2e == 'false'
-        env:
-          REASON: ${{ needs.changes.outputs.reason }}
-        run: |
-          printf '### %s: not affected\n\nNo work done in this job. %s\n' "${GITHUB_JOB}" "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
       - name: Reserve the stack's ports from the ephemeral range
-        if: needs.changes.outputs.web_e2e != 'false'
         run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
-      - if: needs.changes.outputs.web_e2e != 'false'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/timing.sh mark "job start"
-      - if: needs.changes.outputs.web_e2e != 'false'
-        uses: ./.github/actions/setup
-      - if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/timing.sh mark "setup and install"
-      - if: needs.changes.outputs.web_e2e != 'false'
-        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+      - run: bash scripts/ci/timing.sh mark "job start"
+      - uses: ./.github/actions/setup
+      - run: bash scripts/ci/timing.sh mark "setup and install"
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
       # The slice 2 specs sign in for real against the local stack: Supabase Auth, the invite Edge Functions, the database, and
       # the stand-in standing in for Google. Services the specs never touch are excluded to save image pulls.
       # Restores the cached Supabase images so the start below pulls nothing (docs/CI.md, "Supabase image cache"). A miss is fine.
-      - if: needs.changes.outputs.web_e2e != 'false'
-        uses: ./.github/actions/supabase-images
+      - uses: ./.github/actions/supabase-images
       - name: Start local Supabase
         timeout-minutes: 10
-        if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/start-supabase.sh --workdir backend -x studio,mailpit,imgproxy,realtime,postgres-meta
       - name: Export local stack settings
-        if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/export-stack-env.sh
       # CI-only Google stand-in (OD-019, ADR-003 addendum): plays Google in the sign-in tests. It binds 0.0.0.0 because the trust shim's
       # container and (android job) the emulator reach it through the host; the runner is a throwaway VM. No job that runs this has
       # an environment, a secret or more than contents: read (guard test ops/test/STORY-085.standin-not-in-prod.test.ts).
       - name: Start the CI-only stand-in OIDC provider
         timeout-minutes: 2
-        if: needs.changes.outputs.web_e2e != 'false'
         env:
           STANDIN_ISSUER: https://accounts.google.com
           STANDIN_HOST: "0.0.0.0"
@@ -687,7 +680,6 @@ jobs:
       # any other host), so FHR_TEST_OIDC_JWKS_URL points at the Docker network gateway.
       - name: Trust the stand-in in the local Auth container (CI-only shim)
         timeout-minutes: 4
-        if: needs.changes.outputs.web_e2e != 'false'
         run: |
           set -euo pipefail
           bash backend/supabase/scripts/ci-only/trust-standin.sh
@@ -695,16 +687,13 @@ jobs:
           echo "FHR_TEST_OIDC_JWKS_URL=http://${gateway}:54990/jwks.json" >> "${GITHUB_ENV}"
       - name: Wait for Auth to be healthy after its restart
         timeout-minutes: 4
-        if: needs.changes.outputs.web_e2e != 'false'
         run: bash scripts/ci/wait-for-auth.sh
       # S3 stand-in (docs/CI.md, "web-e2e: MinIO and storage origins"): the specs that export or upload (STORY-087) need record_export, sign-export and real
       # object storage. Same action and script as the functions job. It listens on the Supabase network's gateway, so the E2E build's CSP must allow that
       # exact origin: VITE_STORAGE_ORIGINS goes to GITHUB_ENV here and the build step below reads it (do not hard-code it there).
-      - if: needs.changes.outputs.web_e2e != 'false'
-        uses: ./.github/actions/minio-image
+      - uses: ./.github/actions/minio-image
       - name: Start MinIO (S3 stand-in for R2 and B2)
         timeout-minutes: 3
-        if: needs.changes.outputs.web_e2e != 'false'
         run: |
           set -euo pipefail
           bash scripts/ci/minio.sh start --functions-env "${RUNNER_TEMP}/minio-functions.env" --test-env "${RUNNER_TEMP}/minio-test.env"
@@ -717,7 +706,6 @@ jobs:
           echo 'VITE_E2E_REMOVAL_THRESHOLDS={"blankInkMax":0.2,"blankTextItemsMax":20,"graphAreaMin":0.01,"graphTextItemsMax":100,"minSignals":2,"maxRemovedFraction":0.75,"removalRateTarget":0}' >> "${GITHUB_ENV}"
       - name: Serve Edge Functions in the background
         timeout-minutes: 4
-        if: needs.changes.outputs.web_e2e != 'false'
         env:
           FUNCTIONS_ENV_FILE: ${{ runner.temp }}/functions.env
           MINIO_ENV_FILE: ${{ runner.temp }}/minio-functions.env
@@ -725,30 +713,25 @@ jobs:
           set -euo pipefail
           echo "FUNCTIONS_LOG_FILE=${RUNNER_TEMP}/functions-serve.log" >> "${GITHUB_ENV}"
           FUNCTIONS_LOG_FILE="${RUNNER_TEMP}/functions-serve.log" bash scripts/ci/serve-functions.sh
-      - if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, minio, functions"
+      - run: bash scripts/ci/timing.sh mark "local backend, stand-in, shim, minio, functions"
       # The E2E build flag (VITE_E2E_STANDIN) makes the Google step call window.__FHR_E2E_GOOGLE__, which the specs define.
       # This build is for the specs only and is never deployed; the production build is checked in the security job.
       - name: Build the web app (E2E build)
         timeout-minutes: 5
-        if: needs.changes.outputs.web_e2e != 'false'
         env:
           VITE_E2E_STANDIN: "1"
           VITE_SUPABASE_URL: ${{ env.SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
         run: pnpm --filter @fhr/web build
       - name: Positive control, the E2E web build holds the test switch the release check looks for
-        if: needs.changes.outputs.web_e2e != 'false'
         run: node scripts/ci/check-release-artefacts.mjs --expect-found --web apps/web/dist
-      - if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/timing.sh mark "web build"
+      - run: bash scripts/ci/timing.sh mark "web build"
       # Browser binaries are cached against the Playwright version (the one @playwright/test resolves to in pnpm-lock.yaml) and the browser list, as the
       # Playwright CI docs describe (https://playwright.dev/docs/ci#caching-browsers, read 21 Dec 2026). The old key hashed the whole lockfile, so almost every
       # PR missed, and the install step then timed out at 8 min three times on 21 Dec 2026 waiting on the browser CDN. The system libraries are not part of
       # the cache: `playwright install-deps` runs on every run (apt; the Microsoft source is already disabled by the setup action).
       - name: Playwright version from the lockfile
         id: pwver
-        if: needs.changes.outputs.web_e2e != 'false'
         run: |
           set -euo pipefail
           v="$(grep -m1 -oE "^  '@playwright/test@[0-9][^']*'" pnpm-lock.yaml | sed -E "s/.*@([0-9][^']*)'/\1/")"
@@ -756,7 +739,6 @@ jobs:
           echo "version=${v}" >> "${GITHUB_OUTPUT}"
       - name: Cache Playwright browsers
         id: pwcache
-        if: needs.changes.outputs.web_e2e != 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -769,13 +751,11 @@ jobs:
       # counted retry) and then saves the files. PRs read the cache that main saved, like the browser cache. docs/CI.md, "Playwright system libraries from a .deb cache".
       - name: Cache key of the system libraries
         id: debkey
-        if: needs.changes.outputs.web_e2e != 'false'
         env:
           PWVER: ${{ steps.pwver.outputs.version }}
         run: echo "key=apt-debs-v1-${ImageVersion:-unknown}-playwright-${PWVER}" >> "${GITHUB_OUTPUT}"
       - name: Restore the system libraries (.deb files)
         id: debs
-        if: needs.changes.outputs.web_e2e != 'false'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/fhr-apt-debs
@@ -783,7 +763,6 @@ jobs:
       - name: Install Playwright browsers (miss) and system libraries (cached .deb files, else apt)
         id: pwinstall
         timeout-minutes: 12
-        if: needs.changes.outputs.web_e2e != 'false'
         env:
           CACHE_HIT: ${{ steps.pwcache.outputs.cache-hit }}
           DEBS_HIT: ${{ steps.debs.outputs.cache-hit }}
@@ -803,32 +782,29 @@ jobs:
             if bash scripts/ci/apt-deb-cache.sh finalize; then echo "debs_ready=true" >> "${GITHUB_OUTPUT}"; fi
           fi
       - name: Save the system libraries (.deb files)
-        if: needs.changes.outputs.web_e2e != 'false' && steps.debs.outputs.cache-hit != 'true' && steps.pwinstall.outputs.debs_ready == 'true'
+        if: steps.debs.outputs.cache-hit != 'true' && steps.pwinstall.outputs.debs_ready == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/fhr-apt-debs
           key: ${{ steps.debkey.outputs.key }}
-      - if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/timing.sh mark "playwright install"
+      - run: bash scripts/ci/timing.sh mark "playwright install"
       # workers: 1 in the config: every spec shares the one local database and resets it.
       # 16 min (was 12, 22 Dec 2026): 25 green shards of five recent main runs took 5.4 to 10.0 min (docs/CI.md, "web-e2e shards"), but two shards
       # (PR #113 job 157692087311, PR #121 job 157716680617) ran 733 and 732 s and were cut off with 378 of 380 passed and no failing test.
       # Seven shards since 23 Dec 2026: with five, #149 (job 158442742266) was cut off at 16 min with no failing test, and green shards came close to the limit.
       - name: Playwright (Chromium, Firefox, WebKit) and axe, this shard
         timeout-minutes: 16
-        if: needs.changes.outputs.web_e2e != 'false'
         run: pnpm --filter @fhr/web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-      - if: needs.changes.outputs.web_e2e != 'false'
-        run: bash scripts/ci/timing.sh mark "playwright tests"
+      - run: bash scripts/ci/timing.sh mark "playwright tests"
       - name: Serve log on failure (counts, first terminations, last 80 lines)
-        if: failure() && needs.changes.outputs.web_e2e != 'false'
+        if: failure()
         run: bash scripts/ci/functions-log-report.sh
       - name: MinIO log on failure
-        if: failure() && needs.changes.outputs.web_e2e != 'false'
+        if: failure()
         run: docker logs --tail 40 fhr-minio-s3 2>&1 | sed 's/\x1b\[[0-9;]*m//g' || true
       # Reports hold screenshots and traces of the synthetic home screen only.
       - name: Upload Playwright report on failure
-        if: failure() && needs.changes.outputs.web_e2e != 'false'
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-shard-${{ matrix.shard }}
@@ -837,24 +813,32 @@ jobs:
             apps/web/test-results
           if-no-files-found: ignore
           retention-days: 7
-      - if: always() && needs.changes.outputs.web_e2e != 'false'
+      - if: always()
         run: bash scripts/ci/timing.sh summary
 
-  # The required check. It passes only if every shard passed (a shard that was not affected passes by itself). Its name must stay `web-e2e`:
+  # The required check. It passes only if every shard passed, or `changes` says the web app is not affected (the shards are then skipped). It runs even
+  # when the run is cancelled (`always()`): a skipped required check would count as passed. Its name must stay `web-e2e`:
   # the ruleset requires that exact context, and only the owner may change the ruleset.
   web-e2e:
     name: web-e2e
     needs: [changes, web-e2e-shard]
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Every shard passed
+      - name: Every shard passed, or the web app is not affected
         env:
+          AFFECTED: ${{ needs.changes.outputs.web_e2e }}
+          CHANGES: ${{ needs.changes.result }}
           SHARDS: ${{ needs.web-e2e-shard.result }}
+          REASON: ${{ needs.changes.outputs.reason }}
         run: |
-          echo "web-e2e shards: ${SHARDS}"
+          echo "changes: ${CHANGES} (web-e2e affected: ${AFFECTED:-unknown}); shards: ${SHARDS}"
+          if [ "${CHANGES}" = "success" ] && [ "${AFFECTED}" = "false" ]; then
+            printf '### web-e2e: not affected\n\nNo work done. %s\n' "${REASON}" >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
           [ "${SHARDS}" = "success" ]
 
   # ---- Android (docs/CI.md, "Android in parallel parts"): android-build makes the one E2E APK and runs its gates, the android-part jobs run the flows on an emulator each, and `android`
@@ -1040,10 +1024,10 @@ jobs:
       MAESTRO_OUT: ${{ github.workspace }}/maestro-out
       # Design screenshots only on request (owner decision 20 Dec 2026): the PR label design-screenshots, or a manual run with the box
       # ticked, and the nightly run (OD-024).
-      DESIGN_SCREENS: ${{ ((github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-screenshots')) || (github.event_name == 'workflow_dispatch' && inputs.design_screens) || github.event_name == 'schedule') && '1' || '0' }}
+      DESIGN_SCREENS: ${{ ((github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'design-screenshots')) || (github.event_name == 'workflow_dispatch' && (inputs.design_screens || github.ref == 'refs/heads/main')) || github.event_name == 'schedule') && '1' || '0' }}
       # The nightly tier: the 5-minute lock flow (STORY-078 AC re-lock) and the six slice 3 family-setup flows. Runs in the nightly run, on a PR
-      # with the label full-android, and in a manual run with the box nightly_flows ticked.
-      RUN_NIGHTLY: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && '1' || '0' }}
+      # with the label full-android, in a manual run on main (a release accepts it), and in one with the box nightly_flows ticked.
+      RUN_NIGHTLY: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && (inputs.nightly_flows || github.ref == 'refs/heads/main'))) && '1' || '0' }}
       ANDROID_PART: ${{ matrix.part }}
     steps:
       - name: Reserve the stack's ports from the ephemeral range
@@ -1242,7 +1226,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh english
       - run: bash scripts/ci/timing.sh mark "emulator shutdown (english boot)"
@@ -1263,7 +1247,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh pseudo
       - name: Report a quarantined step that did not run to completion
@@ -1286,7 +1270,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-engines-selftest.sh
       - name: Upload engines-report

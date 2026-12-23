@@ -51,6 +51,10 @@ env:
   ANDROID_COMPILE_SDK: "37"
   ANDROID_BUILD_TOOLS: "36.0.0"
   JAVA_VERSION: "17"
+  # Every boot that runs tests starts cold (-no-snapshot-load): after a snapshot load the adb link died in 22 of 55 boots, after a cold boot in 0 of 53
+  # (docs/CI.md, "Why the emulator boots cold"). -read-only: without a snapshot load the disk keeps what the last boot wrote (the en-XA locale too).
+  # scripts/ci/emulator-cold-boot.test.mjs holds every such boot to this value.
+  EMULATOR_BOOT_OPTIONS: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save -no-snapshot-load -read-only"
   MAESTRO_VERSION: "2.14.0"
   # sha256 of maestro.zip for cli-2.14.0, from the GitHub release asset digest (checked 19 Dec 2026).
   MAESTRO_ZIP_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
@@ -242,7 +246,7 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          emulator-options: ${{ env.EMULATOR_BOOT_OPTIONS }}
           disable-animations: true
           script: bash scripts/ci/run-maestro.sh english
       - name: Serve log on failure (counts, first terminations, last 80 lines)
