@@ -14,6 +14,7 @@ test.beforeEach(async () => {
   await db().exec([
     reportSql({ key: 'large-rx', profile, uploader, type: 'prescription', date: '2026-01-05', addedAt: '2026-01-06T10:00:00Z' }),
     reportSql({ key: 'large-bill', profile, uploader, type: 'bill', date: '2025-03-02', addedAt: '2026-01-06T10:00:00Z', handwritten: true }),
+    reportSql({ key: 'large-visit', profile, uploader, type: 'consultation_note', date: '2026-01-04', addedAt: '2026-01-06T10:00:00Z' }),
     reportSql({ key: 'large-undated', profile, uploader, date: null, addedAt: '2026-01-06T10:00:00Z' }),
   ].join('\n'));
   await db().exec(`delete from public.activity_log; ${chooseLookSql(fam.owner.userId, 'calm')}`);
@@ -41,7 +42,9 @@ for (const width of [320, 360]) {
     expect(out).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     expect(await lines(page, 'reports-year-undated'), '"Undated"').toBe(1);
-    if (width === 360) expect(await lines(page, `reports-row-type-${reportId('large-rx')}`), '"Prescription"').toBe(1);
+    expect(await lines(page, `reports-row-type-${reportId('large-rx')}`), '"Prescription"').toBe(1);
+    // two words: two lines at most, so "Consultation" is not split
+    expect(await lines(page, `reports-row-type-${reportId('large-visit')}`), '"Consultation note"').toBeLessThanOrEqual(2);
     if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/reports-calm-${width}-200.png`, fullPage: true });
   });
 }
