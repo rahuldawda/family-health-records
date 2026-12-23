@@ -97,6 +97,9 @@ body {
   border-radius: var(--radius-md); background: var(--color-surface-container); cursor: pointer;
 }
 .check-row input { font-size: inherit; width: 1.5em; height: 1.5em; flex: none; accent-color: var(--color-primary); }
+/* Narrow or with large text the words go under the box and get the full width, so that no word is split. */
+.check-row { flex-wrap: wrap; }
+.check-row span { flex: 1 1 9em; min-width: 0; }
 .rows { list-style: none; padding: 0; margin: var(--space-4) 0; }
 .row { display: flex; align-items: center; min-height: 72px; padding: 0 var(--space-4); border-bottom: 1px solid var(--color-outline-variant); color: var(--color-primary); text-decoration: underline; }
 
@@ -458,6 +461,15 @@ html[data-ui-mode='calm'] .consent-data .row { min-height: 80px; }
 .held-gone .btn { width: 100%; margin-top: var(--space-4); }
 .held-name { font-size: var(--type-title-size); line-height: var(--type-title-line); }
 .held-gap { margin-top: var(--space-6); }
+/* A person's row of that list: the words, then the arrow at the right end (`.person-row` alone is a block). */
+.row.person-row { display: flex; align-items: center; gap: var(--space-3); color: inherit; text-decoration: none; }
+/* Offline the rows do nothing, and look it: the disabled colours, no underline. */
+.consent-data .row[aria-disabled='true'], .row.person-row[aria-disabled='true'] { color: var(--color-on-surface-variant); text-decoration: none; opacity: 1; cursor: default; }
+/* Calm sizes of these screens (design contract STORY-110, 3c). */
+html[data-ui-mode='calm'] .block-title, html[data-ui-mode='calm'] #withdraw-title { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+html[data-ui-mode='calm'] .chip { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
+html[data-ui-mode='calm'] [data-ui-scale='standard'] .block-title { font-size: var(--type-title-size); line-height: var(--type-title-line); }
+html[data-ui-mode='calm'] [data-ui-scale='standard'] .chip { font-size: var(--type-body-small-size); line-height: inherit; }
 html[data-ui-mode='calm'] .row.person-row { min-height: 80px; }
 html[data-ui-mode='calm'] .person-row strong, html[data-ui-mode='calm'] .held-name { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
 .held-chevron::after { content: '\203A'; content: '\203A' / ''; }

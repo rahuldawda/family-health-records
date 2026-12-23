@@ -145,7 +145,7 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName?: string
     <main className="page">
       <button type="button" className="btn btn-text btn-back" data-testid="held-back" onClick={p.onBack}>{t('common.back')}</button>
       <PageTitle testId="held-title">{t('family.list.title')}</PageTitle>
-      {p.people.length > 0 ? <p data-testid="held-body">{t('consent.held.body')}</p> : null}
+      {holding.length > 0 ? <p data-testid="held-body">{t('consent.held.body')}</p> : null}
       {p.online ? null : <p id="held-offline" className="note">{t('family.needsConnection')}</p>}
       <ul className="rows">
         {p.people.map((x) => (

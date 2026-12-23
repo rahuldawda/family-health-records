@@ -456,7 +456,7 @@ export function App({ s }: { s: Services }) {
       : aside === 'transfer' || aside === 'people' ? exit(aside)
       : null;
     if (gate.k === 'update') return screen ?? <UpdateNeededScreen {...data} familyCanSee={gate.familyCanSee} onReload={() => location.reload()} onSignOut={() => void signOut()} />;
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ ...data, aside: screen, familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, onAgree: () => void reconsent() }} />;
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept || gate.withdrewBefore ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ ...data, aside: screen, familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, onAgree: () => void reconsent() }} />;
   }
   if (gate.k === 'deletion') {
     return (

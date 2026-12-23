@@ -2,9 +2,9 @@ import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
-import { roleKeys, space, radius, type } from '@fhr/ui';
+import { roleKeys, space, radius } from '@fhr/ui';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
-import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors } from './kit.tsx';
+import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors, useScale } from './kit.tsx';
 import { YourData, type YourDataProps } from './YourData.tsx';
 
 export interface ConsentFlowScreenProps {
@@ -21,6 +21,13 @@ export interface ConsentFlowScreenProps {
   backRef?: { current: (() => void) | null };
   /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. The title says "We changed" unless the person withdrew before; the family sentence shows only while the family can see (AC17). */
   again?: { familyCanSee: boolean; withdrewBefore: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; onEmergency: () => void; /** Shown in place of the screens (download or delete, AC12); the step is kept. */ aside?: ReactNode } & Omit<YourDataProps, 'online' | 'busy'>;
+}
+
+/** The words beside the tick of CN-2, in the text size of the look. */
+function TickText({ children }: { children: ReactNode }) {
+  const c = useColors();
+  const sc = useScale();
+  return <Text style={{ flex: 1, ...sc.body, color: c.onSurface }}>{children}</Text>;
 }
 
 /** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
@@ -61,9 +68,10 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
     <>
       {step === 'what_we_keep' ? (
         <>
+          {again ? <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} /> : null}
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
           {again ? null : <Button kind="text" testID="consent-not-now" onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />}
-          <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />
+          {again ? null : <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />}
           {notNow('text')}
         </>
       ) : null}
@@ -75,7 +83,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, padding: space[3], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}
           >
             <View style={{ width: 32, height: 32, marginRight: space[3], borderWidth: 3, borderRadius: radius.xs, borderColor: c.primary, backgroundColor: ticked ? c.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ticked ? <Text importantForAccessibility="no" style={{ color: c.onPrimary, fontSize: 22, fontWeight: '700' }}>{t('common.iconTick')}</Text> : null}</View>
-            <Text style={{ flex: 1, fontSize: type.body.size, lineHeight: type.body.lineHeight, color: c.onSurface }}>{t('consent.family.understood')}</Text>
+            <TickText>{t('consent.family.understood')}</TickText>
           </Pressable>
           <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
           {ticked ? null : <Body testID="consent-reason" muted live>{t('consent.family.reason')}</Body>}
