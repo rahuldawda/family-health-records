@@ -70,11 +70,12 @@ A `rejected` value can become `pending` only through `restore_reading`, and only
 PATCH stays refused. A `pending` value is still tied to its report and goes with it at the purge, as today.
 
 **The printed flag** (clinical ruling, 23 Dec 2026). When a person changes the number, `flag` is cleared; unit only, test only and a confirmation keep it; ranges are never touched. Built for today's PATCH in
-`20261223097000` (branch `fix/flag-cleared-on-correction`); `correct_reading` goes through the same trigger. `before` keeps the old flag.
+`20261222097000` (branch `fix/flag-cleared-on-correction`); `correct_reading` goes through the same trigger. `before` keeps the old flag.
 
 **Binding the reason to one change (security H1).** A plain setting lasts for the whole transaction, so one request could reuse it for a second row. So the setting holds table, row id and action together with the
 reason; the guard compares all three with the row it is changing; the function clears it right after its UPDATE; an empty string counts as no reason. `graphql_public` leaves `config.toml`, and pg_graphql is checked
-off on the hosted project (ops step). In the same release, once both apps use the functions, signed-in users lose their UPDATE grant on the reason-protected columns, so the rule rests on grants as well.
+off on the hosted project (ops step). The rule rests on the guard, not on grants: in v1 signed-in users keep their UPDATE grant (team lead, 23 Dec 2026). Taking it away moves every write of both apps to functions
+and breaks 470 existing assertions in 17 test files (qa-lead, measured); it stays a later hardening. The tests prove that a reason given for one row is refused for a second row in the same transaction.
 
 **Reports too.** The reason rule covers `documents` (type, date, lab, doctor, Trash): a changed date moves the report's points. The first check of a new report's details needs none: proposed
 `documents.details_checked_at`, set by that first check, after which a change needs a reason.
@@ -132,7 +133,7 @@ marker string after each refusal. A slow or logged statement would still record 
 ### 7. Old apps and order
 - No released app corrects values (S5-A12 is not merged). UNVERIFIED: whether any family test build is installed; it could delete a report by PATCH and would be refused with a generic error.
   Recommended: require the reason from the first migration, no grace period, and release the apps with the reason screens together with it.
-- Order: after S5-A12 (`098000`) and STORY-110 (`100100` to `100300`); the migration gets the next free number above main at build time. S5-A12's PATCH for a value change moves to `correct_reading` in the same release.
+- Order: after S5-A12 (`098000`) and STORY-110 (`100100` to `100300`); the migration gets the next free number above main at build time. S5-A12's PATCH for a changed value that was already in a chart moves to `correct_reading` in the same release; the PATCH of a `pending` value ("Values to check") stays, and the trigger still writes its history.
 - OD-036: auto-accept is switched on only after this works on web and Android.
 - Protected tests that correct or trash by PATCH will need amendment scripts (not counted yet).
 
