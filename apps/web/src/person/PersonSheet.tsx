@@ -71,13 +71,15 @@ export function PersonSheet(p: PersonSheetProps) {
   };
   const disabledOffline = (selected: boolean) => !online && !selected;
   // STORY-058: the head stays in view, so a row reached by keyboard is moved out from under it. Next frame: the browser scrolls after the focus event.
+  // Several keys can arrive before that frame: only the row that has the focus by then may scroll the list, or an earlier row would pull it back up.
   const onFocus = (e: FocusEvent<HTMLDialogElement>) => {
     const d = e.currentTarget;
     const row = e.target as Element;
     if (!row.matches('[data-whose-row]:focus-visible')) return;
     requestAnimationFrame(() => {
       const head = d.querySelector('.whose-head');
-      if (!head) return;
+      if (!head || document.activeElement !== row) return;
+      row.scrollIntoView({ block: 'nearest' }); // Firefox does not scroll to a focused row that is already partly visible
       const under = head.getBoundingClientRect().bottom + 8 - row.getBoundingClientRect().top; // 8: room for the focus ring
       if (under > 0) d.scrollTop -= Math.ceil(under);
     });
