@@ -850,14 +850,14 @@ Not affected: the build and the parts are skipped (no runner is taken) and `andr
 
 | Part | Groups | Job, minutes (PR), estimated |
 |---|---|---|
-| `core` | sign_in, about_you, error_boundary, whose_reports, (nightly_lock5), (design) | 17 |
+| `core` | sign_in, about_you, error_boundary, whose_reports, values_to_check, (nightly_lock5), (design) | under 26, not measured |
 | `records` | emergency (cards, sign-out wipe, locked link), trends, reports (timeline, report screen, Activity rows) | about 22, not measured |
 | `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 25 |
 | `suggestions` | a8_suggestions | 29 |
 | `duplicates` | a9_duplicates, (nightly_slice3) | 22 |
 | `device` | a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 25, the least certain: the instrumented build ran after the release build until now |
 
-A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 and the values-to-check flows in `core` (about 26 min then), the health summary and the reports flows in `records` (about 28 min then).
+A part's job is about 6.5 min of setup, 2 min of emulator boot and its flows. The estimates come from the flow timestamps of jobs 158379287114, 158314513194, 158349382406 and 158307968336 (23 Dec 2026); no run of the parts has been measured yet. The aim is 30 min or less per part. Planned for the two parts with room: STORY-087/088 in `core`, the health summary and the reports flows in `records` (about 28 min then).
 
 Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
 
