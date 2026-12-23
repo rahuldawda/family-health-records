@@ -18,14 +18,23 @@ create function pg_temp.docrow(p_doc text) returns jsonb language sql as $f$ sel
 create function pg_temp.valrow(p_doc text) returns jsonb language sql as $f$ select pg_temp.snap('lab_values', pg_temp.vid(p_doc)) $f$;
 
 -- owner SQL: the metadata of a document and the state of its value
-create function pg_temp.seed_doc(p_doc text) returns void language plpgsql as $f$
+-- ADR-012: the edit guard keeps details_checked_at as stored, also for the table owner; the mark is taken away with the guard off for this one statement (rolled back with the test)
+create function pg_temp.unmark(p_doc text) returns void language plpgsql as $f$
 begin
   perform pg_temp.own();
+  alter table public.documents disable trigger documents_a_edit_guard;
+  update public.documents set details_checked_at = null where id = pg_temp.id(p_doc);
+  alter table public.documents enable trigger documents_a_edit_guard;
+end $f$;
+create function pg_temp.seed_doc(p_doc text) returns void language plpgsql as $f$
+begin
+  perform pg_temp.unmark(p_doc);
   update public.documents set doc_type = 'other', doc_date = null, lab_or_hospital = null, doctor = null where id = pg_temp.id(p_doc);
 end $f$;
 create function pg_temp.seed_val(p_doc text, p_status text default 'pending') returns void language plpgsql as $f$
 begin
   perform pg_temp.own();
+  alter table public.lab_values disable trigger lab_values_never_back_to_pending; -- STORY-113 AC3: a test reset, not a rule under test
   update public.lab_values set
     verification_status = p_status, document_id = coalesce(document_id, pg_temp.id(p_doc)), page_no = coalesce(page_no, 1), source_deleted = false, taken_on = null,
     marker_code      = case when p_status = 'pending' then null else 'CHOL' end,
@@ -36,6 +45,7 @@ begin
     verified_by      = case when p_status = 'pending' then null else pg_temp.id('a1') end,
     verified_at      = case when p_status = 'pending' then null else now() - interval '1 day' end
    where id = pg_temp.vid(p_doc);
+  alter table public.lab_values enable trigger lab_values_never_back_to_pending;
 end $f$;
 
 -- one signed-in UPDATE as the account: 'rows:N', or 'SQLSTATE|message' of the refusal. The message is kept so a cell can tell a refusal by a row rule or a guard from the blanket
@@ -58,42 +68,54 @@ end $f$;
 
 -- STORY-059: the actor edits the four metadata fields of the document in one statement
 create function pg_temp.edit_doc_cell(p_actor text, p_doc text) returns text language plpgsql as $f$
-declare r text; b jsonb; a jsonb; k text[] := array['doc_type', 'doc_date', 'lab_or_hospital', 'doctor'];
+declare r text; b jsonb; a jsonb; k text[] := array['doc_type', 'doc_date', 'lab_or_hospital', 'doctor', 'details_checked_at'];
 begin
   perform pg_temp.reset_rl(); perform pg_temp.seed_doc(p_doc);
   b := pg_temp.docrow(p_doc);
   r := pg_temp.try_upd(p_actor, 'documents', pg_temp.id(p_doc), $$doc_type = 'prescription', doc_date = '2026-01-15', lab_or_hospital = 'Canary Lab Name', doctor = 'Dr Canary Edit'$$);
   a := pg_temp.docrow(p_doc);
-  if r = 'allowed' and not (a->>'doc_type' = 'prescription' and a->>'doc_date' = '2026-01-15' and a->>'lab_or_hospital' = 'Canary Lab Name' and a->>'doctor' = 'Dr Canary Edit' and (a - k) = (b - k)) then
+  if r = 'allowed' and not (a->>'doc_type' = 'prescription' and a->>'doc_date' = '2026-01-15' and a->>'lab_or_hospital' = 'Canary Lab Name' and a->>'doctor' = 'Dr Canary Edit' and (a->>'details_checked_at')::timestamptz = now() and (a - k) = (b - k)) then
     r := 'odd:stored result differs from the edit, or another column changed';
   end if;
   perform pg_temp.seed_doc(p_doc);
   return r;
 end $f$;
--- STORY-059: the actor edits the value fields of a confirmed value (status stays confirmed); the audit columns follow the actor
+-- STORY-059: the actor edits the value fields of a confirmed value (status stays confirmed); the audit columns follow the actor.
+-- ADR-012: the edit goes through correct_reading with a reason. The same actor's direct PATCH is tried first: it changes nothing for anyone, and where the actor may edit it says why.
 create function pg_temp.edit_val_cell(p_actor text, p_doc text) returns text language plpgsql as $f$
-declare r text; b jsonb; a jsonb; k text[] := array['value_original', 'unit_original', 'value_normalised', 'unit_normalised', 'marker_code', 'verified_by', 'verified_at'];
+declare r text; p text; n bigint; b jsonb; a jsonb; k text[] := array['value_original', 'unit_original', 'value_normalised', 'unit_normalised', 'marker_code', 'verified_by', 'verified_at', 'version'];
 begin
   perform pg_temp.reset_rl(); perform pg_temp.seed_val(p_doc, 'confirmed');
   b := pg_temp.valrow(p_doc);
-  r := pg_temp.try_upd(p_actor, 'lab_values', pg_temp.vid(p_doc), $$value_original = '190', unit_original = 'mg/dL', value_normalised = 190, unit_normalised = 'mg/dL', marker_code = 'LDL'$$);
+  n := (select count(*) from public.change_history);
+  p := pg_temp.upd_msg(p_actor, format('update public.lab_values set value_original = %L, value_normalised = 190, marker_code = %L where id = %L', '190', 'LDL', pg_temp.vid(p_doc)));
+  if pg_temp.valrow(p_doc) is distinct from b then return 'odd:a direct PATCH changed a charted value'; end if;
+  r := pg_temp.upd_msg(p_actor, format('select public.correct_reading(%L::uuid, %s, %L, %L, 190, %L, %L, %L, null)', pg_temp.vid(p_doc), b->>'version', '190', 'mg/dL', 'mg/dL', 'LDL', 'read_wrong'));
   a := pg_temp.valrow(p_doc);
-  if r = 'allowed' and not (a->>'value_original' = '190' and a->>'marker_code' = 'LDL' and a->>'verification_status' = 'confirmed' and (a->>'value_normalised')::numeric = 190
-                            and a->>'verified_by' = pg_temp.id(p_actor)::text and (a - k) = (b - k)) then
-    r := 'odd:stored result differs from the edit, or another column changed';
+  if r = 'rows:1' and a is distinct from b and p = 'P0001|reason_required' then r := 'allowed';
+  elsif r like '42501|%' and r not like '42501|permission denied%' and a is not distinct from b
+        and (p = 'rows:0' or (p like '42501|%' and p not like '42501|permission denied%')) then r := 'denied';
+  else r := 'odd:patch ' || p || ', correct ' || r || ':unchanged=' || (a is not distinct from b)::text;
   end if;
+  if r = 'allowed' and not (a->>'value_original' = '190' and a->>'marker_code' = 'LDL' and a->>'verification_status' = 'confirmed' and (a->>'value_normalised')::numeric = 190
+                            and a->>'verified_by' = pg_temp.id(p_actor)::text and (a->>'version')::int = (b->>'version')::int + 1 and (a - k) = (b - k)
+                            and (select count(*) from public.change_history) = n + 1
+                            and exists (select 1 from public.change_history h where h.lab_value_id = pg_temp.vid(p_doc) and h.actor_account_id = pg_temp.id(p_actor) and h.reason_code = 'read_wrong')) then
+    r := 'odd:stored result differs from the edit, another column changed, or no history entry';
+  end if;
+  if r = 'denied' and (select count(*) from public.change_history) <> n then r := 'odd:a refused edit wrote a history entry'; end if;
   perform pg_temp.seed_val(p_doc, 'pending');
   return r;
 end $f$;
 -- STORY-060: the actor moves the value of the document from p_from to p_to with a status-only UPDATE
 create function pg_temp.confirm_cell(p_actor text, p_doc text, p_to text default 'confirmed', p_from text default 'pending') returns text language plpgsql as $f$
-declare r text; b jsonb; a jsonb; k text[] := array['verification_status', 'verified_by', 'verified_at'];
+declare r text; b jsonb; a jsonb; k text[] := array['verification_status', 'verified_by', 'verified_at', 'version'];
 begin
   perform pg_temp.reset_rl(); perform pg_temp.seed_val(p_doc, p_from);
   b := pg_temp.valrow(p_doc);
   r := pg_temp.try_upd(p_actor, 'lab_values', pg_temp.vid(p_doc), format('verification_status = %L', p_to));
   a := pg_temp.valrow(p_doc);
-  if r = 'allowed' and not (a->>'verification_status' = p_to and a->>'verified_by' = pg_temp.id(p_actor)::text and (a->>'verified_at')::timestamptz = now() and (a - k) = (b - k)) then
+  if r = 'allowed' and not (a->>'verification_status' = p_to and a->>'verified_by' = pg_temp.id(p_actor)::text and (a->>'verified_at')::timestamptz = now() and (a->>'version')::int = (b->>'version')::int + 1 and (a - k) = (b - k)) then
     r := 'odd:stored result differs from the confirm, or another column changed';
   end if;
   perform pg_temp.seed_val(p_doc, 'pending');
@@ -113,13 +135,13 @@ begin set local role anon; execute q; reset role; return 'ok';
 exception when others then get stacked diagnostics s = returned_sqlstate; reset role; return s; end $f$;
 -- STORY-008 AC5: the actor changes only the type of the document to 'bill' (the document starts as 'other')
 create function pg_temp.type_cell(p_actor text, p_doc text) returns text language plpgsql as $f$
-declare r text; b jsonb; a jsonb; k text[] := array['doc_type'];
+declare r text; b jsonb; a jsonb; k text[] := array['doc_type', 'details_checked_at'];
 begin
   perform pg_temp.reset_rl(); perform pg_temp.seed_doc(p_doc);
   b := pg_temp.docrow(p_doc);
   r := pg_temp.try_upd(p_actor, 'documents', pg_temp.id(p_doc), $$doc_type = 'bill'$$);
   a := pg_temp.docrow(p_doc);
-  if r = 'allowed' and not (a->>'doc_type' = 'bill' and (a - k) = (b - k)) then r := 'odd:stored result differs from the edit, or another column changed'; end if;
+  if r = 'allowed' and not (a->>'doc_type' = 'bill' and (a->>'details_checked_at')::timestamptz = now() and (a - k) = (b - k)) then r := 'odd:stored result differs from the edit, or another column changed'; end if;
   perform pg_temp.seed_doc(p_doc);
   return r;
 end $f$;

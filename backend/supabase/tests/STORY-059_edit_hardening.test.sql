@@ -62,7 +62,7 @@ select is(pg_temp.try_upd_msg('a1', 'lab_values', pg_temp.vid('d3'), 'verified_a
 select is(pg_temp.try_upd_msg('a1', 'lab_values', pg_temp.vid('d3'), 'taken_on = taken_on'), '42501|permission denied for table lab_values|unchanged=true', 'STORY-059 hardening: lab_values.taken_on is not writable by a client (even by an owner, even set to its own value): 42501, row unchanged');
 select is(pg_temp.try_upd_msg('a1', 'lab_values', pg_temp.vid('d3'), 'source_deleted = source_deleted'), '42501|permission denied for table lab_values|unchanged=true', 'STORY-059 hardening: lab_values.source_deleted is not writable by a client (even by an owner, even set to its own value): 42501, row unchanged');
 select is(pg_temp.try_upd_msg('a1', 'lab_values', pg_temp.vid('d3'), 'source_summary = source_summary'), '42501|permission denied for table lab_values|unchanged=true', 'STORY-059 hardening: lab_values.source_summary is not writable by a client (even by an owner, even set to its own value): 42501, row unchanged');
-select is((select string_agg(column_name, ',' order by column_name) from information_schema.column_privileges where grantee = 'authenticated' and table_schema = 'public' and table_name = 'documents' and privilege_type = 'UPDATE' and column_name <> 'deleted_at'), 'doc_date,doc_type,doctor,lab_or_hospital', 'STORY-059 hardening: the only documents columns a client may update, besides deleted_at, are the four metadata fields');
+select is((select string_agg(column_name, ',' order by column_name) from information_schema.column_privileges where grantee = 'authenticated' and table_schema = 'public' and table_name = 'documents' and privilege_type = 'UPDATE' and column_name <> 'deleted_at') || ' ' || pg_temp.try_upd_msg('a1', 'documents', pg_temp.id('d3'), 'details_checked_at = now()'), 'details_checked_at,doc_date,doc_type,doctor,lab_or_hospital 42501|not_allowed|unchanged=true', 'STORY-059 hardening: the only documents columns a client may update, besides deleted_at, are the four metadata fields; details_checked_at is the server''s (a write of it alone is refused)');
 select is((select string_agg(column_name, ',' order by column_name) from information_schema.column_privileges where grantee = 'authenticated' and table_schema = 'public' and table_name = 'lab_values' and privilege_type = 'UPDATE'), 'marker_code,unit_normalised,unit_original,value_normalised,value_original,verification_status', 'STORY-059 hardening: the only lab_values columns a client may update are the five value fields and verification_status');
 select is((select count(*)::int from information_schema.column_privileges where grantee in ('anon', 'public') and table_schema = 'public' and table_name in ('documents', 'lab_values') and privilege_type = 'UPDATE'), 0, 'STORY-059 hardening: the anonymous role holds no UPDATE privilege on either table');
 -- ---------- STORY-059 cell 20 regression: moving a document or a value to another profile is still denied
@@ -95,7 +95,7 @@ select is(pg_temp.trans('pending', 'verification_status = ''rejected'''), 'rows:
 select is(pg_temp.trans('auto_accepted', 'verification_status = ''pending'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: auto_accepted to pending (status only) is refused: 42501 invalid_transition, row unchanged');
 select is(pg_temp.trans('auto_accepted', 'verification_status = ''auto_accepted'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: auto_accepted to auto_accepted (status only) is refused: 42501 invalid_transition, row unchanged');
 select is(pg_temp.trans('auto_accepted', 'verification_status = ''confirmed'''), 'rows:1|changed=true', 'STORY-060 transitions: auto_accepted to confirmed (status only) is allowed');
-select is(pg_temp.trans('auto_accepted', 'verification_status = ''rejected'''), 'rows:1|changed=true', 'STORY-060 transitions: auto_accepted to rejected (status only) is allowed');
+select ok(pg_temp.trans('auto_accepted', 'verification_status = ''rejected''') in ('42501|invalid_transition|unchanged=true', 'P0001|reason_required|unchanged=true'), 'STORY-113 v1 transitions: auto_accepted to rejected (status only) is refused, row unchanged');
 select is(pg_temp.trans('confirmed', 'verification_status = ''pending'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: confirmed to pending (status only) is refused: 42501 invalid_transition, row unchanged');
 select is(pg_temp.trans('confirmed', 'verification_status = ''auto_accepted'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: confirmed to auto_accepted (status only) is refused: 42501 invalid_transition, row unchanged');
 select is(pg_temp.trans('confirmed', 'verification_status = ''confirmed'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: confirmed to confirmed (status only) is refused: 42501 invalid_transition, row unchanged');
@@ -104,10 +104,19 @@ select is(pg_temp.trans('rejected', 'verification_status = ''pending'''), '42501
 select is(pg_temp.trans('rejected', 'verification_status = ''auto_accepted'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: rejected to auto_accepted (status only) is refused: 42501 invalid_transition, row unchanged');
 select is(pg_temp.trans('rejected', 'verification_status = ''confirmed'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: rejected to confirmed (status only) is refused: 42501 invalid_transition, row unchanged');
 select is(pg_temp.trans('rejected', 'verification_status = ''rejected'''), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: rejected to rejected (status only) is refused: 42501 invalid_transition, row unchanged');
+-- ADR-012: a charted value is changed through correct_reading; the direct PATCH says why it is refused
+create function pg_temp.fix(p_from text, p_set text) returns text language plpgsql as $f$
+declare p text; r text; b jsonb;
+begin
+  p := pg_temp.trans(p_from, p_set);
+  b := pg_temp.valrow('d3');
+  r := pg_temp.upd_msg('a1', format('select public.correct_reading(%L::uuid, %s, %L, %L, 191, %L, %L, %L, null)', pg_temp.vid('d3'), b->>'version', '191', 'mg/dL', 'mg/dL', 'CHOL', 'read_wrong'));
+  return p || ' then ' || r || '|changed=' || (pg_temp.valrow('d3') is distinct from b)::text || '|' || (pg_temp.valrow('d3')->>'value_original') || '|' || (pg_temp.valrow('d3')->>'verification_status');
+end $f$;
 -- ---------- value columns: only a save that ends `confirmed` may change them
 select is(pg_temp.trans('pending', 'value_original = ''191'', value_normalised = 191, verification_status = ''confirmed'''), 'rows:1|changed=true', 'STORY-014 AC2 transitions: from pending to confirmed with a value change: a save that confirms may change the value');
-select is(pg_temp.trans('auto_accepted', 'value_original = ''191'', value_normalised = 191, verification_status = ''confirmed'''), 'rows:1|changed=true', 'STORY-014 AC2 transitions: from auto_accepted to confirmed with a value change: a save that confirms an auto-accepted value may change it');
-select is(pg_temp.trans('confirmed', 'value_original = ''191'', value_normalised = 191, verification_status = ''confirmed'''), 'rows:1|changed=true', 'STORY-014 AC2 transitions: from confirmed to confirmed with a value change: an edit of a confirmed value (status stays confirmed, a column differs) is allowed');
+select is(pg_temp.fix('auto_accepted', 'value_original = ''191'', value_normalised = 191, verification_status = ''confirmed'''), 'P0001|reason_required|unchanged=true then rows:1|changed=true|191|confirmed', 'STORY-014 AC2 transitions: from auto_accepted to confirmed with a value change: a save that confirms an auto-accepted value may change it');
+select is(pg_temp.fix('confirmed', 'value_original = ''191'', value_normalised = 191, verification_status = ''confirmed'''), 'P0001|reason_required|unchanged=true then rows:1|changed=true|191|confirmed', 'STORY-014 AC2 transitions: from confirmed to confirmed with a value change: an edit of a confirmed value (status stays confirmed, a column differs) is allowed');
 select is(pg_temp.trans('pending', 'value_original = ''191'', value_normalised = 191, verification_status = ''pending'''), '42501|invalid_transition|unchanged=true', 'STORY-014 AC2 transitions: from pending to pending with a value change: a value change that leaves the status pending is refused');
 select is(pg_temp.trans('auto_accepted', 'value_original = ''191'', value_normalised = 191, verification_status = ''auto_accepted'''), '42501|invalid_transition|unchanged=true', 'STORY-014 AC2 transitions: from auto_accepted to auto_accepted with a value change: a value change that leaves the status auto_accepted is refused');
 select is(pg_temp.trans('pending', 'value_original = ''191'', value_normalised = 191, verification_status = ''rejected'''), '42501|invalid_transition|unchanged=true', 'STORY-014 AC2 transitions: from pending to rejected with a value change: a rejection may not change the value');
@@ -118,9 +127,9 @@ select is(pg_temp.trans('rejected', 'value_original = ''191'', value_normalised 
 select is(pg_temp.trans('rejected', 'value_original = ''191'', value_normalised = 191, verification_status = ''confirmed'''), '42501|invalid_transition|unchanged=true', 'STORY-014 AC2 transitions: from rejected to confirmed with a value change: a rejected value cannot be confirmed with an edit');
 select is(pg_temp.trans('confirmed', $$value_original = '180', verification_status = 'confirmed'$$), '42501|invalid_transition|unchanged=true', 'STORY-060 transitions: confirmed to confirmed with every column the same is refused (no silent no-op that re-stamps who and when and writes a log entry)');
 select is(pg_temp.trans('pending', $$value_original = '191'$$), '42501|invalid_transition|unchanged=true', 'STORY-014 AC2 transitions: a value-column change with no status in the statement, on a pending value, is refused');
-select is(pg_temp.trans('confirmed', $$value_original = '191'$$), 'rows:1|changed=true', 'STORY-014 AC2 transitions: the same on a confirmed value is an edit and is allowed (the status stays confirmed)');
+select is(pg_temp.fix('confirmed', $$value_original = '191'$$), 'P0001|reason_required|unchanged=true then rows:1|changed=true|191|confirmed', 'STORY-014 AC2 transitions: the same on a confirmed value is an edit and is allowed (the status stays confirmed)');
 select pg_temp.reset_rl(); select pg_temp.seed_val('d3', 'confirmed'); update public.lab_values set confidence = 0.42, origin = 'gemini_nano' where id = pg_temp.vid('d3');
-select pg_temp.as_upd('a2', $$update public.lab_values set value_original = '182', value_normalised = 182 where id = '00000000-0000-0000-0000-0000000000e3'$$);
+select pg_temp.as_upd('a2', $$select public.correct_reading(v.id, v.version, '182', 'mg/dL', 182, 'mg/dL', 'CHOL', 'read_wrong', null) from public.lab_values v where v.id = '00000000-0000-0000-0000-0000000000e3'$$);
 select is((select raw_text || '|' || origin || '|' || confidence::text || '|' || verification_status || '|' || value_original || '|' || verified_by::text from public.lab_values where id = pg_temp.vid('d3')), 'Synthetic value|gemini_nano|0.42|confirmed|182|00000000-0000-0000-0000-0000000000a2', 'STORY-014 AC2 an edit stores 182, keeps what was read (raw_text), the origin and the confidence, leaves the status confirmed, and the editor becomes verified_by');
 update public.lab_values set origin = 'parser', confidence = null where id = pg_temp.vid('d3'); select pg_temp.seed_val('d3', 'pending');
 -- ---------- a value labelled source_deleted is refused even when the document row is still there
@@ -131,11 +140,12 @@ select pg_temp.seed_val('d3', 'pending');
 create function pg_temp.hammer(p_actor text, p_doc text, p_n int) returns int language plpgsql as $f$
 declare i int; m text;
 begin
-  perform pg_temp.reset_rl(); perform pg_temp.seed_doc(p_doc);
+  perform pg_temp.reset_rl(); perform pg_temp.seed_val(p_doc, 'confirmed');
   perform pg_temp.act(pg_temp.id(p_actor));
   for i in 1..p_n loop
     begin
-      execute format('update public.documents set doc_type = %L where id = %L', case when i % 2 = 1 then 'bill' else 'other' end, pg_temp.id(p_doc));
+      execute format('select public.correct_reading(v.id, v.version, %L, %L, %s, %L, %L, %L, null) from public.lab_values v where v.id = %L',
+                     case when i % 2 = 1 then '181' else '182' end, 'mg/dL', case when i % 2 = 1 then 181 else 182 end, 'mg/dL', 'CHOL', 'read_wrong', pg_temp.vid(p_doc));
     exception when others then
       get stacked diagnostics m = message_text; reset role; perform set_config('request.jwt.claims', '', true);
       if m = 'rate_limited' then return i; end if; return -i;
@@ -146,7 +156,7 @@ end $f$;
 select set_config('s5a10.first_refused', pg_temp.hammer('a1', 'd1', 1500)::text, true);
 select is(current_setting('s5a10.first_refused')::int > 100, true, 'STORY-059 rate limit: the limit is at least 100 edits an hour (one reviewer confirming one big report value by value is not locked out; the largest synthetic golden fixture has 13 values, real panels up to about 70)');
 select is(current_setting('s5a10.first_refused')::int between 101 and 1001, true, 'STORY-059 rate limit: and there is a limit, at most 1,000 an hour: an edit up to the 1,001st is refused with the fixed word rate_limited');
-select pg_temp.seed_doc('d1');
+select pg_temp.seed_doc('d1'); select pg_temp.seed_val('d1', 'pending');
 select is(pg_temp.try_upd_msg('a1', 'documents', pg_temp.id('d1'), $$doc_type = 'bill'$$), 'P0001|rate_limited|unchanged=true', 'STORY-059 rate limit: the next edit by the same account is refused with exactly `rate_limited` (P0001) and the document is unchanged');
 select is(pg_temp.upd_msg('a1', $$update public.lab_values set verification_status = 'confirmed' where id = '00000000-0000-0000-0000-0000000000e3'$$), 'P0001|rate_limited', 'STORY-059 rate limit: a confirm by the same account is refused too (edits and confirms share one limit)');
 select is(pg_temp.upd_all('a1', $$update public.documents set lab_or_hospital = 'CANARY-lab' where id = '00000000-0000-0000-0000-0000000000d1'$$), 'P0001|rate_limited||', 'STORY-059 error text: the rate_limited refusal carries the fixed word only: no detail, no hint, no value');
@@ -160,7 +170,9 @@ select pg_temp.owner_untrash('d4');
 select is(pg_temp.try_upd_msg('a2', 'documents', pg_temp.id('d4'), $$doc_type = 'bill'$$), 'rows:1|unchanged=false', 'STORY-059 rate limit: refused attempts do not count: the same account''s next valid edit is allowed');
 select pg_temp.seed_doc('d4'); select pg_temp.reset_rl(); select pg_temp.seed_val('d3', 'pending'); insert into public.lab_values (document_id, profile_id, page_no, raw_text) select pg_temp.id('d3'), pg_temp.id('c7'), 1, 'Synthetic value' from generate_series(1, 99);
 select is((select count(*)::int from public.lab_values v where v.document_id = pg_temp.id('d3') and pg_temp.as_upd('a1', format('update public.lab_values set verification_status = %L where id = %L', 'confirmed', v.id)) = 'rows:1'), 100, 'STORY-059 rate limit: one reviewer confirms 100 values of one report one by one in one sitting without being locked out');
+alter table public.lab_values disable trigger lab_values_never_back_to_pending; -- STORY-113 AC3: a test reset
 update public.lab_values set verification_status = 'pending', verified_by = null, verified_at = null where document_id = pg_temp.id('d3'); select pg_temp.reset_rl();
+alter table public.lab_values enable trigger lab_values_never_back_to_pending;
 select is(pg_temp.as_upd('a1', $$update public.lab_values set verification_status = 'confirmed' where document_id = '00000000-0000-0000-0000-0000000000d3'$$), 'rows:100', 'STORY-059 rate limit: and the same 100 in one PATCH');
 delete from public.lab_values where document_id = pg_temp.id('d3') and id <> pg_temp.vid('d3'); select pg_temp.seed_val('d3', 'pending'); select pg_temp.reset_rl();
 -- ---------- hidden profiles: P_Y (adult, consent withdrawn) and P_K (child waiting for approval) are visible to O and C but not writable
@@ -254,8 +266,10 @@ select is((select string_agg(coalesce(taken_on::text, 'null'), ',') from public.
 select is((select taken_on::text from public.lab_values where id = pg_temp.vid('d4')), null, 'STORY-059 date: a value of another document is not touched');
 select is((select count(*)::int from public.activity_log), 1, 'STORY-059 date: exactly one entry for the statement (an `edit`), none for the values it moved');
 select is((select action from public.activity_log), 'edit', 'STORY-059 date: and it is an `edit`');
+select pg_temp.unmark('d3');
 select is(pg_temp.as_upd('a1', $$update public.documents set doc_date = null where id = '00000000-0000-0000-0000-0000000000d3'$$), 'rows:1', 'STORY-059 date: clearing the date');
 select is((select count(*)::int from public.lab_values where document_id = pg_temp.id('d3') and taken_on is null), 2, 'STORY-059 date: clears taken_on of its values (they follow)');
+select pg_temp.unmark('d3');
 select is(pg_temp.as_upd('a1', $$update public.documents set doc_type = 'bill' where id = '00000000-0000-0000-0000-0000000000d3'$$) || '|' || (select count(*)::int from public.lab_values where document_id = pg_temp.id('d3') and taken_on is not null), 'rows:1|0', 'STORY-059 date: an edit that does not touch the date does not touch taken_on');
 -- ---------- P-M1: the server switch for auto_accepted values
 select pg_temp.seed_doc('d3'); update public.documents set status = 'uploading' where id in (pg_temp.id('d3'), pg_temp.id('d1'), pg_temp.id('d5'));
@@ -285,11 +299,12 @@ select is(pg_temp.as_upd('a4', $$insert into public.lab_values (document_id, pro
 select is(pg_temp.as_upd('a1', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'gemini_nano', 'auto_accepted')$$), '42501', 'STORY-059 P-M1: an on-device AI suggestion is never auto_accepted, switch or no switch (REQ-010)');
 select is(pg_temp.as_upd('a1', $$insert into public.lab_values (document_id, profile_id, page_no, raw_text, origin, verification_status) values ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c7', 1, 'Synthetic value', 'parser', 'confirmed')$$), '42501', 'STORY-059 P-M1: and a confirmed or rejected value is never inserted by a client');
 select is(pg_temp.upd_msg('a1', 'update app.settings set auto_accept_enabled = false') like '42501|%', true, 'STORY-059 P-M1: with the switch on, a client still cannot turn it off or on');
--- ---------- the service role is not held to the client rules (leave and handover move rows): the guards and log triggers do nothing without a signed-in caller
+-- ---------- the service role: leave and handover move rows, and no trigger logs anything without a signed-in caller; it writes no reason-protected column (ADR-012)
+create function pg_temp.owner_state(q text) returns text language plpgsql as $f$ declare s text; begin perform pg_temp.own(); execute q; return 'ok'; exception when others then get stacked diagnostics s = returned_sqlstate; return s; end $f$;
 select pg_temp.reset_rl(); select pg_temp.seed_val('d4', 'rejected'); update public.documents set status = 'ready'; delete from public.activity_log;
-select is(pg_temp.svc($$update public.lab_values set verification_status = 'pending' where id = '00000000-0000-0000-0000-0000000000e4' returning verification_status$$), 'pending', 'STORY-059 service role: a rejected value goes back to pending (a transition a client may not make) with no guard in the way');
-select is(pg_temp.svc($$update public.documents set doc_type = 'bill', lab_or_hospital = repeat('z', 300) where id = '00000000-0000-0000-0000-0000000000d4' returning 1$$) like 'err:23514%', true, 'STORY-059 service role: the table''s own column checks still hold for it (a 300-character lab fails the check, 23514)');
-select is(pg_temp.svc($$update public.documents set doc_type = 'bill' where id = '00000000-0000-0000-0000-0000000000d4' returning doc_type$$), 'bill', 'STORY-059 service role: it can edit the type');
+select is(pg_temp.svc($$update public.lab_values set verification_status = 'pending' where id = '00000000-0000-0000-0000-0000000000e4' returning verification_status$$) like 'err:42501:%' and (select verification_status from public.lab_values where id = pg_temp.vid('d4')) = 'rejected', true, 'STORY-113 AC3 service role: a rejected value does not go back to pending (42501), it stays rejected');
+select is(pg_temp.svc($$update public.documents set doc_type = 'bill', lab_or_hospital = repeat('z', 300) where id = '00000000-0000-0000-0000-0000000000d4' returning 1$$) like 'err:42501:%' and pg_temp.owner_state($$update public.documents set lab_or_hospital = repeat('z', 300) where id = '00000000-0000-0000-0000-0000000000d4'$$) = '23514', true, 'STORY-059, STORY-113 the service role writes no lab name (42501), and the table''s own column check still refuses 300 characters (23514)');
+select is(pg_temp.svc($$update public.documents set doc_type = 'bill' where id = '00000000-0000-0000-0000-0000000000d4' returning doc_type$$) like 'err:42501:%', true, 'STORY-113 service role: it writes no document type (security condition 1)');
 select is((select count(*)::int from public.activity_log), 0, 'STORY-059 service role: and none of this writes an `edit` or a `confirm` entry');
 -- ---------- shape of the new functions
 select is((select bool_and(p.prosecdef) from pg_proc p where p.oid in (to_regproc('app.documents_edit_guard'), to_regproc('app.lab_values_review_guard'), to_regprocedure('app.auto_accept_enabled()')) ), true, 'STORY-059 shape: the two guards and the switch reader are SECURITY DEFINER as designed');
