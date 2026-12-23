@@ -1,0 +1,6 @@
+{
+  "update": {
+    "banner": "Update available: version {{version}}",
+    "download": "Download"
+  }
+}

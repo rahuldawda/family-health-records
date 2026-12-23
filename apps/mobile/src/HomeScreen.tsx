@@ -12,6 +12,7 @@ import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { ShowDoctorSlot } from './home/ShowDoctorSlot.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
 import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
+import { UpdateSlot } from './update/UpdateSlot.tsx';
 
 // Font: Noto Sans is the design choice (tokens.md 5.1) but is not bundled yet; the system font is used
 // until it is (tracked in docs/STATUS.md, needed before Hindi in v1.1).
@@ -32,6 +33,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
         { flexGrow: 1, paddingTop: insets.top + space[6], paddingBottom: reserve > 0 ? space[4] : insets.bottom + space[4], paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] },
       ]}
     >
+      <UpdateSlot at="top" />
       {choice ? <><WhoseLoaded choice={choice} /><PersonBar choice={choice} tab="home" online={online} /></> : null}
       <Text accessibilityRole="header" testID="home-title" style={[styles.title, { color: c.onSurface }]}>
         {t('home.title')}
@@ -42,6 +44,7 @@ export function HomeScreen({ onSignOut, onOpenSettings, onOpenEmergency, choice,
       <SummarySlot />
       <ValuesToCheckSlot />
       <EmergencySlot onOpen={onOpenEmergency} />
+      <UpdateSlot at="after-emergency" />
       <View style={[styles.card, { backgroundColor: c.surfaceContainer }]}>
         <Text testID="home-pages" style={[styles.body, { color: c.onSurface }]}>
           {t('common.pages', { count: 2 })}

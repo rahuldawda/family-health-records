@@ -60,6 +60,9 @@ import { subscribeLinks } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
+import { appInfo } from '../modules/fhr-app-info/index.ts';
+import { shownVersion } from './update/installed-version.ts';
+import { useUpdateCheck } from './update/useUpdateCheck.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -101,6 +104,7 @@ const authPort: AuthPort = {
 export function AppRoot() {
   const { t } = useTranslation();
   const online = useOnline();
+  useUpdateCheck();
   const [screen, setScreen] = useState<ScreenName>('boot');
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
@@ -733,7 +737,7 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'settingsAbout') {
-    body = <AboutScreen agreedOn={agreedAt} version={Constants.expoConfig?.version ?? ''} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
+    body = <AboutScreen agreedOn={agreedAt} version={shownVersion(appInfo, Constants.expoConfig?.version)} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
   } else if (screen === 'emergencyWho') {
     body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
   } else if (screen === 'settingsPrivacy') {
