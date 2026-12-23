@@ -51,3 +51,21 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 320]
     await expect.poll(() => badSplits(page), { message: 'the "Whose reports?" sheet' }).toEqual([]);
   });
 }
+
+test('STORY-073 AC3 at 320 px and 200% text the bottom bar keeps at least 8 px between its words and does not cover the end of the page (web)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await signInAs(page, 'owner');
+  await expect(page.getByTestId('nav-home')).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const words = await page.locator('.appnav-item').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; }));
+  for (const [i, a] of words.entries()) for (const b of words.slice(i + 1)) {
+    const sameRow = a.top < b.bottom && b.top < a.bottom;
+    if (sameRow) expect(Math.max(b.left - a.right, a.left - b.right), 'space between two words on one row').toBeGreaterThanOrEqual(8);
+  }
+  await go(page, '/more');
+  await expect(page.locator('h1').first()).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const bar = (await page.locator('.appnav').boundingBox())!;
+  const end = await page.locator('.has-nav > :not(nav)').evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().bottom)));
+  expect(end, 'the page ends above the bar').toBeLessThanOrEqual(bar.y + 0.5);
+});

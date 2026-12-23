@@ -53,6 +53,8 @@ html[data-ui-mode='calm'] .trend-buttons .btn, html[data-ui-mode='calm'] .trend-
 .trend-scroll { position: relative; overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 .trend-svg { display: block; }
 .trend-text { fill: var(--color-on-surface); }
+/* Chart text never takes a click: at large text a line's name lies over the newest point. */
+.trend-scroll .trend-text { pointer-events: none; }
 .trend-grid { stroke: var(--color-outline-variant); stroke-width: 1; }
 .trend-band { fill: var(--chart-band-fill); }
 .trend-band-edge { stroke: var(--chart-band-edge); stroke-width: 1; }

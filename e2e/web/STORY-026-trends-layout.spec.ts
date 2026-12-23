@@ -101,3 +101,17 @@ test('STORY-026 AC-8 at 360 px the chart text grows with the text size, no year 
     await expect(T(page, 'trend-tooltip')).toHaveCount(0);
   }
 });
+
+for (const look of ['standard', 'calm'] as const) for (const width of [768, 1280]) {
+  test(`STORY-026 AC-6 (${look}) at ${width} px and 200% text a click on the newest point opens its details: the line's name does not take the click (web)`, async ({ page }) => {
+    if (look === 'calm') await db().exec(chooseLookSql(w.mainUserId, 'calm'));
+    await page.setViewportSize({ width, height: 800 });
+    await signInAs(page, 'owner');
+    await openTrends(page); await expectTabState(page, 'content');
+    await bigText(page);
+    await openTest(page, 'LDL_C');
+    const newest = mainPoints('LDL_C').at(-1)!;
+    await T(page, `trend-point-${newest.id}`).click({ timeout: 5000 });
+    await expect(T(page, `trend-detail-value-${newest.id}`)).toBeVisible();
+  });
+}
