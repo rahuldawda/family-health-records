@@ -19,13 +19,13 @@ The analyst's stories (`docs/stories-corrections`) decide the final criteria.
 | `profile_id` | not null, FK to `profiles` **on delete cascade**: the history goes when the person goes |
 | `document_id`, `lab_value_id` | no FK, so an entry outlives a purged report or value |
 | `action` | `correct_reading`, `delete_reading`, `restore_reading`, `edit_report`, `delete_report`, `restore_report` |
-| `before`, `after` | jsonb with fixed keys only. Reading: value and unit (printed and normalised), marker, status. Report: type, date, lab, doctor |
+| `before`, `after` | jsonb with fixed keys only. Reading: value and unit (printed and normalised), marker, status, flag. Report: type, date, lab, doctor |
 | `actor_account_id` | FK to `accounts` on delete set null |
 | `reason_code` | a fixed code, table CHECK per action (list below) |
 | `reason` | free text, see 5. Optional with a fixed code, required with `other` |
 
 No INSERT, UPDATE or DELETE for `anon`, `authenticated` or `service_role`; rows are written only by SECURITY DEFINER triggers. SELECT for `authenticated` with
-`profile_id in (select id from public.profiles)`: who can see the profile can see its history (PRD matrix). Index: `(profile_id, at desc)` only.
+`profile_id in (select id from public.profiles)`: everyone who can see the person can read the history (REQ-026), and it is kept as long as the person's records are. Index: `(profile_id, at desc)` only.
 Limit: this is append-only against clients and the service key (one narrow exception below), not against the database owner. A blanket "no update" trigger is not used: deleting an account sets `actor_account_id` to null.
 
 **Erase route (administrator only).** An entry can hold another person's result (a report uploaded for the wrong person). `public.erase_change_entry(p_entry_id, p_code)`, service role only, sets
@@ -66,6 +66,9 @@ A `rejected` value can become `pending` only through `restore_reading`, and only
 **A value whose report is in Trash or purged** (`source_deleted`): a value in a chart can still be corrected, deleted and restored. Today's guard refuses this, so it changes for the functions only; a direct
 PATCH stays refused. A `pending` value is still tied to its report and goes with it at the purge, as today.
 
+**The printed flag (open).** A correction today leaves `lab_values.flag` as it was, so "412, H" corrected to 142 still shows High. This is a defect of the review guard (`20261222050000`) as well as of the planned
+`correct_reading`. The clinical specialist rules per case (`reports/clinical-flag-after-correction.md`); the rule and its migration are not decided here. Whatever it is, `before` keeps the old flag.
+
 ### 3. Two people at once
 `lab_values` and `documents` get `version integer not null default 0`, raised by trigger on every client change. The functions take the version the screen showed and answer
 `changed_meanwhile` (P0001) when it differs: nothing is written, the app reloads and asks again. A direct PATCH keeps today's transition rules, plus the reason rule of 2.
@@ -93,7 +96,7 @@ PATCH stays refused. A `pending` value is still tied to its report and goes with
   the one `delete_report` entry with its reason (and `restore_report` if undone); the purge writes its `activity_log` line as today.
 
 ### 5. The reason is health data
-3 to 500 characters after trimming, no control or bidirectional characters (the list of the edit guard); else `invalid_reason`. Never in an error message, `activity_log`, a function log or a URL (POST body only).
+3 to 200 characters after trimming (the figure of the stories and the design), no control or bidirectional characters (the list of the edit guard); else `invalid_reason`. Never in an error message, `activity_log`, a function log or a URL (POST body only).
 Errors are fixed words: `reason_required`, `invalid_reason`, `changed_meanwhile`, `invalid_value`, `not_allowed`, `invalid_transition`, `rate_limited` (shared with edits, 600 an hour).
 **What the database log can hold** (PostgreSQL 17 documentation, source `doc/src/sgml/config.sgml`, branch `REL_17_STABLE`, read 23 Dec 2026 at
 https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/doc/src/sgml/config.sgml; rendered page https://www.postgresql.org/docs/17/runtime-config-logging.html, not reachable from here):
