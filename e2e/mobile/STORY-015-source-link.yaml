@@ -180,6 +180,11 @@ tags:
     visible:
       id: reports-list
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "14 Jun 2026"
+    direction: DOWN
+    timeout: 20000
 - tapOn: "14 Jun 2026"
 - extendedWaitUntil:
     visible:

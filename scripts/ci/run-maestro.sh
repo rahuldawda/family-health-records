@@ -483,6 +483,10 @@ s015_checks() {
     run_flow "STORY-084-source-deleted" || failed="${failed} STORY-084-font${scale}"
   done
   adb shell settings put system font_scale 1.0
+  # security: with a report page open, over a report (activity and page: 2 windows) and over a chart (activity, details and page: 3), every window of the app is FLAG_SECURE
+  s015_seed node e2e/support/seed-review.ts seed-review
+  run_flow "STORY-015-secure-report" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 2 || failed="${failed} STORY-015-secure-report"
+  run_flow "STORY-015-secure-chart" -e "HDL_ID=${HDL_ID}" && bash scripts/ci/assert-secure-windows.sh 3 || failed="${failed} STORY-015-secure-chart"
   s015_seed node e2e/support/seed-review.ts seed-review-calm
   run_flow "STORY-015-source-link-calm" -e "HDL_ID=${HDL_ID}" || failed="${failed} STORY-015-calm"
   s015_seed node e2e/support/seed-review-viewer.ts

@@ -1,0 +1,42 @@
+# STORY-015 (security): a report page open over a report.
+# run-maestro.sh then runs scripts/ci/assert-secure-windows.sh: every window of the app must be FLAG_SECURE. Seed: `node e2e/support/seed-review.ts seed-review`. Env: HDL_ID. UNRUN when written; CI is the test.
+appId: dev.fhr.app
+name: STORY-015 secure window, page over a report
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- tapOn:
+    id: tab-reports
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "14 Jun 2026"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "14 Jun 2026"
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-value-see-${HDL_ID}
+- tapOn:
+    id: report-value-see-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-page-back
+    timeout: 30000
+# the picture is in, so the page holds health data: the flow ends here and the page stays open for the window check
+- extendedWaitUntil:
+    visible: ".*Page 1 of 2 .*14 Jun 2026; the highlighted row is HDL cholesterol.*"
+    timeout: 60000
