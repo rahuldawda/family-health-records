@@ -4,6 +4,8 @@ import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
 import { PageTitle } from '../Heading.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { RemoveLine } from '../corrections/RemoveLine.tsx';
+import '../corrections/corrections.css';
 import './reports.css';
 
 export interface ReportScreenProps {
@@ -15,6 +17,8 @@ export interface ReportScreenProps {
   /** "Download file": saves a copy from this page. */
   onOpen: () => void;
   onRetry: () => void;
+  /** STORY-114 AC15: this person may change the report, so the line that says who can remove it is shown. */
+  mayChange?: boolean;
 }
 
 /**
@@ -85,6 +89,7 @@ export function ReportScreen(p: ReportScreenProps) {
           <p className="note report-open-line" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p>
         </>
       )}
+      {p.mayChange ? <RemoveLine about="report" /> : null}
       <DisclaimerFooter mode={p.look ?? 'standard'} />
     </main>
   );

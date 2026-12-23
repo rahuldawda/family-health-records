@@ -150,4 +150,6 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-table-wrap--cards td::before { content: attr(data-label) ':'; font-weight: 700; flex: 0 1 auto; min-width: 0; }
 .trend-table-wrap--cards caption { overflow-wrap: break-word; }
 .trend-table-wrap--cards .trend-table td.trend-source:empty { display: none; }
+.trend-table-wrap--cards .trend-table td.trend-change::before { content: none; }
+.trend-table-wrap--cards .trend-table td.trend-change .btn { width: 100%; }
 @media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }

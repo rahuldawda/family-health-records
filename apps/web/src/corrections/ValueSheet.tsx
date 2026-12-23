@@ -1,0 +1,247 @@
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  REASON_CODES, REASON_COUNT_FROM, REASON_MAX, allowedUnits, cleanTyped, createCorrection, markerName, printedStatus, reasonLength, testOptions,
+  type CorrectionState, type CorrectionStore, type CorrectionValue,
+} from '@fhr/core';
+import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
+import { RadioRows } from '../RadioRows.tsx';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import { createPictures, type Pictures } from '../review/pictures.ts';
+import { reviewApi } from '../review/api.ts';
+import { correctionsApi } from './api.ts';
+import { Picture } from './Picture.tsx';
+import { RemoveLine } from './RemoveLine.tsx';
+import { reasonWord, reportOf, testOf } from './words.ts';
+import './corrections.css';
+
+export interface ValueSheetProps {
+  valueId: string;
+  /** Whose value it is, for the report line. */
+  personName: string;
+  token: () => Promise<string | null>;
+  online: boolean;
+  calm: boolean;
+  /** The "Corrected" mark is known for this value (from the screen behind). */
+  corrected: boolean;
+  /** "Back" on the value, Escape. The host takes the sheet away. */
+  onClose: () => void;
+  /** A change was found saved: the screens behind read again. */
+  onSaved: (valueId: string) => void;
+  /** The server says this account may not change this person's records any more. */
+  onRefused: () => void;
+}
+
+interface StepProps { state: CorrectionState; store: CorrectionStore; value: CorrectionValue; online: boolean; calm: boolean; personName: string }
+
+const rangeLine = (t: ReturnType<typeof useTranslation>['t'], v: CorrectionValue): string =>
+  v.refLow !== null && v.refHigh !== null ? t('review.read.rangeBetween', { low: v.refLow, high: v.refHigh, unit: v.unitOriginal ?? '' }).trim()
+    : v.refRangeText ? t('review.read.rangeText', { text: v.refRangeText }) : t('status.noRange');
+
+function Title({ id, children }: { id: string; children: string }) {
+  return <h2 id="value-sheet-title" data-testid={id} tabIndex={-1} data-sheet-title>{children}</h2>;
+}
+
+/** Announced once, with the icon and words of an error or a plain line. Nothing here repeats a value that the screen does not already show. */
+function Problem({ state, value }: { state: CorrectionState; value: CorrectionValue }) {
+  const { t } = useTranslation();
+  const now = { test: testOf(value), value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' };
+  switch (state.problem) {
+    case 'failed': return <p role="alert" className="error-text" data-testid="reason-failed">{t('changes.failed')}</p>;
+    case 'unsure': return <p role="alert" className="error-text" data-testid="reason-unsure">{t('changes.unsure')}</p>;
+    case 'conflict': return <p role="alert" className="error-text" data-testid="reason-conflict">{t('changes.conflict', now)}</p>;
+    case 'earlier': return <p role="alert" data-testid="reason-earlier">{t('changes.earlier', now)}</p>;
+    case 'limit': return <p role="alert" className="error-text" data-testid="reason-limit">{t('changes.limit')}</p>;
+    case 'refused': return <p role="alert" className="error-text" data-testid="reason-refused">{t('changes.refused')}</p>;
+    default: return null;
+  }
+}
+
+function ValueStep({ state, store, value, online, calm, corrected, personName, picture }: StepProps & { corrected: boolean; picture: React.ReactNode }) {
+  const { t } = useTranslation();
+  const size = calm ? 'calm' : 'standard';
+  const status = printedStatus({ flag: value.flag, valueOriginal: value.valueOriginal, refLow: value.refLow, refHigh: value.refHigh, refText: value.refRangeText });
+  const refused = state.problem === 'refused';
+  return (
+    <>
+      <Title id="value-title">{testOf(value)}</Title>
+      <p className="note" data-testid="value-report">{t('changes.report', { report: reportOf(t, value), name: personName })}</p>
+      {picture}
+      <div className="value-read" data-testid="value-read">
+        <p><span className={calm ? 'review-read-value review-read-value--calm' : 'review-read-value'}>{value.valueOriginal}</span><span className="review-read-unit">{value.unitOriginal}</span></p>
+        <p>{rangeLine(t, value)}</p>
+        <p className="value-chips">
+          <RangeStatus state={status} size={size} testId="value-status" />
+          {value.status === 'auto_accepted' ? <StatusChip kind="unverified" size={size} testId="value-chip" /> : null}
+          {corrected || state.saved > 0 ? <StatusChip kind="corrected" size={size} testId="value-chip" /> : null}
+          {value.noReport ? <StatusChip kind="sourceDeleted" size={size} testId="value-chip" /> : null}
+        </p>
+      </div>
+      <p role="status" className="value-done" data-testid="changes-done">{state.done ? t('changes.done') : ''}</p>
+      <Problem state={state} value={value} />
+      {refused ? null : (
+        <>
+          <button type="button" className="btn btn-primary" data-testid="value-correct" aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) store.edit(); }}>{t('changes.correctThis')}</button>
+          {online ? null : <p className="note">{t('changes.offline')}</p>}
+          <RemoveLine about="value" />
+        </>
+      )}
+    </>
+  );
+}
+
+function EditStep({ state, store, value, personName, online, picture }: StepProps & { picture: React.ReactNode }) {
+  const { t } = useTranslation();
+  const f = state.fields;
+  const units = allowedUnits(f.markerCode);
+  const test = f.markerCode ? markerName(f.markerCode) : value.rawText;
+  const issue = state.fieldIssue;
+  const words = issue === 'number' ? t('review.change.number') : issue === 'nothing' ? t('changes.nothingChanged') : issue === 'test' ? t('review.change.test') : null;
+  return (
+    <>
+      <Title id="correct-title">{t('changes.correctThis')}</Title>
+      <p className="note" data-testid="correct-about">{t('changes.about', { test: testOf(value), report: reportOf(t, value), name: personName })}</p>
+      {value.noReport ? null : picture}
+      <p data-testid="correct-now">{t('changes.appHas', { value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '' })}<br />{rangeLine(t, value)}</p>
+      <Problem state={state} value={value} />
+      <label className="field-label" htmlFor="correct-field">{t('changes.field')}</label>
+      <input id="correct-field" data-testid="correct-field" className="field" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={f.value}
+        aria-invalid={words ? true : undefined} aria-describedby={words ? 'correct-field-error' : undefined} onChange={(e) => store.setValue(cleanTyped(e.target.value))} />
+      {words ? <p role="alert" id="correct-field-error" className="error-text" data-testid="correct-field-error">{words}</p> : null}
+      <label className="field-label" htmlFor="correct-unit">{t('changes.unit')}</label>
+      <select id="correct-unit" data-testid="correct-unit" className="field" value={f.unit ?? '\u0000'} aria-invalid={issue === 'unit' ? true : undefined} aria-describedby={issue === 'unit' ? 'correct-unit-error' : undefined}
+        onChange={(e) => store.setUnit(e.target.value)}>
+        {f.unit === null ? <option value={'\u0000'} disabled>{t('changes.chooseUnit')}</option> : null}
+        {units.map((u) => <option key={u} value={u}>{u}</option>)}
+      </select>
+      {issue === 'unit' ? <p role="alert" id="correct-unit-error" className="error-text" data-testid="correct-unit-error">{t('review.change.unitMismatch', { test })}</p> : null}
+      <span className="field-label" id="correct-test-label">{t('changes.test')}</span>
+      <button type="button" className="btn btn-outlined" data-testid="correct-test" aria-describedby="correct-test-label" onClick={() => store.openTests()}>{test}</button>
+      <p className="note" data-testid="correct-range-note">{t('changes.rangeNote')}</p>
+      <button type="button" className="btn btn-primary" data-testid="correct-next" aria-disabled={online ? undefined : 'true'} onClick={() => { if (online) store.next(); }}>{t('changes.next')}</button>
+      {online ? null : <p className="note">{t('changes.offline')}</p>}
+      <button type="button" className="btn btn-text" data-testid="correct-cancel" onClick={() => store.back()}>{t('common.cancel')}</button>
+    </>
+  );
+}
+
+function TestStep({ store }: { store: CorrectionStore }) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState('');
+  const list = testOptions(query);
+  return (
+    <>
+      <Title id="correct-test-title">{t('changes.test')}</Title>
+      <label className="field-label" htmlFor="correct-test-search">{t('changes.testSearch')}</label>
+      <input id="correct-test-search" data-testid="correct-test-search" className="field" type="search" autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(cleanTyped(e.target.value))} />
+      {query.trim() !== '' && list.length === 0 ? <p role="status" className="note">{t('review.unread.noMatch')}</p> : null}
+      <ul className="value-tests">
+        {list.map((o) => <li key={o.code}><button type="button" className="btn btn-outlined" data-testid={`correct-test-option-${o.code}`} onClick={() => store.chooseTest(o.code)}>{o.name}</button></li>)}
+      </ul>
+      <button type="button" className="btn btn-text" data-testid="correct-test-back" onClick={() => store.back()}>{t('common.back')}</button>
+    </>
+  );
+}
+
+function WhyStep({ state, store, value, personName, online }: StepProps) {
+  const { t } = useTranslation();
+  const f = state.fields;
+  const from = [value.valueOriginal, value.unitOriginal].filter(Boolean).join(' ');
+  const to = [f.value.trim(), f.unit].filter(Boolean).join(' ');
+  const n = reasonLength(state.reasonText);
+  const issue = state.reasonIssue;
+  const textError = issue?.kind === 'short' ? t('changes.reasonShort') : issue?.kind === 'long' ? t('changes.reasonLong', { count: issue.over }) : n > REASON_MAX ? t('changes.reasonLong', { count: n - REASON_MAX }) : null;
+  const left = Math.max(0, REASON_MAX - n);
+  const rows = REASON_CODES.map((code) => ({ id: code, testId: `reason-option-${code}`, checked: state.reasonCode === code, children: reasonWord(t, code) }));
+  const busy = state.saving;
+  return (
+    <>
+      <Title id="reason-title">{t('changes.why')}</Title>
+      <p className="note" data-testid="reason-what">{t('changes.what', { test: testOf(value), value: value.valueOriginal ?? '', unit: value.unitOriginal ?? '', report: reportOf(t, value), name: personName })}</p>
+      <div data-testid="reason-effect">
+        {from !== to ? <p>{t('changes.fromTo', { from, to })}</p> : null}
+        {f.markerCode && f.markerCode !== value.markerCode ? <p>{t('changes.fromToTest', { from: testOf(value), to: markerName(f.markerCode) })}</p> : null}
+        <p data-testid="reason-kept">{t('changes.keptNote')}</p>
+      </div>
+      {issue?.kind === 'missing' ? <p role="alert" className="error-text" data-testid="reason-error">{t('changes.reasonMissing')}</p> : null}
+      <RadioRows label={t('changes.why')} rows={rows} onPick={(id) => store.setReason(id as (typeof REASON_CODES)[number])} />
+      {state.reasonCode === 'other' ? (
+        <>
+          <label className="field-label" htmlFor="reason-text">{t('changes.reasonText')}</label>
+          <textarea id="reason-text" data-testid="reason-text" className="field" rows={3} autoComplete="off" spellCheck={false} value={state.reasonText} aria-invalid={textError ? true : undefined}
+            aria-describedby={textError ? 'reason-text-note reason-text-error' : 'reason-text-note'} onChange={(e) => store.setReasonText(cleanTyped(e.target.value))} />
+          <p className="note" id="reason-text-note" data-testid="reason-text-note">{t('changes.reasonNote')}</p>
+          {n >= REASON_COUNT_FROM && n <= REASON_MAX ? <p className="note" data-testid="reason-text-left">{t('changes.left', { count: left })}</p> : null}
+          {/* said only at 20 and at none, so that typing is not talked over */}
+          <p role="status" className="visually-hidden">{n >= REASON_COUNT_FROM && (left === 20 || left === 0) ? t('changes.left', { count: left }) : ''}</p>
+          {textError ? <p role="alert" id="reason-text-error" className="error-text" data-testid="reason-text-error">{textError}</p> : null}
+        </>
+      ) : null}
+      <Problem state={state} value={value} />
+      <button type="button" className="btn btn-primary" data-testid="reason-save" aria-disabled={!online || busy ? 'true' : undefined} onClick={() => { if (online && !busy) void store.save(); }}>{busy ? t('changes.saving') : t('changes.save')}</button>
+      {online ? null : <p className="note">{t('changes.offline')}</p>}
+      <button type="button" className="btn btn-text" data-testid="reason-cancel" aria-disabled={busy || undefined} onClick={() => { if (!busy) store.back(); }}>{t('common.cancel')}</button>
+    </>
+  );
+}
+
+/** STORY-114: one value, then "Correct this value", then "Why?", in one dialog. It has no address of its own; nothing typed or read is kept after it closes. */
+export function ValueSheet(p: ValueSheetProps) {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLDialogElement>(null);
+  const { token } = p;
+  const store = useMemo(() => createCorrection({ api: correctionsApi, token }), [token]);
+  const state = useSyncExternalStore(store.subscribe, store.state, store.state);
+  const [pictures, setPictures] = useState<Pictures | null>(null);
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    const made = createPictures(reviewApi, token);
+    setPictures(made); // eslint-disable-line react-hooks/set-state-in-effect
+    return () => made.dispose();
+  }, [token]);
+  useEffect(() => { void store.open(p.valueId); return () => store.dispose(); }, [store, p.valueId]);
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => { if (d?.open) d.close(); }; }, []);
+  // a new step starts at its title, or at what is wrong
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    const bad = d.querySelector<HTMLElement>('[aria-invalid="true"]') ?? (state.reasonIssue ? d.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') : null);
+    (bad ?? d.querySelector<HTMLElement>('[data-sheet-title]'))?.focus();
+    if (!bad) d.scrollTop = 0;
+  }, [state.focusSeq, state.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saved = useRef(state.saved);
+  const { onSaved, onRefused, valueId } = p;
+  useEffect(() => { if (state.saved !== saved.current) { saved.current = state.saved; onSaved(valueId); } }, [state.saved, onSaved, valueId]);
+  useEffect(() => { if (state.problem === 'refused') onRefused(); }, [state.problem, onRefused]);
+  const goBack = () => {
+    if (whole) { setWhole(false); return; }
+    if (!store.back()) p.onClose();
+  };
+  const v = state.value;
+  const props = v ? { state, store, value: v, online: p.online, calm: p.calm, personName: p.personName } : null;
+  const picture = v && pictures ? <Picture pictures={pictures} value={v} calm={p.calm} whole={whole} onWhole={setWhole} /> : null;
+  return (
+    <dialog ref={ref} className="value-sheet" data-testid="value-sheet" aria-labelledby="value-sheet-title" onCancel={(e) => { e.preventDefault(); goBack(); }}>
+      {whole ? <><h2 id="value-sheet-title" className="visually-hidden">{v ? testOf(v) : ''}</h2>{picture}</> : (
+        <>
+          <button type="button" className="btn btn-text btn-back" data-testid="value-back" aria-disabled={state.saving || undefined} onClick={() => { if (!state.saving) goBack(); }}>{t('common.back')}</button>
+          {state.status === 'loading' ? <><h2 id="value-sheet-title" tabIndex={-1} data-sheet-title role="status" data-testid="value-loading">{t('changes.loading')}</h2></> : null}
+          {state.status === 'gone' ? <h2 id="value-sheet-title" tabIndex={-1} data-sheet-title data-testid="value-gone">{t('changes.gone')}</h2> : null}
+          {state.status === 'error' || state.status === 'offline' ? (
+            <>
+              <h2 id="value-sheet-title" tabIndex={-1} data-sheet-title data-testid="value-error">{state.status === 'offline' ? t('changes.offline') : t('common.loadFailed')}</h2>
+              <button type="button" className="btn btn-primary" data-testid="value-retry" onClick={() => void store.retry()}>{t('common.tryAgain')}</button>
+            </>
+          ) : null}
+          {state.status === 'ready' && props ? (
+            state.step === 'value' ? <ValueStep {...props} corrected={p.corrected} picture={picture} />
+              : state.step === 'edit' ? <EditStep {...props} picture={picture} />
+                : state.step === 'test' ? <TestStep store={store} />
+                  : <WhyStep {...props} />
+          ) : null}
+          <DisclaimerFooter mode={p.calm ? 'calm' : 'standard'} />
+        </>
+      )}
+    </dialog>
+  );
+}

@@ -149,7 +149,7 @@ export function createCorrection(deps: CorrectionDeps) {
         case 'no_answer': return readBack(mine, token, req, false);
         case 'changed_meanwhile': return readBack(mine, token, req, true);
         case 'rate_limited': move({ saving: false, problem: 'limit' }); return;
-        case 'not_allowed': move({ saving: false, problem: 'refused' }); return;
+        case 'not_allowed': move({ step: 'value', saving: false, problem: 'refused' }); return;
         case 'invalid_value': move({ step: 'edit', saving: false, fieldIssue: 'number' }); return;
         default: move({ saving: false, problem: 'failed' });
       }

@@ -381,7 +381,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .range-status--in_range { color: var(--color-status-in-range); }
 .range-status--no_range { color: var(--color-status-no-range); }
 .range-chip { padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); }
-.range-chip--unverified { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
+.range-chip--unverified, .range-chip--corrected { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
 .range-chip--sourceDeleted { background: var(--color-status-source-deleted-container); color: var(--color-status-source-deleted-on-container); }
 @media (forced-colors: active) { .range-status, .range-chip { color: CanvasText; background: transparent; } }
 

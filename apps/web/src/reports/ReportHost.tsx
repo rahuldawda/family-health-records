@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { reportScreenData, type FamilyApi } from '@fhr/core';
 import { hasInAppHistory, navigate } from '../router.ts';
+import { mayAnswer, useReviewAccess } from '../review/access.ts';
 import { clearReturning, markReturning } from './focus.ts';
 import { useReportScreen } from './hooks.ts';
 import { ReportScreen } from './ReportScreen.tsx';
@@ -33,6 +34,9 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     // A sign-out in another tab, or a refused session, is only seen by asking for the token again.
     void ctl.saveFile(p.online, (url) => saveReportFile(url, stop.signal, async () => (await p.token()) !== null)).finally(() => endDownload(stop));
   };
+  // who may change this report: the owner and a caregiver, or a member on their own profile
+  const role = useReviewAccess(p.api, p.token);
+  const mayChange = !!st.view && role !== 'loading' && role !== null && mayAnswer(st.view.report.profileId);
   const status = st.status !== 'ready' ? st.status : st.open === 'opening' ? 'opening' : st.open === 'started' ? 'openStarted' : st.open === 'failed' || (st.open === 'offline' && p.online) ? 'openError' : st.open === 'limit' ? 'openLimit' : 'idle';
-  return <ReportScreen report={st.view ? reportScreenData(st.view) : NONE} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} />;
+  return <ReportScreen report={st.view ? reportScreenData(st.view) : NONE} status={status} online={p.online} look={p.look} mayChange={mayChange} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} />;
 }

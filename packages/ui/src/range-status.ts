@@ -22,6 +22,8 @@ export const rangeStatusSpec = (state: string): RangeStatusSpec => (Object.hasOw
 export const STATUS_CHIPS = {
   unverified: { icon: 'help', colorRole: 'statusUnverified', containerRole: 'statusUnverifiedContainer', onContainerRole: 'statusUnverifiedOnContainer', wordKey: 'status.unverified' },
   sourceDeleted: { icon: 'link_off', colorRole: 'statusSourceDeleted', containerRole: 'statusSourceDeletedContainer', onContainerRole: 'statusSourceDeletedOnContainer', wordKey: 'status.sourceDeleted' },
+  // STORY-114: the neutral style of "Unverified", with the edit icon (CORRECTIONS.md section 7)
+  corrected: { icon: 'edit', colorRole: 'statusUnverified', containerRole: 'statusUnverifiedContainer', onContainerRole: 'statusUnverifiedOnContainer', wordKey: 'changes.corrected' },
 } as const satisfies Record<string, { icon: string; colorRole: ColorRole; containerRole: ColorRole; onContainerRole: ColorRole; wordKey: string }>;
 
 export interface RangeLabelInput { marker: string; value: string; unit: string; word: string; low?: string | null; high?: string | null }
