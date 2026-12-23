@@ -13,11 +13,11 @@ async function read(...row: Parameters<typeof cells>) {
   return r.values;
 }
 const status = async (...row: Parameters<typeof cells>) => (await read(...row)).map((v) => v.verification_status);
-const held = async (...row: Parameters<typeof cells>) => { const s = await status(...row); expect(s.length).toBeGreaterThan(0); expect(s).not.toContain('auto_accepted'); };
+const held = async (...row: Parameters<typeof cells>) => { const s = await status(...(row as [string, ...string[]])); expect(s.length).toBeGreaterThan(0); expect(s).not.toContain('auto_accepted'); };
 
 describe('STORY-108 Urea', () => {
   it.each([['Urea', '38', 'mg/dL', '17 - 43'], ['Urea', '6.4', 'mmol/L', '2.8 - 7.2']])('STORY-108 control: %s %s %s in its own range is accepted', async (...row) => {
-    expect(await status(...row)).toEqual(['auto_accepted']);
+    expect(await status(...(row as [string, ...string[]]))).toEqual(['auto_accepted']);
   });
   it('STORY-108 condition 1: with no printed range it waits', async () => { await held('Urea', '38', 'mg/dL'); });
   it.each(['7 - 20', '8 - 25', '13 - 31', '6 - 33', '< 20'])('STORY-108 condition 2: a BUN-like upper limit "%s" waits', async (range) => { await held('Urea', '18', 'mg/dL', range); });
@@ -27,5 +27,5 @@ describe('STORY-108 Urea', () => {
 
 describe('STORY-108 the label TGL', () => {
   it('STORY-108 control: TGL in mg/dL is accepted', async () => { expect(await status('TGL', '140', 'mg/dL', '< 150')).toEqual(['auto_accepted']); });
-  it.each([['TGL', '140', '< 150'], ['TGL', '140', 'g/L', '< 150'], ['TGL', '140', '%', '< 150'], ['TGL', '140', 'IU/L', '< 150'], ['TGL', '1.6', 'mg/L', '< 1.7']])('STORY-108 condition 5: %s waits without its unit', async (...row) => { await held(...row); });
+  it.each([['TGL', '140', '< 150'], ['TGL', '140', 'g/L', '< 150'], ['TGL', '140', '%', '< 150'], ['TGL', '140', 'IU/L', '< 150'], ['TGL', '1.6', 'mg/L', '< 1.7']])('STORY-108 condition 5: %s waits without its unit', async (...row) => { await held(...(row as [string, ...string[]])); });
 });
