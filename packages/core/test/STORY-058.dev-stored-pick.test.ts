@@ -138,3 +138,27 @@ describe('STORY-058 an answer that is older than a newer read', () => {
     expect(c.state().people.map((p) => p.id)).toEqual(['me']);
   });
 });
+
+describe('STORY-058 the shown person is found withdrawn when the people are read again (the sheet opens)', () => {
+  for (const [name, stored] of [['the shared person', { person: 'm' }], ['the Reports person', { person: 'a', reports: 'm' }]] as const) {
+    it(`STORY-058 ${name}: the change to the own results comes with "gone", never silently`, async () => {
+      const c = createPersonChoice(server(['none', 'm'], stored).port);
+      await c.load();
+      expect(c.state().goneNotice).toBe(false);
+      const tab = stored.person === 'm' ? 'home' : 'reports';
+      expect(c.resolve(tab).personId).toBe('m');
+      let switchedSilently = false;
+      c.subscribe(() => { if (c.resolve(tab).personId !== 'm' && !c.state().goneNotice) switchedSilently = true; });
+      await c.refreshPeople();
+      expect(c.resolve(tab).personId).toBe('me');
+      expect(c.state().goneNotice).toBe(true);
+      expect(switchedSilently).toBe(false);
+    });
+  }
+  it('STORY-058 somebody who was not shown is withdrawn: no "gone"', async () => {
+    const c = createPersonChoice(server(['none', 'm'], { person: 'a' }).port);
+    await c.load();
+    await c.refreshPeople();
+    expect(c.state().goneNotice).toBe(false);
+  });
+});

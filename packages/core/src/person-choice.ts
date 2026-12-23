@@ -87,6 +87,9 @@ const ownFirst = (people: ChoicePerson[]): ChoicePerson[] => [...people.filter((
 /** A stored person who may have been withdrawn and cannot be checked: showing them, or anybody else in their place, has to wait for the list. */
 const waitsForList = (people: readonly ChoicePerson[], stored: Stored): boolean => people.some((p) => p.unconfirmed === true && !p.withdrawn && !p.waiting && (p.id === stored.person || p.id === stored.reports));
 
+/** Whether a stored person on any tab can no longer be shown, so that the change to the own results must be said. */
+const someoneGone = (people: readonly ChoicePerson[], stored: Stored, ownId: string | null): boolean => (['home', 'reports'] as const).some((tab) => resolveChoice({ people, stored, tab, ownId }).gone);
+
 export function createPersonChoice(port: PersonChoicePort) {
   let state: PersonChoiceState = { status: 'loading', people: [], ownId: null, stored: NO_CHOICE, goneNotice: false, notSaved: false, refresh: 'idle' };
   const listeners = new Set<() => void>();
@@ -112,7 +115,7 @@ export function createPersonChoice(port: PersonChoicePort) {
     if (!list || !stored) { set({ status: 'error' }); return; }
     const people = ownFirst(list);
     const ownId = people.find((p) => p.isYou)?.id ?? null;
-    const gone = (['home', 'reports'] as const).some((tab) => resolveChoice({ people, stored, tab, ownId }).gone);
+    const gone = someoneGone(people, stored, ownId);
     set({ status: 'ready', people, ownId, stored, goneNotice: gone, notSaved: false });
     // nobody on screen depends on the list: it is asked again behind the screen, for the sheet
     if (!askedTwice && people.some((p) => p.unconfirmed)) void askAgain(mine);
@@ -123,8 +126,7 @@ export function createPersonChoice(port: PersonChoicePort) {
     const list = await safe(() => port.readPeople(), null);
     if (mine !== seq || !list || list.some((p) => p.unconfirmed)) return;
     const people = ownFirst(list);
-    const gone = (['home', 'reports'] as const).some((tab) => resolveChoice({ people, stored: state.stored, tab, ownId: state.ownId }).gone);
-    set({ people, goneNotice: state.goneNotice || gone });
+    set({ people, goneNotice: state.goneNotice || someoneGone(people, state.stored, state.ownId) });
   }
 
   /** Reads the people again (the sheet opened). Known people stay on screen; a failure leaves them as they were. */
@@ -138,7 +140,8 @@ export function createPersonChoice(port: PersonChoicePort) {
     // whoever is on screen stays there (checked earlier in this session); a failed withdrawn list never un-withdraws anyone already known
     const known = new Set(state.people.filter((p) => p.withdrawn).map((p) => p.id));
     const people = ownFirst(list).map((p) => (p.unconfirmed && known.has(p.id) ? { ...p, withdrawn: true } : p));
-    set({ people, refresh: 'idle' });
+    // in the same change as the people: a screen never shows the own results in their place without saying so
+    set({ people, refresh: 'idle', goneNotice: state.goneNotice || someoneGone(people, state.stored, state.ownId) });
     if (people.some((p) => p.unconfirmed)) void askAgain(mine);
   }
 
