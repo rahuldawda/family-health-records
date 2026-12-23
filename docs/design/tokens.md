@@ -476,13 +476,12 @@ on web, and keep the bottom action bar out of scrolling content on Android.
 - "Read as" is one card: test name, value (`type.value`, Calm `type.calm.value`, never `type.hero`) and unit, the status
   pill, the range line, the range text. No change line.
 - "Yes, it matches" is filled. "No, change it" is outlined with a **2 dp `primary`** border, the same width and height.
-- **From 768 px wide (web) or 768 dp (Android), Standard: two columns.** Picture left; "Read as" card, question and buttons
-  right; reading and focus order stay picture first, then the card and buttons. From 768 to 1279 the picture is the row
-  strip (at least 220 high); from 1280 the whole page. At normal text size, from 768 up, "Yes, it matches" and "No, change it" **always stand in one row**
-  (STORY-014 AC-1): the right column is at least 22rem (352 px or dp) and the picture takes the rest (from 1280 about 58%
-  picture, 42% right), gap `space.4`; the two buttons share the row in equal halves, `space.2` apart, words wrapping inside a
-  button if needed; "More" goes on its own line under them. At larger text sizes, or below 768, they may stack. Below 768, at
-  200% text on a narrow window, and in Calm at every width: one column.
+- **One column up to 1279 px, two columns from 1280 (web, Standard).** Below 1280: the row strip at the full content
+  width (from 768 at least 220 px high), then the card, the question and the buttons. From 768 up at normal text size,
+  "Yes, it matches" and "No, change it" **stand in one row** (STORY-014 AC-1); at larger text sizes, or below 768, they may
+  stack. From 1280: the whole page left (about 58%), card, question and buttons right (about 42%). Reading and focus order
+  are picture first in both layouts.
+- **Android: one column at every width in v1. Calm: one column everywhere.** 200% zoom gives the narrower layout.
 
 ### 6.1 Additional size tokens (web proposals T-4 and T-5, approved by design-manager)
 
