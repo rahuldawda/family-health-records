@@ -28,8 +28,18 @@ const linesText = (p: PositionedText): string => {
   const sorted = [...p.items].sort((a, b) => a.y + a.h - (b.y + b.h) || a.x - b.x);
   const lines: { y: number; items: typeof sorted }[] = [];
   for (const i of sorted) { const last = lines[lines.length - 1]; if (last && Math.abs(i.y + i.h - last.y) <= 2.5) last.items.push(i); else lines.push({ y: i.y + i.h, items: [i] }); }
-  // the next column's label starts a new line, so a name never runs into it
-  return lines.map((l) => l.items.sort((a, b) => a.x - b.x).map((i, n) => `${n === 0 ? '' : /\p{L}[^:]*:/u.test(i.text) ? '\n' : ' '}${i.text}`).join('')).join('\n');
+  // the next column starts a new line, so a name never runs into it: at its label, or at a wide gap once the line already has a label with its value (or a titled name)
+  return lines.map((l) => {
+    let out = ''; let segment = ''; let end = 0;
+    for (const i of l.items.sort((a, b) => a.x - b.x)) {
+      const complete = /:\s*[^\s:-]/u.test(segment) || /^\s*(?:mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx)\b.*\p{L}{2}/iu.test(segment);
+      const breaks = segment !== '' && (/\p{L}[^:]*:/u.test(i.text) || (complete && i.x - end > 3 * i.h));
+      out += out === '' ? i.text : `${breaks ? '\n' : ' '}${i.text}`;
+      segment = breaks || segment === '' ? i.text : `${segment} ${i.text}`;
+      end = i.x + i.w;
+    }
+    return out;
+  }).join('\n');
 };
 
 /** What only the whole file shows (security M-A, M-B): two patients hold everything; one test printed with two different values holds each of them. */

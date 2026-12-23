@@ -169,7 +169,7 @@ const lineIter = function* (pageTexts: string[]): Generator<string> { for (const
 const RE_OTHER_NAME_LABEL = /(?:^\s*name|\bpt\.?\s*name)\s*[:-]\s*/giu;
 /** "Mr. Asha Rao" with no label. A doctor's title is not one of them. */
 const RE_TITLED_LINE = /^\s*(?=(?:mr|mrs|ms|miss|master|baby|shri|smt|sri|shrimati|kumari|mx)\b\.?\s)/giu;
-const NOT_A_PERSON = new Set([...data.orgWords, ...data.notOrgWords]);
+const NOT_A_PERSON = new Set([...data.orgWords, 'check', 'checkup', 'profile', 'package']);
 function namesAfter(pageTexts: string[], labels: RegExp[]): string[] {
   const found = new Map<string, string>();
   for (const line of lineIter(pageTexts)) {
@@ -177,7 +177,7 @@ function namesAfter(pageTexts: string[], labels: RegExp[]): string[] {
       const name = nameAfter(line, m.index + m[0].length, 6, false);
       if (name.length < 2 || !/\p{L}{2}/u.test(name.replace(/\b\p{L}\b/gu, ''))) continue;
       const words = name.split(' ').map(tokenOf);
-      if (words.some((w) => NOT_A_PERSON.has(w))) continue; // "Master Health Check" is no child
+      if (re === RE_TITLED_LINE && words.some((w) => NOT_A_PERSON.has(w))) continue; // "Master Health Check" is no child
       const key = [...words].sort().join(' ');
       if (!found.has(key)) found.set(key, clean(name));
     }

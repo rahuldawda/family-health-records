@@ -96,6 +96,10 @@ describe('STORY-108 M-A variants: a second patient holds every value', () => {
     const r = await read(page('Patient Name: Alpha Synthetic', '182'), page(second, '182'));
     expect(auto(r.values)).toEqual(['CHOL_TOTAL', 'CHOL_TOTAL']);
   });
+  it('STORY-108 M-A control: "Master Health Check" is a package, not a child', async () => {
+    const r = await read(['Patient Name: Alpha Synthetic', 'Master Health Check', { at: head, gap: 40 }, chol]);
+    expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
+  });
   it('STORY-108 M-A control: "Test Name:" and "Lab Name:" name no patient', async () => {
     const r = await read(['Patient Name: Alpha Synthetic', 'Lab Name: Example Diagnostics', 'Test Name: Lipid Profile', { at: head, gap: 40 }, chol]);
     expect(auto(r.values)).toEqual(['CHOL_TOTAL']);
