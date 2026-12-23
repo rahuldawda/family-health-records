@@ -18,7 +18,8 @@ describe('STORY-108 AC14 the lines of the saved screen', () => {
   });
   it('STORY-108 AC6 unread pages and rows follow, then the person\'s own copy once', () => {
     expect(kinds({ unreadPages: 1, unreadRows: 2 })).toEqual(['read', 'allInTrends', 'pagesUnread', 'rowsUnread', 'ownCopy']);
-    expect(kinds({ state: 'none', count: 0, unreadPages: 1, unreadRows: 2 })).toEqual(['none', 'pagesUnread', 'rowsUnread']);
+    // no test values found, but a page was not read; a report whose every row was left out is 'unreadable' and says only that (design, 23 Dec)
+    expect(kinds({ state: 'none', count: 0, unreadPages: 1 })).toEqual(['none', 'pagesUnread']);
   });
   it('STORY-108 AC7 AC12 AC13 one line each, and never a zero count', () => {
     for (const [state, kind] of [['unreadable', 'unreadable'], ['not_saved', 'notSaved'], ['not_read', 'notRead'], ['none', 'none']] as const) expect(kinds({ state, count: 0 })).toEqual([kind]);

@@ -23,6 +23,8 @@ function build(o: { docType?: string; docDate?: string | null; handwritten?: boo
       pageTexts: vi.fn(async () => o.texts ?? pages.map(() => 'synthetic page text')),
       layouts: vi.fn(async () => ({ pages })),
     },
+    // the switch on, as these cases are about what would be accepted
+    thresholds: parseThresholds({ ...raw, autoAcceptOn: true }),
     hash: vi.fn(async () => 'a'.repeat(64)),
     api: {
       createUpload: vi.fn(async () => { calls.push('createUpload'); made += 1; return { ok: true as const, documentId: `doc-${made}`, url: 'u', headers: {}, duplicate: false }; }),
@@ -31,6 +33,7 @@ function build(o: { docType?: string; docDate?: string | null; handwritten?: boo
       put: vi.fn(async () => { calls.push('put'); return true; }),
       complete: vi.fn(async (_id: string): Promise<'ready' | 'invalid' | 'failed'> => { calls.push('complete'); return 'ready'; }),
       uploadState: vi.fn(async (_id: string): Promise<State> => { calls.push('uploadState'); return 'uploading'; }),
+      abandonUpload: vi.fn(async (_id: string): Promise<boolean> => { calls.push('abandonUpload'); return true; }),
     },
     log: (...a: unknown[]) => { logs.push(a); },
   };
@@ -160,12 +163,62 @@ describe('STORY-108 AC14 what the check screen and the saved screen are given', 
 });
 
 describe('STORY-108 AC4 the one auto-accept switch in core', () => {
-  it('STORY-108 AC4 shipped on (OD-027): a clear value is accepted; switched off, every value waits', async () => {
-    const on = await readLayouts({ pages: [page()] });
+  it('STORY-108 AC4 shipped off until the owner has answered; switched on, a clear value is accepted', async () => {
+    const shipped = await readLayouts({ pages: [page()] });
+    expect(shipped!.values.every((v) => v.verification_status === 'pending')).toBe(true);
+    const on = await readLayouts({ pages: [page()] }, parseThresholds({ ...raw, autoAcceptOn: true }));
     expect(on!.values.some((v) => v.verification_status === 'auto_accepted')).toBe(true);
     const off = await readLayouts({ pages: [page()] }, parseThresholds({ ...raw, autoAcceptOn: false }));
     expect(off!.values.length).toBe(on!.values.length);
     expect(off!.values.every((v) => v.verification_status === 'pending')).toBe(true);
+  });
+});
+
+describe('STORY-108 M-C only a lab report is ever accepted on its own', () => {
+  it.each(['lab_report', 'discharge_summary', 'consultation_note', 'prescription', 'imaging_report', 'vaccination', 'other'])('STORY-108 %s', async (docType) => {
+    const b = build({ docType }); await b.run();
+    expect(b.rows[0]!.some((x) => x.verification_status === 'auto_accepted')).toBe(docType === 'lab_report');
+    expect(b.rows[0]).toHaveLength(2);
+  });
+});
+
+describe('STORY-108 rows that do not fit', () => {
+  it('STORY-108 every row left out: the report is saved and its values could not be read, and nothing else is said', async () => {
+    const long = pageOf([cells('Total Cholesterol', '1'.repeat(120), 'mg/dL', '< 200')]);
+    const b = build({ pages: [long] });
+    expect(await b.run()).toMatchObject({ ok: true, values: { state: 'unreadable', count: 0, unreadRows: 0, unreadPages: 0 } });
+    expect(b.ports.api.saveValues).not.toHaveBeenCalled();
+  });
+  it('STORY-108 L-b control characters and long decimals never reach the server', async () => {
+    const odd = pageOf([cells('Total\u0007 Cholesterol', '212.123456789', 'mg/dL', '< 200'), cells('Hemoglobin', '13.2', 'g/dL', '13.0 - 17.0')]);
+    const b = build({ pages: [odd] }); await b.run();
+    for (const r of b.rows[0]!) {
+      expect(JSON.stringify(r)).not.toMatch(/\\u00(?:0[0-9a-f]|1[0-9a-f])/i);
+      for (const n of [r.value_normalised, r.ref_low, r.ref_high]) if (n !== null) expect(Number(n.toFixed(6))).toBe(n);
+    }
+  });
+});
+
+describe('STORY-108 L-c an answer was lost and the person or the answers change', () => {
+  const lost = () => { const b = build(); b.ports.api.complete.mockImplementationOnce(async () => { b.calls.push('complete'); throw new TypeError('offline'); }); return b; };
+  it('STORY-108 the first upload is abandoned, and only then is another made', async () => {
+    const b = lost(); const p = await b.prepare(); await p.commit(answers()); b.calls.length = 0;
+    expect(await p.commit(answers({ personId: 'person-2' }))).toMatchObject({ ok: true });
+    expect(b.calls.slice(0, 4)).toEqual(['uploadState', 'abandonUpload', 'uploadState', 'createUpload']);
+    expect(b.ports.api.abandonUpload).toHaveBeenCalledWith('doc-1');
+  });
+  it('STORY-108 it finished while it was being abandoned: it is reported, and nothing is made', async () => {
+    const b = lost(); const p = await b.prepare(); await p.commit(answers());
+    b.ports.api.uploadState.mockResolvedValueOnce('uploading').mockResolvedValueOnce('ready');
+    b.ports.api.abandonUpload.mockResolvedValueOnce(false);
+    expect(await p.commit(answers({ personId: 'person-2' }))).toMatchObject({ ok: true, documentId: 'doc-1', savedEarlier: { profileId: 'person-1' } });
+    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1);
+  });
+  it('STORY-108 it cannot be abandoned: nothing second is made, and nobody is told that nothing was added', async () => {
+    const b = lost(); const p = await b.prepare(); await p.commit(answers());
+    b.ports.api.abandonUpload.mockResolvedValueOnce(false);
+    expect(await p.commit(answers({ personId: 'person-2' }))).toEqual({ ok: false, code: 'save_unknown' });
+    expect(b.ports.api.createUpload).toHaveBeenCalledTimes(1);
   });
 });
 
