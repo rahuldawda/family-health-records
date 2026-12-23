@@ -19,13 +19,13 @@ No behaviour, copy or focus order changes unless a row says so. Test IDs and str
 | 6 | Cards | Become groups: `radius.md`, no shadow | `.block`, `.leave-card`, `.ec-item`, `.look-card` | new `Group`; `LeaveScreen.tsx`, emergency views, `LookChoiceScreen.tsx` |
 | 7 | Settings and More | Outlined buttons become grouped rows; sign out stays a text button. Third line on the "How the app looks" row | `SettingsScreen.tsx`, `MoreScreen.tsx`, `.calm-settings` | `SettingsScreen.tsx`, `MoreScreen.tsx`, `LockSettings.tsx` |
 | 8 | Family and people lists | Grouped lists | `FamilyScreen.tsx`, `PeopleAndRolesScreen.tsx`, `OpenInvitesScreen.tsx`, `LeaveRequestsScreen.tsx`, `ActivityScreen.tsx`, `person/PersonSheet.tsx` | same names |
-| 9 | Status pill | tokens section 3: three sizes; one pill for Source deleted | `RangeStatus.tsx`, `.range-status`, `.range-chip`, `.chip` | `RangeStatus.tsx`, `kit.tsx` `Chip` |
+| 9 | Status pill | tokens section 3: three sizes; one pill for Source deleted; "Can't tell" in noRange colours; Unverified and Can't tell icons differ | `RangeStatus.tsx`, `.range-status`, `.range-chip`, `.chip` | `RangeStatus.tsx`, `kit.tsx` `Chip` |
 | 10 | Tab indicator | Pill and weight (tokens 6.0) | `AppNav.tsx`, `.appnav-item`, `CalmShell.tsx`, `.calm-tab-link` | `kit.tsx` `TabBar`, `CalmShell.tsx`, `CalmIcons.tsx` colour |
 | 11 | Buttons and fields | `radius.lg` instead of the pill; outlined uses 1.5 dp `outline`. Heights unchanged | `.btn*`, `.field`, `.ec-input`, `.ec-select`, `.ec-button` | `kit.tsx` `Button`, `Field`; the Look row in `SettingsScreen.tsx` |
 | 12 | Banners, dialogs, sheets, snackbar | Colours, `radius.md`, sheets `radius.xl` top | `.banner`, `.dialog-card`, `.dialog-native`, `.snackbar` | `kit.tsx` `Banner`, `Sheet`, `Snackbar` |
 | 13 | Range line | New (tokens 4.3): `rangeLineLayout` in `packages/core` plus one view per app | new `RangeLine.tsx` | new `RangeLine.tsx` (`react-native-svg`, already a dependency) |
-| 14 | Value rows | Name, value, pill, range line, range text, change | Home `SummarySlot.tsx` (empty today), Trends, report values | `home/SummarySlot.tsx` (empty today), Trends, report values |
-| 15 | Trend and Values to check | `type.hero` value, chart in a group, colours; VR-2 layout | with S5-B7/B9 and S5-A11 screens | the same |
+| 14 | Value rows | Name, value, pill, range line, range text; change on Home only (tokens 4.3) | Home `SummarySlot.tsx` (empty today), Trends, report values | `home/SummarySlot.tsx` (empty today), Trends, report values |
+| 15 | Trend and Values to check | TR-2: `type.hero` value, chart in a group, colours. Values to check keeps `type.value`; VR-2 layout is tokens 6.0b | with S5-B7/B9 and S5-A11 screens | the same |
 | 16 | "How the app looks" | Settings form gains a title, group headings, Colours and Mode groups; the row gains line 3 | `LookChoiceScreen.tsx` (Settings form), `/settings/look`, `SettingsScreen.tsx`, `RadioRows.tsx` | `LookChoiceScreen.tsx`, `SettingsScreen.tsx`, `kit.tsx` `RadioRow` |
 | 17 | Doctor Mode | Not built (v1.1). When built: Doctor pill size, `type.doctor.*`, colours from the provider; no range line | none now | none now |
 | 18 | Upload | Shared parts from C3 (dialog, rows, buttons); nothing else screen-specific. `UploadReview` shows no value pill or range line in v1 | `upload/UploadDialog.tsx`, `UploadPerson.tsx`, `UploadReview.tsx`, `UploadSaved.tsx`, `UploadRefused.tsx`, `UploadNotAllowed.tsx`, `pages/PageImage.tsx` (image itself untouched) | `DocumentUpdateApp.tsx`: shared parts only |
@@ -66,7 +66,7 @@ From a search of the tests on 22 Dec 2026; QA confirms before each PR.
 | `color.light.*`, `type.*` by name (STORY-090) | Safe while `color` stays Cool and names stay |
 | `--color-on-surface-variant`, `--type-*-size`, `--space-5`, `--space-7` (STORY-090 web) | Safe while names stay |
 | 56, 64, 72 heights; 18, 20, 22 sp; `.btn` and `.field` `min-height: 56px` (STORY-072, 073, 100, 101) | Sizes are unchanged; keep them |
-| Disabled or offline `opacity: 0.7` | Unchanged |
+| Disabled or offline `opacity: 0.7` | Changes: opacity 1 with the disabled colours (tokens 2.2); a test that pins 0.7 needs an amendment |
 | Settings row order (STORY-068 web) | No row is added |
 | "How the app looks" (STORY-072 web, mobile, e2e web, Maestro) | Name, row and Save stay; the new groups are only in the Settings form, so no amendment is expected (read, not run) |
 | Contrast of status and series (`packages/ui` STORY-074) | The new values satisfy the thresholds by the checker; run `pnpm test` |
