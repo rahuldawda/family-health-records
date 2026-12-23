@@ -1,7 +1,7 @@
 // S5-A2 (STORY-012): text-layer pages in, values out: parse, match (S5-A1), normalise (S5-A1), score and route. Pure; nothing is logged (a log line here could carry a name or a value).
 // A page that cannot be read yields no values and is listed in `unreadable`; the others continue.
 import { onPicture, pageSource, type DocumentMetadata, tooMuchToLayOver } from './text-source.ts';
-import { holdReason, type HoldReason } from './auto-accept-gate.ts';
+import { holdReason, onStrictLimit, type HoldReason } from './auto-accept-gate.ts';
 import { confidenceOf, type ConfidenceFeatures } from './confidence.ts';
 import { emptyState, readPage, type Box, type ParsedRow, type PositionedText } from './parse.ts';
 import { routeValue, shippedThresholds, type Source, type Thresholds } from './route.ts';
@@ -72,7 +72,7 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const slip = implausibleByRule(row);
   const implausible = slip || row.value_unreadable || row.range_reversed;
   const unit = unitFeature(row);
-  const hold = row.held ? 'row_context' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
+  const hold = row.held ? 'row_context' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? (onStrictLimit(row) ? 'on_strict_limit' as const : null) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
   const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';

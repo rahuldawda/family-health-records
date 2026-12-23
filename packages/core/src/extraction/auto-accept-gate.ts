@@ -11,7 +11,7 @@
 import { markerDictionary, getMarker } from '../markers/index.ts';
 import { entryOf, foldUnit } from './units.ts';
 
-export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
+export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'on_strict_limit' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
 
 interface Rule { type?: string; id?: string }
 interface Ctx { target?: string; review?: boolean }
@@ -46,6 +46,12 @@ function timingHeld(code: string, label: string): boolean {
     if (hours !== 2) return true;
   }
   return false;
+}
+
+/** A limit the report words as strict ("< 200", "below 200", "> 40", "more than 40"): a value printed exactly on it, with no printed flag, needs a person to say which side it is. */
+const STRICT_LIMIT = /^\s*(?:<(?!=)|>(?!=)|below\b|less than\b|above\b|more than\b)/i;
+export function onStrictLimit(r: { value: number | null; ref_range_text: string | null; ref_low: number | null; ref_high: number | null; flag_printed: string | null }): boolean {
+  return r.flag_printed === null && r.value !== null && STRICT_LIMIT.test(r.ref_range_text ?? '') && (r.value === r.ref_low || r.value === r.ref_high);
 }
 
 export interface GateInput {
