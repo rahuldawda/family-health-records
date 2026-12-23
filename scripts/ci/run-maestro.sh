@@ -568,6 +568,7 @@ s5b3_checks() {
   adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
   seed_b seed-summary-calm
   summary_flow "STORY-028-health-summary-calm" || failed="${failed} summary-calm"
+  run_flow "STORY-028-calm-home-for-hierarchy" || echo "::warning title=Calm Home for the hierarchy::could not return to Calm Home; the hierarchy below may be of another tab"
   summary_hierarchy calm calm
   # 4. sign-out wipe: part A, the disk check, part B, the disk check (the driver script runs maestro itself)
   seed_b seed-emergency-two-accounts

@@ -43,7 +43,7 @@ export function report(nodes, o) {
   const lines = [`density ${density} dpi (${density / 160}x), screen ${width}x${height} px = ${screenW}x${dpOf(height, density)} dp, look ${look}`];
   const row = (n) => {
     const b = box(n.bounds, density);
-    const kind = /^summary-card-/.test(n.id) ? `card, ${n.label ? 'one node with a label' : 'NO label'}, ${n.inner} inner node(s) visible` : /-title$/.test(n.id) ? `heading${n.heading === null ? ' (flag not in the dump)' : n.heading ? ' (flagged)' : ' (NOT flagged)'}` : /-more$|-retry$/.test(n.id) ? 'button' : '';
+    const kind = /^summary-card-/.test(n.id) ? `card, ${n.label ? 'one node with a label' : 'NO label'}, ${n.inner} inner node(s) in the dump` : /-title$/.test(n.id) ? `heading${n.heading === null ? ' (flag not in the dump)' : n.heading ? ' (flagged)' : ' (NOT flagged)'}` : /-more$|-retry$/.test(n.id) ? 'button' : '';
     const size = b && /^summary-(value|name|unit|range|date|change)-/.test(n.id) ? ` text~${b.height}dp (line height)` : '';
     return `${n.id.padEnd(30)} ${b ? `left ${b.left} top ${b.top} ${b.width}x${b.height} dp` : 'no bounds'}${size} ${kind}${n.text ? ` ${JSON.stringify(n.text.slice(0, 60))}` : ''}`.trimEnd();
   };
@@ -57,7 +57,9 @@ export function report(nodes, o) {
   rule(bs.every((b) => b.width >= screenW - 32 - 0.5), `every card is at least screen width minus 32 dp (${screenW - 32} dp) wide`);
   rule(bs.every((b) => b.height >= (look === 'calm' ? 96 : 48)), `every card is at least ${look === 'calm' ? 96 : 48} dp tall`);
   rule(cards.every((c, i) => i === 0 || c.bounds.top >= cards[i - 1].bounds.bottom || c.bounds.left >= cards[i - 1].bounds.right), 'cards do not overlap');
-  rule(cards.every((c) => c.label && c.inner === 0), 'each card is one TalkBack node: it has the label and no inner summary node is visible');
+  // The dump of `maestro hierarchy` lists every view, also the ones Android hides from TalkBack (importantForAccessibility), and the inner texts must keep their ids for the flows, so "no inner node in the dump" can never hold
+  // (PR #114, job 158227216425: 7 inner nodes, every card labelled). What the dump can show is the label on the card; that the inner nodes are hidden from TalkBack is proved by apps/mobile/test/STORY-028.summary-a11y.test.tsx.
+  rule(cards.every((c) => c.label), 'each card is one TalkBack node: it has the label (its inner nodes are hidden from TalkBack with importantForAccessibility, proved by STORY-028.summary-a11y.test.tsx; the dump lists them anyway)');
   const texts = nodes.filter((n) => /^summary-(name|value|unit|reported|range|date|change)-/.test(n.id));
   rule(texts.every((n) => n.text !== '' && !/[…]|\.\.\.$/.test(n.text)), 'no name, value, unit, range, date or change is empty or ends with an ellipsis');
   rule(texts.every((n) => n.bounds && n.bounds.right > n.bounds.left && n.bounds.bottom > n.bounds.top && n.bounds.left >= 0 && n.bounds.right <= width), 'every text node has a size and sits inside the screen');
