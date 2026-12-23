@@ -224,12 +224,14 @@ jobs:
         if: needs.changes.outputs.lint_types != 'false'
         run: |
           set -euo pipefail
+          node --test scripts/ci/setup-retry.test.mjs
           bash scripts/ci/test-retry.sh
           bash scripts/ci/test-adb-bounded.sh
           bash scripts/ci/test-apt-deb-cache.sh
           bash scripts/ci/test-functions-log-report.sh
           node --test scripts/ci/flake-ledger.test.mjs scripts/ci/branch-ledger.test.mjs scripts/ci/s3-sigv4.test.mjs scripts/ci/check-expo-pins.test.mjs scripts/ci/protected-list.test.mjs
           node --test scripts/ci/check-pdfium-lock.test.mjs scripts/ci/verify-pdfium.test.mjs scripts/ci/check-apk-pdfium.test.mjs scripts/ci/check-engines-report.test.mjs scripts/ci/engine-decisions.test.mjs scripts/ci/android-engines-ci.test.mjs scripts/ci/fetch-pdfium.test.mjs scripts/ci/lock-for-abis.test.mjs scripts/ci/write-engine-fixtures.test.mjs
+          node --test scripts/ci/check-build-values.test.mjs
       - name: Expo-pinned packages match the Expo SDK (docs/CI.md, "Expo-pinned packages")
         if: needs.changes.outputs.lint_types != 'false'
         run: node scripts/ci/check-expo-pins.mjs
@@ -860,8 +862,11 @@ jobs:
     # net above that for a cold Gradle cache; the job summary shows where the time went.
     # Runs other than PRs build both ABIs (about 7 min more), and the nightly adds the design screenshots, the 5-minute lock flow (about
     # 10 min) and the six slice 3 flows (about 18 min). A PR with the label full-android runs the same flows (x86_64 only): about 50 min
-    # estimated from run 50599074402, so it gets the same 75 min limit as the other runs. Unlabelled PRs keep 30.
-    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 60 || 75 }}
+    # estimated from run 50599074402, so it gets the same limit as the other runs.
+    # 23 Dec 2026, S5-A8 and S5-A9: the add-a-report flows of two slices do not fit 60 min. Measured: A8 starts 26 min into the flows step (job 158314513194), and the flows after the uploads
+    # took about 14 min (job 158307968336, 38 min in all). Estimated: A8 23 min, A9 12 min, S5-B7 up to 8 min. So about 80 min for the flows step on a PR. This is a stopgap until the flows run in
+    # parallel jobs; the limits are a safety net, not a budget.
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-android')) && 125 || 155 }}
     permissions:
       contents: read
     env:
@@ -1157,8 +1162,8 @@ jobs:
         if: needs.changes.outputs.android != 'false'
         # 15 min covers the PR set (smoke, slice 2, the two STORY-100 flows). With RUN_NIGHTLY the six slice 3 flows and the 10.5-min lock
         # flow add about 22 min (PR #13 run 50616944869 ran out at 15 with only the lock flow left), so the nightly set gets 45.
-        # #94 (S5-A7) adds the add-a-report flows, MinIO, the androidTest step and the canary flow; an earlier run hit the 40-minute flows limit, so the PR job gets 60 and the flows 45 or 40 (not 45 and 35 or 28).
-        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 45 || (env.DESIGN_SCREENS == '1' && 45 || 40) }}
+        # #94 (S5-A7) adds the add-a-report flows, MinIO, the androidTest step and the canary flow; an earlier run hit the 40-minute flows limit, so the PR job got 60 and the flows 45 or 40. S5-A8 and S5-A9 (23 Dec 2026) need about 80 min on a PR: see the job limit above.
+        timeout-minutes: ${{ (github.event_name == 'schedule' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-android')) || (github.event_name == 'workflow_dispatch' && inputs.nightly_flows)) && 130 || (env.DESIGN_SCREENS == '1' && 105 || 100) }}
         env:
           # The emulator reaches the host as 10.0.2.2; the harness (run-maestro.sh) talks to the stand-in and the database on the host.
           INVITE_ORIGIN: http://10.0.2.2:4173

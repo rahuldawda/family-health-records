@@ -1,0 +1,21 @@
+# S5-A9 duplicates acceptance (STORY-009 010)
+apps/mobile/test/STORY-009.hash-original-and-optimised.test.ts
+apps/mobile/test/STORY-009.repeat-secure.test.ts
+apps/mobile/test/STORY-009.repeat-warning.test.tsx
+apps/web/test/STORY-009.hash-original-and-optimised.test.ts
+apps/web/test/STORY-009.repeat-no-leak.test.ts
+apps/web/test/STORY-009.repeat-warning.test.tsx
+backend/supabase/functions/tests/STORY-009.duplicate-check.int.test.ts
+backend/supabase/tests/STORY-009_duplicate_check.test.sql
+backend/supabase/tests/STORY-010_find_duplicate_documents_roles.test.sql
+e2e/mobile/STORY-009-duplicate-file.sh
+e2e/mobile/STORY-009-first-save.yaml
+e2e/support/seed-duplicates.ts
+e2e/web/STORY-009-duplicate-file.spec.ts
+e2e/web/support/duplicates.ts
+packages/core/test/STORY-009.duplicate-flow.test.ts
+packages/core/test/STORY-009.duplicate-pick.test.ts
+packages/core/test/STORY-009.duplicate-request.test.ts
+packages/core/test/STORY-009.warning-view.test.ts
+packages/core/test/STORY-010.content-duplicate.test.ts
+packages/core/test/golden/STORY-096.log-capture-duplicates.test.ts

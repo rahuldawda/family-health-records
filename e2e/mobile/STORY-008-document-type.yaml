@@ -1,0 +1,88 @@
+# STORY-008 AC-1 to AC-3 on Android (S5-A8): the owner adds fx01 (a lab report) for Test Patient A; at "Check before saving" the type is Lab report with the word Suggested and its help line; "Change type" opens the
+# nine types (the core list, in its order: the driver checks the order of the rows below against DOCUMENT_TYPES); the person chooses Bill; the word Suggested is gone; Save; the saved row's doc_type is bill (the driver reads it).
+# UNRUN until an emulator job runs it. Harness: e2e/mobile/STORY-011-suggestions.sh (seed, pushed file, words and values from the catalogue and expected.json). Env: WHO, PATIENT_A, FILE, LAB_WORD, BILL_WORD, SUGGESTED, HELP.
+# The system picker (DocumentsUI) is Android's: a file is chosen by its name (a PDF list has names); images are chosen by position (a grid of thumbnails has none).
+appId: dev.fhr.app
+name: STORY-008 the suggested type can be changed (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${PATIENT_A}
+- assertVisible:
+    id: upload-type-chip
+    text: ${LAB_WORD}
+- assertVisible:
+    id: upload-type-suggested
+    text: ${SUGGESTED}
+- assertVisible:
+    id: upload-type-help
+    text: ${HELP}
+- tapOn:
+    id: upload-type-change
+- extendedWaitUntil:
+    visible:
+      id: upload-type-sheet
+    timeout: 10000
+# the nine rows of STORY-008 AC-1, in the core's order; the suggested one is checked
+- assertVisible:
+    id: upload-type-option-lab_report
+    checked: true
+- assertVisible:
+    id: upload-type-option-prescription
+    checked: false
+- assertVisible:
+    id: upload-type-option-imaging_report
+- assertVisible:
+    id: upload-type-option-discharge_summary
+- assertVisible:
+    id: upload-type-option-consultation_note
+- assertVisible:
+    id: upload-type-option-vaccination
+- assertVisible:
+    id: upload-type-option-bill
+# nine rows do not fit the sheet on a small screen: scroll to the last rows first
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-insurance_policy
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-type-option-insurance_policy
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-other
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-type-option-other
+- scrollUntilVisible:
+    element:
+      id: upload-type-option-bill
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: upload-type-option-bill
+- extendedWaitUntil:
+    notVisible:
+      id: upload-type-sheet
+    timeout: 10000
+- assertNotVisible:
+    id: upload-type-suggested
+- assertVisible:
+    id: upload-type-chip
+    text: ${BILL_WORD}
+- tapOn:
+    id: upload-save
+- extendedWaitUntil:
+    visible:
+      id: upload-saved
+    timeout: 60000

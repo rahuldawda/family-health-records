@@ -60,6 +60,12 @@ for (const id of fs.readdirSync(root).sort()) {
   const d = e.document || {};
   if (!DOC_TYPES.includes(d.type)) err(id, 'document.type invalid'); else docTypes[d.type] = (docTypes[d.type] || 0) + 1;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date || '') || Number.isNaN(Date.parse(d.date))) err(id, 'document.date must be YYYY-MM-DD');
+  if (d.dates !== undefined) {
+    const D = d.dates;
+    for (const k of ['collection', 'reporting', 'printed']) if (!/^\d{4}-\d{2}-\d{2}$/.test(D?.[k] || '') || Number.isNaN(Date.parse(D[k]))) err(id, `document.dates.${k} must be YYYY-MM-DD`);
+    if (D && D.collection !== d.date) err(id, 'document.date must equal document.dates.collection');
+    if (D && new Set([D.collection, D.reporting, D.printed]).size !== 3) err(id, 'document.dates must be three different dates');
+  }
   for (const k of ['lab_name', 'doctor', 'patient_name']) if (!isStr(d[k]) || !d[k]) err(id, `document.${k} missing`);
   if (typeof d.handwritten !== 'boolean') err(id, 'document.handwritten must be boolean');
   if (d.handwritten && (e.values || []).length) err(id, 'handwritten documents must have no values');

@@ -47,6 +47,15 @@ class Page {
     this.text(40, 50, '12 Sample Road, Example City - 000000 | Phone 000-000-0000', { size: 8 });
     this.line(40, 66, 555, 66, 0.8);
     const L = [['Patient Name', d.patient_name], ['Age / Sex', this.fx.age], ['Referred By', d.doctor]];
+    const D3 = this.fx.doc.dates;
+    if (D3) { // three different dates: collection, reporting, printing (S5-A8 AC-3)
+      L.push(['Report ID', this.fx.reportId]);
+      const R3 = [['Sample Collected', dmy(D3.collection)], ['Reported', dmy(D3.reporting)], ['Printed', dmy(D3.printed)]];
+      L.forEach(([k, v], i) => { this.text(40, 76 + i * 14, `${k}:`, { size: 9, bold: true }); this.text(120, 76 + i * 14, v, { size: 9 }); });
+      R3.forEach(([k, v], i) => { this.text(340, 76 + i * 14, `${k}:`, { size: 9, bold: true }); this.text(440, 76 + i * 14, v, { size: 9 }); });
+      this.line(40, 132, 555, 132, 0.8);
+      return 146;
+    }
     const Rr = [['Sample Date', dmy(d.date)], ['Report Date', dmy(d.date)], ['Report ID', this.fx.reportId]];
     L.forEach(([k, v], i) => { this.text(40, 76 + i * 14, `${k}:`, { size: 9, bold: true }); this.text(120, 76 + i * 14, v, { size: 9 }); });
     Rr.forEach(([k, v], i) => { this.text(340, 76 + i * 14, `${k}:`, { size: 9, bold: true }); this.text(420, 76 + i * 14, v, { size: 9 }); });
@@ -155,6 +164,7 @@ export class Fixture {
       doctor: this.T(d.doctor ?? 'Dr. Example Referrer'), patient_name: this.T(d.patient_name ?? 'Test Patient A'),
       handwritten: !!d.handwritten,
     };
+    if (d.dates) this.doc.dates = d.dates; // optional: { collection, reporting, printed }, document.date is the collection date
     this.age = this.T(def.age ?? '45 Y / Male');
     this.reportId = this.T(def.reportId ?? `EX-${def.id.slice(2, 4)}-0001`);
   }

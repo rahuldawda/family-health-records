@@ -33,6 +33,12 @@ tags:
     visible:
       id: upload-save
     timeout: 60000
+# the review lines can be below the fold once the suggestions are on the screen (Save is pinned): scroll to the line first
+- scrollUntilVisible:
+    element:
+      id: upload-kept-pages
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: upload-removed-pages
     text: "${REMOVED} pages removed \\(blank or graph pages\\)\\."
