@@ -1,5 +1,5 @@
 # STORY-114 AC-8 on Android: a viewer sees the value and no "Correct", neither on the point's details nor in the list. The owner's flow asserts the same ids as visible, so their absence here means something.
-# Seed: `node e2e/support/seed-review-viewer.ts` (sister is a viewer; she looks at the owner's person). Env: HDL_ID. UNRUN when written; CI is the test.
+# Seed: `node e2e/support/seed-review.ts seed-review-viewer` (sister is a viewer; she looks at the owner's person). Env: HDL_ID. UNRUN when written; CI is the test.
 appId: dev.fhr.app
 name: STORY-114 a viewer cannot correct
 tags:
