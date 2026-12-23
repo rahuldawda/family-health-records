@@ -1,13 +1,15 @@
 # Builds the signed release APK (STORY-089 AC1, ADR-009) and leaves a DRAFT GitHub Release. The owner publishes it; nothing here does.
 #
 # Start: Actions, release, Run workflow, from main only (no tag trigger: the draft release creates the tag when the owner publishes).
-# Three jobs. `build` has no environment and no secret: it installs, builds and checks the APK, which is still signed with the
+# Three jobs. `build` has no environment and no signing secret: it installs, builds and checks the APK, which is still signed with the
 # template's public debug key. `sign` is the only job in environment `production` (the owner approves; its deployment branches must be
 # `main` only, docs/PROD_SETUP.md step 10). It runs no pnpm, Gradle or install step and checks out no code: it downloads the artifact,
 # checks its SHA-256 against the one `build` recorded, signs with apksigner, verifies, and uploads. `draft-release` writes the draft only.
 #
 # Secrets (environment `production`, exact names): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
-# Repository variables: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, WEB_ORIGIN (the public values baked into the app).
+# Repository variables: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, WEB_ORIGIN, GOOGLE_WEB_CLIENT_ID (public values baked into the app).
+# Repository secrets: PRIVACY_CONTACT_NAME, PRIVACY_CONTACT_EMAIL. They end up in the app; they are secrets only so that this public log masks them.
+# A missing value fails `build` by name (scripts/ci/check-build-values.mjs). `build` also runs the release-only text gates (FHR_RELEASE_GATES=1).
 # No cache is restored in any job (no pnpm store, Turborepo or Gradle cache): a release is built from scratch.
 # Never run with the E2E flags: the job fails if one is set, and the dist scan fails if a test switch is in the APK.
 name: release
@@ -37,11 +39,11 @@ env:
 jobs:
   build:
     name: build and check
-    # Main only, the owner only, and the repository variables the app needs must exist.
-    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != '' && vars.WEB_ORIGIN != ''
+    # Main only and the owner only. A missing value is not a skip: the "Build values" step fails and names it.
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # No environment and no secret: nothing here can read the signing key.
+    # No environment: nothing here can read the signing key (the signing secrets exist in environment `production` only).
     permissions:
       contents: read
     outputs:
@@ -85,7 +87,21 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      - name: Build values are present
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          EXPO_PUBLIC_WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME }}
+          EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
+        run: node scripts/ci/check-build-values.mjs mobile
       - run: bash scripts/ci/retry.sh --label pnpm-install -- pnpm install --frozen-lockfile
+      # RELEASE_GATES.md Process step 1 and G25: no placeholder in any text a user can read, and no promise of a feature that is not built.
+      - name: Release-only text gates
+        env:
+          FHR_RELEASE_GATES: "1"
+        run: pnpm --filter @fhr/ops exec vitest run test/STORY-091.release-texts.test.ts
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -119,6 +135,9 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME }}
+          EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
         run: pnpm --filter @fhr/mobile run prebuild:android
 
       # The Expo template has a fixed versionCode and versionName. Set both, then prove it on the built APK.
@@ -135,6 +154,9 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_PRIVACY_CONTACT_NAME: ${{ secrets.PRIVACY_CONTACT_NAME }}
+          EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL: ${{ secrets.PRIVACY_CONTACT_EMAIL }}
         run: |
           set -euo pipefail
           cd apps/mobile/android
