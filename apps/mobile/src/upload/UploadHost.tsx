@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { accountIdFromToken, assemblePhotos, buildFamily, prepareUpload, todayInIndia, type FamilyApi, type FamilyView, type UploadOutcome, type UploadPreview } from '@fhr/core';
+import { assemblePhotos, loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview, type DuplicateCheck } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { Body, Button, Sheet, Title, type Scale } from '../kit.tsx';
 import { UploadFrame } from './frame.tsx';
 import { afterPicker, pickFiles, uploadScreenFor, type UploadPhase } from './picker.ts';
 import { removeAt, restore, type Removed } from './page-undo.ts';
-import { PageRemovedNote } from './UploadNotes.tsx';
+import { PageRemovedNote, SkippedNote } from './UploadNotes.tsx';
 import { phoneNative, type PhoneNative } from './nativeUpload.ts';
 import { copyMany, type IntakeFile } from './intake.ts';
 import { UploadPages, type UploadPage } from './UploadPages.tsx';
@@ -18,13 +18,15 @@ import { UploadPersonScreen } from './UploadPersonScreen.tsx';
 import { UploadRefused } from './UploadRefused.tsx';
 import { UploadReview, type UploadResult } from './UploadReview.tsx';
 import { UploadSaved } from './UploadSaved.tsx';
+
+
 import { UploadSourceSheet } from './UploadSourceSheet.tsx';
 
 interface Copy { id: string; file: IntakeFile; src: string | null; discard: () => Promise<void> }
 type Phase =
   | { k: 'closed' } | { k: 'sheet' } | { k: 'picking' }
   | { k: 'pages'; open: number | null } | { k: 'person' } | { k: 'working' }
-  | { k: 'review'; preview: UploadPreview; commit: () => Promise<UploadOutcome>; saving: boolean; failed: boolean }
+  | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string };
 
 const PHASE_OF: Record<Phase['k'], UploadPhase | null> = { closed: null, sheet: 'choose', picking: 'choose', pages: 'pages', person: 'person', working: 'working', review: 'review', saved: 'saved', refused: 'refused' };
@@ -54,7 +56,8 @@ function Page({ render, entry }: { render: (e: AddReportEntry) => ReactNode; ent
 
 export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
-  const [fam, setFam] = useState<FamilyView | null>(null);
+  const [loaded, setLoaded] = useState<UploadFamily | null>(null);
+  const fam = loaded?.fam ?? null;
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [copies, setCopies] = useState<Copy[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -66,6 +69,8 @@ export function UploadHost(p: UploadHostProps) {
   const native = useMemo<PhoneNative | null>(() => { try { return getNative(); } catch { return null; } }, [getNative]);
   const { api, token, online, onScreen, onActive } = p;
   const [focusKey, setFocusKey] = useState(0);
+  const [skipped, setSkipped] = useState(false);
+  const [step, setStep] = useState<'reading' | 'checking'>('reading');
   const [moved, setMoved] = useState<{ n: number; key: number } | null>(null);
   const [undo, setUndo] = useState<{ removed: Removed<Copy>; n: number } | null>(null);
   const up = useMemo(() => (native ? native.upload({ api, token }) : null), [native, api, token]);
@@ -75,10 +80,10 @@ export function UploadHost(p: UploadHostProps) {
     let live = true;
     void (async () => {
       const t0 = await token();
-      const me = t0 ? accountIdFromToken(t0) : null;
-      const r = t0 && me ? await api.loadFamilyRows(t0) : null;
+      // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
+      const u = t0 ? await loadUploadFamily(api, t0) : null;
       // a reload that fails (the connection changed) keeps the last good list: the name on UP-7 and UP-9 and the button on Home never go blank
-      if (live) setFam((prev) => keepLastGood(prev, r && r.ok && me ? buildFamily(r, me, todayInIndia(new Date())) : null));
+      if (live) setLoaded((prev) => keepLastGood(prev, u));
     })().catch(() => undefined);
     return () => { live = false; };
   }, [api, token, online]);
@@ -90,11 +95,26 @@ export function UploadHost(p: UploadHostProps) {
   useEffect(() => { onActive?.(flowOpen); }, [flowOpen, onActive]); // no call on unmount: the lock reads the last value
   useEffect(() => { const k = PHASE_OF[phase.k]; onScreen?.(k ? uploadScreenFor(k) : null); }, [phase.k, onScreen]);
 
-  const close = useCallback(() => {
+  const close = useCallback((moveFocus = true) => {
     cancelled.current = true;
     void native?.stopEngines().catch(() => undefined);
-    void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setUndo(null); setPhase({ k: 'closed' }); setFocusKey((n) => n + 1); } });
+    void cleanup().then(() => { if (alive.current) { setCopies([]); setChosen(null); setUndo(null); setPhase({ k: 'closed' }); if (moveFocus) setFocusKey((n) => n + 1); } });
   }, [cleanup, native]);
+
+  /** "Skip" on the repeat warning (S5-A9): nothing was created; every copy goes as Cancel removes them, then the skipped note is shown. */
+  // TalkBack hears the skipped note (a live region) and is not pulled to the button, so the note is not cut off (contract section 2)
+  const skip = useCallback(() => { setSkipped(true); close(false); void AccessibilityInfo.announceForAccessibility(t('upload.repeat.skipped')); }, [close, t]);
+
+  // the connection came back on UP-7 after the check could not run: it runs once more (contract question 3); nothing is saved unchecked
+  const reviewing = phase.k === 'review' ? phase : null;
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const came = online && !wasOnline.current; wasOnline.current = online;
+    if (!came || !reviewing || reviewing.duplicates.ok || reviewing.checking || reviewing.saving) return;
+    const rc = reviewing.recheck;
+    setPhase((cur) => (cur.k === 'review' ? { ...cur, checking: true } : cur));
+    void rc().then((d) => { if (!cancelled.current && alive.current) setPhase((cur) => (cur.k === 'review' ? { ...cur, duplicates: d, checking: false } : cur)); });
+  }, [online, reviewing]);
 
   /** A refusal: the copies are gone before the screen shows (security R3). */
   const refuse = useCallback((reason: string) => { void cleanup().then(() => { if (alive.current) { setCopies([]); setPhase({ k: 'refused', reason }); } }); }, [cleanup]);
@@ -107,15 +127,18 @@ export function UploadHost(p: UploadHostProps) {
     return () => sub.remove();
   }, [active, close]);
 
-  const openSheet = useCallback(() => { cancelled.current = false; setPhase({ k: 'sheet' }); }, []);
+  const openSheet = useCallback(() => { cancelled.current = false; setSkipped(false); setPhase({ k: 'sheet' }); }, []);
   const canAdd = native !== null && fam !== null && fam.role !== 'viewer';
-  const people = useMemo(() => (fam ? [...fam.people.filter((x) => x.isYou), ...fam.people.filter((x) => !x.isYou)] : []), [fam]);
+  const pool = uploadPool(loaded);
+  const people = pool.people;
   const onlyId = fam && fam.role === 'member' ? fam.ownProfileId : null;
   const choosable = people.filter((x) => !x.waiting && (onlyId === null || x.id === onlyId));
+  // only the people the user may add for are compared with the name on a report
+  const allowed = people.filter((x) => pool.allowedIds.includes(x.id)).map((x) => ({ id: x.id, name: x.name }));
 
   const prepare = async (list: Copy[], profileId: string) => {
     if (!up) return;
-    cancelled.current = false; setPhase({ k: 'working' });
+    cancelled.current = false; setStep('reading'); setPhase({ k: 'working' });
     const photos = list.length > 1 || list[0]?.file.type !== 'application/pdf';
     let file: IntakeFile = list[0]!.file; let pickedBytes = 0; let pageCount = 1;
     if (photos) {
@@ -124,7 +147,10 @@ export function UploadHost(p: UploadHostProps) {
       if (!a.ok) { refuse(REFUSAL_OF[a.code] ?? a.code); return; }
       file = a.file; pickedBytes = a.pickedBytes; pageCount = a.pageCount;
     }
-    const r = await prepareUpload({ profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file }, up.ports);
+    const input: UploadInput = { profileId, docType: 'other', docDate: null, labOrHospital: null, doctor: null, isHandwritten: false, file };
+    up.takeTexts();
+    const r = await prepareUpload(input, up.ports, { onChecking: () => setStep('checking') });
+    const read = up.takeTexts(); // the text of the kept pages, only until the suggestions are made
     if (cancelled.current || !alive.current) return;
     if (!r.ok) { refuse(REFUSAL_OF[r.code] ?? r.code); return; }
     // the picked files are not needed any more: the bytes are in memory and every copy is removed before the check screen
@@ -132,7 +158,9 @@ export function UploadHost(p: UploadHostProps) {
     if (cancelled.current || !alive.current) return;
     setCopies([]);
     const preview: UploadPreview = photos ? { ...r.preview, kind: 'photo', beforeBytes: pickedBytes, keptPages: pageCount, removedPages: 0, hasText: false } : r.preview;
-    setPhase({ k: 'review', preview, commit: r.commit, saving: false, failed: false });
+    // UP-7 opens when the suggestions are final, so nothing changes under the person's fingers (contract OPEN-1)
+    const suggestions = photos ? suggestionsFor([], allowed, todayInIndia(new Date())) : suggestionsFor(read, allowed, todayInIndia(new Date()));
+    setPhase({ k: 'review', preview, suggestions, commit: r.commit, duplicates: r.duplicates, recheck: r.recheck, checking: false, saving: false, failed: false });
   };
 
   const continueFrom = (list: Copy[]) => {
@@ -163,9 +191,10 @@ export function UploadHost(p: UploadHostProps) {
     continueFrom(all);
   };
 
-  const save = (cur: Extract<Phase, { k: 'review' }>) => {
+  const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
+    if (values) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
-    void cur.commit().then((o) => {
+    void cur.commit(values).then((o) => {
       if (cancelled.current || !alive.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { refuse(o.code); return; }
@@ -221,19 +250,25 @@ export function UploadHost(p: UploadHostProps) {
     return (
       <UploadFrame look={p.look} footer={<Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={close} />}>
         <Title focus testID="upload-working-title">{t('upload.chooseTitle')}</Title>
-        <Body testID="upload-progress" live>{t('upload.working')}</Body>
+        <Body testID="upload-progress" live>{step === 'checking' ? t('upload.repeat.step') : t('upload.working')}</Body>
       </UploadFrame>
     );
   }
   if (phase.k === 'review') {
     const cur = phase;
-    return <UploadReview person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={() => save(cur)} onCancel={close} />;
+    return (
+      <UploadReview
+        person={who} result={cur.preview} online={online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={close} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={onlyId} types={DOCUMENT_TYPES.map((x) => x.key)} today={todayInIndia(new Date())}
+      />
+    );
   }
   if (phase.k === 'saved') return <UploadSaved result={phase.result} personName={who} look={p.look} onDone={close} />;
   if (phase.k === 'refused') return <UploadRefused reason={phase.reason} look={p.look} onChooseAnother={() => { setPhase({ k: 'sheet' }); }} onCancel={close} />;
   return (
     <>
       <Page render={p.children} entry={entry} />
+      {skipped && phase.k === 'closed' ? <SkippedNote onDismiss={() => setSkipped(false)} /> : null}
       {phase.k === 'sheet' ? (
         <Sheet onClose={close}>
           <UploadSourceSheet look={p.look} onChooseFile={() => void pick('file', [])} onChoosePhotos={() => void pick('photos', [])} onCancel={close} />

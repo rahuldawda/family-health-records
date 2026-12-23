@@ -6,6 +6,7 @@
       "outputs": []
     },
     "test": {
+      "cache": false,
       "outputs": []
     },
     "test:int": {

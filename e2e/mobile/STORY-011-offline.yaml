@@ -1,0 +1,63 @@
+# STORY-011 offline on Android (S5-A8): the suggestions are made on the phone, so with the network off at the review step the fields and the banner are still there; Save is off with the offline line, and with the banner
+# open too both reason lines show (the offline one first); back online only the offline line goes. UNRUN until an emulator job runs it. Env: WHO, RAVI, FILE, EXP_LAB, NAME_ANSWER.
+appId: dev.fhr.app
+name: STORY-011 offline at the review step (Android)
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+- runFlow:
+    file: subflows/open-review.yaml
+    env:
+      FILE: ${FILE}
+      PERSON_ID: ${RAVI}
+- setAirplaneMode: enabled
+- scrollUntilVisible:
+    element:
+      id: upload-offline-reason
+    direction: DOWN
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: upload-offline-reason
+    timeout: 20000
+- assertVisible:
+    id: upload-save
+    enabled: false
+- scrollUntilVisible:
+    element:
+      id: upload-save-reason
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-save-reason
+    text: ${NAME_ANSWER}
+- scrollUntilVisible:
+    element:
+      id: upload-lab
+    direction: UP
+    timeout: 15000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-lab
+- assertVisible:
+    id: upload-lab
+    text: ${EXP_LAB}
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: upload-offline-reason
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: upload-save-reason
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: upload-save-reason
+    text: ${NAME_ANSWER}
