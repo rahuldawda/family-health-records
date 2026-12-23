@@ -46,8 +46,9 @@ Postgres 17 (as `supabase init` set it), `deno_version = 2` in `[edge_runtime]`.
 - Slice 4 (S4-4): `public.withdraw_managed_consent` and `undo_managed_consent_withdrawal` (service role; Edge Functions `withdraw-consent`, `undo-consent-withdrawal`), activity actions
   `consent_withdraw` and `consent_undo`, column `activity_log.consent_record_id`. Design: `docs/adr/ADR-003-addendum-slice4-consent-withdrawal.md`.
 - Consent text versions (STORY-101 AC10, STORY-064, STORY-110): `create-profile` and `undo-consent-withdrawal` take only the current published version of the kind
-  (`consent_missing` otherwise; the undo request carries `text_version`). `record_my_consent_again` writes one record per changed text, and
-  `my_consent_state(privacy, family)` tells an app what still needs agreement and whether its own words are current, older or unpublished.
+  (`consent_missing` otherwise; the undo request carries `text_version`). `redeem-invite` (join and handover) takes only the current privacy and family versions:
+  409 `consent_outdated` for a published but replaced one (the app needs an update), 400 `consent_missing` for an unpublished one. `record_my_consent_again` answers the same two codes and writes one record per changed text, and
+  `my_consent_state(privacy, family)` tells an app what still needs agreement, whether its own words are current, older or unpublished, `family_can_see` and `withdrew_before`.
 
 - Slice 4 (S4-3): `documents`, `document_pages`, `lab_values` (design: `docs/adr/ADR-003-addendum-slice4-documents.md`). Readable by every member for the
   profiles they can read; INSERT only, for owner and caregiver (any profile with live consent) and member (own profile); no client UPDATE or DELETE yet.
