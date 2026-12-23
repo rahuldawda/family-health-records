@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
 import { contactName, valuesLine, type ReportScreenData } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY, space } from '@fhr/ui';
@@ -7,6 +8,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
 import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { IconLine } from './IconLine.tsx';
+import { PageEntries } from './PageEntries.tsx';
 import { Pill } from './Pill.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
@@ -20,11 +22,14 @@ export interface ReportScreenProps {
   online?: boolean;
   onBack: () => void;
   onRetry: () => void;
+  /** "Values in this report" (S5-B10): drawn around the values line; left out, the line stands alone. */
+  values?: (line: ReactNode) => ReactNode;
+  /** Opens one stored page (S5-B10): with it, each page has its own entry under "Pages". `node` is the entry pressed. */
+  onPage?: (pageNo: number, node: unknown) => void;
 }
 
 /**
- * DF-3 Report on Android (S5-B9): the header, "Added by", labels, pages and the values line. "Open file" is not here: it arrives with the in-app page view of S5-B10 (team lead
- * decision 22 Dec 2026), so there is no `report-open`, no note about it and no "Needs a connection to open". No edit, no page strip, no value list.
+ * DF-3 Report on Android (S5-B9, S5-B10): the header, "Added by", labels, pages with one entry each, and the values. No "Open file": the page entries are the way to the pages. No edit.
  */
 export function ReportScreen(p: ReportScreenProps) {
   const { t } = useTranslation();
@@ -61,6 +66,14 @@ export function ReportScreen(p: ReportScreenProps) {
   }[line.key];
   const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
   const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
+  const valuesLineEl = (
+    <View style={{ flexDirection: 'row', gap: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceContainer, marginBottom: space[4] }}>
+      <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
+      <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
+    </View>
+  );
+  // a report in Trash opens no page
+  const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;
   const small = { fontSize: sc.body.fontSize - 2, lineHeight: sc.body.lineHeight - 2, color: c.onSurfaceVariant, marginBottom: space[2] };
   return (
     <Screen header={header}>
@@ -74,12 +87,11 @@ export function ReportScreen(p: ReportScreenProps) {
       {r.labels.includes('not_optimised') ? <Pill icon={'\u2022'} testID="report-chip-not-optimised">{t('reports.report.notOptimised')}</Pill> : null}
       {r.labels.includes('not_optimised') ? <Body testID="report-not-optimised-line" muted>{t('reports.report.notOptimisedLine')}</Body> : null}
       {r.handwritten ? <Pill icon={'\u270E'} testID="report-chip-handwritten">{t('reports.report.handwritten')}</Pill> : null}
+      {entries ? <Text testID="report-pages-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.pages.title')}</Text> : null}
       {r.pages !== null ? <Body testID="report-pages">{t('common.pages', { count: r.pages })}</Body> : null}
+      {entries ? <PageEntries pages={r.pages!} onPage={p.onPage!} /> : null}
       {r.removedPages > 0 ? <Body testID="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</Body> : null}
-      <View style={{ flexDirection: 'row', gap: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceContainer, marginBottom: space[4] }}>
-        <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onSurface }]}>{INFO}</Text>
-        <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
-      </View>
+      {p.values ? p.values(valuesLineEl) : valuesLineEl}
       {r.inTrash ? <IconLine icon={CROSS} testID="report-in-trash" style={[sc.body, { color: c.onSurface }]}>{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</IconLine> : null}
       {ask ? (
         <View style={{ flexDirection: 'row', gap: space[2], marginBottom: space[4] }}>

@@ -1,0 +1,204 @@
+# STORY-084 AC-1, AC-2, AC-3 on Android: a value whose report is gone stays on the trend, says "Source deleted" and offers no way to the report.
+# Seed: `node e2e/support/seed-s5b.ts seed-trends`: the owner's CHOL_TOTAL has 13 results, the one of 15 Jun 2016 (226) with its report purged. The two point ids are fixed by seed-trends-data.ts
+# (person 1, value 7 = 2016, value 37 = 2026). The 2026 point is the control: it HAS "See on report", so its absence on 2016 means something. Correcting such a value (STORY-114 AC-11) is not here.
+# UNRUN when written; CI is the test.
+appId: dev.fhr.app
+name: STORY-084 a value whose report is gone
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-CHOL_TOTAL
+- tapOn:
+    id: trends-row-CHOL_TOTAL
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-summary-1
+- assertVisible:
+    id: trend-summary-1
+    text: ".*13 results.*"
+# the chart opens at the latest years and, on a narrow screen, scrolls: go back through them with "Earlier" until the point is in view
+- scrollUntilVisible:
+    element:
+      id: trend-point-7e000000-0000-4000-8000-00000000040d
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        id: trend-point-7e000000-0000-4000-8000-00000000040d
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: trend-earlier-1
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - tapOn:
+          id: trend-earlier-1
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: trend-point-7e000000-0000-4000-8000-00000000040d
+          direction: UP
+          timeout: 8000
+          optional: true
+- assertVisible:
+    id: trend-point-7e000000-0000-4000-8000-00000000040d
+- tapOn:
+    id: trend-point-7e000000-0000-4000-8000-00000000040d
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-detail-value-7e000000-0000-4000-8000-00000000040d
+- assertVisible:
+    id: trend-detail-value-7e000000-0000-4000-8000-00000000040d
+    text: "212 mg/dL"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-see-7e000000-0000-4000-8000-00000000040d
+- assertVisible:
+    id: trend-see-7e000000-0000-4000-8000-00000000040d
+    text: "See on report.*"
+- tapOn:
+    id: trend-details-close
+- extendedWaitUntil:
+    notVisible:
+      id: trend-details
+    timeout: 15000
+# the chart opens at the latest years and, on a narrow screen, scrolls: go back through them with "Earlier" until the point is in view
+- scrollUntilVisible:
+    element:
+      id: trend-point-7e000000-0000-4000-8000-0000000003ef
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- repeat:
+    times: 6
+    while:
+      notVisible:
+        id: trend-point-7e000000-0000-4000-8000-0000000003ef
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: trend-earlier-1
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - tapOn:
+          id: trend-earlier-1
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: trend-point-7e000000-0000-4000-8000-0000000003ef
+          direction: UP
+          timeout: 8000
+          optional: true
+- assertVisible:
+    id: trend-point-7e000000-0000-4000-8000-0000000003ef
+# AC-3: what a screen reader is told on the point
+- assertVisible:
+    id: trend-point-7e000000-0000-4000-8000-0000000003ef
+    text: ".*226.*source deleted.*"
+- tapOn:
+    id: trend-point-7e000000-0000-4000-8000-0000000003ef
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-detail-value-7e000000-0000-4000-8000-0000000003ef
+- assertVisible:
+    id: trend-detail-value-7e000000-0000-4000-8000-0000000003ef
+    text: "226 mg/dL"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-deleted-note-7e000000-0000-4000-8000-0000000003ef
+- assertVisible:
+    id: trend-deleted-note-7e000000-0000-4000-8000-0000000003ef
+    text: "Source deleted\\. The report is gone.*"
+# look where it would be, both ways, before saying it is not there
+- scrollUntilVisible:
+    element:
+      id: trend-see-7e000000-0000-4000-8000-0000000003ef
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-see-7e000000-0000-4000-8000-0000000003ef
+    direction: UP
+    timeout: 15000
+    optional: true
+- assertNotVisible:
+    id: trend-see-7e000000-0000-4000-8000-0000000003ef
+- assertNotVisible: ".*See on report.*"
+- tapOn:
+    id: trend-details-close
+- extendedWaitUntil:
+    notVisible:
+      id: trend-details
+    timeout: 15000
+# the same in the list: the row says it, and has no button where the other rows have one
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-list-toggle-1
+- tapOn:
+    id: trend-list-toggle-1
+- extendedWaitUntil:
+    visible:
+      id: trend-table-1
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
+- assertVisible:
+    id: trend-table-source-7e000000-0000-4000-8000-0000000003ef-chip-sourceDeleted
+# look where it would be, both ways, before saying it is not there
+- scrollUntilVisible:
+    element:
+      id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+    direction: UP
+    timeout: 15000
+    optional: true
+- assertNotVisible:
+    id: trend-row-see-7e000000-0000-4000-8000-0000000003ef
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-row-see-7e000000-0000-4000-8000-00000000040d
+- assertVisible:
+    id: trend-row-see-7e000000-0000-4000-8000-00000000040d
+    text: "See on report.*"

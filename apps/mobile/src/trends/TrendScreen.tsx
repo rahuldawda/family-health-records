@@ -25,7 +25,7 @@ export interface TrendScreenProps {
   /** Reads the lab and date of the reports behind the values (point details); returns nothing when it cannot. */
   loadDocs?: (documentIds: string[]) => Promise<DocumentInfo[]>;
   /** Opens the report page at the value (S5-B10 supplies it). */
-  onSee?: (p: PointInfo) => void;
+  onSee?: (p: PointInfo, node?: unknown) => void;
 }
 
 type Loaded = { k: 'loading' } | { k: 'error' } | { k: 'offline' } | { k: 'ready'; series: Series[]; rows: ChartRow[] };
@@ -96,7 +96,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
     void p.loadDocs(need).then((list) => { if (list.length > 0) setDocs((d) => ({ ...d, ...Object.fromEntries(list.map((x) => [x.id, x])) })); });
   };
   // without a host that can open the report there is no "See on report" anywhere
-  const see = p.onSee ? (id: string) => { const i = infoById.get(id); if (i) p.onSee?.(i); } : undefined;
+  const see = p.onSee ? (id: string, node?: unknown) => { const i = infoById.get(id); if (i) p.onSee?.(i, node); } : undefined;
   // "Add a test" goes with the first chart that draws something: a chart that is only a list takes no other test
   const drawn = current.findIndex((ch) => ch.series.some((s) => s.points.length > 0));
   const addTest = (code: string) => {
