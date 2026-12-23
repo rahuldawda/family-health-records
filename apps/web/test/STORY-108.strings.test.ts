@@ -18,6 +18,8 @@ const WANT: Record<string, string> = {
   'upload.values.waiting_other': '{{count}} values are waiting to be checked.',
   'upload.values.waitingTrends_one': 'It shows in Trends only after it is checked.',
   'upload.values.waitingTrends_other': 'They show in Trends only after they are checked.',
+  'upload.values.waitingTrendsMaybe_one': 'After it is checked, it shows in Trends if the app can put it on a chart.',
+  'upload.values.waitingTrendsMaybe_other': 'After they are checked, they show in Trends if the app can put them on a chart.',
   'upload.values.noDate': 'This report has no date, so its values cannot show in Trends.',
   'upload.values.none': 'The app found no test values in this report. If it has test results, check them on your own copy.',
   'upload.values.unreadable': 'The report is saved, but the app could not read its values. Check them on your own copy.',
