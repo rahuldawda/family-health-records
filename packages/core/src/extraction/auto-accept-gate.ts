@@ -11,7 +11,7 @@
 import { markerDictionary, getMarker } from '../markers/index.ts';
 import { entryOf, foldUnit } from './units.ts';
 
-export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
+export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
 
 interface Rule { type?: string; id?: string }
 interface Ctx { target?: string; review?: boolean }
@@ -52,6 +52,8 @@ export interface GateInput {
   marker_code: string | null; unit_recognised: boolean; value_text: string;
   /** the printed label and unit of the row; when the label is not given, the whole entry is held for the markers that have an unverified label */
   label?: string | null; unit_text?: string | null;
+  /** the printed upper limit of the row, null when none was read */
+  ref_high?: number | null;
   /** how the marker was matched: a fuzzy suggestion, or a match the dictionary flags for review */
   match?: { review: boolean; suggestion: string | null };
 }
@@ -67,6 +69,8 @@ export function holdReason(i: GateInput): HoldReason | null {
   if (i.match?.review === true) return 'match_review';
   if (e.unitless === true) return 'unitless';
   if (i.unit_recognised !== true) return 'unit';
+  // Without a printed upper limit, urea and BUN can't be told apart.
+  if (e.code === 'UREA' && i.ref_high === null) return 'urea_no_range';
   if (/^\s*[<>\u2264\u2265]/.test(i.value_text)) return 'inequality';
   if (WHOLE_ENTRY.has(e.code)) return 'unverified_entry';
   if (UNVERIFIED_LABELS[e.code] && (i.label === undefined || i.label === null || labelHeld(e.code, i.label))) return 'unverified_label';

@@ -72,7 +72,7 @@ function valueOf(row: ParsedRow, source: Source, thresholds: Thresholds): Extrac
   const slip = implausibleByRule(row);
   const implausible = slip || row.value_unreadable || row.range_reversed;
   const unit = unitFeature(row);
-  const hold = row.held ? 'row_context' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, match: row.match }) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
+  const hold = row.held ? 'row_context' as const : row.range_scale_mismatch ? 'range_scale' as const : holdReason({ marker_code: code, unit_recognised: unit === 'recognised', value_text: row.value_text, label: row.raw_name, unit_text: row.unit_text, ref_high: row.ref_high, match: row.match }) ?? rangeHold(code, norm?.value_normalised, norm?.unit_normalised);
   const reviewReason: ExtractedValue['review_reason'] = row.value_unreadable ? 'value_unreadable' : row.range_reversed ? 'range_reversed' : slip ? 'unit_plausibility' : row.qualifier !== null ? 'qualifier' : null;
   const dict: ConfidenceFeatures['dict'] = code === null ? (row.match.suggestion !== null ? 'fuzzy' : 'none')
     : row.match.reason === 'printed_name' ? (row.match.misspelling ? 'misspelling' : 'exact') : 'context';

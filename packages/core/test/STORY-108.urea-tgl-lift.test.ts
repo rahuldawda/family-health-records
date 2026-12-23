@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import raw from '../src/extraction/thresholds.json' with { type: 'json' };
 import { parseThresholds } from '../src/extraction/route.ts';
 import { readLayouts } from '../src/extraction/values.ts';
+import { extractValues } from '../src/extraction/extract.ts';
 import { cells, pageOf } from './helpers/page.ts';
 
 const ON = parseThresholds({ ...raw, autoAcceptOn: true });
+const FLOOR_0 = parseThresholds({ ...raw, autoAcceptOn: true, autoAccept: { ...raw.autoAccept, digital: 0 } });
 async function read(...row: Parameters<typeof cells>) {
   const page = { ...pageOf([cells('Test', 'Result', 'Unit', 'Reference Range'), cells(...row)]), images: [], invisibleText: false };
   const r = await readLayouts({ pages: [page] }, ON);
@@ -20,6 +22,11 @@ describe('STORY-108 Urea', () => {
     expect(await status(...(row as [string, ...string[]]))).toEqual(['auto_accepted']);
   });
   it('STORY-108 condition 1: with no printed range it waits', async () => { await held('Urea', '38', 'mg/dL'); });
+  it('STORY-108 condition 1: with no printed range it is held whatever the score (floor 0), by its own reason', () => {
+    const one = (range?: string) => extractValues([pageOf([cells('Blood Urea', '38', 'mg/dL', range)])], { thresholds: FLOOR_0, source: 'digital' })[0]!;
+    expect(one()).toMatchObject({ marker_code: 'UREA', verification_status: 'pending', hold: 'urea_no_range' });
+    expect(one('17 - 43')).toMatchObject({ verification_status: 'auto_accepted', hold: null });
+  });
   it.each(['7 - 20', '8 - 25', '13 - 31', '6 - 33', '< 20'])('STORY-108 condition 2: a BUN-like upper limit "%s" waits', async (range) => { await held('Urea', '18', 'mg/dL', range); });
   it.each(['g/L', 'mg/L', 'umol/L', 'IU/L', '%'])('STORY-108 condition 3: the unit %s waits', async (unit) => { await held('Urea', '38', unit, '17 - 43'); });
   it.each(['BUN', 'Urea nitrogen', 'Blood urea nitrogen', 'Blood Urea Nitrogen (BUN)'])('STORY-108 condition 4: "%s" stays held', async (name) => { await held(name, '17.8', 'mg/dL', '8 - 20'); });
