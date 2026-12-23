@@ -3,7 +3,7 @@
 // Date rule (A-Q12, working interpretation pending clinical): the collection (sample) date when present, otherwise the reporting date; a printing date alone gives no date.
 import data from './suggest-data.json' with { type: 'json' };
 import limits from './suggest-thresholds.json' with { type: 'json' };
-import { MAX_PAGE_TEXT } from './upload-job.ts';
+import { MAX_PAGE_TEXT } from './page-limit.ts';
 import { suggestDocumentType } from './doc-type.ts';
 import { failed } from './suggest-failure.ts';
 import type { TypeSuggestion } from './doc-type.ts';

@@ -5,6 +5,7 @@
 import { canBeDrawn } from '../insights/series.ts';
 import type { Thresholds } from './route.ts';
 import type { DuplicateCheck } from './duplicates.ts';
+import { MAX_PAGE_TEXT } from './page-limit.ts';
 import { MAX_VALUES_PER_DOCUMENT, readLayouts, valueRows, type PageLayouts, type PageTextSource, type ReadResult, type ValueRow } from './values.ts';
 
 export const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
@@ -89,8 +90,7 @@ export type UploadOutcome =
   | { ok: true; documentId: string; pageCount: number; removedPages: number; sizes: { before: number; after: number }; notOptimised: boolean; photosAsIs: boolean; duplicate: boolean; values: ValuesOutcome; /** Set when an earlier Save turned out to have worked: the report is stored under those first answers (for `profileId`), and the later ones were not applied. */ savedEarlier?: { profileId: string } }
   | { ok: false; code: UploadCode };
 
-/** The most one page's text may hold: the database refuses more, and nothing is cut silently (security R5.2). */
-export const MAX_PAGE_TEXT = 200_000;
+export { MAX_PAGE_TEXT };
 const PASS_ON = new Set(['too_large', 'forbidden', 'not_found', 'rate_limited', 'try_again_later', 'offline', 'unsupported_type']);
 
 class Stop extends Error {
