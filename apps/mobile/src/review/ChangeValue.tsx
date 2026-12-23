@@ -32,8 +32,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
     <Modal transparent animationType="slide" visible onRequestClose={p.onClose}>
       <KeyboardSafe style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} contentStyle={{ justifyContent: 'flex-end' }}>
         <View testID="review-change" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: '100%' }}>
-          {/* minHeight: with the keyboard open at large text the buttons give way first, never the whole field */}
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1, minHeight: 144 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
             <Heading testID="review-change-title">{t('review.change.title')}</Heading>
             <Text testID="review-change-test" style={[sc.body, { color: c.onSurface }]}>{name}</Text>
             <ReviewField label={t('review.change.value')} value={value} onChangeText={(v) => { setValue(cleanTyped(v)); setError(null); }} testID="review-change-value" numeric invalid={fieldError} autoFocus
@@ -45,11 +44,11 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
             {error === 'unit' ? <ErrorLine testID="review-change-unit-error">{t('review.change.unitMismatch', { test: name })}</ErrorLine> : null}
             <SaveNotices state={p.state} store={p.store} online={p.online} inDialog />
           </ScrollView>
-          {/* pinned in the sheet: with the keyboard open and many units listed, Save is never off screen. It scrolls only when both cannot fit. */}
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }}>
+          {/* pinned in the sheet: with the keyboard open and many units listed, Save is never off screen. This box never shrinks: only the part above gives way. */}
+          <View>
             <Button kind="primary" testID="review-change-save" label={t('review.change.save')} disabled={blocked} onPress={() => void save()} />
             <Button kind="text" testID="review-change-cancel" label={t('common.cancel')} onPress={p.onClose} />
-          </ScrollView>
+          </View>
         </View>
       </KeyboardSafe>
     </Modal>

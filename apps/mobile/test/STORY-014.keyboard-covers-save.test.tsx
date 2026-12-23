@@ -55,14 +55,18 @@ describe('STORY-014 AC-2 the keyboard never covers Save', () => {
     resetRender(); attachKeyboardMeasure(null);
     expect(raised(find(await withKeyboard(change, 300), byId('review-change-save'))!.above)).toBe(0);
   });
-  it('STORY-014 AC-2 at 200% text the field and Save both stay reachable: each has its own scroll area, and the field area keeps a height', async () => {
+  it('STORY-014 AC-2 only the part with the field gives way: Save and Cancel stand below it in a box that never shrinks or scrolls', async () => {
     const tree = await withKeyboard(change, 300);
-    const save = find(tree, byId('review-change-save'))!.above.filter((n) => n.type === 'ScrollView').at(-1)!;
-    const field = find(tree, (n) => n.type === 'TextInput')!.above.filter((n) => n.type === 'ScrollView').at(-1)!;
-    expect(save).toBeDefined(); expect(save).not.toBe(field);
-    expect(save.props.keyboardShouldPersistTaps).toBe('handled');
-    expect(flat(save.props.style).flexShrink).toBe(1);
-    expect(Number(flat(field.props.style).minHeight)).toBeGreaterThanOrEqual(140);
+    const field = find(tree, (n) => n.type === 'TextInput')!.above.filter((n) => n.type === 'ScrollView');
+    expect(field).toHaveLength(1);
+    expect(flat(field[0]!.props.style).flexShrink).toBe(1);
+    const sheetBox = find(tree, byId('review-change'))!.node;
+    for (const id of ['review-change-save', 'review-change-cancel']) {
+      const above = find(tree, byId(id))!.above;
+      const inSheet = above.slice(above.indexOf(sheetBox) + 1);
+      expect(inSheet.some((n) => n.type === 'ScrollView'), id).toBe(false);
+      for (const n of inSheet) for (const k of ['flex', 'flexShrink', 'maxHeight', 'height']) expect(flat(n.props.style)[k], `${id} ${k}`).toBeUndefined();
+    }
   });
   it('STORY-014 AC-2 "Add a test" scrolls as a whole, and a press with the keyboard open acts at once', async () => {
     const tree = await withKeyboard(addTest, 300);
