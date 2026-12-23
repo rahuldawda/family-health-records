@@ -478,7 +478,10 @@ on web, and keep the bottom action bar out of scrolling content on Android.
 - "Yes, it matches" is filled. "No, change it" is outlined with a **2 dp `primary`** border, the same width and height.
 - **From 768 px wide (web) or 768 dp (Android), Standard: two columns.** Picture left; "Read as" card, question and buttons
   right; reading and focus order stay picture first, then the card and buttons. From 768 to 1279 the picture is the row
-  strip (at least 220 high); from 1280 the whole page. "Yes, it matches" and "No, change it" share one row (words may wrap inside a button; "More" may go under them); they stack only when enlarged text leaves no room. Below 768, at
+  strip (at least 220 high); from 1280 the whole page. At normal text size, from 768 up, "Yes, it matches" and "No, change it" **always stand in one row**
+  (STORY-014 AC-1): the right column is at least 22rem (352 px or dp) and the picture takes the rest (from 1280 about 58%
+  picture, 42% right), gap `space.4`; the two buttons share the row in equal halves, `space.2` apart, words wrapping inside a
+  button if needed; "More" goes on its own line under them. At larger text sizes, or below 768, they may stack. Below 768, at
   200% text on a narrow window, and in Calm at every width: one column.
 
 ### 6.1 Additional size tokens (web proposals T-4 and T-5, approved by design-manager)
