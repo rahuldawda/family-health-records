@@ -34,7 +34,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
 | Overflow store: lifecycle rule in the guides, daily check of hidden versions and of public access; with the removal guide | `b53bd037`, then `fa761a01` | Approved, HV1 and HV2 are closed. Its CI must run first: none was found for this commit |
-| STORY-113 and STORY-114 v1, corrections with a reason (server) | `10cc3983` | Approved with two conditions, CH1 and CH2 below, before the family release and best in the same change. Not ready to merge: 14 of 111 database test files are red together with #158 |
+| STORY-113 and STORY-114 v1, corrections with a reason (server) | `10cc3983`, then `a7892572` | Approved. CH1 and CH2 are closed, CH3 is closed in the documents and its hosted checks stay open for the family release. Not ready to merge: see the state below |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
@@ -71,6 +71,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-101 dates that arrive late | `62b581e4` | Approved, better than main, but it closes only the first of two answers: P2 below |
 | Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
 | ADR-012, change history with reasons (design only) | `e78f0fec` | Direction approved. H1 to H3 must be in the design before the build |
+| S5-B10 web, a report's values, the page view and "See on report" | `0463c0af` | Approved with two Low conditions before the merge, SR1 and SR2 below. No CI run was found for this commit |
 
 ## To do
 
@@ -150,6 +151,23 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 | 3 `details_checked_at` | Met |
 | 4 no message quotes a value | Met for the function and its guards, also with a no-break space and a number too large. Left: a normalised value that is not a number is refused by the database's own conversion, which quotes it. The apps must send a JSON number |
 | 5 hosted checks | **Open**, see CH3 |
+
+### STORY-113 at `a7892572`
+- **CH1 and CH2, closed.** `erase_reading` and `erase_report_readings` can be called with the server's rights only; the shared part can't be called at all. Run on a local database with marked made-up data: after one call no table holds the old value, the printed line or the reason, `anon` and
+  `authenticated` are refused, the emptied value can't be corrected back, and ids that don't belong together change nothing. It also works after the purge.
+- **CH3.** The steps are in `docs/OWNER_SETUP.md` 4a and the inventory row is as built. The checks on the hosted project itself are **not done**: before the family release.
+- **Before the merge.** (1) #158 first, or with it. (2) Database tests: 111 of 112 files green. The red one, `STORY-098_deletion_claims` (5, 6, 12), calls the undo without the text version; with it all 25 pass, so only the test is old. It needs its amendment. (3) `docs/compliance/DATA_INVENTORY.md` conflicts
+  with main: rows 30 and 31 from this branch, row 32 from main. (4) A CI run: none was found.
+
+### S5-B10 web
+- **SR1, Low, before the merge** (plan R4.3). `apps/web/src/reports/ReportPageHost.tsx`: a page number past the end is not checked. The file is asked for and the last page is shown under the wrong number. Fix: when the report is read and the number is above its page count, show "not available" and ask for no
+  file. Test: page 9999 of 3 makes no `sign-download` and shows no picture.
+- **SR2, Low, before the merge** (plan R3.1). The held file is dropped on leaving and on "Sign out", but not when the session is refused or ended in another tab: the app then stays on the screen, and other pages of that report can still be opened from memory. Fix: `apps/web/src/main.tsx`, `wipeCache`, also calls
+  `endReportVisit()`; and `ReportPageHost` asks for the token before each page and, with none, ends the visit and shows the error. Test both.
+- **SR3, Low, can follow.** `apps/web/src/App.tsx`, the effect with no dependency list: when the app draws again while the page lies over a chart (for example the connection drops), the held file goes and the next page makes a second link and a second "viewed" entry. Read in the code, not run. It fails to the safe side.
+- **SR4, Low, can follow.** SEC-B10-10 and SEC-B10-11 of the plan are not in the repository for this page. I ran the same checks once.
+- Run in Chromium on the production build with a stand-in server: one link and one download for a visit; address and history hold ids and a page number only; the tab title says "Page 3 of 3"; the signed link is nowhere in the page; session storage, cookies, history and the names of the other stores hold no link, name or value; no address asked of our server holds a name or value; no console line and no policy
+  violation. A PDF with an open action and links opens nothing. Another family's id, an id that is not one, a report of an unknown version: no link is asked for. The role is not looked at in the app: the database decides who reads a value.
 
 ### STORY-113 and STORY-114 v1
 - **CH1, Medium, before the family release, best in the same change.** The removal guide (`docs/ops/REMOVAL.md` in #157) works with the server's rights, and this migration takes away the rights its blocks B and C need. Both were run: permission denied. Block A still works. In v1 this guide is
