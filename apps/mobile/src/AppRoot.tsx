@@ -341,10 +341,11 @@ export function AppRoot() {
   }, []);
 
   const showAgreeAgain = useCallback(async (c: AgreeAgainResult, u: ReturnType<typeof newUiMode>) => {
+    const check = agreeCheck.current;
     await u.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
     const tk = await accessToken();
     const fam = tk ? await familyApi.loadFamilyRows(tk).catch(() => null) : null;
-    if (!signedInRef.current) return;
+    if (!signedInRef.current || agreeCheck.current !== check) return; // the session ended meanwhile: its step is not set up for the next one
     const isOwner = !!(fam && fam.ok && fam.memberships.find((m) => m.account_id === accountIdFromToken(tk ?? ''))?.role === 'owner');
     if (c.decision === 'update') setUpdateNeeded({ familyCanSee: c.familyCanSee, isOwner });
     else setReconsent({ isOwner, memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, withdrewBefore: c.withdrewBefore, kept: false, busy: false, error: null, seq: 0 });
