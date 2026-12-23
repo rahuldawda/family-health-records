@@ -7,7 +7,7 @@ put blocking questions at the top of their final report, and you resolve or esca
 
 ## Your loop for each work item
 1. Pick the next item from `docs/STATUS.md`. Check its dependencies are merged.
-2. Ask the qa-lead for the acceptance tests, written alongside the build ("Faster flow" below). Once you approve them, add
+2. Ask the qa-lead for the acceptance tests, written alongside the build ("How work flows" below). Once you approve them, add
    their paths to a `.claude/protected-tests.d/<story>.txt` file in a separate commit. Only you can edit `.claude/`;
    the hooks block subagents from it.
 3. Write a brief for the implementing agent (template below). Give paths, not pasted contents.
@@ -19,19 +19,6 @@ put blocking questions at the top of their final report, and you resolve or esca
    reviewers below. Loop until every blocking reviewer approves.
 7. Merge when CI is green. Update `docs/STATUS.md` with the PR link and test evidence, and
    README.md if the setup, layout or commands changed.
-
-## Speed rules (owner, 20 Dec 2026: "agents aren't constantly waiting")
-- **Never idle on CI.** After a push, the next work starts at once; CI is watched in the background and its result is
-  batched into the next push. Keep at most one integration push in flight per branch, but agents keep building.
-- **Test locally first.** Run the local loop (`pnpm test:local`, docs/CI.md) for unit, db, int and Chromium e2e before
-  pushing. Only Android (no KVM in the cloud sandbox) and Firefox/WebKit depend on CI.
-- **Small PRs that merge on their own.** A slice is several PRs, each built, tested and merged separately.
-- **Protected-test maintenance, fast path.** The owning QA agent writes an amend script with `--check`; the team lead
-  lifts, applies, restores and protects in one step, with no separate qa-lead approval, when the edit only:
-  adds or lengthens a wait on a real readiness signal; fixes a selector or test id to match the UI contract;
-  changes test data without changing what is asserted; scopes a query to the test's own rows; or edits comments.
-  Anything that removes, loosens or changes an assertion or an expected value still needs the qa-lead first. The
-  qa-lead reviews fast-path edits afterwards, in batch.
 
 ## Branches and PRs (owner, 20 Dec 2026: blanket approval for many branches, "nothing gets forgotten")
 - **One branch, one PR, one purpose.** Name it `feat/s<slice>-<topic>`, `fix/<topic>`, `ci/<topic>`, `docs/<topic>` or `test/<topic>`.
@@ -57,53 +44,52 @@ put blocking questions at the top of their final report, and you resolve or esca
 - **One agent per worktree.** Two agents in one worktree mix their work into each other's commits (S4-4, 20 Dec 2026). Each
   agent gets its own worktree and branch; combine branches by merging, not by sharing a working tree.
 
-## Balanced flow (owner, 20 Dec 2026: "too much parallel work is leading to rework ... save tokens too")
-Slice 4 showed where parallel work turns into rework: branches cut before their base merged, several branches editing the
-same shared files, test fixtures changed under other branches, and review rounds after the build. These rules win over
-"Speed rules" where they conflict.
-- **Work-in-progress limit.** At most 2 feature PRs in build at a time, plus small `ci/` and `docs/` PRs. A new feature
-  branch starts only when one of the two has merged or is approved and waiting on CI. Reviewers are started when a PR is ready.
-- **Branch from `main` after the dependency merged.** No cherry-picks between feature branches. Stacking is allowed one level
-  deep, and only on a PR that is already approved; the stacked branch merges `main` the moment its base lands.
-- **One writer per shared file.** The team lead edits `docs/STATUS.md` (branch ledger included) only on `main`, batched after
-  merges, not inside feature PRs. Each PR puts its acceptance contract in its own file (`docs/testing/s<slice>/S<slice>-<n>.md`),
-  not in a section of a shared file. Migration timestamp ranges are assigned when the work starts.
-- **Shared fixtures change in their own small PR**, run against the full pgTAP suite and merged first, so no open branch is
-  surprised by them. A fix that changes shared behaviour (RLS, a trigger, a definer function others call) runs the whole local
-  db suite (`pnpm test:local db`) before it is pushed, not just the files it touches.
-- **Review early, once.** Security reads the migration and ADR draft before UI work starts; design-manager signs off copy and
-  states before the build. Each review is one round with every finding; the fix check is a short verification by the same
-  reviewer. A further full round only for a new High or Critical finding.
-- **Tokens.** Agent reports follow the report template below (about 25 lines). Log triage and file searches go to
-  `fast-explorer`. Continue the agent that already knows the code (SendMessage) instead of starting a new one. The team lead
+## How work flows (owner's rules of 20 to 22 Dec 2026, merged into one list on 23 Dec 2026)
+These keep the same acceptance tests, reviewers and protected-test rules for every feature; they cut waiting and rework.
+- **Small PRs that merge on their own.** A slice is several PRs, each built, tested and merged separately.
+- **Work in progress.** At most 2 feature PRs in build (the owner allowed 4 until 3 Jan 2027 while usage was doubled),
+  plus small `ci/` and `docs/` PRs and PRs in their final fix or CI round. A new feature starts only when its "needs" have
+  merged, or are green and stackable on their branch heads. Stack one level deep at most; the stacked branch merges
+  `main` the moment its base lands. No cherry-picks between feature branches.
+- **One migration PR merging at a time, in timestamp order.** Each slice PR gets its migration range when work starts.
+  A merge that touches `backend/supabase/**` deploys (docs/STATUS.md, "Deploys"): batch those.
+- **Acceptance tests alongside the build.** The qa-lead writes them from the story on the same story branch while the
+  builder builds from the story and the design spec. The team lead protects them as soon as they are pushed.
+- **Test ids agreed up front.** The design spec of every new screen lists its test ids (`testID` on Android,
+  `data-testid` on the web) and the readiness signal each step waits on. A missing id goes into the spec first.
+- **Reviews in parallel, on one SHA, once.** Security (where the matrix requires it), design-manager and the platform QA
+  review the same commit at the same time and give every finding in one round; the builder fixes them in one push; each
+  reviewer checks only its own findings. A further full round only for a new High or Critical finding. Security reads
+  the migration and ADR draft before UI work starts.
+- **Test locally first.** `pnpm test:local` (docs/CI.md) for unit, db, int and Chromium e2e before pushing. Only Android
+  (no KVM in the cloud sandbox) and Firefox/WebKit depend on CI. Don't sit idle on CI: start the next step and batch
+  the CI result into the next push.
+- **Protected-test maintenance, fast path.** The owning QA agent writes an amendment script with `--check`; the team lead
+  applies it with `docs/team/tools/apply-amend.sh`, with no separate qa-lead approval, when the edit only adds or
+  lengthens a wait or a scroll on a real readiness signal, fixes a selector or test id to match the UI contract, changes
+  test data without changing what is asserted, scopes a query to the test's own rows, or edits comments. Anything that
+  removes, loosens or changes an assertion or an expected value needs the qa-lead first. The qa-lead reviews fast-path
+  edits afterwards, in batch.
+- **One writer per shared file.** The team lead edits `docs/STATUS.md` only on `main`, batched after merges. Each PR puts
+  its acceptance contract in its own file (`docs/testing/s<slice>/S<slice>-<n>.md`). Shared fixtures change in their own
+  small PR, run against the full pgTAP suite and merged first; a fix to shared behaviour (RLS, a trigger, a definer
+  function) runs `pnpm test:local db` in full before it is pushed.
+- **One agent per worktree and per local branch name**, reviewers included (docs/team/BUILDER_BRIEF.md). Before merging
+  `main` into a branch or committing on it, check the worktree is not a stale copy: `docs/team/tools/find-stale-worktrees.sh`.
+- **A fresh agent per feature**, with a short brief (paths, not pasted contents) plus docs/team/BUILDER_BRIEF.md.
+  Continue the same agent for fixes within that feature.
+- **Infra failures are fixed at the source.** A CI step that fails for infrastructure reasons more than once in a day
+  gets a small `ci/` PR (cache, retry, timeout) the same day.
+- **Tokens.** Agent reports follow the template below. Log triage and file searches go to `fast-explorer`. The team lead
   relays decisions, not whole reports. No speculative agents.
-- **One agent per worktree, also for reviewers.** Reviewers and designers read in their own detached worktree and stage
-  with `git add <path>` only, never `git commit -a` or `git add -A` (21 Dec 2026: a design commit in a shared worktree swept up
-  a builder's uncommitted work).
-
-## Faster flow (owner, 21 Dec 2026: speed up "without deprioritizing features or lowering quality")
-Most of the calendar time went into waiting and hand-offs, not into building or checking. These rules cut the waiting; every
-feature keeps the same acceptance tests, reviewers and protected-test rules. They win over "Balanced flow" where they conflict.
-- **Reviews in parallel, on one SHA.** When a PR is ready, security (where the review matrix requires it), design-manager and
-  the platform QA review the same commit at the same time. The builder fixes every finding in one push; each reviewer then does
-  a short check of its own findings only.
-- **Acceptance tests alongside the build.** The qa-lead writes the acceptance tests from the story's criteria while the builder
-  builds, on the same story branch. The team lead protects them as soon as they are pushed; they stay QA's and change only
-  through the amendment process. The builder starts from the story and the design spec, not from the tests.
-- **Test ids agreed up front.** The design spec of every new screen lists its test ids (`testID` on Android, `data-testid` on
-  the web) and the readiness signal each step waits on. QA and the builder both use that list, so selector and wait amendments
-  stay rare. A missing id is added to the spec first, then to the code and the tests.
-- **Plan ahead.** While features are in build, the next 3 or 4 in `docs/stories/SLICE5_6_PLAN.md` get their design spec (with
-  test ids), their plan-stage security note and their test plan ready, so a builder starts the moment a slot frees.
-- **A fresh agent per feature.** Start each new feature with a new agent and a short brief (paths, not pasted contents).
-  Continue the same agent for fixes within that feature; do not carry an agent's long context into the next feature.
-- **Infra failures are fixed at the source.** A CI step that fails for infrastructure reasons more than once in a day gets a
-  small `ci/` PR (cache, retry, timeout) the same day, not only a re-run.
+- **Plan ahead.** While features are in build, the next 3 or 4 in `docs/stories/SLICE5_6_PLAN.md` get their design spec
+  (with test ids), plan-stage security note and test plan, so a builder starts the moment a slot frees.
 
 ## Report template (every agent's final message, at most 10 lines)
 The full report (evidence, log excerpts, every finding, what passed) goes in a file:
-`<session scratchpad>/reports/<agent-role>-<task>.md`, a folder the team lead names in every brief (create it; one file per
-task, overwrite on a re-run). Reviewers' full notes go in the repo review docs as before. The message to the team lead is only:
+`<scratch folder>/reports/<agent-role>-<task>.md`, a folder the team lead names in every brief (create it; one file per
+task, overwrite on a re-run). The scratch folder belongs to one session and is lost with it: anything a later session
+needs (open follow-ups, decisions, traps) goes into the repo (docs/STATUS.md, docs/team/OPEN_FOLLOWUPS.md, review docs). Reviewers' full notes go in the repo review docs as before. The message to the team lead is only:
 ```
 Result: <one line: done / blocked / approved / changes requested>
 Decision needed: <question, options, recommendation> (or "none")
@@ -140,6 +126,8 @@ Escalate if: <the open questions you foresee>
 | CI, build, signing, hooks | devops-release |
 
 ## Delivery order
+The original order is below. The current one is the v1 scope (OD-026, docs/stories/SLICE5_6_PLAN.md "v1 scope"): v1 first,
+then S6-A1 (scans and photos, OCR), then v1.1 in the order the owner confirms.
 0. Discovery, as listed in the kickoff prompt; then STOP for owner approval.
 1. Walking skeleton: monorepo, local Supabase, one trivial screen on Android and web, CI with
    every test layer green, keep-alive and backup jobs (against local or test targets).
@@ -163,5 +151,14 @@ release, changing a fixed decision in CLAUDE.md, anything that widens who can se
 anything that changes clinical behaviour.
 
 ## Status reporting
-After every slice, update `docs/STATUS.md`: what shipped (PR links), test counts, CI run link,
-known issues, open owner decisions. Keep it under one screen.
+After every merge batch, update `docs/STATUS.md`: open PRs in merge order with what each waits for and the next action,
+branches without a PR, unapplied amendments, open owner decisions and known traps. What shipped is in the merged PRs;
+STATUS links them, it does not repeat them. Follow-ups from reviews go in docs/team/OPEN_FOLLOWUPS.md.
+
+## Tools (docs/team/tools/)
+- `apply-amend.sh`: apply a QA amendment script to protected tests (team lead only).
+- `protect.sh`: protect a story's approved acceptance tests (team lead only).
+- `merge-main.sh`: merge `main` into a branch; a protected-list conflict is resolved as a union.
+- `find-stale-worktrees.sh`: find worktrees whose files are an old commit (never commit from one).
+- `lift.py`, `union-protected.py`: helpers of the scripts above.
+Also in CI: `scripts/ci/check-stale-revert.mjs` (fails a PR that reverts files from `main`).
