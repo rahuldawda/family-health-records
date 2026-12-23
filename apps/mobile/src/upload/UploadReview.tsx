@@ -3,14 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, findNodeHandle, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { formatDate } from '@fhr/i18n';
 import { parseTypedDate, type UploadPreview } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { UploadFrame } from './frame.tsx';
 import { focusNode } from './focus.ts';
 import { sizePair, type SizeText } from './sizes.ts';
 import { Banner, Body, Button, Chip, Heading, Title, useColors, useScale, type Scale } from '../kit.tsx';
-import { CalmDateSheet, FText, PeopleSheet, ReviewField, TypeRows, TypeSheet, useDateError, useTypeWord } from './ReviewParts.tsx';
+import { CalmDateSheet, dateWords, FText, PeopleSheet, ReviewField, TypeRows, TypeSheet, useDateError, useTypeWord } from './ReviewParts.tsx';
 import { mayAddFor, bannerKept, bannerOpen, dateIssue, firstReason, initialForm, valuesOf, withDate, withDoctor, withLab, withPerson, withType, type ReviewForm, type ReviewValues, type SuggestionInput } from '@fhr/core';
 import type { UploadPerson } from './UploadPersonScreen.tsx';
 
@@ -106,7 +105,7 @@ export function UploadReview(p: UploadReviewProps) {
     <View>
       {dateBlank
         ? <><Body testID="upload-date-line">{t('upload.date.notFound')}</Body><Button kind="outlined" testID="upload-date-choose" label={t('upload.date.choose')} focusRef={(n) => { refs.current['date-choose'] = n; }} onPress={() => openSheet('date', 'date-choose')} /></>
-        : <><Body testID="upload-date-line">{t('upload.date.calmLine', { date: formatDate(valuesOf(form, today).docDate ?? '') })}</Body>{form.dateSuggested ? <Chip testID="upload-date-suggested">{suggested}</Chip> : null}<Button kind="outlined" testID="upload-date-change" label={t('upload.date.change')} focusRef={(n) => { refs.current['date-change'] = n; }} onPress={() => openSheet('date', 'date-change')} /></>}
+        : <><Body testID="upload-date-line">{t('upload.date.calmLine', { date: dateWords(valuesOf(form, today).docDate) })}</Body>{form.dateSuggested ? <Chip testID="upload-date-suggested">{suggested}</Chip> : null}<Button kind="outlined" testID="upload-date-change" label={t('upload.date.change')} focusRef={(n) => { refs.current['date-change'] = n; }} onPress={() => openSheet('date', 'date-change')} /></>}
     </View>
   ) : null;
 

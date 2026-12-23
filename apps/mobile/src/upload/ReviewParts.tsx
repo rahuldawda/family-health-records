@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@fhr/i18n';
 import { radius, space } from '@fhr/ui';
 import { Body, Button, Chip, Sheet, useColors, useScale } from '../kit.tsx';
 import { PersonRow, type UploadPerson } from './UploadPersonScreen.tsx';
@@ -24,6 +25,11 @@ export function useTypeWord() {
       default: return t('upload.type.choose');
     }
   };
+}
+
+/** "14 Jun 2026" for a date-only string; '' for none or a half-typed date (formatDate throws on an invalid date, which crashed the screen while a date was being typed). */
+export function dateWords(docDate: string | null): string {
+  return docDate !== null && /^\d{4}-\d{2}-\d{2}$/.test(docDate) ? formatDate(docDate) : '';
 }
 
 /** The shared date messages (FS-1 words) and the one string of this screen for a future date. */

@@ -74,3 +74,20 @@ describe('STORY-011 AC7 the upload host asks for the withdrawn list and uses the
     expect(src).not.toContain('buildFamily'); expect(src).not.toContain('loadFamilyRows');
   });
 });
+
+describe('STORY-011 AC6 typing a date never crashes the screen', () => {
+  it('STORY-011 AC6 a half-typed or impossible date gives no words instead of throwing; the old call threw on it (the error screen seen on Android after "Enter" in the date field)', async () => {
+    const { dateWords } = await import('../src/upload/ReviewParts.tsx');
+    const { formatDate } = await import('@fhr/i18n');
+    const { valuesOf, initialForm } = await import('@fhr/core');
+    expect(() => formatDate('')).toThrow();
+    for (const d of [{ day: '1', month: '', year: '' }, { day: '15', month: '3', year: '' }, { day: '31', month: '2', year: '2026' }, { day: '', month: '', year: '' }]) {
+      const f = { ...initialForm('ravi', S, TODAY), date: d, keptNamed: true };
+      expect(() => dateWords(valuesOf(f, TODAY).docDate), JSON.stringify(d)).not.toThrow(); expect(dateWords(valuesOf(f, TODAY).docDate)).toBe('');
+    }
+    expect(dateWords('2026-03-15')).toBe('15 Mar 2026'); expect(dateWords(null)).toBe('');
+  });
+  it('STORY-011 AC6 the screen renders in Standard and Calm with a date that is only partly there', () => {
+    for (const look of ['standard', 'calm'] as const) expect(() => view({ suggestions: { ...S, date: null } }, look)).not.toThrow();
+  });
+});
