@@ -37,6 +37,8 @@ const COVER = [
   ['REQ-005 document types without values', 'vaccination, bill, insurance, consultation, discharge-summary, imaging', 'fx28-fx33'],
   ['Scanned thyroid report from 2016 (STORY-021)', 'thyroid-search, old-report', 'fx34'],
   ['Lakh numbers, wrapped names, comparator', 'lakh-numbers, wrapped-names', 'fx35'],
+  ['Document type other (a plain letter)', 'other-type, letter', 'fx37'],
+  ['Three different dates (collection, reporting, printed)', 'three-dates', 'fx38 (document.dates)'],
   ['Duplicate pair', 'duplicate-of-fx01', 'fx36 duplicates fx01'],
   ['Degradation profiles', '-', 'degraded/ folder in fx19, fx20, fx21, fx34'],
   ['Digital PDF text layer vs scanned PDF without one', 'digital-text-layer, no-text-layer', 'fx22 (text layer) and fx21 (image only); same content'],
@@ -85,7 +87,8 @@ sign is printed as "u" (umol/L becomes UMOL/L). \`document\` fields are upper-ca
   "document": {
     "type": "lab_report" | "prescription" | "imaging_report" | "discharge_summary"
             | "consultation_note" | "vaccination" | "bill" | "insurance_policy" | "other",   // the nine REQ-005 types
-    "date": "YYYY-MM-DD",               // sample and report date printed on the document
+    "date": "YYYY-MM-DD",               // sample and report date printed on the document (the collection date when three dates are printed)
+    "dates": { "collection": "YYYY-MM-DD", "reporting": "YYYY-MM-DD", "printed": "YYYY-MM-DD" },   // optional, only fx38: three different dates, as printed
     "lab_name": string, "doctor": string, "patient_name": string,
     "handwritten": boolean
   },

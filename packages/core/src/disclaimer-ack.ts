@@ -123,6 +123,12 @@ export function createDisclaimerAck(p: DisclaimerAckPorts) {
   return {
     version: p.version,
     flush,
+    /** Asked before Home. A phone that holds the server's confirmation for this account and wording is not due, and is answered at once with no request: an app start must not wait on a network
+     *  that may never answer (STORY-051). A recorded acknowledgement is never taken back, so the server has nothing to add. Without the confirmation it is the full check. */
+    async due(accountId: string): Promise<boolean> {
+      if (await safe(async () => (await p.localFlag?.get(accountId, p.version)) ?? false, false)) return false;
+      return (await this.check(accountId)).needed;
+    },
     /** Is the step due? Anything queued is sent first. A read that fails or answers nothing means the step shows. */
     async check(accountId: string): Promise<StepCheck> {
       await flush(accountId);

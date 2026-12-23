@@ -125,6 +125,7 @@ that is fixed.
 | D3 | I | Session tokens copied from the device or from a cloud/device backup | Tokens only in `expo-secure-store` (Keystore-encrypted, not preserved on uninstall, must be kept out of Auto Backup [S24]; `allowBackup=false`, SR-12); never in AsyncStorage or logs (SR-11, SR-12) | Low |
 | D4 | I | Records visible in the recent-apps thumbnail, screenshots, screen share | `FLAG_SECURE` on record screens, which blocks screenshots and non-secure displays [S25]; the visit summary is the way to share (REQ-018) (**OD-020**, decided 19 Dec 2026) | Low |
 | D5 | T | A malicious app sends a crafted intent or deep link (fake invite, path traversal, `file://` URI) | Share target accepts only `ACTION_SEND`/`SEND_MULTIPLE` with allowed MIME types; copy the stream from the `content://` URI into app-private storage, ignore the provided file name, sniff magic bytes (REQ-002, SR-20); invite links via verified Android App Links (SR-31) | Low |
+| D5a | S/T | A link takes a signed-in person past the "About you" step (the emergency link opens its screen; "already a member" has a Back that goes to Home) | **Open** (lost-link review L3, 23 Dec 2026). Screen order only: the server hides the family's data until the age is confirmed (STORY-100). Fix: act on these two links only after the start checks have passed | Low |
 | D6 | T/E | Malicious PDF/image exploits the on-device parser (T7) | Section 6.8 (size, page and time limits; platform renderer; no JS; rewrite on optimisation) | Medium |
 | D7 | I | Health data in logcat, JS console, crash reports | Section 6.7 (no crash SDK, log scrubbing, CI lint) | Low |
 | D8 | R | User denies having deleted a document | Server-side activity log written by triggers, not by the client (REQ-026, SR-41) | Low |
@@ -146,6 +147,8 @@ that is fixed.
 | S8 | T | Member rewrites or deletes activity log | `activity_log`: RLS enabled and forced; `authenticated` has SELECT only (own group, `app.my_group_id()`), `anon` nothing; no role has UPDATE, DELETE or TRUNCATE, `service_role` included (SELECT and INSERT only, all its other privileges revoked explicitly because Supabase's default privileges grant it ALL on new `public` tables); entries are written only by `SECURITY DEFINER` functions in the same transaction as the action, and deleted only by `purge_activity_log`, which refuses a `p_now` in the future (SR-41; slice 3 review L3, L4, decided 20 Dec 2026). A holder of the secret key can still delete a family's group and its entries with it (S10) | Low |
 | S9 | D | T3 floods the API to exhaust the free tier (0.5 GB DB, egress) | RLS returns nothing to non-members; inserts need membership; size caps on text columns; usage alert at 70% (ADR-005) | Medium |
 | S10 | I | Leaked secret key or DB password = RLS bypass | Secret key only in Edge Function secrets [S4]; DB pooler URL only in the `ops` environment and `SUPABASE_DB_PASSWORD` only in `production` (canonical table, ADR B8); never in the app or repo; secret scanning (section 8); rotate on suspicion. Prefer new `sb_publishable_`/`sb_secret_` keys over the legacy `anon`/`service_role` JWTs, which Supabase is deprecating in early 2027 [S4] (SR-05) | Low-Med |
+| S11 | T | A writer sends a false `text_source` or `confidence`, so a value read by OCR or in doubt is stored as `auto_accepted` (PR #120, migration 20261222080000) | The server stores `auto_accepted` only for a digital PDF, a `text_layer` page, a marker, value and unit, and confidence of at least 0.99; everything else becomes `pending`. The page source and the confidence are the client's own report, so this stops a fault or an old build, not a writer who lies. Accepted: the same person may confirm any value anyway, and an `auto_accepted` value is drawn hollow, "Unverified", until confirmed. Lost: the value names no account, only the upload does. **Revisit** if `auto_accepted` is ever drawn like `confirmed`, or if people outside the family get write access | Low |
+| S12 | I | `find_duplicates(uuid, text[])` echoes a malformed argument (a document hash) in the error answer and the Postgres log, and also answers GET, which puts the hash in the URL | **Open**, for the next migration batch. It needs a signed-in caller who sends a malformed request with a hash they already hold; the app only calls it by POST with a proper array. Fix: take the hashes as `text`, check them inside the function and refuse GET, as `find_duplicate_documents` does (PR #121) | Low |
 
 ### B3 Edge Functions
 
@@ -403,8 +406,8 @@ the `postgres` password, so the CI secret cannot write or drop.
   `process-deletions` also writes a **tombstone** (account UUID and time only, no PHI) to the B2
   `db-backups` bucket under `tombstones/` (OPEN: or the owner keeps the list); restore replays it.
 - Confirmation (REQ-035 "is confirmed"): shown at request time with the completion date, in the
-  app and on the web. A final email is sent only if a free sender is verified in slice 9
-  (**OD-012**, decided 19 Dec 2026; the email is the team lead's call). No email is promised.
+  app and on the web. v1 sends no deletion email
+  (**OD-012**, decided 19 Dec 2026; **OD-033**, 23 Dec 2026). No email is promised.
 - The owner can't delete their account or leave until ownership is transferred (**OD-010**,
   decided 19 Dec 2026), so a group is never left without an owner.
 - **Under-18 refusal at FS-1 (STORY-100 AC8):** the live rows go in the same transaction, including

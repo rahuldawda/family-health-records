@@ -85,7 +85,8 @@ values change with the palette and mode.
 
 Every text and boundary pair in all four sets is in Appendix A: 89 pairs x 4 sets = 356 contrast checks and 16 same-pattern series checks, 0 fail.
 Re-run `node docs/design/tools/check-palettes.mjs` after any change. Disabled controls are exempt from WCAG
-contrast; a disabled control keeps its current opacity rule and ALWAYS has a visible reason line beneath it.
+contrast. A disabled control keeps opacity 1 and uses the disabled
+colours (label onSurfaceVariant, fill surfaceContainerHigh, border outlineVariant). It ALWAYS has a visible reason line beneath it.
 
 ## 3. Status tokens (REQ-028)
 

@@ -1,6 +1,16 @@
 // Track B (slices 5 and 6): trends and insights. S5-B PRs add to it, so packages/core/src/index.ts has one writer.
 export * from './emergency-card.ts';
 export * from './emergency-entry.ts';
+export * from './timeline.ts';
+export * from './report-values.ts';
+export * from './added-by.ts';
+export * from './activity-reports.ts';
+export * from './report-doc.ts';
+export * from './reports-list.ts';
+export * from './report-screen.ts';
+export * from './reports-port.ts';
+export * from './activity-load.ts';
+export type { ActivityDocumentView, ActivityReportContext } from '../family-view.ts';
 export { statusOf, UNKNOWN_STATUS_CODE } from './status.ts';
 export type { Status, StatusInput } from './status.ts';
 export { displayUnitOf, displayValue, formatDisplay, roundHalfAway, significantFigures } from './display-unit.ts';
@@ -13,7 +23,7 @@ export { chartValuesRequest, MAX_MARKERS_PER_READ } from './chart-request.ts';
 export type { ChartValuesRequest } from './chart-request.ts';
 export { CHART_ERROR_KEYS, createChartApi, toChartRow } from './chart-api.ts';
 export type { ChartApi, ChartReadResult } from './chart-api.ts';
-export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, kindOf, latestScrollOffset, layoutChart, niceTicks, rowsOfPerson, scrolls, yearSlot } from './chart-geometry.ts';
+export { CHART_SIZES, MIN_YEAR_SLOT, SAME_DAY_OFFSET, bandSteps, dashArrayOf, fitYearSlot, kindOf, latestScrollOffset, layoutChart, niceTicks, rowsOfPerson, scrolls, yearSlot } from './chart-geometry.ts';
 export type { BandRect, BandStep, ChartScale, EndLabel, Layout, LayoutOptions, MarkerKind, PlacedPoint, PlacedSegment } from './chart-geometry.ts';
 export { ENGLISH_WORDS, approxBound, printedFigures, bandLabel, convertedBandLabel, convertedClause, dayMonthYear, limitMessage, personLine, pointLabel, pointSentence, rangeText, rowTexts, safeKey, statusWord, summaryLine, unitWords } from './point-text.ts';
 export type { PointWords, SentenceOptions, SentencePoint } from './point-text.ts';

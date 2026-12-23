@@ -61,7 +61,8 @@ tags:
     timeout: 15000
 - assertVisible: ".*Second Lab.*"
 - assertVisible: "14 Mar 2026"
-- assertVisible:
+# v1 (OD-026): the report page is not built, so there is no button that would lead nowhere
+- assertNotVisible:
     text: "See on report"
 - scrollUntilVisible:
     element:

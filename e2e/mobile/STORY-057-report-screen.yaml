@@ -1,0 +1,95 @@
+# STORY-057 AC-6 on Android (S5-B9): the report screen shows "Added by <name> for <person> on <date>"; and no "Open file" until S5-B10. Plan: docs/testing/s5/S5-B9.md (RC-6, RC-13).
+# Seed: `node e2e/support/seed-s5b.ts seed-reports`; WHO is owner (the adder of the 2026 report, so the line reads "Added by you ..."). Sister's own report (2 Feb 2025, added 8 Jan 2026 by sister), opened
+# by the owner through Everyone, reads "Added by <sister's name> for <sister's name> on 8 Jan 2026". UNRUN until an emulator runs it (CI only).
+appId: dev.fhr.app
+name: STORY-057 report screen added by
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- tapOn:
+    id: tab-reports
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 30000
+- tapOn: "14 Jun 2026"
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 20000
+- assertVisible:
+    id: report-added-by
+    text: "Added by you for .* on 15 Jun 2026"
+- scrollUntilVisible:
+    element:
+      text: "Lab report, 14 Jun 2026"
+    direction: DOWN
+    timeout: 20000
+- assertVisible: "Lab report, 14 Jun 2026"
+- scrollUntilVisible:
+    element:
+      id: report-values-line
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: report-values-line
+- scrollUntilVisible:
+    element:
+      id: disclaimer-footer
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: disclaimer-footer
+# Android hides Open file until S5-B10 (decision 22 Dec 2026): none of its ids, online or offline
+- assertNotVisible:
+    id: report-open
+- assertNotVisible:
+    id: report-open-note
+- assertNotVisible:
+    id: report-open-error
+- assertNotVisible:
+    id: report-open-limit
+- assertNotVisible: ".*Open file.*"
+- assertNotVisible: ".*Download file.*"
+- assertNotVisible: ".*(null|undefined).*"
+- back
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 20000
+# Back returns the list to the report that was open, so the person button is above the window
+- scrollUntilVisible:
+    element:
+      id: whose-button
+    direction: UP
+    timeout: 20000
+# one more swipe to the very top: a button only just in the window can sit under the status bar, where a tap does not reach the app
+- swipe:
+    direction: DOWN
+- tapOn:
+    id: whose-button
+- tapOn:
+    id: whose-row-everyone
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "2 Feb 2025"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "2 Feb 2025"
+- extendedWaitUntil:
+    visible:
+      id: report-added-by
+    timeout: 20000
+- assertVisible:
+    id: report-added-by
+    text: "Added by .* for .* on 8 Jan 2026"
+- assertNotVisible:
+    id: report-open

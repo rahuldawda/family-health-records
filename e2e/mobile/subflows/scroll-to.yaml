@@ -1,0 +1,8 @@
+# S5-A8 step: scroll until the element with this id is on screen (the review step is longer than a phone). Env: ID.
+appId: dev.fhr.app
+---
+- scrollUntilVisible:
+    element:
+      id: ${ID}
+    direction: DOWN
+    timeout: 20000
