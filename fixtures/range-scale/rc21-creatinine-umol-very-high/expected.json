@@ -12,6 +12,6 @@
     "ref_low": 60,
     "ref_high": 110,
     "status": "high",
-    "routing": "pending"
+    "routing": "auto_accepted"
   }
 }

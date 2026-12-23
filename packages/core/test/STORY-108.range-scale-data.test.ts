@@ -6,9 +6,11 @@ import { dictEntries } from '../src/extraction/units.ts';
 
 interface Scale { min?: number; below?: number; unit?: string; basis?: string; hold?: string }
 const scaleOf = (e: unknown): Scale | undefined => (e as { range_scale?: Scale }).range_scale;
-const RANGES = possible.ranges as unknown as Record<string, { high: number }>;
+const RANGES = possible.ranges as unknown as Record<string, { basis: { file: string; high: number }[] }>;
+/** The window hangs on the OHDSI high, the number near usual ranges; a wider "can this exist" limit from another source must not move it. */
+const ohdsiHigh = (code: string): number => Math.max(...RANGES[code]!.basis.filter((b) => b.file !== 'mimic-code').map((b) => b.high));
 /** Size cannot decide the scale for these: a range with no unit of its own gives no High or Low. Change this list only with a reason in the dictionary. */
-const HOLD = ['BILI_INDIRECT', 'BILI_TOTAL', 'BUN', 'FT3', 'FT4', 'MCHC', 'T4_TOTAL', 'URINE_GLUCOSE', 'VITB12', 'VITD2_25OH', 'VITD3_25OH', 'VITD_25OH'];
+const HOLD = ['BILI_INDIRECT', 'BILI_TOTAL', 'BUN', 'FT3', 'FT4', 'T4_TOTAL', 'URINE_GLUCOSE', 'VITB12', 'VITD2_25OH', 'VITD3_25OH', 'VITD_25OH'];
 /** Window from a cited usual upper limit (counts), or from arithmetic on the units (HbA1c, HCT), not from another marker's or this marker's possible range. */
 const OWN_NUMBERS = ['HBA1C', 'HCT', 'LYMPH_ABS', 'NEUT_ABS', 'PLT', 'RBC', 'WBC'];
 /** No possible range of their own: the one borrowed, and why, is in the entry's basis. */
@@ -42,7 +44,7 @@ describe('STORY-108 range scale data', () => {
     expect(s.below! / s.min!).toBeLessThanOrEqual(stepOf(e) * (1 + 1e-9));
   });
 
-  it.each(windows.map((e) => e.code).filter((c) => !OWN_NUMBERS.includes(c)))('STORY-108 %s: the top of the window is the possible-range high, no new number', (code) => {
-    expect(scaleOf(windows.find((e) => e.code === code))!.below).toBe(RANGES[BORROWED[code] ?? code]!.high);
+  it.each(windows.map((e) => e.code).filter((c) => !OWN_NUMBERS.includes(c)))('STORY-108 %s: the top of the window is the OHDSI possible-range high, no new number', (code) => {
+    expect(scaleOf(windows.find((e) => e.code === code))!.below).toBe(ohdsiHigh(BORROWED[code] ?? code));
   });
 });

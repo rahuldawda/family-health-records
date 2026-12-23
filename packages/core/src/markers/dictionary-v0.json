@@ -372,7 +372,7 @@
         "min": 12.93,
         "below": 500,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "CHOL_TOTAL",
@@ -497,7 +497,7 @@
         "min": 11.3,
         "below": 1000,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of TG (possible-ranges.json); min = below / 88.5, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of TG (possible-ranges.json); min = below / 88.5, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "TG",
@@ -618,7 +618,7 @@
         "min": 3.879,
         "below": 150,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of HDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of HDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "HDL_C",
@@ -744,7 +744,7 @@
         "min": 10.35,
         "below": 400,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of LDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of LDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "LDL_C",
@@ -857,7 +857,7 @@
         "min": 2.586,
         "below": 100,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of VLDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of VLDL_C (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "VLDL_C",
@@ -955,7 +955,7 @@
         "min": 12.93,
         "below": 500,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker; non-HDL cholesterol is total cholesterol less HDL, so it cannot exceed it. No new medical number",
+        "basis": "below = the OHDSI possible-range high of CHOL_TOTAL (possible-ranges.json); min = below / 38.67, the smallest step from the canonical unit to another unit of this marker; non-HDL cholesterol is total cholesterol less HDL, so it cannot exceed it. No new medical number",
         "sources": []
       },
       "code": "NON_HDL_C",
@@ -1150,7 +1150,7 @@
         "min": 10,
         "below": 100,
         "unit": "g/dL",
-        "basis": "below = the possible-range high of HGB (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of HGB (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "HGB",
@@ -2642,7 +2642,11 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "no possible range for this marker to build a window from"
+        "min": 4,
+        "below": 40,
+        "unit": "g/dL",
+        "basis": "below = the OHDSI possible-range high of MCHC (possible-ranges.json); min = below / 10, the step from g/dL to g/L. No new medical number",
+        "sources": []
       },
       "code": "MCHC",
       "name": "Mean corpuscular hemoglobin concentration",
@@ -2878,7 +2882,7 @@
         "min": 0.234,
         "below": 4,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of BILI_DIRECT (possible-ranges.json); min = below / 17.0999, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of BILI_DIRECT (possible-ranges.json); min = below / 17.0999, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "BILI_DIRECT",
@@ -3079,7 +3083,7 @@
         "min": 33.34,
         "below": 2000,
         "unit": "U/L",
-        "basis": "below = the possible-range high of AST (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of AST (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "AST",
@@ -3214,7 +3218,7 @@
         "min": 33.34,
         "below": 2000,
         "unit": "U/L",
-        "basis": "below = the possible-range high of ALT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of ALT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "ALT",
@@ -3346,7 +3350,7 @@
         "min": 12.19,
         "below": 731,
         "unit": "U/L",
-        "basis": "below = the possible-range high of ALP (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of ALP (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "ALP",
@@ -3487,7 +3491,7 @@
         "min": 1.5,
         "below": 15,
         "unit": "g/dL",
-        "basis": "below = the possible-range high of PROTEIN_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of PROTEIN_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "PROTEIN_TOTAL",
@@ -3617,7 +3621,7 @@
         "min": 1.8,
         "below": 18,
         "unit": "g/dL",
-        "basis": "below = the possible-range high of ALBUMIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of ALBUMIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "ALBUMIN",
@@ -3724,7 +3728,7 @@
         "min": 0.4,
         "below": 4,
         "unit": "g/dL",
-        "basis": "below = the possible-range high of GLOBULIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of GLOBULIN (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "GLOBULIN",
@@ -3899,7 +3903,7 @@
         "min": 1.5,
         "below": 90,
         "unit": "U/L",
-        "basis": "below = the possible-range high of GGT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of GGT (possible-ranges.json); min = below / 60, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "GGT",
@@ -4055,7 +4059,7 @@
         "min": 0.4421,
         "below": 5,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of CREAT (possible-ranges.json); min = below / 11.312, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of CREAT (possible-ranges.json); min = below / 11.312, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "CREAT",
@@ -4191,7 +4195,7 @@
         "min": 33.34,
         "below": 200,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of UREA (possible-ranges.json); min = below / 6, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of UREA (possible-ranges.json); min = below / 6, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "UREA",
@@ -4392,7 +4396,7 @@
         "min": 0.59,
         "below": 10,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of URIC_ACID (possible-ranges.json); min = below / 16.95, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of URIC_ACID (possible-ranges.json); min = below / 16.95, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "URIC_ACID",
@@ -4521,7 +4525,7 @@
         "min": 0.1,
         "below": 100,
         "unit": "uIU/mL",
-        "basis": "below = the possible-range high of TSH (possible-ranges.json); min = below / 1000, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of TSH (possible-ranges.json); min = below / 1000, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "TSH",
@@ -4691,7 +4695,7 @@
         "min": 100,
         "below": 1000,
         "unit": "ng/dL",
-        "basis": "below = the possible-range high of T3_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of T3_TOTAL (possible-ranges.json); min = below / 10, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "T3_TOTAL",
@@ -5272,7 +5276,7 @@
         "min": 27.76,
         "below": 500,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "GLU_FASTING",
@@ -5434,7 +5438,7 @@
         "min": 11.11,
         "below": 200,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of GLU_PP (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of GLU_PP (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "GLU_PP",
@@ -5555,7 +5559,7 @@
         "min": 16.66,
         "below": 300,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of GLU_RANDOM (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
+        "basis": "below = the OHDSI possible-range high of GLU_RANDOM (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker. No new medical number",
         "sources": []
       },
       "code": "GLU_RANDOM",
@@ -5809,7 +5813,7 @@
         "min": 27.76,
         "below": 500,
         "unit": "mg/dL",
-        "basis": "below = the possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker; an estimated average glucose is a glucose concentration. No new medical number",
+        "basis": "below = the OHDSI possible-range high of GLU_FASTING (possible-ranges.json); min = below / 18.018, the smallest step from the canonical unit to another unit of this marker; an estimated average glucose is a glucose concentration. No new medical number",
         "sources": []
       },
       "code": "EAG",
@@ -5935,7 +5939,7 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "no possible range for this marker, and the units are only about 2.5 times apart"
+        "hold": "the units are only about 2.5 times apart, so the possible-range high cannot anchor a window"
       },
       "code": "VITD_25OH",
       "name": "Vitamin D, 25-hydroxy (total)",
@@ -6071,7 +6075,7 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "no possible range for this marker, and the units are only about 2.5 times apart"
+        "hold": "the units are only about 2.5 times apart, so the possible-range high cannot anchor a window"
       },
       "code": "VITD2_25OH",
       "name": "Vitamin D2, 25-hydroxy (ergocalciferol metabolite)",
@@ -6168,7 +6172,7 @@
         "AUTHORED"
       ],
       "range_scale": {
-        "hold": "no possible range for this marker, and the units are only about 2.5 times apart"
+        "hold": "the units are only about 2.5 times apart, so the possible-range high cannot anchor a window"
       },
       "code": "VITD3_25OH",
       "name": "Vitamin D3, 25-hydroxy (cholecalciferol metabolite)",
