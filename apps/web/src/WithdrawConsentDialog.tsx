@@ -82,7 +82,7 @@ export function WithdrawConsentDialog(p: WithdrawConsentDialogProps) {
     </div>
     {p.state === 'error' && d ? <p className="banner banner-error" role="alert" data-testid="withdraw-banner">{t('family.nothingChanged')}</p> : null}
     {!online ? <p id={reasonId} className="note" data-testid="withdraw-offline-reason">{t('family.needsConnection')}</p> : null}
-    <button type="button" className="btn btn-outlined" data-testid="withdraw-cancel" autoFocus onClick={p.onCancel}>{t('common.cancel')}</button>
+    <button type="button" className="btn btn-outlined" data-testid="withdraw-cancel" autoFocus aria-disabled={saving} onClick={() => { if (!saving) p.onCancel(); }}>{t('common.cancel')}</button>
     <button type="button" className="btn btn-primary btn-danger" data-testid="withdraw-confirm" aria-disabled={disabled} aria-describedby={!online ? reasonId : undefined} onClick={() => { if (!disabled) p.onConfirm(); }}>
       {saving ? t('family.withdraw.working') : t('family.withdraw.cta')}
     </button>

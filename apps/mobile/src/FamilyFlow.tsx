@@ -243,7 +243,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
           onConfirm={() => {
             setWd({ ...wd, status: 'saving' });
             void withToken((tk) => api.withdrawConsent(tk, person.id)).then((r) => {
-              if (r.ok) { setWd({ of: person.id, preview: { ...r.dates, hasOpenInvite: wd.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); } else setWd({ of: person.id, preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' });
+              // The result reaches only the screen that is saving for this person, never one opened since.
+              setWd((s) => (s?.of !== person.id || s.status !== 'saving' ? s : r.ok ? { of: person.id, preview: { ...r.dates, hasOpenInvite: wd.preview?.hasOpenInvite ?? false }, status: 'done' } : { of: person.id, preview: wd.preview, status: isDenied(r) ? 'not_allowed' : 'error' }));
+              if (r.ok) void load();
             });
           }}
         />

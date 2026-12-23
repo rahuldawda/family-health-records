@@ -244,8 +244,11 @@ export function FamilyFlow(p: FamilyFlowProps) {
               void (async () => {
                 const token = await getToken();
                 const r = token ? await api.withdrawConsent(token, person.id) : null;
-                if (r && r.ok) { setSub({ k: 'withdraw', of: person.id, preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }); void load(); }
-                else setSub({ k: 'withdraw', of: person.id, preview: withdraw.preview, status: r && isDenied(r) ? 'not_allowed' : 'failed' });
+                const next: Sub = r && r.ok ? { k: 'withdraw', of: person.id, preview: { ...r.dates, hasOpenInvite: withdraw.preview?.hasOpenInvite ?? false }, status: 'done' }
+                  : { k: 'withdraw', of: person.id, preview: withdraw.preview, status: r && isDenied(r) ? 'not_allowed' : 'failed' };
+                // The result reaches only the dialog that is saving for this person, never one opened since.
+                setSub((s) => (s.k === 'withdraw' && s.of === person.id && s.status === 'working' ? next : s));
+                if (r && r.ok) void load();
               })();
             }}
           />
