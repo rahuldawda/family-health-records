@@ -1,0 +1,2 @@
+# amendment script amend-b7-calm-shell-trends-empty.mjs
+docs/testing/s5-protected-amendments/amend-b7-calm-shell-trends-empty.mjs

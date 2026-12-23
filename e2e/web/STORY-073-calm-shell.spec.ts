@@ -71,7 +71,7 @@ test.describe('STORY-073 the Calm shell (web)', () => {
     await expect(page.getByTestId('calm-tab-reports')).toHaveAttribute('aria-current', 'page');
     await page.getByTestId('calm-tab-trends').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trends');
-    await expect(page.getByText('No results yet')).toBeVisible();
+    await expect(page.getByTestId('trends-empty')).toHaveText('No reports yet'); // S5-B7 contract section 1: a person with no reports
     await expect(page.getByTestId('calm-tab-trends')).toHaveAttribute('aria-current', 'page');
     expect(await page.title()).toContain('Trends');
   });
