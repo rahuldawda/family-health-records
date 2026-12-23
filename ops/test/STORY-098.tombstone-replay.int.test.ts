@@ -65,9 +65,9 @@ async function seed(): Promise<void> {
   await db.query(`insert into public.profiles (id, group_id, full_name) values ($1, $2, 'Synthetic Managed')`, [P_MANAGED, GROUP]);
   for (const [d, p] of [[D_GONE, P_GONE], [D_FOR_OTHER, P_MANAGED]] as const) {
     await db.query(
-      `insert into public.documents (id, profile_id, uploaded_by, type, status, storage_provider, object_key, mime_type, size_bytes, sha256)
-       values ($1, $2, $3, 'lab_report', 'ready', 'r2', gen_random_uuid(), 'application/pdf', 100, sha256(convert_to($1::text, 'UTF8')))`,
-      [d, p, GONE],
+      `insert into public.documents (id, profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes)
+       values ($1, $2, $3, $4, $4, 'application/pdf', 100)`,
+      [d, p, GONE, d.slice(-2).repeat(32)],
     );
   }
   // about the deleted person, recorded by somebody else; and by the deleted person about somebody else
@@ -96,10 +96,10 @@ describe('STORY-098 AC8 replaying the deletions on a restored database', () => {
     const r = restore([marker(GONE)]);
     expect(r).toEqual({ status: 0, out: 'PASS\n', err: '' });
     expect(await state()).toEqual(AFTER);
-    expect(await count('select count(*) n from public.memberships where account_id = $1', [GONE])).toBe(0);
+    expect(await count('select count(*) n from public.memberships where account_id = $1', GONE)).toBe(0);
     expect((await db.query('select uploaded_by from public.documents where id = $1', [D_FOR_OTHER])).rows).toEqual([{ uploaded_by: null }]);
     // what the deleted person recorded about somebody else stays, without the account
-    expect(await count('select count(*) n from public.consent_records where subject_profile_id = $1 and account_id is null', [P_MANAGED])).toBe(1);
+    expect(await count('select count(*) n from public.consent_records where subject_profile_id = $1 and account_id is null', P_MANAGED)).toBe(1);
   });
 
   it('STORY-098 AC8 run twice: the second run passes and changes nothing', async () => {
@@ -112,7 +112,7 @@ describe('STORY-098 AC8 replaying the deletions on a restored database', () => {
     await db.query(`insert into public.deletion_requests (account_id, requested_at, due_by, channel) values ($1, now(), now() + interval '30 days', 'web')`, [GONE]);
     expect(restore([marker(GONE)]).status).toBe(0);
     expect(await state()).toEqual(AFTER);
-    expect(await count('select count(*) n from public.deletion_requests where account_id = $1', [GONE])).toBe(0);
+    expect(await count('select count(*) n from public.deletion_requests where account_id = $1', GONE)).toBe(0);
   });
 
   it('STORY-098 AC8 a marker for an account the dump does not have (older than the dump, or never there) deletes nobody', async () => {
@@ -127,7 +127,7 @@ describe('STORY-098 AC8 replaying the deletions on a restored database', () => {
 
   it('STORY-098 AC8 the deleted person was the owner when the dump was taken: deleted, and the person restoring is told', async () => {
     expect(restore([marker(OWNER)])).toEqual({ status: 0, out: 'PASS\nNOTE family_without_owner\n', err: '' });
-    expect(await count('select count(*) n from public.accounts where id = $1', [OWNER])).toBe(0);
+    expect(await count('select count(*) n from public.accounts where id = $1', OWNER)).toBe(0);
   });
 });
 
