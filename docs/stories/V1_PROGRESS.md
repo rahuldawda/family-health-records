@@ -1,7 +1,7 @@
 # Progress towards v1
 
 Owner: requirements-analyst. The daily report uses the numbers from this file. Last full check: **23 Dec 2026**, `main` at cc86b356.
-v1 is what OD-026 says. The states come from reading code, tests and CI results; nobody ran the app for this count.
+v1 is what OD-026 says, plus OD-036 to OD-038. The states come from reading code, tests and CI results; nobody ran the app for this count.
 
 ## Counting rule
 - **Unit:** one story on one platform is one cell. Every cell counts 1; no weights.
@@ -46,7 +46,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 056 - - M
 057 N N M
 058 M P136 M
-059 - - M
+059 N N M
 060 - - M
 061 - - M
 062 M M M
@@ -64,9 +64,10 @@ are on `main`. Then run the count, and update the table of counts and the date.
 074 M M -
 078 - M -
 080 - M -
+081 N N -
 082 - - M
 083 - - M
-084 M M -
+084 M T -
 085 M M M
 086 - - M
 087 M T M
@@ -78,7 +79,7 @@ are on `main`. Then run the count, and update the table of counts and the date.
 093 M M -
 094 M M -
 095 - M -
-096 P125 P125 M
+096 N N M
 097 - - M
 098 - - N
 099 - - M
@@ -95,6 +96,11 @@ are on `main`. Then run the count, and update the table of counts and the date.
 110 N N N
 111 - N -
 112 - - N
+113 - - N
+114 N N N
+115 N N N
+116 N N -
+117 N N N
 ```
 
 Count it, from the repo root:
@@ -103,17 +109,21 @@ awk '/^```v1cells/{f=1;next}/^```/{f=0} f&&!/^#/{n++;for(i=2;i<=4;i++)if($i!="-"
 END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)printf "%s cells=%d M=%d P=%d T=%d N=%d done=%.0f%% reachable=%.0f%%\n",p[i],t[i],c[i,"M"],c[i,"P"],c[i,"T"],c[i,"N"],100*c[i,"M"]/t[i],100*(c[i,"M"]+c[i,"P"])/t[i]}' docs/stories/V1_PROGRESS.md
 ```
 
-## Counts on 23 Dec 2026 (72 stories)
+## Counts on 23 Dec 2026, after OD-037 (78 stories)
 | Platform | Cells | Merged | In an open PR | Test missing | Not built | Done | Reachable |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Web | 53 | 26 | 8 | 0 | 19 | **49%** | 64% |
-| Android | 59 | 21 | 10 | 6 | 22 | **36%** | 53% |
-| Backend | 47 | 39 | 3 | 0 | 5 | **83%** | 89% |
+| Web | 59 | 26 | 7 | 0 | 26 | **44%** | 56% |
+| Android | 65 | 20 | 9 | 7 | 29 | **31%** | 45% |
+| Backend | 51 | 39 | 3 | 0 | 9 | **76%** | 82% |
 
+- **Why the numbers fell on 23 Dec.** Nothing was lost. The owner moved correcting, deleting and their history into v1 (OD-036, OD-037): six new
+  rows (081, 113 to 117), and new v1 criteria for 059, 084 and 096. Before that: web 49%, Android 36%, backend 83%.
+- **Not counted yet:** the check is at cc86b356. PRs #113, #120, #121 and #136 have merged since; their cells still say `P` until someone checks
+  the calls and the tests. STORY-118 and 119 wait for the owner and are not counted.
 - **S5-A12 (STORY-108) is the biggest step.** It should move the cells of STORY-012, 015, 016, 017 and 018 as well, twelve cells on web and
   Android with its own two. Until it merges, Trends, the summary and "Values to check" are built but have no real value to show.
 - STORY-102 to 107 (layout C) are counted, because their stories say v1. OD-026's list of v1 does not name them; the team lead has the
-  question for the owner. Without them: web 55%, Android 47%, backend 83%.
+  question for the owner. Without them: web 49%, Android 34%, backend 76%.
 - The first report of 23 Dec said web 54%, Android 51%, backend 86%. It counted code that no app calls, and it did not have
   STORY-108 to 112 yet.
 - Corrected later on 23 Dec: Android 42% became 36%, because the flows of STORY-068, 072, 090 and 101 were never run by CI.
@@ -126,12 +136,16 @@ END{print n" stories";split("x web android backend",p," ");for(i=2;i<=4;i++)prin
 | 012 reading values | web, Android | No app calls the parser. STORY-108 |
 | 013 confident or doubtful | web, Android | The same. Also needs #120 (database) and #125 (AC8) |
 | 015 to 018 source, ranges, names, units | web, Android | The rules exist and are tested in `packages/core`, but reach no saved value. STORY-108 |
+| 059 edit controls | web, Android | No screen lets a person edit a value. STORY-114, 115 |
 | 057 encryption version | web, Android | AC5: the "update the app" screen (`DocumentUpdateApp`) is not mounted, on #113 either |
 | 067 join | Android | AC10: App Link and the scanner inside the app |
 | 068, 072, 090, 101 | Android | `T`: the Android flows exist, but no CI job runs them. All passed on `test/android-unrun-flows` on 23 Dec except the offline disclaimer flow, whose expectation was wrong and is corrected; the cells change when that branch is on `main` |
+| 081, 113 to 117 correct and delete, history, auto-accept on | as in the table | Written on 23 Dec 2026 (OD-036 to OD-038). Not started |
+| 084 source deleted | Android | `T`: AC2 is in v1 now and its Android flow is not written; the component test exists |
 | 087 export, 088 delete account | Android | `T`: the flows are on `test/story-087-088-android-flows`. STORY-088 passed; STORY-087 showed that the export could never save on Android (`fix/story-087-android-export`) |
 | 089 release and update | Android, backend | Update check (AC3 to 8), APK for `main` (AC2), all planned tests |
 | 091 consent | web, Android | AC9: the texts for a managed adult and for a child still have places to fill in, on #119 too |
+| 096 no health data in logs | web, Android | AC3 for deleting and restoring: needs STORY-081. The other criteria: #125 |
 | 098 backups | backend | AC8, 9: replaying deletions after a restore |
 | 102 to 107 layout C | web, Android | Not started |
 | 108 to 112 | as in the table | Written on 23 Dec 2026, not merged. 108 is being built |
