@@ -30,7 +30,7 @@ import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
 import { offlineBody, recheckVerdict } from './offline/cold-start.ts';
-import { askGate, decideStart, forceRefresh, gateOutcome, leaveSavedCopy, parseStoredSession } from './offline/start.ts';
+import { askGate, askPhone, decideStart, forceRefresh, gateOutcome, leaveSavedCopy, parseStoredSession } from './offline/start.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -200,6 +200,7 @@ export function AppRoot() {
   // S5-B3 (STORY-080): the saved emergency cards, their key and every file of the feature are wiped BEFORE the next screen is drawn, on every way out of the account; `next` is that screen.
   const endOffline = useCallback(async (reason: 'sign_out' | 'unauthorized' | 'deletion_requested' | 'membership_ended', next: () => void = () => {}): Promise<void> => {
     const savedCopyOnly = savedCopyRef.current; // read before the wipe clears the mode
+    if (savedCopyOnly) setScreen('gate'); // in the same render as the mode ends: nothing of the account is drawn before the server has said yes (STORY-051)
     setOfflineOnly(null); await offlineLocal.clear(); await ackLocal.clear(); // the queued acknowledgement and its local memory go with the session (S5-B5)
     const rt = await offlineRuntime;
     if (rt) await rt.session.end(reason, next); else next();
@@ -318,7 +319,7 @@ export function AppRoot() {
     if (!signedInRef.current) return;
     // A gate read that did not pass: no answer may open the saved copy (nothing of the gate or the family is read); a refusal wipes it (docs/security/STORY-051-offline-start.md).
     const notPassed = async (answer: GateAnswer) => {
-      const outcome = me ? gateOutcome({ answer, phoneOnline: await phoneOnline(), savedCopy }) : 'retry';
+      const outcome = me ? gateOutcome({ answer, phoneOnline: (await askPhone(phoneOnline)) === true, savedCopy }) : 'retry';
       if (!signedInRef.current) return;
       if (outcome === 'saved_copy' && me) { await enterSavedCopy(me); return; }
       if (outcome === 'refused') await endOffline('unauthorized');
@@ -352,7 +353,7 @@ export function AppRoot() {
     if (!offlineOnly || !online) return;
     let live = true; let timer: ReturnType<typeof setTimeout> | undefined;
     const attempt = async (n: number): Promise<void> => {
-      if (!live || !(await phoneOnline())) return;
+      if (!live || (await askPhone(phoneOnline)) === false) return; // no answer from the check: the server is asked anyway
       let verdict: 'pass' | 'negative' | 'unknown';
       try {
         const token = await accessToken();
@@ -436,7 +437,7 @@ export function AppRoot() {
 
   // A look that was not saved (offline or a failed save) is sent again when the app comes back and every 15 seconds while it waits.
   useEffect(() => {
-    const again = () => { void ui.retry(); };
+    const again = () => { if (!savedCopyRef.current) void ui.retry(); };
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') again(); });
     const id = look.sync === 'pending' ? setInterval(again, 15_000) : undefined;
     return () => { sub.remove(); if (id) clearInterval(id); };
@@ -454,13 +455,13 @@ export function AppRoot() {
   }, [lock]);
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && signedInRef.current) void foregroundSync.onActive(); });
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && signedInRef.current && !savedCopyRef.current) void foregroundSync.onActive(); });
     return () => sub.remove();
   }, []);
 
   // The phone checks its family again whenever the app comes back to the front.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && signedInRef.current) void syncGroup(); });
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active' && signedInRef.current && !savedCopyRef.current) void syncGroup(); });
     return () => sub.remove();
   }, [syncGroup]);
 
@@ -495,9 +496,9 @@ export function AppRoot() {
   }, [signedIn, stepNow, disc.k]); // eslint-disable-line react-hooks/exhaustive-deps
   // A queued acknowledgement is sent when the connection returns.
   useEffect(() => {
-    if (!signedIn || !online) return;
+    if (!signedIn || !online || offlineOnly) return;
     void (async () => { const me = accountIdFromToken(await accessToken()); if (me) await disclaimerAck.flush(me); })();
-  }, [signedIn, online]);
+  }, [signedIn, online, offlineOnly]);
   async function understand() {
     if (disc.k !== 'needed' || disc.status === 'saving') return;
     const run = discRun.current;
@@ -692,7 +693,7 @@ export function AppRoot() {
       />
     );
   } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'home') {
-    body = <HomeScreen onOpenEmergency={() => setScreen('emergencyWho')} footer={<Banner testID="offline-banner">{t('common.offlineBannerPhone')}</Banner>} />;
+    body = <HomeScreen onOpenEmergency={() => setScreen('emergencyWho')} onSignOut={() => void signOut()} footer={<Banner testID="offline-banner">{t('common.offlineBannerPhone')}</Banner>} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'removed') {

@@ -42,7 +42,14 @@ reaches the library; any other answer to a refresh is thrown as a failed request
 So a removed member never depends on a 401: the membership read names another family and the phone wipes, as before. `session_not_found`,
 `session_expired` and `user_not_found` come from the auth library's `error-codes.d.ts` and were not reproduced.
 
-In this mode no screen, request or action counts as signed in. The app asks again (backoff, at most 60 s); a pass runs the normal gate.
+In this mode no screen, request or action counts as signed in. The app asks again (backoff, at most 60 s); a pass runs the normal gate. Home has Sign out.
+When the mode ends by a refusal or a sign-out, the waiting screen is drawn in the same step: the normal Home is never drawn on the way.
+
+**What still leaves the phone in this mode**, and nothing else: the re-check (the two gate reads, and the one refresh a 401 forces); the auth library's own
+token refresh; and, on the disclaimer step only, the read or send of the person's own confirmation (none when the phone already holds it). Coming to the
+front or back online starts no group read, card refresh, queued acknowledgement or look save; they run once the gate has passed.
+
+The phone's "is a network up" check gets 2 s. No answer counts as no answer: at app start the saved copy opens.
 
 ## Threat cases (tested, except T2, an accepted residual; T4 is covered by the STORY-080 AC4 tests)
 | # | Case | Must happen |

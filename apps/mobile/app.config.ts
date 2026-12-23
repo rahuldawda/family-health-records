@@ -1,6 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 import withE2eNetwork from './plugins/with-e2e-network.ts';
 import withE2eDbSelfcheck from './plugins/with-e2e-db-selfcheck.ts';
+import withE2eExpireSession from './plugins/with-e2e-expire-session.ts';
 import withDataExtractionRules from './plugins/with-data-extraction-rules.ts';
 import withDialQuery from './plugins/with-dial-query.ts';
 import withEnginesSelfTestLink from './plugins/with-engines-selftest-link.ts';
@@ -93,5 +94,5 @@ const config: ExpoConfig = {
 };
 
 // Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
-// The E2E-only links: the engine self-test (S5-A5) and the database self-check (S5-B3); the pinned PDFium packaging is in `plugins` above and ships in every build.
-export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(config))) : config;
+// The E2E-only links: the engine self-test (S5-A5), the database self-check (S5-B3) and expire-session (STORY-051); the pinned PDFium packaging is in `plugins` above and ships in every build.
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withE2eExpireSession(withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(config)))) : config;

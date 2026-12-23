@@ -8,6 +8,8 @@ import type { OpenState } from './emergency-store.ts';
 export const REFRESH_MARGIN_MS = 90_000;
 /** No read at app start waits longer than this. */
 export const START_LIMIT_MS = 5000;
+/** The phone's own "is a network up" answers at once when it answers at all. */
+export const ONLINE_LIMIT_MS = 2000;
 
 export interface StoredSession { accountId: string; expiresAt: number }
 
@@ -33,10 +35,13 @@ async function within<T>(run: () => Promise<T>, ms: number): Promise<T | undefin
   } catch { return undefined; } finally { clearTimeout(timer); }
 }
 
+/** The phone's connection, or undefined when the check did not answer within the limit: that counts as no answer. */
+export const askPhone = (phoneOnline: () => Promise<boolean>): Promise<boolean | undefined> => within(phoneOnline, ONLINE_LIMIT_MS);
+
 export async function decideStart(p: { readStored(): Promise<StoredSession | null>; liveSession(): Promise<boolean>; phoneOnline(): Promise<boolean>; now(): number }): Promise<Start> {
   const before = await within(() => p.readStored(), START_LIMIT_MS);
   // no network and a token that needs a refresh: there is nothing to wait for
-  if (before && before.expiresAt * 1000 - p.now() < REFRESH_MARGIN_MS && !(await p.phoneOnline())) return { mode: 'saved_copy', accountId: before.accountId };
+  if (before && before.expiresAt * 1000 - p.now() < REFRESH_MARGIN_MS && (await askPhone(() => p.phoneOnline())) !== true) return { mode: 'saved_copy', accountId: before.accountId };
   if (await within(() => p.liveSession(), START_LIMIT_MS)) return { mode: 'signed_in' };
   // read again: a refresh the server refused has deleted the session by now
   const after = await within(() => p.readStored(), START_LIMIT_MS);

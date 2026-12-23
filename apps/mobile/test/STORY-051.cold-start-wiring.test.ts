@@ -32,3 +32,23 @@ describe('STORY-051 the start and the gate use the offline start rule', () => {
     expect(source('AppRoot.tsx')).toContain("process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && url === 'fhr-e2e://expire-session'");
   });
 });
+
+describe('STORY-051 saved-copy mode draws and sends nothing of the account', () => {
+  const app = source('AppRoot.tsx');
+  it('STORY-051 when the mode ends by a refusal or a sign-out, the gate screen is set in the same step, before anything is wiped or drawn', () => {
+    expect(app).toContain("if (savedCopyOnly) setScreen('gate');");
+    expect(app.indexOf("if (savedCopyOnly) setScreen('gate');")).toBeLessThan(app.indexOf('setOfflineOnly(null); await offlineLocal.clear();'));
+  });
+  it('STORY-051 the saved-copy Home has Sign out', () => {
+    expect(app).toContain("<HomeScreen onOpenEmergency={() => setScreen('emergencyWho')} onSignOut={() => void signOut()} footer={<Banner testID=\"offline-banner\">");
+  });
+  it('STORY-051 coming to the front or back online, nothing is read or sent for the account in this mode', () => {
+    expect(app).toContain("s === 'active' && signedInRef.current && !savedCopyRef.current) void foregroundSync.onActive()");
+    expect(app).toContain("s === 'active' && signedInRef.current && !savedCopyRef.current) void syncGroup()");
+    expect(app).toContain('if (!signedIn || !online || offlineOnly) return;');
+    expect(app).toContain('if (!savedCopyRef.current) void ui.retry();');
+  });
+  it('STORY-051 every check of the phone\'s connection has a time limit', () => {
+    expect(app).not.toContain('await phoneOnline()');
+  });
+});

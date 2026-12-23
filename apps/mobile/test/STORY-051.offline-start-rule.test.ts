@@ -77,6 +77,21 @@ describe('STORY-051 start with an expired access token', () => {
   });
 });
 
+describe('STORY-051 a phone that does not say whether it is connected', () => {
+  const stored = async () => ({ accountId: ME, expiresAt: now() - 60 });
+  it('STORY-051 the start does not wait for it: after the limit it counts as no answer and the saved copy opens', async () => {
+    const r = decideStart({ readStored: stored, liveSession: () => new Promise<boolean>(() => {}), phoneOnline: () => new Promise<boolean>(() => {}), now: () => Date.now() });
+    let done: unknown = 'still waiting';
+    void r.then((v) => { done = v; });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(done).toEqual({ mode: 'saved_copy', accountId: ME });
+  });
+  it('STORY-051 a check that fails counts the same', async () => {
+    const r = decideStart({ readStored: stored, liveSession: async () => false, phoneOnline: async () => { throw new Error('netinfo'); }, now: () => Date.now() });
+    expect(await run(r, 0)).toEqual({ mode: 'saved_copy', accountId: ME });
+  });
+});
+
 describe('STORY-051 gate reads that did not pass (a still-valid token)', () => {
   it('STORY-051 T3 no answer on a phone that says "connected": the saved copy when one exists, else "Try again"', () => {
     expect(gateOutcome({ answer: 'no_answer', phoneOnline: true, savedCopy: 'ready' })).toBe('saved_copy');
