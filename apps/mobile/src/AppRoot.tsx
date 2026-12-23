@@ -63,6 +63,7 @@ import { createLinkInbox } from './link-inbox.ts';
 import { mobileJoinPorts } from './join-ports.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
+import { shownVersion } from './update/installed-version.ts';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -747,7 +748,7 @@ export function AppRoot() {
       />
     );
   } else if (screen === 'settingsAbout') {
-    body = <AboutScreen agreedOn={agreedAt} version={Constants.expoConfig?.version ?? ''} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
+    body = <AboutScreen agreedOn={agreedAt} version={shownVersion(Constants.expoConfig?.version)} appName={t('home.title')} licences={LICENCES} look={look.mode} onBack={() => setScreen('settings')} />;
   } else if (screen === 'emergencyWho') {
     body = <EmergencyFlow key="ec" api={familyApi} token={accessToken} store={emergencyStore} online={online} look={look.mode} canOpen={(url) => NativeLinking.canOpenURL(url)} onFamilyRows={dropStaleCards} onCall={(url) => { void NativeLinking.openURL(url).catch(() => {}); }} backRef={emergencyBack} onExit={() => setScreen('home')} />;
   } else if (screen === 'settingsPrivacy') {

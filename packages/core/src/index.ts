@@ -1,3 +1,4 @@
+export * from './update.ts'; // STORY-089
 export { markerDictionary, getMarker, markerCodes } from './markers/index.ts';
 export type { MarkerEntry, MarkerDictionary } from './markers/index.ts';
 export { BACKGROUND_LOCK_MS, DOCTOR_IDLE_MS, createAppLock } from './app-lock.ts';

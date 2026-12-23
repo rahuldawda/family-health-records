@@ -8,7 +8,7 @@ ANDROID_PARTS="core records upload suggestions duplicates device"
 android_part_groups() { # $1: part name, or all
   case "$1" in
     core) echo "sign_in about_you error_boundary whose_reports account_rights nightly_lock5 design" ;;
-    records) echo "emergency trends reports" ;;
+    records) echo "emergency trends reports update_check" ;;
     upload) echo "a7_upload" ;;
     suggestions) echo "a8_suggestions" ;;
     duplicates) echo "a9_duplicates nightly_slice3 family_exits" ;;

@@ -54,7 +54,7 @@ env:
   SUPABASE_CLI_VERSION: "3.7.0"
   # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
   # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
-  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54991"
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54992"
   # Local Supabase Auth (backend/supabase/config.toml reads both with env()). CI-only dummy values, not secrets: the local
   # stack is thrown away with the runner. The client id is the audience the stand-in provider puts in its tokens (OD-019).
   GOOGLE_WEB_CLIENT_ID: "fhr-standin-client"
