@@ -10,7 +10,7 @@ The repository is public, so open findings are described only as far as the fix 
 | --- | --- | --- |
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
-| Web "Download file", for #113 | `dd70428b`, then `c601c9f0` | Approved. W1 and W2 are closed, one Low point below. Closes M1 of #113 |
+| Web "Download file", for #113 | `dd70428b`, `c601c9f0`, then `599e0606` | Approved, no open point (W1 to W3 are closed). Closes M1 of #113. The branch now carries #121 and design changes, see the merge order |
 | #114 health summary on Home (S5-B8) | `7f998487` | Approved. This is the first PR-stage security review on record for #114 |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
@@ -33,8 +33,8 @@ The repository is public, so open findings are described only as far as the fix 
 | Auth outage answers 503 | `75a0fbbb` | Approved |
 | Request time limits | `f5b663bf`, then `6fb95c62` | Approved. The three Low points of the first look are fixed |
 | Token refresh limit, sign-out capped at 10 s on the web | `a33df297`, then `ec9c6340` | Approved, no open point. The merge with #113 loses nothing |
-| Writes whose answer is lost | `bef914a2`, then `47c6dd9a` | **One change before the merge: LA1.** The merges lose nothing |
-| STORY-087 export on Android | `36740dde`, then `a16483b0` | Approved. E1 and E2 are closed, one Low point below |
+| Writes whose answer is lost | `bef914a2`, `47c6dd9a`, then `6890ef5a` | Approved. LA1 is closed, Low points below |
+| STORY-087 export on Android | `36740dde`, `a16483b0`, then `f689e732` | Approved, no open point |
 | STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
 | CI: release build settings | `3160144d` | Approved |
 | CI: nightly flake ledger | `094c4a40` | Approved |
@@ -55,11 +55,13 @@ The repository is public, so open findings are described only as far as the fix 
 - **S5-A12.** Three amendment scripts (`amend-a12-auto-accept-off.mjs`, `amend-a12-empty-read-sentence.mjs`, `amend-a12-not-read-sentence.mjs`) must be applied first. Without them the saved-screen tests of both apps are red,
   because they still expect automatic acceptance to be on.
 - **G1, Medium (found with #149), fixed there.** Turborepo replayed the ops tests from its cache, so a check that reads the whole repository could stay green after a change elsewhere. Unit tests are no longer cached (`turbo.json`).
-- **LA1, Medium (writes whose answer is lost, Android).** "About you" must not send the save when the phone has no access token at that moment, for example after a token refresh that failed for lack of a connection
+- **LA1, Medium (writes whose answer is lost, Android), fixed in `6890ef5a`.** "About you" must not send the save when the phone has no access token at that moment, for example after a token refresh that failed for lack of a connection
   (`saveAbout` in `apps/mobile/src/AppRoot.tsx`). The server refuses a request without a token, and the new rule reads that as "this account no longer exists" and signs the person out. No token is "no connection", as in the web app
   and in `syncGroup`. Add the check there and in `saveAboutReadBack` (`write-outcome.ts`), each with a test.
 - **Writes whose answer is lost.** `amend-006-first-complete-unsure.mjs` must be applied; one protected test is red without it.
-- **STORY-087 and writes whose answer is lost** conflict in one place in `apps/mobile/src/AppRoot.tsx`, the notes drawn over Home. Keep both: `DroppedNote` with `unsure`, and `ExportLeftoverNotice`.
+- **STORY-087 contains "writes whose answer is lost"** since `f689e732`; the one conflict between them is solved right (both notes over Home are kept).
+- **Web "Download file": #121 merges first.** Since `599e0606` this branch contains #121 with its migration `20261222075000`, S5-A8 and design changes for the charts, so merging it earlier would release those too. The migration is the
+  approved one, byte for byte.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### Before a release to the family
@@ -75,9 +77,8 @@ The repository is public, so open findings are described only as far as the fix 
 
 ### Later, all Low
 - #149: give the test build its own package id (`63ccaca1`).
-- Web "Download file": when the session can't be confirmed after the last byte, nothing is saved, but the page says to look in the downloads. `saveReportFile` must throw there, so that the page says it did not work.
 - S5-A12: a missing `autoAcceptOn` in `thresholds.json` must mean off (`packages/core/src/extraction/route.ts`).
-- STORY-087, Android: an export that was stopped and is still ending can remove the note about the unfinished file of a new one. Clear the note only when it holds the own file's name (`ExportFlow.tsx`). The four earlier Low points are fixed.
+- Android: `withToken` in `FamilyFlow.tsx`, the emergency card save and the deletion request still send a request without a token. The server refuses it, and nobody is signed out or wiped. Better: treat no token as "no connection" there too.
 - Upload: when the report is gone or may no longer be finished by this person (404 or 403), the page says "may not be saved yet" at every try. Give that its own ending, for example "Look in Reports" (`upload-job.ts`, `completeUpload`).
 - Adding a person: an id made by the app would keep a repeated request from adding the same person twice.
 - Privacy contact: `check-build-values.mjs` should also refuse an address that is not in the form of an address.
