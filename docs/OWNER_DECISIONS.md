@@ -117,3 +117,18 @@ Owner answers of 22 Dec 2026 to the consent-text questions (STATUS item 3). Word
 | OD-031 | Retention of consent and deletion proofs | "Whatever Indian law requires", at the minimum. Kept after deletion: only the deletion-request row (dates and channel, no name, no email, no health data), removed 12 months after it completes (migration `20261222090000`). What a person agreed to is deleted with the account. The 12 months follows rule 8(3) of the DPDP Rules 2025 as secondary sources describe it; **UNVERIFIED**: dpdpa.com, meity.gov.in and egazette.gov.in were not reachable on 22 Dec 2026, so the Gazette text was not read. Also not verified: whether a longer duty applies to a fiduciary (sources say the 7-year consent record duty is for Consent Managers). Counsel to confirm |
 | OD-032 | Telling people about policy changes | Compliance wording accepted: "We tell you in the app and ask you to agree again before a change that affects what we keep or who can see it." The app does not do this yet (SLICE2_ACCEPTANCE.md leaves re-consent open), so it is a promise that must be built before the text is published |
 | OD-033 | Account-deletion email (OD-012) | Option A: in-app completion screen with the date, plus a manual follow-up message from the owner. No email sender in v1; decide again before any store release (Google Play and Apple review). Official policy pages were not reachable on 22 Dec 2026 |
+
+## Decided 23 Dec 2026 (auto-accept from day 1; correcting and deleting, with a reason)
+Owner, 23 Dec 2026: "Confident values can go into charts from day 1. People should be able to correct values if they notice an
+error despite the app's high confidence in having read the right value. So editing capability should be there. So should the
+capability to delete a report or for that matter a specific reading at any point. But they should enter a reason for making any
+change and that be logged so it can retrieved and reviewing in the future if required."
+
+| ID | Decision | Choice |
+| --- | --- | --- |
+| OD-036 | Auto-accept in v1 | On from the first release: values at or above the floors (OD-027) go into charts without a person confirming them. This is the owner's decision in docs/architecture/auto-accept-floors.md section 6, point 2, and it replaces point 3 (a check on real reports first). Point 1 stays: the switch goes on only after the security findings listed there are fixed. Team lead: it also goes on no earlier than correcting (OD-037) works, because the owner's decision rests on it |
+| OD-037 | Correcting and deleting | In v1, on web and Android: correct a value that is already in the charts, also an auto-accepted one; delete one reading; delete a report; at any time. Each change needs a reason, and the change and its reason are logged so that they can be looked up and reviewed later. Who may do it follows the role matrix in docs/PRD.md, unchanged. This moves work from v1.1 to v1 (S5-B10's edit controls, STORY-081) and replaces "no confirmation is asked" in STORY-081 AC1: the reason is asked |
+
+Still open with the owner (asked 23 Dec 2026, nothing assumed): whether the readings of a deleted report stay in the charts
+("Deleted documents" above says they stay, labelled "source deleted"); and whether a correction made in "Values to check", before
+the value is in any chart, needs a reason too.
