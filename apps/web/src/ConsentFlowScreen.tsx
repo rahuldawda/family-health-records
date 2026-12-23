@@ -1,9 +1,10 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
 import { roleKeys } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
 import { onLinkClick } from './router.ts';
+import { YourData, type YourDataProps } from './YourData.tsx';
 
 export interface ConsentFlowScreenProps {
   textVersions: ConsentTextVersions;
@@ -19,7 +20,7 @@ export interface ConsentFlowScreenProps {
   /** CN-4 "I understand": starts Google. */
   onAcknowledged: (result: ConsentResult) => void;
   /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. The title says "We changed" unless the person withdrew before; the family sentence shows only while the family can see (AC17). */
-  again?: { familyCanSee: boolean; withdrewBefore: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void };
+  again?: { familyCanSee: boolean; withdrewBefore: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; /** Shown in place of the screens (download or delete, AC12); the step is kept. */ aside?: ReactNode } & Omit<YourDataProps, 'online' | 'busy'>;
 }
 
 /** CN-1 to CN-4 (web). The state machine is core's; this only draws it. The checkbox is never pre-ticked and "I agree" only works once ticked. */
@@ -35,6 +36,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   useEffect(() => { if (flow.step() === 'closed') p.onClosed(); });
 
   if (step === 'closed') return null;
+  if (p.again?.aside) return <>{p.again.aside}</>;
   const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
   const ticked = flow.understood();
   const again = p.again;
@@ -45,6 +47,8 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       <p className="note" data-testid="consent-again-not-now-line">{t('consent.again.notNow')}</p>
     </>
   );
+  // AC12: the tick is empty again when the person comes back.
+  const data = again ? <YourData {...again} busy={again.saving} onDownload={() => { act(() => flow.setUnderstood(false)); again.onDownload(); }} onDelete={() => { act(() => flow.setUnderstood(false)); again.onDelete(); }} /> : null;
   const back = <button type="button" className="btn btn-text" data-testid="consent-back" onClick={() => act(() => { flow.back(); })}>{t('common.back')}</button>;
 
   return (
@@ -152,6 +156,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           )}
         </>
       )}
+      {data}
     </main>
   );
 }

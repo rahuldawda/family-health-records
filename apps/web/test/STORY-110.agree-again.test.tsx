@@ -10,7 +10,7 @@ import { byId, text } from './helpers/html.ts';
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const noop = () => {};
-const again = (familyCanSee: boolean, note?: string, withdrewBefore = false) => render(<ConsentFlowScreen textVersions={CONSENT_VERSIONS} memberCount={3} note={note} onClosed={noop} onAcknowledged={noop} again={{ familyCanSee, withdrewBefore, saving: false, error: null, online: true, onAgree: noop }} />);
+const again = (familyCanSee: boolean, note?: string, withdrewBefore = false) => render(<ConsentFlowScreen textVersions={CONSENT_VERSIONS} memberCount={3} note={note} onClosed={noop} onAcknowledged={noop} again={{ familyCanSee, withdrewBefore, saving: false, error: null, online: true, onAgree: noop, onDownload: noop, onDelete: noop }} />);
 const id = (html: string, testId: string) => { const el = byId(html, testId); return el ? text(el) : null; };
 
 describe('STORY-110 agree again, CN-1 (web)', () => {
@@ -40,7 +40,7 @@ describe('STORY-110 agree again, CN-1 (web)', () => {
 });
 
 describe('STORY-110 AC7 "This page needs an update" (web)', () => {
-  const update = (familyCanSee: boolean) => render(<UpdateNeededScreen familyCanSee={familyCanSee} onReload={noop} onSignOut={noop} />);
+  const update = (familyCanSee: boolean) => render(<UpdateNeededScreen familyCanSee={familyCanSee} onDownload={noop} onDelete={noop} onReload={noop} onSignOut={noop} />);
   it('STORY-110 AC7 it never asks for agreement: title, why, load again, help and sign out', () => {
     const html = update(true);
     expect(id(html, 'update-needed-title')).toBe('This page needs an update');
@@ -53,5 +53,13 @@ describe('STORY-110 AC7 "This page needs an update" (web)', () => {
   it('STORY-110 AC17 the family sentence only when the family can see', () => {
     expect(id(update(true), 'consent-again-family')).toBe('Your family can still see your reports and details, as you agreed before.');
     expect(byId(update(false), 'consent-again-family')).toBeNull();
+  });
+});
+
+describe('STORY-110 AC12 offline (web)', () => {
+  it('STORY-110 AC12 offline the two rows and the main button are off and say why', () => {
+    const html = render(<UpdateNeededScreen familyCanSee online={false} onDownload={noop} onDelete={noop} onReload={noop} onSignOut={noop} />);
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(3);
+    expect(html).toContain('Needs a connection');
   });
 });

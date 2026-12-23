@@ -117,6 +117,9 @@
     "saveUnsure": "Your answer may not be saved. Check your internet, then try again.",
     "again": {
       "step": "Step {{n}} of 3",
+      "data": "Your data",
+      "transferred": "{{name}} is now the owner. You can delete your account now.",
+      "canDelete": "You can delete your account now.",
       "title": "We changed our privacy policy",
       "family": "Your family can still see your reports and details, as you agreed before.",
       "why": "To keep using the app, please read these three pages and agree.",

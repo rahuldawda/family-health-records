@@ -39,6 +39,7 @@ import { ReportHost } from './reports/ReportHost.tsx';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
+import type { DataRow } from './YourData.tsx';
 
 export interface Services {
   backend: Backend;
@@ -123,6 +124,10 @@ export function App({ s }: { s: Services }) {
   }, [auth, gateTry, s]); // eslint-disable-line react-hooks/exhaustive-deps
   const agreeCheck = useRef<AgreeAgainCheck | null>(null);
   const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
+  // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
+  const [aside, setAside] = useState<'download' | 'delete' | 'download-first' | null>(null);
+  const [dataRow, setDataRow] = useState<DataRow | null>(null);
+  const clearDataRow = useCallback(() => setDataRow(null), []);
   const [uploading, setUploading] = useState(false);
   async function showAgreeAgain(c: AgreeAgainResult) {
     if (c.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
@@ -143,7 +148,7 @@ export function App({ s }: { s: Services }) {
     setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
     void showAgreeAgain(askLater);
   }, [askLater, auth, gate.k, route, uploading]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (auth !== 'in') { agreeCheck.current = null; setAskLater(null); } }, [auth]); // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => { if (auth !== 'in') { agreeCheck.current = null; setAskLater(null); setAside(null); setDataRow(null); } }, [auth]); // eslint-disable-line react-hooks/set-state-in-effect
   // S5-B5 (STORY-090 AC2): after FS-1 and before Home, a person with no current acknowledgement meets "Please read". Anything the app cannot tell shows the step: it never skips and never blocks.
   const [disc, setDisc] = useState<Disc>({ k: 'idle' });
   const discRun = useRef(0);
@@ -355,6 +360,8 @@ export function App({ s }: { s: Services }) {
   }
   const signOut = async () => { await s.manager.signOut(); clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
+  function deletedHere(r: DeleteResult) { clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }
+
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;
   if (auth === 'loading') return null;
@@ -408,11 +415,15 @@ export function App({ s }: { s: Services }) {
       </main>
     );
   }
-  if (gate.k === 'reconsent') {
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, online, onAgree: () => void reconsent() }} />;
-  }
-  if (gate.k === 'update') {
-    return <UpdateNeededScreen familyCanSee={gate.familyCanSee} onReload={() => location.reload()} onSignOut={() => void signOut()} />;
+  if (gate.k === 'reconsent' || gate.k === 'update') {
+    const back = (row: DataRow) => () => { setAside(null); setDataRow(row); };
+    const data = { online, focusRow: dataRow, onFocused: clearDataRow, onDownload: () => setAside('download'), onDelete: () => setAside('delete') };
+    const screen = aside === 'download' ? <ExportPage s={s} scope="mine" onBack={back('download')} />
+      : aside === 'download-first' ? <ExportPage s={s} scope="mine" onBack={() => setAside('delete')} />
+      : aside === 'delete' ? <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={deletedHere} exits={{ onBack: back('delete'), onDownloadFirst: () => setAside('download-first'), onTransfer: back('delete'), onOpenPeople: back('delete') }} />
+      : null;
+    if (gate.k === 'update') return screen ?? <UpdateNeededScreen {...data} familyCanSee={gate.familyCanSee} onReload={() => location.reload()} onSignOut={() => void signOut()} />;
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ ...data, aside: screen, familyCanSee: gate.familyCanSee, withdrewBefore: gate.withdrewBefore, saving: gate.busy, error: gate.error, onAgree: () => void reconsent() }} />;
   }
   if (gate.k === 'deletion') {
     return (
@@ -478,7 +489,7 @@ export function App({ s }: { s: Services }) {
   if (route === 'settingsPrivacy') return <PrivacySettingsPage s={s} />;
   if (route === 'settingsAbout') return <AboutPage s={s} look={look.mode} />;
   if (route === 'settingsDelete') {
-    return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={(r) => { clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); setDeleted(r); }} />;
+    return <DeleteFlow s={s} calm={look.mode === 'calm'} onDeleted={deletedHere} />;
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;

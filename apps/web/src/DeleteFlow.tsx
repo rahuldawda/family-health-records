@@ -5,7 +5,7 @@ import { navigate, pathOf } from './router.ts';
 import type { Services } from './App.tsx';
 
 /** CN-7: the steps of "Delete my account", signed in. The server decides (the dates, who may ask); this only reacts to its answer. In Calm Mode there are two checks, in plain words. */
-export function DeleteFlow({ s, calm, onDeleted }: { s: Services; calm: boolean; onDeleted: (r: DeleteResult) => void }) {
+export function DeleteFlow({ s, calm, onDeleted, exits }: { s: Services; calm: boolean; onDeleted: (r: DeleteResult) => void; /** Opened from the consent screens (STORY-110 AC12, AC15, AC16): where each way out leads there. */ exits?: { onBack: () => void; onDownloadFirst: () => void; onTransfer: () => void; onOpenPeople: () => void } }) {
   const [step, setStep] = useState<DeleteStep>('explain');
   const [count, setCount] = useState(0);
 
@@ -24,14 +24,14 @@ export function DeleteFlow({ s, calm, onDeleted }: { s: Services; calm: boolean;
   return (
     <DeleteAccountScreen
       step={step} count={count}
-      onDownloadFirst={() => navigate(pathOf('exportMine'))}
+      onDownloadFirst={exits?.onDownloadFirst ?? (() => navigate(pathOf('exportMine')))}
       onStart={() => setStep('confirm')}
-      onKeep={() => { if (step === 'explain') navigate(pathOf('settingsPrivacy')); else setStep('explain'); }}
+      onKeep={() => { if (step !== 'explain') setStep('explain'); else if (exits) exits.onBack(); else navigate(pathOf('settingsPrivacy')); }}
       onConfirm={() => { if (calm) setStep('confirm_last'); else void send(); }}
       onConfirmLast={() => void send()}
-      onTransfer={() => navigate(pathOf('familyTransfer'))}
-      onOpenPeople={() => navigate(pathOf('family'))}
-      onLeave={() => navigate(pathOf('settingsPrivacy'))}
+      onTransfer={exits?.onTransfer ?? (() => navigate(pathOf('familyTransfer')))}
+      onOpenPeople={exits?.onOpenPeople ?? (() => navigate(pathOf('family')))}
+      onLeave={exits?.onBack ?? (() => navigate(pathOf('settingsPrivacy')))}
       onDone={() => {}}
       onRetry={() => setStep('explain')}
     />

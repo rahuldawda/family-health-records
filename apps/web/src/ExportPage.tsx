@@ -13,7 +13,7 @@ import type { Services } from './App.tsx';
 const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Runs one export: reads, a streamed archive, one download. While it runs the browser asks before the page is left (the one place the web uses `beforeunload`), and the app keeps this screen. */
-export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
+export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportScope; /** Opened from the consent screens (STORY-110 AC12): Back and the end of the download return there, and the address stays. */ onBack?: () => void }) {
   const { t } = useTranslation();
   const online = useOnline();
   const [view, setView] = useState<ExportView>({ k: 'idle' });
@@ -78,12 +78,13 @@ export function ExportPage({ s, scope }: { s: Services; scope: ExportScope }) {
       running.current = false;
       // After a browser Back the address is no longer this screen: bring it back (the same element, so its state is kept) before the running mark is cleared, so the result is seen.
       const here = scope === 'family' ? 'exportFamily' : 'exportMine';
-      if (routeOf(location.pathname) !== here) navigate(pathOf(here), true);
+      if (!onBack && routeOf(location.pathname) !== here) navigate(pathOf(here), true);
       setExportRunning(null);
     }
-  }, [s, scope]);
+  }, [s, scope, onBack]);
+  const back = onBack ?? (() => navigate(pathOf('settingsPrivacy')));
 
   if (scope === 'family' && role === 'loading') return <div className="page"><p role="status">{t('common.loading')}</p></div>;
   if (scope === 'family' && role !== 'owner') return <OwnerOnlyNotice onBack={() => navigate(pathOf('settingsPrivacy'))} />;
-  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} onStart={() => void start()} onBack={() => navigate(pathOf('settingsPrivacy'))} bufferWarning={!canStreamToDisk() || fellBack} />;
+  return <ExportScreen scope={scope} view={view} online={online} lastExport={last} onStart={() => void start()} onBack={back} bufferWarning={!canStreamToDisk() || fellBack} />;
 }

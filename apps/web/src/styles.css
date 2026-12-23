@@ -397,3 +397,8 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .family-calm .field, .family-calm .btn-back { min-height: 64px; }
 .family-calm .field { font-size: var(--type-calm-body-size); }
 .family-calm .radio-dot, .family-calm .check-row input { width: 28px; height: 28px; }
+/* "Your data" on the consent screens (design contract STORY-110, 1 and 3c). Deleting is not in the error colour there. */
+.consent-data { margin-top: var(--space-6); }
+.consent-data .row { min-height: 72px; }
+html[data-ui-mode='calm'] .consent-data .row { min-height: 80px; }
+.consent-data .row-delete { color: var(--color-primary); }

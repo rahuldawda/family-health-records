@@ -13,7 +13,7 @@ const { UpdateNeededScreen } = await import('../src/UpdateNeededScreen.tsx');
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const noop = () => {};
-const again = (familyCanSee: boolean, withdrewBefore = false) => render(<ConsentFlowScreen textVersions={CONSENT_VERSIONS} memberCount={3} onClosed={noop} onAcknowledged={noop} onOpenPolicy={noop} again={{ familyCanSee, withdrewBefore, saving: false, error: null, online: true, onAgree: noop, onEmergency: noop }} />);
+const again = (familyCanSee: boolean, withdrewBefore = false) => render(<ConsentFlowScreen textVersions={CONSENT_VERSIONS} memberCount={3} onClosed={noop} onAcknowledged={noop} onOpenPolicy={noop} again={{ familyCanSee, withdrewBefore, saving: false, error: null, online: true, onAgree: noop, onEmergency: noop, onDownload: noop, onDelete: noop }} />);
 const id = (html: string, testId: string) => { const el = byId(html, testId); return el ? text(el) : null; };
 
 describe('STORY-110 agree again, CN-1 (Android)', () => {
@@ -39,7 +39,7 @@ describe('STORY-110 agree again, CN-1 (Android)', () => {
 });
 
 describe('STORY-110 AC7 "This app needs an update" (Android)', () => {
-  const update = (familyCanSee: boolean) => render(<UpdateNeededScreen familyCanSee={familyCanSee} onSignOut={noop} onEmergency={noop} />);
+  const update = (familyCanSee: boolean) => render(<UpdateNeededScreen onDownload={noop} onDelete={noop} familyCanSee={familyCanSee} onSignOut={noop} onEmergency={noop} />);
   it('STORY-110 AC7 it never asks for agreement: title, why, help, sign out and the emergency card', () => {
     const html = update(true);
     expect(id(html, 'update-needed-title')).toBe('This app needs an update');

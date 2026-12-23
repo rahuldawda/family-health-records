@@ -61,6 +61,7 @@ import { setAppListening, takeEarlyLink } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
 import { stepApplies } from './disclaimer/step-applies.ts';
 import type { EmergencyStore } from './offline/emergency-store.ts';
+import type { DataRow } from './YourData.tsx';
 
 const TEXT_VERSIONS = { privacy_notice: CONSENT_VERSIONS.privacy_notice, family_visibility: CONSENT_VERSIONS.family_visibility };
 const security = createScreenSecurity(secureWindow);
@@ -190,6 +191,11 @@ export function AppRoot() {
   const [updateNeeded, setUpdateNeeded] = useState<{ familyCanSee: boolean } | null>(null);
   const agreeCheck = useRef<AgreeAgainCheck | null>(null);
   const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
+  // STORY-110 AC12: download or delete opened from "agree again" or "needs an update". The person has agreed to nothing and comes back to the same screen.
+  const [aside, setAside] = useState<'download' | 'delete' | 'download-first' | null>(null);
+  const [dataRow, setDataRow] = useState<DataRow | null>(null);
+  const clearDataRow = useCallback(() => setDataRow(null), []);
+  const closeAside = useCallback((row: DataRow) => { setAside(null); setDataRow(row); }, []);
   const [uploading, setUploading] = useState(false);
   const [deletion, setDeletion] = useState<{ keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string } | null>(null);
   const [consentTry, setConsentTry] = useState(0);
@@ -308,7 +314,7 @@ export function AppRoot() {
 
   const enterApp = useCallback(async () => {
     setLookSetup(false); setLookOpen(false); setPick(null);
-    setGate({ failed: false }); setDeletion(null); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setScreen('gate');
+    setGate({ failed: false }); setDeletion(null); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); setScreen('gate');
     // the generation of the saved copy when this sign-in began: a sign-out (a wipe) meanwhile makes this start stale, so it opens nothing and sets no account (STORY-080)
     const rt0 = await offlineRuntime; const seen = rt0?.session.generation();
     const token = await accessToken();
@@ -569,6 +575,11 @@ export function AppRoot() {
       if (locked) return true; // the lock screen has no way back
       if (policyOpen) { setPolicyOpen(false); return true; }
       if (screen === 'emergencyWho') { if (!emergencyBack.current?.()) fromCard(); return true; }
+      if (screen === 'gate' && aside && (reconsent || updateNeeded)) { // STORY-110 AC12: Back leads to the screen the person came from
+        if (aside === 'delete') closeAside('delete');
+        else if (!exportBack.current?.()) { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }
+        return true;
+      }
       if (screen === 'gate' && reconsent && consentBack.current) { consentBack.current(); return true; }
       if (screen === 'settingsPrivacy' && deleteOpen) { setDeleteOpen(false); return true; }
       if (screen === 'settingsPrivacy' && exportScope) { if (!exportBack.current?.()) setExportScope(null); return true; } // a running export asks "Stop making your file?" first
@@ -585,7 +596,7 @@ export function AppRoot() {
       return false;
     });
     return () => sub.remove();
-  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen, reconsent, updateNeeded, report]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [locked, policyOpen, screen, leaveInvite, joinBusy, lookOpen, look.mode, calmTab, exportScope, deleteOpen, reconsent, updateNeeded, report, aside, closeAside]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function doSignIn() {
     setStatus('busy');
@@ -649,7 +660,7 @@ export function AppRoot() {
     await sweepSettledWithin(); // the copies of a report in hand are gone before the sign-in screen draws (security L-A7-1)
     purgeHttpCache(); // the network client keeps no disk cache; this removes any http-cache folder an older build left (STORY-080)
     setInvite(clearInvite); setJoinError(null); setProblem('unknown');
-    setIn(false); setStatus('idle'); setReconsent(null); setUpdateNeeded(null); setAskLater(null); agreeCheck.current = null; setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
+    setIn(false); setStatus('idle'); setReconsent(null); setUpdateNeeded(null); setAskLater(null); setAside(null); setDataRow(null); agreeCheck.current = null; setScreen('signin'); setUi(newUiMode()); setLookSetup(false); setLookOpen(false); setPick(null);
   }
 
   async function unlock() {
@@ -692,6 +703,8 @@ export function AppRoot() {
   if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && crash) throw crash;
   if (screen === 'boot' || !lock) return null;
   if (isSecureScreen(effective) && !windowSecure) return null;
+  const deletionParts = { family: familyApi, token: accessToken, calm: look.mode === 'calm', signOutHere: async () => { await supabase.auth.signOut({ scope: 'local' }); }, wipeCache: async () => { await groupStore.clear(); await endOffline('deletion_requested'); } };
+  const deletedHere = (r: DeleteResult) => { setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); };
 
   let body;
   if (deleted) {
@@ -743,10 +756,16 @@ export function AppRoot() {
         onSubmit={() => { if (pick) { void ui.choose(pick); setPick(null); setLookSetup(false); setScreen('home'); } }}
       />
     );
-  } else if (screen === 'gate' && updateNeeded) {
-    body = <ScaleProvider scale={look.mode}><UpdateNeededScreen familyCanSee={updateNeeded.familyCanSee} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} /></ScaleProvider>;
-  } else if (screen === 'gate' && reconsent) {
-    body = <ScaleProvider scale={look.mode}><ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, online, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /></ScaleProvider>;
+  } else if (screen === 'gate' && (updateNeeded || reconsent)) {
+    const data = { online, focusRow: dataRow, onFocused: clearDataRow, onDownload: () => setAside('download'), onDelete: () => setAside('delete') };
+    const other = aside === 'delete' ? (
+      <DeleteFlow {...deletionParts} onDeleted={(r) => { setReconsent(null); setUpdateNeeded(null); setAside(null); deletedHere(r); }} onDownloadFirst={() => setAside('download-first')} onTransfer={() => closeAside('delete')} onOpenPeople={() => closeAside('delete')} onBack={() => closeAside('delete')} />
+    ) : aside ? (
+      <ExportFlow scope="mine" source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => { if (aside === 'download-first') setAside('delete'); else closeAside('download'); }} />
+    ) : null;
+    body = <ScaleProvider scale={look.mode}>{updateNeeded
+      ? other ?? <UpdateNeededScreen {...data} familyCanSee={updateNeeded.familyCanSee} onSignOut={() => void signOut()} onEmergency={() => setScreen('emergencyWho')} />
+      : reconsent ? <ConsentFlowScreen key={reconsent.seq} textVersions={TEXT_VERSIONS} note={reconsent.kept ? t('del.keptAgree') : undefined} memberCount={reconsent.memberCount} onClosed={() => { setReconsent(null); void signOut(); }} onAcknowledged={() => {}} onOpenPolicy={() => setPolicyOpen(true)} backRef={consentBack} again={{ ...data, aside: other, familyCanSee: reconsent.familyCanSee, withdrewBefore: reconsent.withdrewBefore, saving: reconsent.busy, error: reconsent.error, onAgree: () => void recordAgain(), onEmergency: () => setScreen('emergencyWho') }} /> : null}</ScaleProvider>;
   } else if (screen === 'gate' && deletion) {
     body = <DeletionPendingScreen {...deletion} keepState={deletion.keep} onKeep={() => void keepAccount()} onSignOut={() => void signOut()} />;
   } else if (screen === 'gate') {
@@ -788,8 +807,8 @@ export function AppRoot() {
   } else if (screen === 'settingsPrivacy') {
     body = deleteOpen ? (
       <DeleteFlow
-        family={familyApi} token={accessToken} calm={look.mode === 'calm'} signOutHere={async () => { await supabase.auth.signOut({ scope: 'local' }); }} wipeCache={async () => { await groupStore.clear(); await endOffline('deletion_requested'); }}
-        onDeleted={(r) => { setDeleteOpen(false); setIn(false); setInvite(clearInvite); setStatus('idle'); setUi(newUiMode()); setDeleted(r); }}
+        {...deletionParts}
+        onDeleted={(r) => { setDeleteOpen(false); deletedHere(r); }}
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setTransferFirst(true); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setTransferFirst(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (

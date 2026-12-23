@@ -1,10 +1,11 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
 import { roleKeys, space, radius, type } from '@fhr/ui';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors } from './kit.tsx';
+import { YourData, type YourDataProps } from './YourData.tsx';
 
 export interface ConsentFlowScreenProps {
   textVersions: ConsentTextVersions;
@@ -19,7 +20,7 @@ export interface ConsentFlowScreenProps {
   /** Filled in with what system Back does on this screen: CN-2 to CN-4 go one step back, CN-1 is "Not now". */
   backRef?: { current: (() => void) | null };
   /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. The title says "We changed" unless the person withdrew before; the family sentence shows only while the family can see (AC17). */
-  again?: { familyCanSee: boolean; withdrewBefore: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; onEmergency: () => void };
+  again?: { familyCanSee: boolean; withdrewBefore: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; onEmergency: () => void; /** Shown in place of the screens (download or delete, AC12); the step is kept. */ aside?: ReactNode } & Omit<YourDataProps, 'online' | 'busy'>;
 }
 
 /** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
@@ -41,6 +42,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
     return () => { backRef.current = null; };
   }, [backRef, flow, member, raw]);
   if (step === 'closed') return null;
+  if (p.again?.aside) return <>{p.again.aside}</>;
   const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
   const ticked = flow.understood();
   const again = p.again;
@@ -51,13 +53,12 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       <Body testID="consent-again-not-now-line" muted>{t('consent.again.notNowPhone')}</Body>
       {step === 'what_we_keep' ? null : <Button kind="text" testID="consent-back" onPress={() => act(() => { flow.back(); })} label={t('common.back')} />}
       <EmergencySlot onOpen={again.onEmergency} testId="consent-again-emergency" />
+      <YourData {...again} busy={again.saving} onDownload={() => { act(() => flow.setUnderstood(false)); again.onDownload(); }} onDelete={() => { act(() => flow.setUnderstood(false)); again.onDelete(); }} />
     </>
   ) : null;
 
-  return (
-    <Screen
-      header={!again && step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
-      footer={<>
+  const actions = (
+    <>
       {step === 'what_we_keep' ? (
         <>
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
@@ -105,7 +106,13 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           <Body muted>{t('consent.read.next')}</Body>
         </>
       ) : null}
-    </>}>
+    </>
+  );
+
+  return (
+    <Screen
+      header={!again && step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
+      footer={again ? undefined : actions}>
       {p.note && step === 'what_we_keep' ? <Banner testID="consent-note">{p.note}</Banner> : null}
       <Body testID="consent-step" muted>{again ? t('consent.again.step', { n }) : t('consent.step', { n })}</Body>
       {changed ? (
@@ -155,7 +162,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           </>
         ) : null}
       </View>
-
+      {again ? actions : null}
     </Screen>
   );
 }
