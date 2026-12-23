@@ -77,7 +77,39 @@ for (const width of [360, 768, 1280]) {
   });
 }
 
-for (const width of [768, 1280]) {
+for (const width of [768, 800, 900]) {
+  for (const offline of [false, true]) {
+    test(`STORY-015 AC3 ${width}${offline ? ' offline' : ''}: the values make no sideways scroll and "Unverified" is one line`, async ({ page, context }) => {
+      requireEnv();
+      const w = await seedReviewWorld(db());
+      await page.setViewportSize({ width, height: 800 });
+      await signInAs(page, 'owner');
+      await page.goto(`/reports/${docOf(w, 'A')}`);
+      await expect(T(page, 'report-values')).toBeVisible();
+      if (offline) { await context.setOffline(true); await expect(T(page, `report-value-see-${idOf(w, 'GLU')}`)).toHaveText('Needs a connection'); }
+      expect(await T(page, 'report-values').evaluate((e) => e.tagName)).toBe(width < 900 ? 'UL' : 'TABLE');
+      const tall = await page.locator('[data-testid="report-values"] .range-chip').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 44).length);
+      expect(tall).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+}
+
+test('STORY-015 AC3 360: a change of size moves no button', async ({ page }) => {
+  requireEnv();
+  const w = await seedReviewWorld(db());
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInAs(page, 'owner');
+  await page.goto(`/reports/${docOf(w, 'A')}/page/1`);
+  await expect(T(page, 'report-page-region').locator('img')).toBeVisible();
+  const places = () => page.evaluate(() => ['report-page-bigger', 'report-page-smaller', 'report-page-prev', 'report-page-next'].map((id) => { const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y + scrollY)]; }));
+  const before = await places();
+  await T(page, 'report-page-bigger').click();
+  await expect(T(page, 'report-page-size')).toHaveText('Size: 150%');
+  expect(await places()).toEqual(before);
+});
+
+for (const width of [1280]) {
   test(`STORY-015 AC3 ${width}: the table says the range without repeating its heading, and each chip is one line`, async ({ page }) => {
     requireEnv();
     const w = await seedReviewWorld(db());

@@ -40,7 +40,7 @@ import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, reportIdOf, reportPageOf, hasInAppHistory, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
 import { ReportPageHost } from './reports/ReportPageHost.tsx';
-import { endReportVisit } from './reports/visit.ts';
+import { endReportVisit, leaveReportVisit } from './reports/visit.ts';
 import { stopDownloads } from './reports/save-report.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { SettingsScreen } from './SettingsScreen.tsx';
@@ -83,7 +83,7 @@ export function App({ s }: { s: Services }) {
   useEffect(() => { if (auth !== 'in' && auth !== 'loading') clearReviewAccess(); }, [auth]);
   useEffect(() => { if (auth !== 'in' && auth !== 'loading') endReportVisit(); }, [auth]);
   // the file of a report is held only while the person is in that report (S5-B10, security plan R3.1)
-  useEffect(() => { endReportVisit(route === 'report' ? reportIdOf(location.pathname) : route === 'reportPage' ? reportPageOf(location.pathname)?.documentId ?? null : null); });
+  useEffect(() => { leaveReportVisit(route === 'report' ? reportIdOf(location.pathname) : route === 'reportPage' ? reportPageOf(location.pathname)?.documentId ?? null : null); });
   const [status, setStatus] = useState<SignInStatus>('idle');
   const [inviteOnly, setInviteOnly] = useState(false);
   // Every opened link and every retry is a new `seq`; a preview is never reused across links, even for the same token.
