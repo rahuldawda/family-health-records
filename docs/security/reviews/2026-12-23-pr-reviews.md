@@ -48,7 +48,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-110 agree again, server part | `475c5cee` | Code approved. **Do not merge before T1 and T2** (two red database tests) |
 | CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
 | First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
-| STORY-089 update check, Android | `26bd1f8b` | Approved. U1 before the first release, three Low points below. The Kotlin module was not compiled yet, and the merge of main is still to be looked at |
+| STORY-089 update check, Android | `26bd1f8b`, then `1fdef130` | Approved. U1 before the first release. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
 
 ## To do
 
@@ -107,8 +107,7 @@ The repository is public, so open findings are described only as far as the fix 
 - #113: draw the list only when it belongs to the person now chosen. After a change that arrives by itself, the old rows can stay for one frame (read in the code, not seen).
 - Join: accept only our own error codes as a refusal; offer sign-out when a join was interrupted; the "already used" text should tell a person who has joined to sign in.
 - Auth outage: a slightly shorter limit for the Auth check, and a test that no new function reads the token by itself.
-- STORY-089, `packages/core/src/update.ts`: ask with `redirect: 'error'`, and offer only the file that `release.yml` makes, `family-health-records-<version>.apk`, instead of the first `.apk`.
-- STORY-089: after a failed check the app asks again at every return to the front (the acceptance test wants this). The data inventory and ADR-009 say "at most once a day"; say that this holds after an answer.
+- STORY-089: the words after "Download" ask the person to let the browser install apps. Say too that the switch can be turned off again afterwards, as the install guide does (`update.next`, design).
 - STORY-089, install guide part 5: when the phone refuses the new version twice, stop and ask the person who invited you. Do not remove the app to make it fit.
 - Publishing consent texts: when a text goes back to an earlier version, the script says "already published", but the later version stays the current one, and since STORY-110 nobody could join. It must refuse and say so.
 - STORY-110: the comment at the top of `20261222100200` still says that joining accepts every published text; `20261222100300` changed that. `list-withdrawn-profiles` should answer 400 for a text version that is not text.
