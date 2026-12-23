@@ -5,7 +5,7 @@
 - **Reason:** OD-037, owner, 23 Dec 2026: "People should be able to correct values if they notice an error despite the app's high confidence in having read the right value. So editing capability should be there."
 - **Linked:** OD-037, OD-036; `docs/design/contracts/CORRECTIONS.md` (VC-1, VC-2, the reason step); REQ-008, REQ-023, REQ-026; STORY-113 (reason and history), 014 (the check screen), 015, 026, 028, 059 (edit controls), 084.
 - **Slice:** 5, after STORY-113 and S5-A11 (PR #125), whose picture of the row, unit check and "Change this value" form it reuses. Needs two parts of S5-B10 first: the list of values in a report (DF-3) and the page view (DF-4). **Release:** v1, web and Android.
-- **Size:** one PR (shared logic in `packages/core`, one screen on each app). If it grows too big, web first and Android second, with the same criteria.
+- **Size:** one PR (shared logic in `packages/core`, one screen on each app, and one small database change for AC11). If it grows too big, web first and Android second, with the same criteria.
 
 The words on the screens are in the contract. The screens say "value".
 

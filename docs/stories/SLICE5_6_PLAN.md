@@ -121,7 +121,7 @@ PR ids, slots, dates and migration numbers are the team lead's. This is the orde
 | --- | --- | --- | --- |
 | 1 | STORY-113 Change history with the reason | ADR-012 accepted | backend |
 | 1 | From S5-B10: the list of values in a report and the page view | S5-B9, S5-A7 | web, Android |
-| 2 | STORY-114 Correct a value in the charts | 113, S5-A11 (PR #125), the row above | core, web, Android |
+| 2 | STORY-114 Correct a value in the charts | 113, S5-A11 (PR #125), the row above | core, web, Android, small backend change (AC11) |
 | 2 | STORY-081 Delete a report, Trash screen (was S6-B5) | 113, S5-B9 | core, web, Android; beside 114 |
 | 3 | STORY-115 Delete one reading | 114, 081 | backend, core, web, Android |
 | 4 | STORY-116 Look up what was changed | 113, 115 | core, web, Android |
