@@ -435,7 +435,7 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .summary-card { box-sizing: border-box; display: block; min-width: 0; min-height: 48px; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); color: var(--color-on-surface); text-decoration: none; overflow-wrap: anywhere; }
 a.summary-card { cursor: pointer; }
 .summary-card__inner { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
-.summary-name { font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); }
+.summary-name { max-width: 100%; font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: var(--type-title-weight); overflow-wrap: break-word; }
 .summary-line { min-width: 0; }
 /* A word with "/" moves to the next line whole (Firefox would break after the "/"); wider than the line, it still breaks. */
 .unit-whole { display: inline-block; max-width: 100%; }
@@ -459,6 +459,14 @@ a.summary-card { cursor: pointer; }
 .summary--calm .summary-small { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 .summary--calm .summary-more { min-height: 64px; }
 .summary--calm .summary-note, .summary--calm .summary-state, .summary--calm .summary-waiting { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+/* A marker name wraps between words only (STORY-073 AC3). Cards narrower than 17rem, which is large text on a phone, give the name room: the cards reach 8 px into the page's side space, their own
+   side space is 8 px, and the Calm name steps down to the Calm body size (never below). Only a word still wider than the card then breaks. */
+.summary-section { container-type: inline-size; }
+@container (max-width: 17rem) {
+  .summary-grid { margin-inline: -8px; }
+  .summary-grid .summary-card { padding-inline: 8px; }
+  .summary--calm .summary-name { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+}
 @media (forced-colors: active) { .summary-card, .summary-state, .summary-waiting { border: 1px solid CanvasText; } }
 /* S5-B8 Home widths (contract section 2): from 768 the summary needs room for two columns of cards; from 1280 Home is two columns, regions 1 to 4 on the left and the rest beside them. DOM order is unchanged. */
 @media (min-width: 48rem) { .home:has(> .summary), .calm-main:has(.summary), .home-bar:has(+ .home > .summary) { max-width: 64rem; } }
