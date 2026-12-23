@@ -22,6 +22,7 @@ const YAML = 'e2e/mobile/STORY-108-save-values.yaml';
 const HELPER = 'packages/core/test/helpers/saved-screen-job.ts';
 const MOBILE = 'apps/mobile/test/STORY-108.save-values.test.ts';
 const INT = 'backend/supabase/functions/tests/STORY-108.save-values.int.test.ts';
+const SCREENS = ['apps/web/test/STORY-108.saved-screen.test.tsx', 'apps/mobile/test/STORY-108.saved-screen.test.tsx'];
 const TYPE = "update public.documents set doc_type = 'lab_report' where id = '00000000-0000-0000-0000-0000000000d3';\n";
 const edits = [
   { file: FLOOR, old: `'{"k": 1, "auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 the reason is added to the client''s summary, which keeps its keys');`, neu: `'{"auto_accept_downgrade": "low_confidence"}', 'STORY-013 AC6 only the server''s reason is stored: a client''s summary is not taken (S5-A12 L-b)');` },
@@ -129,6 +130,9 @@ const edits = [
           text: "(?s).*212.*Unverified.*"
 ` },
 ];
+
+// the two saved-screen tests wrap readLayouts: the wrapper must pass the thresholds on, or the helper's switch is lost (setup only)
+for (const file of SCREENS) edits.push({ file, old: 'readLayouts: async (l: Parameters<typeof real.readLayouts>[0]) => { const r = await real.readLayouts(l);', neu: 'readLayouts: async (...a: Parameters<typeof real.readLayouts>) => { const r = await real.readLayouts(...a);' });
 
 const texts = new Map();
 for (const e of edits) {
