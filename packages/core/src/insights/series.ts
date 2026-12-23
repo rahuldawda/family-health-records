@@ -84,6 +84,11 @@ function bandOf(r: ChartRow, low: number | null, high: number | null): Point['ba
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** Whether a value has what a chart needs: the test (marker), its number, its unit and a date. The one check the chart and the words about it share (design contract S5-A12 rule 8). */
+export function canDraw(r: Pick<ChartRow, 'marker_code' | 'value_normalised' | 'unit_normalised' | 'taken_on'>): boolean {
+  return !!r.marker_code && finite(r.value_normalised) && !!r.unit_normalised && !!r.taken_on && DATE.test(r.taken_on);
+}
+
 /**
  * One series per marker, in order of first appearance. Only `auto_accepted` and `confirmed` rows are drawn, whatever the caller passed in; a row without a marker, value,
  * unit or date is left out. Points are ordered by date then id; values of one day all stay. Never throws; the rows are not changed.
@@ -93,7 +98,7 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
   const byMarker = new Map<string, Point[]>();
   for (const r of rows) {
     if (r.verification_status !== 'confirmed' && r.verification_status !== 'auto_accepted') continue;
-    if (!r.marker_code || !finite(r.value_normalised) || !r.unit_normalised || !r.taken_on || !DATE.test(r.taken_on)) continue;
+    if (!canDraw(r)) continue;
     // ref_low and ref_high are stored as printed, in unit_original. The status compares the printed value with the printed bounds (one unit); the band is converted
     // to the unit of the point with the dictionary, and is left out when that cannot be done: units are never mixed.
     const printed = r.value_original !== null && isPlainNumber(r.value_original.trim()) ? Number(r.value_original) : null;
@@ -103,12 +108,12 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
     const verified = r.verification_status === 'confirmed';
     const band = bandOf(r, rawLow, rawHigh);
     const point: Point = {
-      id: r.id, date: r.taken_on.slice(0, 10), value: r.value_normalised, unit: r.unit_normalised, band,
+      id: r.id, date: r.taken_on!.slice(0, 10), value: r.value_normalised!, unit: r.unit_normalised!, band,
       status, mark: STATUS_MARKS[status], shape: verified ? SHAPE_CONFIRMED : SHAPE_UNVERIFIED, verified, sourceDeleted: r.source_deleted === true,
     };
-    const list = byMarker.get(r.marker_code);
+    const list = byMarker.get(r.marker_code!);
     // all points of a series share one unit (the first seen): a point in another unit is dropped, never plotted on the same axis
-    if (list) { if (list[0]!.unit === point.unit) list.push(point); } else byMarker.set(r.marker_code, [point]);
+    if (list) { if (list[0]!.unit === point.unit) list.push(point); } else byMarker.set(r.marker_code!, [point]);
   }
   return [...byMarker.entries()].map(([markerCode, points]) => {
     points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

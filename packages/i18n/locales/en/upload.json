@@ -57,6 +57,11 @@
     },
     "personNeedsConsent": "Consent needed first",
     "savedNotRead": "The app has not read the values in this file yet.",
+    "values": {
+      "waiting_one": "{{count}} value is waiting to be checked.",
+      "waiting_other": "{{count}} values are waiting to be checked.",
+      "noDate": "This report has no date, so its values cannot show in Trends."
+    },
     "chooseHintPhone": "A PDF from your phone or WhatsApp.",
     "choosePhotosHintPhone": "Photos of a report. They are saved, but the app does not read them yet.",
     "pagesTitle": "Your pages",

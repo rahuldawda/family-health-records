@@ -3,9 +3,10 @@
 import { isReportType, type ReportTypeKey } from './activity-reports.ts';
 import type { TimelineDoc } from './timeline.ts';
 import type { ValueRow } from './report-values.ts';
+import { canDraw } from './series.ts';
 
 /** The columns of the list and the report screen. `uploaded_by` and `profile_id` are always read (STORY-057 AC6). */
-export const REPORT_COLUMNS = 'id,profile_id,uploaded_by,doc_type,doc_date,lab_or_hospital,doctor,labels,is_handwritten,page_count,removed_page_count,mime_type,created_at,deleted_at';
+export const REPORT_COLUMNS = 'id,profile_id,uploaded_by,doc_type,doc_date,lab_or_hospital,doctor,labels,is_handwritten,page_count,removed_page_count,mime_type,created_at,deleted_at,encryption_version';
 
 export interface ReportDoc extends TimelineDoc {
   profileId: string;
@@ -20,6 +21,8 @@ export interface ReportDoc extends TimelineDoc {
   removedPageCount: number;
   isPdf: boolean;
   deletedAt: string | null;
+  /** STORY-057 AC5: the stored file is of a version this build cannot read. Set only then. */
+  unknownVersion?: true;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -37,10 +40,14 @@ export function parseReportDoc(x: unknown): ReportDoc | null {
     notOptimised: labels.includes('not_optimised'), handwritten: x.is_handwritten === true || labels.includes('handwritten'),
     pageCount: num(x.page_count), removedPageCount: num(x.removed_page_count) ?? 0,
     isPdf: x.mime_type === 'application/pdf', deletedAt: typeof x.deleted_at === 'string' ? x.deleted_at : null,
+    // 0 is the one version this build reads (as readDocument). The column is NOT NULL, so a read that asked for it always gets it; only a read that did not ask has none.
+    ...(x.encryption_version !== undefined && x.encryption_version !== 0 ? { unknownVersion: true as const } : {}),
   };
 }
 
 export function parseValueRow(x: unknown): ValueRow | null {
   if (!isRecord(x) || typeof x.document_id !== 'string' || typeof x.verification_status !== 'string') return null;
-  return { documentId: x.document_id, status: x.verification_status, flag: typeof x.flag === 'string' ? x.flag : null, value: num(x.value_normalised), refLow: num(x.ref_low), refHigh: num(x.ref_high) };
+  const value = num(x.value_normalised);
+  const drawable = canDraw({ marker_code: text(x.marker_code), value_normalised: value, unit_normalised: text(x.unit_normalised), taken_on: text(x.taken_on) });
+  return { documentId: x.document_id, status: x.verification_status, flag: typeof x.flag === 'string' ? x.flag : null, value, refLow: num(x.ref_low), refHigh: num(x.ref_high), drawable };
 }

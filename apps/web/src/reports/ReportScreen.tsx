@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { valuesLine, type ReportScreenData } from '@fhr/core';
+import { valuesParts, type ReportScreenData, type ValuesPartKey } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
 import { PageTitle } from '../Heading.tsx';
@@ -42,14 +42,16 @@ export function ReportScreen(p: ReportScreenProps) {
   const type = t(REPORT_TYPE_WORD_KEY[r.type as keyof typeof REPORT_TYPE_WORD_KEY] ?? REPORT_TYPE_WORD_KEY.other);
   const date = r.documentDate ? formatDate(r.documentDate) : null;
   const who = r.adder.kind === 'member' ? r.adder.name : r.adder.kind === 'you' ? t('reports.addedBy.you') : t('reports.addedBy.former');
-  const line = valuesLine(r.values, !r.photo);
-  const lineText = {
-    readNoneChecked: t('reports.report.valuesRead', { count: line.n }),
-    someChecked: [t('reports.report.valuesAll', { count: line.c }), t('reports.report.valuesWaiting', { count: line.w })].join(' '),
-    allChecked: t('reports.report.valuesAll', { count: line.c }),
-    noneReadPdf: t('reports.report.valuesNonePdf'),
-    notRead: t('reports.report.valuesNotRead'),
-  }[line.key];
+  const words: Record<ValuesPartKey, (count: number) => string> = {
+    noneReadPdf: () => t('reports.report.valuesNonePdf'),
+    notRead: () => t('reports.report.valuesNotRead'),
+    read: (count) => t('reports.report.valuesRead', { count }),
+    inTrends: (count) => t('reports.report.valuesAll', { count }),
+    waiting: (count) => t('upload.values.waiting', { count }),
+    notDrawn: (count) => t('reports.report.valuesNotDrawn', { count }),
+    noDate: () => t('upload.values.noDate'),
+  };
+  const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
   const opening = status === 'opening';
   const disabled = !online || opening;
   const open = (e: MouseEvent | KeyboardEvent) => { e.preventDefault(); if (!disabled) p.onOpen(); };

@@ -9,9 +9,12 @@ export interface ValueRow {
   value: number | null;
   refLow: number | null;
   refHigh: number | null;
+  /** False when Trends cannot draw this value (`canDraw`, series.ts). */
+  drawable?: boolean;
 }
-export interface ValueCounts { read: number; checked: number; waiting: number; out: number; outHigh: number; outLow: number }
-export const NO_VALUES: ValueCounts = { read: 0, checked: 0, waiting: 0, out: 0, outHigh: 0, outLow: 0 };
+/** `notDrawn`: checked values that Trends cannot draw. */
+export interface ValueCounts { read: number; checked: number; waiting: number; out: number; outHigh: number; outLow: number; notDrawn: number }
+export const NO_VALUES: ValueCounts = { read: 0, checked: 0, waiting: 0, out: 0, outHigh: 0, outLow: 0, notDrawn: 0 };
 
 const CHECKED = new Set(['confirmed', 'auto_accepted']);
 
@@ -39,6 +42,7 @@ export function valueCounts(rows: readonly ValueRow[]): Map<string, ValueCounts>
     c.read += 1;
     if (checked) {
       c.checked += 1;
+      if (r.drawable === false) c.notDrawn += 1;
       const o = outOfRange(r);
       if (o) { c.out += 1; if (o === 'high') c.outHigh += 1; else c.outLow += 1; }
     } else c.waiting += 1;
@@ -57,4 +61,21 @@ export function valuesLine(c: Pick<ValueCounts, 'read' | 'checked' | 'waiting'>,
   if (c.checked === 0) return { key: 'readNoneChecked', n, c: 0, w: c.waiting };
   if (c.waiting === 0) return { key: 'allChecked', n, c: c.checked, w: 0 };
   return { key: 'someChecked', n, c: c.checked, w: c.waiting };
+}
+
+export type ValuesPartKey = 'noneReadPdf' | 'notRead' | 'read' | 'inTrends' | 'waiting' | 'notDrawn' | 'noDate';
+export interface ValuesPart { key: ValuesPartKey; n: number }
+
+/**
+ * The sentences of the report screen's values line, in order (design contract S5-A12 sections 3 and 5). "In Trends" is said only of values the chart draws; a report
+ * with no date never says it. A part that would count 0 is left out.
+ */
+export function valuesParts(c: Pick<ValueCounts, 'read' | 'checked' | 'waiting'> & Partial<Pick<ValueCounts, 'notDrawn'>>, o: { isPdf: boolean; dated: boolean }): ValuesPart[] {
+  if (c.read === 0) return [{ key: o.isPdf ? 'noneReadPdf' : 'notRead', n: 0 }];
+  const notDrawn = c.notDrawn ?? 0;
+  const parts: ValuesPart[] = c.checked === 0
+    ? [{ key: 'read', n: c.read }]
+    : [{ key: 'inTrends', n: o.dated ? c.checked - notDrawn : 0 }, { key: 'waiting', n: c.waiting }, { key: 'notDrawn', n: o.dated ? notDrawn : 0 }];
+  const shown = parts.filter((p) => p.n > 0);
+  return o.dated ? shown : [...shown, { key: 'noDate', n: 0 }];
 }
