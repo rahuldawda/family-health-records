@@ -354,6 +354,8 @@ export function AppRoot() {
       setAbout({ name: '', handover: false, status: 'under_18' });
       return;
     }
+    // the account no longer exists (a lost answer): signed out, with no claim why
+    if (r.code === 'gone') { setStatus('signed_out'); await supabase.auth.signOut({ scope: 'local' }); setIn(false); setAbout({ name: '', handover: false, status: 'idle' }); setScreen('signin'); return; }
     if (r.code === 'already_saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     setAbout((a) => ({ ...a, status: r.code === 'unread' ? 'idle' : 'failed' }));
   }

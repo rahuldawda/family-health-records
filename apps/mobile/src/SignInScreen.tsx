@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Banner, Body, Button, Screen, Title } from './kit.tsx';
 
-export type SignInStatus = 'idle' | 'busy' | 'offline' | 'cancelled' | 'failed';
+export type SignInStatus = 'idle' | 'busy' | 'offline' | 'cancelled' | 'failed' | 'signed_out';
 export interface SignInScreenProps {
   onContinueWithGoogle: () => void;
   onUseInvite: () => void;
@@ -26,6 +26,7 @@ export function SignInScreen({ onContinueWithGoogle, onUseInvite, onOpenPrivacy,
       <Body>{t('signin.welcome.body2')}</Body>
       <Body>{t('signin.welcome.body3')}</Body>
       {notice ? <Banner>{t('lock.turnedOff')}</Banner> : null}
+      {status === 'signed_out' ? <Banner testID="signin-signed-out">{t('signin.status.signedOut')}</Banner> : null}
       {status === 'offline' ? <Banner error>{t('signin.status.offline')}</Banner> : null}
       {status === 'failed' ? <Banner error>{t('signin.status.failed')}</Banner> : null}
     </Screen>

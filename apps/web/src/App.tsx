@@ -150,6 +150,8 @@ export function App({ s }: { s: Services }) {
       setGate({ k: 'under_18' }); setAuth('out'); setInvite(clearInvite);
       return;
     }
+    // the account no longer exists (a lost answer): signed out, with no claim why
+    if (r && !r.ok && r.code === 'gone') { await signOut(); setStatus('signed_out'); setGate({ k: 'checking' }); return; }
     if (r && !r.ok && r.code === 'already_saved') { setGate({ k: 'ok' }); return; }
     setGate((g) => (g.k === 'form' ? { ...g, status: r && !r.ok && r.code === 'unread' ? 'idle' : 'failed' } : g));
   }

@@ -13,7 +13,8 @@
       "offline": "You need internet to sign in",
       "failed": "Sign-in did not work. Try again.",
       "loading": "Signing in...",
-      "again": "Please sign in again. Nothing is saved in this browser."
+      "again": "Please sign in again. Nothing is saved in this browser.",
+      "signedOut": "You have been signed out."
     },
     "paste": {
       "title": "Have an invite?",

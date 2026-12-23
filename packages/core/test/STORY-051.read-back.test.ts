@@ -34,6 +34,21 @@ describe('STORY-051 About you with no answer', () => {
   it('STORY-051 is saved when it reads as confirmed', async () => { expect(await run(about(true))).toEqual({ ok: true, status: 'saved' }); });
   it('STORY-051 is not saved when it reads as not confirmed', async () => { expect(await run(about(false))).toEqual(NONE); });
   it('STORY-051 says nothing when it cannot be read', async () => { expect(await run(async () => NONE)).toMatchObject({ code: 'unread' }); });
+  // A lost "under 18" answer: the server has already deleted the account, and "Try again" can never work (STORY-100.about-deleted, the local stack answers 401).
+  it.each([401, 404])('STORY-051 says the account is gone when the read-back answers %s', async (status) => {
+    expect(await run(async () => ({ ok: false, status, code: 'unauthorized' }))).toMatchObject({ ok: false, code: 'gone' });
+  });
+  it('STORY-051 says the account is gone when a later press answers 401', async () => {
+    const r = await saveAboutReadBack({ saveAboutYou: async () => ({ ok: false, status: 401, code: 'unauthorized' }), getAboutYou: about(false) }, 't', { full_name: 'x', date_of_birth: '1950-01-01' });
+    expect(r).toMatchObject({ ok: false, code: 'gone' });
+  });
+  it.each([401, 404])('STORY-051 with a date under 18 and a %s the answer is the under-18 refusal', async (status) => {
+    const r = await saveAboutReadBack({ saveAboutYou: async () => NONE, getAboutYou: async () => ({ ok: false, status, code: 'unauthorized' }) }, 't', { full_name: 'x', date_of_birth: `${new Date().getFullYear() - 10}-01-01` });
+    expect(r).toEqual({ ok: true, status: 'under_18' });
+  });
+  it.each([500, 503])('STORY-051 a read-back that answers %s says nothing', async (status) => {
+    expect(await run(async () => ({ ok: false, status, code: 'failed' }))).toMatchObject({ code: 'unread' });
+  });
 });
 
 describe('STORY-051 the person choice with no answer', () => {

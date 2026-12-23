@@ -1,5 +1,6 @@
 import { loadEmergencyCard, saveEmergencyCard, validateEmergencyCard, type EmergencyCardPort, type SaveResult } from './insights/emergency-card.ts';
 import type { FamilyApi, SaveAboutYouResult } from './family-api.ts';
+import { isEighteenOrOver, todayInIndia } from './age.ts';
 
 // STORY-051: a write that gets no answer may have been saved, so "it did not work" may be false. The state is read again and what is there is shown.
 export type WriteOutcome =
@@ -30,11 +31,17 @@ export async function saveCardReadBack(port: EmergencyCardPort, profileId: strin
   return sent.ok && JSON.stringify(now) === JSON.stringify(sent.value) ? { ok: true, card: sent.value } : r;
 }
 
-/** `save-about-you`, and with no answer About you is read again. */
-export async function saveAboutReadBack(api: Pick<FamilyApi, 'saveAboutYou' | 'getAboutYou'>, token: string, v: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult | { ok: false; status: 0; code: 'unread' }> {
+/**
+ * `save-about-you`, and with no answer About you is read again. The server may not know this account any more (a lost "under 18" answer: it is already deleted), so "Try again" can never work:
+ * with a date under 18 that is the refusal ('under_18'), otherwise 'gone', which claims nothing about why.
+ */
+export async function saveAboutReadBack(api: Pick<FamilyApi, 'saveAboutYou' | 'getAboutYou'>, token: string, v: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult | { ok: false; status: number; code: 'unread' | 'gone' }> {
+  const gone = (status: number) => (isEighteenOrOver(v.date_of_birth, todayInIndia(new Date())) ? { ok: false as const, status, code: 'gone' as const } : { ok: true as const, status: 'under_18' as const });
   const r = await api.saveAboutYou(token, v);
+  if (!r.ok && r.status === 401) return gone(r.status);
   if (r.ok || r.code !== 'offline') return r;
   const now = await api.getAboutYou(token).catch(() => null);
+  if (now && !now.ok && (now.status === 401 || now.status === 404)) return gone(now.status);
   if (!now || !now.ok) return { ok: false, status: 0, code: 'unread' };
   return now.about.confirmed ? { ok: true, status: 'saved' } : r;
 }
