@@ -14,8 +14,10 @@ export type SummaryView =
   | { kind: 'empty' }
   /** Reports, but nothing read from them (state 2). */
   | { kind: 'empty_read' }
-  /** Values wait and none is checked (state 3). */
-  | { kind: 'waiting'; count: number }
+  /** Checked values, none that Home can draw, none waiting. `flagged`: how many of them are High or Low. */
+  | { kind: 'not_shown'; flagged: number }
+  /** Values wait and Home can draw none (state 3). `flagged`: checked High or Low values it cannot draw, when there are any. This panel carries the one "Check them". */
+  | { kind: 'waiting'; count: number; flagged?: number }
   /** At least one checked value (state 4 when `summary.waiting` is above 0). */
   | { kind: 'content'; summary: Summary };
 export interface SummaryState { personId: string | null; view: SummaryView }
@@ -47,7 +49,10 @@ export function createSummaryController(read: SummaryRead, options: Pick<Summary
       if (!r.ok) { code = r.code; view = { kind: r.code === 'offline' ? 'offline' : 'error' }; }
       else {
         const summary = buildSummary(r.rows, { ...options, pendingElsewhere: r.pending });
-        view = summary.hasKeyValues ? { kind: 'content', summary } : summary.waiting > 0 ? { kind: 'waiting', count: summary.waiting } : r.reports > 0 ? { kind: 'empty_read' } : { kind: 'empty' };
+        view = summary.hasKeyValues ? { kind: 'content', summary }
+          : summary.waiting > 0 ? { kind: 'waiting', count: summary.waiting, ...(summary.notShownFlagged > 0 ? { flagged: summary.notShownFlagged } : {}) }
+            : summary.checked > 0 ? { kind: 'not_shown', flagged: summary.notShownFlagged }
+              : r.reports > 0 ? { kind: 'empty_read' } : { kind: 'empty' };
       }
     } catch {
       code = 'failed';

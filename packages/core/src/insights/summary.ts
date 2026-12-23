@@ -61,6 +61,10 @@ export interface Summary {
   waiting: number;
   /** True when the person has at least one checked value of a numeric core marker (any, not only a key marker). */
   hasKeyValues: boolean;
+  /** Checked values, drawn or not. */
+  checked: number;
+  /** Checked High or Low values that no card can stand for (no date, no plain number, not a numeric core marker): Home says how many, never silently. */
+  notShownFlagged: number;
 }
 
 /** The one config value (summary-config.json): the ordered key codes and the two caps. */
@@ -151,10 +155,18 @@ function cardOf(code: string, list: Prepared[], onCode?: (code: string) => void)
 export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onCode?: (code: string) => void): Summary {
   const byMarker = new Map<string, Prepared[]>();
   let waiting = 0;
+  let checked = 0;
+  let notShownFlagged = 0;
   for (const row of values) {
     if (row.verification_status === 'pending') { waiting++; continue; }
+    if (row.verification_status !== 'confirmed' && row.verification_status !== 'auto_accepted') continue;
+    checked++;
     const p = prepare(row);
-    if (!p) continue;
+    if (!p) {
+      const status = statusAndBand(row, onCode).status;
+      if (status === 'high' || status === 'low') notShownFlagged++;
+      continue;
+    }
     const list = byMarker.get(row.marker_code!);
     if (list) list.push(p); else byMarker.set(row.marker_code!, [p]);
   }
@@ -176,6 +188,6 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
   return {
     out: outAll.slice(0, o.caps.out), outAll, outHidden: Math.max(0, outAll.length - o.caps.out),
     latest: latestAll.slice(0, o.caps.latest), latestAll, latestHidden: Math.max(0, latestAll.length - o.caps.latest),
-    waiting: waiting + (o.pendingElsewhere ?? 0), hasKeyValues: all.length > 0,
+    waiting: waiting + (o.pendingElsewhere ?? 0), hasKeyValues: all.length > 0, checked, notShownFlagged,
   };
 }

@@ -24,7 +24,7 @@ export interface TrendsPageProps {
   waiting?: WaitingInfo;
   /** The family reads, for the role that decides who may check values (S5-A11). */
   family?: FamilyApi;
-  emptyKind?: 'none' | 'read';
+  emptyKind?: 'none' | 'read' | 'not_shown';
   /** Calm keeps the person button in its fixed top bar; Standard draws it here. */
   notices?: ReactNode;
   onSee?: (p: PointInfo) => void;
@@ -143,7 +143,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
+        calm={calm} series={data.series} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (data.rows.some((r) => r.verification_status === 'confirmed' || r.verification_status === 'auto_accepted') ? 'not_shown' : mine && mine.reports > 0 ? 'read' : 'none')} addReport={p.addReport}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code } })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key } })} onMore={() => go({ k: 'all' })}
       />
     );

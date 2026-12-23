@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { reviewApi } from './api.ts';
-import { setCardShown } from './card-shown.ts';
+import { setCardShown, useWaitingPanel } from './card-shown.ts';
 import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 
 /** What was read, and for whom: it is only ever shown under that person. */
@@ -39,7 +39,9 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const answers = !!personId && role !== 'loading' && role !== null && mayAnswer(personId);
   const showsFor = answers && counts && !('failed' in counts) && counts.waiting >= 1 && counts.checked >= 1 ? counts.personId : null;
   useEffect(() => { setCardShown(showsFor); return () => setCardShown(null); }, [showsFor]);
-  if (!personId || !answers) return null;
+  // the summary's waiting panel says the same and has its own "Check them"
+  const panelShown = useWaitingPanel(personId);
+  if (!personId || !answers || panelShown) return null;
   if (counts && 'failed' in counts) {
     return (
       <section className="review-card" data-testid="review-card" aria-labelledby="review-card-title">

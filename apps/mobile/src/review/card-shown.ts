@@ -14,3 +14,13 @@ export function setCardShown(personId: string | null): void {
 }
 /** True while the card shows this person's count. False until it does: the summary then keeps its own line. */
 export const useCardShowsCount = (personId: string | null): boolean => useSyncExternalStore(subscribe, read, read) === personId && personId !== null;
+
+// And the other way round: whose waiting panel the summary is showing. It carries "Check them" and the count, so the card is then not drawn (Home has one of the two, never both).
+let panelFor: string | null = null;
+export function setWaitingPanel(personId: string | null): void {
+  if (personId === panelFor) return;
+  panelFor = personId;
+  for (const l of [...listeners]) l();
+}
+const readPanel = (): string | null => panelFor;
+export const useWaitingPanel = (personId: string | null): boolean => useSyncExternalStore(subscribe, readPanel, readPanel) === personId && personId !== null;

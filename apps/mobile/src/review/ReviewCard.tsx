@@ -7,7 +7,7 @@ import { Banner, Button, useColors, useScale } from '../kit.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 import { reviewApi } from './api.ts';
-import { setCardShown } from './card-shown.ts';
+import { setCardShown, useWaitingPanel } from './card-shown.ts';
 
 /** What was read, and for whom: it is only ever shown under that person. */
 type Counts = { personId: string; waiting: number; checked: number } | { personId: string; failed: true } | null;
@@ -44,7 +44,9 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const answers = !!personId && role !== 'loading' && role !== null && mayAnswer(personId);
   const showsFor = answers && counts && !('failed' in counts) && counts.waiting >= 1 && counts.checked >= 1 ? counts.personId : null;
   useEffect(() => { setCardShown(showsFor); return () => setCardShown(null); }, [showsFor]);
-  if (!personId || !answers) return null;
+  // the summary's waiting panel says the same and has its own "Check them"
+  const panelShown = useWaitingPanel(personId);
+  if (!personId || !answers || panelShown) return null;
   const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
   if (counts && 'failed' in counts) {
     return (

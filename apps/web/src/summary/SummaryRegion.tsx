@@ -52,9 +52,11 @@ function Section({ id, title, shown, all, hidden, more, look, props, startOpen, 
 function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
   const waitingLine = summary.waiting > 0 ? <p className="summary-note" data-testid="summary-waiting-more">{t('summary.waitingMore', { count: summary.waiting })}</p> : null;
+  // "No High or Low results to show." would mislead beside a High or Low value that is not drawn: that heading and line then go
   return (
     <>
-      {summary.outAll.length === 0 ? (
+      <NotShownFlagged count={summary.notShownFlagged} />
+      {summary.outAll.length === 0 && summary.notShownFlagged > 0 ? waitingLine : summary.outAll.length === 0 ? (
         <div className="summary-section" role="group" aria-labelledby="summary-out-title" data-testid="summary-out">
           <h2 className="summary-heading" id="summary-out-title" data-testid="summary-out-title">{t('summary.outTitle')}</h2>
           {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
@@ -65,6 +67,17 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
       {summary.latestAll.length > 0 ? <Section focusCode={focusCode} id="latest" title={t('summary.latestTitle')} shown={summary.latest} all={summary.latestAll} hidden={summary.latestHidden} more={t('summary.latestMore', { count: summary.latestAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.latest === true} /> : null}
       {summary.outAll.length > 0 && !props.cardShowsCount ? waitingLine : null}
     </>
+  );
+}
+
+/** Checked High or Low values that no card can show: always first, and never left out. */
+function NotShownFlagged({ count }: { count: number }) {
+  const { t } = useTranslation();
+  if (count <= 0) return null;
+  return (
+    <div className="summary-waiting" data-testid="summary-not-shown-flagged">
+      <p className="summary-note"><SummaryIcon name="info" id="summary-not-shown-flagged-icon-info" />{t('summary.notShownFlagged', { count })}</p>
+    </div>
   );
 }
 
@@ -114,6 +127,8 @@ export function SummaryRegion(props: SummaryRegionProps) {
       ) : null}
       {v.kind === 'empty' ? <p className="summary-note" data-testid="summary-empty">{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</p> : null}
       {v.kind === 'empty_read' ? <p className="summary-note" data-testid="summary-empty-read">{t('summary.emptyRead')}</p> : null}
+      {v.kind === 'not_shown' ? (v.flagged > 0 ? <NotShownFlagged count={v.flagged} /> : <p className="summary-note" data-testid="summary-not-shown">{t('summary.notShown')}</p>) : null}
+      {v.kind === 'waiting' ? <NotShownFlagged count={v.flagged ?? 0} /> : null}
       {v.kind === 'waiting' ? (
         <div className="summary-waiting" data-testid="summary-waiting">
           <p className="summary-note"><SummaryIcon name="pending_actions" id="summary-waiting-icon-pending_actions" />{t('summary.waiting', { count: v.count })}</p>
