@@ -56,9 +56,13 @@ tags:
     enabled: true
 - scrollUntilVisible:
     element:
-      id: upload-type-option-bill
+      id: upload-review-title
     direction: UP
-    timeout: 15000
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-type-option-bill
 - tapOn:
     id: upload-type-option-bill
 - assertVisible:

@@ -35,9 +35,22 @@ tags:
 - assertVisible:
     id: upload-save
     enabled: false
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-save-reason
 - assertVisible:
     id: upload-save-reason
     text: ${REASON}
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-repeat-skip
 - tapOn:
     id: upload-repeat-skip
 - extendedWaitUntil:

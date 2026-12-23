@@ -24,12 +24,24 @@ tags:
     file: subflows/scroll-to.yaml
     env:
       ID: upload-name-banner
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-text
 - assertVisible:
     id: upload-name-text
     text: ${BANNER_RE}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-keep
 - assertVisible:
     id: upload-name-keep
     text: ${KEEP_BUTTON}
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-change
 - assertVisible:
     id: upload-name-change
 # neither button is pre-chosen and the question is open: no "kept" line, Save is off and says why
@@ -62,8 +74,21 @@ tags:
     timeout: 15000
 - assertVisible:
     id: upload-name-banner
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-keep
 - tapOn:
     id: upload-name-keep
+- scrollUntilVisible:
+    element:
+      id: upload-review-title
+    direction: UP
+    timeout: 30000
+- runFlow:
+    file: subflows/scroll-to.yaml
+    env:
+      ID: upload-name-kept
 - extendedWaitUntil:
     visible:
       id: upload-name-kept
