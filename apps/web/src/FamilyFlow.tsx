@@ -166,7 +166,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     setBusy('working');
     const token = await getToken();
     const r = token ? await api.createProfile(token, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }) : null;
-    if (r && r.ok) toList(); else if (r && r.code === 'consent_missing') { setBusy('idle'); setNotAdded(d.full_name); } else setBusy('failed');
+    if (r && r.ok) toList(); else if (r && r.code === 'consent_outdated') { setBusy('idle'); setNotAdded(d.full_name); } else setBusy('failed');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
   const undo = async (id: string, kind: 'adult' | 'child', method: 'oral' | 'signed_form' | 'button') => {

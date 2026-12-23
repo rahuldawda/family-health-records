@@ -645,9 +645,10 @@ export function AppRoot() {
     const token = await accessToken();
     const r = token ? await familyApi.recordConsentAgain(token, { privacyTextVersion: TEXT_VERSIONS.privacy_notice, familyTextVersion: TEXT_VERSIONS.family_visibility }) : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setReconsent(null); void enterApp(); return; }
-    if (r.code === 'consent_missing') {
+    if (r.code === 'consent_missing' || r.code === 'consent_outdated') {
       const c = await agreeCheck.current?.recheckNow();
-      if (c?.decision === 'update') { setReconsent(null); setUpdateNeeded({ familyCanSee: c.familyCanSee }); return; }
+      // `consent_outdated`: a newer text replaced this app's, whether or not the check gets an answer.
+      if (c?.decision === 'update' || r.code === 'consent_outdated') { const familyCanSee = c ? c.familyCanSee : reconsent?.familyCanSee ?? false; setReconsent(null); setUpdateNeeded({ familyCanSee }); return; }
     }
     // No answer: nothing is claimed about what was saved.
     setReconsent((g) => (g ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));

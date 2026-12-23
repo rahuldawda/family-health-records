@@ -22,8 +22,8 @@ describe('STORY-110 2a a refused consent text (Android)', () => {
     expect(render(true)).not.toContain('ask the person who invited you');
   });
   const flow = readFileSync(new URL('../src/FamilyFlow.tsx', import.meta.url), 'utf8');
-  it('STORY-110 2a only a definite consent_missing opens it, and system Back goes to the Family list', () => {
-    expect(flow).toMatch(/r\.code === 'consent_missing'\) go\(\{ k: 'outdated', name: d\.full_name \}\)/);
+  it('STORY-110 2a only consent_outdated opens it (a text that was replaced; consent_missing keeps "try again"), and system Back goes to the Family list', () => {
+    expect(flow).toMatch(/r\.code === 'consent_outdated'\) go\(\{ k: 'outdated', name: d\.full_name \}\)/);
     expect(flow).toMatch(/if \(step\.k === 'outdated'\) \{ toList\(\); return; \}/);
   });
 });

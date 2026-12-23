@@ -183,7 +183,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       if (!r.ok) return fail(r);
       return { ok: true, invite: { inviteId: str(r.json.invite_id), link: str(r.json.link), expiresOn: dayInIndia(str(r.json.expires_at)), role: str(r.json.role) } };
     },
-    /** `create-profile`: the profile and its consent in one call. `waiting_for_approval` is a child added by a caregiver. Codes: invalid_name, invalid_date, invalid_relationship, consent_missing, forbidden, not_found. */
+    /** `create-profile`: the profile and its consent in one call. `waiting_for_approval` is a child added by a caregiver. Codes: invalid_name, invalid_date, invalid_relationship, consent_missing (this text was never published), consent_outdated (it was, and a newer one replaced it), forbidden, not_found. */
     async createProfile(accessToken: string, i: NewProfile): Promise<FamilyResult<{ profileId: string; status: 'active' | 'waiting_for_approval' }>> {
       const r = await post('create-profile', accessToken, {
         group_id: i.groupId, full_name: i.fullName, date_of_birth: i.dateOfBirth, relationship: i.relationship,
@@ -343,7 +343,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return { ok: true, preview: { ...datesOf(r.json), hasOpenInvite: r.json.has_open_invite === true } };
     },
     /** `undo-consent-withdrawal` (STORY-101 AC10): the recording steps again. `textVersion` is the version of the text the screen showed (`managed_adult` or `parental`); the server
-     *  takes only the current one. Codes: forbidden, not_withdrawn, undo_expired, consent_missing (this app's text is not the current one). */
+     *  takes only the current one. Codes: forbidden, not_withdrawn, undo_expired, consent_outdated (this app's text was replaced), consent_missing (it was never published). */
     async undoWithdrawal(accessToken: string, i: { profileId: string; method: 'oral' | 'signed_form' | 'button'; attested: boolean; textVersion: string }): Promise<FamilyResult<object>> {
       const r = await post('undo-consent-withdrawal', accessToken, { profile_id: i.profileId, method: i.method, attested: i.attested, text_version: i.textVersion });
       return r.ok ? { ok: true } : fail(r);
@@ -427,13 +427,13 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
       return r.ok ? parseConsentState(r.json) : null;
     },
     /** `record_my_consent_again(p_privacy_text_version, p_family_text_version)` (STORY-088 AC12): after "Keep my account" the person agrees again; the server records both consents. The server's code comes back
-     *  (`consent_missing`: the text versions are not the current ones, so the texts are loaded again; `deletion_open` and `not_allowed`: a plain error). */
-    async recordConsentAgain(accessToken: string, v: { privacyTextVersion: string; familyTextVersion: string }): Promise<{ ok: true } | { ok: false; code: 'consent_missing' | 'deletion_open' | 'not_allowed' | 'offline' | 'failed' }> {
+     *  (`consent_outdated`: a newer text replaced this app's; `consent_missing`: the versions were never published; `deletion_open` and `not_allowed`: a plain error). */
+    async recordConsentAgain(accessToken: string, v: { privacyTextVersion: string; familyTextVersion: string }): Promise<{ ok: true } | { ok: false; code: 'consent_missing' | 'consent_outdated' | 'deletion_open' | 'not_allowed' | 'offline' | 'failed' }> {
       const r = await post('rest/v1/rpc/record_my_consent_again', accessToken, { p_privacy_text_version: v.privacyTextVersion, p_family_text_version: v.familyTextVersion });
       if (r.ok) return { ok: true };
       if (r.status === 0) return { ok: false, code: 'offline' };
       const m = str(r.json.message);
-      return { ok: false, code: m === 'consent_missing' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
+      return { ok: false, code: m === 'consent_missing' || m === 'consent_outdated' || m === 'deletion_open' || m === 'not_allowed' ? m : r.status === 403 ? 'not_allowed' : 'failed' };
     },
     /** The caller's own disclaimer acknowledgements (filtered on the caller's account id; RLS alone would also show an owner their members' rows): the text versions, and the time of the current one. Null when it could not be read (the step then shows, Decision 8). */
     async myDisclaimerAcks(accessToken: string, accountId: string, currentVersion: string): Promise<{ versions: string[]; agreedAt: string | null } | null> {

@@ -13,7 +13,7 @@ test('STORY-110 AC16 an undo refused because the page holds an older text says t
   await page.route('**/functions/v1/undo-consent-withdrawal', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     sent.push(route.request().postDataJSON() as { text_version?: string });
-    return route.fulfill({ status: 409, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ error: 'consent_missing' }) });
+    return route.fulfill({ status: 409, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ error: 'consent_outdated' }) });
   });
   await signInAs(page, 'owner');
   await page.evaluate((id) => { history.pushState(null, '', `/family/person/${id}`); dispatchEvent(new PopStateEvent('popstate')); }, nani);

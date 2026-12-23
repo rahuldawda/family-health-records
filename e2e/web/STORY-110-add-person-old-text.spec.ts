@@ -1,4 +1,4 @@
-// STORY-110 design contract 2a (web): `create-profile` answers consent_missing because this page shows an older consent text. The page says that nothing was saved and offers to
+// STORY-110 design contract 2a (web): `create-profile` answers consent_outdated because this page shows an older consent text. The page says that nothing was saved and offers to
 // load again; it never offers "Try again". The server's refusal is faked at the network, as a newer published text cannot be created while the shared stack runs. Synthetic people only.
 import { expect, test, type Locator } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
@@ -15,7 +15,7 @@ for (const look of ['standard', 'calm'] as const) {
     const fam = await seedFamily(db(), []);
     if (look === 'calm') await db().exec(chooseLookSql(fam.owner.userId, 'calm'));
     await signInAs(page, 'owner');
-    await page.route('**/functions/v1/create-profile', (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ error: 'consent_missing' }) }));
+    await page.route('**/functions/v1/create-profile', (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ error: 'consent_outdated' }) }));
     await page.evaluate(() => { history.pushState(null, '', '/family'); dispatchEvent(new PopStateEvent('popstate')); });
     await page.getByTestId('family-add').click();
     await page.getByTestId('add-name').fill(NAME);

@@ -171,7 +171,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const create = async (d: Draft, consent: { textVersion: string; method: 'oral' | 'signed_form' | 'button' }) => {
     setBusy('working');
     const r = await withToken((tk) => api.createProfile(tk, { groupId: f.groupId, fullName: d.full_name, dateOfBirth: d.date_of_birth, relationship: d.relationship, consent: { ...consent, attested: true } }));
-    if (r.ok) toList(); else if (r.code === 'consent_missing') go({ k: 'outdated', name: d.full_name }); else setBusy('failed');
+    if (r.ok) toList(); else if (r.code === 'consent_outdated') go({ k: 'outdated', name: d.full_name }); else setBusy('failed');
   };
   // Undoing a withdrawal records the agreement again for the same profile (STORY-101 AC10). It carries only the person's id and name, and sends the profile id, the method and the attestation: no other field is read or written.
   // Shows the screen at once ("Loading...") and fills in the server's dates; a failure shows "Try again" on the screen, a refusal the not-allowed notice.

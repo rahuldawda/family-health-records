@@ -50,7 +50,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 async function openUndo(age: number) {
   reset();
   family.age = age;
-  const undoWithdrawal = vi.fn(async () => ({ ok: false, status: 409, code: 'consent_missing' }));
+  const undoWithdrawal = vi.fn(async () => ({ ok: false, status: 409, code: 'consent_outdated' }));
   const api = { loadFamilyRows: async () => ({ ok: true }), recordedProfiles: async () => [], listWithdrawn: async () => ({ ok: true, withdrawn: [] }), loadLeaveRows: async () => ({ ok: true }), undoWithdrawal } as never;
   const props = { api, token: async () => 'token', start: 'family' as const, onExit: () => {} };
   const draw = () => render(FamilyFlow, props);

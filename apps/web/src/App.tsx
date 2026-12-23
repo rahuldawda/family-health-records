@@ -351,9 +351,10 @@ export function App({ s }: { s: Services }) {
     const token = await s.manager.getAccessToken();
     const r = token ? await s.family.recordConsentAgain(token, { privacyTextVersion: TEXT_VERSIONS.privacy_notice, familyTextVersion: TEXT_VERSIONS.family_visibility }) : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
-    if (r.code === 'consent_missing') {
+    if (r.code === 'consent_missing' || r.code === 'consent_outdated') {
       const c = await agreeCheck.current?.recheckNow();
-      if (c?.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
+      // `consent_outdated`: a newer text replaced this page's, whether or not the check gets an answer.
+      if (c?.decision === 'update' || r.code === 'consent_outdated') { setGate((g) => ({ k: 'update', familyCanSee: c ? c.familyCanSee : g.k === 'reconsent' && g.familyCanSee })); return; }
     }
     // No answer: nothing is claimed about what was saved.
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));

@@ -81,3 +81,10 @@ describe('STORY-110 the read', () => {
     expect(await api.consentState('tk')).toBeNull();
   });
 });
+
+describe('STORY-110 AC7 a text that was replaced while the person read', () => {
+  it('STORY-110 AC7 the save says consent_outdated, and it comes back as it is', async () => {
+    const api = createFamilyApi({ url: 'https://x.example', publishableKey: 'k', fetchFn: (async () => new Response(JSON.stringify({ message: 'consent_outdated' }), { status: 400 })) as typeof fetch });
+    expect(await api.recordConsentAgain('t', { privacyTextVersion: 'a', familyTextVersion: 'b' })).toEqual({ ok: false, code: 'consent_outdated' });
+  });
+});
