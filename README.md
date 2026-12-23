@@ -12,7 +12,7 @@ on infrastructure that costs nothing a month.
   encrypted backups and restore tests.
 - **Languages:** English now, Hindi in v1.1.
 
-Where the project is: see [docs/STATUS.md](docs/STATUS.md). Slice 1, the walking skeleton, is merged.
+Where the project is: see [docs/STATUS.md](docs/STATUS.md): open PRs in merge order, what each waits for, open owner decisions and known traps.
 
 > **This repository is public.** Never commit real health documents, personal data, keys, tokens or
 > `.env` files. Real reports for local testing stay in `private-fixtures/`, which is gitignored.
@@ -75,7 +75,9 @@ Android build and Maestro smoke. CI runs the same commands as eight required che
 ## How the work is done
 The project is built by a team of Claude Code agents, led by a main session that follows
 [docs/team/TEAM_LEAD.md](docs/team/TEAM_LEAD.md). [CLAUDE.md](CLAUDE.md) holds the rules every agent
-follows.
+follows. Builders, test writers and reviewers also get [docs/team/BUILDER_BRIEF.md](docs/team/BUILDER_BRIEF.md);
+the team lead's scripts (applying test amendments, protecting tests, merging `main`, finding stale worktrees) are in
+[docs/team/tools/](docs/team/tools/), and open review follow-ups in [docs/team/OPEN_FOLLOWUPS.md](docs/team/OPEN_FOLLOWUPS.md).
 - `.claude/agents/` holds the agent definitions. `.claude/agents-parked/` holds iOS agents for later;
   they are outside `.claude/agents/`, so they don't load.
 - The qa-lead writes the acceptance tests before any code. Once they are approved, they are listed in
@@ -86,6 +88,6 @@ follows.
   coding agent stops. They are guardrails, not a security boundary: CI and the GitHub ruleset on
   `main` are the real gates.
 - Work arrives in small pull requests from branches. A pull request merges after review by the
-  required agent reviewers, once all eight CI checks are green. Each merge is recorded in `docs/STATUS.md`.
+  required agent reviewers, once all eight CI checks are green. `docs/STATUS.md` is updated after each merge batch.
 
 `KICKOFF_PROMPT.md` is the prompt that started the project (slice 0, discovery). It is kept for the record.
