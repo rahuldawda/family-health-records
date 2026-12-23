@@ -1,0 +1,99 @@
+# STORY-114 AC-8 on Android: a viewer sees the value and no "Correct", neither on the point's details nor in the list. The owner's flow asserts the same ids as visible, so their absence here means something.
+# Seed: `node e2e/support/seed-review.ts seed-review-viewer` (sister is a viewer; she looks at the owner's person). Env: HDL_ID. UNRUN when written; CI is the test.
+appId: dev.fhr.app
+name: STORY-114 a viewer cannot correct
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: sister
+- runFlow:
+    file: subflows/open-trends.yaml
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: whose-button
+- tapOn:
+    id: whose-button
+- extendedWaitUntil:
+    visible:
+      id: whose-list
+    timeout: 15000
+- tapOn: "Olive Owner.*"
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+      text: "Showing: Olive Owner.*"
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-row-HDL_C
+- tapOn:
+    id: trends-row-HDL_C
+- extendedWaitUntil:
+    visible:
+      id: trend-chart-1
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-point-${HDL_ID}
+- tapOn:
+    id: trend-point-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: trend-details
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-detail-value-${HDL_ID}
+- assertVisible:
+    id: trend-detail-value-${HDL_ID}
+    text: "48 mg/dL"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-detail-unverified-${HDL_ID}
+- assertVisible:
+    id: trend-detail-unverified-${HDL_ID}
+- assertNotVisible:
+    id: trend-change-${HDL_ID}
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-details-close
+- tapOn:
+    id: trend-details-close
+- extendedWaitUntil:
+    notVisible:
+      id: trend-details
+    timeout: 30000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-list-toggle-1
+- tapOn:
+    id: trend-list-toggle-1
+- extendedWaitUntil:
+    visible:
+      id: trend-table-1
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-table-status-${HDL_ID}-word
+- assertVisible:
+    id: trend-table-status-${HDL_ID}-word
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: disclaimer-footer
+- assertVisible:
+    id: disclaimer-footer
+- assertNotVisible:
+    id: trend-row-change-${HDL_ID}

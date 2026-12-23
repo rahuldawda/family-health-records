@@ -2,6 +2,7 @@
 // SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Prints NAME=value lines (ids and synthetic names the flows need; nothing else).
 //   node e2e/support/seed-review.ts seed-review          owner (WHO=owner, own person "Olive Owner"), sister (member), brother (caregiver). Olive's person holds the REVIEW world: reports with real stored files, pending rows of every kind and, since O1, auto_accepted rows.
 //   node e2e/support/seed-review.ts seed-review-calm     as seed-review, and the owner chose the Calm look
+//   node e2e/support/seed-review.ts seed-review-viewer   STORY-114: as seed-review, and sister is a viewer
 //   node e2e/support/seed-review.ts seed-review-ai       as seed-review, with only two waiting values: LDL in the newest report (A) and the AI-suggested one in B (the flow reaches it through VR-5). Prints LDL_ID, AI_ID.
 //   node e2e/support/seed-review.ts seed-routing         STORY-013 AC-8: the digital report with 10 confident and 2 doubtful values, routed with the SHIPPED floors (O1). Prints LDL_ID, WAITING_COUNT, ACCEPTED_COUNT.
 import { pathToFileURL } from 'node:url';
@@ -34,6 +35,12 @@ export async function run(cmd: string, db: Db): Promise<void> {
     const w = await seedReviewData(db, { identity: 'owner', verifier: f.owner, profile: IDS.ownerProfile });
     if (cmd === 'seed-review-calm') await db.exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${f.owner}'`);
     printWorld(w);
+  } else if (cmd === 'seed-review-viewer') {
+    // STORY-114 AC-8: as seed-review, and sister may only look
+    const f = await ownerFamily(db, true, 'member');
+    const w = await seedReviewData(db, { identity: 'owner', verifier: f.owner, profile: IDS.ownerProfile });
+    await db.exec(`update public.memberships set role = 'viewer' where account_id = '${f.sister}'`);
+    printWorld(w);
   } else if (cmd === 'seed-review-ai') {
     const f = await ownerFamily(db, true, 'member');
     const keep = ROWS.filter((r) => ['LDL', 'AI'].includes(r.key));
@@ -43,7 +50,7 @@ export async function run(cmd: string, db: Db): Promise<void> {
     const r = await seedRouting(db, { identity: 'owner', profile: IDS.ownerProfile });
     console.log(`LDL_ID=${r.ids.LDL_C}`); console.log(`WAITING_COUNT=${r.waiting}`); console.log(`ACCEPTED_COUNT=${r.accepted}`); console.log(`DOC_ID=${r.docId}`); console.log(`OWNER_ID=${f.owner}`);
   } else {
-    throw new Error('usage: seed-review.ts seed-review | seed-review-calm | seed-review-ai | seed-routing');
+    throw new Error('usage: seed-review.ts seed-review | seed-review-calm | seed-review-viewer | seed-review-ai | seed-routing');
   }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
