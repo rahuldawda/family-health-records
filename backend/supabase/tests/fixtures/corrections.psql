@@ -1,0 +1,50 @@
+-- Helpers for the correct-and-delete tests (OD-037; STORY-113, 114; ADR-012 b3298526). Include AFTER rls_fixture.psql, rls_documents.psql and trash_docs.psql. Not named *.sql, for the
+-- reason given in rls_fixture.psql. Synthetic data only; rolled back with the including test. Every read of an object that does not exist yet goes through `execute`, so a missing table or
+-- function fails its own assertion and does not abort the file.
+create function pg_temp.vid(n int) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000e' || lpad(n::text, 4, '0'))::uuid $f$;
+-- a value of 1820 mg/dL on page 1 of a fixture document, written with no signed-in caller
+create function pg_temp.mk(n int, p_doc text, p_status text default 'confirmed') returns uuid language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.lab_values (id, document_id, profile_id, page_no, raw_text, marker_code, value_original, unit_original, value_normalised, unit_normalised, verification_status, taken_on)
+    select pg_temp.vid(n), d.id, d.profile_id, 1, 'Synthetic row 1820', 'CHOL', '1820', 'mg/dL', 1820, 'mg/dL', p_status, date '2026-01-15' from public.documents d where d.id = pg_temp.id(p_doc);
+  return pg_temp.vid(n);
+end $f$;
+-- run one or more statements as the account: 'ok', or the message of the refusal. The claims are cleared afterwards; other settings of the transaction stay, as they do inside one request.
+create function pg_temp.call(p_account text, q text) returns text language plpgsql as $f$
+declare m text;
+begin perform pg_temp.act(pg_temp.id(p_account)); execute q; reset role; perform set_config('request.jwt.claims', '', true); return 'ok';
+exception when others then get stacked diagnostics m = message_text; reset role; perform set_config('request.jwt.claims', '', true); return m; end $f$;
+-- one scalar as the table owner, or 'error:<sqlstate>'
+create function pg_temp.q(p_sql text) returns text language plpgsql as $f$
+declare r text; s text;
+begin execute p_sql into r; return r; exception when others then get stacked diagnostics s = returned_sqlstate; return 'error:' || s; end $f$;
+-- a statement as the table owner that returns nothing: 'ok', or 'error:<sqlstate>'
+create function pg_temp.run(p_sql text) returns text language plpgsql as $f$
+declare s text;
+begin execute p_sql; return 'ok'; exception when others then get stacked diagnostics s = returned_sqlstate; return 'error:' || s; end $f$;
+-- one scalar as the account
+create function pg_temp.qa(p_account text, p_sql text) returns text language plpgsql as $f$
+declare r text; s text;
+begin perform pg_temp.act(pg_temp.id(p_account)); execute p_sql into r; reset role; perform set_config('request.jwt.claims', '', true); return r;
+exception when others then get stacked diagnostics s = returned_sqlstate; reset role; perform set_config('request.jwt.claims', '', true); return 'error:' || s; end $f$;
+-- 'status|printed value|normalised value'
+create function pg_temp.val(n int) returns text language sql as $f$
+  select verification_status || '|' || coalesce(value_original, '') || '|' || coalesce(value_normalised::text, '') from public.lab_values where id = pg_temp.vid(n) $f$;
+create function pg_temp.entries(n int) returns text language sql as $f$ select pg_temp.q(format('select count(*) from public.change_history where lab_value_id = %L', pg_temp.vid(n))) $f$;
+-- one column of the newest entry of a value (the entries of one test transaction share `at`, so the newest is found by ctid)
+create function pg_temp.last(n int, p_col text) returns text language sql as $f$
+  select pg_temp.q(format('select %s::text from public.change_history where lab_value_id = %L order by at desc, ctid desc limit 1', p_col, pg_temp.vid(n))) $f$;
+create function pg_temp.correct(p_account text, n int, p_version int, p_new text, p_code text, p_reason text default null) returns text language sql as $f$
+  select pg_temp.call(p_account, format('select public.correct_reading(%L::uuid, %s, %L, %L, %s, %L, %L, %L, %L)', pg_temp.vid(n), p_version, p_new, 'mg/dL', p_new, 'mg/dL', 'CHOL', p_code, p_reason)) $f$;
+-- a direct write, as the apps' PATCH does it
+create function pg_temp.patch(p_account text, n int, p_set text) returns text language sql as $f$
+  select pg_temp.call(p_account, format('update public.lab_values set %s where id = %L', p_set, pg_temp.vid(n))) $f$;
+-- A direct write that needs a reason is refused with `reason_required`. The UPDATE grants stay in v1 (team lead, 23 Dec 2026), so "permission denied" is not an accepted answer.
+create function pg_temp.refused_no_reason(r text) returns boolean language sql immutable as $f$ select r = 'reason_required' $f$;
+-- the purge as the job does it: claim, then purge ('true' when the report was purged)
+create function pg_temp.purge_job(p_doc text) returns text language plpgsql as $f$
+begin
+  set local role service_role; perform public.claim_for_purge(pg_temp.id(p_doc)); reset role; perform set_config('request.jwt.claims', '', true);
+  return pg_temp.purge_as('service_role', p_doc);
+end $f$;
