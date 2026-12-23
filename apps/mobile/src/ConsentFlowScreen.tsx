@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { createConsentFlow, type ConsentResult, type ConsentTextVersions } from '@fhr/core';
 import { roleKeys, space, radius, type } from '@fhr/ui';
+import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { BackButton, Banner, Body, Button, Heading, Screen, Title, useColors } from './kit.tsx';
 
 export interface ConsentFlowScreenProps {
@@ -17,6 +18,8 @@ export interface ConsentFlowScreenProps {
   onOpenPolicy: () => void;
   /** Filled in with what system Back does on this screen: CN-2 to CN-4 go one step back, CN-1 is "Not now". */
   backRef?: { current: (() => void) | null };
+  /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. `familyCanSee` also says that there is an earlier agreement. */
+  again?: { familyCanSee: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void; onEmergency: () => void };
 }
 
 /** CN-1 to CN-4, shown before Google sign-in. The state machine is core's; this draws it. No pre-ticked box. */
@@ -30,24 +33,37 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   const step = raw === 'done' ? 'please_read' : raw;
   useEffect(() => { if (flow.step() === 'closed') p.onClosed(); });
   const { backRef } = p;
+  const member = p.again !== undefined;
+  // For a member who agrees again, system Back on CN-1 leaves the app and does not sign out (design contract STORY-110, 1).
   useEffect(() => {
     if (!backRef) return;
-    backRef.current = () => { if (flow.step() === 'what_we_keep') flow.notNow(); else flow.back(); bump(); };
+    backRef.current = member && raw === 'what_we_keep' ? null : () => { if (flow.step() === 'what_we_keep') flow.notNow(); else flow.back(); bump(); };
     return () => { backRef.current = null; };
-  }, [backRef, flow]);
+  }, [backRef, flow, member, raw]);
   if (step === 'closed') return null;
   const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
   const ticked = flow.understood();
+  const again = p.again;
+  const changed = again?.familyCanSee === true && step === 'what_we_keep';
+  const notNow = (kind: 'text' | 'outlined') => again ? (
+    <>
+      <Button kind={kind} testID="consent-not-now" disabled={again.saving} onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />
+      <Body testID="consent-again-not-now-line" muted>{t('consent.again.notNowPhone')}</Body>
+      {step === 'what_we_keep' ? null : <Button kind="text" testID="consent-back" onPress={() => act(() => { flow.back(); })} label={t('common.back')} />}
+      <EmergencySlot onOpen={again.onEmergency} testId="consent-again-emergency" />
+    </>
+  ) : null;
 
   return (
     <Screen
-      header={step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
+      header={!again && step !== 'what_we_keep' && raw !== 'done' ? <BackButton testID="consent-back" onPress={() => act(() => { flow.back(); })} /> : undefined}
       footer={<>
       {step === 'what_we_keep' ? (
         <>
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
-          <Button kind="text" testID="consent-not-now" onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />
+          {again ? null : <Button kind="text" testID="consent-not-now" onPress={() => act(() => flow.notNow())} label={t('common.notNow')} />}
           <Button kind="text" testID="consent-policy-link" onPress={p.onOpenPolicy} label={t('consent.what.policy')} />
+          {notNow('text')}
         </>
       ) : null}
       {step === 'family_visibility' ? (
@@ -62,12 +78,20 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
           </Pressable>
           <Button kind="primary" testID="consent-agree" disabled={!ticked} onPress={() => act(() => { flow.agree(); })} label={t('consent.family.agree')} />
           {ticked ? null : <Body testID="consent-reason" muted live>{t('consent.family.reason')}</Body>}
-          <Button kind="outlined" testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />
+          {again ? notNow('outlined') : <Button kind="outlined" testID="consent-decline" onPress={() => act(() => flow.decline())} label={t('consent.family.decline')} />}
         </>
       ) : null}
-      {step === 'where_data_lives' ? (
+      {step === 'where_data_lives' && !again ? (
         <>
           <Button kind="primary" testID="consent-next" onPress={() => act(() => { flow.next(); })} label={t('common.continue')} />
+        </>
+      ) : null}
+      {step === 'where_data_lives' && again ? (
+        <>
+          {again.error ? <Banner error testID="consent-again-error">{again.error === 'unsure' ? t('consent.saveUnsure') : t('disclaimer.saveFailed')}</Banner> : null}
+          {again.online ? null : <Body muted>{t('family.needsConnection')}</Body>}
+          <Button kind="primary" testID="consent-next" disabled={again.saving || !again.online} onPress={() => again.onAgree()} label={again.saving ? t('disclaimer.saving') : t('common.continue')} />
+          {notNow('text')}
         </>
       ) : null}
       {step === 'please_read' ? (
@@ -83,8 +107,16 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       ) : null}
     </>}>
       {p.note && step === 'what_we_keep' ? <Banner testID="consent-note">{p.note}</Banner> : null}
-      <Body testID="consent-step" muted>{t('consent.step', { n })}</Body>
-      {step === 'what_we_keep' ? <Title>{t('consent.what.title')}</Title> : null}
+      <Body testID="consent-step" muted>{again ? t('consent.again.step', { n }) : t('consent.step', { n })}</Body>
+      {changed ? (
+        <>
+          <Title testID="consent-again-title">{t('consent.again.title')}</Title>
+          <Body testID="consent-again-family">{t('consent.again.family')}</Body>
+          <Body testID="consent-again-why">{t('consent.again.why')}</Body>
+          <Heading>{t('consent.what.title')}</Heading>
+        </>
+      ) : null}
+      {step === 'what_we_keep' && !changed ? <Title>{t('consent.what.title')}</Title> : null}
       {step === 'family_visibility' ? <Title>{t('consent.family.title')}</Title> : null}
       {step === 'where_data_lives' ? <Title>{t('consent.where.title')}</Title> : null}
       {step === 'please_read' ? <Title>{t('consent.read.title')}</Title> : null}

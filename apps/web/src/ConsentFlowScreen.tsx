@@ -50,7 +50,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   return (
     <main className="page" key={step}>
       {p.note && step === 'what_we_keep' ? <p className="banner" role="status" data-testid="consent-note">{p.note}</p> : null}
-      <p className="step" data-testid="consent-step">{t(again ? 'consent.again.step' : 'consent.step', { n })}</p>
+      <p className="step" data-testid="consent-step">{again ? t('consent.again.step', { n }) : t('consent.step', { n })}</p>
       {changed ? (
         <>
           <PageTitle testId="consent-again-title">{t('consent.again.title')}</PageTitle>
@@ -118,7 +118,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         </>
       ) : again && step === 'where_data_lives' ? (
         <>
-          {again.error ? <p className="banner banner-error" role="alert" data-testid="consent-again-error">{t(again.error === 'unsure' ? 'consent.saveUnsure' : 'disclaimer.saveFailed')}</p> : null}
+          {again.error ? <p className="banner banner-error" role="alert" data-testid="consent-again-error">{again.error === 'unsure' ? t('consent.saveUnsure') : t('disclaimer.saveFailed')}</p> : null}
           {again.online ? null : <p id="consent-offline" className="note">{t('family.needsConnection')}</p>}
           <button
             type="button" className="btn btn-primary" data-testid="consent-next" aria-disabled={again.saving || !again.online} aria-describedby={again.online ? undefined : 'consent-offline'}
