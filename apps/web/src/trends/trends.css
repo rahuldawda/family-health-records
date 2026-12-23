@@ -145,7 +145,7 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-table-wrap--cards tr { margin: 0 0 var(--space-3); padding: var(--space-2); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); }
 /* .trend-table in the selector: the display: block rule above must not win over this flex (the label would lose its gap). */
 .trend-table-wrap--cards .trend-table td { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 0; padding: var(--space-1) 0; min-width: 0; overflow-wrap: break-word; }
-.trend-table-wrap--cards .trend-table td::before { content: attr(data-label) ':'; font-weight: 700; flex: 0 1 auto; min-width: 0; }
+.trend-table-wrap--cards td::before { content: attr(data-label) ':'; font-weight: 700; flex: 0 1 auto; min-width: 0; }
 .trend-table-wrap--cards caption { overflow-wrap: break-word; }
 .trend-table-wrap--cards .trend-table td.trend-source:empty { display: none; }
 @media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
