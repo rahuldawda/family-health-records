@@ -42,11 +42,11 @@ async function open() {
   const gate = { hold: null as Promise<void> | null, fail: false };
   const holdSaves = () => { gate.hold = new Promise<void>((r) => { release = r; }); };
   const port = { get: async () => ({ data: null, error: null }), upsert: async (id: string, _row: unknown, since?: string | null) => { if (since !== undefined && since !== ((reads.row as { updated_at?: string } | null)?.updated_at ?? null)) return { error: { code: 'changed' } }; writes.push(id); await gate.hold; return { error: gate.fail ? { message: 'no' } : null }; } };
-  const reads = { hold: null as Promise<void> | null, fail: false, row: null as unknown };
+  const reads = { hold: null as Promise<void> | null, fail: false, code: 'failed', row: null as unknown };
   let online = true;
   const api = {
     loadFamilyRows: async () => ({ ok: true, memberships: [{ account_id: 'me', group_id: 'g', role: 'owner', own_profile_id: 'aaa' }], profiles: [{ id: 'aaa', full_name: 'Asha Synthetic', date_of_birth: '1960-01-01', account_id: 'me', managed_by: null }, { id: 'bbb', full_name: 'Ravi Synthetic', date_of_birth: '1962-01-01', account_id: null, managed_by: null }] }),
-    emergencyCard: async () => { await reads.hold; return reads.fail ? { ok: false } : { ok: true, row: reads.row }; },
+    emergencyCard: async () => { await reads.hold; return reads.fail ? { ok: false, code: reads.code } : { ok: true, row: reads.row }; },
     emergencyCardPort: () => port,
   } as unknown as FamilyApi;
   const token = async () => `x.${btoa(JSON.stringify({ sub: 'me' }))}.y`;
@@ -314,6 +314,16 @@ describe('STORY-051 Cancel and "Delete what I typed" can be undone (web)', () =>
     await t.settle();
     await t.go('bbb');
     expect(snack(await t.go('aaa'))).toBeNull();
+  });
+
+  it('STORY-051 the server refuses the card while "Undo" is up: nothing typed can be brought back', async () => {
+    const t = await open();
+    type(await t.edit(), 'typed');
+    press(t.render(), 'onCancel');
+    expect(snack(await t.settle())).not.toBeNull();
+    t.reads.fail = true; t.reads.code = 'refused';
+    await t.setOnline(false);
+    expect(snack(await t.setOnline(true))).toBeNull();
   });
 
   it('STORY-051 "Delete what I typed": the new card in the form, and Undo puts the draft and the notice back', async () => {

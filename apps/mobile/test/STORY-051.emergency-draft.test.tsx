@@ -440,6 +440,14 @@ describe('STORY-051 Cancel and "Delete what I typed" can be undone (Android)', (
     await open(w, 'p-b');
     expect(await snack(w)).toBeNull();
   });
+  it('STORY-051 the server refuses the card while "Undo" is up: nothing typed can be brought back', async () => {
+    const w = world(); await open(w, 'p-a'); await edit(w); await type(w, 'Penicillin');
+    (await editor(w))!['onCancel']();
+    expect(await snack(w)).not.toBeNull();
+    w.answerWith = 'refused';
+    w.online = false; await show(w); w.online = true; await show(w); await later();
+    expect(await snack(w)).toBeNull();
+  });
   it('STORY-051 after a save with no answer, Cancel offers no Undo', async () => {
     const w = world(); w.getDown = true; await open(w, 'p-a'); await edit(w); await type(w, 'Penicillin');
     (await editor(w))!['onSave'](card('Penicillin'));

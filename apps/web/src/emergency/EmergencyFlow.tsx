@@ -66,6 +66,8 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
       const token = await p.token();
       const r = token ? await p.api.emergencyCard(token, profileId) : ({ ok: false } as const);
       if (!live) return;
+      // refused (an ended session, a removed member): "Undo" gives nothing back (security review U2)
+      if (!r.ok && 'code' in r && r.code === 'refused') drafts.forget();
       if (r.ok && key && !drafts.get(key)?.on) drafts.confirmed(key, r.row ? rowToCard(r.row) : null);
       setShown({ id: profileId, saved, v: r.ok ? { card: r.row ? rowToCard(r.row) : null, updatedAt: r.row?.updated_at ?? null, status: 'online' } : { card: null, updatedAt: null, status: 'failed' } });
     })().catch(() => { if (live) setShown({ id: profileId, saved, v: { card: null, updatedAt: null, status: 'failed' } }); });

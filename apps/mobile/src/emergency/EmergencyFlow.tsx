@@ -133,7 +133,8 @@ export function EmergencyFlow(p: Props) {
       if (!token) { if (live) setShown(couldNotCheck()); return; }
       const r = await p.api.emergencyCard(token, profileId);
       if (!live) return;
-      // refused (an ended session, a removed member): no card by this path, saved or remembered
+      // refused (an ended session, a removed member): no card by this path, saved or remembered, and nothing typed by "Undo" (security review U2)
+      if (!r.ok && r.code === 'refused') emergencyDrafts.forget();
       if (!r.ok) { setShown(r.code === 'refused' ? failed : r.code === 'offline' ? fallBack(asSaved()) : couldNotCheck()); return; }
       const card = r.row ? rowToCard(r.row) : null;
       couldNotCheck = () => ({ ...base, card, updatedAt: r.row?.updated_at ?? null, status: 'online', copyFailed: false });
