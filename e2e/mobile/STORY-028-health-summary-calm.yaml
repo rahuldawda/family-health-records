@@ -63,7 +63,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: home-emergency
-    direction: DOWN
+    direction: UP
     timeout: 30000
 - assertVisible:
     id: home-emergency
