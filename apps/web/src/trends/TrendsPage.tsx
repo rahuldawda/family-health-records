@@ -111,7 +111,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const correctedFor = data?.personId ?? null;
   const loadCorrected = useCallback(async (): Promise<ReadonlySet<string>> => {
     const tk = correctedFor ? await getToken() : null;
-    return tk && correctedFor ? correctionsApi.correctedIds(tk, correctedFor) : new Set<string>();
+    return tk && correctedFor ? correctionsApi.correctedIds(tk) : new Set<string>();
   }, [correctedFor, getToken]);
   const wide = win >= 1280;
 
