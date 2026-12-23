@@ -74,48 +74,25 @@ tags:
     notVisible:
       id: export-start
     timeout: 20000
-- tapOn:
-    text: "Show roots"
-    optional: true
+# First run (job 158362629509): the picker opened at the storage root, which says "Can't use this folder"; "Download" is one of the folders listed there. Download itself is refused too, so a new folder is made in it.
 - extendedWaitUntil:
     visible:
-      text: "Downloads"
-    timeout: 8000
+      text: "Download"
+    timeout: 20000
     optional: true
-- runFlow:
-    when:
-      notVisible:
-        text: "Downloads"
-    commands:
-      - swipe:
-          start: 1%, 50%
-          end: 80%, 50%
-      - extendedWaitUntil:
-          visible:
-            text: "Downloads"
-          timeout: 8000
+- scrollUntilVisible:
+    element:
+      text: "Download"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
-    text: "Downloads"
+    text: "Download"
 - extendedWaitUntil:
     visible:
-      text: "Create new folder|New folder|More options"
+      text: "Create new folder"
     timeout: 15000
-- runFlow:
-    when:
-      notVisible:
-        text: "Create new folder"
-    commands:
-      - tapOn:
-          text: "More options"
-      - tapOn:
-          text: "New folder"
-- runFlow:
-    when:
-      visible:
-        text: "Create new folder"
-    commands:
-      - tapOn:
-          text: "Create new folder"
+- tapOn:
+    text: "Create new folder"
 - inputText: ${output.folder}
 - tapOn:
     text: "OK"
@@ -144,15 +121,28 @@ tags:
 # Part 3: the file is really there. The system Files app, not our app, is the witness.
 - launchApp:
     appId: com.google.android.documentsui
-- tapOn:
-    text: "Show roots"
-    optional: true
+# The Files app may open on the Downloads list, on the storage root, or elsewhere with its roots drawer closed; each is handled.
 - extendedWaitUntil:
     visible:
-      text: "Downloads"
-    timeout: 10000
-- tapOn:
-    text: "Downloads"
+      text: "Show roots|Download|Downloads"
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        text: "Show roots"
+    commands:
+      - tapOn:
+          text: "Show roots"
+      - tapOn:
+          text: "Downloads"
+- runFlow:
+    when:
+      notVisible:
+        text: ${output.folder}
+    commands:
+      - tapOn:
+          text: "Download"
+          optional: true
 - scrollUntilVisible:
     element:
       text: ${output.folder}
