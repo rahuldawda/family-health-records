@@ -57,7 +57,7 @@ env:
   SUPABASE_CLI_VERSION: "3.7.0"
   # Every TCP port a stack job binds (scripts/ci/check-ports.sh PORTS is checked against this by scripts/ci/reserved-ports.test.mjs). The first step of each
   # job that starts the stack reserves them from the kernel's ephemeral range (docs/CI.md, "Reserved ports"), so no outgoing connection takes one as its source port.
-  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54991"
+  FHR_RESERVED_PORTS: "4173,8083,19000,54320-54329,54399,54990-54992"
   # The origin create-invite puts in invite links (the functions env file, scripts/ci/serve-functions.sh) and the .int tests read.
   # The same origin the e2e web app is served on (apps/web/playwright.config.ts: 127.0.0.1:4173). Not a secret.
   WEB_ORIGIN: "http://127.0.0.1:4173"

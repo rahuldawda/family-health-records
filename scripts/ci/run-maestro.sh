@@ -448,6 +448,44 @@ s5b7_checks() {
     return 1
   fi
 }
+# STORY-089 (update check): the E2E build asks e2e/support/update-mock.ts (port 54992) instead of GitHub. Newer: Standard and Calm, at the default size and at 320x640 dp with
+# 200% font. Same version: nothing shown, and the mock's log proves the app asked, with no query, cookie or authorization (AC7 on the device).
+s089_screen() { # $1: small | default
+  if [ "$1" = small ]; then
+    adb shell wm size 320x640; adb shell wm density 160; adb shell settings put system font_scale 2.0
+  else
+    adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
+  fi
+}
+s089_checks() {
+  local failed="" look size seed version mock log
+  node e2e/support/update-mock.ts > "${RUNNER_TEMP:-/tmp}/update-mock.log" 2>&1 &
+  mock=$!
+  curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:54992/__log
+  for look in standard calm; do
+    seed=seed-summary
+    [ "${look}" = calm ] && seed=seed-summary-calm
+    for size in default small; do
+      seed_b "${seed}"
+      curl -fsS -X POST -o /dev/null 'http://127.0.0.1:54992/__control?mode=release&v=99.0.0'
+      s089_screen "${size}"
+      run_flow "STORY-089-update-available" || failed="${failed} newer-${look}-${size}"
+      s089_screen default
+    done
+  done
+  seed_b seed-summary
+  version="$(adb shell dumpsys package "${APP_ID}" | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -n 1)"
+  curl -fsS -X POST -o /dev/null "http://127.0.0.1:54992/__control?mode=release&v=${version}"
+  run_flow "STORY-089-same-version" || failed="${failed} same-version"
+  log="$(curl -fsS http://127.0.0.1:54992/__log)"
+  printf '%s' "${log}" | node -e 'const l = JSON.parse(require("fs").readFileSync(0, "utf8")); const bad = l.filter((r) => r.method !== "GET" || r.url.includes("?") || r.headers.cookie || r.headers.authorization); if (l.length < 1 || bad.length) { console.error(`requests: ${l.length}, not plain: ${bad.length}`); process.exit(1); }' || failed="${failed} request-log"
+  kill "${mock}" 2> /dev/null || true
+  bash scripts/ci/timing.sh mark "STORY-089 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-089 flows failed::${failed}"
+    return 1
+  fi
+}
 # The device scripts read the app's files with `adb shell run-as dev.fhr.app ...`, which needs a debuggable app; the E2E build is a release build. The google_apis
 # emulator image has `su`, so a shim `adb` earlier in PATH turns `shell|exec-out run-as <pkg> <args>` into the same command as root inside /data/data/<pkg>. It
 # falls back to the real run-as when `su` does not answer. The scripts themselves are not changed (they are protected).
@@ -749,6 +787,7 @@ group_error_boundary() {
 }
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
+group_update_check() { export FLOW_TIMEOUT=240; s089_checks; }
 group_reports() {
   export FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
