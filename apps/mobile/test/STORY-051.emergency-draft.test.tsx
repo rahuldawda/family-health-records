@@ -11,8 +11,9 @@ vi.mock('react', async (original) => {
   return { ...(await original<typeof import('react')>()), ...runner.current.hooks };
 });
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', async () => ({ ...(await import('./helpers/rn-stub-s4.tsx')).reactNativeStub, View: 'View', Text: 'Text', ScrollView: 'ScrollView', BackHandler: { addEventListener: () => ({ remove: () => {} }) } }));
+vi.mock('react-native', async () => ({ ...(await import('./helpers/rn-stub-s4.tsx')).reactNativeStub, View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', BackHandler: { addEventListener: () => ({ remove: () => {} }) } }));
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
+const { EmergencyCardView } = await import('../src/emergency/EmergencyCardView.tsx');
 const { EmergencyFlow } = await import('../src/emergency/EmergencyFlow.tsx');
 
 const ME = '00000000-0000-4000-8000-000000000001';
@@ -23,11 +24,14 @@ const TYPING = { allergies: 'half a word', conditions: '', medicines: '' };
 
 /** The server and the phone's saved copy hold `Old`. Reads of the card can be held back or made to fail. */
 function world() {
-  const w = { server: card('Old'), copy: card('Old'), online: true, held: false, down: false, getDown: false, syncFails: false, release: [] as (() => void)[], saves: [] as ((error?: unknown) => void)[], disk: [] as unknown[] };
+  const w = { server: card('Old'), copy: card('Old'), online: true, held: false, down: false, getDown: false, syncFails: false, answerWith: null as null | 'failed' | 'refused' | 'throws', noToken: false, reads: 0, look: 'standard' as 'standard' | 'calm', saved: true as boolean | 'damaged', release: [] as (() => void)[], saves: [] as ((error?: unknown) => void)[], disk: [] as unknown[] };
   const api = {
     loadFamilyRows: async () => ({ ok: true, memberships: [{ account_id: ME, group_id: 'g', role: 'owner', own_profile_id: 'p-a' }], profiles: [profile('p-a', 'Asha Rao', ME), profile('p-b', 'Bina Rao', null)] }),
     emergencyCard: async () => {
+      w.reads++;
       if (w.held) await new Promise<void>((r) => w.release.push(r));
+      if (w.answerWith === 'throws') throw new Error('boom');
+      if (w.answerWith) return { ok: false, code: w.answerWith };
       return w.down ? { ok: false, code: 'offline' } : { ok: true, row: cardToRow(w.server, { now: new Date() }) };
     },
     offlineEmergencyCards: async () => ({ ok: true, cards: [] }),
@@ -39,15 +43,16 @@ function world() {
   } as never;
   const store = {
     ids: async () => ['p-a'], sync: async (x: unknown) => { w.disk.push(x); if (w.syncFails) return false; w.copy = w.server; return true; },
-    read: async () => ({ state: 'ok', profileName: 'Asha Rao', birthDate: '1950-01-01', card: w.copy, updatedAt: '2026-01-01T00:00:00Z' }),
+    read: async () => (w.saved !== true ? { state: w.saved ? 'damaged' : 'none' } : { state: 'ok', profileName: 'Asha Rao', birthDate: '1950-01-01', card: w.copy, updatedAt: '2026-01-01T00:00:00Z' }),
   } as never;
   return Object.assign(w, { api, store });
 }
 type World = ReturnType<typeof world>;
 let backRef: { current: (() => boolean) | null };
 const token = async () => TOKEN;
+const noToken = async () => '';
 const canOpen = async () => false;
-const show = (w: World) => runner.current!.settle(EmergencyFlow, { api: w.api, store: w.store, token, online: w.online, look: 'standard', canOpen, onCall: () => {}, onExit: () => {}, backRef } as never);
+const show = (w: World) => runner.current!.settle(EmergencyFlow, { api: w.api, store: w.store, token: w.noToken ? noToken : token, online: w.online, look: w.look, canOpen, onCall: () => {}, onExit: () => {}, backRef } as never);
 const one = async (w: World, name: string) => all(await show(w), name)[0]?.props ?? null;
 const editor = (w: World) => one(w, 'EditEmergencyCard');
 const view = (w: World) => one(w, 'EmergencyCardView');
@@ -213,5 +218,86 @@ describe('STORY-051 "Edit card" only on a card the server has just sent', () => 
     w.online = true;
     await show(w); await later();
     expect(await view(w)).toMatchObject({ card: card('Newer'), canEdit: true });
+  });
+});
+
+describe('STORY-051 a server error that is not "offline" keeps the card saved on the phone', () => {
+  /** What the card view draws for the props the flow gave it. */
+  const drawn = async (w: World) => {
+    const tree = EmergencyCardView((await view(w)) as never);
+    const found: { id: string; text: string }[] = [];
+    const text = (n: unknown): string => (typeof n === 'string' ? n : Array.isArray(n) ? n.map(text).join(' ') : n && typeof n === 'object' ? text((n as { props?: { children?: unknown } }).props?.children) : '');
+    const walk = (n: unknown): void => {
+      if (Array.isArray(n)) { n.forEach(walk); return; }
+      if (!n || typeof n !== 'object') return;
+      const props = (n as { props?: { testID?: string; children?: unknown } }).props;
+      if (props?.testID) found.push({ id: props.testID, text: text(props.children) });
+      walk(props?.children);
+    };
+    walk(tree);
+    return { ids: found.map((x) => x.id), of: (id: string) => found.find((x) => x.id === id)?.text, all: text(tree) };
+  };
+
+  for (const look of ['standard', 'calm'] as const) {
+    for (const answer of ['failed', 'throws'] as const) {
+      it(`STORY-051 ${look}, ${answer}: the saved card stays with its date and Call, no Edit, one line and Try again at the end`, async () => {
+        const w = world(); w.look = look; w.copy = { ...card('Old'), contact: { name: 'Ravi', relationship: 'son', phone: '5550100', told: true } }; w.answerWith = answer;
+        await open(w, 'p-a');
+        expect(await view(w)).toMatchObject({ card: w.copy, updatedAt: '2026-01-01T00:00:00Z', status: 'unchecked', canEdit: false });
+      });
+    }
+  }
+  it('STORY-051 the line stands where the offline line does, Try again last, and it reads the card again', async () => {
+    const w = world(); w.answerWith = 'failed';
+    await open(w, 'p-a');
+    const d = await drawn(w);
+    expect(d.of('ec-unchecked')).toBe('emergency.uncheckedSaved');
+    expect(d.ids.indexOf('ec-unchecked')).toBeLessThan(d.ids.indexOf('ec-blood-group'));
+    expect(d.ids.indexOf('ec-retry')).toBeGreaterThan(d.ids.indexOf('ec-contact-phone'));
+    expect(d.ids).toContain('ec-last-updated');
+    expect(d.ids).not.toContain('ec-offline-saved');
+    expect(d.ids).not.toContain('ec-edit');
+    w.answerWith = null; w.server = card('Newer');
+    (await view(w))!['onRetry']();
+    await show(w); await later();
+    expect(await view(w)).toMatchObject({ card: card('Newer'), status: 'online', canEdit: true });
+  });
+  for (const saved of [false, 'damaged'] as const) {
+    it(`STORY-051 ${saved ? 'a damaged' : 'no'} copy: the error with Try again`, async () => {
+      const w = world(); w.saved = saved; w.answerWith = 'failed';
+      await open(w, 'p-a');
+      expect(await view(w)).toMatchObject({ card: null, status: 'failed' });
+      const d = await drawn(w);
+      expect(d.all).toContain('common.loadFailed');
+      expect(d.ids).toContain('ec-retry');
+    });
+  }
+  it('STORY-051 accepted values newer than the copy win over it', async () => {
+    const w = world(); w.syncFails = true;
+    await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](card('New'));
+    await show(w);
+    w.answerWith = 'failed'; w.saves[0]!(); await later();
+    expect(await view(w)).toMatchObject({ card: card('New'), updatedAt: null, status: 'online' });
+  });
+  it('STORY-051 a refused session or a removed member (401, 403) does not keep the card', async () => {
+    const w = world(); w.answerWith = 'refused';
+    await open(w, 'p-a');
+    expect(await view(w)).toMatchObject({ card: null, status: 'failed', canEdit: false });
+  });
+  it('STORY-051 refused after a save: not the saved values either', async () => {
+    const w = world(); w.syncFails = true;
+    await open(w, 'p-a'); await edit(w);
+    (await editor(w))!['onSave'](card('New'));
+    await show(w);
+    w.answerWith = 'refused'; w.saves[0]!(); await later();
+    expect(await view(w)).toMatchObject({ card: null, status: 'failed' });
+  });
+  it('STORY-051 no token to hand (it could not be refreshed): nothing is sent and the saved card stays', async () => {
+    const w = world(); w.noToken = true;
+    await show(w); await later();
+    // no account without a token, so the list is the one on the phone: one card, opened at once
+    expect(await view(w)).toMatchObject({ card: card('Old'), status: 'unchecked' });
+    expect(w.reads).toBe(0);
   });
 });

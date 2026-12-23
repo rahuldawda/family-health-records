@@ -52,6 +52,9 @@
     "c7Body": "This card shows your blood group, allergies, conditions, medicines and one contact person. Anyone holding your unlocked phone can open it. It is saved on your phone so it works without internet. The saved copy is locked, and the app removes it when you sign out or leave the family.",
     "webOffline": "The emergency card needs a connection. Connect to the internet and try again.",
     "webC7Body": "This card shows your blood group, allergies, conditions, medicines and one contact person. Everyone in your family can see it. It needs a connection to open, and nothing of it is kept after you close this page.",
-    "saveUnsure": "This may not be saved. Check your internet, then press Save again."
+    "saveUnsure": "This may not be saved. Check your internet, then press Save again.",
+    "uncheckedSaved": "This is the card saved on your phone. We could not check for a newer one.",
+    "saveFailedOnCard": "Your last changes were not saved. Press Edit card, then Save.",
+    "saveUnsureOnCard": "Your last changes may not be saved. When you have internet, press Edit card, then Save."
   }
 }

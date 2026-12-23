@@ -474,10 +474,10 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
         });
       } catch { return 'offline'; }
     },
-    /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, anything else `failed`. Nothing of the card is put in an error. */
-    async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' }> {
+    /** The emergency card of one person as the caller may read it (RLS): the card columns and `updated_at`, or null when there is none. A network failure is `offline`, a refused session (401, 403: group-guard.ts) `refused`, anything else `failed`. Nothing of the card is put in an error. */
+    async emergencyCard(accessToken: string, profileId: string): Promise<{ ok: true; row: (EmergencyCardRow & { updated_at: string }) | null } | { ok: false; code: 'offline' | 'failed' | 'refused' }> {
       const r = await get(`emergency_cards?select=blood_group,allergies,conditions,medicines,contact_name,contact_relationship,contact_phone,contact_told_at,updated_at&profile_id=eq.${encodeURIComponent(profileId)}`, accessToken);
-      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
+      if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : r.status === 401 || r.status === 403 ? 'refused' : 'failed' };
       if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
       const row = r.json[0];
       return { ok: true, row: isRecord(row) ? (row as unknown as EmergencyCardRow & { updated_at: string }) : null };

@@ -93,6 +93,9 @@ export function EmergencyFlow(p: Props) {
     const mark = emergencyDrafts.mark();
     const person = people.list.find((x) => x.id === profileId);
     const base = { saves, name: person?.name ?? '', age: person?.age ?? null, canEdit: people.editable.has(profileId), ownerName: people.asks.get(profileId) ?? undefined };
+    const failed: Shown = { ...base, canEdit: false, card: null, updatedAt: null, status: 'failed', copyFailed: false };
+    // what stays on screen when the card cannot be read: nothing until the saved copy has been looked at, and the server's card once it has answered
+    let couldNotCheck = (): Shown => failed;
     void (async () => {
       const saved = (await p.store?.read(profileId)) ?? { state: 'none' as const };
       // "Edit card" only on a card the server has just sent (security A1): the form of a saved copy would write that copy over a newer card
@@ -111,14 +114,20 @@ export function EmergencyFlow(p: Props) {
         return just ? { ...base, canEdit: false, name: base.name || other.name, card: just, updatedAt: null, status: 'online', copyFailed: false } : other;
       };
       if (!p.online) { if (live) setShown(fallBack(asSaved())); return; }
+      // a server that cannot answer takes nothing off the screen: the card on the phone stays, said to be unchecked
+      couldNotCheck = () => fallBack(saved.state === 'ok' ? { ...asSaved(), status: 'unchecked' } : failed);
       // the saved copy at once, the server answer replaces it in one step; "Loading" only while the copy may be older than the last save
       if (saved.state === 'ok' && live && !newer()) setShown({ ...asSaved(), status: 'online' });
       else if (live) setShown({ ...base, card: null, updatedAt: null, status: 'loading', copyFailed: false });
       const token = await p.token();
+      // no token (it could not be refreshed): nothing is sent, so the server's 401 to it is never taken for an ended session, which signs out and wipes the copy by itself
+      if (!token) { if (live) setShown(couldNotCheck()); return; }
       const r = await p.api.emergencyCard(token, profileId);
       if (!live) return;
-      if (!r.ok) { setShown(fallBack(r.code === 'offline' ? asSaved() : { ...base, card: null, updatedAt: null, status: 'failed', copyFailed: false })); return; }
+      // refused (an ended session, a removed member): no card by this path, saved or remembered
+      if (!r.ok) { setShown(r.code === 'refused' ? failed : r.code === 'offline' ? fallBack(asSaved()) : couldNotCheck()); return; }
       const card = r.row ? rowToCard(r.row) : null;
+      couldNotCheck = () => ({ ...base, card, updatedAt: r.row?.updated_at ?? null, status: 'online', copyFailed: false });
       if (key && stepNow.current.k === 'card') emergencyDrafts.confirmed(key, card);
       let copyFailed = false;
       let replaced = false;
@@ -132,7 +141,7 @@ export function EmergencyFlow(p: Props) {
       if (replaced) emergencyDrafts.copied(mark);
       else if (key) emergencyDrafts.saw(key, saved.state === 'ok' ? card : null, mark);
       if (live) setShown({ ...base, card, updatedAt: r.row?.updated_at ?? null, status: 'online', copyFailed });
-    })().catch(() => { if (live) setShown({ ...base, card: null, updatedAt: null, status: 'failed', copyFailed: false }); });
+    })().catch(() => { if (live) setShown(couldNotCheck()); });
     return () => { live = false; };
   }, [profileId, key, p.online, tick, saves]); // eslint-disable-line react-hooks/exhaustive-deps
 
