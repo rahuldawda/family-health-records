@@ -12,7 +12,7 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 
 1. Three levels deep at most in Calm Mode: level 1 = a tab; level 2 = a screen opened from a tab; level 3 = one screen opened from level 2. Sheets, dialogs and snackbars are not levels. Doctor Mode is a separate mode (section 5), at most 2 taps from its first screen.
 2. One main action per screen: one filled button (`color.primary`). Everything else is outlined or a text button.
-3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good), and "Move to Trash" when the person doing it cannot undo it themselves (see `documents-filters-search.md`; OD-011, decided 19 Dec 2026).
+3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good). Correcting a value asks for a reason first (OD-037, 23 Dec 2026): that one step says what changes and does it, and no "are you sure?" follows. A correction has no "Undo": the person corrects again (`contracts/CORRECTIONS.md`). From v1.1 (OD-039) moving a value or a report to Trash asks for a reason in the same way, with "Undo" for people who may restore it; that replaces the separate "Move to Trash?" dialog of OD-011.
 4. Status = icon + colour + word, beside the report's own range (tokens section 3). Unverified values are visibly distinct (hollow marker, word "Unverified"). Source-deleted values carry the words "Source deleted".
 5. Every value links to its source page ("See on report"), except when the source is deleted.
 6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8. Key mapping rule (N5): the spec names `m.<flow>.<screen>.<element>` (and `w.` for web-only) are working names. In code there is one shared catalogue in `packages/i18n/locales/en/*.json` with keys `<flow>.<...>` and no `m.`/`w.` prefix (for example `signin.*`, `family.*`, `consent.*`). Strip the prefix. Mobile and web share a key when the words are the same; a string whose words differ on one platform gets its own key (for example mobile `signin.again.body` and `signin.again.wiped`, not web `signin.status.again`).
@@ -43,7 +43,9 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 | Source deleted | orphaned | The report was deleted but the confirmed value stays (`status.sourceDeleted`). |
 | See on report | open source, view original | Opens the report page where the value was read. |
 | Add a report | upload, import | The verb for putting a report in. Technical words "upload" and "import" are not used on screen, except "Import many" for bulk (see `upload-and-share.md`). |
-| Trash | bin, recycle, deleted items | Deleted reports wait 30 days. "Move to Trash". "Deleted permanently in N days." |
+| Trash | bin, recycle, deleted items | v1.1. Deleted reports and values wait 30 days. "Move report to Trash", "Move value to Trash". A report: "Deleted permanently in N days" (its file is erased). A value: "Can be restored for N more days" (the old number stays under Changes). Bringing back is always "Restore". |
+| Corrected | edited, fixed, modified | A value a person changed after it was in the charts (chip). |
+| Changes | history, audit, versions | v1.1. Who corrected, deleted or restored what, when and why (`contracts/CORRECTIONS.md`). |
 | Show Doctor (the button, both platforms), Doctor Mode (the screen) | Doctor view, Share with doctor | One tap on "Show Doctor" hands the phone to the doctor. The screen it opens is titled "Doctor Mode". |
 | Emergency card | ICE card, medical ID | Blood group, allergies, conditions, medicines, contact. |
 | Visit summary | doctor sheet, printout | One A4 page. Button "Print visit summary". |
@@ -124,6 +126,9 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | TR-2 | Trend (title = the test name) | both | 2 | trends |
 | TR-3 | Point details (sheet) | both | sheet | trends |
 | TR-4 | Add a test (sheet) | both | sheet | trends |
+| VC-1 | One value (title = the test name) | both | sheet | contracts/CORRECTIONS |
+| VC-2 | Correct this value, and the reason step (steps of the VC-1 sheet; from v1.1 the reason step also opens from DF-3) | both | sheet | contracts/CORRECTIONS |
+| HC-1 | Changes (v1.1) | both | 2 from More; 3 in Calm, from a report or from Activity | contracts/CORRECTIONS |
 | DM-1 | Doctor Mode: Latest results | both | D1 | doctor-mode |
 | DM-2 | Doctor Mode: trend (title = the test name) | both | D2 | doctor-mode |
 | DM-3 | Doctor Mode: Report page | both | D3 | doctor-mode |
@@ -157,8 +162,8 @@ Add a report: an extended floating action button "Add a report" (icon add) on Ho
 Person selection: a button at the top of Home, Reports and Trends reads "Showing: <name>" (own person first,
 marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is stored on the account, not per device (`contracts/S5-B4.md`).
 
-"More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Trash
-(delete), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
+"More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Changes (edit; HC-1; v1.1, OD-039), Trash
+(delete; v1.1), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
 
 Home region order, both looks, web and Android (design-manager, 23 Dec 2026): person button; Show Doctor button; Emergency card button; out-of-range and key values summary (or the waiting panel); "Values to check" card
 (only if the user may confirm); Standard: Visit summary row, Medicines card, Add a report FAB (Calm: see CM-3). Focus order is the same. A region that is not built or not allowed is left out and the next one moves up; until Show Doctor is built, Emergency card follows the person button.
@@ -188,12 +193,14 @@ L1  Home | Reports | Trends                     (tabs; Show Doctor on all)
 L2  Home -> Emergency card (EC-1/EC-2)           Reports -> Report (DF-3)        Trends -> Trend (TR-2)
     Home -> Values to check (VR-1)               Home -> Visit summary (VS-1)    Home/any -> Add a report flow (UP-2..UP-9)
     Home -> Settings (CM-5)
-L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4)
+L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4, over the chart as a full-screen sheet)
     Values to check -> Check this value (VR-2)   Settings -> How the app looks / Your privacy / Delete / Leave
 ```
 
+Trends -> More tests -> Trend is level 3. Everything opened from a trend is a sheet, the report page too, so it stays there (OD-037, `contracts/CORRECTIONS.md` section 2).
+
 Not in Calm Mode (by the stories): Family setup (people, roles, invites, leave requests), bulk import, add a person, edit emergency card,
-Activity. Trash is a row in Calm Settings (STORY-081), not a tab. A person who needs them switches to Standard (Settings, How the app looks: two taps). "Leave the family",
+Activity. From v1.1 (OD-039), Changes (HC-1) and Trash are rows in Calm Settings (OD-037, STORY-081), not tabs; in v1 neither is shown anywhere. A person who needs them switches to Standard (Settings, How the app looks: two taps). "Leave the family",
 "Download my data" and "Delete your account" are reachable from Calm Settings (STORY-068, STORY-087, STORY-088).
 
 ## 6. Doctor Mode
@@ -207,8 +214,8 @@ System Back, the Back gesture and the edge swipe all behave exactly like the on-
 
 | Control | Owner | Caregiver | Member | Viewer |
 |---|---|---|---|---|
-| Add a report, edit, confirm values, Move to Trash | any person | any person | own person | not shown |
-| Restore from Trash | anything | own uploads | own uploads | not shown |
+| Add a report, edit, confirm or correct values; v1.1: move a value or a report to Trash | any person | any person | own person | not shown |
+| Restore from Trash (v1.1) | anything | own uploads | own uploads | not shown |
 | Invite, remove, approve leaving, change roles | yes | not shown | not shown | not shown |
 | Add a person (managed) | yes | yes | not shown | not shown |
 | Edit person details | any | any | own person | not shown |
