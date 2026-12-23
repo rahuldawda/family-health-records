@@ -21,7 +21,7 @@ const isRefresh = (url: string, method: string | undefined): boolean => method?.
 
 /** A write whose screen reads the state again afterwards (write-outcome.ts). Longer than a read: giving up on a write that is still running would show the old state. */
 export const WRITE_TIMEOUT_MS = 30_000;
-const READ_BACK = ['change-role', 'transfer-ownership', 'create-invite', 'create-profile', 'approve-child-profile', 'decline-child-profile', 'request-leave', 'cancel-leave', 'decide-leave', 'remove-member', 'withdraw-consent', 'undo-consent-withdrawal', 'request-account-deletion'];
+const READ_BACK = ['change-role', 'transfer-ownership', 'create-invite', 'create-profile', 'approve-child-profile', 'decline-child-profile', 'request-leave', 'cancel-leave', 'decide-leave', 'remove-member', 'withdraw-consent', 'undo-consent-withdrawal', 'request-account-deletion', 'save-about-you'];
 /** Page text is the one large body of a write. */
 export const PAGES_TIMEOUT_MS = 60_000;
 
@@ -35,6 +35,7 @@ const WRITE_LIMITS: ReadonlyMap<string, number | null> = new Map([
   ['functions/create-upload', null], ['rest/document_pages', PAGES_TIMEOUT_MS], ['rest/rpc/record_export', null], ['rest/rpc/set_my_ui_mode', null], ['rest/rpc/clear_my_unavailable_choices', null],
   ['auth/logout', null],
   ['rest/rpc/cancel_my_deletion', WRITE_TIMEOUT_MS], ['rest/rpc/record_my_consent_again', WRITE_TIMEOUT_MS],
+  ['rest/rpc/set_my_person_choice', WRITE_TIMEOUT_MS], ['rest/rpc/set_my_reports_everyone', WRITE_TIMEOUT_MS], ['rest/emergency_cards', WRITE_TIMEOUT_MS],
   ['functions/complete-upload', COMPLETE_TIMEOUT_MS],
   ...READ_BACK.map((name): [string, number] => [`functions/${name}`, WRITE_TIMEOUT_MS]),
 ]);
@@ -46,7 +47,9 @@ function limitOf(url: string, method: string | undefined, readMs: number): numbe
   if (isApiRead(url, method)) return readMs;
   if (isRefresh(url, method)) return REFRESH_TIMEOUT_MS;
   const m = API_PATH.exec(url);
-  const own = m && method?.toUpperCase() === 'POST' ? WRITE_LIMITS.get(`${m[1]}/${m[2]}`) : undefined;
+  // the emergency card is inserted, and updated by PATCH when there is one already
+  const verb = method?.toUpperCase();
+  const own = m && (verb === 'POST' || (verb === 'PATCH' && m[2] === 'emergency_cards')) ? WRITE_LIMITS.get(`${m[1]}/${m[2]}`) : undefined;
   return own === undefined ? undefined : own ?? readMs;
 }
 

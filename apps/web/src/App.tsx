@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
   type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
 } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
@@ -142,7 +142,7 @@ export function App({ s }: { s: Services }) {
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setGate((g) => (g.k === 'form' ? { ...g, status: 'saving' } : g));
     const token = await s.manager.getAccessToken();
-    const r = token ? await s.family.saveAboutYou(token, v) : null;
+    const r = token ? await saveAboutReadBack(s.family, token, v) : null;
     if (r && r.ok && r.status === 'saved') { setGate({ k: 'ok' }); return; }
     if (r && r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in in the browser first, then draw the refusal (nothing typed is kept).
@@ -151,7 +151,7 @@ export function App({ s }: { s: Services }) {
       return;
     }
     if (r && !r.ok && r.code === 'already_saved') { setGate({ k: 'ok' }); return; }
-    setGate((g) => (g.k === 'form' ? { ...g, status: 'failed' } : g));
+    setGate((g) => (g.k === 'form' ? { ...g, status: r && !r.ok && r.code === 'unread' ? 'idle' : 'failed' } : g));
   }
 
   // The look of the app (STORY-072): one controller per sign-in; the layout is applied in place, with no reload, by setting data-ui-mode on <html>.

@@ -53,8 +53,8 @@ export function applyPick(stored: Stored, pick: Pick): Stored {
 /** How long the "person gone" message stays: 8 seconds, 15 with a screen reader on. */
 export const goneDismissMs = (screenReaderOn: boolean): number => (screenReaderOn ? 15_000 : 8_000);
 
-/** `not_found`: the server says that person cannot be chosen (any cause); `failed`: offline or a server error. */
-export type SaveResult = 'saved' | 'not_found' | 'failed';
+/** `not_found`: the server says that person cannot be chosen (any cause); `failed`: offline or a server error; `unread`: no answer and the stored choice could not be read, so nothing is said. */
+export type SaveResult = 'saved' | 'not_found' | 'failed' | 'unread';
 
 export interface PersonChoicePort {
   /** The people the server lists for the caller (own first is not assumed). Null when they could not be read. */
@@ -137,7 +137,7 @@ export function createPersonChoice(port: PersonChoicePort) {
       set({ stored: applyPick(before, { kind: 'everyone' }), notSaved: false, goneNotice: false });
       const r = await safe<SaveResult>(() => port.setEveryone(true), 'failed');
       if (r === 'not_found') set({ stored: before });
-      if (r !== 'saved') set({ notSaved: true });
+      if (r !== 'saved' && r !== 'unread') set({ notSaved: true });
     },
     /** The "gone" message was dismissed or timed out: the stale ids are dropped from the account (Everyone untouched) and the fallback is the own person, so it is shown once. */
     dismissGone(): void {
@@ -153,6 +153,16 @@ export type PersonChoiceController = ReturnType<typeof createPersonChoice>;
 
 /** The port over the app's API and the signed-in person's token. `withdrawn` profiles come from the server's own list. */
 export function personChoicePort(api: FamilyApi, getToken: () => Promise<string | null>): PersonChoicePort {
+  /** With no answer the stored choice is read again, and what it shows is the result (STORY-051). */
+  async function write(send: (token: string) => Promise<SaveResult | 'offline'>, isThere: (now: Stored) => boolean): Promise<SaveResult> {
+    const token = await getToken();
+    if (!token) return 'failed';
+    const r = await send(token);
+    if (r !== 'offline') return r;
+    const me = accountIdFromToken(token);
+    const now = me ? await api.readPersonChoice(token, me).catch(() => null) : null;
+    return !now ? 'unread' : isThere(now) ? 'saved' : 'failed';
+  }
   return {
     async readPeople() {
       const token = await getToken();
@@ -169,8 +179,8 @@ export function personChoicePort(api: FamilyApi, getToken: () => Promise<string 
       const me = token ? accountIdFromToken(token) : null;
       return token && me ? api.readPersonChoice(token, me) : null;
     },
-    async setPerson(id) { const token = await getToken(); return token ? api.setPersonChoice(token, id) : 'failed'; },
-    async setEveryone(on) { const token = await getToken(); return token ? api.setReportsEveryone(token, on) : 'failed'; },
+    async setPerson(id) { return write((token) => api.setPersonChoice(token, id), (now) => now.person === id && now.reports === id && !now.reportsEveryone); },
+    async setEveryone(on) { return write((token) => api.setReportsEveryone(token, on), (now) => now.reportsEveryone === on); },
     async clearUnavailable() { const token = await getToken(); return token ? api.clearUnavailableChoices(token) : false; },
   };
 }

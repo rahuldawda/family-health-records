@@ -8,7 +8,7 @@ import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import {
-  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
+  CONSENT_VERSIONS, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, syncGroupMembership, createPersonChoice, createUiMode, personChoicePort, todayInIndia, type UiMode, clearInvite, createAppLock, inviteView, noInvite, openInvite, retryInvite, withPreview, type InviteState, type PreviewValue, decideLockToggleWithReason, joinWithInvite, parseInviteLink, signInWithGoogle,
   type AppLock, type AuthPort, type ConsentRecord, type ConsentResult, type LockExplain,
 } from '@fhr/core';
 import { log, staleOfflineIds } from '@fhr/core';
@@ -343,7 +343,7 @@ export function AppRoot() {
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
-    const r = await familyApi.saveAboutYou(await accessToken(), v);
+    const r = await saveAboutReadBack(familyApi, await accessToken(), v);
     if (r.ok && r.status === 'saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
     if (r.ok) {
       // Under 18: the server has already deleted the account. Clear the sign-in on the phone first, then draw the refusal (nothing typed is kept).
@@ -355,7 +355,7 @@ export function AppRoot() {
       return;
     }
     if (r.code === 'already_saved') { setScreen('gate'); await afterAbout(uiRef.current); return; }
-    setAbout((a) => ({ ...a, status: 'failed' }));
+    setAbout((a) => ({ ...a, status: r.code === 'unread' ? 'idle' : 'failed' }));
   }
 
   // Boot: the lock preference, the stored session, then the link that opened the app.

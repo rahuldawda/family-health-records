@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { accountIdFromToken, ageInYears, canEditCard, planEmergencyEntry, rowToCard, saveEmergencyCard, todayInIndia, whoToAsk, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { accountIdFromToken, ageInYears, canEditCard, planEmergencyEntry, rowToCard, saveCardReadBack, todayInIndia, whoToAsk, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import { navigate } from '../router.ts';
 import { EditEmergencyCard } from './EditEmergencyCard.tsx';
 import { EmergencyCardView } from './EmergencyCardView.tsx';
@@ -72,9 +72,9 @@ export function EmergencyFlow(p: { api: FamilyApi; token: () => Promise<string |
     const save = async (card: EmergencyCardInput) => {
       setEdit((e) => ({ ...e, status: 'saving', errors: undefined }));
       const token = await p.token();
-      const r = token ? await saveEmergencyCard(p.api.emergencyCardPort(token), pid, card) : ({ ok: false, code: 'failed' } as const);
+      const r = token ? await saveCardReadBack(p.api.emergencyCardPort(token), pid, card) : ({ ok: false, code: 'failed' } as const);
       if (r.ok) { setEdit({ on: false, status: 'idle' }); setShown(null); setTick((n) => n + 1); return; }
-      setEdit((e) => ({ ...e, status: r.code === 'validation' ? 'idle' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
+      setEdit((e) => ({ ...e, status: r.code === 'validation' || r.code === 'unread' ? 'idle' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
     };
     return (
       <EditEmergencyCard card={v.card} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft}

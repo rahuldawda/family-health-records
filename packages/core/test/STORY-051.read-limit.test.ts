@@ -160,9 +160,8 @@ describe('STORY-051 which writes are limited', () => {
     expect(await Promise.all(writes)).toEqual(['offline', 'offline', { ok: false, code: 'offline' }]);
   });
   it('STORY-051 every other write still waits for its answer', async () => {
-    const a = createFamilyApi(silent().options);
-    const writes = [a.saveAboutYou(TOKEN, { full_name: 'x', date_of_birth: '1950-01-01' })];
-    for (const w of writes) expect(await settles(w.catch(() => undefined), 10 * PAGES_TIMEOUT_MS)).toBe(false);
+    const backend = createBackend(silent().options);
+    expect(await settles(backend.redeemInvite(TOKEN, {} as never).catch(() => undefined), 10 * PAGES_TIMEOUT_MS)).toBe(false);
   });
 });
 
