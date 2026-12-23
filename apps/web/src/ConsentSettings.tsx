@@ -3,6 +3,7 @@ import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { onLinkClick } from './router.ts';
+import { RowChevron } from './RowChevron.tsx';
 
 export interface ConsentSettingsProps {
   agreedAt: string;
@@ -26,11 +27,11 @@ export function ConsentSettings({ agreedAt, policyVersion, role, onDownloadMine,
       <PageTitle>{t('privacy.title')}</PageTitle>
       <p data-testid="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt), version: policyVersion })}</p>
       <ul className="rows">
-        <li><a className="row row-info" href="/privacy" data-testid="consent-open-policy" onClick={onLinkClick('/privacy')}>{t('privacy.read')}</a></li>
-        {onDownloadMine ? <li><button type="button" className="row row-button row-download" data-testid="export-mine" onClick={onDownloadMine}>{t('privacy.exportMine')}</button></li> : null}
-        {onExportFamily && role === 'owner' ? <li><button type="button" className="row row-button row-download" data-testid="export-family" onClick={onExportFamily}>{t('privacy.exportFamily')}</button></li> : null}
+        <li><a className="row row-info" href="/privacy" data-testid="consent-open-policy" onClick={onLinkClick('/privacy')}>{t('privacy.read')}<RowChevron /></a></li>
+        {onDownloadMine ? <li><button type="button" className="row row-button row-download" data-testid="export-mine" onClick={onDownloadMine}>{t('privacy.exportMine')}<RowChevron /></button></li> : null}
+        {onExportFamily && role === 'owner' ? <li><button type="button" className="row row-button row-download" data-testid="export-family" onClick={onExportFamily}>{t('privacy.exportFamily')}<RowChevron /></button></li> : null}
         <li>
-          <a className="row row-delete" href="/delete-account" data-testid="consent-delete-account" onClick={(e) => { e.preventDefault(); onDeleteAccount(); }}>{t('privacy.delete')}</a>
+          <a className="row row-delete" href="/delete-account" data-testid="consent-delete-account" onClick={(e) => { e.preventDefault(); onDeleteAccount(); }}>{t('privacy.delete')}<RowChevron /></a>
         </li>
       </ul>
       <h2 className="block-title">{t('privacy.complain')}</h2>
