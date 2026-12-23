@@ -15,7 +15,7 @@ Today no client writes `lab_values`: `parseDocument` has no caller in an app. Th
 
 ## 2. One request, and retries
 
-- **One POST with every row of the report.** PostgREST runs an array insert as one statement, so all rows are stored or none. The insert itself needs no new function (section 7a lists what migration `20261222095000` adds beside it).
+- **One POST with every row of the report.** PostgREST runs an array insert as one statement, so all rows are stored or none. The insert itself needs no new function (section 7a lists what migration `20261222098000` adds beside it).
 - A failed save is retried with a new document. The abandoned one stays `uploading`: the chart read and the review queue leave such values out, and the nightly job removes it with its values. So a retry cannot show a value twice.
 - Outcomes of the values write:
 
@@ -99,7 +99,7 @@ Photos, scans and PDFs without a text layer; a confirmed type `bill` or `insuran
 
 No value, name, date or hash in a log or an error. Android records two more save steps (`values_failed`, `values_network`), registered codes with no data; the web logs the existing codes. Rows go only in the POST body to our own backend.
 
-## 7a. Database (migration `20261222095000`)
+## 7a. Database (migration `20261222098000`)
 
 Insert only, signed-in callers only; `20261222080000` and the review guard are unchanged.
 
