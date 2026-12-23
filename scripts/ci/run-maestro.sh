@@ -698,14 +698,14 @@ fi
 
 # The groups of the English boot (and the two other boots). Which part runs which: scripts/ci/android-parts.sh. Each group seeds what it needs and leaves no state another group relies on.
 group_sign_in() {
-  export FLOW_TIMEOUT=120
+  local -x FLOW_TIMEOUT=120
   # The AVD starts in English (en-US). A failure here fails the job (this is the blocking flow).
   # The smoke flow signs in first (Q1 = A), as member "sister": she must already be a joined member, or the hook answers invite_only.
   seed_joined
   set_identity sister
   run_flow "STORY-095-api36-smoke" # blocking: a failure exits the script here
   # Slice 2 flows, all blocking, in the English boot.
-  export FLOW_TIMEOUT=240
+  FLOW_TIMEOUT=240
   seed_invites
   set_identity sister
   run_flow "STORY-091-consent" -e "INVITE_LINK=${INVITE_LINK}"
@@ -728,7 +728,7 @@ reseed_under_18() {
   set_identity sister
 }
 group_about_you() {
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   seed_s3 seed-unconfirmed
   set_identity sister
   run_flow "STORY-100-about-you"
@@ -743,7 +743,7 @@ group_a7_instrumented() { s5a7_instrumented_checks; }
 group_a8_suggestions() { a7_prepare; s5a8_checks; }
 group_a9_duplicates() { a7_prepare; s5a9_checks; }
 group_error_boundary() {
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   # STORY-096 (S5-0b): the crash proof runs on every run, although the flow is tagged nightly (the tag is not used here). The logcat proof follows it
   # (M-86-1). The buffer is cleared and enlarged first so only this flow's lines are in it. Owner: an account that has done FS-1.
   seed_s3 seed-owner-family
@@ -757,7 +757,7 @@ group_error_boundary() {
 group_emergency() { s5b3_checks; }
 group_trends() { s5b7_checks; }
 group_reports() {
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   # S5-B9 (STORY-025, STORY-057, STORY-071): Reports timeline, report screen, report rows in Activity. Seeds: e2e/support/seed-s5b.ts (seed_b exports the ids they print).
   if [ -f e2e/mobile/STORY-025-timeline.yaml ]; then
     seed_b seed-reports
@@ -769,7 +769,7 @@ group_reports() {
   fi
 }
 group_whose_reports() {
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   # S5-B4 (STORY-058, "Whose reports?"): on every run while the flow is in the tree (the nightly tag is not used here). The flow signs in as brother itself (the identity link), so no set_identity. It goes
   # offline in the middle, so flight mode is switched off again afterwards whatever the result.
   if [ -f e2e/mobile/STORY-058-whose-reports.yaml ] && [ -f e2e/support/seed-person-choice.ts ]; then
@@ -781,7 +781,7 @@ group_whose_reports() {
   fi
 }
 group_nightly_slice3() {
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     seed_s3 seed-owner-family
     run_flow "STORY-062-transfer-ownership"
@@ -801,7 +801,7 @@ group_nightly_slice3() {
   bash scripts/ci/timing.sh mark "slice 3 flows"
 }
 group_nightly_lock5() {
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   if [ "${RUN_NIGHTLY:-}" = "1" ]; then
     # The 5-minute lock flow runs last, so it can never starve the slice 3 flows. It waits 4 min and then 5 min 5 s on the device clock, so it
     # needs about 10.5 min: CI run 50599074402 killed it at the old 420 s. 720 s leaves margin. It signs in itself (clearState), so sister
@@ -820,7 +820,7 @@ unrun_done() {
   if [ -n "${failed_unrun}" ]; then echo "::error title=Flows failed::${failed_unrun}"; exit 1; fi
 }
 group_calm_first_run() {
-  export FLOW_TIMEOUT=300
+  local -x FLOW_TIMEOUT=300
   failed_unrun=""
   seed_s3 seed-unchosen-look # STORY-072: joined, "About you" not done, look not chosen
   set_identity sister
@@ -834,7 +834,7 @@ group_calm_first_run() {
   unrun_done
 }
 group_disclaimer() {
-  export FLOW_TIMEOUT=300
+  local -x FLOW_TIMEOUT=300
   failed_unrun=""
   local since
   node e2e/support/seed-disclaimer.ts seed-disclaimer-unacknowledged
@@ -853,7 +853,7 @@ group_disclaimer() {
   unrun_done
 }
 group_family_exits() {
-  export FLOW_TIMEOUT=240
+  local -x FLOW_TIMEOUT=240
   failed_unrun=""
   node e2e/support/seed-unrun-flows.ts seed-leave-family
   set_identity sister
@@ -864,7 +864,7 @@ group_family_exits() {
   unrun_done
 }
 group_design() {
-  export FLOW_TIMEOUT=120
+  local -x FLOW_TIMEOUT=120
   # Design screenshots (readable screens and the blank FLAG_SECURE shots) only on request: the label design-screenshots on a PR, a manual
   # run with the box ticked, or the nightly (ci.yml sets DESIGN_SCREENS=1). They added about 2.5 min to the PR run.
   if [ "${DESIGN_SCREENS:-}" = "1" ]; then
