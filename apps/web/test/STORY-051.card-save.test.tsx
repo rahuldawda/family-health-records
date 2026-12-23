@@ -11,6 +11,7 @@ vi.mock('react', async (original) => {
 });
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 const { EmergencyFlow } = await import('../src/emergency/EmergencyFlow.tsx');
+const { clearEmergencyDrafts } = await import('../src/emergency/drafts.ts');
 
 const ME = '00000000-0000-4000-8000-000000000001';
 const TOKEN = `x.${btoa(JSON.stringify({ sub: ME }))}.x`;
@@ -40,7 +41,7 @@ async function save(read: 'there' | 'not there' | 'unreadable') {
 }
 
 describe('STORY-051 saving the emergency card with no answer', () => {
-  beforeEach(() => { runner.current!.reset(); });
+  beforeEach(() => { runner.current!.reset(); clearEmergencyDrafts(); });
   it('STORY-051 closes the form when the card reads back as sent', async () => { expect((await save('there')).editing).toBeUndefined(); });
   it('STORY-051 says it could not save when the card reads otherwise', async () => { expect((await save('not there')).editing).toBe('failed'); });
   it('STORY-051 says only that it may not be saved when the card cannot be read', async () => { expect((await save('unreadable')).editing).toBe('unsure'); });

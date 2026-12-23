@@ -1,0 +1,135 @@
+// STORY-051: what is typed on one person's emergency card never reaches another person's form or card. The real EmergencyFlow runs with plain hooks, and the SAME hook cells are used
+// when the person changes, as when a key is missing: the state itself must be tied to its person. Synthetic data only.
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EmergencyCardInput, FamilyApi } from '@fhr/core';
+
+const h = vi.hoisted(() => ({ at: 0, cells: [] as { v?: unknown; deps?: unknown[] | undefined; clean?: unknown }[], effects: [] as (() => void)[] }));
+vi.mock('react', async (original) => {
+  const changed = (prev: unknown[] | undefined, next: unknown[] | undefined) => !prev || !next || next.length !== prev.length || next.some((d, n) => !Object.is(d, prev[n]));
+  const cell = (init: () => unknown) => (h.cells[h.at++] ??= { v: init() });
+  return {
+    ...(await original<typeof import('react')>()),
+    useState: (init: unknown) => { const c = cell(() => (typeof init === 'function' ? (init as () => unknown)() : init)); return [c.v, (n: unknown) => { c.v = typeof n === 'function' ? (n as (x: unknown) => unknown)(c.v) : n; }]; },
+    useRef: (init: unknown) => cell(() => ({ current: init })).v,
+    useEffect: (fn: () => unknown, deps?: unknown[]) => {
+      const i = h.at++; const c = h.cells[i];
+      if (c && !changed(c.deps, deps)) return;
+      h.effects.push(() => { if (typeof c?.clean === 'function') (c.clean as () => void)(); h.cells[i]!.clean = fn(); });
+      h.cells[i] = { deps };
+    },
+    useSyncExternalStore: (_s: unknown, get: () => unknown) => get(),
+  };
+});
+const { EmergencyFlow } = await import('../src/emergency/EmergencyFlow.tsx');
+const { clearKnownNames } = await import('../src/FamilyFlow.tsx');
+
+type El = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
+const find = (n: ReactNode, name: string): El | null => {
+  if (Array.isArray(n)) return n.reduce<El | null>((a, x) => a ?? find(x, name), null);
+  if (!isValidElement(n)) return null;
+  const e = n as El;
+  return (e.type as { name?: string }).name === name ? e : find(e.props.children, name);
+};
+const form = (n: ReactNode) => find(n, 'EditEmergencyCard');
+const view = (n: ReactNode) => find(n, 'EmergencyCardView');
+const card = (typed: string): EmergencyCardInput => ({ bloodGroup: 'O-', allergies: [typed], conditions: [], medicines: [], contact: { name: '', relationship: '', phone: '', told: false } });
+
+async function open() {
+  const writes: string[] = [];
+  let release: () => void = () => {};
+  const gate = { hold: null as Promise<void> | null };
+  const holdSaves = () => { gate.hold = new Promise<void>((r) => { release = r; }); };
+  const port = { get: async () => ({ data: null, error: null }), upsert: async (id: string) => { writes.push(id); await gate.hold; return { error: null }; } };
+  const api = {
+    loadFamilyRows: async () => ({ ok: true, memberships: [{ account_id: 'me', group_id: 'g', role: 'owner', own_profile_id: 'aaa' }], profiles: [{ id: 'aaa', full_name: 'Asha Synthetic', date_of_birth: '1960-01-01', account_id: 'me', managed_by: null }, { id: 'bbb', full_name: 'Ravi Synthetic', date_of_birth: '1962-01-01', account_id: null, managed_by: null }] }),
+    emergencyCard: async () => ({ ok: true, row: null }),
+    emergencyCardPort: () => port,
+  } as unknown as FamilyApi;
+  const token = async () => `x.${btoa(JSON.stringify({ sub: 'me' }))}.y`;
+  let personId = 'aaa';
+  const render = () => {
+    let out: ReactNode = null;
+    for (let i = 0; i < 2; i++) {
+      h.at = 0;
+      out = EmergencyFlow({ api, token, online: true, look: 'standard', personId }) as ReactNode;
+      for (const run of h.effects.splice(0)) run();
+    }
+    return out;
+  };
+  const settle = async () => { for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 0)); render(); } return render(); };
+  const go = async (id: string) => { personId = id; return settle(); };
+  const edit = async () => { (view(render())!.props.onEdit as () => void)(); return settle(); };
+  await settle();
+  return { render, settle, go, edit, writes, holdSaves, release: () => release() };
+}
+
+describe('STORY-051 one person\'s typing never reaches another person', () => {
+  beforeEach(() => { h.cells.length = 0; h.effects.length = 0; clearKnownNames(); });
+
+  it('STORY-051 the form shows whose card it is', async () => {
+    const t = await open();
+    const out = await t.edit();
+    expect(find(out, 'PageTitle')!.props.children).toBe('Asha Synthetic');
+    expect(form(out)).not.toBeNull();
+  });
+
+  it('STORY-051 typed for A, then B: no form and no text of A; Edit on B starts empty and is a new form', async () => {
+    const t = await open();
+    (form(await t.edit())!.props.onChange as (d: EmergencyCardInput) => void)(card('typed for A'));
+    const keyA = form(t.render())!.key;
+    const onB = await t.go('bbb');
+    expect(form(onB)).toBeNull();
+    const editing = await t.edit();
+    expect(form(editing)!.props.draft).toBeUndefined();
+    expect(form(editing)!.props.typing).toBeUndefined();
+    expect(form(editing)!.key).not.toBe(keyA);
+  });
+
+  it('STORY-051 A\'s draft is kept in memory: back on A the card is shown, and Edit brings the typing back; Cancel discards it', async () => {
+    const t = await open();
+    (form(await t.edit())!.props.onChange as (d: EmergencyCardInput) => void)(card('typed for A'));
+    (form(t.render())!.props.onTyping as (x: unknown) => void)({ allergies: 'half a word', conditions: '', medicines: '' });
+    await t.go('bbb');
+    const back = await t.go('aaa');
+    expect(form(back)).toBeNull();
+    const editing = await t.edit();
+    expect(form(editing)!.props.draft).toEqual(card('typed for A'));
+    expect(form(editing)!.props.typing).toEqual({ allergies: 'half a word', conditions: '', medicines: '' });
+    (form(editing)!.props.onCancel as () => void)();
+    const again = await t.edit();
+    expect(form(again)!.props.draft).toBeUndefined();
+  });
+
+  it('STORY-051 sign-out drops every draft', async () => {
+    const t = await open();
+    (form(await t.edit())!.props.onChange as (d: EmergencyCardInput) => void)(card('typed for A'));
+    await t.go('bbb');
+    clearKnownNames();
+    await t.go('aaa');
+    expect(form(await t.edit())!.props.draft).toBeUndefined();
+  });
+
+  it('STORY-051 saving B writes only B', async () => {
+    const t = await open();
+    (form(await t.edit())!.props.onChange as (d: EmergencyCardInput) => void)(card('typed for A'));
+    await t.go('bbb');
+    (form(await t.edit())!.props.onSave as (c: EmergencyCardInput) => void)(card('typed for B'));
+    await t.settle();
+    expect(t.writes).toEqual(['bbb']);
+  });
+
+  it('STORY-051 a late save answer for A does not close or mark B\'s form', async () => {
+    const t = await open();
+    t.holdSaves();
+    (form(await t.edit())!.props.onSave as (c: EmergencyCardInput) => void)(card('typed for A'));
+    await t.settle();
+    await t.go('bbb');
+    (form(await t.edit())!.props.onChange as (d: EmergencyCardInput) => void)(card('typed for B'));
+    t.release();
+    const out = await t.settle();
+    expect(t.writes).toEqual(['aaa']);
+    expect(form(out)!.props.status).toBe('idle');
+    expect(form(out)!.props.draft).toEqual(card('typed for B'));
+  });
+});
