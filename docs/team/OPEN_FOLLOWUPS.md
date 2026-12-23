@@ -81,6 +81,10 @@ branches on 23 Dec 2026; fixed or already recorded items were left out. The PR-b
 | When the real package id is chosen: `app.config.ts`, `PACKAGE_NAME` in nativeUpload.ts and the STORY-095 test (amendment) change together. | android | OD-022 |
 | Owner to confirm that the signing secrets exist only in the GitHub environment `production`. | security, ci | release |
 | STORY-006 AC8 golden test failed once on 23 Dec and could not be reproduced (6 of 6, and 100 of 100, passed). The output was not kept, so the cause is unknown. Keep the output if it fails again. | document processing | STORY-006 |
+| Withdraw consent dialog (web): it grows when the dates load, so Cancel and Withdraw move down under the person's finger. No wrong action is possible (Withdraw is disabled until then). Fix with a red test: hold the preview request, note Cancel's box, release it, expect the same box. The protected STORY-101 AC9 test also needs a wait for "deleted by" before its second Cancel click (fast path). | web | STORY-101 |
+| Changing the phone's text size while the app is open recreates the screen (the app does not handle `fontScale` itself), so an upload in progress is lost. Read in the build settings, not tried on a device. | android | STORY-001 |
+| Hosted Supabase Auth: the owner checks that refresh-token rotation is on and the reuse interval is 10 s, as in `config.toml`; the hosted version is not known either. | security, owner | `fix/token-refresh-limit` |
+| `STORY-026-trends-layout.spec.ts` is not protected yet: show it red on main, and make its word-split checks fail when they match nothing. | ci, web | S5-B7 follow-up |
 
 ## Traps not written down elsewhere
 
