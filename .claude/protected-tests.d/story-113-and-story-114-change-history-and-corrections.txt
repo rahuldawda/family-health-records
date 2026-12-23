@@ -1,0 +1,7 @@
+# STORY-113 and STORY-114 change history and corrections
+backend/supabase/tests/STORY-113_change_history.test.sql
+backend/supabase/tests/STORY-113_history_rls.test.sql
+backend/supabase/tests/STORY-113_report_details_reason.test.sql
+backend/supabase/tests/STORY-114_source_deleted.test.sql
+backend/supabase/tests/fixtures/corrections.psql
+packages/core/test/STORY-087.export-corrections.test.ts
