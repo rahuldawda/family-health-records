@@ -8,7 +8,7 @@
 import type { PositionedText } from './parse.ts';
 import type { Source } from './route.ts';
 
-export interface DocumentMetadata { producer?: string | null; creator?: string | null }
+export interface DocumentMetadata { producer?: string | null; creator?: string | null; /** The reader could not establish how the document was made. */ unread?: boolean }
 
 /** Images covering at least this share of the page together count as a page picture. Not an accuracy threshold (those live in thresholds.json); 0.8 errs towards `embedded-ocr`, the stricter source:
  * a figure or logo never covers four fifths of a page, a full-page scan always does (margins aside). */
@@ -16,8 +16,8 @@ const PAGE_PICTURE_SHARE = 0.8;
 /** A row (or its value) covered at least this much by images is read as lying on a picture: more than the edge of a logo brushing it. */
 const ROW_ON_PICTURE_SHARE = 0.5;
 /** More images than this on one page are not judged (the union costs the square of their number): read as a picture. */
-const MAX_JUDGED_IMAGES = 1000;
-const SCANNER_NAMES = /ocr|scan|tesseract|abbyy|finereader|camscanner|genius|office\s*lens|naps2|paperport|readiris|omnipage|vuescan|ricoh|xerox|canon\s*(?:ij|imag)|hp\s*(?:scan|smart)|epson/i;
+const MAX_JUDGED_IMAGES = 200;
+const SCANNER_NAMES = /ocr|scan|tesseract|abbyy|finereader|camscanner|genius|office\s*lens|naps2|paperport|readiris|omnipage|vuescan|paper\s*capture|konica|minolta|ricoh|xerox|canon\s*(?:ij|imag)|hp\s*(?:scan|smart)|epson/i;
 
 interface Rect { x: number; y: number; w: number; h: number }
 /** The share (0 to 1) of `frame` under the union of `images`; 1 when it cannot be worked out (too many images, a box or a frame that is not numbers). */
@@ -44,6 +44,10 @@ export function hasPagePicture(page: PositionedText): boolean {
   return Array.isArray(page.images) && coveredShare({ x: 0, y: 0, w: page.width, h: page.height }, page.images) >= PAGE_PICTURE_SHARE - 1e-9;
 }
 
+/** Rows times images of one page may not pass this: every row is laid over every picture, on the phone's JS thread. Over it the page is taken for a picture. */
+const MAX_ROW_IMAGE_WORK = 100_000;
+export const tooMuchToLayOver = (page: PositionedText, rows: number): boolean => Array.isArray(page.images) && (page.images.length > MAX_JUDGED_IMAGES || page.images.length * rows > MAX_ROW_IMAGE_WORK);
+
 /** True when a box of the page (x, y, width, height as shares of the page, the parser's `bbox`) lies on the images. */
 export function onPicture(page: PositionedText, box: readonly [number, number, number, number]): boolean {
   if (!Array.isArray(page.images) || page.images.length === 0) return false;
@@ -51,8 +55,11 @@ export function onPicture(page: PositionedText, box: readonly [number, number, n
   return coveredShare({ x: x * page.width, y: y * page.height, w: w * page.width, h: h * page.height }, page.images) >= ROW_ON_PICTURE_SHARE;
 }
 
+/** The one reading of what `pageImages` says about a page, for page removal: it paints a picture, it does not, or (null) that cannot be told. Unknown is never auto-accepted and never removed. */
+export const paintsPicture = (page: { images: readonly unknown[] } | null | undefined): boolean | null => (page ? page.images.length > 0 : null);
+
 export function scannerMetadata(m: DocumentMetadata | undefined): boolean {
-  return [m?.producer, m?.creator].some((s) => typeof s === 'string' && SCANNER_NAMES.test(s));
+  return m?.unread === true || [m?.producer, m?.creator].some((s) => typeof s === 'string' && SCANNER_NAMES.test(s));
 }
 
 /** The source of a page's text: the caller's claim, made stricter when the page or the document looks scanned. A claim of `ocr` or `embedded-ocr` is never relaxed.

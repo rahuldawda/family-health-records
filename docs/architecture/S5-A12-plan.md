@@ -58,11 +58,14 @@ Parsing never fails an upload. The report is always saved and UP-9 says which ca
 - the images together (their true union, so strips and tiles add up and overlaps are not counted twice) cover 80% or more of the page;
 - text is drawn in an invisible rendering mode (`Tr` 3 or 7);
 - any value row, or its value, lies on an image (half of its box or more): the whole page is then held;
-- it cannot be told: an unreadable stream, a tiling pattern, a form nested too deeply, more than 1,000 images, or a turned or cropped page that holds an image.
+- it cannot be told: an operator that is not in the PDF list, `Do`, `cm` or `Tr` with the wrong operands, a string or an inline image with no certain end, an ExtGState soft mask, a Type3 font, a tiling pattern, another stream filter, a form nested too deeply, a turned, cropped or user-unit page that holds an image, or too much work (more than 200 images, 2,000,000 tokens or 100 MB of drawn forms on one page; more than 100,000 rows times images);
+- the picked file has a picture in an annotation (the strip removes it), or its Info or XMP metadata cannot be read.
 
-**Not covered:** a scan whose picture is not an image object (drawn as vector outlines or shadings) with visible text over it and no tool named. Only OCR of a rendering would settle that.
+**Unknown is never auto-accepted and never removed.** A page that paints an image, or cannot be told, is not removed whatever the removal thresholds say (they are all null today, so nothing is removed by signals in a release).
 
-**Evidence, synthetic fixtures only.** Over the 33 digital fixtures with a text layer (160 expected values), the parser auto-accepts 127 on the web text and 127 on the Android (PDFium character) dumps, before and after these checks, and none of the 127 is wrong. No fixture paints an image, so this says nothing about logos or letterheads, and nothing about accuracy on real reports.
+**Not covered:** a scan whose picture is not an image object (drawn as vector outlines or shadings) with visible text over it and no tool named; transparent or white text with no picture. Only OCR of a rendering would settle these. Security's L4 (label `text_layer` when an app has no layout port) is left: a protected STORY-006 test pins it, both apps have the port and no value is saved without it.
+
+**Evidence, synthetic fixtures only.** Over the 33 digital fixtures with a text layer (42 pages, 160 expected values), no page is unknown; the parser reads 161 rows, auto-accepts 127 and sends 34 to review, on the web text and on the Android (PDFium character) dumps alike, before and after these checks, and none of the 127 is wrong. No fixture paints an image, so this says nothing about logos or letterheads, and nothing about accuracy on real reports.
 
 ### The one auto-accept switch (condition 2)
 
