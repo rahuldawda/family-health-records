@@ -3,11 +3,12 @@
 # a PART is one emulator job that runs its groups in the order written here. scripts/ci/android-parts.test.mjs fails when a group is in no part (or in two), when a flow or driver in
 # e2e/mobile is reached by no group, or when the matrix in ci.yml is not this list of parts. A new flow goes into a group; a new group goes onto one line below.
 # The three boot_* groups and a7_instrumented are not flows of the English boot alone: ci.yml turns on the pseudo boot, the engine self-test and Gradle for the part that lists them (`flags`).
-ANDROID_PARTS="core upload suggestions duplicates device"
+ANDROID_PARTS="core records upload suggestions duplicates device"
 
 android_part_groups() { # $1: part name, or all
   case "$1" in
-    core) echo "sign_in about_you error_boundary emergency trends whose_reports nightly_lock5 design" ;;
+    core) echo "sign_in about_you error_boundary whose_reports nightly_lock5 design" ;;
+    records) echo "emergency trends" ;;
     upload) echo "a7_upload" ;;
     suggestions) echo "a8_suggestions" ;;
     duplicates) echo "a9_duplicates nightly_slice3" ;;
