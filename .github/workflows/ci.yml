@@ -984,8 +984,8 @@ jobs:
         run: node scripts/ci/check-release-artefacts.mjs --expect-found --apk "${APK_PATH}"
       - name: Target SDK and permissions check
         run: pnpm --filter @fhr/mobile run check:apk "${APK_PATH}" --inventory "${GITHUB_WORKSPACE}/docs/compliance/DATA_INVENTORY.md" --e2e-network-config
-      # Emulator-only: sign with a key generated here and thrown away with the runner. The real
-      # signing key never reaches a pull_request job (ADR-008).
+      # The Expo template signs the release build with its PUBLIC debug key (apps/mobile/README.md), so this normally ends at "APK already signed". The key made here is only the
+      # fallback for an unsigned build. The real signing key never reaches a pull_request job (ADR-008).
       - name: Sign for the emulator when the build is unsigned
         run: |
           set -euo pipefail
@@ -998,7 +998,7 @@ jobs:
           apksigner sign --ks "${ks}" --ks-pass pass:ci-only-pass --key-pass pass:ci-only-pass "${APK_PATH}"
           apksigner verify "${APK_PATH}"
           rm -f "${ks}"
-      # One build for every part. The APK is for the emulator only (E2E switches, signed with a key that is thrown away): kept 1 day.
+      # One build for every part. The APK is for the emulator only (E2E switches, signed with the Expo template's public debug key): kept 1 day.
       - name: Hand the APK and what was built into it to the parts
         run: |
           set -euo pipefail
@@ -1050,6 +1050,7 @@ jobs:
       - name: What this part runs (scripts/ci/android-parts.sh)
         id: part
         run: bash scripts/ci/android-parts.sh flags "${ANDROID_PART}" | tee -a "${GITHUB_OUTPUT}"
+        shell: bash # = bash -eo pipefail: a failing flags command must not hide behind tee
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
