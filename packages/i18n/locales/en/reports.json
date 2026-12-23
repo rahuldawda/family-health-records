@@ -112,6 +112,9 @@
       "seeName": "See on report: {{test}}, {{date}}",
       "seeNameUndated": "See on report: {{test}}"
     },
+    "pages": {
+      "title": "Pages"
+    },
     "page": {
       "title": "Page {{n}} of {{total}}",
       "titleOnly": "Page {{n}}",

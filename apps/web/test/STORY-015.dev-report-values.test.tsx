@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ListedValue } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
 import { ReportPage, type ReportPageProps } from '../src/reports/ReportPage.tsx';
+import { ReportScreen } from '../src/reports/ReportScreen.tsx';
 import { ReportValues, type ReportValuesProps } from '../src/reports/ReportValues.tsx';
 import { reportPageOf, routeOf } from '../src/router.ts';
 import { byId, pageText, text } from './helpers/html.ts';
@@ -104,5 +105,27 @@ describe('STORY-015 AC3 the address of a page holds ids and a page number only',
     expect(reportPageOf('/reports/abc-1/page/2')).toEqual({ documentId: 'abc-1', pageNo: 2 });
     expect(reportPageOf('/reports/abc-1/page/0')).toBeNull();
     expect(routeOf('/reports/abc-1')).toBe('report');
+  });
+});
+
+describe('STORY-015 AC3 the pages of a report have their own entries', () => {
+  const report = { id: 'd1', type: 'lab_report', documentDate: '2026-06-14', lab: null, doctor: null, personName: 'Asha', adder: { kind: 'you' as const }, addedOn: '2026-06-15', pages: 3, removedPages: 1, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };
+  const screen = (o: Partial<React.ComponentProps<typeof ReportScreen>> = {}) => render(<ReportScreen report={report} onBack={noop} onOpen={noop} onRetry={noop} onPage={noop} {...o} />);
+  it('STORY-015 AC3 a heading, the count, one link a page and the removed pages under them', () => {
+    const html = screen();
+    expect(text(byId(html, 'report-pages-title'))).toBe('Pages');
+    expect(text(byId(html, 'report-page-link-3'))).toBe('Page 3 of 3');
+    expect(byId(html, 'report-page-link-3')!.attrs.href).toBe('/reports/d1/page/3');
+    expect(html.indexOf('report-page-link-3')).toBeLessThan(html.indexOf('report-removed-pages'));
+  });
+  it('STORY-015 AC3 offline the entries are off and say why', () => {
+    const html = screen({ online: false });
+    expect(byId(html, 'report-page-link-1')!.attrs['aria-disabled']).toBe('true');
+    expect(text(byId(html, 'report-pages-offline'))).toBe('Needs a connection');
+  });
+  it('STORY-015 AC3 a report in Trash has no entries', () => {
+    const html = screen({ report: { ...report, inTrash: { daysLeft: 3 } } });
+    expect(html).not.toContain('report-page-link-');
+    expect(html).toContain('data-testid="report-pages"');
   });
 });

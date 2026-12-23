@@ -40,18 +40,22 @@ export function ReportValues(p: ReportValuesProps) {
   const size = p.calm ? 'calm' : 'standard';
   const parts = (v: ListedValue) => {
     const range = v.range === null ? null : v.range.kind === 'between' ? t('review.read.rangeBetween', { low: v.range.low, high: v.range.high, unit: v.range.unit }).trim() : t('review.read.rangeText', { text: v.range.text });
+    // the table's column is headed "Report range", so its cells hold the numbers alone
+    const between = v.range?.kind === 'between' ? t('review.read.rangeValue', { low: v.range.low, high: v.range.high }) : null;
+    const bare = v.range === null ? null : v.range.kind === 'between' ? [between, v.range.unit].filter(Boolean).join(' ') : v.range.text;
     const offlineNow = !p.online;
     return {
       name: <span data-testid={`report-value-name-${v.id}`}>{v.name}</span>,
       value: <span className="report-value-number" data-testid={`report-value-value-${v.id}`}>{[v.value, v.unit].filter(Boolean).join(' ')}</span>,
       state: (
-        <>
+        <span className="report-value-state">
           {v.state ? <RangeStatus state={v.state} size={size} testId={`report-value-status-${v.id}`} /> : null}
           {v.unverified ? <span data-testid={`report-value-unverified-${v.id}`}><StatusChip kind="unverified" size={size} testId={`report-value-status-${v.id}`} /></span> : null}
           {v.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</span> : null}
-        </>
+        </span>
       ),
       range: range ? <span data-testid={`report-value-range-${v.id}`}>{range}</span> : null,
+      cellRange: bare ? <span data-testid={`report-value-range-${v.id}`}>{bare}</span> : null,
       see: p.inTrash
         ? <span data-testid={`report-value-deleted-${v.id}`}><StatusChip kind="sourceDeleted" size={size} testId={`report-value-status-${v.id}`} /></span>
         : (
@@ -74,7 +78,7 @@ export function ReportValues(p: ReportValuesProps) {
         </thead>
         <tbody>
           {p.values.map((v) => { const c = parts(v); return (
-            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td>{c.range}</td><td>{c.see}</td></tr>
+            <tr key={v.id} data-testid={`report-value-${v.id}`}><th scope="row">{c.name}</th><td>{c.value}</td><td>{c.state}</td><td data-label={t('trends.table.range')}>{c.cellRange}</td><td>{c.see}</td></tr>
           ); })}
         </tbody>
       </table>

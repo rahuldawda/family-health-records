@@ -30,6 +30,10 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     rememberValueFocus(`report-value-see-${v.id}`);
     navigate(`/reports/${p.documentId}/page/${v.pageNo ?? 1}?row=${v.id}`);
   };
+  const openPage = (n: number) => {
+    rememberValueFocus(`report-page-link-${n}`);
+    navigate(`/reports/${p.documentId}/page/${n}`);
+  };
   // Leaving the report (Back, another report) stops a file at any moment before it is saved, also while its link is still being made; sign-out does the same through `stopDownloads`.
   const fetching = useRef<AbortController | null>(null);
   useEffect(() => () => { fetching.current?.abort(); }, [p.documentId]);
@@ -44,7 +48,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   const report = st.view ? reportScreenData(st.view) : NONE;
   return (
     <ReportScreen
-      report={report} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)}
+      report={report} status={status} online={p.online} look={p.look} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} onPage={openPage}
       values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} online={p.online} calm={p.look === 'calm'} onSee={see} />}
     />
   );

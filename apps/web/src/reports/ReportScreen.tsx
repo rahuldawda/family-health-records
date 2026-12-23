@@ -6,6 +6,7 @@ import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
 import { PageTitle } from '../Heading.tsx';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../upload/DocumentUpdateApp.tsx';
+import { PageEntries } from './PageEntries.tsx';
 import './reports.css';
 
 export interface ReportScreenProps {
@@ -19,6 +20,8 @@ export interface ReportScreenProps {
   onRetry: () => void;
   /** "Values in this report" (S5-B10): drawn around the values line; left out, the line stands alone. */
   values?: (line: ReactNode) => ReactNode;
+  /** Opens one stored page (S5-B10): with it, each page has its own entry under "Pages". */
+  onPage?: (pageNo: number) => void;
 }
 
 /**
@@ -57,6 +60,10 @@ export function ReportScreen(p: ReportScreenProps) {
     notRead: t('reports.report.valuesNotRead'),
   }[line.key];
   const valuesLineEl = <p className="report-values" data-testid="report-values-line">{lineText}</p>;
+  const pagesLine = r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null;
+  const removedLine = r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null;
+  // a report in Trash opens no page
+  const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;
   const opening = status === 'opening';
   const disabled = !online || opening;
   return (
@@ -73,9 +80,17 @@ export function ReportScreen(p: ReportScreenProps) {
         {r.labels.includes('not_optimised') ? <p><span className="chip report-chip" data-testid="report-chip-not-optimised">{t('reports.report.notOptimised')}</span></p> : null}
         {r.labels.includes('not_optimised') ? <p className="note" data-testid="report-not-optimised-line">{t('reports.report.notOptimisedLine')}</p> : null}
         {r.handwritten ? <p><span className="chip report-chip report-chip--handwritten" data-testid="report-chip-handwritten">{t('reports.report.handwritten')}</span></p> : null}
-        {r.pages !== null ? <p data-testid="report-pages">{t('common.pages', { count: r.pages })}</p> : null}
-        {r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null}
+        {entries ? null : pagesLine}
+        {entries ? null : removedLine}
       </div>
+      {entries ? (
+        <section className="report-pages-section" aria-labelledby="report-pages-title">
+          <h2 id="report-pages-title" data-testid="report-pages-title">{t('reports.pages.title')}</h2>
+          {pagesLine}
+          <PageEntries documentId={r.id} pages={r.pages!} online={online} onPage={p.onPage!} />
+          {removedLine}
+        </section>
+      ) : null}
       {p.values ? p.values(valuesLineEl) : valuesLineEl}
       {r.inTrash ? <p className="report-trash" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p> : (
         <>

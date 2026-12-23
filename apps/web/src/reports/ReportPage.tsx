@@ -52,6 +52,18 @@ export function ReportPage(p: ReportPageProps) {
     r.scrollTo({ top: r.scrollTop + (b.top - a.top) - (r.clientHeight - b.height) / 2, left: r.scrollLeft + (b.left - a.left) - (r.clientWidth - b.width) / 2 });
   };
   useEffect(showRow, [src, scale]);
+  // Once, when the row's page first shows: on a phone the box does not scroll, so the window (or the dialog over a chart) brings the row above the tab bar. A later size change leaves the window alone.
+  const shown = useRef(false);
+  const onPicture = () => {
+    showRow();
+    const mark = region.current?.querySelector<HTMLElement>('.page-highlight');
+    if (shown.current || !mark?.scrollIntoView) return;
+    shown.current = true;
+    const bar = document.querySelector('.appnav, .calm-tabs')?.getBoundingClientRect();
+    const bottom = bar && bar.top > window.innerHeight / 2 ? bar.top : window.innerHeight;
+    const at = mark.getBoundingClientRect();
+    if (at.top < 0 || at.bottom > bottom) mark.scrollIntoView({ block: 'center', inline: 'nearest' });
+  };
   // STORY-057 AC5: a file of a version this build cannot read. The message, with its own Back, takes the page's place (as on the report).
   if (p.state.k === 'update') {
     return (
@@ -75,19 +87,21 @@ export function ReportPage(p: ReportPageProps) {
       {onRowPage && box ? <p><span className="chip report-chip report-chip--row" data-testid="report-page-row">{t('reports.page.row', { test: p.row!.name })}</span></p> : null}
       {onRowPage && !box ? <p data-testid="report-page-nobox">{t('reports.page.nobox')}</p> : null}
       <div className="report-page-buttons">
-        <button type="button" className={size} data-testid="report-page-bigger" aria-disabled={p.zoom >= ZOOM_STEPS.length - 1 || undefined} onClick={() => p.onZoom(1)}>{t('review.crop.bigger')}</button>
-        <button type="button" className={size} data-testid="report-page-smaller" aria-disabled={p.zoom <= 0 || undefined} onClick={() => p.onZoom(-1)}>{t('review.crop.smaller')}</button>
-        <span role="status" data-testid="report-page-size">{t('reports.page.size', { percent: Math.round(scale * 100) })}</span>
+        <div className="report-page-group">
+          <button type="button" className={size} data-testid="report-page-bigger" aria-disabled={p.zoom >= ZOOM_STEPS.length - 1 || undefined} onClick={() => p.onZoom(1)}>{t('review.crop.bigger')}</button>
+          <button type="button" className={size} data-testid="report-page-smaller" aria-disabled={p.zoom <= 0 || undefined} onClick={() => p.onZoom(-1)}>{t('review.crop.smaller')}</button>
+          <span role="status" data-testid="report-page-size">{t('reports.page.size', { percent: Math.round(scale * 100) })}</span>
+        </div>
         {total !== null && total > 1 ? (
-          <>
+          <div className="report-page-group">
             <button type="button" className={size} data-testid="report-page-prev" aria-disabled={atFirst || undefined} onClick={() => { if (!atFirst) p.onPage(p.pageNo - 1); }}>{t('review.page.prev')}</button>
             <button type="button" className={size} data-testid="report-page-next" aria-disabled={atLast || undefined} onClick={() => { if (!atLast) p.onPage(p.pageNo + 1); }}>{t('review.page.next')}</button>
-          </>
+          </div>
         ) : null}
       </div>
       {p.state.k === 'loading' ? <p role="status" data-testid="report-page-loading">{t('reports.page.loading')}</p> : null}
       {src ? (
-        <div ref={region} className="report-page-region" data-testid="report-page-region" role="region" aria-label={regionName} tabIndex={0} onLoadCapture={showRow}>
+        <div ref={region} className="report-page-region" data-testid="report-page-region" role="region" aria-label={regionName} tabIndex={0} onLoadCapture={onPicture}>
           <PageImage src={src} alt={alt} highlight={box} width={`${scale * 100}%`} eager />
         </div>
       ) : null}

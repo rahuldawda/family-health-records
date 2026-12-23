@@ -21,6 +21,9 @@ export function endReportVisit(keep: string | null = null): void {
   visit = null;
 }
 
-/** The "See on report" button the person pressed on the report: focus goes back to it on return. A test id (ids only), in memory. */
+/** The "See on report" button or page entry the person pressed on the report: focus goes back to it on return. A test id (ids only), in memory. */
 export const rememberValueFocus = (testId: string): void => { returnTo = testId; };
-export function takeValueFocus(): string | null { const id = returnTo; returnTo = null; return id; }
+export function takeValueFocus(is: (testId: string) => boolean = () => true): string | null {
+  if (returnTo === null || !is(returnTo)) return null;
+  const id = returnTo; returnTo = null; return id;
+}

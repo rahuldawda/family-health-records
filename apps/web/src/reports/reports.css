@@ -77,6 +77,11 @@ html[data-ui-mode='calm'] .report-chip--handwritten { flex-wrap: wrap; }
 
 /* S5-B10: the values of a report (DF-3), the page view (DF-4) and "See on report" over a chart. */
 .report-values-section { max-width: 56rem; }
+.report-page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.report-page-entry { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin: 0; text-decoration: none; }
+html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
+.report-page-entry[aria-disabled='true'] { border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
+@media (min-width: 48rem) { .report-page-entry { width: 24rem; max-width: 100%; } }
 .report-value-list { list-style: none; margin: 0; padding: 0; }
 .report-value-card { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }
 .report-value-card p { margin: var(--space-2) 0 0; }
@@ -88,6 +93,8 @@ html[data-ui-mode='calm'] .report-chip--handwritten { flex-wrap: wrap; }
 .report-value-table th, .report-value-table td { padding: var(--space-2); text-align: start; vertical-align: middle; border-bottom: 1px solid var(--color-outline-variant); overflow-wrap: normal; word-break: normal; }
 .report-value-table .report-value-number { white-space: nowrap; }
 .report-value-table .report-see { width: auto; white-space: nowrap; margin: 0; padding-inline: var(--space-3); }
+.report-value-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.report-value-table .range-chip, .report-value-table .report-chip { white-space: nowrap; }
 /* the table is stacked where its own box is too narrow for it (200% text, a narrow column); rem follows the text size */
 .report-value-wrap { container-type: inline-size; }
 @container (max-width: 35.99rem) {
@@ -96,15 +103,19 @@ html[data-ui-mode='calm'] .report-chip--handwritten { flex-wrap: wrap; }
   .report-value-table tr { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin-bottom: var(--space-3); padding: var(--space-2); }
   .report-value-table th, .report-value-table td { border-bottom: 0; overflow-wrap: break-word; }
   .report-value-table td:empty { display: none; }
-  .report-value-table .report-value-number, .report-value-table .report-see { white-space: normal; }
+  .report-value-table .report-value-number, .report-value-table .report-see, .report-value-table .range-chip, .report-value-table .report-chip { white-space: normal; }
+  .report-value-table td[data-label]:not(:empty)::before { content: attr(data-label) ': '; }
   .report-value-table .report-see { width: 100%; }
 }
 html[data-ui-mode='calm'] .report-value-card { border-width: 2px; min-height: 96px; }
 html[data-ui-mode='calm'] .report-value-head { font-size: min(var(--type-calm-title-size), 11.5vw); line-height: min(var(--type-calm-title-line), 15vw); }
 html[data-ui-mode='calm'] .report-see { min-height: 64px; }
-.report-page { max-width: 60rem; margin-inline: auto; }
+.page.report-page { max-width: 44rem; margin-inline: auto; }
+@media (min-width: 80rem) { .page.report-page { max-width: 60rem; } }
 .report-page-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
-.report-page-buttons .report-page-btn { flex: 1 1 8rem; width: auto; margin: 0; min-height: 48px; }
+.report-page-group { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--space-3); max-width: 100%; }
+/* a button keeps its words on one line and takes the next line whole; only alone and too wide does it wrap */
+.report-page-buttons .report-page-btn { flex: 1 0 auto; max-width: 100%; width: auto; margin: 0; min-height: 48px; }
 html[data-ui-mode='calm'] .report-page-buttons .report-page-btn { min-height: 64px; }
 .report-page--calm .report-page-btn, .report-page--calm .btn-back { min-height: 64px; }
 .report-page-btn[aria-disabled='true'] { border-color: var(--color-outline-variant); }
