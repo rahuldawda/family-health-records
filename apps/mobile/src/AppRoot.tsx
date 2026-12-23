@@ -316,7 +316,7 @@ export function AppRoot() {
     setScreen('aboutYou');
   }, [afterAbout, syncGroup]);
 
-  // The phone is back online: the deletion and membership checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now signs the person out and wipes the copy.
+  // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
   useEffect(() => {
     if (!offlineOnly || !online) return;
     let live = true; let timer: ReturnType<typeof setTimeout> | undefined;
