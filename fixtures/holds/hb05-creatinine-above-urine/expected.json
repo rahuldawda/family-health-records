@@ -8,7 +8,7 @@
   "values": [
     {
       "printed_name": "Creatinine",
-      "value_text": "80",
+      "value_text": "1.2",
       "unit": "mg/dL",
       "marker_code": "CREAT",
       "outcome": "wait"
