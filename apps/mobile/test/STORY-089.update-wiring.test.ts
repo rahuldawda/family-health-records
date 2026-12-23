@@ -25,10 +25,14 @@ describe('STORY-089 the installed version is the APK\'s versionName', () => {
     expect(appInfo.versionName()).toBeNull();
   });
   it('STORY-089 AC4 About shows it, not the config\'s 0.1.0', async () => {
-    const { shownVersion } = await import('../src/update/installed-version.ts');
-    expect(shownVersion({ versionName: () => '2.3.4' }, '0.1.0')).toBe('2.3.4');
-    expect(shownVersion({ versionName: () => null }, '0.1.0')).toBe('0.1.0');
-    expect(source('src/AppRoot.tsx')).toContain('version={shownVersion(appInfo, Constants.expoConfig?.version)}');
+    const { attachAppInfo, shownVersion } = await import('../src/update/installed-version.ts');
+    expect(shownVersion('0.1.0')).toBe('0.1.0');
+    attachAppInfo({ versionName: () => '2.3.4' });
+    expect(shownVersion('0.1.0')).toBe('2.3.4');
+    attachAppInfo({ versionName: () => null });
+    expect(shownVersion('0.1.0')).toBe('0.1.0');
+    expect(source('src/AppRoot.tsx')).toContain('version={shownVersion(Constants.expoConfig?.version)}');
+    expect(source('src/update/useUpdateCheck.ts')).toContain('attachAppInfo(appInfo);');
   });
   it('STORY-089 AC4 the native module reads the package\'s own versionName, the one release.yml sets', () => {
     expect(source('modules/fhr-app-info/android/src/main/java/dev/fhr/appinfo/FhrAppInfoModule.kt')).toContain('getPackageInfo(it.packageName, 0).versionName');
@@ -57,6 +61,12 @@ describe('STORY-089 AC3 when the app asks', () => {
     stop();
     expect(native.front).toBeNull();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('STORY-089 AC3 the app starts the check', () => {
+  it('STORY-089 AC3 the route that draws the app mounts it', () => {
+    expect(source('app/index.tsx')).toContain('useUpdateCheck();');
   });
 });
 

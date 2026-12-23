@@ -1,4 +1,4 @@
-// STORY-089: the update check's real adapters. Imported only by the app root (never by unit tests): it needs the native modules.
+// STORY-089: the update check's real adapters, mounted by app/index.tsx. It needs the native modules.
 // It asks on app start and on every return to the front; core keeps it to one request a day. The saved state holds versions and a time, nothing about the person, and survives sign-out.
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
@@ -6,12 +6,14 @@ import * as SecureStore from 'expo-secure-store';
 import { createUpdateCheck, LATEST_RELEASE_URL } from '@fhr/core';
 import { appInfo } from '../../modules/fhr-app-info/index.ts';
 import { watchOnline } from '../online.ts';
+import { attachAppInfo } from './installed-version.ts';
 import { updateStore } from './store.ts';
 
 const KEY = 'fhr_update';
 // The test build asks a local mock; the literal flag lets Metro drop that address from every other build (ops/test/STORY-089).
 const API_URL = process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? 'http://10.0.2.2:54992/__fhr_e2e/update/releases/latest' : LATEST_RELEASE_URL;
 
+attachAppInfo(appInfo);
 let connected = true;
 updateStore.attach(createUpdateCheck({
   installedVersion: appInfo.versionName() ?? '',
