@@ -12,6 +12,9 @@ export interface ConsentFlowScreenProps {
   busy?: boolean;
   /** 'offline' | 'failed' after a try; shown as a banner on CN-4. */
   error?: 'offline' | 'failed' | null;
+  /** Agreeing again, signed in (after "Keep my account"): the save is said, not a sign-in. `offline` is then a save with no answer. */
+  again?: boolean;
+  online?: boolean;
   /** "Not now" and "No, do not join": the flow closes, nothing was stored. */
   /** One line before step 1 (after "Keep my account": why the screens come again). */
   note?: string;
@@ -100,15 +103,18 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         </>
       ) : step === 'please_read' ? (
         <>
-          {p.error === 'offline' ? <p className="banner banner-error" role="alert">{t('signin.status.offline')}</p> : null}
-          {p.error === 'failed' ? <p className="banner banner-error" role="alert">{t('signin.status.failed')}</p> : null}
+          {p.error === 'offline' && !p.again ? <p className="banner banner-error" role="alert">{t('signin.status.offline')}</p> : null}
+          {p.error === 'failed' && !p.again ? <p className="banner banner-error" role="alert">{t('signin.status.failed')}</p> : null}
+          {p.error === 'offline' && p.again ? <p className="banner" role="status" data-testid="consent-save-unsure">{t('consent.saveUnsure')}</p> : null}
+          {p.error === 'failed' && p.again ? <p className="banner banner-error" role="alert" data-testid="consent-save-failed">{t('disclaimer.saveFailed')}</p> : null}
+          {p.again && p.online === false ? <p className="note" role="status">{t('family.needsConnection')}</p> : null}
           <button
-            type="button" className="btn btn-primary" data-testid="consent-acknowledge" aria-disabled={p.busy ?? false}
-            onClick={() => { if (p.busy) return; flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}
+            type="button" className="btn btn-primary" data-testid="consent-acknowledge" aria-disabled={(p.busy ?? false) || (p.again === true && p.online === false)}
+            onClick={() => { if (p.busy || (p.again && p.online === false)) return; flow.acknowledge(); const r = flow.result(); if (r) p.onAcknowledged(r); bump(); }}
           >
-            {p.busy ? t('signin.status.loading') : t('consent.read.cta')}
+            {!p.busy ? t('consent.read.cta') : p.again ? t('disclaimer.saving') : t('signin.status.loading')}
           </button>
-          <p className="note">{t('consent.read.next')}</p>
+          {p.again ? null : <p className="note">{t('consent.read.next')}</p>}
           {raw === 'done' ? null : <button type="button" className="btn btn-text" data-testid="consent-back" onClick={() => act(() => { flow.back(); })}>{t('common.back')}</button>}
         </>
       ) : (

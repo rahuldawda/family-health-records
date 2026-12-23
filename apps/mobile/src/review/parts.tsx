@@ -1,0 +1,158 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { REVIEW_CONFIG, firstReadableStep, log, padHighlight, type ReviewValue } from '@fhr/core';
+import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { Button, useColors, useScale } from '../kit.tsx';
+import { PageImage } from '../pages/PageImage.tsx';
+import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
+import type { PagePicture, Pictures } from './pictures.ts';
+import { readLabel, readModel } from './words.ts';
+
+const SPARK = '\u2726'; // the mark of the AI chip; the words beside it carry the meaning
+
+/** STORY-014 AC5: the on-device AI label, icon and words, shown when and only when the stored origin says so. */
+export function AiChip({ origin }: { origin: string }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  if (origin !== 'gemini_nano') return null;
+  return (
+    <View testID="review-ai" accessible accessibilityLabel={t('review.ai')} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginVertical: space[2], paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.full, backgroundColor: c.primaryContainer }}>
+      <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: c.onPrimaryContainer, marginRight: space[2] }]}>{SPARK}</Text>
+      <Text style={[sc.body, { color: c.onPrimaryContainer, flexShrink: 1 }]}>{t('review.ai')}</Text>
+    </View>
+  );
+}
+
+/** The read-as block: test, value, unit, the report's range and status, "Unverified". Plain text only (no links, no data detectors); read as one text by TalkBack. */
+export function ReadBlock({ value }: { value: ReviewValue }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const m = readModel(t, value);
+  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const t2 = sc.calm ? typeCalm : type;
+  const label = readLabel(t, m, word);
+  const sizeName = sc.calm ? 'calm' : 'standard';
+  return (
+    <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
+      <Text testID="review-read-name" style={{ fontSize: t2.title.size, lineHeight: t2.title.lineHeight, fontWeight: '600', color: c.onSurface }}>{m.name}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
+        <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', color: c.onSurface }}>{m.value}</Text>
+        <Text testID="review-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
+      </View>
+      {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[2] }}>
+        <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-status" size={sizeName} /></View>
+        <View testID="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={sizeName} /></View>
+      </View>
+    </View>
+  );
+}
+
+/** "More": a menu with "Not a test result" and "Skip for now" (a sheet; the system Back closes it). 48 dp (Calm 64). */
+export function MoreMenu({ disabled, onNotResult, onSkip, buttonId = 'review-more' }: { disabled: boolean; onNotResult: () => void; onSkip?: () => void; buttonId?: string }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('review.more')} accessibilityState={{ disabled, expanded: open }} testID={buttonId} onPress={() => { if (!disabled) setOpen(true); }}
+        style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', alignItems: 'center', marginTop: space[2], opacity: disabled ? 0.7 : 1 }}>
+        <Text style={[sc.label, { color: c.primary, fontWeight: '600' }]}>{t('review.more')}</Text>
+      </Pressable>
+      {open ? (
+        <Modal transparent animationType="fade" visible onRequestClose={() => setOpen(false)}>
+          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setOpen(false)}>
+            <View testID="review-more-menu" accessibilityViewIsModal style={{ backgroundColor: c.surface, padding: space[4], borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
+              <Button kind="text" testID="review-not-result" label={t('review.notResult')} onPress={() => { setOpen(false); onNotResult(); }} />
+              {onSkip ? <Button kind="text" testID="review-skip" label={t('review.skip')} onPress={() => { setOpen(false); onSkip(); }} /> : null}
+            </View>
+          </Pressable>
+        </Modal>
+      ) : null}
+    </>
+  );
+}
+
+export type CropState = { k: 'loading' } | { k: 'ready'; pic: PagePicture } | { k: 'failed' };
+/** Makes the page picture for the value shown (its row is cut by the view, never into a file). The picture of the value before is dropped first. */
+export function useCrop(pictures: Pictures, value: ReviewValue | null, retry: number): CropState {
+  const [state, setState] = useState<{ id: string; retry: number; s: CropState } | null>(null);
+  const id = value?.id ?? null;
+  useEffect(() => {
+    if (!value || !value.documentId || value.pageNo === null) return;
+    let live = true;
+    void pictures.crop(value.documentId, value.pageNo, value.bbox).then(
+      (pic) => { if (live) setState({ id: value.id, retry, s: { k: 'ready', pic } }); },
+      () => { log('review_crop_failed'); if (live) setState({ id: value.id, retry, s: { k: 'failed' } }); },
+    );
+    return () => { live = false; };
+  }, [pictures, id, retry]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!value) return { k: 'loading' };
+  if (!value.documentId || value.pageNo === null || !value.bbox) return { k: 'failed' };
+  return state && state.id === value.id && state.retry === retry ? state.s : { k: 'loading' };
+}
+
+const STEPS = REVIEW_CONFIG.zoomSteps;
+/** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200), with Bigger and Smaller (the same steps as DF-4). */
+export function CropPicture({ state, alt, onRetry }: { state: CropState; alt: string; onRetry: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const sc = useScale();
+  const [step, setStep] = useState(0);
+  const [w, setW] = useState(0);
+  const min = sc.calm ? 200 : 140;
+  // opens at the first step where the row is at least 32 dp tall, not at fit-width
+  const uri = state.k === 'ready' ? state.pic.uri : '';
+  const open = state.k === 'ready' && w > 0 ? firstReadableStep((w / state.pic.view.crop.w) * (state.pic.height / state.pic.width) * state.pic.row.h, STEPS) : 0;
+  useEffect(() => { setStep(open); }, [uri, open]); // eslint-disable-line react-hooks/set-state-in-effect
+  const box = (children: ReactNode) => (
+    <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
+      style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
+  );
+  const small = (label: string, testID: string, off: boolean, onPress: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} testID={testID} onPress={() => { if (!off) onPress(); }}
+      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.full, borderColor: c.primary, opacity: off ? 0.5 : 1 }}>
+      <Text style={[sc.label, { color: c.primary }]}>{label}</Text>
+    </Pressable>
+  );
+  if (state.k === 'loading') return box(<Text testID="review-crop-loading" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, padding: space[4] }]}>{t('review.crop.loading')}</Text>);
+  if (state.k === 'failed') {
+    return box(
+      <View style={{ padding: space[4] }}>
+        <Text testID="review-crop-failed" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface }]}>{t('review.crop.failed')}</Text>
+        <Text testID="review-crop-paper" style={[sc.body, { color: c.onSurface }]}>{t('review.crop.paper')}</Text>
+        <Button kind="outlined" testID="review-crop-retry" label={t('common.tryAgain')} onPress={onRetry} />
+      </View>,
+    );
+  }
+  const { pic } = state;
+  const scale = STEPS[step] ?? 1;
+  // the crop fills the width at 100 percent; the page picture behind it is `1 / crop width` times wider, offset so only the crop shows
+  const cropW = w * scale;
+  const pageW = cropW / pic.view.crop.w;
+  const pageH = pageW * (pic.height / pic.width);
+  const cropH = pic.view.crop.h * pageH;
+  return (
+    <View>
+      {box(
+        w === 0 ? null : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={scale > 1} contentContainerStyle={{ alignItems: 'center' }}>
+            <View style={{ width: cropW, height: cropH, overflow: 'hidden' }}>
+              <View style={{ position: 'absolute', left: -pic.view.crop.x * pageW, top: -pic.view.crop.y * pageH, width: pageW }}>
+                <PageImage uri={pic.uri} privateDir={pic.privateDir} alt={alt} highlight={padHighlight(pic.row)} />
+              </View>
+            </View>
+          </ScrollView>
+        ),
+      )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: space[2] }}>
+        {small(t('review.crop.bigger'), 'review-crop-bigger', step >= STEPS.length - 1, () => setStep((s) => Math.min(STEPS.length - 1, s + 1)))}
+        {small(t('review.crop.smaller'), 'review-crop-smaller', step <= 0, () => setStep((s) => Math.max(0, s - 1)))}
+      </View>
+    </View>
+  );
+}

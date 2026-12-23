@@ -16,7 +16,7 @@ import { UploadSaved } from './UploadSaved.tsx';
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean; unsure?: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -33,6 +33,18 @@ const e2eSuggesterFails = (): boolean => import.meta.env.VITE_E2E_STANDIN === '1
 
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable' };
 
+/** The room of the entry (button and, on a wide window, the drop area) with nothing to see, read or press. */
+export function UploadSpace({ look }: { look?: 'standard' | 'calm' }) {
+  const { t } = useTranslation();
+  const calm = look === 'calm';
+  return (
+    <div className="upload-space" data-testid="upload-space" aria-hidden="true">
+      <span className={calm ? 'btn btn-outlined upload-open upload-open--calm' : 'btn btn-primary upload-open'}>{t('upload.open')}</span>
+      {!calm ? <div className="upload-dropzone"><p>{t('upload.dropText')}</p></div> : null}
+    </div>
+  );
+}
+
 /**
  * "Add a report" on the web (S5-A6): UP-1 (dialog), UP-2 (who), UP-6 (reading), UP-7 (check), UP-9 (saved) and the plain refusals. UP-2 to UP-9 are level-2 pages with no app navigation. The job itself is
  * `prepareUpload` of core; this holds the screens, the focus, the leave-page prompt and who may add. Nothing of a file is kept after the flow ends and nothing is put in browser storage.
@@ -41,6 +53,7 @@ export function UploadHost(p: UploadHostProps) {
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<UploadFamily | null>(null);
   const fam = loaded?.fam ?? null;
+  const [asked, setAsked] = useState(false); // the first answer to "who may add" has come, whatever it was
   const [phase, setPhase] = useState<Phase>({ k: 'closed' });
   const [chosen, setChosen] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -59,8 +72,8 @@ export function UploadHost(p: UploadHostProps) {
       const t0 = await token();
       // the family with its withdrawn people marked; while that list cannot be read nobody is compared or named (fail closed)
       const u = t0 ? await loadUploadFamily(api, t0) : null;
-      if (live) setLoaded(u);
-    })().catch(() => { if (live) setLoaded(null); });
+      if (live) { setLoaded(u); setAsked(true); }
+    })().catch(() => { if (live) { setLoaded(null); setAsked(true); } });
     return () => { live = false; };
   }, [api, token, online]);
 
@@ -138,13 +151,15 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
-    if (values) setChosen(values.personId);
+    // after no answer Save asks about the report already sent, so the person it was sent for stays; `unsure` stays set while that runs (no repeat warning about itself)
+    if (values && !cur.unsure) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
     void cur.commit(values).then((o) => {
       if (cancelled.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }
-      setPhase({ ...cur, saving: false, failed: true });
+      // `unconfirmed`: it may be saved, so no sentence says it is not; Save asks about the same report again
+      setPhase({ ...cur, saving: false, failed: o.code !== 'unconfirmed', unsure: o.code === 'unconfirmed' });
     });
   };
 
@@ -167,7 +182,8 @@ export function UploadHost(p: UploadHostProps) {
     if (files[0]) picked(files[0]);
   };
 
-  const fab = canAdd ? (
+  // STORY-058: until the first answer the entry's room is kept, empty, so what stands below it (Settings) does not move under a press when it arrives
+  const fab = !asked ? <UploadSpace look={p.look} /> : canAdd ? (
     <div ref={entry}>
       {skipped ? <p role="status" className="note" data-testid="upload-skipped">{t('upload.repeat.skipped')}</p> : null}
       <AddReportFab canAdd onOpen={() => { cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
@@ -204,7 +220,7 @@ export function UploadHost(p: UploadHostProps) {
     const who = people.find((x) => x.id === chosen)?.name ?? '';
     return (
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
       />
     );

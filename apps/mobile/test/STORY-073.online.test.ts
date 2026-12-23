@@ -31,9 +31,11 @@ describe('STORY-073 offline signal (mobile)', () => {
     expect(mock.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('STORY-073 the library HTTP reachability probe is switched off, so the check makes no request of its own', () => {
+  it('STORY-073 the library HTTP reachability probe is switched off, so the check makes no request of its own', async () => {
     wire();
-    watchOnline(() => {})();
+    vi.resetModules(); // the library is set up once per app start
+    const fresh = await import('../src/online.ts');
+    fresh.watchOnline(() => {})();
     const cfg = mock.configure.mock.calls[0]![0] as { reachabilityShouldRun: () => boolean };
     expect(cfg.reachabilityShouldRun()).toBe(false);
   });

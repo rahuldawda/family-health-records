@@ -12,7 +12,7 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 
 1. Three levels deep at most in Calm Mode: level 1 = a tab; level 2 = a screen opened from a tab; level 3 = one screen opened from level 2. Sheets, dialogs and snackbars are not levels. Doctor Mode is a separate mode (section 5), at most 2 taps from its first screen.
 2. One main action per screen: one filled button (`color.primary`). Everything else is outlined or a text button.
-3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good), and "Move to Trash" when the person doing it cannot undo it themselves (see `documents-filters-search.md`; OD-011, decided 19 Dec 2026).
+3. Undo instead of "are you sure?": an 8-second snackbar with "Undo" (tokens section 10). A confirm step exists only for: delete my account, owner approving a leave or removing a member (data moves for good). Correcting a value asks for a reason first (OD-037, 23 Dec 2026): that one step says what changes and does it, and no "are you sure?" follows. A correction has no "Undo": the person corrects again (`contracts/CORRECTIONS.md`). From v1.1 (OD-039) moving a value or a report to Trash asks for a reason in the same way, with "Undo" for people who may restore it; that replaces the separate "Move to Trash?" dialog of OD-011.
 4. Status = icon + colour + word, beside the report's own range (tokens section 3). Unverified values are visibly distinct (hollow marker, word "Unverified"). Source-deleted values carry the words "Source deleted".
 5. Every value links to its source page ("See on report"), except when the source is deleted.
 6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8. Key mapping rule (N5): the spec names `m.<flow>.<screen>.<element>` (and `w.` for web-only) are working names. In code there is one shared catalogue in `packages/i18n/locales/en/*.json` with keys `<flow>.<...>` and no `m.`/`w.` prefix (for example `signin.*`, `family.*`, `consent.*`). Strip the prefix. Mobile and web share a key when the words are the same; a string whose words differ on one platform gets its own key (for example mobile `signin.again.body` and `signin.again.wiped`, not web `signin.status.again`).
@@ -20,6 +20,12 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 8. No advice and no interpretation text anywhere ("better", "worse", "improving", "normal for your age" never appear).
 9. Touch targets at least 48 dp (Calm 64 dp for primary buttons, tabs 72 dp), at least 8 dp apart. Screens shown before a look is chosen use Standard sizes (56 dp main buttons); Calm sizes apply only after Calm is chosen (owner, 20 Dec 2026, option B).
 10. The web app uses the same names. Differences: web has no camera scan, no app lock, no offline mode (OD-007, decided 19 Dec 2026: the web caches nothing), top navigation instead of a bottom bar above 768 px, and the entry button is "Show Doctor" on both platforms (REQ-027); "Doctor Mode" is the name of the screen it opens on both. STORY-029 AC-2 wording must change to match (requirements-analyst).
+11. Nothing moves under a finger (design-manager, 23 Dec 2026). Nothing that arrives after loading may stand above something that can be pressed, unless its room is kept from the first draw. On Home, web and Android, both looks:
+    - Update banner (Android; none on the web): it has no kept room. It is drawn only if the offer was known before Home was drawn. Found later, it waits until Home is opened again or the app returns to the front.
+    - Person button: its room is kept from the first draw and stays empty with one person. The "not saved" line, the "person no longer available" message and the "could not load" box for people stand below the Emergency card button, before the results, never above it.
+    - Results (everything in the flow after the Emergency card button: the summary or the waiting panel, "Values to check", and "Add a report" where it does not float, which is the web in both looks and Calm on Android) are drawn once, together, when the summary, the count and "who may add" have each answered or failed (each read has its time limit). Until then there is one line, "Loading results...", and nothing to press below it. A part that failed shows its own error in its own place; the others show as usual. The web drop area comes with the button. Standard on Android keeps the floating button, which does not wait.
+    - A later read behind a drawn Home changes the results only while no finger or mouse button is down.
+
 
 ## 2. Glossary (one word per thing, used everywhere)
 
@@ -37,7 +43,9 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 | Source deleted | orphaned | The report was deleted but the confirmed value stays (`status.sourceDeleted`). |
 | See on report | open source, view original | Opens the report page where the value was read. |
 | Add a report | upload, import | The verb for putting a report in. Technical words "upload" and "import" are not used on screen, except "Import many" for bulk (see `upload-and-share.md`). |
-| Trash | bin, recycle, deleted items | Deleted reports wait 30 days. "Move to Trash". "Deleted permanently in N days." |
+| Trash | bin, recycle, deleted items | v1.1. Deleted reports and values wait 30 days. "Move report to Trash", "Move value to Trash". A report: "Deleted permanently in N days" (its file is erased). A value: "Can be restored for N more days" (the old number stays under Changes). Bringing back is always "Restore". |
+| Corrected | edited, fixed, modified | A value a person changed after it was in the charts (chip). |
+| Changes | history, audit, versions | v1.1. Who corrected, deleted or restored what, when and why (`contracts/CORRECTIONS.md`). |
 | Show Doctor (the button, both platforms), Doctor Mode (the screen) | Doctor view, Share with doctor | One tap on "Show Doctor" hands the phone to the doctor. The screen it opens is titled "Doctor Mode". |
 | Emergency card | ICE card, medical ID | Blood group, allergies, conditions, medicines, contact. |
 | Visit summary | doctor sheet, printout | One A4 page. Button "Print visit summary". |
@@ -118,6 +126,9 @@ ID prefix = flow file. "Level" is the depth in Calm Mode (0 = full-screen step o
 | TR-2 | Trend (title = the test name) | both | 2 | trends |
 | TR-3 | Point details (sheet) | both | sheet | trends |
 | TR-4 | Add a test (sheet) | both | sheet | trends |
+| VC-1 | One value (title = the test name) | both | sheet | contracts/CORRECTIONS |
+| VC-2 | Correct this value, and the reason step (steps of the VC-1 sheet; from v1.1 the reason step also opens from DF-3) | both | sheet | contracts/CORRECTIONS |
+| HC-1 | Changes (v1.1) | both | 2 from More; 3 in Calm, from a report or from Activity | contracts/CORRECTIONS |
 | DM-1 | Doctor Mode: Latest results | both | D1 | doctor-mode |
 | DM-2 | Doctor Mode: trend (title = the test name) | both | D2 | doctor-mode |
 | DM-3 | Doctor Mode: Report page | both | D3 | doctor-mode |
@@ -151,14 +162,15 @@ Add a report: an extended floating action button "Add a report" (icon add) on Ho
 Person selection: a button at the top of Home, Reports and Trends reads "Showing: <name>" (own person first,
 marked "(you)"). It opens the sheet CM-4 "Whose reports?". The choice is stored on the account, not per device (`contracts/S5-B4.md`).
 
-"More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Trash
-(delete), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
+"More" tab contents, in this order (rows 56 dp, icon + word): Family (icon group; FS-2), Activity (history), Changes (edit; HC-1; v1.1, OD-039), Trash
+(delete; v1.1), Settings (settings), Help and about (info). A Medicines card appears on Home (icon medication) and on the person page (approved by design-manager). Insurance has no Home card: it is the Reports tab filtered by type "Insurance policy".
 
-Home (standard) region order: person button; Show Doctor button (right after the person button in focus order, and in Calm too: person button, Show Doctor, content, tabs; approved by design-manager); out-of-range and key values summary; "Values to check" card
-(only if the user may confirm); Emergency card button; Visit summary row; Medicines card; Add a report FAB.
+Home region order, both looks, web and Android (design-manager, 23 Dec 2026): person button; Show Doctor button; Emergency card button; out-of-range and key values summary (or the waiting panel); "Values to check" card
+(only if the user may confirm); Standard: Visit summary row, Medicines card, Add a report FAB (Calm: see CM-3). Focus order is the same. A region that is not built or not allowed is left out and the next one moves up; until Show Doctor is built, Emergency card follows the person button.
+Home has no Settings button in Standard and no "Sign out" in either look. Standard: More, Settings; "Sign out" is the last row of Settings. Calm is unchanged: "Settings" in the top bar, "Sign out" last in Settings.
 
 Web (>= 768 px): the same four destinations as a left rail with labels; below 768 px a bottom bar. Top bar shows the
-person button and an account menu (Settings, Sign out). Names and order are identical.
+person button. An account menu is not built; Settings and "Sign out" are reached as above. Names and order are identical.
 
 ## 5. Calm Mode
 
@@ -181,12 +193,14 @@ L1  Home | Reports | Trends                     (tabs; Show Doctor on all)
 L2  Home -> Emergency card (EC-1/EC-2)           Reports -> Report (DF-3)        Trends -> Trend (TR-2)
     Home -> Values to check (VR-1)               Home -> Visit summary (VS-1)    Home/any -> Add a report flow (UP-2..UP-9)
     Home -> Settings (CM-5)
-L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4)
+L3  Report -> Report page (DF-4)                 Trend -> point details (sheet) -> See on report (DF-4, over the chart as a full-screen sheet)
     Values to check -> Check this value (VR-2)   Settings -> How the app looks / Your privacy / Delete / Leave
 ```
 
+Trends -> More tests -> Trend is level 3. Everything opened from a trend is a sheet, the report page too, so it stays there (OD-037, `contracts/CORRECTIONS.md` section 2).
+
 Not in Calm Mode (by the stories): Family setup (people, roles, invites, leave requests), bulk import, add a person, edit emergency card,
-Activity. Trash is a row in Calm Settings (STORY-081), not a tab. A person who needs them switches to Standard (Settings, How the app looks: two taps). "Leave the family",
+Activity. From v1.1 (OD-039), Changes (HC-1) and Trash are rows in Calm Settings (OD-037, STORY-081), not tabs; in v1 neither is shown anywhere. A person who needs them switches to Standard (Settings, How the app looks: two taps). "Leave the family",
 "Download my data" and "Delete your account" are reachable from Calm Settings (STORY-068, STORY-087, STORY-088).
 
 ## 6. Doctor Mode
@@ -200,8 +214,8 @@ System Back, the Back gesture and the edge swipe all behave exactly like the on-
 
 | Control | Owner | Caregiver | Member | Viewer |
 |---|---|---|---|---|
-| Add a report, edit, confirm values, Move to Trash | any person | any person | own person | not shown |
-| Restore from Trash | anything | own uploads | own uploads | not shown |
+| Add a report, edit, confirm or correct values; v1.1: move a value or a report to Trash | any person | any person | own person | not shown |
+| Restore from Trash (v1.1) | anything | own uploads | own uploads | not shown |
 | Invite, remove, approve leaving, change roles | yes | not shown | not shown | not shown |
 | Add a person (managed) | yes | yes | not shown | not shown |
 | Edit person details | any | any | own person | not shown |
@@ -230,7 +244,7 @@ disabled with a reason line ("Only the owner or a caregiver can add reports for 
 | update.banner | Update available: version <x> | Top of Home, dismissible, one button "Download" (STORY-089); Calm: large button |
 | lock.title | Locked | CM-6 |
 
-Offline banner shows words, never only an icon. Update banner appears at most once a day and only for a newer version. Locked: the lock screen
+Offline banner shows words, never only an icon. Update banner appears only for a newer version (GitHub is asked again 24 hours after it last answered). Locked: the lock screen
 (CM-6) covers everything and the window is marked secure (no content in the recents thumbnail). Removed from the family: SI-6, local data wiped.
 
 ## 9. Entry points from outside the app
@@ -290,7 +304,7 @@ The web is unaffected: it caches nothing and keeps its own "Needs a connection" 
 2. It is drawn in `type.bodySmall` (Doctor Mode: `type.doctor.label`; Calm: `type.calm.bodySmall`) in `color.onSurfaceVariant`, left aligned, full width, with `space.5` above it and `space.7` below it.
 3. It wraps to as many lines as it needs at 200% font. It is never cut, shortened, ellipsised or put in a scrolling marquee.
 4. Short screens: when the content is shorter than the window, the footer sits at the bottom of the window (content area uses a minimum height), not under the last card in the middle of empty space. When the content is longer, it follows the content.
-5. Screens with pinned buttons (VR-2, UP-7, EC-2 "Call"): the scroll area ends with the footer, and the bottom scroll padding equals the pinned bar's height plus `space.4`, so the footer can always be scrolled fully above the buttons.
+5. Screens with pinned buttons (VR-1, UP-7, EC-2 "Call"; not VR-2 and VR-4, whose answer buttons are never pinned, design-manager, 23 Dec 2026): the scroll area ends with the footer, and the bottom scroll padding equals the pinned bar's height plus `space.4`, so the footer can always be scrolled fully above the buttons.
 6. Where it appears: Home, TR-1, TR-2, TR-3 (at the end of the sheet content), VR-1 to VR-4, DF-3, DF-4, DM-1 to DM-3, EC-2, VS-1. Not on: UP-1 to UP-7 and UP-9 (values are not yet charted), CM-x, SI-x, CN-x.
 7. TalkBack reads it last, as a plain text element, not as a heading.
 
@@ -299,6 +313,6 @@ With null thresholds nothing is auto-accepted, so after the first upload every v
 1. No reports at all: "No reports yet" (existing).
 2. Reports saved, but no values read from any of them (photos, handwritten, nothing found): "Your reports are saved. The app has not read any values from them." No button except "Add a report" for those who may add.
 3. Values read, none checked yet (the waiting state): "<n> values from your reports are waiting to be checked." For people who may confirm: main button "Check them" (VR-1; hidden until S5-A11). For others: "Waiting for <name> to check them." where <name> is the person the reports are for if they have an account and may confirm, otherwise the family's owner. No button.
-4. Some values checked: the normal screen, plus the "Values to check" card (Home region 5) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
+4. Some values checked: the normal screen, plus the "Values to check" card (Home region 6) while any still wait. On TR-2, under the legend, the line "<n> more values are waiting to be checked." (one string with the web).
 Plural keys use ICU plural rules ("1 value ... is waiting"). The waiting line uses `type.body` (Calm `type.calm.body`) with an icon `pending_actions` and the words; it is a plain panel on `color.surfaceContainer`, not an error and not a warning.
-Applies to: Home (CM-3 regions 3, 4), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).
+Applies to: Home (CM-3 regions 4, 5), TR-1 and TR-2, UP-9, DF-3 (existing banner), DM-1 (own wording, `doctor-mode.md`).

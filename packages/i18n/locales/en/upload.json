@@ -122,6 +122,8 @@
     },
     "entryOffline": "Needs a connection. Try again when you are online.",
     "personOnlyOwner": "Only the owner or a caregiver can add reports for {{name}}.",
+    "saveUnsure": "This report may not be saved yet. Stay on this screen, check your internet, then press Save report again.",
+    "droppedUnsure": "The report you were adding may not be saved. Look in Reports before you add it again.",
     "typeIcon": {
       "lab_report": "⚗",
       "prescription": "℞",

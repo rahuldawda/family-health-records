@@ -82,7 +82,7 @@ export function PersonSheet(p: PersonSheetProps) {
             </View>
           ) : null}
           {status === 'ready' ? (
-            <ScrollView testID="whose-list" accessibilityRole="list">
+            <ScrollView keyboardShouldPersistTaps="handled" testID="whose-list" accessibilityRole="list">
               {p.showEveryone ? (
                 <View style={{ borderBottomWidth: 2, borderBottomColor: c.outline, paddingBottom: space[1], marginBottom: space[1] }}>
                   <Row
@@ -166,9 +166,9 @@ export function WhoseGone({ onDismiss, calm = false, ms }: { onDismiss: () => vo
   );
 }
 
-/** "We could not remember your choice." under the button when a pick could not be saved (the tab switched for this session anyway). */
-export function WhoseNotSaved() {
+/** "We could not remember your choice." under the button when a pick could not be saved (the tab switched for this session anyway); `unsure`: no answer, so it only may not be remembered. */
+export function WhoseNotSaved({ unsure }: { unsure?: boolean } = {}) {
   const { t } = useTranslation();
   const c = useColors();
-  return <Text testID="whose-not-saved" accessibilityLiveRegion="polite" style={{ color: c.onSurfaceVariant, fontSize: 16, lineHeight: 22, marginTop: space[1] }}>{t('person.notSaved')}</Text>;
+  return <Text testID="whose-not-saved" accessibilityLiveRegion="polite" style={{ color: c.onSurfaceVariant, fontSize: 16, lineHeight: 22, marginTop: space[1] }}>{unsure ? t('person.unsure') : t('person.notSaved')}</Text>;
 }

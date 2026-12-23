@@ -23,7 +23,7 @@
 // Contract: docs/testing/s5/S5-A6.md. Synthetic data only: the fakes below stand in for the engines (the real engines have their own golden and e2e tests).
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { runUpload } from '../src/extraction/upload-job.ts';
+import { prepareUpload, runUpload } from '../src/extraction/upload-job.ts';
 
 const enc = new TextEncoder();
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
@@ -163,9 +163,18 @@ describe('STORY-006 R4 the write order: pages while uploading, then the bytes, t
   it('STORY-006 R4 the order is strip, optimise, pageTexts, createUpload, savePages, put, complete, and complete is last', async () => {
     const b = build(); await run(b); expect(b.calls.filter((c) => c !== 'read')).toEqual(['strip', 'optimise', 'pageTexts', 'createUpload', 'savePages', 'put', 'complete']);
   });
-  it.each([['savePages fails', { save: false }, 'savePages'], ['the PUT fails', { put: false }, 'put'], ['complete says invalid', { complete: 'invalid' }, 'complete'], ['complete fails', { complete: 'failed' }, 'complete']])('STORY-006 R4 when %s the answer is save_failed, nothing after it runs, and nothing is retried', async (_n, o, last) => {
+  it.each([['savePages fails', { save: false }, 'savePages'], ['the PUT fails', { put: false }, 'put'], ['complete says invalid', { complete: 'invalid' }, 'complete']])('STORY-006 R4 when %s the answer is save_failed, nothing after it runs, and nothing is retried', async (_n, o, last) => {
     const b = build(o as never); expect(await run(b)).toEqual({ ok: false, code: 'save_failed' });
     expect(b.calls.slice(b.calls.lastIndexOf(last) + 1)).toEqual([]); expect(b.calls.filter((c) => c === 'createUpload')).toHaveLength(1); expect(b.calls.filter((c) => c === last)).toHaveLength(1);
+  });
+  it('STORY-006 R4 when the first complete answers "failed" the report may be saved: the code is unconfirmed, nothing is retried, and the next press asks about that same document before anything new is made', async () => {
+    const b = build({ complete: 'failed' }); const p = await prepareUpload(b.input as never, b.ports as never); if (!p.ok) throw new Error(p.code);
+    expect(await p.commit()).toEqual({ ok: false, code: 'unconfirmed' });
+    expect(b.calls.at(-1)).toBe('complete'); expect(b.calls.filter((c) => c === 'complete')).toHaveLength(1);
+    b.ports.api.complete.mockResolvedValueOnce('ready' as never);
+    expect(await p.commit()).toMatchObject({ ok: true, documentId: 'doc-1' });
+    expect(b.calls.filter((c) => c === 'createUpload')).toHaveLength(1); expect(b.calls.filter((c) => c === 'put')).toHaveLength(1);
+    expect(b.ports.api.complete.mock.calls).toEqual([['doc-1'], ['doc-1']]);
   });
   it('STORY-006 R4 a port that throws (a network failure) is "offline" for a TypeError and "save_failed" otherwise, never an exception', async () => {
     const a = build(); a.ports.api.put.mockRejectedValueOnce(new TypeError('Failed to fetch')); expect(await run(a)).toEqual({ ok: false, code: 'offline' });

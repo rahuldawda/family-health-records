@@ -2,10 +2,12 @@
 // `sign-download` Edge Function (S4-7), and a streamed download of that link. Our own origin and the signed link's origin only; no cookie, no referrer. A network
 // failure is a thrown TypeError (the export reads that as "offline"); nothing here logs, and no name, id or value is put in an error.
 import { accountIdFromToken } from '../account-id.ts';
+import { apiFetch } from '../api-fetch.ts';
 import type { BackendOptions } from '../backend-api.ts';
 import { ExportError, type ExportMe, type ExportPorts } from './index.ts';
 
 const PAGE = 1000;
+export const EXPORT_READ_TIMEOUT_MS = 60_000;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 function claim(token: string, name: string): string {
@@ -49,6 +51,7 @@ export function createSignExport(): SignLink {
       headers: { apikey: ctx.publishableKey, authorization: `Bearer ${ctx.token}`, 'content-type': 'application/json' },
     });
     if (res.status === 404 || res.status === 503) throw new ExportError('unavailable');
+    if (res.status === 401) throw new ExportError('failed');
     if (!res.ok) { for (const id of ids) if (id !== documentId) tried.delete(id); return null; }
     const body: unknown = await res.json().catch(() => null);
     const list = isRecord(body) && Array.isArray(body.links) ? body.links : [];
@@ -64,6 +67,7 @@ const signDownload: SignLink = async (documentId, { base, token, publishableKey,
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_id: documentId }),
     headers: { apikey: publishableKey, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
   });
+  if (res.status === 401) throw new ExportError('failed');
   if (!res.ok) return null;
   const body: unknown = await res.json().catch(() => null);
   return isRecord(body) && typeof body.url === 'string' ? body.url : null;
@@ -73,9 +77,11 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  // an export reads whole tables, up to 1000 rows a request, and nothing on a screen is blocked by one: it waits longer than a screen's read
+  const doFetch = apiFetch({ fetchFn: o.fetchFn, readTimeoutMs: o.readTimeoutMs ?? EXPORT_READ_TIMEOUT_MS });
   let order: string[] = [];
-  const token = async () => { const t = await getToken(); if (!t) throw new Error('no_session'); return t; };
+  // a session that ended is a failed export, never a report listed as missing
+  const token = async () => { const t = await getToken(); if (!t) throw new ExportError('failed'); return t; };
   const headers = (t: string) => ({ apikey: o.publishableKey, authorization: `Bearer ${t}` });
 
   /** Every row of a table as the account may read it, a page at a time. */
@@ -107,7 +113,7 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
       profiles: async () => (await rows('profiles?select=*&order=id')) as never,
       documents: async () => {
         const all = await rows('documents?select=*&order=id');
-        order = all.filter((d) => !d['deleted_at'] && typeof d['id'] === 'string').map((d) => d['id'] as string);
+        order = all.filter((d) => !d['deleted_at'] && d['status'] !== 'uploading' && typeof d['id'] === 'string').map((d) => d['id'] as string);
         return all as never;
       },
       labValues: async () => (await rows('lab_values?select=*&order=id')) as never,

@@ -16,7 +16,7 @@ export function mockReact<T extends object>(real: T): T {
       const cell = cells[i]!;
       return [cell.v, (n: unknown) => { cell.v = typeof n === 'function' ? (n as (x: unknown) => unknown)(cell.v) : n; }];
     },
-    useRef: () => { const i = at++; cells[i] ??= { v: { current: fakeRoot } }; return cells[i]!.v; },
+    useRef: (init?: unknown) => { const i = at++; cells[i] ??= { v: { current: init ?? fakeRoot } }; return cells[i]!.v; },
     useEffect: (fn: () => void, deps?: unknown[]) => {
       const i = at++;
       const prev = cells[i];
