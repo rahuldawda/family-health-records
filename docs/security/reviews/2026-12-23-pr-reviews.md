@@ -78,6 +78,9 @@ The repository is public, so open findings are described only as far as the fix 
 | S5-B10 web, a report's values, the page view and "See on report" | `0463c0af`, then `912867fb` | Approved, SR1 to SR3 are closed. SR4 stays open: two faults in the new browser test, below. No CI run was found for this commit |
 | S5-B10 Android, the same three | `97bd3868`, then `fbc4ac59` | Approved, SA1 and SA2 are closed. Read in the code; the window over the chart was not tried on a phone. No CI run was found for this commit |
 | Layout C, colours and mode (C1, C2): native module, start-up plugin, web start-up script | `4f9bc622` | Approved for these parts, LC1 and LC2 below are Low. Read in the code; the Kotlin code was not compiled. No CI run was found for this commit |
+| STORY-110 with main and four approved branches, `App.tsx` only | `d2349114` | Approved. The page view and the new Home reads come after the "agree again" step on both apps. No CI run was found for this commit |
+| STORY-112 removal on request | `2fe6ca27` | Changes: RQ1 is Medium, RQ2 Low, below |
+| STORY-067 verified App Link, prepared and off | `f0f77c7c` | Approved, AL1 and AL2 below are Low and wait for the day it is switched on |
 
 ## To do
 
@@ -176,6 +179,17 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **SA1, Low, closed in `fbc4ac59`** (30 seconds, and the native call stops when the page is left). Drawing a page has no time limit in the app (`apps/mobile/src/review/pictures.ts`, `page()`); the native call gives up only after 10 minutes, and later pages wait for it. Uploads already have a limit. Give the drawing one too, and stop the native call when it passes or when the page is left.
 - **SA2, Low, closed in `fbc4ac59`** ("Try again" makes a new one). When the session cannot be read, the held file is dropped, which is right, but the visit stays closed: "Try again" keeps failing until the person leaves the report (`apps/mobile/src/reports/ReportPageHost.tsx`). Make a new `createPictures` for the next try.
 - **To check on the emulator.** With the page open over a chart and over a report, the window list must show the secure flag on both windows. In the code of React Native 0.88.2 the window copies the flag from the app window when it opens.
+
+### STORY-112 removal on request
+
+- **RQ1, Medium.** Blocks A and B on a report that is already in the Trash write a false "restore" entry in Activity and take the "source deleted" label off the kept values until the purge. The trigger `documents_trash_effects` (`20261221126000_slice4_trash_purge.sql`) treats a new time in the Trash as a restore.
+  Shown on a throwaway database. Fix: a new migration in which the trigger runs only when the report goes into or out of the Trash; with it the entry is gone and 9 test files (245 tests) pass.
+- **RQ2, Low.** The download leaves out rejected rows with an empty `raw_text`, but a signed-in writer may store such a row too. Require value, marker and date to be empty as well (`packages/core/src/export/index.ts`).
+
+### STORY-067 verified App Link, before it is switched on
+
+- **AL1, Low.** Compare `ANDROID_APP_LINK_CERT_SHA256` with the certificate of the signed APK in `release.yml` and fail when they differ.
+- **AL2, Low.** Refuse a host with `*` in `apps/mobile/app-link.ts`.
 
 ### Layout C, colours and mode
 
