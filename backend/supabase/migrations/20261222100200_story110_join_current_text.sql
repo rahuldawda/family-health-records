@@ -43,16 +43,10 @@ begin
     raise exception 'claim_mismatch' using errcode = 'P0001';
   end if;
 
-  -- published is consent_missing when it is not; published but replaced by a newer text is consent_outdated: the app must be updated, asking again would not help
-  if p_method is null or p_method not in ('button', 'oral', 'signed_form')
-     or not exists (select 1 from public.consent_text_versions v where v.kind = 'privacy_notice' and v.text_version = p_privacy_text_version and v.published_at <= now())
-     or not exists (select 1 from public.consent_text_versions v where v.kind = 'family_visibility' and v.text_version = p_family_text_version and v.published_at <= now()) then
+  if p_method is null or p_method not in ('button', 'oral', 'signed_form') then
     raise exception 'consent_missing' using errcode = 'P0001';
   end if;
-  if p_privacy_text_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = 'privacy_notice' and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1)
-     or p_family_text_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = 'family_visibility' and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
-    raise exception 'consent_outdated' using errcode = 'P0001';
-  end if;
+  perform app.require_current_consent_text(array['privacy_notice', 'family_visibility'], array[p_privacy_text_version, p_family_text_version]);
 
   if v_invite.role = 'owner' and exists (
        select 1 from public.memberships m where m.group_id = v_invite.group_id and m.role = 'owner') then

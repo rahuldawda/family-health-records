@@ -50,14 +50,10 @@ begin
   if p_now >= v_last.withdrawn_at + interval '7 days' then raise exception 'undo_expired' using errcode = 'P0001'; end if;
   if p_attested is distinct from true
      or p_method is null
-     or p_method <> all (case when v_kind = 'managed_adult' then array['oral', 'signed_form'] else array['button'] end)
-     or p_text_version is null
-     or not exists (select 1 from public.consent_text_versions t where t.kind = v_kind and t.text_version = p_text_version and t.published_at <= now()) then
+     or p_method <> all (case when v_kind = 'managed_adult' then array['oral', 'signed_form'] else array['button'] end) then
     raise exception 'consent_missing' using errcode = 'P0001';
   end if;
-  if p_text_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
-    raise exception 'consent_outdated' using errcode = 'P0001';
-  end if;
+  perform app.require_current_consent_text(array[v_kind], array[p_text_version]);
   if not public.rate_limit_hit(sha256(convert_to('consent_undo:' || p_actor::text, 'UTF8')), 20, 3600, p_now) then
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
@@ -111,14 +107,10 @@ begin
   v_kind := case when v_adult then 'managed_adult' else 'parental' end;
   if p_attested is distinct from true
      or p_method is null
-     or p_method <> all (case when v_adult then array['oral', 'signed_form'] else array['button'] end)
-     or p_text_version is null
-     or not exists (select 1 from public.consent_text_versions t where t.kind = v_kind and t.text_version = p_text_version and t.published_at <= now()) then
+     or p_method <> all (case when v_adult then array['oral', 'signed_form'] else array['button'] end) then
     raise exception 'consent_missing' using errcode = 'P0001';
   end if;
-  if p_text_version is distinct from (select t.text_version from public.consent_text_versions t where t.kind = v_kind and t.published_at <= now() order by t.published_at desc, t.text_version desc limit 1) then
-    raise exception 'consent_outdated' using errcode = 'P0001';
-  end if;
+  perform app.require_current_consent_text(array[v_kind], array[p_text_version]);
   -- limits (security review L10, team-lead decision 20 Dec 2026): at most 50 people without a login per family, and 20 added per hour by one
   -- account; the cap first, then the counter, after every other check, so a refused call uses nothing. The group row is locked so the cap holds.
   perform 1 from public.groups g where g.id = v_group for update;

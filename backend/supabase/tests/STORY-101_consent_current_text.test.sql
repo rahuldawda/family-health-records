@@ -3,7 +3,7 @@
 --   public.create_managed_profile(..., p_text_version, ...)                                                      service_role only
 -- Current = the newest published_at of the kind that is not after now.
 begin;
-select plan(26);
+select plan(27);
 \ir fixtures/rls_fixture.psql
 
 create function pg_temp.id(p text) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0000-0000000000' || p)::uuid $f$;
@@ -58,6 +58,7 @@ select is(pg_temp.records(), 'managed-985a8bdb withdrawn, managed-10100002 live'
 select is(pg_temp.create_person('1950-01-01', 'managed-985a8bdb', 'oral'), 'consent_outdated', 'STORY-064 a new adult needs the current text: an older published one is refused');
 select is(pg_temp.create_person('1950-01-01', 'managed-10100003', 'oral'), 'consent_missing', 'STORY-064 and so is one not published yet');
 select is(pg_temp.create_person('2016-01-01', 'parental-2ce4c48d', 'button'), 'consent_outdated', 'STORY-064 a new child needs the current parental text');
+select is(pg_temp.create_person('2016-01-01', 'parental-deadbeef', 'button'), 'consent_missing', 'STORY-064 a parental text that was never published is consent_missing, not consent_outdated');
 select is((select count(*)::int from public.profiles where full_name = 'Nani New'), 0, 'STORY-064 nothing was written by a refused call');
 select is(pg_temp.create_person('1950-01-01', 'managed-10100002', 'oral'), 'ok', 'STORY-064 with the current text the person is added');
 select is(pg_temp.create_person('2016-01-01', 'parental-10100002', 'button'), 'ok', 'STORY-064 and so is a child');
