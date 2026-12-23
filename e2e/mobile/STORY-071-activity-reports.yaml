@@ -16,15 +16,35 @@ tags:
       id: "activity-entry-.*"
     timeout: 30000
 - assertVisible: ".*System deleted a report of .* permanently.*"
+- scrollUntilVisible:
+    element:
+      text: ".*added a lab report for .*"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: ".*added a lab report for .*"
+- scrollUntilVisible:
+    element:
+      text: ".*added a report for .*"
+    direction: UP
+    timeout: 20000
 - assertVisible: ".*added a report for .*"
 - assertVisible: ".*[0-9]{1,2} [A-Z][a-z]{2} 2026.*"
 - assertNotVisible: ".*(null|undefined|made a change).*"
 # two rows are "Deleted" (the trashed and the purged report), the present one is not
+- scrollUntilVisible:
+    element:
+      id: "activity-deleted-.*"
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: "activity-deleted-.*"
 - assertVisible: "Deleted"
 # the present report opens
+- scrollUntilVisible:
+    element:
+      id: "activity-link-.*"
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: "activity-link-.*"
 - extendedWaitUntil:
@@ -37,10 +57,29 @@ tags:
 - back
 - extendedWaitUntil:
     visible:
+      id: "activity-entry-.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: activity-title
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       id: activity-title
     timeout: 20000
 # a Deleted row is plain text: tapping it stays on Activity
+- scrollUntilVisible:
+    element:
+      text: ".*added a report for .*"
+    direction: DOWN
+    timeout: 20000
 - tapOn: ".*added a report for .*"
+- scrollUntilVisible:
+    element:
+      id: activity-title
+    direction: UP
+    timeout: 20000
 - assertVisible:
     id: activity-title
 - assertNotVisible:

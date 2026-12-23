@@ -56,6 +56,19 @@ tags:
 - assertNotVisible: ".*Open file.*"
 - assertNotVisible: ".*(null|undefined).*"
 - back
+- extendedWaitUntil:
+    visible:
+      id: reports-list
+    timeout: 20000
+# Back returns the list to the report that was open, so the person button is above the window
+- scrollUntilVisible:
+    element:
+      id: whose-button
+    direction: UP
+    timeout: 20000
+# one more swipe to the very top: a button only just in the window can sit under the status bar, where a tap does not reach the app
+- swipe:
+    direction: DOWN
 - tapOn:
     id: whose-button
 - tapOn:
@@ -63,6 +76,11 @@ tags:
 - extendedWaitUntil:
     visible:
       id: reports-list
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "2 Feb 2025"
+    direction: DOWN
     timeout: 20000
 - tapOn: "2 Feb 2025"
 - extendedWaitUntil:

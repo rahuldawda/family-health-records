@@ -145,9 +145,28 @@ tags:
 - back
 - extendedWaitUntil:
     visible:
+      id: reports-list
+    timeout: 20000
+# Back returns the list to the report that was open, so the title and the person button are above the window
+- assertVisible: "1 Mar 2016"
+- scrollUntilVisible:
+    element:
+      id: reports-title
+    direction: UP
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
       id: reports-title
     timeout: 20000
 # Everyone: from Reports only; rows name the person
+- scrollUntilVisible:
+    element:
+      id: whose-button
+    direction: UP
+    timeout: 20000
+# one more swipe to the very top: a button only just in the window can sit under the status bar, where a tap does not reach the app
+- swipe:
+    direction: DOWN
 - tapOn:
     id: whose-button
 - tapOn:
