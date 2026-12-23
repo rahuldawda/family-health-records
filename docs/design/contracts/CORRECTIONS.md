@@ -143,7 +143,7 @@ From VC-1 it is the next step of the same sheet. (v1.1: from a report it is a sh
 | 4 | `reason-error` | Choose a reason. |
 | 5 | `reason-option-<code>` | radio rows, 56 dp (Calm 72), one group named by the title |
 | 6 | `reason-text`, label "Say why, in a few words" | only after "Something else"; one to three lines, 3 to 200 characters (one constant, inside ADR-012's 3 to 500) |
-| 7 | `reason-text-note` | Your family can read this reason. Do not type anything you do not want them to see. (compliance wording) |
+| 7 | `reason-text-note` | The person this is about and the family owner can read this reason. Do not type anything you do not want them to see. (compliance wording, 9d1bc27a) |
 | 8 | `reason-text-error` | Write a few words. (under 3 characters) / "Too long. Take out 12 characters." Typing is never cut off |
 | 9 | v1.1: `reason-values-warning` | reports only; section 5 |
 | 10 | `reason-save` | Save (v1.1: Move to Trash, error style) |
@@ -161,7 +161,7 @@ The button is always on (except offline and while saving). Pressed without a rea
 The code is stored, not the sentence, so the words can be translated later. The apps send text only with `other`.
 
 ## 5. `reason-kept` (v1), and what goes, what stays, how it comes back (v1.1)
-**v1:** under "From what to what" one line, `reason-kept`: "The old value and your reason are kept." It names no screen, because v1 has none. `reason-text-note` stays as it is: the family can read the reason through "Download my data".
+**v1:** under "From what to what" one line, `reason-kept`: "The old value and your reason are kept." It names no screen, because v1 has none. `reason-text-note` (section 4) names who can read the reason in v1, through "Download my data": the person it is about and the family owner.
 
 **Everything below in this section is v1.1.**
 Short lines, each on its own, in this order. The "Back" row depends on who is asking.
