@@ -1,0 +1,37 @@
+// Fails a production build that would ship without a value it needs (release.yml, deploy-web.yml; docs/CI.md, "Release and web deploy").
+// Usage: node scripts/ci/check-build-values.mjs web|mobile, with the build's own variables in the environment. Prints NAMES only, never a value.
+/** Build variable -> where the owner sets it in GitHub. */
+export const REQUIRED = {
+  web: {
+    VITE_SUPABASE_URL: 'variable SUPABASE_URL',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'variable SUPABASE_PUBLISHABLE_KEY',
+    VITE_GOOGLE_WEB_CLIENT_ID: 'variable GOOGLE_WEB_CLIENT_ID',
+    VITE_STORAGE_ORIGINS: 'variable VITE_STORAGE_ORIGINS',
+    VITE_PRIVACY_CONTACT_NAME: 'secret PRIVACY_CONTACT_NAME',
+    VITE_PRIVACY_CONTACT_EMAIL: 'secret PRIVACY_CONTACT_EMAIL',
+  },
+  mobile: {
+    EXPO_PUBLIC_SUPABASE_URL: 'variable SUPABASE_URL',
+    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'variable SUPABASE_PUBLISHABLE_KEY',
+    EXPO_PUBLIC_WEB_ORIGIN: 'variable WEB_ORIGIN',
+    EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'variable GOOGLE_WEB_CLIENT_ID',
+    EXPO_PUBLIC_PRIVACY_CONTACT_NAME: 'secret PRIVACY_CONTACT_NAME',
+    EXPO_PUBLIC_PRIVACY_CONTACT_EMAIL: 'secret PRIVACY_CONTACT_EMAIL',
+  },
+};
+
+/** The missing (unset or blank) build variables, as "NAME (repository <variable|secret> X)". */
+export function missingValues(target, env) {
+  return Object.entries(REQUIRED[target]).filter(([name]) => !env[name]?.trim()).map(([name, from]) => `${name} (repository ${from})`);
+}
+
+if (import.meta.main) {
+  const target = process.argv[2];
+  if (!Object.hasOwn(REQUIRED, target ?? '')) { console.error('usage: check-build-values.mjs web|mobile'); process.exit(2); }
+  const missing = missingValues(target, process.env);
+  if (missing.length) {
+    console.error(`::error title=Build value missing::nothing was built. Set in GitHub, Settings, Secrets and variables, Actions (docs/PROD_SETUP.md step 8): ${missing.join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`check-build-values: all ${Object.keys(REQUIRED[target]).length} ${target} build values are set`);
+}
