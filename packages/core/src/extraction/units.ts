@@ -6,6 +6,8 @@ export interface DictEntry {
   code: string; name: string; value_type: string; specimen: string[]; canonical_unit: string | null;
   synonyms: string[]; abbreviations: string[]; misspellings: string[]; negative_patterns: string[];
   accepted_units: AcceptedUnit[]; loinc: { code: string }[];
+  /** a ratio or pH: canonical_unit is the stored word only, and the value is never auto-accepted */
+  unitless?: boolean; unit_placeholders?: string[];
   context_rules: { type: string; tokens?: string[]; units?: string[] }[];
 }
 export interface DictRule { id: string; names: string[]; section_any?: string[]; specimen_any?: string[]; target: string; review?: boolean }
@@ -22,6 +24,8 @@ const listed = (e: DictEntry, raw: string): AcceptedUnit | null => {
   const exact = e.accepted_units.find((u) => u.unit === raw);
   if (exact) return exact;
   const f = foldUnit(raw);
+  // ":1" or a dash in the unit column of a ratio or pH says "no unit" (the dictionary lists them per entry)
+  if (e.unit_placeholders?.includes(f)) return e.accepted_units.find((u) => u.unit === '') ?? null;
   const hits = e.accepted_units.filter((u) => foldUnit(u.unit) === f);
   const first = hits[0];
   if (!first) return null;

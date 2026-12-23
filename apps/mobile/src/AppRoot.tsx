@@ -317,7 +317,7 @@ export function AppRoot() {
     setScreen('aboutYou');
   }, [afterAbout, syncGroup]);
 
-  // The phone is back online: the deletion and membership checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now signs the person out and wipes the copy.
+  // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
   useEffect(() => {
     if (!offlineOnly || !online) return;
     let live = true; let timer: ReturnType<typeof setTimeout> | undefined;
@@ -451,8 +451,8 @@ export function AppRoot() {
     setDisc({ k: 'checking' });
     void (async () => {
       const me = accountIdFromToken(await accessToken());
-      const r = me ? await disclaimerAck.check(me) : { needed: true };
-      if (run === discRun.current) setDisc(r.needed ? { k: 'needed', status: 'ready' } : { k: 'done' });
+      const needed = me ? await disclaimerAck.due(me) : true;
+      if (run === discRun.current) setDisc(needed ? { k: 'needed', status: 'ready' } : { k: 'done' });
     })();
   }, [signedIn, stepNow, disc.k]);
   // A queued acknowledgement is sent when the connection returns.
