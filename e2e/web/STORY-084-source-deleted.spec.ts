@@ -38,7 +38,7 @@ test('STORY-084 AC1 five confirmed values, one with a deleted source: all five a
   await expect(T(page, 'trend-key-1')).toContainText('Broken link: Source deleted');
 });
 
-test('STORY-084 AC1 AC2 the details of the deleted-source point say "Source deleted" and give no way to open the report; the others do (web)', async ({ page }) => {
+test('STORY-084 AC1 AC2 the details of the deleted-source point say "Source deleted" and give no way to open the report; in v1 the others give none either (web)', async ({ page }) => {
   await openHgb(page);
   const id = deletedId();
   await openDetails(page, id);
@@ -54,7 +54,8 @@ test('STORY-084 AC1 AC2 the details of the deleted-source point say "Source dele
   await closeDetails(page);
   const live = HGB().find((p) => p.id !== id)!;
   await openDetails(page, live.id);
-  await expect(T(page, `trend-see-${live.id}`)).toBeVisible();
+  await expect(T(page, `trend-see-${live.id}`), 'v1: the report page is not built, so no button').toHaveCount(0);
+  await expect(T(page, 'trend-details').getByRole('button')).toHaveText(['Close']);
   await expect(T(page, `trend-detail-deleted-${live.id}`)).toHaveCount(0);
   await expect(T(page, `trend-deleted-note-${live.id}`)).toHaveCount(0);
 });
@@ -70,7 +71,9 @@ test('STORY-084 AC3 the accessible name of the deleted-source point contains "so
   await expect(T(page, 'trend-table-1')).toBeVisible();
   expect(await textOf(T(page, `trend-row-${id}`))).toContain('Source deleted');
   await expect(T(page, `trend-row-see-${id}`)).toHaveCount(0);
-  for (const p of HGB().filter((x) => x.id !== id)) await expect(T(page, `trend-row-see-${p.id}`), p.date).toBeVisible();
+  for (const p of HGB().filter((x) => x.id !== id)) await expect(T(page, `trend-row-see-${p.id}`), p.date).toHaveCount(0);
+  await expect(T(page, 'trend-table-1').getByRole('button'), 'no button in the list leads nowhere').toHaveCount(0);
+  await expect(T(page, 'trend-table-1').locator('th').last()).toHaveText('Source');
 });
 
 test('STORY-084 AC5 a value that is both unverified and source deleted is drawn hollow, with the badge, and is labelled "Source deleted" as well as "Unverified" (web)', async ({ page }) => {
