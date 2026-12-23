@@ -17,24 +17,24 @@ const { RangeStatus } = await import('../src/RangeStatus.tsx');
 const i18n = createI18n({ locale: 'en-IN' }).instance;
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={i18n}>{el}</I18nextProvider>);
 const draw = (state: string, o: { low?: string | null; high?: string | null } = { low: '0', high: '150' }) => render(<RangeStatus state={state} marker="Triglycerides" value="168" unit="mg/dL" {...o} />);
-const WORDS = ['High', 'Low', 'In range', 'No range on report'];
+const WORDS = ['High', 'Low', 'In range', 'No range on report', "Can't tell if High or Low"];
 
-describe('STORY-074 AC1 the four states are drawn with an icon, a word and a state', () => {
+describe('STORY-074 AC1 the five states are drawn with an icon, a word and a state', () => {
   it.each(RANGE_STATES.map((s, i) => [s, WORDS[i]!] as const))('STORY-074 AC1 %s shows the icon of its spec and the word %s', (state, word) => {
     const html = draw(state);
     const icon = rangeStatusSpec(state).icon;
     expect(idsOf(html)).toContain(`range-status-icon-${icon}`);
     expect(text(byId(html, 'range-status-word'))).toBe(word);
-    // the state drawn is read from the icon ids of the contract (<testId>-icon-<iconName>): its own icon is there and the icons of the other three states are not
+    // the state drawn is read from the icon ids of the contract (<testId>-icon-<iconName>): its own icon is there and the icons of the other four states are not
     for (const other of RANGE_STATES) {
       const id = `range-status-icon-${rangeStatusSpec(other).icon}`;
       if (other === state) expect(idsOf(html)).toContain(id);
       else expect(idsOf(html)).not.toContain(id);
     }
   });
-  it('STORY-074 AC1 the four states draw four different icon ids', () => {
+  it('STORY-074 AC1 the five states draw five different icon ids', () => {
     const ids = RANGE_STATES.map((s) => idsOf(draw(s)).filter((i) => i.startsWith('range-status-icon-'))[0]);
-    expect(new Set(ids).size).toBe(4);
+    expect(new Set(ids).size).toBe(5);
   });
   it('STORY-074 AC2 greyscale: nothing but the icon and the word tells the states apart, and both are present for every state (no state is colour only)', () => {
     for (const s of RANGE_STATES) {
@@ -66,7 +66,7 @@ describe('STORY-074 AC3 the accessible label', () => {
 });
 
 describe('STORY-074 AC5 no advice and no interpretation, and unknown states are safe', () => {
-  it('STORY-074 AC5 the visible text of every state is exactly one of the four catalogue strings', () => {
+  it('STORY-074 AC5 the visible text of every state is exactly one of the five catalogue strings', () => {
     for (const s of RANGE_STATES) expect(WORDS).toContain(pageText(draw(s)));
   });
   it('STORY-074 AC5 an unknown state draws "No range on report" and the no_range icon', () => {

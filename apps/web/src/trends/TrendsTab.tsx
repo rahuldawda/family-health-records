@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dayMonthYear, markerName, presetsWithResults, testGroups, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { dayMonthYear, isSigned, markerName, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { RangeStatus } from '../RangeStatus.tsx';
+import { Spoken } from '../Spoken.tsx';
+import { usePointWords } from './words.ts';
 import { wholeUnits } from '../Units.tsx';
 import { groupLabel, presetLabel } from './labels.ts';
 
@@ -15,11 +17,13 @@ export interface TrendsTabProps {
 
 function Row({ e, calm }: { e: TestEntry; calm: boolean }) {
   const { t } = useTranslation();
+  const words = usePointWords();
+  const spoken = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null;
   return (
     <>
       <span className="trends-row-name">{wholeUnits(markerName(e.code))}</span>
       <span className="trends-row-count" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
-      <span className="trends-row-latest" data-testid={`trends-row-latest-${e.code}`}>{wholeUnits(t('trends.row.latest', { value: e.latest.value, unit: e.unit }))}</span>
+      <span className="trends-row-latest" data-testid={`trends-row-latest-${e.code}`}><Spoken spoken={spoken}>{wholeUnits(t('trends.row.latest', { value: e.latestText, unit: e.unit }))}</Spoken></span>
       <span className="trends-row-status"><RangeStatus state={e.status} size={calm ? 'calm' : 'standard'} testId={`trends-row-status-${e.code}`} /></span>
       <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</span>
     </>
@@ -59,7 +63,7 @@ export function TestList({ series, query, calm, onOpenTest }: { series: Series[]
 /** TR-1 content below the title: presets, search, the list, the waiting and empty states. */
 export function TrendsTab(p: TrendsTabProps) {
   const { t } = useTranslation();
-  const hasResults = p.series.some((s) => s.points.length > 0);
+  const hasResults = p.series.some((s) => s.points.length > 0 || signedOf(s).length > 0);
   const presets = presetsWithResults(p.series, p.calm);
   const waitingPanel = p.waiting && p.waiting.count > 0 ? (
     <div className="trends-waiting-panel" data-testid="trends-waiting">

@@ -15,6 +15,8 @@ export interface ValueRow {
   refHigh: number | null;
   /** The range as printed ("< 200"): a strict bound is exclusive. */
   refText?: string | null;
+  /** The unit as printed, when there is one: a range in words may end in it. */
+  unit?: string;
 }
 export interface ValueCounts { read: number; checked: number; waiting: number; out: number; outHigh: number; outLow: number }
 export const NO_VALUES: ValueCounts = { read: 0, checked: 0, waiting: 0, out: 0, outHigh: 0, outLow: 0 };
@@ -25,10 +27,10 @@ const HIGH_WORDS = new Set(['h', 'hh', 'high', '(h)', '\u2191']);
 const LOW_WORDS = new Set(['l', 'll', 'low', '(l)', '\u2193']);
 
 /** Out of range, as the report says, by the one rule of `statusOf`: the printed flag, else the range printed on the same report; a value with neither never counts. */
-export function outOfRange(r: Pick<ValueRow, 'flag' | 'value' | 'bound' | 'refLow' | 'refHigh' | 'refText'>): 'high' | 'low' | null {
+export function outOfRange(r: Pick<ValueRow, 'flag' | 'value' | 'bound' | 'refLow' | 'refHigh' | 'refText' | 'unit'>): 'high' | 'low' | null {
   const f = (r.flag ?? '').trim().toLowerCase();
   const flag = HIGH_WORDS.has(f) ? 'H' : LOW_WORDS.has(f) ? 'L' : null;
-  const s = statusOf({ flag, value: r.value, bound: r.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null });
+  const s = statusOf({ flag, value: r.value, bound: r.bound ?? null, refLow: r.refLow, refHigh: r.refHigh, refText: r.refText ?? null, unit: r.unit ?? null });
   return s === 'high' || s === 'low' ? s : null;
 }
 

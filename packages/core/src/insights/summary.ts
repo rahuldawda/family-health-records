@@ -4,8 +4,8 @@
 import { dictEntries, foldUnit, isPlainNumber } from '../extraction/units.ts';
 import config from './summary-config.json' with { type: 'json' };
 import { displayValue, displayUnitOf } from './display-unit.ts';
-import { buildSeries, type ChartRow } from './series.ts';
-import { printedStatus } from './printed-status.ts';
+import { buildSeries, newestOf, type ChartRow } from './series.ts';
+import { printedStatus, printedValue } from './printed-status.ts';
 import type { Status } from './status.ts';
 
 export type ChartValue = ChartRow;
@@ -18,8 +18,8 @@ export interface SummaryCard {
   code: string;
   /** The dictionary's plain name ("LDL cholesterol"). */
   name: string;
-  /** The number shown (the display unit's), and its text as rounded for reading (S5-B6's rule). */
-  value: number;
+  /** The number shown (the display unit's), and its text as rounded for reading (S5-B6's rule). A signed result has a text ("<50") and no number: it is never computed with. */
+  value: number | null;
   valueText: string;
   unit: string;
   /** The report's own number and unit when its unit differed from the display unit (STORY-094 AC2), else null. */
@@ -38,6 +38,12 @@ export interface SummaryCard {
   printedRange: { low: number | null; high: number | null; unit: string } | null;
   /** Null when the latest and the previous value have no common unit (no change line at all). */
   change: SummaryChange | null;
+  /** Set when the value is printed with a sign: `unit` is the printed unit, and `low` and `high` are the printed bounds. */
+  signed?: true;
+  /** A signed result whose report printed a range in words only (no stored bound): that text. */
+  rangeText?: string;
+  /** A High or Low that stays because nothing newer is judged: the newer result, which the card says (SIGNED-VALUES.md section 5). */
+  newer?: { valueText: string; unit: string; date: string; status: Status; signed?: true };
   /** Set when Trends can draw none of this test's values (no stored number or unit): the card is then plain text, never a way to an empty trend. */
   noTrend?: true;
 }
@@ -59,6 +65,8 @@ export interface Summary {
   latestHidden: number;
   /** Pending values (they are never shown as results). */
   waiting: number;
+  /** How many "Latest results" tests have an unclear newest result: with nothing High or Low, Home must not sound like an all-clear. */
+  unclear: number;
   /** True when the person has at least one checked value of a numeric core marker (any, not only a key marker). */
   hasKeyValues: boolean;
   /** Checked values, drawn or not, whose report is still there. */
@@ -104,7 +112,7 @@ function difference(latestText: string, previousText: string): { amount: string;
 const isChecked = (row: ChartRow): boolean => row.verification_status === 'confirmed' || row.verification_status === 'auto_accepted';
 const dated = (row: ChartRow): boolean => !!row.taken_on && DATE.test(row.taken_on);
 /**
- * Each test's newest day with a judged value (High, Low or In range), drawable or not. A newer value that was not judged ("No range on report") does not end an older High or
+ * Each test's newest day with a judged value (High, Low or In range), drawable or not. A newer value that was not judged ("No range on report", or "unclear") does not end an older High or
  * Low, and within one day any High or Low counts: a row id never decides between two values of one day.
  */
 function judgedDays(values: readonly ChartRow[]): Map<string, { day: string; flagged: boolean }> {
@@ -112,7 +120,7 @@ function judgedDays(values: readonly ChartRow[]): Map<string, { day: string; fla
   for (const row of values) {
     if (!row.marker_code || !isChecked(row) || !dated(row)) continue;
     const status = statusAndBand(row).status;
-    if (status === 'no_range') continue;
+    if (status === 'no_range' || status === 'unclear') continue;
     const day = row.taken_on!.slice(0, 10);
     const flagged = status === 'high' || status === 'low';
     const held = out.get(row.marker_code);
@@ -138,24 +146,42 @@ function upToShown(list: Prepared[], judged: { day: string; flagged: boolean } |
 export const trendsEmptyKind = (rows: readonly ChartRow[], reports: number): 'not_shown' | 'read' | 'none' =>
   rows.some((r) => isChecked(r) && !r.source_deleted) ? 'not_shown' : reports > 0 ? 'read' : 'none';
 
-interface Prepared { row: ChartRow; date: string; shown: ReturnType<typeof displayValue>; number: number }
+interface Prepared { row: ChartRow; date: string; shown: ReturnType<typeof displayValue>; number: number | null; signed: boolean }
 
 function prepare(row: ChartRow): Prepared | null {
   if (!row.marker_code || !outOfRangeCodes.has(row.marker_code)) return null;
   if (row.verification_status !== 'confirmed' && row.verification_status !== 'auto_accepted') return null;
   if (!row.taken_on || !DATE.test(row.taken_on)) return null;
+  if (printedValue(row.value_original)?.bound) {
+    // as printed: the series' own text and unit, never the normalised number
+    const s = buildSeries([row])[0]!.signed![0]!;
+    const reported = { text: s.text, unit: s.unit };
+    return { row, date: s.date, shown: { value: null, text: s.text, unit: s.unit, reported, converted: false, review: false }, number: null, signed: true };
+  }
   const shown = displayValue(row);
   const n = Number(shown.text);
   if (shown.text.trim() === '' || !Number.isFinite(n)) return null;
-  return { row, date: row.taken_on.slice(0, 10), shown, number: shown.value ?? n };
+  return { row, date: row.taken_on.slice(0, 10), shown, number: shown.value ?? n, signed: false };
 }
 
 function statusAndBand(row: ChartRow, onCode?: (code: string) => void): { status: Status; low: number | null; high: number | null; unit: string | null } {
-  const p = buildSeries([row], onCode)[0]?.points[0];
+  const series = buildSeries([row], onCode)[0];
+  const signed = series?.signed?.[0];
+  if (signed) return { status: signed.status, low: signed.refLow, high: signed.refHigh, unit: signed.unit };
+  const p = series?.points[0];
   if (p) return { status: p.status, low: p.band?.low ?? null, high: p.band?.high ?? null, unit: p.unit };
   // no stored normalised value: the report's own flag and range decide, in the printed unit
   const refLow = finite(row.ref_low) ? row.ref_low : null; const refHigh = finite(row.ref_high) ? row.ref_high : null;
-  return { status: printedStatus({ flag: row.flag, valueOriginal: row.value_original, refLow, refHigh, refText: row.ref_range_text }, onCode), low: null, high: null, unit: null };
+  return { status: printedStatus({ flag: row.flag, valueOriginal: row.value_original, refLow, refHigh, refText: row.ref_range_text, unit: row.unit_original }, onCode), low: null, high: null, unit: null };
+}
+
+/** Behind a High or Low that stays: the newest result of the test, when its date is later than the card's. */
+function newerThan(status: Status, date: string, every: Prepared[]): Pick<SummaryCard, 'newer'> {
+  if (status !== 'high' && status !== 'low') return {};
+  const last = every[every.length - 1]!.date;
+  if (last <= date) return {};
+  const x = newestOf(every.filter((p) => p.date === last).map((p) => ({ p, date: p.date, id: p.row.id, status: statusAndBand(p.row).status })))!;
+  return { newer: { valueText: x.p.shown.text, unit: x.p.shown.unit, date: x.date, status: x.status, ...(x.p.signed ? { signed: true as const } : {}) } };
 }
 
 function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (code: string) => void): SummaryCard {
@@ -165,10 +191,12 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
   const sb = statusAndBand(row, onCode);
   const display = displayUnitOf(code);
   // the band is given only in the unit it is in (series.ts); against another display unit no range line is drawn
-  const sameUnit = sb.unit !== null && display !== null && foldUnit(sb.unit) === foldUnit(display);
+  // a signed result is shown in its printed unit, and so is its range
+  const sameUnit = latest.signed || (sb.unit !== null && display !== null && foldUnit(sb.unit) === foldUnit(display));
   let change: SummaryChange | null;
-  if (!previous) change = { kind: 'first' };
-  else if (shown.value === null || previous.shown.value === null || foldUnit(shown.unit) !== foldUnit(previous.shown.unit)) change = null;
+  // "First result" only when the test has one result, signed ones counted; no change line from or to a signed result, and no reaching back past it
+  if (!previous) change = every.length === 1 ? { kind: 'first' } : null;
+  else if (latest.signed || previous.signed || shown.value === null || previous.shown.value === null || foldUnit(shown.unit) !== foldUnit(previous.shown.unit)) change = null;
   else {
     const d = difference(shown.text, previous.shown.text);
     change = !d ? null : d.sign === 0 ? { kind: 'same', since: previous.date } : { kind: d.sign > 0 ? 'up' : 'down', amount: d.amount, unit: shown.unit, since: previous.date };
@@ -181,6 +209,9 @@ function cardOf(code: string, every: Prepared[], list: Prepared[], onCode?: (cod
     low: sameUnit ? sb.low : null, high: sameUnit ? sb.high : null,
     printedRange: shown.converted && hasPrinted && row.unit_original ? { low: finite(row.ref_low) ? row.ref_low : null, high: finite(row.ref_high) ? row.ref_high : null, unit: row.unit_original } : null,
     change,
+    ...(latest.signed ? { signed: true as const } : {}),
+    ...(latest.signed && sb.low === null && sb.high === null && row.ref_range_text?.trim() ? { rangeText: row.ref_range_text.trim() } : {}),
+    ...newerThan(sb.status, latest.date, every),
     ...(every.some((p) => buildSeries([p.row]).length > 0) ? {} : { noTrend: true as const }),
   };
 }
@@ -216,7 +247,7 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
     list.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0));
     const day = judged.get(code);
     const card = cardOf(code, list, upToShown(list, day), onCode);
-    // a newer judged value that cannot be drawn ("<50", or a High one, counted as not shown) ends an older High or Low: no card says it any more
+    // a newer judged value that no card can show (words with a printed H, say) ends an older High or Low: no card says it any more
     if ((card.status === 'high' || card.status === 'low') && day && day.day > card.date) continue;
     cards.set(code, card);
   }
@@ -233,6 +264,7 @@ export function buildSummary(values: readonly ChartRow[], o: SummaryOptions, onC
   return {
     out: outAll.slice(0, o.caps.out), outAll, outHidden: Math.max(0, outAll.length - o.caps.out),
     latest: latestAll.slice(0, o.caps.latest), latestAll, latestHidden: Math.max(0, latestAll.length - o.caps.latest),
+    unclear: latestAll.filter((c) => c.status === 'unclear').length,
     waiting: waiting + (o.pendingElsewhere ?? 0), hasKeyValues: all.length > 0, checked, notShownFlagged,
   };
 }

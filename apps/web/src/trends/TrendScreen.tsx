@@ -102,11 +102,13 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
   };
   const closeDetails = () => { setDetails(null); setReturnFocus(lastFocus.current); };
 
+  // "Add a test" goes with the first chart that draws something: a chart that is only a list takes no other test
+  const drawn = current.findIndex((c) => c.series.some((s) => s.points.length > 0));
   const addTest = (code: string) => {
-    const target = current[0]; const s = p.series.find((x) => x.markerCode === code);
+    const target = current[drawn]; const s = p.series.find((x) => x.markerCode === code);
     if (!target || !s) return;
     const r = addSeries(target, s);
-    if (r.ok) setCharts((cs) => [r.chart, ...cs.slice(1)]);
+    if (r.ok) setCharts((cs) => cs.map((x, i) => (i === drawn ? r.chart : x)));
     setAddOpen(false);
   };
   const wideDetails = p.wide && !p.calm;
@@ -134,7 +136,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
               onSelect={(code) => setCharts((cs) => cs.map((c, ci) => (ci === idx ? selectBand(c, code) : c)))}
               onOpen={(ids) => { lastFocus.current = ids[0] ?? null; setReturnFocus(null); setDetails({ ids, n, focusId: ids[0] ?? '' }); wantDocs(ids); }}
               onToggleView={() => setTable((tb) => ({ ...tb, [n]: !tb[n] }))} onSee={see} panel={panel}
-              actions={n === 1 ? (p.calm
+              actions={idx === drawn ? (p.calm
                 ? <button type="button" className="btn btn-outlined" data-testid="trend-more" onClick={() => setMoreOpen(true)}>{t('trends.chart.moreMenu')}</button>
                 : <button type="button" className="btn btn-outlined" data-testid="trend-add" aria-disabled={p.online ? undefined : 'true'} onClick={() => { if (p.online) setAddOpen(true); }}>{p.online ? t('trends.chart.add') : t('trends.offline')}</button>) : null}
             />
@@ -144,7 +146,7 @@ function TrendCharts(p: TrendScreenProps & { title: string; fresh: Series[]; fre
         );
       })}
       {p.waiting && p.waiting.count > 0 && current.length === 0 ? <p data-testid="trend-waiting-1">{t('trends.chart.waitingOnly', { count: p.waiting.count, test: title })}</p> : null}
-      {addOpen && current[0] ? <AddTest chart={current[0]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
+      {addOpen && current[drawn] ? <AddTest chart={current[drawn]} series={p.series} online={p.online} onAdd={addTest} onClose={() => setAddOpen(false)} onOpenOwn={(code) => { setAddOpen(false); p.onOpenOwn(code); }} /> : null}
       {moreOpen ? (
         <dialog className="trend-add-sheet" data-testid="trend-more-sheet" ref={(d) => { if (d && !d.open) d.showModal(); }} aria-label={t('trends.chart.moreMenu')} onCancel={(e) => { e.preventDefault(); setMoreOpen(false); }}>
           <div className="trend-details-head">

@@ -77,7 +77,8 @@
       "status": "Status",
       "range": "Report range",
       "source": "Source",
-      "see": "See on report"
+      "see": "See on report",
+      "notDrawn": "Not on the chart"
     },
     "details": {
       "title": "Point details",
@@ -97,7 +98,8 @@
       "openOwn": "Open its chart",
       "limit": "You can show up to {{max}} tests on one chart",
       "confirm": "Add",
-      "empty": "No results yet"
+      "empty": "No results yet",
+      "notDrawn": "Nothing to draw on a chart"
     },
     "words": {
       "unverified": "unverified",
@@ -112,7 +114,21 @@
       "converted": "converted from the printed",
       "printed": "the printed",
       "asPrinted": "as printed",
-      "about": "about"
+      "about": "about",
+      "orUnder": "{{value}} or under",
+      "orOver": "{{value}} or over",
+      "notDrawn": "not on the chart"
+    },
+    "newest": {
+      "notDrawn": "Newest result: {{result}} on {{date}}, {{status}}. It is not on the chart.",
+      "notDrawnFor": "{{test}}. Newest result: {{result}} on {{date}}, {{status}}. It is not on the chart."
+    },
+    "notDrawn": {
+      "count_one": "{{count}} result is not on the chart. To see it, press \"{{list}}\".",
+      "count_other": "{{count}} results are not on the chart. To see them, press \"{{list}}\".",
+      "other_one": "{{count}} other result is not on the chart. To see it, press \"{{list}}\".",
+      "other_other": "{{count}} other results are not on the chart. To see them, press \"{{list}}\".",
+      "all": "These results can't be drawn on a chart. Here they are as a list."
     }
   }
 }

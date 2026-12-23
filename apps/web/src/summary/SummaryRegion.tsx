@@ -60,7 +60,7 @@ function Content({ summary, look, props, focusCode }: { summary: Summary; look: 
         <div className="summary-section" role="group" aria-labelledby="summary-out-title" data-testid="summary-out">
           <h2 className="summary-heading" id="summary-out-title" data-testid="summary-out-title">{t('summary.outTitle')}</h2>
           {/* no tick: nothing here says all is well. What still waits is said straight away, before "Latest results" */}
-          <p className="summary-none" data-testid="summary-out-none">{t('summary.outNone')}</p>
+          <p className="summary-none" data-testid="summary-out-none">{summary.unclear > 0 ? t('summary.outNoneUnclear', { count: summary.unclear }) : t('summary.outNone')}</p>
           {waitingLine}
         </div>
       ) : <Section focusCode={focusCode} id="out" title={t('summary.outTitle')} shown={summary.out} all={summary.outAll} hidden={summary.outHidden} more={t('summary.outMore', { count: summary.outAll.length })} look={look} props={props} startOpen={props.initiallyExpanded?.out === true} />}

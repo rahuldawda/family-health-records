@@ -25,7 +25,7 @@ export function AiChip({ origin }: { origin: string }) {
 export function ReadBlock({ value, calm }: { value: ReviewValue; calm: boolean }) {
   const { t } = useTranslation();
   const m = readModel(t, value);
-  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : t('status.noRange');
+  const word = m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
   return (
     <div className="review-read" data-testid="review-read" role="group" aria-label={readLabel(t, m, word)}>
       <div aria-hidden="true">

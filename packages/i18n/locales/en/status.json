@@ -6,6 +6,7 @@
     "noRange": "No range on report",
     "unverified": "Unverified",
     "sourceDeleted": "Source deleted",
+    "unclear": "Can't tell if High or Low",
     "label": {
       "range": "{{head}}, report range {{low}} to {{high}}",
       "under": "{{head}}, report range under {{high}}",

@@ -151,3 +151,13 @@ html[data-ui-mode='calm'] .trend-value { font-size: 44px; line-height: 52px; }
 .trend-table-wrap--cards caption { overflow-wrap: break-word; }
 .trend-table-wrap--cards .trend-table td.trend-source:empty { display: none; }
 @media (min-width: 80rem) { .trend-layout { grid-template-areas: 'main side'; } .trend-main { grid-area: main; } .trend-side { grid-area: side; } }
+
+/* results the chart does not draw (SIGNED-VALUES.md): plain body text with the info icon, wrapping at any width */
+.trend-note { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-2) 0; }
+.trend-note svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.trend-note > span { min-width: 0; overflow-wrap: anywhere; }
+/* in the wide table the value stays on the line of the test's name, with "Not on the chart" under both; stacked, the two are one piece of the row */
+.trend-table-wrap--cards .trend-signed { display: inline-block; }
+/* as a table, the test's name and its value are one line: a box too narrow for that makes card rows (useTableFit) */
+.trend-table-wrap:not(.trend-table-wrap--cards) .trend-valuecell { white-space: nowrap; }
+.trend-nochart-note { display: block; }

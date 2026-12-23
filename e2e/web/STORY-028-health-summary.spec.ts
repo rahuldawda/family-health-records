@@ -43,7 +43,7 @@ test('STORY-028 AC-1 the owner\'s Home shows a card per key marker with the late
     await expect(T(page, `summary-unit-${id}`)).toHaveText(c.unit);
     await expect(T(page, `summary-date-${id}`)).toHaveText(shortDate(c.date));
     if (c.low !== null || c.high !== null) await expect(T(page, `summary-range-${id}`)).toContainText('Report range');
-    await expect(T(page, `summary-status-${id}-word`)).toHaveText({ high: 'High', low: 'Low', in_range: 'In range', no_range: 'No range on report' }[c.status]);
+    await expect(T(page, `summary-status-${id}-word`)).toHaveText({ high: 'High', low: 'Low', in_range: 'In range', no_range: 'No range on report', unclear: "Can't tell if High or Low" }[c.status]);
   }
   // the order: Latest results follows the config; Out of range is newest first
   expect(await cardIds(page, 'summary-latest')).toEqual(s.latest.map((c) => c.code));

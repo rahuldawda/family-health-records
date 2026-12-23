@@ -27,6 +27,15 @@ export function summaryWords(t: SummaryT): SummaryT {
       case 'status.low': return t('status.low', vars);
       case 'status.inRange': return t('status.inRange', vars);
       case 'status.noRange': return t('status.noRange', vars);
+      case 'status.unclear': return t('status.unclear', vars);
+      case 'summary.newerResult': return t('summary.newerResult', vars);
+      case 'summary.labelNewer': return t('summary.labelNewer', vars);
+      case 'trends.words.under': return t('trends.words.under', vars);
+      case 'trends.words.over': return t('trends.words.over', vars);
+      case 'trends.words.orUnder': return t('trends.words.orUnder', vars);
+      case 'trends.words.orOver': return t('trends.words.orOver', vars);
+      case 'trends.words.reportRange': return t('trends.words.reportRange', vars);
+      case 'trends.details.range': return t('trends.details.range', vars);
       default: return key;
     }
   };

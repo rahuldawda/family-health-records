@@ -34,6 +34,9 @@
     "waitingBy": "Waiting for {{name}} to check them.",
     "waitingMore_one": "{{count}} value is still waiting to be checked.",
     "waitingMore_other": "{{count}} values are still waiting to be checked.",
-    "waitingCheck": "Check them"
+    "waitingCheck": "Check them",
+    "newerResult": "Newer result: {{result}} on {{date}}, {{status}}.",
+    "labelNewer": "newer result {{result}} on {{date}}, {{status}}",
+    "outNoneUnclear": "No High or Low in the latest results, but the app can't tell for {{count}} of them. See Trends."
   }
 }
