@@ -19,7 +19,7 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 | More and Calm Settings | no new row | "Changes" above "Trash" |
 | `reason-kept` (section 5) | "The old value and your reason are kept." | the line that names Changes |
 
-**New v1 keys** (`changes.json`): `changes.correct` "Correct"; `changes.correctLabel` "Correct {{test}}, {{value}}, {{date}}"; `changes.keptNote` "The old value and your reason are kept."; `changes.removeAsk` "Should it not be here? Ask the person who runs this app to remove it."; `changes.removeAskNamed` "Should it not be here? Ask {{name}}, who runs this app, to remove it." The keys of v1.1 words are not added in v1.
+**New v1 keys** (`changes.json`): `changes.correct` "Correct"; `changes.correctLabel` "Correct {{test}}, {{value}}, {{date}}"; `changes.keptNote` "The old value and your reason are kept."; `changes.removeAsk` "If this value does not belong here, ask the person who runs this app to remove it."; `changes.removeAskNamed` "If this value does not belong here, ask {{name}}, who runs this app, to remove it." The keys of v1.1 words are not added in v1.
 
 ## 0. Rules
 1. **A reason, not "are you sure?".** A correction has one short step, "Why?". It says what changes and asks for a reason; its button does it. No second question follows. (v1.1: moving to Trash works the same way.)
@@ -78,7 +78,7 @@ One question: is this value right?
 | 4 | Picture of the row | `value-crop` | as VR-2, with "Bigger", "Smaller" and "Open full page". Never narrower or lower than VR-2's |
 | 5 | What the app has | `value-read` | value and unit (large), status, report range, chips. As VR-2's block |
 | 6 | Correct | `value-correct` | Correct this value (the one filled button) |
-| 7 | Not to be here | `value-remove-ask` | "Should it not be here? Ask {{name}}, who runs this app, to remove it." (no name in the build: "Should it not be here? Ask the person who runs this app to remove it."). Plain body text with the `info` icon, 24 dp below; not a button, not error style, no warning colour. v1.1: `value-trash`, Move value to Trash (outlined, error style), takes this place |
+| 7 | Not to be here | `value-remove-ask` | "If this value does not belong here, ask {{name}}, who runs this app, to remove it." (no name in the build: "If this value does not belong here, ask the person who runs this app to remove it."). Plain body text with the `info` icon, 24 dp below; not a button, not error style, no warning colour. v1.1: `value-trash`, Move value to Trash (outlined, error style), takes this place |
 | 8 | v1.1: Changes | `value-changes-title`, `value-changes` | Changes to this value; section 6. Not drawn when nothing was changed |
 | 9 | Footer | `disclaimer-footer` | |
 
