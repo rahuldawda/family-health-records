@@ -818,6 +818,43 @@ Why: overnight each feature PR took 4 to 13 rounds of 40 to 60 minutes, and most
 - **Tested** on `feat/s5-b9-reports` against the current `origin/main` (23 Dec 2026): at `92a1ffb` it fails, naming commit `92a1ffb` and 44 files (its message says 45; the tool counts files whose parent held main's newest version); at `b756d23` (just before the restore) it fails the same way; at `2b8d34a` (the restore, which is `8ccd702^`) and at `8ccd702` it passes. Self-test on throwaway repositories: `scripts/ci/check-stale-revert.test.mjs` (a branch behind main passes; a file deleted only by a merge fails and is named; an intended deletion passes; five files taken back by one commit fail, and `allow-revert` lets it pass).
 - **Limits:** a revert of fewer than 5 files by a single commit that also touches them is not caught by rule 2; a stale commit on a branch that main later changes again (so the newest main commit is not yet in the branch) is not reported until the branch merges main, and is then reported if it is still wrong.
 
+## Android in parallel parts (devops-release, 23 Dec 2026)
+
+The flows no longer fitted one job (PR #94 to #121: A8 starts 26 min into the flows step, A8 and A9 add about 35 min). The `android` check is now three jobs:
+
+| Job | Check name | What it does |
+|---|---|---|
+| `android-build` | `android (build)` | The one E2E APK and every gate on it (PDFium lock and attestations, dependency audit, 16 KB, permissions, signing with a throwaway key). Uploads the artifact `android-e2e-apk` (APK, web engine decisions, the backend key and address built into it; 1 day) |
+| `android-part` (matrix) | `android (<part>)` | One emulator each, its own local backend, the flows of one part. Stops at once if its backend key or Docker gateway differs from the ones built into the APK |
+| `android` | `android` (required, name unchanged) | Passes only if the build and every part succeeded, or `changes` says Android is not affected. Runs with `always()`, so a cancelled run fails it instead of leaving it skipped |
+
+Not affected: the build and the parts are skipped (no runner is taken) and `android` passes.
+
+### Parts, and how to add a flow
+`scripts/ci/android-parts.sh` is the list. A **group** is a function `group_<name>` in `scripts/ci/run-maestro.sh`; a **part** is a list of groups. To add a flow, put it in a group; to add a group, write the function and name it in one part (and in the matrix of `ci.yml` if the part is new). `scripts/ci/android-parts.test.mjs` (job `lint-types`) fails when a flow or driver in `e2e/mobile` is run by no part, when a group is in no part or in two, when the matrix differs from the list, or when `android` could pass without all of them. Six flows were run by no job before the split and still are not; they are listed as `NOT_RUN` in that test: STORY-068-leave-group, STORY-072-calm-mode-setup, STORY-073-calm-shell, STORY-090-disclaimer-offline, STORY-090-disclaimer-onboarding, STORY-101-withdraw-consent.
+
+| Part | Groups | Flows step, minutes (PR) |
+|---|---|---|
+| `core` | sign_in, about_you, error_boundary, emergency, trends, whose_reports, (nightly_lock5), (design) | 14, from the log of job 158245020727 |
+| `upload` | a7_upload (driver, kill, stages, canary, lock across the picker) | 15, from the same log |
+| `suggestions` | a8_suggestions | 20, estimated from the 4 flows of job 158314513194 |
+| `duplicates` | a9_duplicates, (nightly_slice3) | 12, estimated |
+| `device` | a7_instrumented, pseudo-locale boot (quarantined), engine self-test | 8 to 12, estimated (the instrumented build ran after the release build until now) |
+
+Groups in brackets do nothing on an ordinary pull request. Each group seeds what it needs. `a8_suggestions` and `a9_duplicates` call `a7_prepare` first (fixtures pushed, one pick from Downloads), because they relied on the upload flows having done that on the same emulator. A failure now stops only its own part; the other parts still report.
+
+### Time and runner minutes (estimates until a run measures them)
+- **Wall clock per pull request, without queueing:** about 1 min (`changes`, images) + 11 (build) + 6.5 (a part's own setup) + the longest flows step (20) = about 38 min for `suggestions`, 33 min or less for the other parts. One job would need about 91 min (11 + 80).
+- **Runner minutes per pull request** (all jobs; the other jobs take about 66, run 51229658364): one job about 157; in parts about 180 (build 11, five times 6.5 of setup, about 70 of flows and boots). The split costs about 23 runner minutes and saves about 50 min of waiting for the result.
+- **Concurrency:** GitHub Free allows 20 standard hosted runners at once ([Actions limits](https://docs.github.com/en/actions/reference/limits), read 23 Dec 2026 from the page's source, `github/docs` `content/actions/reference/limits.md`). A pull request run now needs up to about 11 jobs at once before the parts and 5 parts after, so two busy pull requests fill the limit. A sixth part would add 6.5 runner minutes and one more slot.
+- If `suggestions` stays over 35 min, the STORY-011 driver (protected) needs a switch for running half of its flows; that is an amendment for the qa-lead.
+
+### Failure output
+Each part keeps what the one job had: the redacted diagnostics of a failed flow, the functions log report, the `fhr-flake` and device annotations (the flake ledger reads every job), a timings table, and its own artifact `maestro-output-and-screens-<part>`.
+
+### Driver mode of the fast loop
+`android-flows.yml` takes `groups` (for example `a8_suggestions a9_duplicates`): the groups run as in CI, with their fixtures, seeds, drivers, database checks and exit status (up to 75 min). `flows` is the old mode; give one of the two. The `boot_*` groups are boots of their own and are not run there.
+
 ## Migration versions (devops-release, 20 Dec 2026)
 
 S4-4 and S4-7 both created `20261220210000_*.sql` on parallel branches; nothing failed until both were merged. The Supabase CLI keys a migration by the digits before the first `_`, so two files with one version break `db reset` or skip one of them.
