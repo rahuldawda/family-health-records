@@ -155,3 +155,40 @@ describe('STORY-025 AC-4 Android Standard: the pinned year heading stays below t
     expect(find((n) => n.children.includes(list))!.props.style.paddingTop).toBe(INSET_TOP);
   });
 });
+
+describe('STORY-025 AC-4 Android: "Go to year" to a year that is not loaded yet scrolls once its heading is laid out', () => {
+  // the older pages and the focus arrive in one change, before the new heading has a position
+  const loaded = (seq: number, year: string, years: string[]) => ({ ...listState({ seq, target: { kind: 'year', year } }), groups: years.map((y, i) => ({ year: y, docs: [doc(`r${i}`)] })) });
+  const older = (y: string) => byId(`reports-group-${y}`);
+
+  for (const look of ['Standard', 'Calm', 'Calm at large text'] as const) {
+    it(`STORY-025 AC-4 ${look}: nothing until the heading is laid out, then one scroll to it`, () => {
+      const large = look === 'Calm at large text';
+      show(look === 'Standard' ? standard() : calm(large));
+      if (look !== 'Standard') layCalm(large);
+      h.state = loaded(1, '2012', ['2026', '2016', '2012']); render();
+      expect(scrolls).toHaveLength(0);
+      layout(older('2012'), 2400, 46);
+      expect(scrolls.map((x) => x.y)).toEqual([(large ? CONTENT_Y : 0) + (look === 'Standard' ? 0 : LIST_Y) + 2400]);
+      layout(older('2012'), 2400, 46);
+      expect(scrolls).toHaveLength(1);
+    });
+  }
+  it('STORY-025 AC-4 two quick choices: only the last one is scrolled to, whatever is laid out first', () => {
+    show(standard());
+    h.state = loaded(1, '2012', ['2026', '2016', '2012']); render();
+    h.state = loaded(2, '2009', ['2026', '2016', '2012', '2009']); render();
+    layout(older('2012'), 2400, 46);
+    expect(scrolls).toHaveLength(0);
+    layout(older('2009'), 3100, 46);
+    expect(scrolls.map((x) => x.y)).toEqual([3100]);
+  });
+  it('STORY-025 AC-4 a choice that was still waiting is dropped when the list is loaded again (another person)', () => {
+    show(standard());
+    h.state = loaded(1, '2012', ['2026', '2012']); render();
+    h.state = { ...listState({ seq: 1, target: null }), status: 'loading', groups: [] }; render();
+    h.state = loaded(1, '2012', ['2026', '2012']); render();
+    layout(older('2012'), 500, 46);
+    expect(scrolls).toHaveLength(0);
+  });
+});

@@ -90,13 +90,26 @@ export function ReportsContent(p: ReportsContentProps) {
   };
   // After "Show older reports": the first new row. After a year is chosen: scroll to its heading and focus it. Back from a report: its row.
   const seen = useRef(st.focus.seq);
+  // The chosen year, kept until its heading (and, in Calm, the list) has a position: older years arrive together with the focus, before they are laid out. Then one scroll and focus.
+  const jumpTo = useRef<string | null>(null);
+  const tryJump = () => {
+    const year = jumpTo.current;
+    const top = origin();
+    const y = year === null ? null : jumpTarget(groupY.current, year);
+    if (year === null || y === null || top === null) return;
+    jumpTo.current = null;
+    scroller()?.scrollTo({ y: top + y, animated: false });
+    focusNode(heads.current.get(year)?.node);
+  };
+  // a list that is read again (another person) has neither the old positions nor the old choice
+  useEffect(() => { if (st.status !== 'ready') { jumpTo.current = null; groupY.current.clear(); } }, [st.status]);
   useEffect(() => {
     if (st.focus.seq === seen.current) return;
     seen.current = st.focus.seq;
     const f = st.focus.target;
     if (!f) return;
     if (f.kind === 'row') focusNode(rows.current.get(f.id));
-    else { const y = jumpTarget(groupY.current, f.year); const top = origin(); if (y !== null && top !== null) scroller()?.scrollTo({ y: top + y, animated: false }); focusNode(heads.current.get(f.year)?.node); }
+    else { jumpTo.current = f.year; tryJump(); }
   }, [st.focus]); // eslint-disable-line react-hooks/exhaustive-deps
   // Back from a report: the list is still loaded (it is kept for the session); once the row, its year's heading and (Calm) the list itself have been laid out, in any order, scroll to the row and put TalkBack on it.
   const back = useRef(p.returnTo ?? null);
@@ -117,7 +130,7 @@ export function ReportsContent(p: ReportsContentProps) {
     backRowY.current = y;
     tryBack();
   };
-  useEffect(() => { tryBack(); }, [host?.top]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { tryBack(); tryJump(); }, [host?.top]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const names = new Map<string, ChoicePerson>(pc.people.map((x) => [x.id, x]));
   const own = pc.people.find((x) => x.id === personId);
@@ -155,7 +168,7 @@ export function ReportsContent(p: ReportsContentProps) {
     for (const g of st.groups) {
       sticky.push(nodes.length);
       push(
-        <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} onLayout={(e) => { groupY.current.set(g.year, { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height }); tryBack(); }} style={{ backgroundColor: c.surface }}>
+        <View key={`h-${g.year}`} testID={`reports-group-${g.year}`} onLayout={(e) => { groupY.current.set(g.year, { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height }); tryBack(); tryJump(); }} style={{ backgroundColor: c.surface }}>
           <Text
             ref={(n) => { heads.current.set(g.year, { node: n }); }}
             accessibilityRole="header" testID={`reports-year-${g.year}`} style={[sc.calm ? sc.title : sc.heading, { color: c.onSurface, fontWeight: '700', marginTop: space[3], marginBottom: space[1] }]}
@@ -189,7 +202,7 @@ export function ReportsContent(p: ReportsContentProps) {
 
   // `reports-list` is the scrolling list itself, and only once the first page has loaded (never while loading, empty, failed or offline).
   const listId = pc.status === 'ready' && st.status === 'ready' ? 'reports-list' : undefined;
-  if (p.frame === 'inline') return <>{listId ? <View testID={listId} collapsable={false} onLayout={(e) => { listY.current = e.nativeEvent.layout.y; tryBack(); }}>{nodes}</View> : nodes}{sheetEl}</>;
+  if (p.frame === 'inline') return <>{listId ? <View testID={listId} collapsable={false} onLayout={(e) => { listY.current = e.nativeEvent.layout.y; tryBack(); tryJump(); }}>{nodes}</View> : nodes}{sheetEl}</>;
   return (
     // the status bar's height is outside the scroll view, so a pinned year heading stays below it
     <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top }}>

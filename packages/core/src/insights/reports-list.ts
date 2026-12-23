@@ -36,6 +36,10 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
   let scope: ReportsScope | null = null;
   let total = 0;
   let seq = 0;
+  // "Go to year": the year asked for last wins; one run loads towards it. `paging` is the older page being read, if any.
+  let wanted = '';
+  let jump: { seq: number; done: Promise<void> } | null = null;
+  let paging: Promise<unknown> | null = null;
   const listeners = new Set<() => void>();
   const set = (next: Partial<ReportsListState>) => { state = { ...state, ...next }; for (const l of [...listeners]) l(); };
   const safe = async <T,>(fn: () => Promise<PortResult<T>>): Promise<PortResult<T>> => { try { return await fn(); } catch { return { ok: false, offline: false }; } };
@@ -73,6 +77,31 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
     set({ status: 'ready', years: yearOptions(years.years), hasMore: page.hasMore || total > page.rows.length, older: 'idle', ...arrange(page.rows) });
   }
 
+  /** `older`, remembered while it runs. */
+  async function nextPage(focusFirstNew: boolean): Promise<boolean> {
+    const run = older(focusFirstNew);
+    if (state.older === 'loading') paging ??= run.finally(() => { paging = null; });
+    return run;
+  }
+
+  async function jumpToWanted(): Promise<void> {
+    const mine = seq;
+    if (paging) await paging; // "Show older reports" was still loading: its rows are on screen before this jump counts them
+    if (mine !== seq) return;
+    const reached = () => state.groups.some((g) => g.year === wanted);
+    const before = state.rows.length;
+    while (!reached() && state.hasMore) {
+      if (!(await nextPage(false))) return;
+    }
+    if (mine !== seq || !reached()) return;
+    // Reports fetched by this jump stop at the end of that year's group (not the whole last page), so the count line says what is above the older reports.
+    // Reports that were already on screen are never taken away.
+    const year = wanted;
+    const lastOfYear = state.rows.reduce((n, r, i) => (yearOf(r.documentDate) === year ? i : n), -1);
+    const rows = state.rows.slice(0, Math.max(before, lastOfYear + 1));
+    set({ ...arrange(rows), hasMore: rows.length < total, focus: { seq: state.focus.seq + 1, target: { kind: 'year', year } } });
+  }
+
   /** The next page (the button "Show older reports"); focus moves to the first new row. Returns whether a page was added. */
   async function older(focusFirstNew: boolean): Promise<boolean> {
     if (state.status !== 'ready' || !state.hasMore || state.older === 'loading') return false;
@@ -95,24 +124,18 @@ export function createReportsList(port: ReportsPort, pageSize: number = PAGE_SIZ
     /** Try again after a failure: the first page again, or the older page that failed. */
     async retry(): Promise<void> {
       if (state.status === 'error' || state.status === 'offline') { if (scope) await load(scope, true); return; }
-      if (state.older === 'error' || state.older === 'offline') await older(true);
+      if (state.older === 'error' || state.older === 'offline') await nextPage(true);
     },
-    showOlder: () => older(true),
-    /** "Go to year": loads pages up to and including that year's group (the list stays continuous from the newest year), then focus goes to the year heading. */
-    async goToYear(year: string): Promise<void> {
-      if (state.status !== 'ready' || !state.years.includes(year)) return;
-      const reached = () => state.groups.some((g) => g.year === year);
-      const before = state.rows.length;
-      while (!reached() && state.hasMore) {
-        if (!(await older(false))) return;
-      }
-      if (!reached()) return;
-      // Reports fetched by this jump stop at the end of that year's group (not the whole last page), so the count line says what is above the older reports.
-      // Reports that were already on screen are never taken away.
-      const lastOfYear = state.rows.reduce((n, r, i) => (yearOf(r.documentDate) === year ? i : n), -1);
-      const keep = Math.max(before, lastOfYear + 1);
-      const rows = state.rows.slice(0, keep);
-      set({ ...arrange(rows), hasMore: rows.length < total, focus: { seq: state.focus.seq + 1, target: { kind: 'year', year } } });
+    showOlder: () => nextPage(true),
+    /** "Go to year": loads pages up to and including that year's group (the list stays continuous from the newest year), then focus goes to the year heading. Chosen again while loading: the last choice wins. */
+    goToYear(year: string): Promise<void> {
+      if (state.status !== 'ready' || !state.years.includes(year)) return Promise.resolve();
+      wanted = year;
+      if (jump?.seq === seq) return jump.done;
+      const mine = { seq, done: Promise.resolve() };
+      jump = mine;
+      mine.done = jumpToWanted().finally(() => { if (jump === mine) jump = null; });
+      return mine.done;
     },
     /** The person left the screen: nothing is kept. */
     reset(): void { seq++; scope = null; total = 0; state = { ...EMPTY, focus: state.focus }; for (const l of [...listeners]) l(); },
