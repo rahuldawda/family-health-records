@@ -10,7 +10,7 @@ The repository is public, so open findings are described only as far as the fix 
 | --- | --- | --- |
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
-| Web "Download file", for #113 | `dd70428b` | Approved, W1 before a release to the family. Closes M1 of #113 |
+| Web "Download file", for #113 | `dd70428b`, then `c601c9f0` | Approved. W1 and W2 are closed, one Low point below. Closes M1 of #113 |
 | #114 health summary on Home (S5-B8) | `7f998487` | Approved. This is the first PR-stage security review on record for #114 |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
@@ -32,9 +32,9 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-067 paste the whole message | `9ffb452e` | Approved |
 | Auth outage answers 503 | `75a0fbbb` | Approved |
 | Request time limits | `f5b663bf`, then `6fb95c62` | Approved. The three Low points of the first look are fixed |
-| Token refresh limit, sign-out capped at 10 s on the web | `a33df297` | Approved, one Low point below |
-| Writes whose answer is lost | `bef914a2` | Approved, Low points below |
-| STORY-087 export on Android | `36740dde` | Approved, E1 and E2 before a release to the family |
+| Token refresh limit, sign-out capped at 10 s on the web | `a33df297`, then `ec9c6340` | Approved, no open point. The merge with #113 loses nothing |
+| Writes whose answer is lost | `bef914a2`, then `47c6dd9a` | **One change before the merge: LA1.** The merges lose nothing |
+| STORY-087 export on Android | `36740dde`, then `a16483b0` | Approved. E1 and E2 are closed, one Low point below |
 | STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
 | CI: release build settings | `3160144d` | Approved |
 | CI: nightly flake ledger | `094c4a40` | Approved |
@@ -55,28 +55,30 @@ The repository is public, so open findings are described only as far as the fix 
 - **S5-A12.** Three amendment scripts (`amend-a12-auto-accept-off.mjs`, `amend-a12-empty-read-sentence.mjs`, `amend-a12-not-read-sentence.mjs`) must be applied first. Without them the saved-screen tests of both apps are red,
   because they still expect automatic acceptance to be on.
 - **G1, Medium (found with #149), fixed there.** Turborepo replayed the ops tests from its cache, so a check that reads the whole repository could stay green after a change elsewhere. Unit tests are no longer cached (`turbo.json`).
+- **LA1, Medium (writes whose answer is lost, Android).** "About you" must not send the save when the phone has no access token at that moment, for example after a token refresh that failed for lack of a connection
+  (`saveAbout` in `apps/mobile/src/AppRoot.tsx`). The server refuses a request without a token, and the new rule reads that as "this account no longer exists" and signs the person out. No token is "no connection", as in the web app
+  and in `syncGroup`. Add the check there and in `saveAboutReadBack` (`write-outcome.ts`), each with a test.
+- **Writes whose answer is lost.** `amend-006-first-complete-unsure.mjs` must be applied; one protected test is red without it.
+- **STORY-087 and writes whose answer is lost** conflict in one place in `apps/mobile/src/AppRoot.tsx`, the notes drawn over Home. Keep both: `DroppedNote` with `unsure`, and `ExportLeftoverNotice`.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### Before a release to the family
-- **W1, Medium (web "Download file").** Leaving the page or signing out must also stop a download that is still waiting for its link: make the `AbortController` before asking for the link and check it before the fetch
+- **W1, Medium (web "Download file"), fixed in `c601c9f0`.** Leaving the page or signing out must also stop a download that is still waiting for its link: make the `AbortController` before asking for the link and check it before the fetch
   (`apps/web/src/reports/ReportHost.tsx`), with a test for each case.
 - **M1, Medium (#113), fixed in `dd70428b`.** "Open file" on the web saves the report on the computer, because the link sends it as a download (which is right). The page must say so, and say to delete the file on a shared computer;
   or the button stays hidden until the page view of S5-B10.
 - **M2, Medium (#119), fixed in `2b5dff8d` and `41b72723`.** The release and production web gates checked placeholders, not sign-offs. They now need a line in `docs/compliance/consent-signoffs.txt`
   for every current version (run: refused with four of five, passes with five). A migration that publishes a text needs one too, and the publish script accepts only a state that is on main.
 
-- **E1, Medium (STORY-087, Android).** When the unfinished file can't be deleted, the screen must say that part of it may still be in the chosen folder and ask the person to delete it (`export-sink.ts`, `ExportFlow.tsx`). The same after "Stop".
-- **E2, Medium (STORY-087, Android).** "Stop" must also end an export that has not opened the folder picker yet: check it before and after the picker (`ExportFlow.tsx`).
+- **E1, Medium (STORY-087, Android), fixed in `a16483b0`.** When the unfinished file can't be deleted, the screen must say that part of it may still be in the chosen folder and ask the person to delete it (`export-sink.ts`, `ExportFlow.tsx`). The same after "Stop".
+- **E2, Medium (STORY-087, Android), fixed in `a16483b0`.** "Stop" must also end an export that has not opened the folder picker yet: check it before and after the picker (`ExportFlow.tsx`).
 
 ### Later, all Low
 - #149: give the test build its own package id (`63ccaca1`).
-- Web "Download file": end a download when no data has come for 30 s, and offer to try again. A fixed total limit would cut slow downloads that work.
+- Web "Download file": when the session can't be confirmed after the last byte, nothing is saved, but the page says to look in the downloads. `saveReportFile` must throw there, so that the page says it did not work.
 - S5-A12: a missing `autoAcceptOn` in `thresholds.json` must mean off (`packages/core/src/extraction/route.ts`).
-- STORY-087, Android: leaving the screen or losing the session ends the export and removes the file; an error while closing the file is a failure, not "Saved."; a delete that failed is tried again;
-  after Android has ended the app during an export, the export page says that the last file was not finished.
-- Sign-out on the phone: limit the logout request too (`limitRefresh` in `api-fetch.ts`). The session is already gone from the phone by then. On the web, a sign-out that reaches the 10 s cap doesn't revoke the session on the server.
-- Age question: when the answer is lost and the account no longer exists (401 or 404), sign out with a neutral sentence (`write-outcome.ts`). A second try can't get past a refusal.
-- Upload: only a refused file may say "Nothing was added"; a server error on a repeated finish stays "not known" (`upload-job.ts`).
+- STORY-087, Android: an export that was stopped and is still ending can remove the note about the unfinished file of a new one. Clear the note only when it holds the own file's name (`ExportFlow.tsx`). The four earlier Low points are fixed.
+- Upload: when the report is gone or may no longer be finished by this person (404 or 403), the page says "may not be saved yet" at every try. Give that its own ending, for example "Look in Reports" (`upload-job.ts`, `completeUpload`).
 - Adding a person: an id made by the app would keep a repeated request from adding the same person twice.
 - Privacy contact: `check-build-values.mjs` should also refuse an address that is not in the form of an address.
 - #113: after Back from a report, read the list again quietly. A refused read, or an answer with no membership, must empty the list. Handle a blocked new tab.
