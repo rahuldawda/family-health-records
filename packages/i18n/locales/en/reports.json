@@ -21,6 +21,7 @@
     "row": {
       "noDate": "No date",
       "waiting": "Values waiting",
+      "toCheck": "{{count}} to check",
       "out_one": "{{count}} out of range",
       "out_other": "{{count}} out of range",
       "handwritten": "Handwritten"
@@ -63,6 +64,7 @@
       "valuesNotDrawn_other": "{{count}} values cannot show in Trends. Look at your own copy for them.",
       "valuesNonePdf": "The app has no values from this report. If it has test results, check them on your own copy.",
       "valuesNotRead": "The app did not read values from this file. If it has test results, check them on your own copy.",
+      "checkValues": "Check values",
       "openWeb": "Download file",
       "gettingWeb": "Getting the file...",
       "copyNote": "This saves a copy on this device. If other people use it, delete the copy when you are done.",

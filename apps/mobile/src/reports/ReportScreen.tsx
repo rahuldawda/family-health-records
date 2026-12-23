@@ -20,6 +20,8 @@ export interface ReportScreenProps {
   online?: boolean;
   onBack: () => void;
   onRetry: () => void;
+  /** "Check values": given only when values of this report wait and the reader may check them. */
+  onCheck?: () => void;
 }
 
 /**
@@ -81,6 +83,7 @@ export function ReportScreen(p: ReportScreenProps) {
         <Text testID="report-values-line" style={[sc.body, { flex: 1, color: c.onSurface }]}>{lineText}</Text>
       </View>
       {r.inTrash ? <IconLine icon={CROSS} testID="report-in-trash" style={[sc.body, { color: c.onSurface }]}>{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</IconLine> : null}
+      {p.onCheck && !r.inTrash ? <Button kind="primary" testID="report-check" label={t('reports.report.checkValues')} onPress={p.onCheck} /> : null}
       <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />
     </Screen>
   );

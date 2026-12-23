@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { choosablePeople, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
+import { choosablePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
 import { PageTitle } from '../Heading.tsx';
@@ -78,6 +78,8 @@ export function ReportsContent(p: ReportsContentProps) {
   const own = pc.people.find((x) => x.id === personId);
   const nameOf = (profileId: string): string | null => names.get(profileId)?.name ?? null;
   const undated = t('reports.group.undated');
+  const ownId = pc.people.find((x) => x.isYou)?.id ?? null;
+  const canCheck = (profileId: string): boolean => mayAnswerFor(p.role === 'loading' ? null : p.role, profileId, ownId);
 
   let body: ReactNode;
   if (pc.status === 'error') body = <PersonLoadState choice={p.choice} online={p.online} />;
@@ -129,7 +131,7 @@ export function ReportsContent(p: ReportsContentProps) {
             {st.groups.map((g) => (
               <tbody key={g.year} data-testid={`reports-group-${g.year}`}>
                 <tr className="reports-group-row"><th scope="colgroup" colSpan={everyone ? 5 : 4}><h2 className="reports-year" tabIndex={-1} id={`reports-year-${g.year}`} data-testid={`reports-year-${g.year}`}>{yearWord(g.year, undated)}</h2></th></tr>
-                {g.docs.map((r) => <TableRow key={r.id} r={r} person={nameOf(r.profileId)} showPerson={everyone} />)}
+                {g.docs.map((r) => <TableRow key={r.id} r={r} person={nameOf(r.profileId)} showPerson={everyone} canCheck={canCheck(r.profileId)} />)}
               </tbody>
             ))}
           </table>
@@ -139,7 +141,7 @@ export function ReportsContent(p: ReportsContentProps) {
               <li key={g.year} className="reports-group" data-testid={`reports-group-${g.year}`}>
                 <h2 className="reports-year" tabIndex={-1} id={`reports-year-${g.year}`} data-testid={`reports-year-${g.year}`}>{yearWord(g.year, undated)}</h2>
                 <ul className="reports-rows">
-                  {g.docs.map((r) => <Fragment key={r.id}><StackedRow r={r} person={nameOf(r.profileId)} showPerson={everyone} /></Fragment>)}
+                  {g.docs.map((r) => <Fragment key={r.id}><StackedRow r={r} person={nameOf(r.profileId)} showPerson={everyone} canCheck={canCheck(r.profileId)} /></Fragment>)}
                 </ul>
               </li>
             ))}

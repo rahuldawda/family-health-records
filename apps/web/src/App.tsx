@@ -25,7 +25,7 @@ import { PageTitle } from './Heading.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
-import { clearReviewAccess } from './review/access.ts';
+import { clearReviewAccess, closeReview } from './review/access.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, type InvitePreview, type ProblemKind } from './InviteScreens.tsx';
@@ -443,7 +443,7 @@ export function App({ s }: { s: Services }) {
   if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
   if (route === 'review') {
     const calm = look.mode === 'calm';
-    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={() => navigate('/')} />;
+    const host = <ReviewHost look={look.mode} choice={choice} token={getToken} online={online} family={s.family} footer={<DisclaimerFooter mode={calm ? 'calm' : 'standard'} />} onSeeTrends={() => navigate('/trends')} onClose={closeReview} />;
     return calm ? <div className="calm"><div className="calm-main">{host}</div></div> : <AppNav route="home" online={online}>{host}</AppNav>;
   }
   if (route === 'trends') return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><TrendsPage look="standard" family={s.family} choice={choice} token={getToken} online={online} addReport={entry} /></AppNav>}</UploadHost>;

@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, useSyncExternalStore, type Com
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { choosablePeople, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
+import { choosablePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type RoleWord } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { PersonBar, PersonLoadState, WhoseLoaded } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
@@ -176,7 +176,7 @@ export function ReportsContent(p: ReportsContentProps) {
           >{yearWord(g.year, undated)}</Text>
         </View>,
       );
-      for (const r of g.docs) push(<ReportRow key={r.id} ref={(n) => { rows.current.set(r.id, n); }} r={r} person={names.get(r.profileId)?.name ?? null} showPerson={everyone} onOpen={p.onOpenReport} onRowLayout={onRowLayout} />);
+      for (const r of g.docs) push(<ReportRow key={r.id} ref={(n) => { rows.current.set(r.id, n); }} r={r} person={names.get(r.profileId)?.name ?? null} showPerson={everyone} canCheck={mayAnswerFor(p.role === 'loading' ? null : p.role, r.profileId, pc.people.find((x) => x.isYou)?.id ?? null)} onOpen={p.onOpenReport} onRowLayout={onRowLayout} />);
     }
     if (st.older === 'loading') push(<Text key="ol" testID="reports-older-loading" accessibilityLiveRegion="polite" style={[body, { color: c.onSurface }]}>{t('reports.olderLoading')}</Text>);
     if (st.older === 'error') {

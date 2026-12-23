@@ -16,6 +16,8 @@ export interface ReportScreenProps {
   /** "Download file". */
   onOpen: () => void;
   onRetry: () => void;
+  /** "Check values": given only when values of this report wait and the reader may check them. It is then the filled button. */
+  onCheck?: () => void;
 }
 
 /**
@@ -78,8 +80,9 @@ export function ReportScreen(p: ReportScreenProps) {
       </div>
       {r.inTrash ? <p className="report-trash" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p> : (
         <>
+          {p.onCheck ? <button type="button" className="report-open" data-testid="report-check" onClick={p.onCheck}>{t('reports.report.checkValues')}</button> : null}
           <button
-            type="button" className="report-open" data-testid="report-open"
+            type="button" className={p.onCheck ? 'report-open report-open--outlined' : 'report-open'} data-testid="report-open"
             aria-disabled={disabled || undefined} aria-describedby={describedBy}
             onClick={() => { if (!disabled) p.onOpen(); }}
           >

@@ -9,6 +9,7 @@ vi.mock('react', async (original) => {
   return {
     ...(await original<typeof import('react')>()),
     useRef: (init: unknown) => (h.cells[h.at++] ??= { v: { current: init } }).v,
+    useState: (init: unknown) => { const cell = (h.cells[h.at++] ??= { v: typeof init === 'function' ? (init as () => unknown)() : init }); return [cell.v, (next: unknown) => { cell.v = next; }]; },
     useMemo: (make: () => unknown, deps: unknown[]) => { const i = h.at++; if (changed(h.cells[i]?.deps, deps)) h.cells[i] = { v: make(), deps }; return h.cells[i]!.v; },
     useEffect: (fn: () => unknown, deps?: unknown[]) => { const i = h.at++; const c = h.cells[i]; if (!c || changed(c.deps, deps)) h.effects.push(() => { h.cells[i]!.clean = fn(); }); h.cells[i] = { deps, clean: c?.clean }; },
     useSyncExternalStore: (_s: unknown, get: () => unknown) => get(),

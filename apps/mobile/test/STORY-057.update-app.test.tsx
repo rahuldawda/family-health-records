@@ -18,6 +18,11 @@ vi.mock('react', async (original) => {
   return {
     ...real,
     useRef: (init: unknown) => { if (!h.on) return real.useRef(init); return (h.cells[h.at++] ??= { v: { current: init } }).v; },
+    useState: (init: unknown) => {
+      if (!h.on) return real.useState(init);
+      const cell = (h.cells[h.at++] ??= { v: typeof init === 'function' ? (init as () => unknown)() : init });
+      return [cell.v, (next: unknown) => { cell.v = next; }];
+    },
     useMemo: (make: () => unknown, deps: unknown[]) => {
       if (!h.on) return real.useMemo(make, deps);
       const i = h.at++;
