@@ -128,6 +128,12 @@ dump_diagnostics() { # $1: flow name
     # Invite-link diagnostics (STORY-091 flake, run 50606328952). Every line goes through redact_link_line first.
     echo "--- link lines the E2E build logged (no token)"
     adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"(link_received|invite_preview)"' | redact_link_line | tail -n 20
+    # The app's own log lines are a registered event, an error CODE and counts, nothing else (packages/core/src/logger.ts). They say WHY a screen shows a failure.
+    echo "--- app log codes (event, errorCode and counts), last 30"
+    adb logcat -d -s ReactNativeJS:I 2> /dev/null | grep -E '"event":"[a-z0-9_.]+"' | grep -v -E 'eyJ|Bearer' | redact_link_line | tail -n 30
+    # STORY-087: after a failed export no file may be left in the picked folder (the screen says nothing was saved). Size and name only.
+    echo "--- files in the export folders (bytes, name)"
+    adb shell 'find /sdcard/Download/fhr-export-* -type f -exec stat -c "%s %n" {} + 2> /dev/null; true' | tr -d '\r'
     echo "--- how long the app took to start"
     adb logcat -d -s ActivityTaskManager:I 2> /dev/null | grep -E 'Displayed dev\.fhr\.app' | redact_link_line | tail -n 5
     echo "--- activity starts for the invite link"
