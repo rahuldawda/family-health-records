@@ -95,7 +95,7 @@ describe('STORY-013 AC-7 the threshold file is the only source', () => {
   });
 
   it('STORY-013 AC-7 a valid file is read as written: a digital threshold of 0.8 accepts 0.8 and not 0.79', () => {
-    const cfg = parseThresholds({ version: 'x', autoAccept: { digital: 0.8, 'embedded-ocr': null, ocr: null } });
+    const cfg = parseThresholds({ version: 'x', autoAcceptOn: true, autoAccept: { digital: 0.8, 'embedded-ocr': null, ocr: null } });
     expect(routeValue({ ...base, confidence: 0.8 }, cfg).verification_status).toBe('auto_accepted');
     expect(routeValue({ ...base, confidence: 0.79 }, cfg).verification_status).toBe('pending');
   });
