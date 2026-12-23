@@ -24,6 +24,8 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-051 emergency card, one person's typing never reaches another (web) | `8d828799`, then `bc0b6957` | Approved. Closes P1 and W2; its browser test must be green first |
 | Late answers on Android | `0e5c3007` | Approved. Closes P3 and P4 |
 | The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
+| Saved emergency card stays when the server fails | `698c0936` | Approved, no open point. A refused session (401, 403) shows no card |
+| #155 combined app update | `02401df3` | Approved: every part, the merges, and the second ask of the sign-in gate read after a 500 (a read, once). CQ1 below |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02` | **Changes required: F1** |
 | ADR-012 change history (design) | `90b5cad4`, then `b3298526` | The build may start, with the five conditions below. Signed-in users may keep their UPDATE grant in v1 |
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
@@ -54,7 +56,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-110 agree again, server part | `475c5cee`, then `994360be` | Approved. T1 and T2 are fixed: with its two amendments applied, all 3758 database tests pass on an empty database |
 | CI: fewer queued jobs | `bdcac1f4`, `0574128f`, `0fafff5e` | Approved. The Low point is closed in `0fafff5e`: the release check judges only the newest full run of the commit. No live run was seen |
 | First real backup and restore test | `800287ff`, `def7c00c` | Approved. The Low point is closed in `def7c00c`: the two sign-in tables are compared too. Its two amendments are applied together |
-| STORY-089 update check, Android | `26bd1f8b`, then `1fdef130` | Approved. U1 before the first release. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
+| STORY-089 update check, Android | `26bd1f8b`, `1fdef130`, then `0e4c538f` | Approved. U1 is closed in #155. The points on the redirect, the file name and "once a day" are closed in `1fdef130`; two Low texts below. The Kotlin module was not compiled yet |
 | CI batch (#153, nightly CI, fewer queued jobs, backup, Android flows, local upload limit) | `bd19a5d7` | Approved. The one conflict in `ci.yml` keeps every test of both sides. `ci.yml` and `android-flows.yml` use no secret; every job names its own minimal permissions |
 | STORY-101 dates that arrive late | `62b581e4` | Approved, better than main, but it closes only the first of two answers: P2 below |
 | Combined app batch (export on Android, writes whose answer is lost, STORY-067, STORY-101, person button) | `f643791d` | Approved. Closes P2. P1, P3 and P4 are not in it |
@@ -149,6 +151,8 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
+- **CQ1, Low (two CodeQL alerts on #155, rated High by the tool).** Neither can be reached by an outsider: the app builds the address itself, and the contact is a build value that must hold exactly one "@". Fix both, so that main has no open High alert:
+  in `packages/core/src/api-fetch.ts` line 20 split the address at "#" and "?" and compare the path and `grant_type` instead of one pattern; in `packages/core/src/privacy-contact.ts` line 7 encode the parts before and after the last "@" apart.
 - Late answers that change only a dialog or a notice, never a write: child approval (its actions in `approval-state.ts` carry no id), removing a member, leave requests and handing over the family (`FamilyFlow.tsx`, both apps). The report screen
   and Trends are safe: both number their requests and drop an answer for another report or person.
 - #149: give the test build its own package id (`63ccaca1`).
