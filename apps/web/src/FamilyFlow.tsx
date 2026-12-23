@@ -1,7 +1,7 @@
 // The family screens wired to the server (FS-2 to FS-10, SI-7 to SI-9, SC-4), web. The owner-only screens and Add a person have addresses of their own
 // (/family/roles, /family/transfer, /family/invite, /family/invites, /family/add), so a stale link shows the notice for a role that may not use them.
 // No decisions of its own: roles, age rules, reasons and messages are core's and the screens'.
-import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildFamily, loadActivityPage, buildLeave, consentKindForNewProfile, todayInIndia,
@@ -71,6 +71,8 @@ export function FamilyFlow(p: FamilyFlowProps) {
   const online = p.online ?? true;
   const [fam, setFam] = useState<FamilyView | null | 'loading' | 'failed'>('loading');
   const [sub, setSub] = useState<Sub>({ k: 'form' });
+  // The number of the preview request the open dialog waits for. Cancel moves it on, so a late answer cannot open the dialog again.
+  const previewRun = useRef(0);
   const [busy, setBusy] = useState<'idle' | 'working' | 'failed'>('idle');
   const [leftWithout, setLeftWithout] = useState<'capacity' | 'other' | null>(null);
   const [notParent, setNotParent] = useState(false);
@@ -222,10 +224,12 @@ export function FamilyFlow(p: FamilyFlowProps) {
   };
   // Shows the dialog at once ("Loading...") and fills in the server's dates; a failure shows "Try again" in the dialog, a refusal the not-allowed notice.
   const loadPreview = (id: string) => {
+    const asked = ++previewRun.current;
     setSub({ k: 'withdraw', of: id, preview: null, status: 'idle' });
     void (async () => {
       const token = await getToken();
       const r = token ? await api.previewWithdrawal(token, id) : null;
+      if (asked !== previewRun.current) return;
       const next: Sub = r && r.ok ? { k: 'withdraw', of: id, preview: r.preview, status: 'idle' } : { k: 'withdraw', of: id, preview: null, status: r && isDenied(r) ? 'not_allowed' : 'failed' };
       // A late answer fills only the dialog that asked for it: same person, still open and still waiting for the dates.
       setSub((s) => (s.k === 'withdraw' && s.of === id && s.preview === null ? next : s));
@@ -285,7 +289,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
             name={person.name} kind={kind} dates={withdraw.preview} hasOpenInvite={withdraw.preview?.hasOpenInvite ?? false} online={online}
             state={withdraw.status === 'working' ? 'saving' : withdraw.status === 'failed' ? 'error' : withdraw.status === 'done' ? 'done' : withdraw.status === 'not_allowed' ? 'not_allowed' : 'ready'}
             mayUndo={page.mayUndo} onRetry={() => loadPreview(person.id)}
-            onCancel={() => setSub({ k: 'form' })}
+            onCancel={() => { previewRun.current += 1; setSub({ k: 'form' }); }}
             // OK after a withdrawal returns to this person's page (banner, deadline, Undo) and puts focus on its h1 (team lead, 20 Dec 2026); the not-allowed notice goes back to Family.
             onDone={withdraw.status === 'done' ? () => { toPerson(person.id); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="person-title"]')?.focus()); } : toList}
             onConfirm={() => {

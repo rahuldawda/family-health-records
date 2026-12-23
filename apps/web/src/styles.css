@@ -194,6 +194,8 @@ a.btn-link { display: flex; align-items: center; justify-content: center; text-d
 /* native modal dialogs (STORY-068, STORY-069, STORY-101) */
 .dialog-native { box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); max-width: 32rem; max-height: 100%; overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-on-surface); }
 .dialog-native h2 { margin-top: 0; }
+/* Held by its bottom edge: it grows upwards when its text arrives, so the buttons stay under the finger. */
+.dialog-bottom { margin-block: auto var(--space-4); max-height: calc(100% - 2 * var(--space-4)); }
 /* CM-1 (STORY-072): two choice cards, stacked at 360, side by side from 768; at least 12rem tall; the picture is drawn from shapes, with no words in it. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .look-set { border: 0; margin: 0; padding: 0; min-width: 0; }
