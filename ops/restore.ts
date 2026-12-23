@@ -9,6 +9,8 @@
 //
 // It stops with nothing changed when the listing or a marker cannot be read, the bucket does not look like the backups bucket, any marker is not as written, or a marker
 // contradicts the restored database (marker_conflict: a row that is older than its marker says it should be gone, or a refusal of a person who passed the age step).
+// A copy more than 30 days old is refused (copy_too_old): its markers may be gone. `decided_without_marker` says the copy holds a deletion that no marker confirms (cancelled
+// or undone since, or never carried out): the deletion job would carry it out, so the owner settles it first.
 // Output is PASS with fixed NOTE words, or FAIL and a fixed word; never an id, a count, a key or a database message. Exit 0 only for PASS. Only node: built-ins,
 // and `aws` and `psql` on PATH.
 import { spawnSync } from 'node:child_process';
@@ -23,8 +25,8 @@ export const NEEDED_MIGRATION = '20261222105000';
 
 export type MarkerKind = 'account' | 'profile' | 'refused';
 export interface Marker { kind: MarkerKind; id: string; key: string }
-export type FailCode = 'config_missing' | 'listing_unreadable' | 'bucket_unexpected' | 'marker_malformed' | 'marker_conflict' | 'schema_too_old' | 'database_failed';
-export type Note = 'would_finish_refusals' | 'would_delete_accounts' | 'would_delete_profiles' | 'run_deletion_job' | 'family_without_owner';
+export type FailCode = 'config_missing' | 'listing_unreadable' | 'bucket_unexpected' | 'marker_malformed' | 'marker_conflict' | 'copy_too_old' | 'schema_too_old' | 'database_failed';
+export type Note = 'would_finish_refusals' | 'would_delete_accounts' | 'would_delete_profiles' | 'run_deletion_job' | 'family_without_owner' | 'decided_without_marker';
 export type ReplayResult = { ok: true; notes: Note[] } | { ok: false; code: FailCode };
 
 export interface ReplayDeps {
@@ -149,9 +151,25 @@ select 'family_without_owner' from public.groups g where exists (select 1 from p
 ${apply ? 'commit' : 'rollback'};
 `;
 
+// as long as a marker is certain to be kept (docs/ops/RESTORE.md)
+export const MAX_COPY_DAYS = 30;
+
+// what the deletion job would carry out although no marker says it was decided: an open request, or a withdrawn profile nobody claimed
+const undecidedQuery = (markers: Marker[]): string => {
+  const ids = (kind: MarkerKind): string => `array[${markers.filter((m) => m.kind === kind).map((m) => `'${m.id}'`).join(',')}]::uuid[]`;
+  return `select 'decided_without_marker' where exists (select 1 from public.deletion_requests q where q.account_id is not null and q.completed_at is null and q.cancelled_at is null
+      and q.account_id <> all (${ids('account')}))
+    or exists (select 1 from public.profiles p where app.profile_withdrawn_at(p.id) is not null and p.id <> all (${ids('profile')})
+      and not exists (select 1 from app.deletion_claims c where c.kind = 'profile' and c.subject_id = p.id));`;
+};
+
+const words = (out: string): Note[] => out.split('\n').map((l) => l.trim()).filter((l) => l !== '') as Note[];
+
 export async function replayDeletions(deps: ReplayDeps, options: ReplayOptions): Promise<ReplayResult> {
   const dumpDay = DUMP_KEY.exec(options.dumpKey)?.[1];
   if (!dumpDay) return { ok: false, code: 'config_missing' };
+  const age = (Date.parse((options.now ?? new Date()).toISOString().slice(0, 10)) - Date.parse(dumpDay)) / 86_400_000;
+  if (!(age <= MAX_COPY_DAYS)) return { ok: false, code: 'copy_too_old' };
   let keys: string[];
   try { keys = await deps.listKeys(); } catch { return { ok: false, code: 'listing_unreadable' }; }
   const found = markersIn(keys);
@@ -167,10 +185,10 @@ export async function replayDeletions(deps: ReplayDeps, options: ReplayOptions):
   try {
     const current = await deps.sql(`select count(*) from supabase_migrations.schema_migrations where version = '${NEEDED_MIGRATION}';`);
     if (current.trim() !== '1') return { ok: false, code: 'schema_too_old' };
-    if (rows.length === 0) return { ok: true, notes: [] };
-    const said = (await deps.sql(replayScript(rows, dumpDay, options.apply))).split('\n').map((l) => l.trim()).filter((l) => l !== '') as Note[];
+    const said = rows.length === 0 ? [] : words(await deps.sql(replayScript(rows, dumpDay, options.apply)));
     const notes: Note[] = options.apply ? said.filter((n) => n === 'family_without_owner') : said;
     if (options.apply && said.includes('would_delete_profiles')) notes.unshift('run_deletion_job');
+    notes.push(...words(await deps.sql(undecidedQuery(found.markers))));
     return { ok: true, notes };
   } catch (e) {
     return { ok: false, code: e instanceof Error && e.message === 'marker_conflict' ? 'marker_conflict' : 'database_failed' };

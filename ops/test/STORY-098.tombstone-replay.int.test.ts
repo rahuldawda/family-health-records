@@ -21,7 +21,9 @@ let started: Date;
 const marker = (account: string): string => `tombstones/${account}.json`;
 const profileMarker = (profile: string): string => `tombstones/profile-${profile}.json`;
 const refusedMarker = (account: string): string => `tombstones/refused-${account}.json`;
-const DUMP = 'db-2026-01-02.dump.age';
+// relative to today: a copy more than 30 days old is refused
+const day = (ago: number): string => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+const DUMP = `db-${day(3)}.dump.age`;
 
 // a fake `aws`: it lists the bucket and hands out a marker body; anything else fails
 const FAKE_AWS = `#!/usr/bin/env node
@@ -44,7 +46,7 @@ function restore(listing: string[] | 'unreadable', options: { env?: Record<strin
   const objects: Record<string, string> = { [DUMP]: '' };
   for (const key of listing === 'unreadable' ? [] : listing) {
     const m = /^tombstones\/(?:(profile|refused)-)?(.*)\.json$/.exec(key);
-    objects[key] = JSON.stringify({ [m?.[1] === 'profile' ? 'profile_id' : 'account_id']: m?.[2], at: options.at ?? '2026-01-03T10:00:00.000Z' });
+    objects[key] = JSON.stringify({ [m?.[1] === 'profile' ? 'profile_id' : 'account_id']: m?.[2], at: options.at ?? `${day(2)}T10:00:00.000Z` });
   }
   writeFileSync(join(dir, 'world.json'), JSON.stringify({ unreadable: listing === 'unreadable', objects }));
   writeFileSync(join(dir, 'aws'), FAKE_AWS);
@@ -200,7 +202,7 @@ describe('STORY-098 AC8 withdrawn profiles and under-18 refusals do not come bac
 
   it('STORY-098 AC9 a marker older than the copy, for a person the copy still holds as if nothing was decided, stops the replay', async () => {
     for (const key of [marker(GONE), profileMarker(P_MANAGED), refusedMarker(OTHER)]) {
-      expect(restore([key], { at: '2026-01-01T10:00:00.000Z' }), key).toEqual({ status: 1, out: 'FAIL marker_conflict\n', err: '' });
+      expect(restore([key], { at: `${day(5)}T10:00:00.000Z` }), key).toEqual({ status: 1, out: 'FAIL marker_conflict\n', err: '' });
     }
     expect(await state()).toEqual(BEFORE);
   });
@@ -208,6 +210,25 @@ describe('STORY-098 AC8 withdrawn profiles and under-18 refusals do not come bac
   it('STORY-098 AC9 a refusal marker for a person who passed the age step stops the replay', async () => {
     await db.query('update public.accounts set age_confirmed_at = now() where id = $1', [OTHER]);
     expect(restore([marker(GONE), refusedMarker(OTHER)])).toEqual({ status: 1, out: 'FAIL marker_conflict\n', err: '' });
+    expect(await state()).toEqual(BEFORE);
+  });
+});
+
+describe('STORY-098 AC8 a deletion the copy holds and no marker confirms', () => {
+  it('STORY-098 AC8 a deletion cancelled after the copy was made is named by the note, and nothing is deleted', async () => {
+    await db.query(`insert into public.deletion_requests (account_id, requested_at, due_by, channel) values ($1, now() - interval '8 days', now() + interval '22 days', 'app')`, [GONE]);
+    for (const dryRun of [true, false]) expect(restore([], { dryRun })).toEqual({ status: 0, out: `PASS${dryRun ? ' dry_run' : ''}\nNOTE decided_without_marker\n`, err: '' });
+    expect(await state()).toEqual(BEFORE);
+  });
+
+  it('STORY-098 AC8 a withdrawn profile without a marker is named too; with its marker it is not', async () => {
+    await db.query(`update public.consent_records set withdrawn_at = now() where subject_profile_id = $1`, [P_MANAGED]);
+    expect(restore([])).toEqual({ status: 0, out: 'PASS\nNOTE decided_without_marker\n', err: '' });
+    expect(restore([profileMarker(P_MANAGED)])).toEqual({ status: 0, out: 'PASS\nNOTE run_deletion_job\n', err: '' });
+  });
+
+  it('STORY-098 AC9 a copy more than 30 days old is refused', async () => {
+    expect(restore([marker(GONE)], { env: { RESTORE_DUMP_KEY: `db-${day(31)}.dump.age` } })).toEqual({ status: 1, out: 'FAIL copy_too_old\n', err: '' });
     expect(await state()).toEqual(BEFORE);
   });
 });

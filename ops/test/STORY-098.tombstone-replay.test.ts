@@ -15,7 +15,7 @@ const bodyOf = (key: string, at = '2027-01-05T10:00:00.000Z'): string => {
   return JSON.stringify({ [m[1] === 'profile' ? 'profile_id' : 'account_id']: m[2], at });
 };
 
-function fake(keys: string[] | Error, answers: Partial<{ schema: string; said: string; fail: string; body: (key: string) => string }> = {}) {
+function fake(keys: string[] | Error, answers: Partial<{ schema: string; said: string; undecided: string; fail: string; body: (key: string) => string }> = {}) {
   const scripts: string[] = [];
   const deps: ReplayDeps = {
     listKeys: async () => { if (keys instanceof Error) throw keys; return keys; },
@@ -24,6 +24,7 @@ function fake(keys: string[] | Error, answers: Partial<{ schema: string; said: s
       scripts.push(s);
       if (s.includes('schema_migrations')) return answers.schema ?? '1\n';
       if (answers.fail) throw new Error(answers.fail);
+      if (s.includes('decided_without_marker')) return answers.undecided ?? '';
       return answers.said ?? '';
     },
   };
@@ -102,6 +103,21 @@ describe('STORY-098 AC8 the replay step', () => {
     const f = fake([DUMP]);
     expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: true, notes: [] });
     expect(replayed(f.scripts)).toEqual([]);
+  });
+
+  it('STORY-098 AC8 a deletion in the copy that no marker confirms is named, with or without markers', async () => {
+    for (const keys of [[DUMP], [DUMP, MARK(1)]]) {
+      const f = fake(keys, { undecided: 'decided_without_marker\n' });
+      expect(await replayDeletions(f.deps, OPTIONS)).toEqual({ ok: true, notes: ['decided_without_marker'] });
+    }
+  });
+
+  it('STORY-098 AC9 a copy more than 30 days old is refused and nothing is read; 30 days passes', async () => {
+    const at = (day: string) => ({ ...OPTIONS, now: new Date(`${day}T23:59:00Z`) });
+    const f = fake([DUMP, MARK(1)], { body: (key) => bodyOf(key, '2027-01-03T10:00:00.000Z') });
+    expect(await replayDeletions(f.deps, at('2027-02-02'))).toEqual({ ok: false, code: 'copy_too_old' });
+    expect(f.scripts).toEqual([]);
+    expect(await replayDeletions(f.deps, at('2027-02-01'))).toEqual({ ok: true, notes: [] });
   });
 
   it('STORY-098 AC8 a restored schema older than the functions it needs is refused', async () => {

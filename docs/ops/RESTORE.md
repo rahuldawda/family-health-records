@@ -104,11 +104,17 @@ Do this only with the team lead, after something has gone wrong with the live da
    - First run `node ops/restore.ts`. This is a **dry run**: nothing is changed. It prints `PASS dry_run` and what it would do: `NOTE would_finish_refusals`,
      `would_delete_accounts`, `would_delete_profiles`, or nothing. The owner confirms before the next step.
    - Then run `node ops/restore.ts --apply`. `PASS`: carry on.
-   - `NOTE run_deletion_job`: withdrawn profiles are claimed and hidden, their files and rows are not gone yet. Run the deletion job (GitHub Actions, `purge.yml`) once, after the
-     Edge Functions point at the restored database, and check that it is green **before** reopening the app.
+   - `NOTE decided_without_marker`: the copy holds a deletion that no marker confirms (an open deletion request, or a withdrawn profile): it may have been cancelled or undone
+     after the copy was made. The deletion job **would carry it out, for good**. Do not enable `purge.yml` until the owner has settled each one. The team lead finds them in
+     the database (open rows of `deletion_requests`; profiles whose consent is withdrawn) and, with the owner, cancels or confirms each. In the same talk settle the Trash
+     (items restored after the copy are in it again and are removed 30 days after they were put there) and unfinished uploads.
+   - `NOTE run_deletion_job`: withdrawn profiles are claimed and hidden, their files and rows are not gone yet. **Only after `decided_without_marker` is settled** (if it was
+     printed), enable `purge.yml` again in GitHub Actions (step 1 disabled it), run it once after the Edge Functions point at the restored database, and check that it is
+     green **before** reopening the app.
    - `NOTE family_without_owner`: a family's owner was among the deleted. Tell the team lead before reopening.
    - `FAIL` and a word: **keep the app closed**. Nothing was changed. `listing_unreadable`: the bucket or a marker could not be read. `bucket_unexpected`: wrong bucket.
-     `marker_malformed`: an object under `tombstones/` is not as the app writes it; look at it in the Backblaze console. `marker_conflict`: a marker says a person was removed
+     `marker_malformed`: an object under `tombstones/` is not as the app writes it; look at it in the Backblaze console. `copy_too_old`: the copy is more than 30 days old, so markers may be gone:
+     stop and ask the team lead. `marker_conflict`: a marker says a person was removed
      before the copy was taken, but the copy still holds them: find out why before doing anything. `schema_too_old`: apply the migrations first.
      `config_missing`: a value above is not set or the connection would not be checked. `database_failed`: the database refused or could not be reached.
    - Never cancel a deletion by hand in the database from day 7 on: its marker stays, and a restore would delete that account. If it was done, delete every version of
