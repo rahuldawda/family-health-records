@@ -16,7 +16,7 @@ import { UploadSaved } from './UploadSaved.tsx';
 
 type Phase =
   | { k: 'closed' } | { k: 'dialog' } | { k: 'person'; file: File }
-  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean }
+  | { k: 'working' } | { k: 'review'; preview: UploadPreview; suggestions: SuggestionInput; commit: (values?: ReviewValues) => Promise<UploadOutcome>; duplicates: DuplicateCheck; recheck: () => Promise<DuplicateCheck>; checking: boolean; saving: boolean; failed: boolean; unsure?: boolean }
   | { k: 'saved'; result: UploadResult } | { k: 'refused'; reason: string; sizeMb?: number };
 
 export interface UploadHostProps {
@@ -144,13 +144,15 @@ export function UploadHost(p: UploadHostProps) {
   };
 
   const save = (cur: Extract<Phase, { k: 'review' }>, values?: ReviewValues) => {
-    if (values) setChosen(values.personId);
+    // after no answer Save asks about the report already sent, so the person it was sent for stays; `unsure` stays set while that runs (no repeat warning about itself)
+    if (values && !cur.unsure) setChosen(values.personId);
     setPhase({ ...cur, saving: true, failed: false });
     void cur.commit(values).then((o) => {
       if (cancelled.current) return;
       if (o.ok) { setPhase({ k: 'saved', result: { ...cur.preview, removedPages: o.removedPages, keptPages: o.pageCount } }); return; }
       if (o.code === 'too_large' || o.code === 'unsupported_type') { setPhase({ k: 'refused', reason: o.code }); return; }
-      setPhase({ ...cur, saving: false, failed: true });
+      // `unconfirmed`: it may be saved, so no sentence says it is not; Save asks about the same report again
+      setPhase({ ...cur, saving: false, failed: o.code !== 'unconfirmed', unsure: o.code === 'unconfirmed' });
     });
   };
 
@@ -210,7 +212,7 @@ export function UploadHost(p: UploadHostProps) {
     const who = people.find((x) => x.id === chosen)?.name ?? '';
     return (
       <UploadReview
-        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
+        person={who} result={cur.preview} online={p.online} saving={cur.saving} failed={cur.failed} unsure={cur.unsure} look={p.look} onSave={(v) => save(cur, v)} onCancel={back} duplicates={cur.duplicates} checking={cur.checking} onSkip={skip}
         suggestions={cur.suggestions} people={people.map((x) => ({ id: x.id, name: x.name, isYou: x.isYou, waiting: x.waiting }))} personId={chosen ?? undefined} onlyId={fam && fam.role === 'member' ? fam.ownProfileId : null} types={typeKeys} today={todayInIndia(new Date())}
       />
     );

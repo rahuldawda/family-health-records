@@ -7,6 +7,8 @@ import { PageTitle } from '../Heading.tsx';
 export interface EmergencyCardViewProps {
   name: string; age: number | null; look: 'standard' | 'calm'; entry: 'direct' | 'list';
   card: EmergencyCardInput | null; updatedAt: string | null; status: 'online' | 'loading' | 'failed' | 'offline';
+  /** The last save from a form that has been left failed, or got no answer. */
+  saveProblem?: 'failed' | 'unsure';
   canEdit: boolean; ownerName?: string;
   onEdit?: () => void; onRetry?: () => void; onBack?: () => void;
 }
@@ -39,6 +41,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
       <PageTitle testId="ec-title">{p.name}</PageTitle>
       {p.age !== null ? <p className="note">{t('family.list.age', { age: p.age })}</p> : null}
       {card && p.updatedAt ? <p className="note" data-testid="ec-last-updated">{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</p> : null}
+      {p.saveProblem && p.look === 'standard' ? <p className="note" role="status" data-testid="ec-save-problem">{t(p.saveProblem === 'failed' ? 'emergency.saveFailed' : 'emergency.saveUnsure')}</p> : null}
       {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {p.status === 'failed' ? <div><p role="alert">{t('family.loadFailed')}</p>{p.onRetry ? <button type="button" className="btn btn-primary" data-testid="ec-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}</div> : null}
       {p.status === 'online' && !card ? <p data-testid="ec-empty">{p.look === 'calm' ? (p.ownerName ? t('emergency.emptyCalm', { name: p.ownerName }) : t('emergency.emptyCalmNoName')) : t('emergency.empty')}</p> : null}

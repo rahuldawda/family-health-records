@@ -6,7 +6,7 @@
 #   1. starts a MinIO container as the S3 stand-in for B2, and a second throwaway Postgres as the restore target;
 #   2. ops/backup.sh: real pg_dump (through the pooler in session mode when SUPABASE_DB_POOLER_URL is set,
 #      otherwise the direct local URL) | real age (throwaway recipient) | upload to MinIO;
-#   3. checks the stored object is an age file, that ops/check-stored-dump.ts and ops/retention-check.ts accept it,
+#   3. checks the stored object is an age file, that ops/check-stored-dump.ts (listing only) and ops/retention-check.ts accept it,
 #      and that the throwaway key opens it into a readable pg_dump archive;
 #   4. ops/restore-test.sh: dumps again, restores into the second Postgres, expects PASS.
 #
@@ -69,7 +69,7 @@ endpoint="http://127.0.0.1:${minio_port}"
 # The bucket may take a moment to appear; create it if the image did not.
 aws --endpoint-url "$endpoint" s3 mb s3://db-backups > /dev/null 2>&1 || true
 
-step 'give every public table a row the restore check can see (job_heartbeats is the slice 1 table)'
+step 'give the public tables rows, so the restore test compares real counts (job_heartbeats is the slice 1 table)'
 psql "$local_db" -X -q -v ON_ERROR_STOP=1 -c "insert into public.job_heartbeats (job, last_run_at)
   select j, now() from unnest(array['keep-alive','backup','restore-test','usage','purge']) as j
   on conflict (job) do update set last_run_at = excluded.last_run_at" > /dev/null \

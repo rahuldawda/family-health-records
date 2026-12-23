@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { accountIdFromToken, callUrl, canEditCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveEmergencyCard, todayInIndia, type EmergencyCardErrors, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { accountIdFromToken, callUrl, canEditCard, emergencyDrafts, emptyCard, sameOnCard, staleOfflineIds, whoToAsk, ageInYears, planEmergencyEntry, rowToCard, saveCardReadBack, todayInIndia, type EmergencyCardInput, type EntryPerson, type EntryRow, type FamilyApi } from '@fhr/core';
 import type { EmergencyStore, ServerCard } from '../offline/emergency-store.ts';
+import { space, type } from '@fhr/ui';
+import { useColors } from '../kit.tsx';
+import { useTitleCap } from '../title-cap.ts';
 import { EmergencyCardView, type CardStatus } from './EmergencyCardView.tsx';
 import { toServerCards } from '../offline/foreground-sync.ts';
 import { EditEmergencyCard } from './EditEmergencyCard.tsx';
@@ -18,8 +21,9 @@ interface Props {
   /** The family rows just read: lets the saved copy drop a person who is no longer mine to keep (STORY-080). */
   onFamilyRows?: (rows: Parameters<typeof staleOfflineIds>[1], me: string, withdrawn: string[]) => void;
 }
-type Step = { k: 'loading' } | { k: 'list'; rows: EntryRow[]; othersOnline?: boolean } | { k: 'card'; profileId: string; entry: 'direct' | 'list' } | { k: 'edit'; profileId: string; entry: 'direct' | 'list' };
-interface Shown { name: string; age: number | null; card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed: boolean; canEdit: boolean; ownerName?: string }
+/** `key` is the account and person the form's draft belongs to. */
+type Step = { k: 'loading' } | { k: 'list'; rows: EntryRow[]; othersOnline?: boolean } | { k: 'card'; profileId: string; entry: 'direct' | 'list' } | { k: 'edit'; profileId: string; entry: 'direct' | 'list'; key: string };
+interface Shown { /** The save count the card was read at: an older one is not shown. */ saves?: number; name: string; age: number | null; card: EmergencyCardInput | null; updatedAt: string | null; status: CardStatus; copyFailed: boolean; canEdit: boolean; ownerName?: string }
 
 /** EC-1 and EC-2 on Android (STORY-051): the Home button opens the list ("Whose card?"), or the card at once when only one can be opened. Online the card is read from the server and the offline copy is replaced in one
  *  call afterwards; offline it is read from the saved copy. All the decisions (which cards, which entry) are core's: `planEmergencyEntry`. */
@@ -29,7 +33,14 @@ export function EmergencyFlow(p: Props) {
   const [people, setPeople] = useState<{ list: EntryPerson[]; own: string | null; managed: string[]; editable: Set<string>; asks: Map<string, string | null>; known: boolean }>({ list: [], own: null, managed: [], editable: new Set(), asks: new Map(), known: true });
   const [tick, setTick] = useState(0);
   const [canDial, setCanDial] = useState(true);
-  const [edit, setEdit] = useState<{ draft?: EmergencyCardInput; status: 'idle' | 'saving' | 'failed'; errors?: EmergencyCardErrors }>({ status: 'idle' });
+  // what is typed lives in core's drafts, one entry per account and person (EC-3): leaving keeps it, and nothing of it is written to the phone
+  useSyncExternalStore(emergencyDrafts.subscribe, emergencyDrafts.version, emergencyDrafts.version);
+  // the signed-in account; kept when the connection drops, so an open card and form stay the same person's, and known to a screen opened offline after an edit
+  const [account, setAccount] = useState<string | null>(emergencyDrafts.account);
+  const stepNow = useRef(step);
+  useEffect(() => { stepNow.current = step; });
+  const c = useColors();
+  const titleCap = useTitleCap(type.headline.size, type.headline.lineHeight);
 
   // who can be listed: the family as the server shows it, or, offline, the people whose cards are saved on this phone
   useEffect(() => {
@@ -39,6 +50,7 @@ export function EmergencyFlow(p: Props) {
       let list: EntryPerson[] = []; let own: string | null = null; let managed: string[] = []; const editable = new Set<string>(); const asks = new Map<string, string | null>();
       if (p.online) {
         const token = await p.token(); const me = accountIdFromToken(token);
+        setAccount(me);
         const r = token ? await p.api.loadFamilyRows(token).catch(() => null) : null;
         if (r && r.ok && me) {
           list = r.profiles.map((x) => ({ id: x.id, name: x.full_name, age: x.date_of_birth ? ageInYears(x.date_of_birth, today) : null }));
@@ -63,48 +75,71 @@ export function EmergencyFlow(p: Props) {
       if (!live) return;
       setPeople({ list, own, managed, editable, asks, known });
       const plan = planEmergencyEntry({ platform: 'android', online: p.online, ownProfileId: own, managedIds: managed, people: list, familyKnown: known });
-      if (plan.kind === 'direct') setStep({ k: 'card', profileId: plan.profileId, entry: 'direct' });
-      else if (plan.kind === 'list') setStep({ k: 'list', rows: plan.rows, othersOnline: plan.othersOnline });
-    })().catch(() => { if (live) setStep({ k: 'list', rows: [] }); });
+      // The connection changing reads the family again, maybe long after the person moved on: only the first screen or the list is replaced, never an open card or form.
+      const show = (next: Step) => setStep((now) => (now.k === 'loading' || now.k === 'list' ? next : now));
+      if (plan.kind === 'direct') show({ k: 'card', profileId: plan.profileId, entry: 'direct' });
+      else if (plan.kind === 'list') show({ k: 'list', rows: plan.rows, othersOnline: plan.othersOnline });
+    })().catch(() => { if (live) setStep((now) => (now.k === 'loading' ? { k: 'list', rows: [] } : now)); });
     return () => { live = false; };
   }, [p.online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the card of one person
   const profileId = step.k === 'card' || step.k === 'edit' ? step.profileId : null;
+  const key = profileId && account ? `${account}:${profileId}` : null;
+  const saves = key ? emergencyDrafts.saved(key) : 0;
   useEffect(() => {
     if (!profileId) return;
     let live = true;
+    const mark = emergencyDrafts.mark();
     const person = people.list.find((x) => x.id === profileId);
-    const base = { name: person?.name ?? '', age: person?.age ?? null, canEdit: people.editable.has(profileId), ownerName: people.asks.get(profileId) ?? undefined };
+    const base = { saves, name: person?.name ?? '', age: person?.age ?? null, canEdit: people.editable.has(profileId), ownerName: people.asks.get(profileId) ?? undefined };
     void (async () => {
       const saved = (await p.store?.read(profileId)) ?? { state: 'none' as const };
+      // "Edit card" only on a card the server has just sent (security A1): the form of a saved copy would write that copy over a newer card
       const asSaved = (): Shown => {
-        if (saved.state === 'ok') return { ...base, name: saved.profileName, age: ageInYears(saved.birthDate, todayInIndia(new Date())), card: { ...saved.card, bloodGroup: saved.card.bloodGroup as EmergencyCardInput['bloodGroup'] }, updatedAt: saved.updatedAt, status: 'offline_saved', copyFailed: false };
-        return { ...base, card: null, updatedAt: null, status: saved.state === 'damaged' ? 'damaged' : 'not_saved', copyFailed: false };
+        if (saved.state === 'ok') return { ...base, canEdit: false, name: saved.profileName, age: ageInYears(saved.birthDate, todayInIndia(new Date())), card: { ...saved.card, bloodGroup: saved.card.bloodGroup as EmergencyCardInput['bloodGroup'] }, updatedAt: saved.updatedAt, status: 'offline_saved', copyFailed: false };
+        return { ...base, canEdit: false, card: null, updatedAt: null, status: saved.state === 'damaged' ? 'damaged' : 'not_saved', copyFailed: false };
       };
-      if (!p.online) { if (live) setShown(asSaved()); return; }
-      if (saved.state === 'ok' && live) setShown({ ...asSaved(), status: 'online' }); // the saved copy at once; the server answer replaces it in one step
+      // the saved copy is older than the last save when the server accepted values that it does not show; a refused or unanswered save leaves it as good as before
+      const newer = (): EmergencyCardInput | undefined => {
+        const just = key ? emergencyDrafts.unread(key) : undefined;
+        return just && !(saved.state === 'ok' && sameOnCard(asSaved().card!, just)) ? just : undefined;
+      };
+      // the server cannot be read: the saved copy, or those newer values, which claim no date and are not said to be saved on the phone
+      const fallBack = (other: Shown): Shown => {
+        const just = newer();
+        return just ? { ...base, canEdit: false, name: base.name || other.name, card: just, updatedAt: null, status: 'online', copyFailed: false } : other;
+      };
+      if (!p.online) { if (live) setShown(fallBack(asSaved())); return; }
+      // the saved copy at once, the server answer replaces it in one step; "Loading" only while the copy may be older than the last save
+      if (saved.state === 'ok' && live && !newer()) setShown({ ...asSaved(), status: 'online' });
       else if (live) setShown({ ...base, card: null, updatedAt: null, status: 'loading', copyFailed: false });
       const token = await p.token();
       const r = await p.api.emergencyCard(token, profileId);
       if (!live) return;
-      if (!r.ok) { setShown(r.code === 'offline' ? asSaved() : { ...base, card: null, updatedAt: null, status: 'failed', copyFailed: false }); return; }
+      if (!r.ok) { setShown(fallBack(r.code === 'offline' ? asSaved() : { ...base, card: null, updatedAt: null, status: 'failed', copyFailed: false })); return; }
       const card = r.row ? rowToCard(r.row) : null;
+      if (key && stepNow.current.k === 'card') emergencyDrafts.confirmed(key, card);
       let copyFailed = false;
+      let replaced = false;
       // replace the whole saved set (what the server says this phone may keep), in one call
       const all = await p.api.offlineEmergencyCards(token);
       if (all.ok) {
         const cards: ServerCard[] = toServerCards(all.cards);
-        copyFailed = !p.store || !(await p.store.sync(cards).catch(() => false));
+        replaced = !!p.store && (await p.store.sync(cards).catch(() => false));
+        copyFailed = !replaced;
       }
+      if (replaced) emergencyDrafts.copied(mark);
+      else if (key) emergencyDrafts.saw(key, saved.state === 'ok' ? card : null, mark);
       if (live) setShown({ ...base, card, updatedAt: r.row?.updated_at ?? null, status: 'online', copyFailed });
     })().catch(() => { if (live) setShown({ ...base, card: null, updatedAt: null, status: 'failed', copyFailed: false }); });
     return () => { live = false; };
-  }, [profileId, p.online, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [profileId, key, p.online, tick, saves]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Back from a card opened from the list returns to the list; from a card opened straight from Home, or from the list, to Home
   const back = useCallback((): boolean => {
-    if (step.k === 'edit') { setEdit({ status: 'idle' }); setStep({ k: 'card', profileId: step.profileId, entry: step.entry }); return true; }
+    // leaving the form keeps what was typed; only Cancel, a save and sign-out drop it
+    if (step.k === 'edit') { emergencyDrafts.update(step.key, { on: false }); setStep({ k: 'card', profileId: step.profileId, entry: step.entry }); return true; }
     if (step.k === 'card' && step.entry === 'list') { setShown(null); setStep({ k: 'list', ...planRows(people, p.online) }); return true; }
     return false;
   }, [step, people, p.online]);
@@ -126,25 +161,55 @@ export function EmergencyFlow(p: Props) {
   }, [phoneUrl, canOpen]);
 
   if (step.k === 'loading') return <View style={{ flex: 1 }} />;
-  if (step.k === 'edit') {
-    const pid = step.profileId;
+  const edit = step.k === 'edit' ? emergencyDrafts.get(step.key) : undefined;
+  if (step.k === 'edit' && edit) {
+    const { profileId: pid, key: draftKey } = step;
+    const { opened } = edit;
+    const name = shown?.name || people.list.find((x) => x.id === pid)?.name || '';
+    const toCard = () => setStep({ k: 'card', profileId: pid, entry: step.entry });
     const save = async (card: EmergencyCardInput) => {
-      setEdit((e) => ({ ...e, status: 'saving', errors: undefined }));
-      const r = await saveEmergencyCard(p.api.emergencyCardPort(await p.token()), pid, card);
-      if (r.ok) { setEdit({ status: 'idle' }); setShown(null); setStep({ k: 'card', profileId: pid, entry: step.entry }); setTick((n) => n + 1); return; }
-      setEdit((e) => ({ ...e, status: r.code === 'validation' ? 'idle' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }));
+      // an empty card nobody emptied is never sent: it could only replace a card with nothing
+      if (!edit.draft && JSON.stringify(card) === JSON.stringify(emptyCard())) { emergencyDrafts.drop(draftKey); toCard(); return; }
+      emergencyDrafts.update(draftKey, { status: 'saving', errors: undefined }, opened);
+      emergencyDrafts.sent(draftKey);
+      try {
+        const r = await p.token().then((token) => saveCardReadBack(p.api.emergencyCardPort(token), pid, card)).catch(() => ({ ok: false as const, code: 'failed' as const }));
+        if (r.ok) {
+          emergencyDrafts.done(draftKey, opened, r.card);
+          // still on a form of this card whose draft the save ended: back to the card
+          const now = stepNow.current;
+          if (now.k === 'edit' && now.key === draftKey && !emergencyDrafts.get(draftKey)) toCard();
+          return;
+        }
+        emergencyDrafts.update(draftKey, { status: r.code === 'validation' ? 'idle' : r.code === 'unread' ? 'unsure' : 'failed', errors: r.code === 'validation' ? r.errors : undefined }, opened);
+      } finally {
+        emergencyDrafts.answered(draftKey);
+      }
     };
     return (
-      <EditEmergencyCard card={shown?.card ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft}
-        onAdd={() => {}} onEdit={() => {}} onChange={(draft) => setEdit((e) => ({ ...e, draft }))} onSave={(c) => { void save(c); }} onCancel={() => { back(); }} />
+      <ScrollView style={{ flex: 1, backgroundColor: c.surface }} contentContainerStyle={{ padding: space[4], paddingTop: space[6] }} keyboardShouldPersistTaps="handled">
+        {/* whose card this is, always above its form (as EC-2's title) */}
+        <Text testID="ec-title" accessibilityRole="header" maxFontSizeMultiplier={titleCap.maxFontSizeMultiplier} style={{ color: c.onSurface, ...titleCap.style, fontWeight: '500' }}>{name}</Text>
+        <EditEmergencyCard key={draftKey} card={edit.from ?? null} canEdit editing online={p.online} status={edit.status} errors={edit.errors} draft={edit.draft} typing={edit.typing}
+          onAdd={() => {}} onEdit={() => {}} onChange={(draft) => emergencyDrafts.update(draftKey, { draft }, opened)} onTyping={(typing) => emergencyDrafts.update(draftKey, { typing }, opened)}
+          onSave={(card) => { void save(card); }} onCancel={() => { emergencyDrafts.drop(draftKey); toCard(); }} />
+      </ScrollView>
     );
   }
   if (step.k === 'list') return <WhoseCard rows={step.rows} othersOnline={step.othersOnline} look={p.look} onOpen={(id) => { setShown(null); setStep({ k: 'card', profileId: id, entry: 'list' }); }} onBack={p.onExit} />;
-  const s = shown;
+  // a card read before the last save is not shown, nor one with a save under way: Loading, never the old values, and so no "Edit card" on them (as on the web).
+  // Offline the saved copy stays: it is the emergency card, and nothing can be edited there.
+  const stale = !!shown && p.online && ((shown.saves ?? 0) !== saves || (!!key && emergencyDrafts.pending(key)));
+  const s: Shown | null = stale ? { ...shown!, card: null, updatedAt: null, status: 'loading' } : shown;
+  // a save that failed, or got no answer, after its form was left: the card says so, and "Edit card" still holds what was typed
+  const status = key ? emergencyDrafts.get(key)?.status : undefined;
   return (
     <EmergencyCardView
+      saveProblem={status === 'failed' || status === 'unsure' ? status : undefined}
       name={s?.name ?? ''} age={s?.age ?? null} look={p.look} entry={step.entry} card={s?.card ?? null} updatedAt={s?.updatedAt ?? null} status={s?.status ?? 'loading'} copyFailed={s?.copyFailed}
-      canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall} onEdit={() => { setEdit({ status: 'idle' }); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry }); }} onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
+      canEdit={s?.canEdit ?? false} ownerName={s?.ownerName} canDial={canDial} onCall={p.onCall}
+      onEdit={() => { if (!key) return; emergencyDrafts.open(key, s?.card ?? null); setStep({ k: 'edit', profileId: step.profileId, entry: step.entry, key }); }}
+      onRetry={() => setTick((n) => n + 1)} onCopyRetry={() => setTick((n) => n + 1)} onBack={() => { if (!back()) p.onExit(); }}
     />
   );
 }

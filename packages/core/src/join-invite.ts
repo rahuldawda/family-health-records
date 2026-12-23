@@ -6,6 +6,8 @@ import type { ConsentResult } from './consent-flow.ts';
 import type { AuthPort, GooglePort } from './signin.ts';
 
 export type BackendResult = { ok: true } | { ok: false; status: number; code: string };
+/** The code of a redeem-invite answer that does not say what the server did. */
+export const NO_ANSWER = 'no_answer';
 export type JoinStatus = 'joined' | 'cancelled' | 'offline' | 'failed' | 'unknown' | 'used' | 'expired' | 'member' | 'outdated';
 
 export interface JoinPorts {
@@ -14,6 +16,8 @@ export interface JoinPorts {
   auth: AuthPort;
   prepareInvite(i: { token: string; googleIdToken: string; nonce: string }): Promise<BackendResult>;
   redeemInvite(i: { token: string; consent: ConsentResult; method: 'button' }): Promise<BackendResult>;
+  /** Asked once, only when redeem-invite gave no clear answer: is this account a member now? True only for a clear yes. */
+  isMember?(): Promise<boolean>;
   /** Removes a session that did not end in a membership (signs out, best effort). */
   discardSession(): Promise<void>;
 }
@@ -40,11 +44,12 @@ export async function joinWithInvite(p: { token: string; consent: ConsentResult 
   try { signed = await p.auth.signInWithIdToken({ provider: 'google', token: g.idToken, nonce: g.nonce }); } catch { return { status: 'offline' }; }
   if (!signed.ok) return { status: 'failed' };
 
-  let red: BackendResult;
-  try { red = await p.redeemInvite({ token: p.token, consent: p.consent, method: 'button' }); }
-  catch { await p.discardSession().catch(() => {}); return { status: 'offline' }; }
-  if (red.ok) return { status: 'joined' };
-  const status = BY_CODE[red.code] ?? 'failed';
+  let red: BackendResult | null = null; // null: the request failed or ran out of time
+  try { red = await p.redeemInvite({ token: p.token, consent: p.consent, method: 'button' }); } catch { /* no answer */ }
+  if (red?.ok) return { status: 'joined' };
+  // The server may have joined this person and the answer got lost: ask once. redeem-invite is never sent again (STORY-067 AC5: a used invite fails).
+  if ((!red || red.code === NO_ANSWER) && (await p.isMember?.().catch(() => false)) === true) return { status: 'joined' };
+  const status = red ? (BY_CODE[red.code] ?? 'failed') : 'offline';
   // An existing member keeps their session (they can go straight to Home); every other failure leaves no half-joined session.
   if (status !== 'member') await p.discardSession().catch(() => {});
   return { status };

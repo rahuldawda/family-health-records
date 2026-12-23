@@ -1,16 +1,20 @@
 // The apps' network client (web and mobile; fetch is injected): Supabase Auth (token, logout), the three Edge Functions and one read of the caller's own consent
 // record. Plain fetch, so the only origins contacted are our own and the Supabase project (strict CSP connect-src). The invite token
 // travels only in a POST body to /functions/v1/*; no request carries a cookie or a referrer. Nothing here logs.
+import { apiFetch } from './api-fetch.ts';
 import type { ConsentResult } from './consent-flow.ts';
-import type { BackendResult } from './join-invite.ts';
+import { NO_ANSWER, type BackendResult } from './join-invite.ts';
 import type { RefreshResult, Session } from './session.ts';
 import type { AuthResult } from './signin.ts';
 
-export interface BackendOptions { url: string; publishableKey: string; fetchFn?: typeof fetch; nowSeconds?: () => number }
+export interface BackendOptions { url: string; publishableKey: string; fetchFn?: typeof fetch; nowSeconds?: () => number; /** How long a read may go unanswered (api-fetch.ts); default READ_TIMEOUT_MS. */ readTimeoutMs?: number }
 export type PreviewResult =
   | { ok: true; familyName: string; inviterFirstName: string; memberCount: number }
   | { ok: false; code: 'invite_unusable' | 'rate_limited' };
 export interface ConsentRecord { textVersion: string; grantedAt: string }
+/** STORY-067: how long redeem-invite, and the membership question after a lost answer, may take before they count as unanswered. */
+export const REDEEM_TIMEOUT_MS = 20_000;
+export const MEMBER_CHECK_TIMEOUT_MS = 10_000;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -20,19 +24,24 @@ export function createBackend(o: BackendOptions) {
   let end = o.url.length;
   while (end > 0 && o.url.charCodeAt(end - 1) === 47) end--;
   const base = o.url.slice(0, end);
-  const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const doFetch = apiFetch(o);
   const nowSeconds = o.nowSeconds ?? (() => Math.floor(Date.now() / 1000));
 
-  async function call(method: 'GET' | 'POST', path: string, body?: unknown, bearer?: string): Promise<{ status: number; ok: boolean; json: unknown }> {
+  /** `timeoutMs` aborts the request, headers or body: it then throws like a network failure. */
+  async function call(method: 'GET' | 'POST', path: string, body?: unknown, bearer?: string, timeoutMs?: number): Promise<{ status: number; ok: boolean; json: unknown }> {
     const headers: Record<string, string> = { apikey: o.publishableKey };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (bearer) headers['authorization'] = `Bearer ${bearer}`;
-    const res = await doFetch(`${base}${path}`, {
-      method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer',
-    });
-    let json: unknown = null;
-    try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
-    return { status: res.status, ok: res.ok, json };
+    const stop = timeoutMs ? new AbortController() : null;
+    const timer = stop ? setTimeout(() => stop.abort(), timeoutMs) : undefined;
+    try {
+      const res = await doFetch(`${base}${path}`, {
+        method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer', ...(stop ? { signal: stop.signal } : {}),
+      });
+      let json: unknown = null;
+      try { json = await res.json(); } catch (e) { if (stop?.signal.aborted) throw e; /* else an empty or non-JSON body */ }
+      return { status: res.status, ok: res.ok, json };
+    } finally { clearTimeout(timer); }
   }
 
   function toSession(json: unknown): Session | null {
@@ -84,9 +93,21 @@ export function createBackend(o: BackendOptions) {
       const r = await call('POST', '/functions/v1/prepare-invite', { token: i.token, google_id_token: i.googleIdToken, nonce: i.nonce });
       return r.ok ? { ok: true } : codeOf(r);
     },
+    /** STORY-067: only `{ok: true}` is a join and only a 4xx with our function's own code is a refusal. Anything else (a 5xx, a gateway, a captive portal) does not say what
+     *  the server did: the code is NO_ANSWER. A network failure or the time limit throws. */
     async redeemInvite(accessToken: string, i: { token: string; consent: ConsentResult; method: 'button' }): Promise<BackendResult> {
-      const r = await call('POST', '/functions/v1/redeem-invite', { token: i.token, consent: i.consent, method: i.method }, accessToken);
-      return r.ok ? { ok: true } : codeOf(r);
+      const r = await call('POST', '/functions/v1/redeem-invite', { token: i.token, consent: i.consent, method: i.method }, accessToken, REDEEM_TIMEOUT_MS);
+      const j = isRecord(r.json) ? r.json : {};
+      if (r.ok && j.ok === true) return { ok: true };
+      return { ok: false, status: r.status, code: r.status >= 400 && r.status < 500 && str(j.error) ? str(j.error) : NO_ANSWER };
+    },
+    /** STORY-067: the about-you read, used to learn whether a join whose answer was lost went through: get-about-you answers 200 only for an account with a membership and its own
+     *  profile. True only for a readable yes; a refusal, no answer or anything else is false. */
+    async isMember(accessToken: string): Promise<boolean> {
+      try {
+        const r = await call('POST', '/functions/v1/get-about-you', {}, accessToken, MEMBER_CHECK_TIMEOUT_MS);
+        return r.status === 200 && isRecord(r.json) && typeof r.json.confirmed === 'boolean';
+      } catch { return false; }
     },
     /** The caller's own live privacy-notice record (RLS lets a person read only their own rows). */
     async myPrivacyConsent(accessToken: string): Promise<ConsentRecord | null> {

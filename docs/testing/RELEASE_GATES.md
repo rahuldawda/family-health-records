@@ -1,7 +1,7 @@
 # Release gates
 
-Owner: qa-lead. Status: discovery approved 19 Dec 2026; decisions cited as OD-xxx. A release is a version tag on `main`;
-the owner publishes it (devops-release only drafts). A gate is passed only with the evidence named
+Owner: qa-lead. Status: discovery approved 19 Dec 2026; decisions cited as OD-xxx. A release is started by hand from `main`, and its version tag is made when
+the owner publishes the draft (devops-release only drafts). A gate is passed only with the evidence named
 below, linked in the release checklist issue. Numbers marked "proposed after the first golden run" are not set.
 
 ## How to read this
@@ -15,7 +15,7 @@ below, linked in the release checklist issue. Numbers marked "proposed after the
 
 | # | Gate | Pass condition | Checker | Evidence |
 | --- | --- | --- | --- | --- |
-| G1 | All CI green on the tagged commit | Every required check green on the exact tag commit, no skipped required jobs, no tests newly skipped/quarantined since the last release without an issue. A quarantine never applies to a release: while issue #3 is open, `STORY-093-pseudo-locale` must report `QUARANTINED (issue #3): PASS` in the `android` job summary of the release-candidate commit (owner or devops-release checks it) | qa-lead | CI run URL; list of quarantined tests with issues |
+| G1 | All CI green on the tagged commit | Every required check green on the exact tag commit in a full run (a `schedule` or `workflow_dispatch` run of ci.yml on `main`; a push run does not count, it may test only what changed), no skipped required jobs, no tests newly skipped/quarantined since the last release without an issue. A quarantine never applies to a release: while issue #3 is open, `STORY-093-pseudo-locale` must report `QUARANTINED (issue #3): PASS` in the `android` job summary of the release-candidate commit (owner or devops-release checks it) | qa-lead | CI run URL; list of quarantined tests with issues |
 | G2 | Acceptance tests intact | No protected test (`.claude/protected-tests.txt`) changed since last release without a qa-lead-approved reason; every STORY in scope has a passing named test | qa-lead | Diff of protected paths; traceability table (`docs/stories/TRACEABILITY.md`) with test links |
 | G3 | pgTAP role matrix complete | Every cell of the PRD matrix, allowed and denied, passes; RLS-enabled-on-all-tables test passes. NO WAIVER | qa-lead + security-engineer | pgTAP output with plan count; matrix-to-test mapping |
 | G4 | No open high or critical security findings | security-engineer's findings list has zero open high/critical; medium findings have an owner and date. NO WAIVER for high/critical | security-engineer | Findings list in `docs/security/`; dependency audit and secret-scan results for the tag |
@@ -43,7 +43,7 @@ below, linked in the release checklist issue. Numbers marked "proposed after the
 | G26 | Hosted Auth settings confirmed | A manual checklist that no test can run, done by the owner on the hosted Supabase project and recorded with a dated note and screenshots (no keys, no secrets): (1) sign-up is allowed (`Allow new users to sign up` on; with it off Auth answers 422 before the hook); (2) the Email, Phone and Anonymous providers are off; (3) the Before User Created hook is on and points at the Postgres function `public.hook_before_user_created`; (4) Google is the only provider that is on, with `Skip nonce checks` off and `Allow users without an email` off; (5) manual linking is off. Sign-up being on is only safe because of (3), so a release is refused if either is unchecked. NO WAIVER | owner; security-engineer reads the note | Dated note and screenshots on the release checklist issue |
 
 ## Process
-1. The `release` workflow is started by hand from `main` (Actions, release, Run workflow), on a commit whose CI is green. There is no tag trigger: the workflow leaves a draft, and the tag is made when the owner publishes it. The workflow sets `FHR_RELEASE_GATES=1`, which switches on the placeholder gates in `ops/test/STORY-091.release-texts.test.ts` (no `[OPEN` or "owner to fill in" in the catalogue, the shipped consent texts or the public pages; the privacy text names the storage regions). PR CI leaves it unset and shows those tests as skipped, so a PR never waits on owner data. A release run where they are skipped does not pass G9.
+1. The `release` workflow is started by hand from `main` (Actions, release, Run workflow), on a commit with a green full CI run (manual or nightly). There is no tag trigger: the workflow leaves a draft, and the tag is made when the owner publishes it. The workflow sets `FHR_RELEASE_GATES=1`, which switches on the placeholder gates in `ops/test/STORY-091.release-texts.test.ts` (no `[OPEN` or "owner to fill in" in the catalogue, the shipped consent texts or the public pages; the privacy text names the storage regions). PR CI leaves it unset and shows those tests as skipped, so a PR never waits on owner data. A release run where they are skipped does not pass G9.
    Before a release whose app holds new managed or parental consent texts, the owner publishes those versions on the server with `backend/supabase/scripts/publish-consent-texts.ts` (#119). An app that sends a version the server does not know cannot record that consent (compliance, 23 Dec 2026).
 2. qa-lead opens a release checklist issue listing G1-G26 with checkers; each checker adds evidence.
 3. compliance-reviewer (G9, G18, G22) and security-engineer (G3, G4, G8, G10, G16) sign last.

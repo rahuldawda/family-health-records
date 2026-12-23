@@ -89,7 +89,8 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       ) : null}
       {step === 'where_data_lives' && again ? (
         <>
-          {again.error ? <Banner error testID="consent-again-error">{again.error === 'unsure' ? t('consent.saveUnsure') : t('disclaimer.saveFailed')}</Banner> : null}
+          {again.error === 'failed' ? <Banner error testID="consent-again-error">{t('disclaimer.saveFailed')}</Banner> : null}
+          {again.error === 'unsure' ? <Banner testID="consent-save-unsure">{t('consent.saveUnsure')}</Banner> : null}
           {again.online ? null : <Body muted>{t('family.needsConnection')}</Body>}
           <Button kind="primary" testID="consent-next" disabled={again.saving || !again.online} onPress={() => again.onAgree()} label={again.saving ? t('disclaimer.saving') : t('common.continue')} />
           {notNow('text')}

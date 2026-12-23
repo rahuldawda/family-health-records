@@ -54,6 +54,7 @@ tags:
 - assertNotVisible:
     id: report-open-limit
 - assertNotVisible: ".*Open file.*"
+- assertNotVisible: ".*Download file.*"
 - assertNotVisible: ".*(null|undefined).*"
 - back
 - extendedWaitUntil:

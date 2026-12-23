@@ -122,7 +122,8 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
         </>
       ) : again && step === 'where_data_lives' ? (
         <>
-          {again.error ? <p className="banner banner-error" role="alert" data-testid="consent-again-error">{again.error === 'unsure' ? t('consent.saveUnsure') : t('disclaimer.saveFailed')}</p> : null}
+          {again.error === 'failed' ? <p className="banner banner-error" role="alert" data-testid="consent-again-error">{t('disclaimer.saveFailed')}</p> : null}
+          {again.error === 'unsure' ? <p className="banner" role="status" data-testid="consent-save-unsure">{t('consent.saveUnsure')}</p> : null}
           {again.online ? null : <p id="consent-offline" className="note">{t('family.needsConnection')}</p>}
           <button
             type="button" className="btn btn-primary" data-testid="consent-next" aria-disabled={again.saving || !again.online} aria-describedby={again.online ? undefined : 'consent-offline'}

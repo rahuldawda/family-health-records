@@ -41,11 +41,13 @@ const call = (el: Node, prop: string) => (el.props[prop] as () => void)();
 /** Every preview waits until the test answers it, in the order asked. */
 function world() {
   const waiting: ((r: unknown) => void)[] = [];
+  const saving: ((r: unknown) => void)[] = [];
   const api = {
     loadFamilyRows: async () => ({ ok: true }), recordedProfiles: async () => [], listWithdrawn: async () => ({ ok: true, withdrawn: [] }), loadLeaveRows: async () => ({ ok: false }),
     previewWithdrawal: () => new Promise((r) => { waiting.push(r); }),
+    withdrawConsent: () => new Promise((r) => { saving.push(r); }),
   };
-  return { api: api as never, answer: async (i: number, undoUntil: string) => { waiting[i]!({ ok: true, preview: { undoUntil, hasOpenInvite: false } }); await settle(); } };
+  return { api: api as never, answer: async (i: number, undoUntil: string) => { waiting[i]!({ ok: true, preview: { undoUntil, hasOpenInvite: false } }); await settle(); }, saved: async (undoUntil: string) => { saving[0]!({ ok: true, dates: { undoUntil } }); await settle(); } };
 }
 
 const open = async (w: ReturnType<typeof world>) => {
@@ -81,5 +83,29 @@ describe('STORY-101 late withdraw dates (Android)', () => {
     expect(s.dialog()!.props['dates']).toBeNull();
     await w.answer(1, '2027-01-02T00:00:00Z');
     expect(s.dialog()!.props['dates']).toMatchObject({ undoUntil: '2027-01-02T00:00:00Z' });
+  });
+  // Cancel is off while saving, so this is the second guard: a result reaches only the screen that asked for it.
+  it('STORY-101 AC9 a withdrawal that is saved late never says it about the second person', async () => {
+    const w = world(); const s = await open(w);
+    s.person('a'); s.ask(); await settle();
+    await w.answer(0, '2026-12-30T00:00:00Z');
+    call(s.dialog()!, 'onConfirm'); await settle();
+    call(s.dialog()!, 'onCancel');
+    s.toList(); await settle();
+    s.person('b'); s.ask(); await settle();
+    await w.saved('2026-12-31T00:00:00Z');
+    expect(s.dialog()!.props['name']).toBe('Bina');
+    expect(s.dialog()!.props['state']).toBe('ready');
+    expect(s.dialog()!.props['dates']).toBeNull();
+  });
+  it('STORY-101 AC9 the screen that asked shows the result', async () => {
+    const w = world(); const s = await open(w);
+    s.person('a'); s.ask(); await settle();
+    await w.answer(0, '2026-12-30T00:00:00Z');
+    call(s.dialog()!, 'onConfirm'); await settle();
+    expect(s.dialog()!.props['state']).toBe('saving');
+    await w.saved('2026-12-31T00:00:00Z');
+    expect(s.dialog()!.props['state']).toBe('done');
+    expect(s.dialog()!.props['dates']).toMatchObject({ undoUntil: '2026-12-31T00:00:00Z' });
   });
 });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ComponentRef, type MutableRefObject, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, Share, Text, View, findNodeHandle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { CONSENT_VERSIONS, accountIdFromToken, buildFamily, heldPeople, isDenied, todayInIndia, undoFailureReason, type FamilyApi, type FamilyView, type HeldPerson, type WithdrawalDates } from '@fhr/core';
+import { CONSENT_VERSIONS, accountIdFromToken, buildFamily, heldPeople, isDenied, noteUndone, noteWithdrawn, todayInIndia, undoFailureReason, writeOutcome, type FamilyApi, type FamilyView, type HeldPerson, type WithdrawnProfile, type WriteOutcome, type WithdrawalDates } from '@fhr/core';
 import { radius, space } from '@fhr/ui';
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
@@ -38,7 +38,21 @@ type View_ =
   | { k: 'undo'; id: string; name: string; child: boolean }
   | { k: 'invite'; id: string }
   | { k: 'ready'; link: string; expiresOn: string };
-interface Data { fam: FamilyView; people: HeldPerson[] }
+interface Data { fam: FamilyView; people: HeldPerson[]; withdrawn: WithdrawnProfile[] }
+/** A change that got no answer is read back (STORY-051). 'unread': it could not be, so the screen is already saying only that the change may not be saved (LOST-ANSWERS section 5). */
+type Settle = (answer: { ok: boolean; code?: string } | null, isDone: (now: Data) => boolean) => Promise<{ outcome: WriteOutcome; now: Data | null }>;
+
+/** Everything these screens draw, read from the server; null when any of it could not be read. */
+async function readAll(api: FamilyApi, getToken: () => Promise<string>, kind: OwnerExitProps['kind']): Promise<Data | null> {
+  const token = await getToken();
+  const me = accountIdFromToken(token);
+  const rows = me ? await api.loadFamilyRows(token) : null;
+  const fam = rows && rows.ok && me ? buildFamily(rows, me, todayInIndia(new Date())) : null;
+  if (!fam) return null;
+  if (kind !== 'people' || fam.role !== 'owner') return { fam, people: [], withdrawn: [] };
+  const [gone, invites] = await Promise.all([api.listWithdrawn(token), api.listInvites(token, { groupId: fam.groupId })]);
+  return gone.ok && invites.ok ? { fam, people: heldPeople(fam, gone.withdrawn, invites.invites, new Date()), withdrawn: gone.withdrawn } : null;
+}
 
 /** The only screens an owner who has not agreed can reach on the way to deleting the account: no tabs, nobody's reports (design contract STORY-110, 3a and 3b). */
 export function OwnerExit(p: OwnerExitProps) {
@@ -49,26 +63,27 @@ export function OwnerExit(p: OwnerExitProps) {
   const [view, setView] = useState<View_>({ k: 'main' });
   const [again, reload] = useReducer((n: number) => n + 1, 0);
   const [focusName, setFocusName] = useState<string | null>(null);
+  const [unsure, setUnsure] = useState(false);
 
   useEffect(() => {
     let live = true;
     void (async () => {
-      const token = await getToken();
-      const me = accountIdFromToken(token);
-      const rows = me ? await api.loadFamilyRows(token) : null;
-      const fam = rows && rows.ok && me ? buildFamily(rows, me, todayInIndia(new Date())) : null;
-      let next: Data | 'failed' = 'failed';
-      if (fam) {
-        if (p.kind !== 'people' || fam.role !== 'owner') next = { fam, people: [] };
-        else {
-          const [gone, invites] = await Promise.all([api.listWithdrawn(token), api.listInvites(token, { groupId: fam.groupId })]);
-          if (gone.ok && invites.ok) next = { fam, people: heldPeople(fam, gone.withdrawn, invites.invites, new Date()) };
-        }
-      }
-      if (live) setData(next);
-    })().catch(() => { if (live) setData('failed'); });
+      const next = await readAll(api, getToken, p.kind).catch(() => null);
+      if (!live) return;
+      setData(next ?? 'failed');
+      if (next) setUnsure(false);
+    })();
     return () => { live = false; };
   }, [api, getToken, p.kind, again]);
+
+  // A failed read keeps the sentence; a family that loads shows what is true now, and the sentence goes.
+  const settle: Settle = async (answer, isDone) => {
+    let now: Data | null = null;
+    const outcome = await writeOutcome(answer, async () => (now = await readAll(api, getToken, p.kind)), isDone);
+    // the undo and invite forms are out of date after this: the list comes back with "Try again"
+    if (outcome === 'unread') { setUnsure(true); setView((v) => (v.k === 'undo' || v.k === 'invite' ? { k: 'main' } : v)); setData('failed'); }
+    return { outcome, now: now as Data | null };
+  };
 
   const toList = useCallback((focus?: string) => { setData('loading'); setView({ k: 'main' }); setFocusName(focus ?? null); reload(); }, []);
   // A step inside (person, undo, invite) goes back to the list; the first screen goes back to where the person came from.
@@ -87,27 +102,28 @@ export function OwnerExit(p: OwnerExitProps) {
     return (
       <Screen header={header} footer={data === 'failed' ? <Button kind="primary" testID="held-retry" label={t('common.tryAgain')} onPress={() => { setData('loading'); reload(); }} /> : undefined}>
         <Title testID={p.kind === 'people' ? 'held-title' : undefined}>{title}</Title>
+        {unsure && data === 'failed' ? <Banner testID="family-change-unsure">{t('family.changeUnsure')}</Banner> : null}
         {data === 'loading' ? <Body muted live>{t('family.loading')}</Body> : <Banner error>{online ? t('family.loadFailed') : t('family.needsConnection')}</Banner>}
       </Screen>
     );
   }
   const { fam, people } = data;
   if (fam.role !== 'owner') return <OwnerOnlyNotice onBack={p.onBack} />;
-  if (p.kind === 'transfer') return <Transfer {...p} fam={fam} />;
+  if (p.kind === 'transfer') return <Transfer {...p} fam={fam} settle={settle} />;
   const list = <HeldList {...p} people={people} focusName={focusName} onOpen={(id) => setView({ k: 'person', id })} onUndo={(x) => setView({ k: 'undo', id: x.id, name: x.name, child: x.age < 18 })} />;
   if (view.k === 'main') return list;
-  if (view.k === 'undo') return <Undo {...p} person={view} innerBackRef={innerBackRef} onList={() => toList(view.id)} />;
-  if (view.k === 'invite') return <Invite {...p} fam={fam} personId={view.id} onList={() => toList()} onReady={(link, expiresOn) => setView({ k: 'ready', link, expiresOn })} />;
+  if (view.k === 'undo') return <Undo {...p} settle={settle} person={view} innerBackRef={innerBackRef} onList={() => toList(view.id)} />;
+  if (view.k === 'invite') return <Invite {...p} settle={settle} fam={fam} personId={view.id} onList={() => toList()} onReady={(link, expiresOn) => setView({ k: 'ready', link, expiresOn })} />;
   if (view.k === 'ready') {
     const link = view.link;
     return <InviteReadyScreen link={link} expiresOn={view.expiresOn} renderQr={(v) => <QrCode value={v} />} onBack={() => toList()} onShare={() => { void Share.share({ message: inviteShareText(link, t) }); }} />;
   }
   const person = people.find((x) => x.id === view.id);
   if (!person) return list;
-  return <Person {...p} person={person} innerBackRef={innerBackRef} onList={toList} onInvite={() => setView({ k: 'invite', id: person.id })} />;
+  return <Person {...p} settle={settle} person={person} innerBackRef={innerBackRef} onList={toList} onInvite={() => setView({ k: 'invite', id: person.id })} />;
 }
 
-function Transfer(p: OwnerExitProps & { fam: FamilyView }) {
+function Transfer(p: OwnerExitProps & { fam: FamilyView; settle: Settle }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<'idle' | 'working' | 'failed'>('idle');
@@ -123,7 +139,8 @@ function Transfer(p: OwnerExitProps & { fam: FamilyView }) {
         void (async () => {
           const token = await p.token().catch(() => null); // a session that cannot be read ends in the failure state, never in "working"
           const r = token ? await p.api.transferOwnership(token, { targetAccountId: target.id }) : null;
-          if (r?.ok) p.onTransferred(target.name); else { setConfirming(false); setBusy('failed'); }
+          const { outcome } = await p.settle(r, (now) => now.fam.members.some((m) => m.id === target.id && m.role === 'owner'));
+          if (outcome === 'done') p.onTransferred(target.name); else if (outcome === 'failed') { setConfirming(false); setBusy('failed'); }
         })();
       }}
     />
@@ -185,7 +202,7 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName: string 
 }
 
 /** FS-5 with less on it: invite, and withdraw or decline. */
-function Person(p: OwnerExitProps & { person: HeldPerson; innerBackRef: MutableRefObject<(() => void) | null>; onList: (focus?: string) => void; onInvite: () => void }) {
+function Person(p: OwnerExitProps & { settle: Settle; person: HeldPerson; innerBackRef: MutableRefObject<(() => void) | null>; onList: (focus?: string) => void; onInvite: () => void }) {
   const { t } = useTranslation();
   const x = p.person;
   const [dialog, setDialog] = useState<null | { of: string; dates: WithdrawalDates | null; hasOpenInvite: boolean; state: 'ready' | 'saving' | 'error' | 'done' | 'not_allowed' }>(null);
@@ -214,7 +231,13 @@ function Person(p: OwnerExitProps & { person: HeldPerson; innerBackRef: MutableR
           void (async () => {
             const token = await p.token().catch(() => null);
             const r = token ? await p.api.withdrawConsent(token, x.id) : null;
-            setDialog(r?.ok ? { of: x.id, dates: r.dates, hasOpenInvite: dialog.hasOpenInvite, state: 'done' } : { ...dialog, state: r && isDenied(r) ? 'not_allowed' : 'error' });
+            // The result reaches only the dialog that is saving for this person, never one opened since.
+            const show = (next: typeof dialog) => setDialog((open) => (open?.of === x.id && open.state === 'saving' ? next : open));
+            const done = (dates: Parameters<typeof noteWithdrawn>[3]) => { if (token) noteWithdrawn(p.api, accountIdFromToken(token) ?? '', x.id, dates); show({ of: x.id, dates, hasOpenInvite: dialog.hasOpenInvite, state: 'done' }); };
+            if (r?.ok) { done(r.dates); return; }
+            const { outcome, now } = await p.settle(r, (read) => read.withdrawn.some((w) => w.profileId === x.id));
+            const listed = now?.withdrawn.find((w) => w.profileId === x.id);
+            if (outcome === 'done' && listed) done(listed); else if (outcome === 'failed') show({ ...dialog, state: r && isDenied(r) ? 'not_allowed' : 'error' });
           })();
         }}
       />
@@ -246,7 +269,8 @@ function Person(p: OwnerExitProps & { person: HeldPerson; innerBackRef: MutableR
             void (async () => {
               const token = await p.token().catch(() => null);
               const r = token ? await p.api.declineChild(token, x.id) : null;
-              if (r?.ok) p.onList(); else setDecline('failed');
+              const { outcome } = await p.settle(r, (now) => !now.people.some((y) => y.id === x.id));
+              if (outcome === 'done') p.onList(); else if (outcome === 'failed') setDecline('failed');
             })();
           }}
         />
@@ -256,7 +280,7 @@ function Person(p: OwnerExitProps & { person: HeldPerson; innerBackRef: MutableR
 }
 
 /** STORY-101 AC10 from the list: the FS-6 (adult) or FS-4 (child) steps. The person who undoes has agreed to nothing themselves, and nothing is recorded for them. */
-function Undo(p: OwnerExitProps & { person: { id: string; name: string; child: boolean }; innerBackRef: MutableRefObject<(() => void) | null>; onList: () => void }) {
+function Undo(p: OwnerExitProps & { settle: Settle; person: { id: string; name: string; child: boolean }; innerBackRef: MutableRefObject<(() => void) | null>; onList: () => void }) {
   const { t } = useTranslation();
   const [ticks, setTicks] = useState({ capacity: false, agreed: false, parent: false, agree: false });
   const [method, setMethod] = useState<AgreeMethod | null>(null);
@@ -276,7 +300,12 @@ function Undo(p: OwnerExitProps & { person: { id: string; name: string; child: b
     setStatus('saving');
     const token = await p.token().catch(() => null);
     const u = token ? await p.api.undoWithdrawal(token, { profileId: id, method: m, attested: true, textVersion: p.person.child ? CONSENT_VERSIONS.parental : CONSENT_VERSIONS.managed_adult }) : null;
-    if (u?.ok) { p.onList(); return; }
+    if (u?.ok) { if (token) noteUndone(p.api, accountIdFromToken(token) ?? '', id); p.onList(); return; }
+    if (u && u.code === 'offline') {
+      const { outcome } = await p.settle(u, (now) => !now.withdrawn.some((w) => w.profileId === id));
+      if (outcome === 'done') p.onList(); else if (outcome === 'failed') setStatus('failed');
+      return;
+    }
     const why = u && !u.ok ? undoFailureReason(u) : null;
     if (why) setRefused(why); else setStatus('failed');
   };
@@ -308,7 +337,7 @@ function Undo(p: OwnerExitProps & { person: { id: string; name: string; child: b
 }
 
 /** SI-7 with the person already chosen: the "for a person" tick and the list are not drawn. */
-function Invite(p: OwnerExitProps & { fam: FamilyView; personId: string; onList: () => void; onReady: (link: string, expiresOn: string) => void }) {
+function Invite(p: OwnerExitProps & { settle: Settle; fam: FamilyView; personId: string; onList: () => void; onReady: (link: string, expiresOn: string) => void }) {
   const [f, setF] = useState<{ role: InviteRole | null; adult: boolean; email: string; rejected: boolean; status: 'idle' | 'creating' | 'failed' }>({ role: null, adult: false, email: '', rejected: false, status: 'idle' });
   return (
     <InviteCreateScreen
@@ -322,6 +351,11 @@ function Invite(p: OwnerExitProps & { fam: FamilyView; personId: string; onList:
           const token = await p.token().catch(() => null);
           const r = token ? await p.api.createInvite(token, { groupId: p.fam.groupId, role, claimProfileId: p.personId, handoverEmail: f.email }) : null;
           if (r?.ok) p.onReady(r.invite.link, r.invite.expiresOn);
+          else if (r && r.code === 'offline') {
+            // The link is given only once: if the invite was made, the list says whom it waits for.
+            const { outcome } = await p.settle(r, (now) => now.people.some((y) => y.id === p.personId && y.invited));
+            if (outcome === 'done') p.onList(); else if (outcome === 'failed') setF((x) => ({ ...x, status: 'failed' }));
+          }
           else if (r && r.code === 'invalid_email') setF((x) => ({ ...x, rejected: true, status: 'idle' }));
           else setF((x) => ({ ...x, status: 'failed' }));
         })();

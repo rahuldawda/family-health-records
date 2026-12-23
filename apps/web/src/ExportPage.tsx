@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExportError, exportLog, runExport, throttleProgress, type ExportScope, type ExportView } from '@fhr/core';
+import { ExportError, exportLog, runExport, throttleProgress, type ArchiveWriter, type ExportScope, type ExportView } from '@fhr/core';
 import { ExportScreen } from './ExportScreen.tsx';
 import { OwnerOnlyNotice } from './OwnerOnlyNotice.tsx';
 import { DISK_THRESHOLD_BYTES, canStreamToDisk, createBrowserSink } from './export-sink.ts';
@@ -22,6 +22,18 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
   const [role, setRole] = useState<Role | undefined | 'loading'>(scope === 'family' ? 'loading' : undefined);
   const running = useRef(false);
   const [fellBack, setFellBack] = useState(false);
+  // the screen can go away under a running export (sign-out): the export goes with it, and no file is made or saved afterwards
+  const gone = useRef(false);
+  const writer = useRef<ArchiveWriter | null>(null);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      if (!writer.current) return;
+      void writer.current.abort().catch(() => {});
+      setExportRunning(null);
+    };
+  }, []);
 
   useEffect(() => {
     if (scope !== 'family') return;
@@ -56,8 +68,11 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
       const live = rows?.filter((x) => !x.deleted_at) ?? [];
       const stored = rows ? live.reduce((n, x) => n + (typeof x['size_bytes'] === 'number' ? x['size_bytes'] : 0), 0) : Number.POSITIVE_INFINITY;
       info = Object.fromEntries(live.map((x) => [x.id, { docType: x.doc_type, docDate: x.doc_date }]));
+      if (gone.current) return;
       const sink = await createBrowserSink(`${scope === 'family' ? 'fhr-family' : 'fhr-my-data'}-${dayOf(new Date())}.zip`, { bigExport: stored > DISK_THRESHOLD_BYTES });
       if (sink.k === 'cancelled') return;
+      if (gone.current) { await sink.writer.abort(); return; }
+      writer.current = sink.writer;
       setFellBack(sink.fellBack === true);
       setExportRunning(scope);
       setView({ k: 'running', done: 0, total: 0 });
@@ -69,6 +84,7 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
         recordExport: async () => { if (!(await s.family.recordExport((await s.manager.getAccessToken()) ?? ''))) throw new Error('record_failed'); },
         log: exportLog,
       });
+      if (gone.current) return;
       sink.save();
       setView({ k: 'done', files: result.files, missing: result.missing.length, missingIds: result.missing.map((m) => m.document_id), missingInfo: info });
       if (scope === 'family') setLast(new Date().toISOString());
@@ -76,9 +92,10 @@ export function ExportPage({ s, scope, onBack }: { s: Services; scope: ExportSco
       setView({ k: 'failed', code: e instanceof ExportError ? e.code : 'failed' });
     } finally {
       running.current = false;
+      writer.current = null;
       // After a browser Back the address is no longer this screen: bring it back (the same element, so its state is kept) before the running mark is cleared, so the result is seen.
       const here = scope === 'family' ? 'exportFamily' : 'exportMine';
-      if (!onBack && routeOf(location.pathname) !== here) navigate(pathOf(here), true);
+      if (!onBack && !gone.current && routeOf(location.pathname) !== here) navigate(pathOf(here), true);
       setExportRunning(null);
     }
   }, [s, scope, onBack]);

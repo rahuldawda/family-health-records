@@ -103,7 +103,7 @@ export function TrendsPage(p: TrendsPageProps) {
   const retry = () => { if (personId) void store.load(personId); };
   const wide = win >= 1280;
 
-  const header = !calm && p.choice ? <header className="home-bar"><PersonBar choice={p.choice} tab="trends" online={p.online} /></header> : null;
+  const header = !calm && p.choice ? <header className="home-bar trends-bar"><PersonBar choice={p.choice} tab="trends" online={p.online} /></header> : null;
   const wrap = (content: ReactNode) => (calm
     ? <section className="calm-content trends" ref={sizeRef}>{p.notices}{content}</section>
     : <>{header}<main className="page trends" ref={sizeRef}>{content}</main></>);

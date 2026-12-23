@@ -11,8 +11,8 @@ const read = (p) => readFileSync(resolve(ROOT, p), 'utf8');
 const mobile = readdirSync(resolve(ROOT, 'e2e/mobile'));
 const FLOWS = mobile.filter((f) => f.endsWith('.yaml')).map((f) => f.slice(0, -5));
 const DRIVERS = mobile.filter((f) => f.endsWith('.sh')).map((f) => f.slice(0, -3));
-// In e2e/mobile but run by no CI job, before the split as after it. An entry that starts to run, or whose file goes, fails the test: keep the list true.
-const NOT_RUN = ['STORY-068-leave-group', 'STORY-072-calm-mode-setup', 'STORY-073-calm-shell', 'STORY-090-disclaimer-offline', 'STORY-090-disclaimer-onboarding', 'STORY-101-withdraw-consent'];
+// In e2e/mobile but run by no CI job. Empty: every flow runs. An entry needs a reason on its line; one that starts to run, or whose file goes, fails the test.
+const NOT_RUN = [];
 
 const bash = (script) => {
   const r = spawnSync('bash', ['-c', script], { cwd: ROOT, encoding: 'utf8' });

@@ -13,6 +13,7 @@ export function DeleteFlow({ s, calm, onDeleted, exits }: { s: Services; calm: b
     setStep('working');
     const r = await requestAccountDeletion({
       request: async (channel) => s.family.requestDeletion((await s.manager.getAccessToken()) ?? '', channel),
+      status: async () => s.family.deletionStatus((await s.manager.getAccessToken()) ?? ''),
       signOutHere: () => s.manager.signOut(),
       wipeCache: async () => { /* the web keeps no health data in the browser (ADR-006 item 8) */ },
     }, 'web');
