@@ -8,12 +8,10 @@ import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 import { reviewApi } from './api.ts';
 
-type Counts = { personId: string; waiting: number; checked: number } | 'failed' | null;
-/** What the counts say about the Home person: no value at all, some (waiting or checked), or not known (loading, failed, no person yet). */
-export type HomeResults = 'none' | 'some' | 'unknown';
-
+/** What was read, and for whom: it is only ever shown under that person. */
+type Counts = { personId: string; waiting: number; checked: number } | { personId: string; failed: true } | null;
 /** Home's "Values to check" card (STORY-013 AC8, NAVIGATION 11.4 state 4): shown only when some of the Home person's values wait, some were checked, and the reader may answer for that person. Nothing is drawn until the counts are known. */
-export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; onResults?: (r: HomeResults) => void }) {
+export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoiceController; token: () => Promise<string | null>; online: boolean; family?: FamilyApi; /** Told the person whose counts say they have no value at all, else null. */ onEmptyFor?: (personId: string | null) => void }) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -22,7 +20,8 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   const personId = p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null;
   const known = personId ? cachedCounts(personId) : undefined;
   const [counts0, setCounts] = useState<Counts>(null);
-  const counts: Counts = counts0 ?? (personId && known ? { personId, ...known } : null);
+  // after a change of person, what was kept for the last one is not used
+  const counts: Counts = counts0 && counts0.personId === personId ? counts0 : personId && known ? { personId, ...known } : null;
   const [again, setAgain] = useState(0);
   const getToken = p.token;
   useEffect(() => {
@@ -33,16 +32,16 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
       const r = token ? await reviewApi.counts(token, personId) : null;
       if (!live) return;
       if (r && r.ok) { cacheCounts(personId, { waiting: r.waiting, checked: r.checked }); setCounts({ personId, waiting: r.waiting, checked: r.checked }); }
-      else { log('review_load_failed'); setCounts('failed'); }
-    })().catch(() => { if (live) setCounts('failed'); });
+      else { log('review_load_failed'); setCounts({ personId, failed: true }); }
+    })().catch(() => { if (live) setCounts({ personId, failed: true }); });
     return () => { live = false; };
   }, [personId, getToken, p.online, again]);
-  const results: HomeResults = !counts || counts === 'failed' || counts.personId !== personId ? 'unknown' : counts.waiting + counts.checked > 0 ? 'some' : 'none';
-  const { onResults } = p;
-  useEffect(() => { onResults?.(results); }, [results, onResults]);
+  const emptyFor = counts && !('failed' in counts) && counts.waiting + counts.checked === 0 ? counts.personId : null;
+  const { onEmptyFor } = p;
+  useEffect(() => { onEmptyFor?.(emptyFor); }, [emptyFor, onEmptyFor]);
   if (!personId || role === 'loading' || role === null || !mayAnswer(personId)) return null;
   const frame = { marginVertical: space[4], padding: space[4], borderRadius: radius.md, backgroundColor: c.surfaceContainer } as const;
-  if (counts === 'failed') {
+  if (counts && 'failed' in counts) {
     return (
       <View testID="review-card" accessibilityRole="summary" style={frame}>
         <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('review.card.title')}</Text>
@@ -51,7 +50,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
       </View>
     );
   }
-  if (!counts || counts.personId !== personId || counts.waiting < 1 || counts.checked < 1) return null;
+  if (!counts || counts.waiting < 1 || counts.checked < 1) return null;
   return (
     <View testID="review-card" accessibilityRole="summary" style={frame}>
       <Text testID="review-card-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface, marginTop: 0 }]}>{t('review.card.title')}</Text>
