@@ -1,0 +1,20 @@
+# S5-B7 trends acceptance (STORY-026 027 084 094)
+packages/core/test/STORY-026.chart-geometry.test.ts
+packages/core/test/STORY-026.point-sentence.test.ts
+packages/core/test/STORY-026.trends-summary.test.ts
+packages/core/test/golden/STORY-026.chart-fixtures.test.ts
+apps/web/test/STORY-026.trend-chart.test.tsx
+apps/web/test/STORY-026.trends-no-leak.test.ts
+apps/web/test/STORY-084.source-deleted-trend.test.tsx
+apps/web/test/STORY-094.reported-as.test.tsx
+apps/mobile/test/STORY-026.chart-dependency.test.ts
+apps/mobile/test/STORY-026.trend-chart.test.tsx
+apps/mobile/test/STORY-026.trends-imports.test.ts
+apps/mobile/test/STORY-084.source-deleted-trend.test.tsx
+apps/mobile/test/STORY-094.reported-as.test.tsx
+e2e/web/STORY-026-trend-chart.spec.ts
+e2e/web/STORY-027-multi-marker.spec.ts
+e2e/web/STORY-084-source-deleted.spec.ts
+e2e/mobile/STORY-026-trend-chart.yaml
+e2e/mobile/STORY-026-trend-chart-calm.yaml
+e2e/mobile/STORY-027-multi-marker.yaml
