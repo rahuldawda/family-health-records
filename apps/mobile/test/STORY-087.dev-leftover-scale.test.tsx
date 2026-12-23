@@ -104,6 +104,8 @@ vi.mock('../src/emergency/EmergencyFlow.tsx', () => h.stubs('EmergencyFlow'));
 vi.mock('../src/DisclaimerFooter.tsx', () => h.stubs('DisclaimerFooter'));
 vi.mock('../src/disclaimer/index.ts', () => h.stubs('AboutScreen', 'DisclaimerStep'));
 vi.mock('../src/summary/SummaryProvider.tsx', () => h.stubs('SummaryProvider'));
+vi.mock('../src/review/ReviewHost.tsx', () => h.stubs('ReviewHost'));
+vi.mock('../src/review/useReview.ts', () => ({ dropReviewHold: () => {}, flushReviewForSignOut: async () => {} }));
 
 const { AppRoot } = await import('../src/AppRoot.tsx');
 

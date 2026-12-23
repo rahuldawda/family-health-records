@@ -14,6 +14,7 @@ vi.mock('react-native', () => ({
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('../src/AppRoot.tsx', () => ({ AppRoot: () => createElement('app-root') }));
 vi.mock('../modules/fhr-keyboard-inset/index.ts', () => ({ KeyboardInsetView: 'keyboard-measure' }));
+vi.mock('../src/update/useUpdateCheck.ts', () => ({ useUpdateCheck: () => {} }));
 
 const { KeyboardSafe, attachKeyboardMeasure } = await import('../src/keyboard-safe.tsx');
 const { ChangeValue } = await import('../src/review/ChangeValue.tsx');
