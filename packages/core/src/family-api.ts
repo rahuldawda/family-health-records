@@ -71,7 +71,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
         headers: { apikey: o.publishableKey, 'content-type': 'application/json', authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
       });
       let json: unknown = null;
-      try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+      try { json = await res.json(); } catch (e) { if (signal?.aborted) throw e; /* else an empty or non-JSON body */ }
       return { ok: res.ok, status: res.status, json: isRecord(json) ? json : {} };
     } catch {
       return { ok: false, status: 0, json: {} };
@@ -84,7 +84,7 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
         method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: o.publishableKey, authorization: `Bearer ${accessToken}` }, ...(signal ? { signal } : {}),
       });
       let json: unknown = null;
-      try { json = await res.json(); } catch { /* an empty or non-JSON body */ }
+      try { json = await res.json(); } catch (e) { if (signal?.aborted) throw e; /* else an empty or non-JSON body */ }
       return { ok: res.ok, status: res.status, json };
     } catch {
       return { ok: false, status: 0, json: null };
@@ -121,7 +121,9 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     async getAboutYou(accessToken: string): Promise<FamilyResult<{ about: AboutYou }>> {
       const r = await bounded((signal) => post('get-about-you', accessToken, {}, signal));
       if (!r.ok) return fail(r);
-      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed === true } };
+      // "not confirmed" removes what the phone saved, so it is only ever the server saying so: a body that was cut or is not the answer is "could not be read"
+      if (typeof r.json.confirmed !== 'boolean') return fail({ status: 0, json: {} });
+      return { ok: true, about: { fullName: str(r.json.full_name), dateOfBirth: typeof r.json.date_of_birth === 'string' ? r.json.date_of_birth : null, confirmed: r.json.confirmed } };
     },
     /** `save-about-you`: 200 `saved`; 403 `under_18` is an answer, not a failure (the server has already deleted the account). */
     async saveAboutYou(accessToken: string, i: { full_name: string; date_of_birth: string }): Promise<SaveAboutYouResult> {
@@ -406,7 +408,9 @@ export function createFamilyApi(o: BackendOptions & { startupTimeoutMs?: number 
     async offlineEmergencyCards(accessToken: string): Promise<{ ok: true; cards: OfflineCardRow[] } | { ok: false; code: 'offline' | 'failed' }> {
       const r = await post('rest/v1/rpc/my_offline_emergency_cards', accessToken, {});
       if (!r.ok) return { ok: false, code: r.status === 0 ? 'offline' : 'failed' };
-      return { ok: true, cards: Array.isArray(r.json) ? (r.json as unknown as OfflineCardRow[]) : [] };
+      // the caller replaces the saved set with this list, so an unreadable answer is a failure, never "no cards"
+      if (!Array.isArray(r.json)) return { ok: false, code: 'failed' };
+      return { ok: true, cards: r.json as unknown as OfflineCardRow[] };
     },
     /** `list-invites` (owner only): open invites and the ones refused for being under 18. Nothing else about a refused person comes back. */
     async listInvites(accessToken: string, i: { groupId: string }): Promise<FamilyResult<{ invites: OpenInviteRow[] }>> {
