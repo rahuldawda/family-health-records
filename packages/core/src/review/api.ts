@@ -74,6 +74,13 @@ export function createReviewApi(o: BackendOptions) {
       return { ok: true, values, docs };
     },
 
+    /** Every value of one report that is not rejected (S5-B10, DF-3). The id is the only filter; the columns are the review's. */
+    async ofReport(token: string, documentId: string): Promise<{ ok: true; values: ReviewValue[] } | { ok: false; code: 'offline' | 'failed' }> {
+      if (!UUID.test(documentId)) return { ok: false, code: 'failed' };
+      const rows = await get(token, `lab_values?select=${COLUMNS}&document_id=eq.${documentId}&verification_status=in.(pending,confirmed,auto_accepted)&limit=1000`);
+      return typeof rows === 'string' ? { ok: false, code: rows } : { ok: true, values: rows.map(toReviewValue).filter((v): v is ReviewValue => v !== null) };
+    },
+
     /** The Home card's two numbers from `rpc/trends_counts` (POST: the person is in the body; counts only, no value leaves it): values waiting, and values that are checked or accepted by the app. */
     async counts(token: string, profileId: string): Promise<CountsResult> {
       if (!UUID.test(profileId)) return { ok: false, code: 'failed' };

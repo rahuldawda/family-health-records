@@ -3,6 +3,7 @@ export * from './emergency-card.ts';
 export * from './emergency-entry.ts';
 export * from './timeline.ts';
 export * from './report-values.ts';
+export * from './report-value-list.ts';
 export * from './added-by.ts';
 export * from './activity-reports.ts';
 export * from './report-doc.ts';
