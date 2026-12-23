@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Amendment for STORY-120 (qa-lead, 23 Dec 2026): Home keeps its order and has no "Settings" and no "Sign out" in Standard. Goes with the PR that builds STORY-120; it fails without that code.
 //   - STORY-093.home-slots (web, Android; PROTECTED, assertions change): the order is Show Doctor, emergency card, summary, Values to check, add a report; Home draws no button for Settings or Sign out.
+//     On Android the wrapper of the results has its own test id, "home-results".
 //   - Android flows (steps only, no assertion dropped): Settings is opened through More (new subflows/open-settings.yaml), "Sign out" is pressed on Settings, and Back from Settings goes to More, so
 //     the flows that then expect Home tap the Home tab. Calm flows are not changed. UNRUN: no emulator in a cloud session.
 //
@@ -180,7 +181,7 @@ const edits = [
   [
     "apps/mobile/test/STORY-093.home-slots.test.tsx",
     "  it('STORY-093 the Home smoke elements are all there and nothing new is on the page (the same four test ids (testID))', async () => {\n    const { HomeScreen } = await import('../src/HomeScreen.tsx');\n    const html = render(<HomeScreen onSignOut={noop} onOpenSettings={noop} />);\n    const ids = [...html.matchAll(/data-testid=\"([^\"]+)\"/g)].map((m) => m[1]).sort();\n    expect(ids).toEqual(['home-pages', 'home-title', 'settings-open', 'signout-button']);\n  });\n",
-    "  it('STORY-093 STORY-120 AC2 Home draws no \"Settings\" and no \"Sign out\", even when handed their handlers', async () => {\n    const { HomeScreen } = await import('../src/HomeScreen.tsx');\n    const Home = HomeScreen as unknown as (p: Record<string, unknown>) => React.ReactNode;\n    const html = render(<Home onSignOut={noop} onOpenSettings={noop} />);\n    const ids = [...html.matchAll(/data-testid=\"([^\"]+)\"/g)].map((m) => m[1]).sort();\n    expect(ids).toEqual(['home-pages', 'home-title']);\n  });\n",
+    "  it('STORY-093 STORY-120 AC2 Home draws no \"Settings\" and no \"Sign out\", even when handed their handlers', async () => {\n    const { HomeScreen } = await import('../src/HomeScreen.tsx');\n    const Home = HomeScreen as unknown as (p: Record<string, unknown>) => React.ReactNode;\n    const html = render(<Home onSignOut={noop} onOpenSettings={noop} />);\n    const ids = [...html.matchAll(/data-testid=\"([^\"]+)\"/g)].map((m) => m[1]).sort();\n    expect(ids).toEqual(['home-pages', 'home-results', 'home-title']);\n  });\n",
     1,
   ],
   [

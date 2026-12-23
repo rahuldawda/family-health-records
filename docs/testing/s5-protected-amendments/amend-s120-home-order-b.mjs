@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Second amendment for STORY-120 (developer, 23 Dec 2026; needs qa-lead approval: one assertion changes). Apply AFTER amend-s120-home-order.mjs, which adds subflows/open-settings.yaml.
-//   - STORY-072.calm-mode-toggle (Android; PROTECTED, one assertion changes): "Settings" in Standard is under More, not on Home (AC2). Still two taps to "How the app looks" from the More page.
+//   - STORY-072.calm-mode-toggle (Android; PROTECTED, one test changes): AC5 "two taps from Home" is about Calm, so "Settings" is looked for on the Calm shell around Home, not on Standard Home (STORY-120 AC2).
 //   - STORY-087-export, STORY-088-delete-account (Android flows, steps only): Settings is opened through More.
 //   - STORY-028-health-summary-calm (Android flow, one scroll direction): the emergency card is now above the summary (AC1), so after the summary it is searched for upwards. UNRUN: no emulator in a cloud session.
 //
@@ -17,7 +17,7 @@ const TEST = 'apps/mobile/test/STORY-072.calm-mode-toggle.test.tsx';
 const edits = [
   [TEST,
     "  it('STORY-072 AC5 Home has a Settings button with the word \"Settings\" (tap 1) and Settings has the row (tap 2): two taps from Home', () => {\n    const home = render(<HomeScreen onOpenSettings={noop} />);\n    expect(text(byId(home, 'settings-open'))).toMatch(/Settings/);\n",
-    "  it('STORY-072 AC5 STORY-120 AC2 More has a row with the word \"Settings\" and Settings has the row \"How the app looks\"; Standard Home has no Settings button', () => {\n    const more = render(<MoreScreen onFamily={noop} onActivity={noop} onSettings={noop} />);\n    expect(text(byId(more, 'more-settings'))).toMatch(/Settings/);\n    expect(byId(render(<HomeScreen />), 'settings-open')).toBeNull();\n",
+    "  it('STORY-072 AC5 STORY-120 Calm Home has a Settings button with the word \"Settings\" (tap 1) and Settings has the row (tap 2): two taps from Home', () => {\n    const home = render(<CalmShell tab=\"home\" onTab={noop} onSettings={noop}><HomeScreen /></CalmShell>);\n    expect(text(byId(home, 'settings-open'))).toMatch(/Settings/);\n",
     1],
   ['e2e/mobile/STORY-087-export.yaml', OPEN, "- runFlow: subflows/open-settings.yaml\n", 1],
   ['e2e/mobile/STORY-088-delete-account.yaml', OPEN, "- runFlow: subflows/open-settings.yaml\n", 1],
@@ -41,7 +41,7 @@ const src = texts.get(TEST);
 if (src) {
   const line = /^.*\bSettingsScreen\b.*(?:await import|from) *\(?'\.\.\/src\/SettingsScreen\.tsx'.*\n/m.exec(src);
   if (!line) { process.stderr.write(`${TEST}: the import of SettingsScreen was not found\n`); bad = true; }
-  else texts.set(TEST, src.replace(line[0], `${line[0]}${line[0].split('SettingsScreen').join('MoreScreen')}`));
+  else texts.set(TEST, src.replace(line[0], `${line[0]}${line[0].split('SettingsScreen').join('CalmShell')}`));
 }
 if (bad) { process.stderr.write('Nothing was changed.\n'); process.exit(1); }
 if (check) { process.stdout.write(`ok: every old text is found the expected number of times in ${texts.size} files\n`); process.exit(0); }
