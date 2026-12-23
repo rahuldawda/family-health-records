@@ -95,6 +95,16 @@ tags:
     timeout: 15000
 - tapOn:
     id: trends-more
+# the page keeps its scroll position from the presets, so the title may be above the window: wait for the list, scroll up to the title
+- extendedWaitUntil:
+    visible:
+      id: trends-list
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: trends-all-title
+    direction: UP
+    timeout: 15000
 - extendedWaitUntil:
     visible:
       id: trends-all-title

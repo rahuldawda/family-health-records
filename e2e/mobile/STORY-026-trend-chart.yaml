@@ -89,8 +89,6 @@ tags:
     text: "Date"
 - assertVisible:
     text: "Report range"
-- assertVisible:
-    text: "High"
 - scrollUntilVisible:
     element:
       text: "14 Mar 2026"
@@ -98,6 +96,9 @@ tags:
     timeout: 15000
 - assertVisible:
     text: "14 Mar 2026"
+# both 14 Mar 2026 values are High; the word is read in view with its date (the 2025 row above is cut by the tab bar)
+- assertVisible:
+    text: "High"
 - scrollUntilVisible:
     element:
       id: disclaimer-footer
