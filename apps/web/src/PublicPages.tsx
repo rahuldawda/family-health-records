@@ -81,6 +81,7 @@ export function DeleteAccountPage() {
       <p>{t('deleteAccount.kept')}</p>
       <h2 className="block-title">{t('deleteAccount.askTitle')}</h2>
       <p>{t('deleteAccount.ask')}</p>
+      <PrivacyContact />
       <p><a className="link" href="/privacy" data-testid="delete-privacy-link" onClick={onLinkClick('/privacy')}>{t('public.privacyLink')}</a></p>
       <button type="button" className="btn btn-text" onClick={() => navigate('/')}>{t('common.back')}</button>
     </PublicFrame>

@@ -20,6 +20,12 @@ describe('STORY-109 AC-1 and AC-3 the public pages', () => {
     const who = /<section id="who"[\s\S]*?<\/section>/.exec(render(<PolicyPage />))?.[0] ?? '';
     for (const x of ['data-testid="privacy-contact-name"', NAME, EMAIL, `href="mailto:${EMAIL}"`]) expect(who).toContain(x);
   });
+  it('STORY-109 AC-3 /delete-account shows who to write to under "How to ask", above the Privacy policy link', () => {
+    const html = render(<DeleteAccountPage />);
+    const at = ['How to ask', 'data-testid="privacy-contact-name"', EMAIL, `href="mailto:${EMAIL}"`, 'data-testid="delete-privacy-link"'].map((x) => html.indexOf(x));
+    expect(at.every((x) => x >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
   it('STORY-109 AC-3 /delete-account links to the Privacy page', () => {
     expect(render(<DeleteAccountPage />)).toMatch(/<a [^>]*href="\/privacy"[^>]*data-testid="delete-privacy-link"|<a [^>]*data-testid="delete-privacy-link"[^>]*href="\/privacy"/);
   });
@@ -59,7 +65,7 @@ describe('STORY-109 AC-6 not set', () => {
     it(`STORY-109 AC-6 ${label}: says it is not set in this build; no half contact, no "undefined", no link`, () => {
       set(name, email);
       const html = settings();
-      expect(html).toContain('The contact is not set in this build.');
+      expect(html).toContain('The contact details are missing in this version of the app.');
       expect(html).not.toContain('undefined'); expect(html).not.toContain('mailto:');
       expect(html).not.toContain(NAME); expect(html).not.toContain(EMAIL);
       expect(html).not.toContain('data-testid="privacy-contact-name"');

@@ -29,7 +29,7 @@
     "dismiss": "Dismiss",
     "contact": {
       "write": "Send an email",
-      "notSet": "The contact is not set in this build."
+      "notSet": "The contact details are missing in this version of the app."
     }
   },
   "document": {

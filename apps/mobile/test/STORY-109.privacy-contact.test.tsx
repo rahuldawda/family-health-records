@@ -70,7 +70,7 @@ describe('STORY-109 AC-6 not set (Android)', () => {
     it(`STORY-109 AC-6 ${label}: says it is not set in this build; no half contact, no "undefined", no button`, () => {
       set(name, email);
       const html = settings();
-      expect(html).toContain('The contact is not set in this build.');
+      expect(html).toContain('The contact details are missing in this version of the app.');
       expect(html).not.toContain('undefined'); expect(html).not.toContain('privacy-contact-write');
       expect(html).not.toContain(NAME); expect(html).not.toContain(EMAIL);
     });

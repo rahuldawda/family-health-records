@@ -19,15 +19,17 @@ test('STORY-109 AC-1 anyone, signed out, finds the name and email on /privacy un
 
 test('STORY-109 AC-3 the delete-account page links to the Privacy page next to "write to the app administrator"', async ({ page }) => {
   await page.goto('/delete-account');
+  await expect(at(page, 'email')).toHaveText(EMAIL);
+  await expect(page.getByRole('link', { name: `Send an email ${NAME}`, exact: true })).toHaveAttribute('href', `mailto:${EMAIL}`);
   await page.getByTestId('delete-privacy-link').click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(at(page, 'email')).toHaveText(EMAIL);
 });
 
-for (const width of [360, 320]) {
-  test(`STORY-109 AC-7 at ${width} px and 200% text the name and address wrap without being cut, and the link is big enough`, async ({ page }) => {
+for (const [path, width] of [['/privacy', 360], ['/privacy', 320], ['/delete-account', 320]] as const) {
+  test(`STORY-109 AC-7 on ${path} at ${width} px and 200% text the name and address wrap without being cut, and the link is big enough`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    await page.goto('/privacy');
+    await page.goto(path);
     await expect(at(page, 'email')).toBeVisible();
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await at(page, 'write').scrollIntoViewIfNeeded();
@@ -39,6 +41,6 @@ for (const width of [360, 320]) {
     }
     expect((await at(page, 'write').boundingBox())!.height).toBeGreaterThanOrEqual(48);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    await expectNoAxeViolations(page, `privacy contact at ${width} px and 200%`);
+    await expectNoAxeViolations(page, `privacy contact on ${path} at ${width} px and 200%`);
   });
 }
