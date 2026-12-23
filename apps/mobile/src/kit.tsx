@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, radius, size, space, type ColorScheme, type, typeCalm } from '@fhr/ui';
 import { focusNode } from './upload/focus.ts';
+import { useLargeText } from './large-text.ts';
 
 // tokens.md section 6: main buttons and input fields are 56 dp tall in Standard mode (size.targetMain; size.target is the 48 dp minimum).
 const MAIN_BUTTON_MIN_HEIGHT = size.targetMain;
@@ -259,14 +260,16 @@ export function Snackbar({ message, undoLabel, onUndo, onDismiss, testID, durati
 export function TabBar({ tabs, current }: { tabs: { id: string; label: string; onPress: () => void; testID: string }[]; current: string }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  // large text: two rows of two, so that no word is split (NAVIGATION section 4); the order does not change
+  const twoRows = useLargeText();
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: twoRows ? 'wrap' : 'nowrap', backgroundColor: c.surfaceContainer, paddingBottom: insets.bottom, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.outlineVariant }}>
       {tabs.map((x) => (
         <Pressable
           key={x.id} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: x.id === current }} testID={x.testID} onPress={x.onPress}
-          style={{ flex: 1, minHeight: STANDARD_SCALE.mainButtonMinHeight, alignItems: 'center', justifyContent: 'center' }}
+          style={{ ...(twoRows ? { width: '50%' } : { flex: 1 }), minHeight: STANDARD_SCALE.mainButtonMinHeight, paddingHorizontal: 0, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={[styles.buttonText, { color: x.id === current ? c.primary : c.onSurfaceVariant, fontWeight: x.id === current ? '700' : '500' }]}>{x.label}</Text>
+          <Text android_hyphenationFrequency="none" style={[styles.buttonText, { color: x.id === current ? c.primary : c.onSurfaceVariant, fontWeight: x.id === current ? '700' : '500' }]}>{x.label}</Text>
         </Pressable>
       ))}
     </View>
