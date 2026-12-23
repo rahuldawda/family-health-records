@@ -197,11 +197,13 @@ tags:
       id: offline-banner
     timeout: 60000
 # SC-13 one person: back to the owner's own person, and not one card of the other person is left
+# the page is about 15 cards long here: a faster swipe and a longer limit, the top is reached after 13 tries or more
 - scrollUntilVisible:
     element:
       id: whose-button
     direction: UP
-    timeout: 30000
+    speed: 90
+    timeout: 120000
 - tapOn:
     id: whose-button
 - extendedWaitUntil:
