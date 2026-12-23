@@ -73,14 +73,14 @@ jobs:
       DESIGN_SCREENS: "0"
       RUN_NIGHTLY: "0"
     steps:
-      - name: Dummy Auth settings for the local stack (scripts/ci/e2e-env.sh)
-        run: bash scripts/ci/e2e-env.sh
       - name: Reserve the stack's ports from the ephemeral range
         run: sudo -n sysctl -w "net.ipv4.ip_local_reserved_ports=${FHR_RESERVED_PORTS}" || echo "::warning title=Ports not reserved::sysctl failed; scripts/ci/check-ports.sh tries again"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+      - name: Dummy Auth settings for the local stack (scripts/ci/e2e-env.sh)
+        run: bash scripts/ci/e2e-env.sh
       - run: bash scripts/ci/timing.sh mark "job start"
       - uses: ./.github/actions/setup
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
