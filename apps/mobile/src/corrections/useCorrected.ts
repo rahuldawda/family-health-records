@@ -12,7 +12,7 @@ export function useCorrectedIds(personId: string | null, token: () => Promise<st
     let live = true;
     void (async () => {
       const tk = await token();
-      const ids = tk ? await correctionsApi.correctedIds(tk, personId) : NONE;
+      const ids = tk ? await correctionsApi.correctedIds(tk) : NONE;
       if (live) setGot({ personId, ids });
     })().catch(() => {});
     return () => { live = false; };
