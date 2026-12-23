@@ -10,6 +10,7 @@ The repository is public, so open findings are described only as far as the fix 
 | --- | --- | --- |
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
+| Web "Download file", for #113 | `dd70428b` | Approved, W1 before a release to the family. Closes M1 of #113 |
 | #114 health summary on Home (S5-B8) | `7f998487` | Approved. This is the first PR-stage security review on record for #114 |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
@@ -22,7 +23,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #136 start without an answering network | `98a7ff03` | Approved after one fix (first look at `e784c0d8`) |
 | #144 unitless markers | `b94d69f9` | Approved |
 | #145 Android flows checkout | `f1fec152` | Approved |
-| S5-A12 saving read values | `edd70b2e` | **Changes required.** Findings are recorded here after they are fixed |
+| S5-A12 saving read values | `edd70b2e`, then `437fbfc6` | Approved with automatic acceptance **off** on both sides. Conditions before it is ever switched on, see the decision note |
 | STORY-051 emergency card with an expired session | `47ed548d` | Approved. The owner decides how long saved cards stay readable offline |
 | STORY-058 people after an offline start | `d3f4a1df`, `1f49c7c1`, then `9d025904` | Approved, no open point |
 | STORY-058 "Everyone" leaves out unconfirmed people, on #113 | `52275813` | Approved, two Low points below |
@@ -37,7 +38,7 @@ The repository is public, so open findings are described only as far as the fix 
 | STORY-109 privacy contact, on #119 | `fd942e26` | Approved, one Low point below |
 | CI: release build settings | `3160144d` | Approved |
 | CI: nightly flake ledger | `094c4a40` | Approved |
-| CI: Android flows in parallel | `9e4fec07` | Approved |
+| CI: Android flows in parallel (#149) | `9e4fec07`, then `958ef3a7` | Approved, one Low point below. No live run of the parts was seen |
 | CI: own package id for the test build | `63ccaca1` | Approved |
 | CI: text gates on the web deploy | `c8febdc8` | Approved |
 | CI: sign-off gates for the consent texts | `2b5dff8d`, then `41b72723` | Approved, no open point |
@@ -51,10 +52,15 @@ The repository is public, so open findings are described only as far as the fix 
   S5-A12 until they do; the database test that expects "off" turns their CI red if it survives. Details: "Decision note: automatic acceptance is off".
 - **L1, Low (request time limits), fixed in `6fb95c62`.** `loadGroupState` in `packages/core/src/family-api.ts` must read the memberships first and the leave requests after them, not both at once. Otherwise an approved leave
   can be mistaken for a removal in a very short window.
+- **S5-A12.** Three amendment scripts (`amend-a12-auto-accept-off.mjs`, `amend-a12-empty-read-sentence.mjs`, `amend-a12-not-read-sentence.mjs`) must be applied first. Without them the saved-screen tests of both apps are red,
+  because they still expect automatic acceptance to be on.
+- **G1, Medium (found with #149), fixed there.** Turborepo replayed the ops tests from its cache, so a check that reads the whole repository could stay green after a change elsewhere. Unit tests are no longer cached (`turbo.json`).
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
 ### Before a release to the family
-- **M1, Medium (#113).** "Open file" on the web saves the report on the computer, because the link sends it as a download (which is right). The page must say so, and say to delete the file on a shared computer;
+- **W1, Medium (web "Download file").** Leaving the page or signing out must also stop a download that is still waiting for its link: make the `AbortController` before asking for the link and check it before the fetch
+  (`apps/web/src/reports/ReportHost.tsx`), with a test for each case.
+- **M1, Medium (#113), fixed in `dd70428b`.** "Open file" on the web saves the report on the computer, because the link sends it as a download (which is right). The page must say so, and say to delete the file on a shared computer;
   or the button stays hidden until the page view of S5-B10.
 - **M2, Medium (#119), fixed in `2b5dff8d` and `41b72723`.** The release and production web gates checked placeholders, not sign-offs. They now need a line in `docs/compliance/consent-signoffs.txt`
   for every current version (run: refused with four of five, passes with five). A migration that publishes a text needs one too, and the publish script accepts only a state that is on main.
@@ -63,6 +69,9 @@ The repository is public, so open findings are described only as far as the fix 
 - **E2, Medium (STORY-087, Android).** "Stop" must also end an export that has not opened the folder picker yet: check it before and after the picker (`ExportFlow.tsx`).
 
 ### Later, all Low
+- #149: give the test build its own package id (`63ccaca1`).
+- Web "Download file": end a download when no data has come for 30 s, and offer to try again. A fixed total limit would cut slow downloads that work.
+- S5-A12: a missing `autoAcceptOn` in `thresholds.json` must mean off (`packages/core/src/extraction/route.ts`).
 - STORY-087, Android: leaving the screen or losing the session ends the export and removes the file; an error while closing the file is a failure, not "Saved."; a delete that failed is tried again;
   after Android has ended the app during an export, the export page says that the last file was not finished.
 - Sign-out on the phone: limit the logout request too (`limitRefresh` in `api-fetch.ts`). The session is already gone from the phone by then. On the web, a sign-out that reaches the 10 s cap doesn't revoke the session on the server.
@@ -86,6 +95,18 @@ Question: after #120 (with `39a82cc1`) and #125 are merged, and before S5-A12, c
   another origin, and turning the switch on. No database function inserts values or writes the switch.
 - Edge Functions: none touches the table. The service role and the database owner can still change the switch by hand; that is the intended way to turn it off.
 - Not verified: the hosted project itself. The migration was never on main, so the deploy workflow cannot have applied it.
+
+## Decision note: S5-A12 with automatic acceptance off
+
+Question: can a value read from a report be stored as accepted without a person at `437fbfc6`? No, as far as the code and a local database show.
+
+- Device: `autoAcceptOn` is false in `thresholds.json`. Server: `app.settings.auto_accept_enabled` is false by default, after all migrations and the seed, and after the whole pgTAP suite (98 files, 3,865 tests, with the three
+  amendments applied in a throwaway copy). No migration, seed, function or script leaves it on. Tests that need it on roll back or reset it, on local stacks only.
+- Fixed since the first look for the layouts that were reported, each with tests: values from another kind of sample or another person's page, and earlier or control results, wait for a person; a name printed on two lines waits; only a lab report's values can be
+  accepted; a value outside its possible range, or without one, waits; the server checks numbers, dates and text itself; an upload that was given up can't be finished.
+- Not run: integration tests, browser and Android flows, a phone, the hosted project.
+
+Before either switch is turned on, on top of section 6 of `docs/architecture/auto-accept-floors.md`: the team lead has a list of further report layouts that must also wait, each with a test; and a doctor has reviewed the possible ranges.
 
 ## Decision note: a limit on the token refresh
 
