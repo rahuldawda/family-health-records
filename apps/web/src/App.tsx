@@ -38,6 +38,7 @@ import { DisclaimerStep } from './disclaimer/index.ts';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { emergencyIdOf, navigate, personIdOf, reportIdOf, useRoute } from './router.ts';
 import { ReportHost } from './reports/ReportHost.tsx';
+import { stopDownloads } from './reports/save-report.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SummaryProvider } from './summary/SummaryProvider.tsx';
@@ -328,7 +329,7 @@ export function App({ s }: { s: Services }) {
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
-  const signOut = async () => { await s.manager.signOut(); clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
+  const signOut = async () => { stopDownloads(); await s.manager.signOut(); clearKnownNames(); resetTrendHop(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
   if (route === 'privacy') return <PolicyPage />;
   if (route === 'deleteAccount') return <DeleteAccountPage />;

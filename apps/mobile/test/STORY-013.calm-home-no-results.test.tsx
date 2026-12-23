@@ -5,7 +5,7 @@ import { byTestId, renderSettled, resetRender, textOf } from './helpers/mini-ren
 const counts = vi.hoisted(() => ({ next: (): Promise<unknown> => new Promise(() => {}), cache: new Map<string, { waiting: number; checked: number }>(), mayAnswer: true }));
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', StyleSheet: { create: <T,>(s: T) => s } }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', useWindowDimensions: () => ({ width: 360, height: 640, scale: 2, fontScale: 1 }), StyleSheet: { create: <T,>(s: T) => s } }));
 vi.mock('../src/CalmShell.tsx', async () => ({ CalmShell: (p: { children: unknown }) => p.children, InShellScroll: (await import('react')).createContext(false), ShellScrollRef: (await import('react')).createContext(null) }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ heading: {}, body: {} }), Banner: 'View', Button: 'Pressable' }));
 vi.mock('../src/home/AddReportFab.tsx', () => ({ AddReportFab: 'View' }));

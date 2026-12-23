@@ -208,7 +208,7 @@ export function TrendChart(p: TrendChartProps) {
         <div className="trend-main" ref={mainRef}>
           {showTable ? (
             <div className="trend-buttons">
-              <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} aria-pressed={showTable} onClick={p.onToggleView}>{calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle')}</button>
+              <button type="button" ref={toggleRef} className="btn btn-outlined" data-testid={`trend-list-toggle-${p.n}`} onClick={p.onToggleView}>{calm ? t('trends.chart.chartToggleCalm') : t('trends.chart.chartToggle')}</button>
               {p.actions}
           </div>
           ) : null}

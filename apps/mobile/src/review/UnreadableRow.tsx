@@ -6,7 +6,7 @@ import { radius, size, space } from '@fhr/ui';
 import { Body, Button, useColors, useScale } from '../kit.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
 import { ValueFrame } from './Frame.tsx';
-import { SaveNotices, Snack } from './Notices.tsx';
+import { SaveNotices } from './Notices.tsx';
 import { MoreMenu } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
 
@@ -44,14 +44,13 @@ export function UnreadableRow(p: {
   const fieldError = error === 'number' || p.state.problem === 'field';
   const bar = may ? (
     <View>
-      <Snack state={p.state} store={p.store} />
       <Button kind="primary" testID="unreadable-save" label={t('review.unread.save')} disabled={blocked} onPress={() => { if (!blocked) void save(); }} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Button kind="text" testID="unreadable-skip" label={t('review.unread.skip')} onPress={() => p.store.skip()} />
         <MoreMenu buttonId="unreadable-more" disabled={blocked} onNotResult={() => p.store.answer('notResult')} />
       </View>
     </View>
-  ) : <Snack state={p.state} store={p.store} />;
+  ) : null;
   return (
     <ValueFrame state={p.state} store={p.store} pictures={p.pictures} value={p.value} docDate={p.docDate} personName={p.personName} title={t('review.unread.title')} titleId="unreadable-title" onBack={p.onBack} footer={p.footer} bar={bar}>
       <Body testID="unreadable-line">{t('review.unread.line')}</Body>

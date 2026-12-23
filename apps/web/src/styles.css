@@ -22,10 +22,12 @@ body {
   padding: var(--space-6) var(--space-4);
 }
 
+/* The large title of a screen follows the person's text size but is never more than 16% of the window width, so a word such as "Emergency" is not split; where the limit bites the line is 1.25 times
+   the size (STORY-103, design ruling 23 Dec 2026). */
 .home-title {
   margin: 0 0 var(--space-4);
-  font-size: var(--type-headline-size);
-  line-height: var(--type-headline-line);
+  font-size: min(var(--type-headline-size), 16vw);
+  line-height: min(var(--type-headline-line), 20vw);
   font-weight: var(--type-headline-weight);
   overflow-wrap: break-word;
 }
@@ -58,8 +60,8 @@ body {
 }
 .page-title {
   margin: 0 0 var(--space-4);
-  font-size: var(--type-headline-size);
-  line-height: var(--type-headline-line);
+  font-size: min(var(--type-headline-size), 16vw);
+  line-height: min(var(--type-headline-line), 20vw);
   font-weight: var(--type-headline-weight);
   overflow-wrap: break-word;
 }
@@ -83,7 +85,6 @@ body {
 .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
 .btn-outlined { background: transparent; color: var(--color-primary); border-color: var(--color-primary); }
 .btn-text { background: transparent; color: var(--color-primary); text-decoration: underline; }
-.btn[aria-disabled='true'] { opacity: 0.7; cursor: default; }
 @media (min-width: 48rem) { .btn { width: 24rem; max-width: 100%; } }
 
 .field-label { display: block; margin: var(--space-3) 0 var(--space-1); font-weight: 500; }
@@ -171,7 +172,7 @@ body { overflow-wrap: break-word; }
 .snackbar { position: fixed; z-index: 20; inset-inline: var(--space-4); bottom: calc(var(--space-4) + 56px); max-width: 32rem; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--color-on-surface); color: var(--color-surface); }
 .has-nav .snackbar { bottom: calc(var(--space-4) + clamp(56px, (20rem - 100vw) * 999, var(--nav-two-rows))); }
 @media (min-width: 48rem) { .has-nav .snackbar { bottom: calc(var(--space-4) + 56px); } }
-.snackbar-undo { width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
+.snackbar-undo { flex: none; white-space: nowrap; width: auto; margin: 0; min-height: var(--size-target); color: inherit; }
 .family-notice { max-width: var(--max-line-length); margin: 0 auto; padding: 0 var(--space-4); min-height: 1.5em; }
 
 /* FS-11 and FS-5 (STORY-101): the destructive action is in the error colour. */
@@ -216,7 +217,7 @@ body { overflow-wrap: break-word; }
 /* The Calm shell (STORY-073): Calm type, 64 px buttons, tabs 72 px tall; a bottom bar at 360 and a left rail from 768. Applies when the page's look is Calm, in place, with no reload. */
 html[data-ui-mode='calm'] body { font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 html[data-ui-mode='calm'] .btn { min-height: 64px; font-size: var(--type-calm-label-size); line-height: var(--type-calm-label-line); }
-html[data-ui-mode='calm'] .page-title, html[data-ui-mode='calm'] .home-title { font-size: var(--type-calm-headline-size); line-height: var(--type-calm-headline-line); }
+html[data-ui-mode='calm'] .page-title, html[data-ui-mode='calm'] .home-title { font-size: min(var(--type-calm-headline-size), 16vw); line-height: min(var(--type-calm-headline-line), 20vw); }
 html[data-ui-mode='calm'] [data-ui-scale='standard'] .btn { min-height: 56px; font-size: var(--type-label-size); }
 .calm { container: calm / inline-size; display: flex; flex-direction: column; min-height: 100vh; }
 .calm-bar { display: flex; justify-content: flex-end; min-height: 64px; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-outline-variant); }
@@ -391,8 +392,14 @@ html[data-ui-mode='calm'] .whose-gone-dismiss { min-height: 64px; }
 .whose-sheet { box-sizing: border-box; width: 100%; max-width: none; max-height: 100%; margin: 0; padding: var(--space-4); border: 0; background: var(--color-surface); color: var(--color-on-surface); overflow: auto; }
 .whose-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
 .whose-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.whose-head h2 { margin: 0; }
-.whose-close { width: auto; margin: 0; min-height: var(--size-target); }
+/* STORY-058: the title wraps, "Close" never does; the basis keeps "Close" beside the title at 320 px. */
+.whose-head h2 { margin: 0; flex: 1 1 5em; min-width: 0; }
+.whose-close { flex: none; width: auto; margin: 0; min-height: var(--size-target); white-space: nowrap; }
+/* STORY-058: title and "Close" stay in view while the list scrolls, where the window is high enough to spare the room (PersonSheet.tsx keeps a focused row out from under them). */
+@media (min-height: 480px) {
+  .whose-head { position: sticky; top: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); padding-top: var(--space-4); background: var(--color-surface); }
+  .whose-sheet[data-scrolled] .whose-head { box-shadow: 0 1px 0 var(--color-outline-variant); }
+}
 .whose-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
 .whose-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box; min-height: 56px; padding: var(--space-2) var(--space-3); text-align: start; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--color-outline-variant); cursor: pointer; }
 html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
@@ -411,7 +418,7 @@ html[data-ui-mode='calm'] .whose-row { min-height: 72px; }
 .whose-load { margin: var(--space-4) 0; }
 .whose-cloud::before { content: '\2601'; content: '\2601' / ''; }
 @media (min-width: 48rem) {
-  .whose-sheet { width: 22rem; max-width: calc(100% - 2 * var(--space-4)); position: fixed; inset: 72px auto auto var(--space-4); border-radius: var(--radius-lg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
+  .whose-sheet { width: 22rem; max-width: calc(100% - 2 * var(--space-4)); position: fixed; inset: var(--whose-top, 72px) auto auto var(--space-4); max-height: calc(100dvh - var(--whose-top, 72px) - var(--space-4)); border-radius: var(--radius-lg); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
   .calm .whose-sheet { inset-inline-start: calc(14rem + var(--space-4)); }
 }
 .whose-notices:empty { display: none; }
@@ -565,6 +572,11 @@ html[data-ui-mode='calm'] .review-actions .btn { width: 100%; }
 .upload-repeat { margin: var(--space-4) 0; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container-high); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
 .upload-repeat p { margin: 0 0 var(--space-2); overflow-wrap: break-word; }
 .upload-repeat .btn { width: 100%; }
-/* A disabled main button looks disabled (Material 3 disabled colours: onSurface at 12% for the container, 38% for the label), so Skip is the one main action while a warning is open */
-.btn-primary[aria-disabled='true'] { background: color-mix(in srgb, var(--color-on-surface) 12%, transparent); color: color-mix(in srgb, var(--color-on-surface) 38%, transparent); opacity: 1; }
 .upload-save--calm .upload-repeat-icon, .upload-repeat--calm .upload-repeat-icon { font-size: 2rem; }
+
+/* STORY-103 AC11 (tokens.md 2.2): a disabled button keeps opacity 1 and uses the disabled colours, also a red one; a filled one has the grey fill, filled and outlined the pale border, a text button neither.
+   The reason line stays under it. Last in this file, so it wins over the red and filled rules above. */
+.btn[aria-disabled='true'] { color: var(--color-on-surface-variant); opacity: 1; cursor: default; }
+.btn-primary[aria-disabled='true'] { background: var(--color-surface-container-high); border-color: var(--color-outline-variant); border-width: 1.5px; }
+.btn-outlined[aria-disabled='true'] { background: transparent; border-color: var(--color-outline-variant); border-width: 1.5px; }
+.btn-text[aria-disabled='true'] { background: transparent; border-color: transparent; }

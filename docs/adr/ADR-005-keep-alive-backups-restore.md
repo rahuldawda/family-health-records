@@ -69,10 +69,14 @@ The owner decision is a nightly encrypted dump to B2, 7 days kept, and documents
    so no key that can decrypt stored dumps is ever in CI.
    - **Monthly, automated.** On the 1st, and on manual dispatch, `restore-test.yml` takes a fresh
      dump through the same pipeline, encrypts it to a throwaway key generated in the job, then
-     decrypts and restores it into a throwaway local Postgres (`supabase start`). It checks by exit
-     code only: every table's row count above zero, and the migration table matching `main`. It
-     prints PASS or FAIL and nothing else: no pgTAP against restored data, no canary row, no counts,
-     because Actions logs in a public repository are public. It then records a heartbeat.
+     decrypts and restores it into a throwaway local Postgres (`supabase start`). It passes
+     only if schema `public`, `auth.users` and `auth.identities` have the same tables with the same
+     row counts as the source (counted and dumped from one exported snapshot) and the migration
+     table matches `main`. It prints PASS, or FAIL and the names of the differing tables: no counts,
+     no pgTAP against restored data and no canary row, because Actions logs in a public repository
+     are public. The newest stored dump is judged from the listing only (under 48 h, at least 20,000
+     bytes); only the owner's quarterly restore proves its bytes. It then records a heartbeat.
+     (Changed 23 Dec 2026: "every table above zero" failed a new family, whose tables are empty.)
    - **Quarterly, by the owner.** The owner restores a real stored dump on their own computer,
      following `docs/ops/RESTORE.md` (written in slice 1), and records the date in
      `docs/STATUS.md`.

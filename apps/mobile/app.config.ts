@@ -92,6 +92,11 @@ const config: ExpoConfig = {
   ],
 };
 
+// The E2E build is a TEST APK, signed with a public key (docs/CI.md). It has its own launcher name, and its package id is pinned here, apart from `android.package` above: when OD-022
+// sets the real id there, the test APK keeps this one, so it cannot block the install of the real app. The Maestro flows and the harness use this id. release.yml refuses to sign it.
+export const E2E_PACKAGE_ID = 'dev.fhr.app';
+const testBuild: ExpoConfig = { ...config, name: 'FHR TEST BUILD', android: { ...config.android, package: E2E_PACKAGE_ID } };
+
 // Test build only: cleartext to 10.0.2.2 and the test intent filters. The release APK check fails any cleartext allowance.
 // The E2E-only links: the engine self-test (S5-A5) and the database self-check (S5-B3); the pinned PDFium packaging is in `plugins` above and ships in every build.
-export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(config))) : config;
+export default process.env.EXPO_PUBLIC_E2E_STANDIN === '1' ? withEnginesSelfTestLink(withE2eDbSelfcheck(withE2eNetwork(testBuild))) : config;

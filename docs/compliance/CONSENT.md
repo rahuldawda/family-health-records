@@ -91,7 +91,7 @@ Rationale: owner decision "Visibility: every group member sees every profile" is
 >
 > **No cloud AI.** Your reports are read on your own phone. They are never sent to an AI company. On some phones, the phone's own built-in AI (Gemini Nano) helps read messy reports. It runs inside the phone. Anything it suggests is shown to you to check before it is saved.
 >
-> Some storage companies may be outside India: [OPEN until bucket regions are confirmed; must be filled in with real regions].
+> Some storage companies may be outside India: Cloudflare and Backblaze keep the report files outside India, in Europe (OD-030, decided 23 Dec 2026; the region options are UNVERIFIED, record the real regions at bucket creation).
 > [Continue]  [Back]
 
 ### 1.5 Screen C5: Camera and file access (shown before the system prompt)

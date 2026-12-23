@@ -4,14 +4,18 @@
 .reports-years { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
 .reports-year-link { display: inline-flex; align-items: center; min-height: var(--size-target); padding: 0 var(--space-2); color: var(--color-primary); text-decoration: underline; }
 .reports-count { margin: var(--space-3) 0; }
+.reports-some-missing { margin: var(--space-3) 0; }
+.reports-some-missing p::before { content: '\2139\00a0' / ''; }
 .reports-groups, .reports-rows { list-style: none; margin: 0; padding: 0; }
 .reports-year { margin: var(--space-5) 0 var(--space-2); font-size: var(--type-title-size); line-height: var(--type-title-line); font-weight: 700; }
 .reports-year:focus { outline: var(--focus-width) solid var(--color-primary); outline-offset: var(--focus-offset); }
-html[data-ui-mode='calm'] .reports-year { font-size: var(--type-calm-headline-size); line-height: var(--type-calm-headline-line); }
+/* The year heading follows the person's text size but is never more than 16% of the window width, so "Undated" is not split (STORY-073, the cap of the page titles). */
+html[data-ui-mode='calm'] .reports-year { font-size: min(var(--type-calm-headline-size), 16vw); line-height: min(var(--type-calm-headline-line), 20vw); }
 .report-row { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; min-height: 72px; padding: var(--space-3) var(--space-4); color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-outline-variant); }
 html[data-ui-mode='calm'] .report-row { min-height: 96px; margin-bottom: var(--space-3); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
 .report-row-head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); font-weight: 600; }
-html[data-ui-mode='calm'] .report-row-head { font-size: var(--type-calm-title-size); line-height: var(--type-calm-title-line); }
+/* The type words follow the person's text size but are never more than 11.5% of the window width, so "Prescription" and "Consultation" are not split on a narrow phone, in any browser's font (STORY-073). */
+html[data-ui-mode='calm'] .report-row-head { font-size: min(var(--type-calm-title-size), 11.5vw); line-height: min(var(--type-calm-title-line), 15vw); }
 .report-lab, .report-person { color: var(--color-on-surface-variant); }
 .report-chips { display: flex; flex-wrap: wrap; }
 .report-chip::before { margin-inline-end: var(--space-1); }
@@ -47,9 +51,12 @@ html[data-ui-mode='calm'] .reports-close { min-height: 64px; }
 html[data-ui-mode='calm'] .report-added-by { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 .report-values { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .report-values::before { content: '\2139' / ''; }
-.report-open { display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font-weight: var(--type-label-weight); text-align: center; text-decoration: none; cursor: pointer; }
+.report-open { display: block; box-sizing: border-box; width: 100%; min-height: 56px; margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-5); border: 1.5px solid transparent; border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: var(--type-label-weight); text-align: center; cursor: pointer; }
 html[data-ui-mode='calm'] .report-open { min-height: 64px; }
-.report-open[aria-disabled='true'] { opacity: 0.7; cursor: default; }
+/* STORY-103 AC11 (tokens.md 2.2): disabled keeps opacity 1 and uses the disabled colours. */
+.report-open[aria-disabled='true'] { background: var(--color-surface-container-high); border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
+.report-open-line { font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
+html[data-ui-mode='calm'] .report-open-line { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 @media (min-width: 48rem) { .report-open { width: 24rem; max-width: 100%; } }
 .report-trash::before { content: '\2715\00a0' / ''; }
 /* Activity rows about reports. */
@@ -59,3 +66,10 @@ html[data-ui-mode='calm'] .report-open { min-height: 64px; }
 .report-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Calm: the chips that carry a status are Calm body size (22), 48 px tall. */
 html[data-ui-mode='calm'] .report-chip, html[data-ui-mode='calm'] .report-head .chip, html[data-ui-mode='calm'] .activity-deleted { display: inline-flex; align-items: center; min-height: 48px; font-size: var(--type-calm-body-size); line-height: var(--type-calm-body-line); }
+
+/* STORY-073 (design, 23 Dec 2026): at large text on a narrow phone nothing in a row sticks out of its card. The side padding of a Calm card gives way below 320 px of text units, the parts of the
+   head may shrink, and a chip may wrap; a word breaks only when it cannot fit a line of its own. */
+html[data-ui-mode='calm'] .report-row { padding-inline: clamp(8px, (100vw - 20rem) * 999, 16px); }
+.report-row-head > * { min-width: 0; max-width: 100%; }
+.report-chip { max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+html[data-ui-mode='calm'] .report-chip--handwritten { flex-wrap: wrap; }

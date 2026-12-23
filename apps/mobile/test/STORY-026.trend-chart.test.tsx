@@ -180,10 +180,10 @@ describe('STORY-026 AC-8 "Show as list": the same points as a table', () => {
     expect(byId(html, 'trend-chart-1')).toBeNull();
     expect(byId(html, 'trend-list-toggle-1')).not.toBeNull();
   });
-  it('STORY-026 AC-8 the toggle is pressed in the table view and not pressed in the chart view, with one of the two words', () => {
+  it('STORY-026 AC-8 the toggle says "Show chart" with no pressed state in the table view, and is not pressed in the chart view', () => {
     const t = byId(html, 'trend-list-toggle-1')!;
-    expect(WEB ? t.attrs['aria-pressed'] : t.attrs['aria-selected'] ?? t.attrs['aria-checked'] ?? 'true').toBe('true');
-    expect(text(t)).toMatch(/^Show as (a )?(list|table)$/);
+    expect(WEB ? t.attrs['aria-pressed'] : t.attrs['aria-selected'] ?? t.attrs['aria-checked']).toBeUndefined();
+    expect(text(t).trim()).toBe('Show chart');
     const c = byId(chartHtml(one), 'trend-list-toggle-1')!;
     expect(WEB ? c.attrs['aria-pressed'] : c.attrs['aria-selected'] ?? c.attrs['aria-checked'] ?? 'false').toBe('false');
   });

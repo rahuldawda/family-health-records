@@ -1,3 +1,4 @@
+export { keyboardOverlap, type KeyboardOverlapEvent } from './keyboard-overlap.ts'; // STORY-014
 export { markerDictionary, getMarker, markerCodes } from './markers/index.ts';
 export type { MarkerEntry, MarkerDictionary } from './markers/index.ts';
 export { BACKGROUND_LOCK_MS, DOCTOR_IDLE_MS, createAppLock } from './app-lock.ts';
@@ -67,7 +68,7 @@ export { exportIsDue, throttleProgress } from './export/view.ts';
 export type { ExportErrorCode } from './export/index.ts';
 export { exportLog } from './export/log.ts';
 export { RENDER_ERROR, appErrorCode, renderErrorLog } from './error-code.ts';
-export { applyPick, choosablePeople, createPersonChoice, goneDismissMs, NO_CHOICE, personChoicePort, resolveChoice, showPersonButton } from './person-choice.ts';
+export { applyPick, choosablePeople, createPersonChoice, everyonePeople, goneDismissMs, NO_CHOICE, personChoicePort, resolveChoice, showPersonButton } from './person-choice.ts';
 export type { SaveResult, ChoicePerson, ChoiceTab, Pick, PersonChoiceController, PersonChoicePort, PersonChoiceState, ResolvedChoice, Stored } from './person-choice.ts';
 export { offlineLog } from './offline-log.ts';
 

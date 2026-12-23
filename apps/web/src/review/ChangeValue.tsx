@@ -19,7 +19,7 @@ export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: 
     if (!d) return;
     if (!d.open) d.showModal();
     input.current?.focus();
-    return () => { if (d.open) d.close(); document.querySelector<HTMLElement>('[data-testid="review-no"]')?.focus(); };
+    return () => { if (d.open) d.close(); document.querySelector<HTMLElement>('[data-testid="review-no"]')?.focus({ preventScroll: true }); };
   }, []);
   const save = async () => {
     const check = validateChange({ markerCode: p.value.markerCode, value, unit });
