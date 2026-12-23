@@ -9,12 +9,13 @@
     "ocr": null
   },
   "autoAcceptMaxErrorRate": 0.005,
-  "removalCalibration": "STORY-007, 23 Dec 2026: fixtures/reports (digital) and fixtures/lookalikes/calibration, no must_keep page removed at any of 384 settings tried; lookalikes/held-back measured once after these were fixed. Ink is not measured (null).",
+  "removalCalibration": "STORY-007, 23 Dec 2026 (team lead): only provably blank pages are removed (pdf/blank.ts). No setting of the graph, summary, cover or disclaimer signals was safe (fixtures/lookalikes/adversarial), so they are off.",
   "removal": {
+    "blankOnly": true,
     "blankInkMax": null,
-    "blankTextItemsMax": 0,
-    "graphAreaMin": 0.05,
-    "graphTextItemsMax": 40,
+    "blankTextItemsMax": null,
+    "graphAreaMin": null,
+    "graphTextItemsMax": null,
     "minSignals": 2,
     "maxRemovedFraction": 0.5,
     "removalRateTarget": 0.5

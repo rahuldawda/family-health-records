@@ -1,8 +1,9 @@
 // S5-A7: the phone's ports for the upload job (packages/core/src/extraction/upload-job.ts), over the S5-A5 engines. The strip and the page removal run on the app's own temporary copy of the bytes (`engine-*`, removed at once);
 // the clean of a photo is the web's `cleanImageBytes`; the one PUT goes from the app to the storage origin with no SDK. Plain TypeScript: everything native is given in `deps`. Nothing here holds a name or a URI, and a
 // failure is one registered line with a code.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, paintsShapes, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
 import { graphicsAreaFractions, pageImages, pdfMetadata } from '@fhr/core/pdf/graphics';
+import { blankPages } from '@fhr/core/pdf/blank';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
 
@@ -123,20 +124,20 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
         const r = await withTemp(deps, bytes, (path) => deps.engines.prepare(path));
         return r.ok ? { ok: true, bytes: r.bytes, pageCount: r.pageCount } : { ok: false, reason: r.reason as never };
       },
-      async optimise(cleaned) {
+      async optimise(cleaned, picked) {
+        // STORY-007: only a page proven blank, in the file as picked, is removed
         return withTemp(deps, cleaned, async (path) => {
           const pages = await deps.engines.positioned(path);
-          if (pages.length === 0) return { ok: false as const };
+          const blank = picked ? await blankPages(picked) : null;
+          if (!blank?.ok || pages.length === 0 || pages.length !== blank.blank.length || !blank.blank.includes(true)) return { ok: false as const };
           const hasText = pages.some((p) => p.items.length > 0);
-          // the share of each page drawn over by shapes, measured in JS from the file's own content streams with the web's definition (packages/core/src/pdf/graphics.ts), so the classifier gets the web's evidence;
-          // a page that is not measured (or a file that cannot be) is null (unknown: no "nothing is drawn" signal), as the phone did before. The ink coverage stays null here as on the web.
-          const cfg = activeThresholds();
-          const area = cfg.minSignals === null ? null : await graphicsAreaFractions(cleaned); // nothing can be removed without thresholds: the measurement is not run
-          const fractions = area !== null && area.ok && area.fractions.length === pages.length ? area.fractions : null;
-          // a page with a picture is never removed, nor is one that cannot be told (too much work, out of time). Only bytes that are not a PDF at all claim nothing: the strip never gives such a file
-          const seenImages = cfg.minSignals === null ? null : await pageImages(cleaned);
-          const pictures = (i: number): boolean | null | undefined => { if (seenImages === null) return null; if (!seenImages.ok) return seenImages.reason === 'unreadable' ? undefined : null; return paintsPicture(seenImages.pages[i]); };
-          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), shapes: paintsShapes(seenImages?.ok ? seenImages.pages[i] : null) }));
+          const cfg = { ...activeThresholds(), blankOnly: true }; // the E2E override cannot turn the other kinds back on
+          // second locks, each from another reader: the engine sees no text on the page, nothing is drawn and no picture is painted. What cannot be measured keeps the page
+          const area = await graphicsAreaFractions(cleaned);
+          const fractions = area.ok && area.fractions.length === pages.length ? area.fractions : null;
+          const seenImages = await pageImages(cleaned);
+          const pictures = (i: number): boolean | null => paintsPicture(seenImages.ok ? seenImages.pages[i] : null);
+          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), provablyBlank: blank.blank[i] === true }));
           const plan = planRemoval(classifyPages(evidence, cfg), cfg);
           if (plan.remove.length === 0) return { ok: false as const };
           const keep = pages.map((p) => p.page).filter((n) => !plan.remove.includes(n));

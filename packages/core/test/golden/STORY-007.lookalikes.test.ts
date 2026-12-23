@@ -1,29 +1,40 @@
-// STORY-007 AC1, AC2 (golden): the lookalike pages of fixtures/lookalikes, calibration and held back, under the shipped thresholds, with the evidence the apps build. Zero tolerance for a removed must_keep
-// page. The held-back set was not used to set anything; do not tune to it.
+// STORY-007 AC1 to AC3 (golden): the report fixtures and every lookalike set (calibration, held back, adversarial) under the shipped rule, with the proof and the evidence the apps build. Zero tolerance for a
+// removed patient (must_keep) page, and the pages that do go are listed here one by one.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { classifyPages, evidenceOf, removalThresholds } from '../../src/extraction/classify.ts';
 import { planRemoval } from '../../src/extraction/removal.ts';
-import { paintsPicture, paintsShapes } from '../../src/extraction/text-source.ts';
+import { paintsPicture } from '../../src/extraction/text-source.ts';
+import { blankPages } from '../../src/pdf/blank.ts';
 import { pageImages } from '../../src/pdf/graphics.ts';
-import { bytesOf, pagesOf, ROOT, type Fx } from './removal-harness.ts';
+import { bytesOf, digitalFixtures, pagesOf, ROOT, type Fx } from './removal-harness.ts';
 
-describe.each(['calibration', 'held-back'])('STORY-007 lookalikes, %s', (set) => {
-  const dir = join(ROOT, 'fixtures/lookalikes', set);
-  const fixtures: Fx[] = readdirSync(dir).sort().map((id) => ({ id, pdf: join(dir, id, 'report.pdf'), expected: JSON.parse(readFileSync(join(dir, id, 'expected.json'), 'utf8')) as Fx['expected'] }));
-  it('STORY-007 AC1 AC2 no page that must be kept is removed, and some removable page is', async () => {
-    const bad: string[] = []; let removed = 0;
+const lookalikes = (set: string): Fx[] => readdirSync(join(ROOT, 'fixtures/lookalikes', set)).sort().map((id) => {
+  const dir = join(ROOT, 'fixtures/lookalikes', set, id);
+  return { id, pdf: join(dir, 'report.pdf'), expected: JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')) as Fx['expected'] };
+});
+
+describe.each([
+  ['reports', digitalFixtures(), ['fx18-cover-summary-blank-removed-digital:3']],
+  ['calibration', lookalikes('calibration'), ['la25-blank-a:2']],
+  ['held-back', lookalikes('held-back'), ['la26-blank-b:2']],
+  ['adversarial', lookalikes('adversarial'), []],
+])('STORY-007 %s', (_set, fixtures, goes) => {
+  it('STORY-007 AC1 AC2 no patient page is removed, and only these blank pages go', async () => {
+    const gone: string[] = []; const bad: string[] = [];
+    expect(fixtures.length).toBeGreaterThan(0);
     for (const fx of fixtures) {
-      const pages = await pagesOf(bytesOf(fx)); const drawn = await pageImages(bytesOf(fx));
+      const bytes = bytesOf(fx);
+      const [pages, drawn, blank] = [await pagesOf(bytes), await pageImages(bytes), await blankPages(bytes)];
       const hasText = pages.some((p) => p.text.items.length > 0);
-      const evidence = pages.map((p, i) => evidenceOf({ text: p.text, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: paintsPicture(drawn.ok ? drawn.pages[i] : null), shapes: paintsShapes(drawn.ok ? drawn.pages[i] : null) }));
+      const evidence = pages.map((p, i) => evidenceOf({ text: p.text, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: paintsPicture(drawn.ok ? drawn.pages[i] : null), provablyBlank: blank.ok && blank.blank[i] === true }));
       for (const n of planRemoval(classifyPages(evidence, removalThresholds), removalThresholds).remove) {
-        removed++;
-        if (fx.expected.pages.find((x) => x.page === n)!.must_keep) bad.push(`${fx.id} page ${n}`);
+        gone.push(`${fx.id}:${n}`);
+        if (fx.expected.pages.find((x) => x.page === n)!.must_keep) bad.push(`${fx.id}:${n}`);
       }
     }
     expect(bad).toEqual([]);
-    expect(removed).toBeGreaterThan(0);
+    expect(gone).toEqual(goes);
   }, 120_000);
 });

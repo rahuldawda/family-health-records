@@ -9,6 +9,8 @@ import { dictEntries, foldUnit } from './units.ts';
 export interface RemovalThresholds {
   blankInkMax: number | null; blankTextItemsMax: number | null; graphAreaMin: number | null; graphTextItemsMax: number | null;
   minSignals: number | null; maxRemovedFraction: number | null; removalRateTarget: number | null;
+  /** STORY-007: only a page proven blank is removable; the graph, summary, cover and disclaimer signals are switched off. The shipped file sets it. */
+  blankOnly?: boolean;
 }
 const KEYS = ['blankInkMax', 'blankTextItemsMax', 'graphAreaMin', 'graphTextItemsMax', 'minSignals', 'maxRemovedFraction', 'removalRateTarget'] as const;
 /** The `removal` block of thresholds.json as written: a missing block, or a value that is not a finite number of at least 0, reads as null (nothing is then removed by signals). */
@@ -17,7 +19,7 @@ export function parseRemovalThresholds(file: unknown): RemovalThresholds {
   const b = typeof block === 'object' && block !== null && !Array.isArray(block) ? (block as Record<string, unknown>) : {};
   const out = {} as Record<(typeof KEYS)[number], number | null>;
   for (const k of KEYS) { const v = b[k]; out[k] = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null; }
-  return out;
+  return b['blankOnly'] === true ? { ...out, blankOnly: true } : out;
 }
 export const removalThresholds: RemovalThresholds = parseRemovalThresholds(raw);
 
@@ -27,8 +29,8 @@ export interface PageEvidence {
   axisNumbersOnly: boolean; titleWords: string[]; headings: string[]; prose: boolean; letterheadOnly: boolean; boilerplate: boolean; isFirstPage: boolean;
   /** Whether the page paints an image; null when that cannot be told. Absent when the caller did not look (the apps always look before they remove). */
   pictures?: boolean | null;
-  /** What the page draws besides text and pictures (`paintsShapes`); absent when the caller did not look. */
-  shapes?: 'none' | 'lines' | 'marks' | null;
+  /** pdf/blank.ts proved that the page, as picked, shows nothing; absent when the caller did not look. */
+  provablyBlank?: boolean;
   /** The text holds something that may be a result (`mayHoldResult`); absent only in a hand-made evidence. */
   possibleResult?: boolean;
 }
@@ -124,7 +126,7 @@ export function mayHoldResult(page: PositionedText): boolean {
   });
 }
 
-export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: number | null; inkCoverage: number | null; textState: TextState; pictures?: boolean | null; shapes?: PageEvidence['shapes'] }): PageEvidence {
+export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: number | null; inkCoverage: number | null; textState: TextState; pictures?: boolean | null; provablyBlank?: boolean }): PageEvidence {
   const lines = linesOf(o.text);
   const textItems = lines.reduce((n, l) => n + l.length, 0);
   const candidates = candidatesOf(o.text);
@@ -140,7 +142,7 @@ export function evidenceOf(o: { text: PositionedText; graphicsAreaFraction: numb
     page: o.text.page, textState: o.textState, candidates, inkCoverage: o.inkCoverage, textItems, graphicsAreaFraction: o.graphicsAreaFraction, axisNumbersOnly, titleWords, headings, prose,
     letterheadOnly: candidates === 0 && !prose && textItems > 0 && textItems <= LETTERHEAD_MAX_ITEMS, boilerplate, isFirstPage: o.text.page === 1,
     ...(o.pictures === undefined ? {} : { pictures: o.pictures }),
-    ...(o.shapes === undefined ? {} : { shapes: o.shapes }),
+    ...(o.provablyBlank === undefined ? {} : { provablyBlank: o.provablyBlank }),
     possibleResult: mayHoldResult(o.text),
   };
 }
@@ -159,8 +161,7 @@ function signalsFor(e: PageEvidence, cfg: RemovalThresholds): Record<'blank' | '
   return {
     blank: blank.includes('ink') || blank.includes('no_text') ? blank : [],
     graph: graph.includes('graphics_area') ? graph : [],
-    // "End of report" closes a report; it says nothing about the page being a summary
-    summary: e.headings.some((h) => h !== 'end of report') ? ['heading', ...(e.prose ? ['prose'] : [])] : [],
+    summary: e.headings.length > 0 ? ['heading', ...(e.prose ? ['prose'] : [])] : [],
     cover: e.letterheadOnly ? [...(e.isFirstPage ? ['first_page'] : []), 'letterhead'] : [],
     disclaimer: e.boilerplate ? ['boilerplate', ...(e.prose ? ['prose'] : [])] : [],
   };
@@ -177,9 +178,9 @@ export function classifyPages(evidence: readonly PageEvidence[], cfg: RemovalThr
     // a picture may be a scanned page of results: its text cannot say what is in it, so the page is kept, whatever the thresholds
     if (e.pictures !== undefined && e.pictures !== false) return keep('unknown');
     if (e.possibleResult === true) return keep('unknown'); // any number or result word that is not a date, a page number, an id or a phone number
-    // drawn characters can be a result with no text at all; and a page with no text is blank only when it draws nothing
-    if (e.shapes !== undefined && (e.shapes === null || e.shapes === 'marks' || (e.textItems === 0 && e.shapes !== 'none'))) return keep('unknown');
     if (cfg.minSignals === null) return keep('unknown');
+    // the shipped rule: every one of these, or the page stays (a measurement that is missing keeps it)
+    if (cfg.blankOnly) return e.provablyBlank === true && e.textItems === 0 && e.graphicsAreaFraction === 0 && e.pictures === false ? keep('blank', ['nothing_in_page', 'no_text']) : keep('unknown');
     const s = signalsFor(e, cfg);
     const qualifying = (Object.keys(s) as (keyof typeof s)[]).filter((k) => s[k].length >= cfg.minSignals!);
     if (qualifying.length === 0) return keep('unknown');

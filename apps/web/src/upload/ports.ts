@@ -1,9 +1,9 @@
 // S5-A6: the browser's ports for the upload job (packages/core/src/extraction/upload-job.ts): the engine workers of S5-A3, the lossless photo clean, the family API and the one PUT to the storage origin.
 // Nothing here holds a file name, logs a value, or makes a blob URL.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, paintsShapes, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { sha256Hex } from '../engines/hasher.ts';
-import { analyseFile, optimiseFile, processFile, readImages, readTexts } from '../engines/pipeline.ts';
+import { analyseFile, optimiseFile, processFile, readBlank, readImages, readTexts } from '../engines/pipeline.ts';
 
 /** The cap of the test stacks, read only in the E2E build (VITE_E2E_STANDIN=1): a shell that happens to export it cannot change a production build. The production cap is provisional (TL-7); with none, the engine's own input limit applies, so a file is never read whole before it is known to fit. */
 export function uploadCap(raw: unknown = import.meta.env.VITE_E2E_STANDIN === '1' ? import.meta.env.VITE_E2E_MAX_UPLOAD_BYTES : undefined): number {
@@ -82,17 +82,19 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         const r = await processFile(bytes);
         return r.ok ? { ok: true, bytes: r.bytes, pageCount: r.pageCount } : { ok: false, reason: r.reason };
       },
-      async optimise(cleaned) {
-        // which pages hold nothing (S5-A4's classifier, on the text and shapes of each page); with none to take out the cleaned copy is the one stored
+      async optimise(cleaned, picked) {
+        // STORY-007: only a page proven blank, in the file as picked, is removed; with none the cleaned copy is the one stored
         const layouts = await analyseFile(cleaned);
         seen = { bytes: cleaned, layouts };
         if (!layouts) return { ok: false };
+        const cfg = { ...thresholds(), blankOnly: true }; // the E2E override cannot turn the other kinds back on
+        const blank = picked ? await readBlank(picked) : null;
+        if (blank === null || blank.length !== layouts.length || !blank.includes(true)) return { ok: false };
         const hasText = layouts.some((p) => p.items.length > 0);
-        // a page with a picture is never removed; a page that cannot be looked at counts as holding one. Nothing can be removed without thresholds, so then the walk is not run
-        const cfg = thresholds();
-        const seenImages = cfg.minSignals === null ? null : await readImages(cleaned, cleaned);
-        const pictures = (i: number): boolean | null => { const p = seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null; return paintsPicture(p); };
-        const evidence = layouts.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), shapes: paintsShapes(seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null) }));
+        // second locks, each from another reader: the engine sees no text, no drawn shape and no picture on the page either
+        const seenImages = await readImages(cleaned, cleaned);
+        const pictures = (i: number): boolean | null => paintsPicture(seenImages !== null && seenImages.pages.length === layouts.length ? seenImages.pages[i] : null);
+        const evidence = layouts.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: p.graphicsAreaFraction, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), provablyBlank: blank[i] === true }));
         const plan = planRemoval(classifyPages(evidence, cfg), cfg);
         if (plan.remove.length === 0) return { ok: false };
         const r = await optimiseFile(cleaned, plan);
