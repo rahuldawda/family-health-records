@@ -29,7 +29,7 @@ import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
-import { mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
+import { choiceDue, mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -103,6 +103,8 @@ export function AppRoot() {
   const [engineSelfTest, setEngineSelfTest] = useState(false); // E2E build only (S5-A5): the CI engine self-test screen
   const [gate, setGate] = useState<{ failed: boolean }>({ failed: false });
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
+  // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
+  const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const refusedRef = useRef(false);
@@ -117,8 +119,8 @@ export function AppRoot() {
       if (choiceStarted.current) { choiceStarted.current = false; setChoice(newChoice()); }
       return;
     }
-    if (screen === 'home' && !choiceStarted.current) { choiceStarted.current = true; void choice.load(); }
-  }, [signedIn, screen, choice]);
+    if (choiceDue({ screen, savedCopy: offlineOnly !== null, started: choiceStarted.current })) { choiceStarted.current = true; void choice.load(); }
+  }, [signedIn, screen, choice, offlineOnly]);
   // Back online after the people or the stored choice failed to load: load again by itself.
   const choiceWasOnline = useRef(true);
   useEffect(() => {
@@ -161,8 +163,6 @@ export function AppRoot() {
   const [exportScope, setExportScope] = useState<'mine' | 'family' | null>(null);
   const keeping = useRef(false);
   // S5-B3: the emergency card screens (EC-1, EC-2); `emergencyStore` is null until the no-backup folder is known (then there is no saved copy).
-  // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
-  const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
   const [emergencyStore, setEmergencyStore] = useState<EmergencyStore | null>(null);
   const emergencyBack = useRef<(() => boolean) | null>(null);
   useEffect(() => { let live = true; void offlineRuntime.then((rt) => { if (live && rt) setEmergencyStore(rt.store); }); return () => { live = false; }; }, []);
