@@ -22,6 +22,7 @@ import { DeleteFlow } from './DeleteFlow.tsx';
 import { DeletionPendingScreen } from './DeletionPendingScreen.tsx';
 import { setErrorScale } from './ErrorBoundary.tsx';
 import { ExportFlow } from './ExportFlow.tsx';
+import { ExportLeftoverNotice } from './ExportLeftoverNotice.tsx';
 import { CalmHost } from './CalmHost.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { UploadHost } from './upload/UploadHost.tsx';
@@ -49,7 +50,7 @@ import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { ScaleProvider, SettingsLoading, TabBar } from './kit.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
-import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
+import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
@@ -729,7 +730,7 @@ export function AppRoot() {
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (
-      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
+      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
     ) : consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
         agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} role={role} onDownloadMine={() => setExportScope('mine')} onExportFamily={() => setExportScope('family')} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
@@ -759,6 +760,7 @@ export function AppRoot() {
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
       {dropped && !locked && screen === 'home' ? <DroppedNote onDismiss={() => setDropped(false)} /> : null}
+      <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked} />
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? '#2e7d32' : '#c62828' }} /> : null}
     </>
   );

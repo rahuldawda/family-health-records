@@ -49,6 +49,7 @@ export function createSignExport(): SignLink {
       headers: { apikey: ctx.publishableKey, authorization: `Bearer ${ctx.token}`, 'content-type': 'application/json' },
     });
     if (res.status === 404 || res.status === 503) throw new ExportError('unavailable');
+    if (res.status === 401) throw new ExportError('failed');
     if (!res.ok) { for (const id of ids) if (id !== documentId) tried.delete(id); return null; }
     const body: unknown = await res.json().catch(() => null);
     const list = isRecord(body) && Array.isArray(body.links) ? body.links : [];
@@ -64,6 +65,7 @@ const signDownload: SignLink = async (documentId, { base, token, publishableKey,
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ document_id: documentId }),
     headers: { apikey: publishableKey, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
   });
+  if (res.status === 401) throw new ExportError('failed');
   if (!res.ok) return null;
   const body: unknown = await res.json().catch(() => null);
   return isRecord(body) && typeof body.url === 'string' ? body.url : null;
@@ -75,7 +77,8 @@ export function createExportSource(o: BackendOptions, getToken: () => Promise<st
   const base = o.url.slice(0, end);
   const doFetch = o.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   let order: string[] = [];
-  const token = async () => { const t = await getToken(); if (!t) throw new Error('no_session'); return t; };
+  // a session that ended is a failed export, never a report listed as missing
+  const token = async () => { const t = await getToken(); if (!t) throw new ExportError('failed'); return t; };
   const headers = (t: string) => ({ apikey: o.publishableKey, authorization: `Bearer ${t}` });
 
   /** Every row of a table as the account may read it, a page at a time. */
