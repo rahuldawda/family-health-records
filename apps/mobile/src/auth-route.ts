@@ -1,10 +1,12 @@
-// Where the app goes when the local sign-in ends (STORY-100 AC9). A sign-out normally sends a secure screen back to sign-in. The one exception is the
+// Where the app goes when the local sign-in ends (STORY-100 AC9). A sign-out normally sends a secure screen back to sign-in. There are two exceptions. The
 // under-18 refusal: the server has already deleted the account and the app clears its local sign-in BEFORE it draws the refusal, so that sign-out must
-// not carry the person away from the refusal. Only its OK button goes to sign-in.
+// not carry the person away from the refusal. And SI-6 (STORY-069 AC2): the app signs a removed member out itself, and the screen that says why stays.
+// Only the OK button of either goes to sign-in.
 import { isSecureScreen, type ScreenName } from './secure-screens.ts';
 
-export function screenAfterSignedOut(current: ScreenName, refusalShown: boolean): ScreenName {
+export function screenAfterSignedOut(current: ScreenName, refusalShown: boolean, removalShown = false): ScreenName {
   if (refusalShown && current === 'aboutYou') return current;
+  if (removalShown && current === 'removed') return current;
   return isSecureScreen(current) ? 'signin' : current;
 }
 

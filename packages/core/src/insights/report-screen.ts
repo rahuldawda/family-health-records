@@ -1,5 +1,5 @@
-// S5-B9 (STORY-057 AC6, STORY-025): the state of the report screen (DF-3) and of "Open file" on the web. One controller over an injected port, shared by both apps.
-// A report that is not readable (purged, or a person the reader cannot see) is "gone"; one in Trash comes back with its days left and no "Open file". The signed link is handed
+// S5-B9 (STORY-057 AC6, STORY-025): the state of the report screen (DF-3) and of "Download file" on the web. One controller over an injected port, shared by both apps.
+// A report that is not readable (purged, or a person the reader cannot see) is "gone"; one in Trash comes back with its days left and no "Download file". The signed link is handed
 // to the caller once and never kept here; nothing is logged.
 import { NO_VALUES, valueCounts, valuesLine, type ValueCounts, type ValuesLine, type ValueRow } from './report-values.ts';
 import { addedBy, type AddedBy } from './added-by.ts';
@@ -31,7 +31,8 @@ export interface ReportScreenView {
 export interface ReportScreenState {
   status: 'loading' | 'ready' | 'error' | 'offline' | 'gone';
   view: ReportScreenView | null;
-  open: 'idle' | 'opening' | 'failed' | 'limit' | 'offline';
+  /** 'started': the file was handed to the browser. The page cannot know whether it was saved. */
+  open: 'idle' | 'opening' | 'started' | 'failed' | 'limit' | 'offline';
 }
 const START: ReportScreenState = { status: 'loading', view: null, open: 'idle' };
 
@@ -66,16 +67,18 @@ export function createReportScreen(port: ReportScreenPort, now: () => Date = () 
     state: (): ReportScreenState => state,
     subscribe(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
     load,
-    /** "Open file" (web): one request at a time; the second press is ignored. Returns the signed link for the caller to open, or null. A report in Trash is never opened. */
-    async openFile(online: boolean): Promise<string | null> {
+    /** "Download file" (web): one at a time, until `save` has handed the file to the browser; a second press is ignored. A report in Trash is never fetched. */
+    async saveFile(online: boolean, save: (url: string) => Promise<void>): Promise<void> {
       const v = state.view;
-      if (!v || v.trashDays !== null || state.open === 'opening') return null;
-      if (!online) { set({ open: 'offline' }); return null; }
+      if (!v || v.trashDays !== null || state.open === 'opening') return;
+      if (!online) { set({ open: 'offline' }); return; }
+      const mine = seq;
       set({ open: 'opening' });
       const r = await port.sign(v.report.id).catch((): SignResult => ({ ok: false, code: 'failed' }));
-      if (r.ok) { set({ open: 'idle' }); return r.url; }
-      set({ open: r.code === 'rate_limited' ? 'limit' : r.code === 'offline' ? 'offline' : 'failed' });
-      return null;
+      if (mine !== seq) return;
+      if (!r.ok) { set({ open: r.code === 'rate_limited' ? 'limit' : r.code === 'offline' ? 'offline' : 'failed' }); return; }
+      const open = await save(r.url).then((): ReportScreenState['open'] => 'started', (): ReportScreenState['open'] => 'failed');
+      if (mine === seq) set({ open });
     },
   };
 }
