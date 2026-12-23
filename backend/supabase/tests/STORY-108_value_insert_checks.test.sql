@@ -1,4 +1,4 @@
--- STORY-108 (S5-A12), final security review L-b, M-C, L-c (migration 20261222098000) and the switch: what a signed-in client may put into lab_values, and giving an upload up. Synthetic data only.
+-- STORY-108 (S5-A12), final security review L-b, M-C, L-c (migration 20261222107000) and the switch: what a signed-in client may put into lab_values, and giving an upload up. Synthetic data only.
 begin;
 select plan(20);
 \ir fixtures/rls_fixture.psql

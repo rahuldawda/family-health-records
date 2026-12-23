@@ -27,7 +27,7 @@ end $f$;
 select is((select auto_accept_enabled from app.settings), false, 'STORY-013 setup: the switch is off after migration 20261222080000');
 -- the gate is proved with the switch on: this test turns it on, inside its own transaction
 update app.settings set auto_accept_enabled = true;
--- only a lab report's values stay accepted (20261222098000)
+-- only a lab report's values stay accepted (20261222107000)
 update public.documents set doc_type = 'lab_report' where id = pg_temp.id('d3');
 select is(pg_temp.ins('d3', 1, :'ok' || ', confidence', :'okv' || ', 0.99'), 'auto_accepted|-', 'STORY-013 AC6 a digital PDF, text-layer page, marker, value, unit, no inequality, confidence at the floor, parser: stays auto_accepted');
 select is(pg_temp.ins('d3', 1, :'ok', ', ''13457-7'', ''< 5'', 5, ''mg/dL'''), 'pending|{"auto_accept_downgrade": "inequality"}', 'STORY-013 AC6 an inequality (<) becomes pending, with the fixed reason');
