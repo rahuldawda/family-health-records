@@ -54,7 +54,7 @@ vi.mock('../src/services.ts', () => {
   const nothing = async () => null;
   let session = true;
   return {
-    DELETE_PAGE_URL: null, inviteOrigins: [], saf: {}, google: {}, backend: {}, exportSource: () => ({}), secureWindow: { enter: async () => true, leave: async () => {} },
+    DELETE_PAGE_URL: null, inviteOrigins: [], saf: {}, google: {}, backend: {}, exportSource: () => ({}), exportLeftover: {}, secureWindow: { enter: async () => true, leave: async () => {} },
     supabase: {
       auth: {
         getSession: async () => ({ data: { session: session ? { access_token: token } : null } }),
@@ -86,6 +86,7 @@ vi.mock('../src/DeleteFlow.tsx', () => h.stubs('DeleteFlow'));
 vi.mock('../src/DeletionPendingScreen.tsx', () => h.stubs('DeletionPendingScreen'));
 vi.mock('../src/ErrorBoundary.tsx', () => ({ setErrorScale: () => {} }));
 vi.mock('../src/ExportFlow.tsx', () => h.stubs('ExportFlow'));
+vi.mock('../src/ExportLeftoverNotice.tsx', () => h.stubs('ExportLeftoverNotice'));
 vi.mock('../src/CalmHost.tsx', () => h.stubs('CalmHost'));
 vi.mock('../src/home/AddReportFab.tsx', () => h.stubs('AddReportFab'));
 vi.mock('../src/reports/ReportHost.tsx', () => h.stubs('ReportHost'));
