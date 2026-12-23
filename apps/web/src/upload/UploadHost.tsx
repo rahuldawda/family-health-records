@@ -22,6 +22,8 @@ export interface UploadHostProps {
   token: () => Promise<string | null>;
   online: boolean;
   look?: 'standard' | 'calm';
+  /** Told whether an "Add a report" flow is open, so that nothing is put over it (STORY-110 AC1). */
+  onBusy?: (busy: boolean) => void;
   /** The page the flow started from: given the way in (the "Add a report" button and, on a wide screen, the drop zone). While UP-2 to UP-9 are open it is not drawn. */
   children: (entry: ReactNode) => ReactNode;
 }
@@ -55,6 +57,10 @@ export function UploadHost(p: UploadHostProps) {
     })().catch(() => { if (live) setFam(null); });
     return () => { live = false; };
   }, [api, token, online]);
+
+  const { onBusy } = p;
+  const flowOpen = phase.k !== 'closed';
+  useEffect(() => { onBusy?.(flowOpen); return () => onBusy?.(false); }, [flowOpen, onBusy]);
 
   // the browser asks before the tab is left while a report is half made (UP-2 to UP-7); nothing else uses this prompt
   const active = phase.k === 'person' || phase.k === 'working' || phase.k === 'review';

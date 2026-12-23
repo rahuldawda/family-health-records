@@ -1,6 +1,7 @@
 // The Edge Functions of slice 3 (family setup), called with the signed-in person's access token. Same style as backend-api.ts: plain fetch, our own
 // origin only, no cookie, no referrer. Errors are the server's codes (the slice 3 acceptance page, Edge Function table); a network failure is `offline`.
 // Nothing here logs, and no name, date or id is put in an error.
+import { parseConsentState, type ConsentState } from './agree-again.ts';
 import { CONSENT_VERSIONS } from './consent-versions.ts';
 import { todayInIndia } from './age.ts';
 import type { ActivityRowRaw, MembershipRow, ProfileRow } from './family-view.ts';
@@ -332,6 +333,11 @@ export function createFamilyApi(o: BackendOptions) {
     async cancelDeletion(accessToken: string): Promise<'ok' | 'offline' | 'failed'> {
       const r = await post('rest/v1/rpc/cancel_my_deletion', accessToken, {});
       return r.ok ? 'ok' : r.status === 0 ? 'offline' : 'failed';
+    },
+    /** `my_consent_state` (STORY-110): what still needs agreement, for the text versions this build shows. Null when it could not be read. */
+    async consentState(accessToken: string): Promise<ConsentState | null> {
+      const r = await post('rest/v1/rpc/my_consent_state', accessToken, { p_privacy_text_version: CONSENT_VERSIONS.privacy_notice, p_family_text_version: CONSENT_VERSIONS.family_visibility });
+      return r.ok ? parseConsentState(r.json) : null;
     },
     /** `record_my_consent_again(p_privacy_text_version, p_family_text_version)` (STORY-088 AC12): after "Keep my account" the person agrees again; the server records both consents. The server's code comes back
      *  (`consent_missing`: the text versions are not the current ones, so the texts are loaded again; `deletion_open` and `not_allowed`: a plain error). */

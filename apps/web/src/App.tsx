@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import {
   CONSENT_VERSIONS, accountIdFromToken, afterKeep, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parseInviteLink, signInWithGoogle,
-  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager,
-} from '@fhr/core';
+  type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult } from '@fhr/core';
 import { AboutYouScreen } from './AboutYouScreen.tsx';
 import { AppNav } from './AppNav.tsx';
 import { FamilyFlow, clearKnownNames } from './FamilyFlow.tsx';
@@ -13,6 +12,7 @@ import { CalmHost } from './CalmHost.tsx';
 import { useLookPick } from './useLookPick.ts';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
 import { MoreScreen } from './MoreScreen.tsx';
+import { UpdateNeededScreen } from './UpdateNeededScreen.tsx';
 import { ConsentFlowScreen } from './ConsentFlowScreen.tsx';
 import { DeleteAccountScreen, type DeleteResult } from './DeleteAccountScreen.tsx';
 import { DeleteFlow } from './DeleteFlow.tsx';
@@ -81,7 +81,7 @@ export function App({ s }: { s: Services }) {
 
   // FS-1 gate (STORY-100): a signed-in person whose age is not confirmed meets "About you" before anything else; if the check fails they stay on a waiting
   // page with a retry. Nothing of the family is drawn until it is done.
-  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; busy: boolean; error: 'offline' | 'failed' | null; seq: number } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
+  type Gate = { k: 'checking' } | { k: 'failed' } | { k: 'ok' } | { k: 'form'; name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' } | { k: 'under_18' } | { k: 'reconsent'; memberCount: number; familyCanSee: boolean; kept: boolean; busy: boolean; error: 'unsure' | 'failed' | null; seq: number } | { k: 'update'; familyCanSee: boolean } | { k: 'deletion'; keep: 'idle' | 'busy' | 'failed' | 'offline'; canKeep: boolean; deleteBy: string; cancelUntil: string; backupsGoneBy: string };
   const [gate, setGate] = useState<Gate>({ k: 'checking' });
   const [gateTry, setGateTry] = useState(0);
   const keeping = useRef(false);
@@ -103,12 +103,44 @@ export function App({ s }: { s: Services }) {
       const r = token ? await s.family.getAboutYou(token) : null;
       if (!live) return;
       if (!r || !r.ok) { setGate({ k: 'failed' }); return; }
-      if (r.about.confirmed) { setGate({ k: 'ok' }); return; }
+      if (r.about.confirmed) {
+        // STORY-110 AC1: asked before Home. A check that fails (an error, or no answer in time) opens the app as it does offline; it records nothing and is made again later.
+        const check = createAgreeAgainCheck({ read: async () => { const tk = await s.manager.getAccessToken(); return tk ? s.family.consentState(tk) : null; } });
+        agreeCheck.current = check;
+        const c = await check.start();
+        if (!live) return;
+        if (c && c.decision !== 'none') await showAgreeAgain(c);
+        else setGate({ k: 'ok' });
+        return;
+      }
       const parts = r.about.dateOfBirth ? r.about.dateOfBirth.split('-') : null;
       setGate({ k: 'form', name: r.about.fullName, handover: parts !== null, status: 'idle', date: parts ? { day: String(Number(parts[2])), month: String(Number(parts[1])), year: parts[0] ?? '' } : undefined });
     })();
     return () => { live = false; };
-  }, [auth, gateTry, s]);
+  }, [auth, gateTry, s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const agreeCheck = useRef<AgreeAgainCheck | null>(null);
+  const [askLater, setAskLater] = useState<AgreeAgainResult | null>(null);
+  const [uploading, setUploading] = useState(false);
+  async function showAgreeAgain(c: AgreeAgainResult) {
+    if (c.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
+    const tk = await s.manager.getAccessToken();
+    const fam = tk ? await s.family.loadFamilyRows(tk).catch(() => null) : null;
+    setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: c.familyCanSee, kept: false, busy: false, error: null, seq: 0 });
+  }
+  // After a failed check: again when the page comes back to the front or the connection returns (at most once a minute, core).
+  useEffect(() => {
+    if (auth !== 'in' || gate.k !== 'ok') return;
+    const again = () => { if (document.visibilityState !== 'hidden') void agreeCheck.current?.recheck().then((c) => { if (c && c.decision !== 'none') setAskLater(c); }); };
+    window.addEventListener('online', again); window.addEventListener('focus', again); document.addEventListener('visibilitychange', again);
+    return () => { window.removeEventListener('online', again); window.removeEventListener('focus', again); document.removeEventListener('visibilitychange', again); };
+  }, [auth, gate.k]);
+  // Never over an unfinished upload or form (AC1): it waits for Home with no report being added.
+  useEffect(() => {
+    if (!askLater || auth !== 'in' || gate.k !== 'ok' || route !== 'home' || uploading) return;
+    setAskLater(null); // eslint-disable-line react-hooks/set-state-in-effect
+    void showAgreeAgain(askLater);
+  }, [askLater, auth, gate.k, route, uploading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (auth !== 'in') { agreeCheck.current = null; setAskLater(null); } }, [auth]); // eslint-disable-line react-hooks/set-state-in-effect
   // S5-B5 (STORY-090 AC2): after FS-1 and before Home, a person with no current acknowledgement meets "Please read". Anything the app cannot tell shows the step: it never skips and never blocks.
   const [disc, setDisc] = useState<Disc>({ k: 'idle' });
   const discRun = useRef(0);
@@ -171,7 +203,7 @@ export function App({ s }: { s: Services }) {
   const [pick, setPick] = useLookPick(ui, route === 'settingsLook');
   useEffect(() => { document.documentElement.dataset.uiMode = look.mode; }, [look.mode]);
   useEffect(() => {
-    if (gate.k === 'ok') void ui.load();
+    if (gate.k === 'ok' || gate.k === 'reconsent' || gate.k === 'update') void ui.load(); // the consent screens come in the look the person chose (STORY-110 AC1)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     else if (gate.k === 'checking') setUi((u) => (u.state().status === 'loading' ? u : newUiMode()));
   }, [gate.k, ui, newUiMode]);
@@ -302,16 +334,21 @@ export function App({ s }: { s: Services }) {
       const r = token ? await s.family.cancelDeletion(token) : 'failed';
       if (r !== 'ok' || afterKeep() !== 'consent') { setGate((g) => (g.k === 'deletion' ? { ...g, keep: r === 'offline' ? 'offline' : 'failed' } : g)); return; }
       const fam = await s.family.loadFamilyRows(token ?? '').catch(() => null);
-      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, busy: false, error: null, seq: 0 });
+      setGate({ k: 'reconsent', memberCount: fam && fam.ok ? fam.memberships.length : 0, familyCanSee: false, kept: true, busy: false, error: null, seq: 0 });
     } finally { keeping.current = false; }
   }
-  // The person agrees again (CN-1 to CN-4); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing` starts the texts again.
-  async function reconsent(c: ConsentResult) {
+  // The person agrees again (CN-1 to CN-3); both consents are recorded by the server, then the gate runs as for any sign-in. `consent_missing`: the texts changed, so the check is made again.
+  async function reconsent() {
     setGate((g) => (g.k === 'reconsent' ? { ...g, busy: true, error: null } : g));
     const token = await s.manager.getAccessToken();
-    const r = token ? await s.family.recordConsentAgain(token, { privacyTextVersion: c.privacy_notice.text_version, familyTextVersion: c.family_visibility.text_version }) : { ok: false as const, code: 'failed' as const };
+    const r = token ? await s.family.recordConsentAgain(token, { privacyTextVersion: TEXT_VERSIONS.privacy_notice, familyTextVersion: TEXT_VERSIONS.family_visibility }) : { ok: false as const, code: 'failed' as const };
     if (r.ok) { setGate({ k: 'checking' }); setGateTry((n) => n + 1); return; }
-    setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'offline' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
+    if (r.code === 'consent_missing') {
+      const c = await agreeCheck.current?.recheckNow();
+      if (c?.decision === 'update') { setGate({ k: 'update', familyCanSee: c.familyCanSee }); return; }
+    }
+    // No answer: nothing is claimed about what was saved.
+    setGate((g) => (g.k === 'reconsent' ? { ...g, busy: false, error: r.code === 'offline' ? 'unsure' : 'failed', seq: r.code === 'consent_missing' ? g.seq + 1 : g.seq } : g));
   }
   const signOut = async () => { await s.manager.signOut(); clearKnownNames(); setInvite(clearInvite); setAuth('out'); setStatus('idle'); navigate('/', true); };
 
@@ -369,7 +406,10 @@ export function App({ s }: { s: Services }) {
     );
   }
   if (gate.k === 'reconsent') {
-    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} busy={gate.busy} error={gate.error} note={t('del.keptAgree')} onClosed={() => void signOut()} onAcknowledged={(c) => void reconsent(c)} />;
+    return <ConsentFlowScreen key={gate.seq} textVersions={TEXT_VERSIONS} memberCount={gate.memberCount} note={gate.kept ? t('del.keptAgree') : undefined} onClosed={() => void signOut()} onAcknowledged={() => {}} again={{ familyCanSee: gate.familyCanSee, saving: gate.busy, error: gate.error, online, onAgree: () => void reconsent() }} />;
+  }
+  if (gate.k === 'update') {
+    return <UpdateNeededScreen familyCanSee={gate.familyCanSee} onReload={() => location.reload()} onSignOut={() => void signOut()} />;
   }
   if (gate.k === 'deletion') {
     return (
@@ -415,7 +455,7 @@ export function App({ s }: { s: Services }) {
   // Calm has exactly three entries and no More: the emergency pages are level-2 pages without the Standard bar (STORY-073 AC1). Standard keeps the bar.
   if (emergencyRoute) return emergencyScreen();
   const openEmergency = () => navigate('/emergency');
-  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm">{(entry) => <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />}</UploadHost>;
+  if (look.mode === 'calm' && calmTab) return <UploadHost api={s.family} token={getToken} online={online} look="calm" onBusy={setUploading}>{(entry) => <CalmHost api={s.family} token={getToken} tab={calmTab} online={online} addReport={entry} choice={choice} onOpenEmergency={openEmergency} />}</UploadHost>;
   // Calm: "Leave the family" is in Settings (CM-5), so its page has no Standard frame; Back and Cancel return to Settings.
   if (look.mode === 'calm' && route === 'familyLeave') return <FamilyFlow key={route} calm online={online} api={s.family} route={route} token={getToken} />;
   if (route === 'more') return <AppNav route={route} online={online}><MoreScreen /></AppNav>;
@@ -430,7 +470,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return <ExportPage s={s} scope="mine" />;
   if (route === 'exportFamily') return <ExportPage s={s} scope="family" />;
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard">{(entry) => <AppNav route={route} online={online}><HomeScreen choice={choice} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} footer={<DisclaimerFooter />} /></AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard" onBusy={setUploading}>{(entry) => <AppNav route={route} online={online}><HomeScreen choice={choice} online={online} onOpenEmergency={openEmergency} onSignOut={() => void signOut()} onOpenSettings={() => navigate('/settings')} upload={entry} footer={<DisclaimerFooter />} /></AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

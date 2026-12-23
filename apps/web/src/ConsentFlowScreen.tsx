@@ -18,6 +18,8 @@ export interface ConsentFlowScreenProps {
   onClosed: () => void;
   /** CN-4 "I understand": starts Google. */
   onAcknowledged: (result: ConsentResult) => void;
+  /** STORY-110: a member who has to agree again. Three screens, no CN-4: "Continue" on CN-3 records, "Not now" on each records nothing. `familyCanSee` also says that there is an earlier agreement. */
+  again?: { familyCanSee: boolean; saving: boolean; error: 'unsure' | 'failed' | null; online: boolean; onAgree: () => void };
 }
 
 /** CN-1 to CN-4 (web). The state machine is core's; this only draws it. The checkbox is never pre-ticked and "I agree" only works once ticked. */
@@ -35,15 +37,31 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
   if (step === 'closed') return null;
   const n = ['what_we_keep', 'family_visibility', 'where_data_lives', 'please_read'].indexOf(step) + 1;
   const ticked = flow.understood();
+  const again = p.again;
+  const changed = again?.familyCanSee === true && step === 'what_we_keep';
+  const notNow = (kind: 'btn-text' | 'btn-outlined') => (
+    <>
+      <button type="button" className={`btn ${kind}`} data-testid="consent-not-now" aria-disabled={again?.saving ?? false} onClick={() => { if (!again?.saving) act(() => flow.notNow()); }}>{t('common.notNow')}</button>
+      <p className="note" data-testid="consent-again-not-now-line">{t('consent.again.notNow')}</p>
+    </>
+  );
+  const back = <button type="button" className="btn btn-text" data-testid="consent-back" onClick={() => act(() => { flow.back(); })}>{t('common.back')}</button>;
 
   return (
     <main className="page" key={step}>
       {p.note && step === 'what_we_keep' ? <p className="banner" role="status" data-testid="consent-note">{p.note}</p> : null}
-      <p className="step" data-testid="consent-step">{t('consent.step', { n })}</p>
+      <p className="step" data-testid="consent-step">{t(again ? 'consent.again.step' : 'consent.step', { n })}</p>
+      {changed ? (
+        <>
+          <PageTitle testId="consent-again-title">{t('consent.again.title')}</PageTitle>
+          <p data-testid="consent-again-family">{t('consent.again.family')}</p>
+          <p data-testid="consent-again-why">{t('consent.again.why')}</p>
+        </>
+      ) : null}
       <div data-testid="consent-body">
         {step === 'what_we_keep' ? (
           <>
-            <PageTitle>{t('consent.what.title')}</PageTitle>
+            {changed ? <h2 className="block-title">{t('consent.what.title')}</h2> : <PageTitle>{t('consent.what.title')}</PageTitle>}
             <ul className="list">
               <li>{t('consent.what.b1')}</li><li>{t('consent.what.b2')}</li><li>{t('consent.what.b3')}</li><li>{t('consent.what.b4')}</li><li>{t('consent.what.b5')}</li>
             </ul>
@@ -95,8 +113,21 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
             {t('consent.family.agree')}
           </button>
           <p id="consent-reason" className="note" role="status">{ticked ? '' : t('consent.family.reason')}</p>
-          <button type="button" className="btn btn-outlined" data-testid="consent-decline" onClick={() => act(() => flow.decline())}>{t('consent.family.decline')}</button>
-          <button type="button" className="btn btn-text" data-testid="consent-back" onClick={() => act(() => { flow.back(); })}>{t('common.back')}</button>
+          {again ? notNow('btn-outlined') : <button type="button" className="btn btn-outlined" data-testid="consent-decline" onClick={() => act(() => flow.decline())}>{t('consent.family.decline')}</button>}
+          {back}
+        </>
+      ) : again && step === 'where_data_lives' ? (
+        <>
+          {again.error ? <p className="banner banner-error" role="alert" data-testid="consent-again-error">{t(again.error === 'unsure' ? 'consent.saveUnsure' : 'disclaimer.saveFailed')}</p> : null}
+          {again.online ? null : <p id="consent-offline" className="note">{t('family.needsConnection')}</p>}
+          <button
+            type="button" className="btn btn-primary" data-testid="consent-next" aria-disabled={again.saving || !again.online} aria-describedby={again.online ? undefined : 'consent-offline'}
+            onClick={() => { if (!again.saving && again.online) again.onAgree(); }}
+          >
+            {again.saving ? t('disclaimer.saving') : t('common.continue')}
+          </button>
+          {notNow('btn-text')}
+          {back}
         </>
       ) : step === 'please_read' ? (
         <>
@@ -114,7 +145,7 @@ export function ConsentFlowScreen(p: ConsentFlowScreenProps) {
       ) : (
         <>
           <button type="button" className="btn btn-primary" data-testid="consent-next" onClick={() => act(() => { flow.next(); })}>{t('common.continue')}</button>
-          {step === 'what_we_keep' ? (
+          {again ? <>{notNow('btn-text')}{step === 'what_we_keep' ? null : back}</> : step === 'what_we_keep' ? (
             <button type="button" className="btn btn-text" data-testid="consent-not-now" onClick={() => act(() => flow.notNow())}>{t('common.notNow')}</button>
           ) : (
             <button type="button" className="btn btn-text" data-testid="consent-back" onClick={() => act(() => { flow.back(); })}>{t('common.back')}</button>

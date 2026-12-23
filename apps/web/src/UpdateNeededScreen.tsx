@@ -1,0 +1,17 @@
+import { useTranslation } from 'react-i18next';
+import { PageTitle } from './Heading.tsx';
+
+/** STORY-110 AC7 (web): this page does not hold the current text, so it never asks for agreement (design contract STORY-110, 2). */
+export function UpdateNeededScreen(p: { familyCanSee: boolean; onReload: () => void; onSignOut: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <main className="page">
+      <PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle>
+      <p data-testid="update-needed-body">{t('consent.update.bodyWeb')}</p>
+      {p.familyCanSee ? <p data-testid="consent-again-family">{t('consent.again.family')}</p> : null}
+      <button type="button" className="btn btn-primary" data-testid="update-needed-get" onClick={p.onReload}>{t('consent.update.reload')}</button>
+      <p className="note" data-testid="update-needed-help">{t('consent.update.help')}</p>
+      <button type="button" className="btn btn-text" data-testid="update-needed-signout" onClick={p.onSignOut}>{t('home.signOut')}</button>
+    </main>
+  );
+}
