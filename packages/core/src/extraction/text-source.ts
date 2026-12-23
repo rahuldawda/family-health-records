@@ -58,6 +58,9 @@ export function onPicture(page: PositionedText, box: readonly [number, number, n
 /** The one reading of what `pageImages` says about a page, for page removal: it paints a picture, it does not, or (null) that cannot be told. Unknown is never auto-accepted and never removed. */
 export const paintsPicture = (page: { images: readonly unknown[] } | null | undefined): boolean | null => (page ? page.images.length > 0 : null);
 
+/** What `pageImages` says a page draws besides text and pictures: nothing, plain lines, marks that could be drawn characters, or (null) that cannot be told. */
+export const paintsShapes = (page: { painted?: 'lines' | 'marks' } | null | undefined): 'none' | 'lines' | 'marks' | null => (page ? page.painted ?? 'none' : null);
+
 export function scannerMetadata(m: DocumentMetadata | undefined): boolean {
   return m?.unread === true || [m?.producer, m?.creator].some((s) => typeof s === 'string' && SCANNER_NAMES.test(s));
 }

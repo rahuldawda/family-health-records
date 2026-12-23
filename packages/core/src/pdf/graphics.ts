@@ -88,6 +88,8 @@ interface Run {
   pageWalked: number;
   /** The page shows text in render mode 3 (or 7, clip only): it is there to be found, not seen, as an OCR layer is. */
   invisibleText: boolean;
+  /** What the page paints besides text and pictures (STORY-007): 0 nothing, 1 straight lines and upright rectangles, 2 anything that could be a drawn character (a curve, a slanted line, a small shape, a shading). */
+  painted: 0 | 1 | 2;
 }
 
 /** The PDF matrix [a b c d e f]; `times(m, n)` is m applied first, then n. */
@@ -200,11 +202,16 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
   const reset = (): void => { mm[0] = Infinity; mm[1] = Infinity; mm[2] = -Infinity; mm[3] = -Infinity; };
   let buffered = false; let cx = 0; let cy = 0; let inInline = false;
   const num = (k: number): number | null => { const v = args[k]; return typeof v === 'number' ? v : null; };
+  let shaped = false; // the path holds a curve or a slanted segment
+  const slanted = (x: number, y: number): boolean => Math.abs(x - cx) > 0.01 && Math.abs(y - cy) > 0.01;
   const point = (x: number, y: number): void => { mm[0] = Math.min(mm[0]!, x); mm[1] = Math.min(mm[1]!, y); mm[2] = Math.max(mm[2]!, x); mm[3] = Math.max(mm[3]!, y); };
-  const paint = (closes: boolean): void => {
+  const paint = (closes: boolean, shows = true): void => {
     if (closes) buffered = true;
-    if (buffered) { const w = Math.abs(mm[2]! - mm[0]!); const h = Math.abs(mm[3]! - mm[1]!); if (w >= MIN_SIDE && h >= MIN_SIDE) run.area += w * h; }
-    buffered = false; reset();
+    if (buffered) {
+      const w = Math.abs(mm[2]! - mm[0]!); const h = Math.abs(mm[3]! - mm[1]!); if (w >= MIN_SIDE && h >= MIN_SIDE) run.area += w * h;
+      if (shows) run.painted = shaped || (w > 0.5 && h > 0.5 && w < MIN_SIDE && h < MIN_SIDE) ? 2 : run.painted || 1;
+    }
+    buffered = false; shaped = false; reset();
   };
   while (i < n) {
     if ((++run.tokens % TOKENS_PER_STEP) === 0) await run.pace();
@@ -250,29 +257,34 @@ async function measure(run: Run, buf: Uint8Array, resources: PDFDict | undefined
       case 'Tr': { const v = num(0); if (args.length !== 1 || v === null) run.blind = true; else mode = v; break; }
       case 'Tj': case 'TJ': case "'": case '"': if (mode === 3 || mode === 7) run.invisibleText = true; break;
       case 'cm': { const a = [0, 1, 2, 3, 4, 5].map(num); if (args.length === 6 && a.every((v) => v !== null)) ctm = times(a as unknown as Matrix, ctm); else run.blind = true; break; }
-      case 'm': case 'l': { const x = num(0); const y = num(1); if (x !== null && y !== null) { cx = x; cy = y; point(x, y); buffered = true; } break; }
+      case 'm': case 'l': { const x = num(0); const y = num(1); if (x !== null && y !== null) { if (op === 'l' && slanted(x, y)) shaped = true; cx = x; cy = y; point(x, y); buffered = true; } break; }
       case 're': {
         const x = num(0); const y = num(1); const w = num(2); const h = num(3);
         if (x !== null && y !== null && w !== null && h !== null) { cx = x; cy = y; const xw = x + w; const yh = y + h; mm[0] = Math.min(mm[0]!, x, xw); mm[1] = Math.min(mm[1]!, y, yh); mm[2] = Math.max(mm[2]!, x, xw); mm[3] = Math.max(mm[3]!, y, yh); buffered = true; }
         break;
       }
       case 'c': {
+        shaped = true;
         const a = [0, 1, 2, 3, 4, 5].map(num);
         if (a.every((v) => v !== null)) { const [x1, y1, x2, y2, x, y] = a as number[]; bezierBox(cx, cy, x1!, y1!, x2!, y2!, x!, y!, mm); cx = x!; cy = y!; buffered = true; }
         break;
       }
       case 'v': {
+        shaped = true;
         const a = [0, 1, 2, 3].map(num);
         if (a.every((v) => v !== null)) { const [x1, y1, x, y] = a as number[]; bezierBox(cx, cy, cx, cy, x1!, y1!, x!, y!, mm); cx = x!; cy = y!; buffered = true; }
         break;
       }
       case 'y': {
+        shaped = true;
         const a = [0, 1, 2, 3].map(num);
         if (a.every((v) => v !== null)) { const [x1, y1, x, y] = a as number[]; bezierBox(cx, cy, x1!, y1!, x!, y!, x!, y!, mm); cx = x!; cy = y!; buffered = true; }
         break;
       }
       case 'h': buffered = true; break;
-      case 'S': case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'n': paint(false); break;
+      case 'S': case 'f': case 'F': case 'f*': case 'B': case 'B*': paint(false); break;
+      case 'n': paint(false, false); break;
+      case 'sh': run.painted = 2; break;
       case 's': case 'b': case 'b*': paint(true); break; // these close the path first, so even an empty path has something in it
       case 'Do': {
         const name = args[0];
@@ -348,7 +360,11 @@ function onPage(b: number[], v: Viewport): PageImage {
 }
 
 /** What a page says about how it was made: where its pictures are, and whether it holds text that is not shown. */
-export interface PagePictures { images: PageImage[]; invisibleText: boolean }
+export interface PagePictures {
+  images: PageImage[]; invisibleText: boolean;
+  /** Present when the page paints shapes (STORY-007): 'lines' is straight lines and upright rectangles only, 'marks' could be drawn characters. Absent: it paints none. */
+  painted?: 'lines' | 'marks';
+}
 interface Walked { area: number | null; pictures: PagePictures | null }
 /** Every page's content walked once, within the limits of the strip. */
 async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok: true; pages: Walked[] } | { ok: false; reason: GraphicsReason }> {
@@ -366,7 +382,7 @@ async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok
     const pages = doc.getPages();
     if (pages.length > limits.maxPages) throw new Stop('too_many_pages');
     if (doc.context.enumerateIndirectObjects().length > limits.maxObjects) throw new Stop('too_large');
-    const run: Run = { doc, pace, tick, left: limits.maxInflatedBytes, area: 0, tokens: 0, cache: new Map(), cached: 0, images: [], blind: false, invisibleText: false, pageTokens: 0, pageWalked: 0 };
+    const run: Run = { doc, pace, tick, left: limits.maxInflatedBytes, area: 0, tokens: 0, cache: new Map(), cached: 0, images: [], blind: false, invisibleText: false, painted: 0, pageTokens: 0, pageWalked: 0 };
     const walked: Walked[] = [];
     for (const page of pages) {
       await pace();
@@ -382,13 +398,13 @@ async function walkPages(input: Uint8Array, opts: GraphicsOptions): Promise<{ ok
       if (!readable || !(size > 0) || !Number.isFinite(size)) { walked.push({ area: null, pictures: null }); continue; }
       const all = new Uint8Array(total); let at = 0;
       for (const p of parts) { all.set(p, at); at += p.length; all[at++] = 10; }
-      run.area = 0; run.images = []; run.blind = false; run.invisibleText = false; run.pageTokens = 0; run.pageWalked = 0;
+      run.area = 0; run.images = []; run.blind = false; run.invisibleText = false; run.painted = 0; run.pageTokens = 0; run.pageWalked = 0;
       const resources = node.getInheritableAttribute(PDFName.of('Resources'));
       const rl = resources === undefined ? undefined : doc.context.lookup(resources); const rd = rl instanceof PDFDict ? rl : undefined;
       try { await measure(run, all, rd, 0, new Set()); } catch (e) { if (!(e instanceof PageTooBig)) throw e; walked.push({ area: null, pictures: null }); continue; }
       // the adapters give text in unturned user space, so on a turned or shifted page a picture cannot be laid over the rows: with a picture there, nothing is known
       const misaligned = run.images.length > 0 && (vp.rot !== 0 || vp.view[0] !== 0 || vp.view[1] !== 0 || vp.unit !== 1);
-      walked.push({ area: Math.min(1, run.area / size), pictures: run.blind || misaligned ? null : { images: run.images.map((b) => onPage(b, vp)), invisibleText: run.invisibleText } });
+      walked.push({ area: Math.min(1, run.area / size), pictures: run.blind || misaligned ? null : { images: run.images.map((b) => onPage(b, vp)), invisibleText: run.invisibleText, ...(run.painted === 0 ? {} : { painted: run.painted === 1 ? ('lines' as const) : ('marks' as const) }) } });
     }
     return { ok: true, pages: walked };
   } catch (e) {

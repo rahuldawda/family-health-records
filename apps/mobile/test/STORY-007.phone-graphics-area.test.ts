@@ -38,19 +38,18 @@ describe('STORY-007 the phone removes the pages the web removes', () => {
     expect(vi.mocked(graphicsAreaFractions)).toHaveBeenCalledTimes(1);
   });
 
-  it('STORY-007 with the shipped thresholds (none set) nothing is removed and the drawn area is not even measured', async () => {
+  it('STORY-007 with the shipped thresholds fx18 loses its cover and its blank page; the overview and the values page stay', async () => {
     const h = await harness(FX18);
-    expect((await h.ports.engines.optimise(FX18)).ok).toBe(false);
-    expect(h.kept).toEqual([]);
-    expect(vi.mocked(graphicsAreaFractions)).not.toHaveBeenCalled();
+    const r = await h.ports.engines.optimise(FX18);
+    expect(r.ok && r.removedPages).toBe(2);
+    expect(h.kept).toEqual([[2, 4]]);
   });
 
-  it('STORY-007 when the measurement cannot be made (bytes that are not a PDF) the figure is unknown: the phone then does what it did before (one page removed on fx18), and never removes a values page', async () => {
+  it('STORY-007 when what the pages draw cannot be told (bytes that are not a PDF) every page is kept: a page is blank only when it is known to draw nothing', async () => {
     vi.stubEnv('EXPO_PUBLIC_E2E_STANDIN', '1'); vi.stubEnv('EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS', E2E);
     const h = await harness(FX18);
     const r = await h.ports.engines.optimise(Uint8Array.of(1, 2, 3)); // positioned still answers with fx18's text
-    // the device run that raised this: with no figure the phone removed one page ("1 page removed", the cover, which the classifier reads as a cover when it cannot also read it as blank), and kept the blank page and the overview
-    expect(r.ok && r.removedPages).toBe(1);
-    expect(h.kept).toEqual([[2, 3, 4]]);
+    expect(r.ok).toBe(false);
+    expect(h.kept).toEqual([]);
   });
 });

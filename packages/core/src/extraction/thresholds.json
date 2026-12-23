@@ -9,13 +9,14 @@
     "ocr": null
   },
   "autoAcceptMaxErrorRate": 0.005,
+  "removalCalibration": "STORY-007, 23 Dec 2026: fixtures/reports (digital) and fixtures/lookalikes/calibration, no must_keep page removed at any of 384 settings tried; lookalikes/held-back measured once after these were fixed. Ink is not measured (null).",
   "removal": {
     "blankInkMax": null,
-    "blankTextItemsMax": null,
-    "graphAreaMin": null,
-    "graphTextItemsMax": null,
-    "minSignals": null,
-    "maxRemovedFraction": null,
-    "removalRateTarget": null
+    "blankTextItemsMax": 0,
+    "graphAreaMin": 0.05,
+    "graphTextItemsMax": 40,
+    "minSignals": 2,
+    "maxRemovedFraction": 0.5,
+    "removalRateTarget": 0.5
   }
 }

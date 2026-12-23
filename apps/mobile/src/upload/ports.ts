@@ -1,7 +1,7 @@
 // S5-A7: the phone's ports for the upload job (packages/core/src/extraction/upload-job.ts), over the S5-A5 engines. The strip and the page removal run on the app's own temporary copy of the bytes (`engine-*`, removed at once);
 // the clean of a photo is the web's `cleanImageBytes`; the one PUT goes from the app to the storage origin with no SDK. Plain TypeScript: everything native is given in `deps`. Nothing here holds a name or a URI, and a
 // failure is one registered line with a code.
-import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
+import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, paintsShapes, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type PhotoPorts, type UploadPorts } from '@fhr/core';
 import { graphicsAreaFractions, pageImages, pdfMetadata } from '@fhr/core/pdf/graphics';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { buildPhotoPdf, rotationOf } from './pdf-builder.ts';
@@ -23,7 +23,7 @@ export interface PhoneDeps {
 /** The cap while no server cap is known (TL-7, provisional): the engines' own input limit, so a file is never read whole before it is known to fit. */
 export const PHONE_CAP = DEFAULT_LIMITS.maxInputBytes;
 
-/** The shipped removal thresholds are not calibrated yet (all null: no page is removed by signals). Only the E2E build (EXPO_PUBLIC_E2E_STANDIN=1) may carry provisional ones in EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS: Metro
+/** The shipped thresholds are in packages/core/src/extraction/thresholds.json. Only the E2E build (EXPO_PUBLIC_E2E_STANDIN=1) may carry its own in EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS: Metro
  *  inlines both literals, so a release build has neither the branch nor the name (the release artefact scan looks for E2E_REMOVAL_THRESHOLDS). */
 export function activeThresholds(): RemovalThresholds {
   if (process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && typeof process.env.EXPO_PUBLIC_E2E_REMOVAL_THRESHOLDS === 'string') {
@@ -136,7 +136,7 @@ export function phoneUpload(deps: PhoneDeps): PhoneUpload {
           // a page with a picture is never removed, nor is one that cannot be told (too much work, out of time). Only bytes that are not a PDF at all claim nothing: the strip never gives such a file
           const seenImages = cfg.minSignals === null ? null : await pageImages(cleaned);
           const pictures = (i: number): boolean | null | undefined => { if (seenImages === null) return null; if (!seenImages.ok) return seenImages.reason === 'unreadable' ? undefined : null; return paintsPicture(seenImages.pages[i]); };
-          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i) }));
+          const evidence = pages.map((p, i) => evidenceOf({ text: { page: p.page, width: p.width, height: p.height, items: p.items }, graphicsAreaFraction: fractions?.[i] ?? null, inkCoverage: null, textState: hasText ? 'ok' : 'too_little', pictures: pictures(i), shapes: paintsShapes(seenImages?.ok ? seenImages.pages[i] : null) }));
           const plan = planRemoval(classifyPages(evidence, cfg), cfg);
           if (plan.remove.length === 0) return { ok: false as const };
           const keep = pages.map((p) => p.page).filter((n) => !plan.remove.includes(n));
