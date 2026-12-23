@@ -11,7 +11,7 @@ The repository is public, so open findings are described only as far as the fix 
 | #105 trends (S5-B7) | `fa0db847` | Approved |
 | #113 reports list and report page (S5-B9) | `13fedaaa` | Approved, M1 before a release to the family |
 | Web "Download file", for #113 | `dd70428b`, `c601c9f0`, then `599e0606` | Approved, no open point (W1 to W3 are closed). Closes M1 of #113. The branch now carries #121 and design changes, see the merge order |
-| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155) and `5d4f405f` | Approved, H1 below is Low. `7f998487` was the first PR-stage security review on record for #114 |
+| #114 health summary on Home (S5-B8) | `7f998487`, then `4bf41ffc` (on #155), `5d4f405f` and `2ee84b2e` | Approved, H1 is closed, H2 below is Low. `7f998487` was the first PR-stage security review on record for #114 |
 | #114, a refused session removes the summary (web) | `12aeb02a` | Approved, no open point |
 | #119 publishing the consent texts | `98f4c768` | Approved, M2 before the first production deploy |
 | #120 auto-accept floors | `27f2d08a` | Approved for that commit, but see C1 |
@@ -26,7 +26,7 @@ The repository is public, so open findings are described only as far as the fix 
 | The same branch, drafts shared with the web | `f360816e`, then `cb468275` | Approved. Closes A1. Its Android flows must be green first |
 | Saved emergency card stays when the server fails | `698c0936`, then `6867495b` | Approved, no open point. A refused session (401, 403) shows no card |
 | #155 combined app update | `02401df3`, `867e5082` (with #125), then `b1f75521` | Approved: every part and the merges. CQ1 and S1 are closed |
-| STORY-098 deletions replayed after a restore | `08f10328` | Approved with points: R1 before the first real restore, R2 with it. No High or Critical |
+| STORY-098 deletions replayed after a restore; markers for removed profiles and under-18 refusals | `08f10328`, then `09e57fce` | Approved, R1 to R3 are closed. R4 and R5 before the family release. No High or Critical. Its CI must run first: none was found for this commit |
 | Emergency card: a kept draft never writes over a newer card | `bc7373fa`, then `12c58131` | Approved, no open point. The draft is carried over to the newer card, the contact as one unit, and a save changes only the version that was shown. A rule of the app, not of the server |
 | STORY-014 a corrected number clears the printed flag | `eea8fb02`, then `4deefe51` | Approved, F1 is closed. Its CI must run first: none was found for this commit |
 | Removal on request, `docs/ops/REMOVAL.md` | `59d88f60`, then `2345e3c7` | Approved, RM1 to RM4 are closed. Not yet run on the hosted project |
@@ -93,14 +93,14 @@ The repository is public, so open findings are described only as far as the fix 
 - **STORY-110, both parts together.** The server refuses "Undo withdrawal" from an app that does not send the text version. The app part must merge right after the server part.
 - **STORY-109.** #119 merges first, and the E2E build step of `ci.yml` needs the two made-up contact values, or its browser tests fail.
 
-### STORY-098 replay, before the first real restore
-- **R1, Medium.** `psqlEnv` in `ops/restore.ts` accepts a remote database without `sslmode=verify-full`, and drops `sslrootcert`. Require it for every host that is not local, as `connectionFrom` in
-  `backend/supabase/scripts/consent-texts-lib.ts` does, and use it for the `pg_restore` command in `docs/ops/RESTORE.md` too.
-- **R2, Low likelihood, permanent effect.** The marker is written before the purge and never taken back. A purge that fails is no problem: the request can't be cancelled from day 7. But a cancel that starts just before day 7 and commits after
-  the job has listed the request leaves a marker for an account that lives, and a later replay would delete it. Reproduced on a local database. Fix: `cancel_my_deletion` closes 30 seconds before day 7 (a request lasts 8 seconds at most), in a new migration with a test.
-  Nobody cancels a deletion by hand in the database from day 7 on; if it was done, the marker goes first.
-- **R3, Low.** An empty host in `RESTORE_TARGET_URL` falls back to the default of `psql`: refuse it. A copy older than 30 days can be older than its markers: the guide must say to stop. The guide must also say what else a restore undoes
-  (withdrawn consents, under-18 refusals, removed members, revoked invites, items deleted from Trash) and how the app stays closed meanwhile.
+### STORY-098 replay
+- **R1 (Medium), R2 and R3 (Low), fixed in `09e57fce`.** A database elsewhere needs `sslmode=verify-full`; `cancel_my_deletion` closes 30 seconds before day 7; an empty host is refused; the guide says which copies are too old, what a restore undoes and that nothing closes the app by itself.
+- **R4, Medium, before the family release.** A restore also brings back what people had taken back. A deletion that was cancelled after the copy was made is open again, and the deletion job, which the guide tells to run before reopening, then deletes the account and its files for good.
+  Shown on a local database: the replay says `PASS` and the account is due. The same holds for an undone withdrawal and for a report taken out of the Trash. An upload that was under way when the copy was made can be removed as unfinished.
+  Fix: the replay prints `NOTE decided_without_marker` when the restored database holds an open deletion request, or a withdrawn profile without a claim, that has no marker; and the guide says to settle each one, and the Trash, with the owner before `purge.yml` runs at all.
+- **R5, Low, with R4.** Step 1 disables `purge.yml`, and step 6 asks to run it. GitHub does not run a disabled workflow by hand (not tried here): say to enable it first, and only after the check of R4.
+- **R6, Low.** `docs/compliance/DATA_INVENTORY.md` (row 30) and `docs/OWNER_SETUP.md` know only the account marker. Add `profile-<id>` and `refused-<id>`; the second says that an account was refused as under 18. Without the three marker secrets an under-18 answer now ends in an error and waits for the nightly job.
+- **R7, Low.** The script does not refuse a copy older than its markers: stop when the date in `RESTORE_DUMP_KEY` is more than 30 days ago.
 - **Accepted.** The marker key (`writeFiles`, that prefix only) and the backup key (the whole bucket) can both write under `tombstones/`, so whoever holds one could add a marker. Before a replay, look in the Backblaze console whether the number of markers is plausible.
 
 ### Removal on request
@@ -170,8 +170,9 @@ guard is enough for them. Tests to add: a bulk PATCH, an upsert on the same id, 
 - **Environment `production`.** Deploys run without an approval today. The owner sets a required reviewer **and** limits deployment branches to `main` before more secrets go in. The branch setting could not be read from here.
 
 ### Later, all Low
-- **H1, Low (#114, web, Calm).** When the session has ended elsewhere, `summaryRead` in `apps/web/src/App.tsx` reports a missing token as `failed`, and a failed read behind a drawn summary keeps the values on screen until the page is loaded again.
-  Answer `forbidden` when `s.manager.state()` is not `signed_in`, as the Trends page already does; keep `failed` for a lost connection.
+- **H1, Low (#114, web, Calm), fixed in `956a8f99`.** A session that ended elsewhere now removes the values from the screen.
+- **H2, Low (#114, web).** While a finger or mouse button is down, new content on Home waits. A person who has lost access gets no rows, so the summary goes from values to "empty", and that waits too: if the release is never reported, the values stay until the next press ends or Home is left.
+  In `mayWait` (`apps/web/src/home/SummarySlot.tsx`) let values wait only for values, with a test. A refused read, a sign-out and another person never wait.
 - **F1, Medium (STORY-014), fixed in `4deefe51`.** A no-break space around a corrected number no longer gives an error that quotes the value. Tried with 23 kinds of Unicode space.
 - **S1, Low (#155), fixed in `b1f75521`.** `endOffline` in `apps/mobile/src/AppRoot.tsx` now clears what was typed on an emergency card first, before it waits for a held answer.
 - **CQ1, Low (two CodeQL alerts on #155), fixed in `ab202337`.** A slow pattern in `packages/core/src/api-fetch.ts` and the encoding of the contact address in `packages/core/src/privacy-contact.ts`.

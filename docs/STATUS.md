@@ -42,7 +42,7 @@ Every required check green on the head that merges, and the reviews of docs/team
 | 2 | [#114](https://github.com/rahuldawda/family-health-records/pull/114) health summary on Home (STORY-028), 2ee84b2e | CI (queued); design on this head. Security approved, one Low (H2) goes to the next app batch |
 | any | [#157](https://github.com/rahuldawda/family-health-records/pull/157) removal on request, and deleted files really leave Backblaze, fa761a01 | CI (queued). Security approved; compliance approved the runbook at 59d88f60. Turns `usage.yml` on once its settings exist |
 | 3 | [#158](https://github.com/rahuldawda/family-health-records/pull/158) replay deletions after a restore (STORY-098), 09e57fce | #156 first; CI (queued). Security approved. **Deploys** |
-| next | `lead/docs-dec24`, all docs branches of today | this file, then a PR. Not in it yet: `docs/security-dec23` |
+| next | `lead/docs-dec24`, all docs branches of today | this file; its PR is being opened |
 
 ## Work on branches, no PR yet
 | Branch | What it is | State |
