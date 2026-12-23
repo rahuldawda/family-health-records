@@ -1,0 +1,14 @@
+# S5-A8 step: empty a review field that already holds text. Env: ID. The field must be on screen and the keyboard closed.
+# Maestro's eraseText only sends Backspace (cli-2.14.0, MaestroDriverService.eraseAllText: KEYCODE_DEL), and a plain tapOn taps the middle of the field, which can be inside the text: the tail then stays.
+# So tap near the right edge (past the end of a short text, at the last visible character of a long one), delete backwards, and do it again for what was beyond the edge. Enter closes the keyboard between
+# passes, so the next tap never lands on it. The caller taps the same point once more, deletes again (the third pass), types, and asserts what the field then holds: that assertion is what proves it is clean.
+appId: dev.fhr.app
+---
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: ${ID}
+          point: "95%,50%"
+      - eraseText: 100
+      - pressKey: Enter

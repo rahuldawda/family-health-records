@@ -1,0 +1,40 @@
+# S5-A8 step: from Home, add a report from a file in Downloads for one person, and wait for UP-7 "Check before saving". The suggestions are final when the screen is up (contract OPEN-1), so the
+# flows read the fields straight after this. Wait for state, never for time: the 60 s is a ceiling for reading the file on the emulator, not a delay. Env: FILE = the file name in the picker, PERSON_ID = the person.
+appId: dev.fhr.app
+---
+- scrollUntilVisible:
+    element:
+      id: add-report
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: add-report
+- extendedWaitUntil:
+    visible:
+      id: upload-sheet
+    timeout: 10000
+- tapOn:
+    id: upload-choose-file
+- runFlow:
+    file: pick-from-downloads.yaml
+    env:
+      FILE: ${FILE}
+# the person screen shows when more than one person can be chosen
+- runFlow:
+    when:
+      visible:
+        id: upload-continue
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: upload-person-${PERSON_ID}
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: upload-person-${PERSON_ID}
+      - tapOn:
+          id: upload-continue
+- extendedWaitUntil:
+    visible:
+      id: upload-review-title
+    timeout: 60000
